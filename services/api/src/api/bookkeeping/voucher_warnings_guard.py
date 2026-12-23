@@ -59,7 +59,10 @@ async def run_voucher_warnings_guard(
   warnings = list(voucher_plausibility.check_voucher_plausibility(input["lines"]))
   if check_duplicates:
     try:
-      warnings.extend(await voucher_duplicate_check.detect_voucher_duplicates(session, company_id, input, exclude_journal_entry_id=exclude_journal_entry_id))
+      # A failed read must not abort the transaction the booking continues in.
+      async with session.begin_nested():
+        duplicates = await voucher_duplicate_check.detect_voucher_duplicates(session, company_id, input, exclude_journal_entry_id=exclude_journal_entry_id)
+      warnings.extend(duplicates)
     except Exception as err:
       log.warning("voucher duplicate detection failed (continuing)", error=str(err))
   replaces = input.get("replaces")

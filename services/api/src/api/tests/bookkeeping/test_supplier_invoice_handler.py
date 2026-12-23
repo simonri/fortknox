@@ -1,9 +1,7 @@
-"""lib/bookkeeping/handlers/__tests__/supplier-invoice-handler.test.ts: the retroactive supplier-invoice match.
+"""lib/invoices/__tests__/supplier-invoice-handler.test.ts: the retroactive supplier-invoice match.
 
 Registered on a bus of its own (as the TS cleared the singleton and re-registered); the supplier invoice and the
-transactions are real rows. The scorer is invoicing's findSupplierInvoiceMatch: the suggestion case needs its
-behavior and waits for invoicing (needs_stub); the no-op cases never reach it. logMatchEvent is recorded as the TS
-mocked it.
+transactions are real rows, scored by invoicing's findSupplierInvoiceMatch. logMatchEvent is recorded as the TS mocked it.
 """
 
 from datetime import date
@@ -80,6 +78,21 @@ async def emit_registered(session: AsyncSession, bus_: EventBus, s: Seeded, invo
   await bus_.emit(event(payload), session=session)
 
 
+def before_suggestion_write(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, statement: Any) -> list[int]:
+  """Run `statement` right before the handler's suggestion write; the list holds one entry per write seen."""
+  original = session.execute
+  seen: list[int] = []
+
+  async def execute(sql: Any, *args: Any, **kwargs: Any) -> Any:
+    if "SET potential_supplier_invoice_id" in str(sql):
+      seen.append(1)
+      await original(statement)
+    return await original(sql, *args, **kwargs)
+
+  monkeypatch.setattr(session, "execute", execute)
+  return seen
+
+
 async def suggestions(session: AsyncSession, s: Seeded) -> list[Any]:
   result = await session.execute(text("SELECT potential_supplier_invoice_id FROM transactions WHERE company_id = :c"), {"c": s.company_id})
   return [row[0] for row in result if row[0] is not None]
@@ -134,6 +147,50 @@ class TestRetroactiveMatchOnRegistered:
     assert await suggestions(session, s) == []
     assert recorder.match_events == []
 
+  @pytest.mark.parametrize("actor_type", ["user", "mcp", "api_key", "system", None])
+  async def test_suggests_the_payment_whatever_emitted_the_event(self, session: AsyncSession, bus: tuple[EventBus, Recorder], actor_type: str | None) -> None:
+    """The TS's three request modes (session cookie, anonymous cookie client, no request scope): the emitting
+    transaction's actor and the company it acts in never decide what the handler reads."""
+    bus_, recorder = bus
+    s, elsewhere = await seed_company(session), await seed_company(session)
+    invoice_id = await supplier_invoice(session, s)
+    await bank_row(session, s)
+    await session.execute(
+      text("SELECT set_config('app.actor_type', :a, true), set_config('app.user_id', '', true), set_config('app.company_id', :c, true)"),
+      {"a": actor_type or "", "c": str(elsewhere.company_id)},
+    )
+    await emit_registered(session, bus_, s, invoice_id)
+    assert await suggestions(session, s) == [invoice_id]
+    assert [action for _, _, action, _ in recorder.match_events] == ["auto_suggested"]
+
+  async def test_logs_no_suggestion_when_the_transaction_was_linked_between_the_scan_and_the_write(
+    self, session: AsyncSession, bus: tuple[EventBus, Recorder], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    bus_, recorder = bus
+    s = await seed_company(session)
+    invoice_id = await supplier_invoice(session, s)
+    tx = await bank_row(session, s)
+    writes = before_suggestion_write(
+      monkeypatch, session, text("UPDATE transactions SET supplier_invoice_id = :i WHERE id = :t").bindparams(i=invoice_id, t=tx)
+    )
+    await emit_registered(session, bus_, s, invoice_id)
+    assert len(writes) == 1
+    assert await suggestions(session, s) == []
+    assert recorder.match_events == []
+
+  async def test_logs_no_suggestion_when_the_suggestion_write_was_refused(
+    self, session: AsyncSession, bus: tuple[EventBus, Recorder], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    bus_, recorder = bus
+    s = await seed_company(session)
+    invoice_id = await supplier_invoice(session, s)
+    await bank_row(session, s)
+    writes = before_suggestion_write(monkeypatch, session, text("SELECT 1 / 0"))
+    await emit_registered(session, bus_, s, invoice_id)
+    assert len(writes) == 1
+    assert await suggestions(session, s) == []
+    assert recorder.match_events == []
+
   async def test_no_ops_when_no_candidate_transaction_matches(self, session: AsyncSession, bus: tuple[EventBus, Recorder]) -> None:
     bus_, recorder = bus
     s = await seed_company(session)
@@ -146,7 +203,7 @@ class TestRetroactiveMatchOnRegistered:
     self, session: AsyncSession, bus: tuple[EventBus, Recorder], monkeypatch: pytest.MonkeyPatch
   ) -> None:
     """Not a TS case: the handler's own path (the reads, the tie-break, the guarded write) with the scorer replaced
-    by one that scores every candidate 0.85, so it runs before invoicing lands."""
+    by one that scores every candidate 0.85."""
     bus_, recorder = bus
     s = await seed_company(session)
     invoice_id = await supplier_invoice(session, s)

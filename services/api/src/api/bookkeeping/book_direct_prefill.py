@@ -1,8 +1,7 @@
 """src/lib/bookkeeping/book-direct-prefill.ts, the part a server caller reads (bookkeeping.api.02 ported the file to the
 web only, apps/web/src/lib/bookkeeping/book-direct-prefill.ts, while it had no server caller).
 
-Behaving stub (PLAN 4.10, RULINGS 1): bookDirectDocumentCurrency with the TS body, for documents.api.04's
-underlagPaymentFacts (bank-match/refresh.ts mayBePaidBy). Bookkeeping closes the stubs row.
+bookDirectDocumentCurrency is what documents.api.04's underlagPaymentFacts (bank-match/refresh.ts mayBePaidBy) reads.
 """
 
 from typing import Any

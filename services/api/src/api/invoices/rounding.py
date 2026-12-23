@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from api.common.port_stub import PortStub
 from api.money import from_double, js_math_round, to_double
 
 
@@ -46,3 +47,10 @@ def get_amount_to_pay(invoice: Mapping[str, Any], company: Mapping[str, Any] | N
   deduction_applies = not invoice.get("credited_invoice_id") and deduction > 0
   to_pay = from_double(js_math_round((to_double(rounding["displayed"]) - deduction) * 100) / 100) if deduction_applies else rounding["displayed"]
   return AmountToPay(rounding=rounding, deduction_applies=deduction_applies, to_pay=to_pay)
+
+
+def has_ore_to_round(document: Mapping[str, Any]) -> bool:
+  """hasOreToRound: whether a kronor document's total has öre an öresavrundning would take. `document`: {currency, total}.
+  Stub (PLAN 4.10), needed by bookkeeping.api.15 (ledger_carried_sek.carried_sek_of); invoicing's delta of this file
+  ports it."""
+  raise PortStub("src/lib/bookkeeping/invoice-rounding.ts:hasOreToRound")

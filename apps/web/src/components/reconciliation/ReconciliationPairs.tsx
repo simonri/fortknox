@@ -34,7 +34,7 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
  * work: a bank row with no verifikat, or a verifikat with no bank row. One
  * button carries the row's main action; the rest sit behind a menu.
  *
- * Fortknox: next/link is HrefLink; the verifikat links open the page until bookkeeping's side panel lands (VoucherPeekLink stub).
+ * Fortknox: next/link is HrefLink.
  */
 
 export interface PairRowProps {

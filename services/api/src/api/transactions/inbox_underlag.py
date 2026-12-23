@@ -28,8 +28,8 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import service as bookkeeping_service
 from api.bookkeeping.document_service import link_to_journal_entry
+from api.bookkeeping.link_stamp import link_basis_columns_for
 from api.common.js_error import error_message
 from api.documents.inkorg_pairs import pair_inbox_items
 from api.documents.inkorg_pairs_read import PairableRow, read_delivery_siblings
@@ -211,7 +211,7 @@ async def _anchor_document_to_journal_entry(
     log.warning("Document is a superseded version; leaving it off the verifikat", **log_context, document_id=document_id, journal_entry_id=journal_entry_id)
     return False
   try:
-    await link_to_journal_entry(session, company_id, document_id, journal_entry_id, link_basis=bookkeeping_service.link_basis_columns_for(link_basis))
+    await link_to_journal_entry(session, company_id, document_id, journal_entry_id, link_basis=link_basis_columns_for(link_basis))
   except Exception as err:
     log.error("Failed to link document to journal entry", **log_context, document_id=document_id, journal_entry_id=journal_entry_id, error=error_message(err))  # noqa: TRY400
     return False

@@ -21,3 +21,10 @@ async def create_share_class(ctx: Any, input_: Any) -> Any:
   share_classes INSERT/UPDATE/DELETE policies' user_is_company_admin, which no trigger holds (aa_enforce_company_
   writer_role lets any writing member through). Stub tracked by the platform module gate's db_objects rows."""
   raise PortStub("src/lib/bolaget/share-register.ts:createShareClass")
+
+
+async def load_roles(ctx: Any, as_of: str | None = None) -> Any:
+  """src/lib/bolaget/roles.ts loadRoles (ctx = OperationContext): the company's roles over time, `{roles: [{role, active,
+  party: {kind, name} | None, ...}], ...}`, `active` as of `as_of` (None: today). Stub (PLAN 4.10), needed by
+  bookkeeping.api.13 (the årsredovisning's "Hämta från styrelsen")."""
+  raise PortStub("src/lib/bolaget/roles.ts:loadRoles")

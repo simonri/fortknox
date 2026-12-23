@@ -171,7 +171,7 @@ async def run_verify(session: AsyncSession, ctx: CronContext, commit: Any = None
 
   async def download(doc: dict[str, Any]) -> bookkeeping.DocumentObjectDownload:
     try:
-      return await bookkeeping.download_document_object_of_company(doc["storage_path"], doc["company_id"])
+      return await bookkeeping.download_document_object(doc["storage_path"], doc["company_id"])
     except Exception as err:
       # No answer at all (a dropped connection): storage-js's StorageUnknownError.
       return bookkeeping.DocumentObjectDownload(None, str(err), errors=({"message": str(err)},))

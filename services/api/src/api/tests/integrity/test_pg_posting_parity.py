@@ -18,10 +18,7 @@ What runs now: the categorize flows with POSTING_EVENTS off, split halves whose 
 waits for category-mapping.ts, bookkeeping.delta.18). The posting port's mode is bookkeeping.api.18's. The ingest flow alone is kept as a split half with
 POSTING_EVENTS off: its dump equals the fixture's
 ingest flow but for the voucher number (the series' first here, A 9 after the eight categorize flows in the whole case),
-and it writes no business event. The half waits on a defect of the engine port: create_journal_entry serializes
-bank_booking_context with json.dumps(default=str), so the Decimal amount the ingest door reads becomes a JSON string and
-enforce_bank_booking_context refuses the commit (BANK_BOOKING_CONTEXT_INVALID, FOLLOWUPS). With that serialized as a
-number the half passes.
+and it writes no business event.
 """
 
 import json
@@ -314,7 +311,6 @@ def posting_events(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], 
 
 
 class TestPostingParity:
-  @pytest.mark.needs_stub(BANK_CONTEXT_AMOUNT)
   async def test_books_the_ingest_flow_as_main_did_with_posting_events_off(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)
     run = await run_flows(session, INGEST_FLOWS)

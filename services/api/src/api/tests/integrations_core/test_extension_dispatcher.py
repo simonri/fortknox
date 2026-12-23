@@ -339,7 +339,7 @@ async def join_company(session: AsyncSession, user: User, role: str) -> UUID:
 
 
 class TestCharsetAndActor:
-  async def test_runs_the_handler_as_the_signed_in_user(self, client: httpx.AsyncClient, company: UUID, capability: dict[str, Any]) -> None:
+  async def test_runs_the_handler_as_the_signed_in_user(self, client: httpx.AsyncClient, company: UUID, capability: dict[str, Any], user: User) -> None:
     seen: list[CommitActor | None] = []
 
     async def book(_request: Request, _ctx: ExtensionContext | None) -> Response:
@@ -351,7 +351,7 @@ class TestCharsetAndActor:
     response = await client.post("/extensions/ext/test-ext/book", json={})
 
     assert response.status_code == 200
-    assert seen == [CommitActor(type="user")]
+    assert seen == [CommitActor(type="user", user_id=user.id)]
     assert get_actor() is None
 
   # A Swedish JSON body sent without a declared charset is read as Latin-1 by clients that fall back that way, and

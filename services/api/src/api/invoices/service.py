@@ -842,6 +842,13 @@ def compute_deduction(item: Mapping[str, Any]) -> float:
   return impl(item)
 
 
+def compute_line_deductions(items: Sequence[Mapping[str, Any]], currency: str | None) -> list[float]:
+  """src/lib/bookkeeping/rot-rut-rules.ts computeLineDeductions (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import compute_line_deductions as impl
+
+  return impl(items, currency)
+
+
 def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:
   """src/lib/invoices/rot-rut-rules.ts deductionLineIssues (api.invoices.rot_rut_rules)."""
   from api.invoices.rot_rut_rules import deduction_line_issues as impl

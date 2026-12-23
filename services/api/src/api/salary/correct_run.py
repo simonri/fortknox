@@ -113,7 +113,7 @@ async def correct_salary_run(session: AsyncSession, *, company_id: Any, user_id:
     for index, entry_id in enumerate(entry_ids):
       try:
         async with session.begin_nested():
-          await engine.reverse_entry(session, company_id, user_id, entry_id)
+          await engine.reverse_entry(session, company_id, user_id, entry_id, salary_run_correction=True)
       except PortStub:
         raise
       except Exception as err:

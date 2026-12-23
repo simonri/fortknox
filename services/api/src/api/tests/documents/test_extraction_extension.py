@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.agent import service as agent
-from api.bookkeeping import document_service
+from api.bookkeeping import documents_bucket
 from api.bookkeeping.documents_bucket import StoredBlob
 from api.documents import extraction_extension as ext
 from api.events.types import DocumentUploaded
@@ -90,7 +90,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
   monkeypatch.setattr(purchasing, "fetch_own_company_identity", identity)
   monkeypatch.setattr(ext, "has_capability", capability)
   monkeypatch.setattr(ext, "get_ai_status", lambda: _Status(w.configured))
-  monkeypatch.setattr(document_service, "bucket", Bucket)
+  monkeypatch.setattr(documents_bucket, "documents_bucket", Bucket)
   monkeypatch.setattr(supplier_match, "match_supplier_id", supplier)
   monkeypatch.setattr(agent, "propose_bank_match_for_inbox_item", bank_check)
   return w

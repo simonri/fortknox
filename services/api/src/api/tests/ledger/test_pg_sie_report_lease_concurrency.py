@@ -7,8 +7,7 @@ Like the TS (a report client and a writer client, each in a transaction with a 5
 scratch database of this module's own with the seed committed first (api.tests.fixtures.scratch).
 
 needs_stub: acquire_sie_period_read, finish_sie_period_read and start_sie_import_job are import_export's
-python_service RPCs (PortStubs in api.sie.service), and commit_journal_entry/next_voucher_number bookkeeping's (the
-engine, PortStubs in api.bookkeeping.service), until their owners port them (PLAN 4.10). The TS's service_role switch
+python_service RPCs (PortStubs in api.sie.service) until it ports them (PLAN 4.10). The TS's service_role switch
 around the lease and import calls is gone (no database roles, PLAN 4.1 step 4); they are the trusted server path.
 'continues checking both attachment and detachment of a bank pointer' needs none of them and runs now.
 """
@@ -104,7 +103,6 @@ async def sqlstate_of(work: Awaitable[Any]) -> str | None:
 
 class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
   @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
   async def test_does_not_block_a_native_commit_allocating_its_first_voucher_sequence(self, engine: AsyncEngine) -> None:
     async def seed(session: AsyncSession) -> tuple[Seeded, UUID]:
       company = await seed_company(session)
@@ -116,8 +114,6 @@ class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
       assert await commit_journal_entry(writer, company.company_id, entry)
 
   @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
-  @pytest.mark.needs_stub("api.bookkeeping.service.next_voucher_number")
   @pytest.mark.parametrize("report_first", [False, True], ids=lambda v: f"report-first={str(v).lower()}")
   @pytest.mark.parametrize("source_type", ["year_end", "storno"])
   async def test_allows_posting(self, engine: AsyncEngine, source_type: str, report_first: bool) -> None:

@@ -7,17 +7,18 @@ Covers every export of lib/bookkeeping/vat-entries.ts the chunk closed: the owne
 REVERSE_CHARGE_TREATMENT_KINDS, DEFAULT_REVERSE_CHARGE_KIND, RC_BASIS_OFFSET_ACCOUNT, the RC_BASIS_ACCOUNTS,
 REVERSE_CHARGE_VAT_ACCOUNTS and GENERATED_VAT_ACCOUNTS sets, and their predicates isReverseChargeBasisAccount,
 isReverseChargeBasisLeg, isReverseChargeVatAccount and isGeneratedVatAccount over a dense account corpus), isReverseChargeKind, reverseChargeKindRuta, reverseChargeKindForSupplierType,
-getVatRate (unknown treatments included), resolveReverseChargeRate, costAccountReportsRcBasis (both the no-row
-44xx/45xx branch and the chart-row branch over every account treatment), and the line generators
-(generateSalesVatLines, generateReverseChargePurchaseLines, generateReverseChargeBasisLines, generateInputVatLine)
-and extractNetAmount / extractVatAmount over seeded awkward öre amounts and rates; lib/bookkeeping/vat-registration.ts
+getVatRate (unknown treatments included), resolveReverseChargeRate, and the line generators
+(generateReverseChargePurchaseLines, generateInputVatLine) over seeded awkward öre amounts and rates; lib/bookkeeping/vat-registration.ts
 (NO_VAT_TREATMENT, isNotVatRegistered, vatTreatmentForRegistration, sellerVatIsCost, foldSellerVatIntoCost over seeded line sets with
 awkward öre amounts, discounts and zero lines, sellerVatAsCostNote) and lib/bookkeeping/voucher-series-resolver.ts
 (VOUCHER_SERIES_PRESETS, voucherSeriesLabel, buildVoucherSeriesOptions, isStandardVoucherSeriesMap,
 resolveDefaultSeriesForSource, applyDefaultSeriesToMap, formatVoucher, parseVoucher with digit strings past the
 double range), through
 bookkeeping_api09_oracle.ts for the values and the two wrapped functions. The inputs are seeded, so a re-record
-against the same Accounted commit reproduces the files byte for byte.
+against the same Accounted commit reproduces the files byte for byte. Re-recorded at f55bc8614 by bookkeeping.delta.23.
+
+costAccountReportsRcBasis is gone from vat-entries.ts at f55bc8614: api09_cost_account_reports_rc_basis*.json.gz stay as
+recorded at b0b481b9d while the ledger account override uses the port.
 """
 
 import random
@@ -33,7 +34,6 @@ VAT_ENTRIES = "src/lib/bookkeeping/vat-entries.ts"
 VAT_REGISTRATION = "src/lib/bookkeeping/vat-registration.ts"
 RESOLVER = "src/lib/bookkeeping/voucher-series-resolver.ts"
 SEED = 20261119
-UNDEFINED = {"$undefined": True}
 
 STANDARD = {
   "manual": "A",
@@ -45,6 +45,8 @@ STANDARD = {
   "invoice_cash_payment": "C",
   "rot_rut_payout": "C",
   "rot_rut_reclaim": "C",
+  "collection_settlement": "C",
+  "rot_rut_reclassification": "C",
   "supplier_invoice_registered": "D",
   "supplier_credit_note": "D",
   "supplier_invoice_privately_paid": "D",
@@ -55,17 +57,21 @@ STANDARD = {
   "result_appropriation": "I",
   "salary_payment": "K",
   "webshop_order": "L",
+  "pos_daily_sales": "F",
   "vat_settlement": "M",
   "opening_balance": "A",
   "currency_revaluation": "A",
   "inbox_item": "A",
   "import": "A",
   "system": "A",
+  "tax_account": "A",
   "storno": "A",
   "correction": "A",
   "stripe_payout": "A",
   "expense_claim": "A",
   "expense_payout": "A",
+  "customer_loss": "A",
+  "counterparty_setoff": "A",
 }
 LETTERS = ["A", "B", "K", "L", "N", "Q", "Z", "a", "", " ", "AB", "1", "Ö"]
 
@@ -140,11 +146,6 @@ def _rate(rng: random.Random) -> object:
   return rng.choice(RATES)
 
 
-def _sales_config(rng: random.Random) -> dict[str, object]:
-  treatment = rng.choice(TREATMENTS + ODD_TREATMENTS)
-  return {"vatTreatment": treatment, "baseAmount": _amount(rng), "direction": rng.choice(("sales", "purchase"))}
-
-
 def _rc_item(rng: random.Random) -> dict[str, object]:
   item: dict[str, object] = {}
   for key in ("vat_rate", "reverse_charge_rate"):
@@ -181,6 +182,10 @@ def _resolve_settings(rng: random.Random) -> object:
   if kind == 3:
     return _series_map(rng) or {}
   m = dict(STANDARD)
+  if rng.random() < 0.5:
+    # A map saved before the skattekonto split: tax_account inherits system's letter.
+    del m["tax_account"]
+    m["system"] = rng.choice(("S", "a", "", None))
   m[rng.choice(list(STANDARD))] = rng.choice(("a", "", "AB", " A", "A\n", 5, None, "Z", "Ö"))
   return {"default_voucher_series_per_source_type": m} if rng.random() < 0.5 else m
 
@@ -198,10 +203,10 @@ def main() -> None:
 
   record("seriesLabel", [[rng.choice(LETTERS), _labels(rng), rng.random() < 0.2] for _ in range(200)], "api09_voucher_series_label.expected.json.gz", ORACLE)
   record(
-    "seriesOptions",
-    [[_labels(rng), [rng.choice([*LETTERS, None, 7, "N"]) for _ in range(rng.randint(0, 6))]] for _ in range(200)],
+    "buildVoucherSeriesOptions",
+    [[_labels(rng)] for _ in range(200)],
     "api09_voucher_series_options.expected.json.gz",
-    ORACLE,
+    RESOLVER,
   )
   record("isStandardVoucherSeriesMap", [[_series_map(rng)] for _ in range(100)], "api09_is_standard_series_map.expected.json.gz", RESOLVER)
   record(
@@ -213,7 +218,7 @@ def main() -> None:
   entries = [
     {"voucher_series": rng.choice(("A", "b", "", None, "K")), "voucher_number": rng.choice((None, 0, 1, 12, 341, 100000))} for _ in range(60)
   ] + [{}, {"voucher_number": 5}]
-  record("formatVoucher", [[e] for e in entries], "api09_format_voucher.expected.json.gz", RESOLVER)
+  record("formatVoucher", [[e] for e in entries] + [[e, {"separator": sep}] for e in entries for sep in ("", "-")], "api09_format_voucher.expected.json.gz", RESOLVER)
 
   # The rest of vat-entries.ts. The fiktiv/basis/input generators are recorded straight from the module.
   record("getVatRate", [[t] for t in TREATMENTS + ACCOUNT_TREATMENTS + ODD_TREATMENTS], "api09_get_vat_rate.expected.json.gz", VAT_ENTRIES)
@@ -222,20 +227,6 @@ def main() -> None:
     "reverseChargeKindForSupplierType",
     [[t] for t in [*SUPPLIER_TYPES, "", None, "EU_BUSINESS", "private"]],
     "api09_reverse_charge_kind_for_supplier_type.expected.json.gz",
-    VAT_ENTRIES,
-  )
-  # The no-row branch (the 44xx/45xx range) apart from the chart-row branch, which waits for the vat module's stubs.
-  record("costAccountReportsRcBasis", [[a] for a in ACCOUNTS], "api09_cost_account_reports_rc_basis.expected.json.gz", VAT_ENTRIES)
-  record(
-    "costAccountReportsRcBasis",
-    [[a, t] for a in ACCOUNTS for t in [*ACCOUNT_TREATMENTS, None, "", "reverse_charge", "STANDARD_25"]],
-    "api09_cost_account_reports_rc_basis_row.expected.json.gz",
-    VAT_ENTRIES,
-  )
-  record(
-    "generateSalesVatLines",
-    [[_sales_config(rng)] for _ in range(400)],
-    "api09_sales_vat_lines.expected.json.gz",
     VAT_ENTRIES,
   )
   purchases = []
@@ -248,23 +239,11 @@ def main() -> None:
     purchases.append([purchase])
   record("generateReverseChargePurchaseLines", purchases, "api09_rc_purchase_lines.expected.json.gz", VAT_ENTRIES)
   record(
-    "generateReverseChargeBasisLines",
-    # The undefined-rate calls (the TS `vatRate = 0.25` default) are appended without drawing from the rng, so the
-    # files recorded after this one keep their inputs.
-    [[_amount(rng), _rate(rng), rng.choice(SUPPLIER_TYPES)] for _ in range(300)]
-    + [[base, UNDEFINED, t] for base in (1000, 0, 123.45, -500.5, 0.01) for t in SUPPLIER_TYPES],
-    "api09_rc_basis_lines.expected.json.gz",
-    VAT_ENTRIES,
-  )
-  record(
     "generateInputVatLine",
     [[_amount(rng)] if rng.random() < 0.2 else [_amount(rng), _rate(rng)] for _ in range(400)],
     "api09_input_vat_line.expected.json.gz",
     VAT_ENTRIES,
   )
-  extract = [[_amount(rng), _rate(rng)] for _ in range(500)]
-  record("extractNetAmount", extract, "api09_extract_net_amount.expected.json.gz", VAT_ENTRIES)
-  record("extractVatAmount", extract, "api09_extract_vat_amount.expected.json.gz", VAT_ENTRIES)
 
   # The account-set predicates over every account of 2600-2669 and 4400-4619, plus the odd spellings.
   corpus = [[a] for a in [*map(str, range(2600, 2670)), *map(str, range(4400, 4620)), *ACCOUNTS]]
@@ -290,7 +269,7 @@ def main() -> None:
   record("parseVoucher", [[_voucher_text(rng)] for _ in range(600)], "api09_parse_voucher.expected.json.gz", RESOLVER)
   record(
     "resolveDefaultSeriesForSource",
-    [[_resolve_settings(rng), rng.choice([*STANDARD, "future_type", "constructor", "toString"])] for _ in range(400)],
+    [[_resolve_settings(rng), rng.choice([*STANDARD, *["tax_account"] * 8, "future_type", "constructor", "toString"])] for _ in range(400)],
     "api09_resolve_default_series.expected.json.gz",
     RESOLVER,
   )

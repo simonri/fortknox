@@ -13,14 +13,8 @@ from typing import Any, TypedDict
 from api.bookkeeping.bank_leg import is_cash_ledger, mapping_rule_account
 from api.bookkeeping.booking_templates import BOOKING_TEMPLATES, find_matching_templates, get_template_by_id, template_applies_to_form
 from api.bookkeeping.category_mapping import get_expense_account_for_category
-from api.bookkeeping.counterparty_templates import (
-  format_counterparty_name,
-  mapping_pattern_names_counterparty,
-  names_counterparty,
-  normalize_counterparty_name,
-  reviews_unknown_vat,
-  to_counterparty_template_id,
-)
+from api.bookkeeping.counterparty_template_format import format_counterparty_name, to_counterparty_template_id
+from api.bookkeeping.counterparty_templates import mapping_pattern_names_counterparty, names_counterparty, normalize_counterparty_name, reviews_unknown_vat
 from api.bookkeeping.proposal import account_proposal, category_for_account, proposal_from_template, slate_account, with_unknown_vat
 from api.bookkeeping.skatteverket_payment import is_skatteverket_payment
 from api.common.zod import compile_js_regex

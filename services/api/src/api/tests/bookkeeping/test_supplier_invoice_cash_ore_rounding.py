@@ -72,7 +72,8 @@ def amount(lines: list[dict[str, Any]], account: str, side: str) -> float:
 
 
 def build(invoice: dict[str, Any], items: list[dict[str, Any]], supplier_type: str = "swedish_business", options: Any = None) -> dict[str, Any]:
-  return build_supplier_invoice_cash_lines(invoice, items, supplier_type, options)
+  """As the head doors call it: the payment account always named (required at f55bc8614)."""
+  return build_supplier_invoice_cash_lines(invoice, items, supplier_type, {"paymentAccount": "1930", **(options or {})})
 
 
 # buildSupplierInvoiceCashLines: öresavrundning without a bank row (mark-paid doors)
@@ -137,10 +138,19 @@ async def test_reverse_charge_fiktiv_pair_nets_out_and_the_residual_lands_on_374
   invoice = make_supplier_invoice(
     subtotal=1000.4, vat_amount=0, total=1000.4, remaining_amount=1000.4, reverse_charge=True, vat_treatment="reverse_charge", ore_rounding=True
   )
-  lines = build(invoice, items)["lines"]
+  # No momskoder configured: the reverse-charge lines need them (crm#1096).
+  lines = build(invoice, items, options={"chartVatTreatments": {}})["lines"]
   assert amount(lines, "1930", "credit_amount") == 1000
   assert amount(lines, "3740", "credit_amount") == 0.4
   assert balance(lines) == 0
+
+
+async def test_refuses_a_reverse_charge_invoice_without_the_company_momskoder_instead_of_guessing() -> None:
+  """crm#1096."""
+  items = [item(line_total=1000, unit_price=1000, vat_rate=0, reverse_charge_rate=0.25)]
+  invoice = make_supplier_invoice(subtotal=1000, vat_amount=0, total=1000, remaining_amount=1000, reverse_charge=True, vat_treatment="reverse_charge")
+  with pytest.raises(ValueError, match="momskoder"):
+    build(invoice, items, "eu_business")
 
 
 async def test_stamps_the_invoice_default_dimensions_on_the_3740_leg() -> None:

@@ -1,10 +1,11 @@
 """Ports of the pure period-math tests of the files bookkeeping.api.01 ported early:
 
-- src/lib/bookkeeping/__tests__/validate-period-duration.test.ts (26)
-- src/lib/bookkeeping/accruals/__tests__/compute.test.ts (12)
+- src/lib/bookkeeping/__tests__/validate-period-duration.test.ts (36)
+- src/lib/bookkeeping/accruals/__tests__/compute.test.ts (20)
 """
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from api.bookkeeping.accruals_compute import (
@@ -13,11 +14,19 @@ from api.bookkeeping.accruals_compute import (
   compute_installments,
   count_calendar_months,
   day_after,
+  deferral_release_date,
   first_of_month,
   list_calendar_months,
   max_iso_date,
+  replan_pending_installments,
 )
-from api.bookkeeping.validate_period_duration import months_between, validate_period_duration
+from api.bookkeeping.validate_period_duration import (
+  check_period_duration,
+  exceeds_fiscal_year_cap,
+  is_first_fiscal_period,
+  months_between,
+  validate_period_duration,
+)
 from api.money import sum_ore
 
 # ── validate-period-duration ─────────────────────────────────────────────────────────────────────────────────
@@ -113,6 +122,67 @@ class TestValidatePeriodDuration:
 # ── accruals/compute ─────────────────────────────────────────────────────────────────────────────────────────
 
 
+class TestExceedsFiscalYearCap:
+  @pytest.mark.parametrize(
+    ("start", "end", "over"),
+    [
+      ("2024-03-01", "2025-08-31", False),  # exactly 18 months
+      ("2024-03-15", "2025-08-31", False),  # a mid-month start counts its month, and fits
+      ("2024-01-31", "2025-07-31", True),  # the day of the 31st, then 18 whole months
+      ("2024-03-31", "2025-09-30", True),  # the same, ending in a shorter month
+      ("2024-02-29", "2025-08-31", True),
+      ("2024-03-01", "2025-09-30", True),  # 19 months
+      ("2024-01-01", "2026-12-31", True),  # the 36 months on prod
+    ],
+  )
+  def test_start_to_end(self, start: str, end: str, over: bool) -> None:
+    assert exceeds_fiscal_year_cap(start, end) is over
+
+  def test_is_the_cap_check_period_duration_refuses(self) -> None:
+    issue = check_period_duration("2024-01-31", "2025-07-31", is_first_period=True)
+    assert issue is not None
+    assert (issue.rule, issue.months) == ("exceeds_18_months", 19)
+    assert check_period_duration("2024-03-15", "2025-08-31", is_first_period=True) is None
+
+
+class TestIsFirstFiscalPeriod:
+  def test_is_the_year_no_recorded_year_starts_before(self) -> None:
+    assert is_first_fiscal_period("2024-03-14", ["2025-01-01", "2026-01-01"]) is True
+    assert is_first_fiscal_period("2025-01-01", ["2024-03-14", "2026-01-01"]) is False
+
+  def test_is_not_the_year_behind_a_gap(self) -> None:
+    assert is_first_fiscal_period("2025-01-01", ["2023-01-01"]) is False
+
+  def test_takes_a_lone_year_as_the_first_and_may_be_handed_the_year_itself(self) -> None:
+    assert is_first_fiscal_period("2025-01-01", []) is True
+    assert is_first_fiscal_period("2025-01-01", ["2025-01-01"]) is True
+
+
+def calendar_rule(start: str, end: str, *, is_first_period: bool = False) -> str | None:
+  issue = check_period_duration(start, end, is_first_period=is_first_period, calendar_year_only=True)
+  return issue.rule if issue else None
+
+
+class TestCheckPeriodDurationOnAFormBoundToTheCalendarYear:
+  def test_takes_a_calendar_year_and_a_first_year_from_any_day_to_31_december(self) -> None:
+    assert calendar_rule("2026-01-01", "2026-12-31") is None
+    assert calendar_rule("2026-03-10", "2026-12-31", is_first_period=True) is None
+    assert calendar_rule("2025-07-14", "2026-12-31", is_first_period=True) is None
+
+  def test_refuses_any_other_end_the_first_year_included(self) -> None:
+    assert calendar_rule("2026-01-01", "2026-06-30") == "not_calendar_year_end"
+    assert calendar_rule("2026-03-10", "2026-06-30", is_first_period=True) == "not_calendar_year_end"
+
+  def test_refuses_a_later_year_starting_after_1_january(self) -> None:
+    assert calendar_rule("2026-02-01", "2026-12-31") == "not_calendar_year_start"
+
+  def test_still_holds_a_first_year_to_18_months(self) -> None:
+    assert calendar_rule("2025-06-14", "2026-12-31", is_first_period=True) == "exceeds_18_months"
+
+  def test_leaves_every_other_form_its_broken_year(self) -> None:
+    assert check_period_duration("2025-09-01", "2026-08-31") is None
+
+
 class TestFirstOfMonth:
   def test_truncates_to_the_first_of_the_month(self) -> None:
     assert first_of_month("2026-01-15") == "2026-01-01"
@@ -184,3 +254,61 @@ class TestMaxIsoDateAndDayAfter:
     assert day_after("2026-02-28") == "2026-03-01"
     assert day_after("2028-02-28") == "2028-02-29"
     assert day_after("2026-06-14") == "2026-06-15"
+
+
+class TestDeferralReleaseDate:
+  def test_keeps_the_first_of_the_month_when_the_schedule_names_no_day(self) -> None:
+    assert deferral_release_date("2026-09-01", None) == "2026-09-01"
+
+  def test_books_on_the_named_day_of_the_month(self) -> None:
+    assert deferral_release_date("2026-09-01", 14) == "2026-09-14"
+    assert deferral_release_date("2026-12-01", 1) == "2026-12-01"
+
+  def test_clamps_a_day_the_month_does_not_have_to_its_last_day(self) -> None:
+    assert deferral_release_date("2026-02-01", 30) == "2026-02-28"
+    assert deferral_release_date("2028-02-01", 31) == "2028-02-29"
+    assert deferral_release_date("2026-04-01", 31) == "2026-04-30"
+    assert deferral_release_date("2026-01-01", 31) == "2026-01-31"
+
+  def test_raises_on_a_day_outside_1_to_31(self) -> None:
+    for day in (0, 32, 1.5):
+      with pytest.raises(ValueError, match="Invalid release day"):
+        deferral_release_date("2026-01-01", day)  # type: ignore[arg-type]
+
+
+def replan(total_amount: int, period_end: str, posted: list[tuple[str, Any]]) -> list[tuple[str, Decimal]]:
+  """replanPendingInstallments from 2026-01-01."""
+  plan = replan_pending_installments(
+    total_amount=total_amount,
+    period_start="2026-01-01",
+    period_end=period_end,
+    posted=[{"period_month": month, "amount": amount} for month, amount in posted],
+  )
+  return [(p.period_month, p.amount) for p in plan]
+
+
+class TestReplanPendingInstallments:
+  POSTED = (("2026-01-01", 1000), ("2026-02-01", 1000))
+
+  def test_splits_the_remainder_equally_over_the_months_of_the_new_period_that_have_no_posted_month(self) -> None:
+    # 12 000 over Jan-Dec, Jan and Feb posted: 10 000 left, now over Mar-Jun.
+    plan = replan(12000, "2026-06-30", [*self.POSTED])
+    assert plan == [(month, Decimal(2500)) for month in ("2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01")]
+
+  def test_extends_the_period_and_posted_plus_planned_add_up_to_the_total_to_the_ore(self) -> None:
+    plan = replan(1000, "2027-01-31", [("2026-01-01", Decimal("83.34"))])
+    assert len(plan) == 12
+    assert (plan[0][0], plan[11][0]) == ("2026-02-01", "2027-01-01")
+    amounts = [amount for _, amount in plan]
+    assert sum_ore([Decimal("83.34"), *amounts]) == 1000
+    assert (max(amounts) - min(amounts)) * 100 <= 1
+
+  def test_plans_around_a_posted_month_that_is_not_the_first(self) -> None:
+    """A stuck earlier month."""
+    assert replan(3000, "2026-03-31", [("2026-02-01", 1000)]) == [("2026-01-01", Decimal(1000)), ("2026-03-01", Decimal(1000))]
+
+  def test_raises_when_a_posted_month_lies_after_the_new_end_or_no_month_is_left(self) -> None:
+    with pytest.raises(ValueError, match="after the new period end"):
+      replan(12000, "2026-01-31", [*self.POSTED])
+    with pytest.raises(ValueError, match="No month is left"):
+      replan(12000, "2026-02-28", [*self.POSTED])

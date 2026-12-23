@@ -18,21 +18,26 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
-type CommitActorType = Literal["user", "api_key", "mcp_oauth", "cron", "system", "agent_chat"]
+type CommitActorType = Literal["user", "api_key", "mcp_oauth", "cron", "system", "agent_chat", "service_account"]
 
 
 @dataclass(frozen=True, slots=True)
 class CommitActor:
-  """`type` matches the journal_entries.committed_actor_type CHECK; `label` is the credential's human-readable name
-  (the API key name). `unattended_commit_limit` is the SEK ceiling the credential may commit without human approval
-  (None: no limit), read from api_keys by validate_and_increment_api_key; only ever set for an api_key actor."""
+  """`type` matches the journal_entries.committed_actor_type CHECK ('service_account': a key of a service account, whose
+  label is the account's name; the row's user_id is its sponsor). `label` is the credential's human-readable name (the
+  API key name). `unattended_commit_limit` is the SEK ceiling the credential may commit without human approval (None: no
+  limit), read from api_keys by validate_and_increment_api_key; only ever set for a key credential (api_key, mcp_oauth,
+  service_account). `user_id` is the person the credential acts for: the signed-in user, the key's owner, a service
+  account's sponsor, the approver of a pending operation; None for a cron run. `without_review`: the person booked
+  without seeing the booking's review (a row's one click, a bulk booking), so the commit is never stamped as reviewed
+  and a booking a review rule matches is refused."""
 
   type: CommitActorType
   label: str | None = None
   unattended_commit_limit: Decimal | None = None
-  # The person booked without seeing the booking's review (a row's one click, a bulk booking), so the commit is never
-  # stamped as reviewed and a booking a review rule matches is refused.
+  user_id: UUID | None = None
   without_review: bool = False
 
 
@@ -51,3 +56,18 @@ async def run_with_actor[T](actor: CommitActor, fn: Callable[[], Awaitable[T]]) 
     return await fn()
   finally:
     _actor.reset(token)
+
+
+def default_commit_method(actor: CommitActor | None) -> Literal["user_accept", "api_key", "agent"] | None:
+  """defaultCommitMethod: the commit_method a commit records when its caller names none, read off WHO is committing.
+  Derived at the commit doors, so a new booking path cannot leave HOW blank. cron and system stay NULL: no
+  journal_entries_commit_method_check value describes them, and committed_actor_type already says what they are."""
+  match actor.type if actor is not None else None:
+    case "user":
+      return "user_accept"
+    case "api_key" | "mcp_oauth" | "service_account":
+      return "api_key"
+    case "agent_chat":
+      return "agent"
+    case _:
+      return None

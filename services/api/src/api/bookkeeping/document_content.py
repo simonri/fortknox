@@ -8,13 +8,15 @@ import json
 import re
 from typing import Any
 
+from api.common.invariants.uuid import is_uuid
 from api.documents.service import ALLOWED_DOCUMENT_TYPES
 
 # ── Storage key layout ──────────────────────────────────────────────────────────────────────────────────────────────
 #
 # NEW (company-scoped, written since 20260726092000):  documents/{companyId}/{userId}/{timestamp}_{filename}
 # LEGACY (uploader-scoped, written before):           documents/{userId}/{timestamp}_{filename}
-# Read paths tolerate both (document_storage_path_candidates).
+# Which stored key is followed, and how a legacy key finds its company-scoped copy, is storage_key.py: read, sign and remove
+# a row's object through it, never through the stored pointer alone.
 
 DOCUMENTS_BUCKET = "documents"
 DOCUMENTS_PATH_ROOT = "documents"
@@ -54,47 +56,40 @@ def build_document_storage_path(company_id: str, user_id: str, file_name: str, t
   return f"{DOCUMENTS_PATH_ROOT}/{company_id}/{user_id}/{timestamp}_{sanitize_file_name(file_name)}"
 
 
+class DocumentServiceError(Exception):
+  """An Error the TS threw with a registry `code` (Object.assign(new Error(message), { code })), and for a
+  magic-byte refusal the Swedish sentence as `message_sv`."""
+
+  def __init__(self, message: str, code: str | None = None, message_sv: str | None = None) -> None:
+    super().__init__(message)
+    self.message = message
+    if code is not None:
+      self.code = code
+    if message_sv is not None:
+      self.message_sv = message_sv
+
+
+def document_upload_not_found() -> DocumentServiceError:
+  """Coded so REST callers answer 404 with the registry copy: the PUT never landed, the reservation outlived its TTL,
+  or the upload id names no upload at all."""
+  return DocumentServiceError("Document upload was not found or has expired. Create a new upload URL and try again.", code="DOCUMENT_UPLOAD_NOT_FOUND")
+
+
+def _issued_upload_id(upload_id: str) -> str:
+  """The upload id of a signed upload, as part of its storage key: only the form the server issues (a UUID) names one."""
+  if not is_uuid(upload_id):
+    raise document_upload_not_found()
+  return upload_id
+
+
 def build_pending_document_storage_path(company_id: str, user_id: str, upload_id: str, file_name: str) -> str:
   """The temporary key targeted by a signed, model-free upload."""
-  return f"{DOCUMENTS_PATH_ROOT}/{company_id}/{user_id}/pending/{upload_id}_{sanitize_file_name(file_name)}"
+  return f"{DOCUMENTS_PATH_ROOT}/{company_id}/{user_id}/pending/{_issued_upload_id(upload_id)}_{sanitize_file_name(file_name)}"
 
 
 def build_reserved_document_storage_path(company_id: str, user_id: str, upload_id: str, file_name: str) -> str:
   """The permanent WORM key for a completed signed upload."""
-  return f"{DOCUMENTS_PATH_ROOT}/{company_id}/{user_id}/{upload_id}_{sanitize_file_name(file_name)}"
-
-
-def is_company_scoped_document_path(storage_path: str, company_id: str) -> bool:
-  return storage_path.startswith(f"{DOCUMENTS_PATH_ROOT}/{company_id}/")
-
-
-def company_scoped_document_path(storage_path: str, company_id: str) -> str | None:
-  """A legacy `documents/{userId}/...` key as its company-scoped equivalent; None when the key is already
-  company-scoped or not under `documents/` at all (e.g. the MCP audit-package `{userId}/audit-packages/...` keys)."""
-  if is_company_scoped_document_path(storage_path, company_id):
-    return None
-  prefix = f"{DOCUMENTS_PATH_ROOT}/"
-  if not storage_path.startswith(prefix):
-    return None
-  return f"{prefix}{company_id}/{storage_path[len(prefix) :]}"
-
-
-def legacy_document_path(storage_path: str, company_id: str) -> str | None:
-  """A company-scoped key as its legacy equivalent; None when the key is not company-scoped."""
-  prefix = f"{DOCUMENTS_PATH_ROOT}/{company_id}/"
-  if not storage_path.startswith(prefix):
-    return None
-  return f"{DOCUMENTS_PATH_ROOT}/{storage_path[len(prefix) :]}"
-
-
-def document_storage_path_candidates(storage_path: str, company_id: str | None) -> list[str]:
-  """Every key that could hold a document row's bytes, the stored pointer first."""
-  candidates = [storage_path]
-  if company_id:
-    alternate = company_scoped_document_path(storage_path, company_id) or legacy_document_path(storage_path, company_id)
-    if alternate and alternate != storage_path:
-      candidates.append(alternate)
-  return candidates
+  return f"{DOCUMENTS_PATH_ROOT}/{company_id}/{user_id}/{_issued_upload_id(upload_id)}_{sanitize_file_name(file_name)}"
 
 
 # ── Upload checks ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -273,6 +268,10 @@ def validate_document_magic_bytes(data: bytes, declared_mime_type: str, *, allow
     return f"Filinnehållet kunde inte verifieras som {declared_mime_type}. Filen verkar inte vara en CSV-fil."
   detected = detect_file_magic(data)
   if detected == "application/zip":
+    # A plain archive declared as one: the signing evidence package. User doors never declare it: application/zip is
+    # not in ALLOWED_DOCUMENT_TYPES, which validate_document_file checks first.
+    if declared_mime_type == "application/zip":
+      return None
     if _zip_matches_declared_type(data, declared_mime_type):
       return None
     return f"Filinnehållet matchar inte den angivna filtypen (förväntade {declared_mime_type}, hittade ett ZIP-arkiv utan det formatets innehåll)."

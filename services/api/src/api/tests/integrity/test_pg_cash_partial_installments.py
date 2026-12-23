@@ -9,8 +9,7 @@ it produces survive the ledger:
 3. get_vat_declaration_totals reports each installment's moms in the month it was received (bokslutsmetoden), and
    over the year exactly the invoice's moms per rate and its revenue per account.
 
-needs_stub: the builder (api.bookkeeping.invoice_cash_partial_lines, bookkeeping.delta.21) and the
-get_vat_declaration_totals RPC (api.vat.service, vat) are not ported yet.
+needs_stub: the get_vat_declaration_totals RPC (api.vat.service, vat) is not ported yet.
 """
 
 from datetime import date
@@ -19,7 +18,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping.invoice_cash_partial_lines import build_invoice_cash_partial_lines
+from api.bookkeeping.invoice_lines import build_invoice_cash_partial_lines
 from api.money import round_ore
 from api.tests.fixtures.pg import Line, Seeded, commit_checks, insert_posted_journal_entry, seed_company
 from api.vat.service import get_vat_declaration_totals
@@ -100,7 +99,7 @@ async def vat_totals(session: AsyncSession, company_id: UUID, start: date, end: 
 
 
 class TestKontantmetodenInstallmentsInTheLedger:
-  @pytest.mark.needs_stub("api.bookkeeping.invoice_cash_partial_lines.build_invoice_cash_partial_lines")
+  @pytest.mark.needs_stub("api.vat.service.get_vat_declaration_totals")
   async def test_books_each_installment_in_its_own_month_and_the_year_adds_up_to_the_invoice(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     invoice = await seed_cash_invoice(session, seeded)
@@ -109,7 +108,7 @@ class TestKontantmetodenInstallmentsInTheLedger:
     paid: Any = Decimal(0)
     booked: list[dict[str, Decimal]] = []
     for index, (installment_date, amount) in enumerate(installments):
-      result = build_invoice_cash_partial_lines(invoice, "aktiebolag", {"prior_paid": paid, "amount": amount}, "Delbetalare AB", "1930")
+      result = build_invoice_cash_partial_lines(invoice, "aktiebolag", {"priorPaid": paid, "amount": amount}, "Delbetalare AB", "1930")
       if not result["ok"]:
         raise AssertionError(result["reason"])
       entry_id = await insert_posted_journal_entry(
@@ -140,7 +139,7 @@ class TestKontantmetodenInstallmentsInTheLedger:
           if line["account_number"] != "1930"
         }
       )
-      paid = result["paid_after"]
+      paid = result["paidAfter"]
     assert Decimal(str(paid)) == Decimal("2021.99")
 
     # 1 + 2: three posted verifikat on the invoice, three sub-ledger rows.

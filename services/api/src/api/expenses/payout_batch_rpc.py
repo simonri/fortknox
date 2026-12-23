@@ -251,7 +251,7 @@ async def _create(
     # The RPC inserted its lines as they were; no dimension registry ran on them.
     replay_dimensions=True,
   )
-  committed = await engine.commit_entry(session, company, str(caller), draft["id"])
+  committed = await engine.commit_entry(session, company, str(caller), draft["id"], function_commit=True)
   entry_id = str(draft["id"])
 
   await session.execute(

@@ -27,7 +27,7 @@ from api.bookkeeping.document_service import link_to_journal_entry
 from api.bookkeeping.entry_preview import to_entry_preview
 from api.bookkeeping.invoice_entries import build_invoice_journal_entry_input, create_invoice_journal_entry
 from api.bookkeeping.rows import pg_row
-from api.bookkeeping.service import is_bookkeeping_error
+from api.bookkeeping.service import is_bookkeeping_error, link_basis_columns
 from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
@@ -154,7 +154,7 @@ async def book_invoice_deferred(
   else:
     if document_id is not None:
       try:
-        await link_to_journal_entry(session, company_id, str(document_id), entry_id)
+        await link_to_journal_entry(session, company_id, str(document_id), entry_id, link_basis_columns("system_derived"))
       except PortStub:
         raise
       except Exception as err:

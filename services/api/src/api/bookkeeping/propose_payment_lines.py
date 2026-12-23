@@ -2,8 +2,8 @@
 bookkeeping.api.06).
 
 No DB: all inputs are plain data, with the TS's camelCase keys ({invoice, accountingMethod, entityType,
-paymentAccount, exchangeRateDifference, companyOreRounding}). The arithmetic is the TS's, in doubles; the rows carry
-the amounts as the strings the form holds ('' for zero).
+paymentAccount, exchangeRateDifference?, companyOreRounding?}; the caller names the account the money landed on). The
+arithmetic is the TS's, in doubles; the rows carry the amounts as the strings the form holds ('' for zero).
 """
 
 from collections.abc import Mapping
@@ -11,8 +11,10 @@ from typing import Any, Literal
 
 from api.accounts import service as currency
 from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError, build_invoice_cash_lines
-from api.bookkeeping.ore_rounding import ore_rounding_line, ore_settlement_residual
+from api.bookkeeping.ledger_carried_sek import stated_settlement
+from api.bookkeeping.ore_rounding import booked_ore_rounding, fx_difference_line, ore_rounding_line, ore_settlement_residual
 from api.bookkeeping.propose_send_lines import to_form_amount, to_form_line
+from api.currency.currency_utils import is_kronor_currency
 from api.invoices import service as invoicing
 from api.money import from_double, js_math_round, round_ore_double, to_double
 
@@ -38,12 +40,16 @@ def resolve_invoice_payment_source_type(
 
 def propose_payment_lines(input_: Mapping[str, Any]) -> list[dict[str, Any]]:
   """proposePaymentLines. Accrual: Dr paymentAccount, Cr 1510, optional kursdiff (3960/7960) or öresavrundning (3740).
-  Cash: the kontantmetoden entry of build_invoice_cash_lines."""
+  Cash: the kontantmetoden entry of build_invoice_cash_lines.
+
+  invoice.carried_sek is what 1510 carries (carriedSekOf), for a foreign invoice and for a SEK invoice whose issue
+  verifikat booked the öresavrundning: the proposal clears exactly that, so nothing is stranded on a paid invoice and
+  the öre are not booked twice."""
   invoice = input_["invoice"]
   accounting_method = input_["accountingMethod"]
   entity_type = input_["entityType"]
   exchange_rate_difference = input_.get("exchangeRateDifference")
-  payment_account = input_.get("paymentAccount") or "1930"
+  payment_account = input_["paymentAccount"]
   desc = f"Betalning faktura {invoice['invoice_number']}" if invoice.get("invoice_number") else "Betalning faktura"
 
   # #1717: an invoice with a prior partial payment gets a proposal that clears the actual remaining.
@@ -91,6 +97,20 @@ def _propose_remaining_aware_lines(invoice: Mapping[str, Any], accounting_method
   if not has_partial:
     return None
 
+  # The issue verifikat booked the öresavrundning (carriedSekOf): 1510 gives up what it carries, the bank the remaining,
+  # and 3740 the difference, so the öre on the issue verifikat are not booked twice.
+  carried_sek = invoice.get("carried_sek")
+  if booked_ore_rounding(from_double(remaining), carried_sek) != 0:
+    carried = round_ore_double(to_double(carried_sek))
+    lines = [
+      {"account_number": payment_account, "debit_amount": to_form_amount(remaining), "credit_amount": "", "line_description": desc},
+      {"account_number": "1510", "debit_amount": "", "credit_amount": to_form_amount(carried), "line_description": desc},
+    ]
+    issue_ore = ore_settlement_residual(from_double(carried), from_double(remaining))
+    if issue_ore != 0:
+      lines.append(to_form_line(ore_rounding_line(issue_ore, "customer")))
+    return lines
+
   # Nothing arrives at the bank, so the whole remaining is the residual; öresavrundning only inside the band.
   residual = ore_settlement_residual(from_double(remaining), 0)
   if residual != 0:
@@ -133,24 +153,27 @@ def _propose_accrual_lines(
 ) -> list[dict[str, Any]]:
   # The customer's share only: 1510 was debited total minus the ROT/RUT deduction at issue (1513 took the rest).
   resolved = to_double(currency.resolve_sek_amount(invoice["total"], invoice.get("total_sek"), invoice.get("currency"), invoice.get("exchange_rate")))
-  booked_sek_amount = js_math_round((resolved - deduction_sek) * 100) / 100
+  sek_at_rate = round_ore_double(resolved - deduction_sek)
+  carried_sek = invoice.get("carried_sek")
+  booked_sek_amount = sek_at_rate if carried_sek is None else to_double(carried_sek)
   lines: list[dict[str, Any]] = []
 
   erd = 0.0 if exchange_rate_difference is None else to_double(exchange_rate_difference)
   if erd and erd != 0:
-    actual_sek_received = booked_sek_amount + erd
-    lines.append({"account_number": payment_account, "debit_amount": to_form_amount(actual_sek_received), "credit_amount": "", "line_description": desc})
+    bank_sek, gain_sek = stated_settlement(cleared=booked_sek_amount, sek_at_rate=sek_at_rate, difference=erd)
+    lines.append({"account_number": payment_account, "debit_amount": to_form_amount(bank_sek), "credit_amount": "", "line_description": desc})
     lines.append({"account_number": "1510", "debit_amount": "", "credit_amount": to_form_amount(booked_sek_amount), "line_description": desc})
-    if erd > 0:
-      lines.append({"account_number": "3960", "debit_amount": "", "credit_amount": to_form_amount(erd), "line_description": "Valutakursvinst"})
-    else:
-      lines.append({"account_number": "7960", "debit_amount": to_form_amount(abs(erd)), "credit_amount": "", "line_description": "Valutakursförlust"})
+    if gain_sek != 0:
+      lines.append(to_form_line(fx_difference_line(gain_sek)))
   else:
     amount = js_math_round(booked_sek_amount * 100) / 100
-    lines.append({"account_number": payment_account, "debit_amount": to_form_amount(amount + rounding_delta), "credit_amount": "", "line_description": desc})
+    # The customer pays "Att betala": the total plus the öresavrundning. On a SEK invoice whose issue verifikat booked
+    # that rounding, 1510 carries it already (carried_sek), so the residual below is 0 and 3740 is not booked twice. A
+    # foreign invoice has no rounding: the bank takes what 1510 carries.
+    bank = round_ore_double((sek_at_rate if is_kronor_currency(invoice.get("currency")) else amount) + rounding_delta)
+    lines.append({"account_number": payment_account, "debit_amount": to_form_amount(bank), "credit_amount": "", "line_description": desc})
     lines.append({"account_number": "1510", "debit_amount": "", "credit_amount": to_form_amount(amount), "line_description": desc})
-    # rounding_delta is "Att betala" minus the total: the residual's negative.
-    residual = ore_settlement_residual(amount, amount + rounding_delta)
+    residual = ore_settlement_residual(amount, bank)
     if residual != 0:
       lines.append(to_form_line(ore_rounding_line(residual, "customer")))
 
@@ -159,10 +182,11 @@ def _propose_accrual_lines(
 
 def _propose_cash_lines(invoice: Mapping[str, Any], payment_account: str, entity_type: str, rounding_delta: float = 0.0) -> list[dict[str, Any]]:
   """The kontantmetoden proposal: build_invoice_cash_lines, the builder the cash verifikat books on every other door.
-  With öresavrundning the customer pays the rounded "Att betala", given to the builder as the known bank amount."""
+  With öresavrundning the customer pays the rounded "Att betala", given to the builder as the known bank amount.
+  Kontantmetoden only reaches here: a ROT/RUT invoice books its first step (the customer's share)."""
 
   def build(known_bank_sek: Any = None) -> dict[str, Any]:
-    return build_invoice_cash_lines(invoice, entity_type, invoice.get("customer_name"), payment_account, known_bank_sek)
+    return build_invoice_cash_lines(invoice, entity_type, invoice.get("customer_name"), payment_account, known_bank_sek, None, {"deferDeductionShare": True})
 
   lines = build()["lines"]
   if rounding_delta != 0:

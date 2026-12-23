@@ -1,4 +1,3 @@
-// Port of Accounted's src/lib/bookkeeping/__tests__/booking-screen.test.ts (bookkeeping.api.14), with the web half banking.delta.01 brought ahead.
 import { describe, expect, it } from "vitest";
 import {
   BOOKING_SCREEN_PATH,
@@ -8,7 +7,7 @@ import {
   parseBookingScreenBack,
   parseBookingScreenSubject,
   safeReturnPath,
-} from "@/lib/bookkeeping/booking-screen";
+} from "./booking-screen";
 
 const TX = "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f";
 const ITEM = "8d0f6a52-3b1e-4c7a-9f2d-1a2b3c4d5e6f";

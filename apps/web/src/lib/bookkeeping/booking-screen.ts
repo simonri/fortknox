@@ -1,5 +1,7 @@
-// Port of Accounted's src/lib/bookkeeping/booking-screen.ts (bookkeeping.api.14), ported ahead whole for the transactions page's doors to /bokfor.
 /**
+ * Web copy of Accounted's src/lib/bookkeeping/booking-screen.ts (bookkeeping.api.14), copied for the verifikat
+ * list page's "Tomt verifikat" door (bookkeeping.delta.01).
+ *
  * The booking screen's address (/bokfor) and what it books: a bank row
  * (`?transaktion=<id>`, optionally with the counter account the person
  * already picked, `&konto=5460`, or the inbox item found for the row,

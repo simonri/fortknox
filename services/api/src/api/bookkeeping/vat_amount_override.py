@@ -2,7 +2,8 @@
 lib/bookkeeping/vat-amount-override.ts).
 
 A clean 25 % receipt gives the same figure either way; one with dricks, mixed rates or öresavrundning does not, and the
-document is the truth (ML 8 kap. 17 §: the deduction follows the invoice). Same rules and bounds as
+document is the truth: the deduction (ML 2023:200 13 kap.) is of the VAT amount the invoice states (17 kap. 24 §
+p.11). Same rules and bounds as
 build_mapping_result_from_category's vat_amount_override: only on a rate-based treatment, positive, at most the 25 %
 share of the gross. vat_amount is in the transaction's currency and the line is SEK, scaled by the same ratio the gross
 resolved at. The arithmetic is the TS's doubles; the replaced amounts leave as Decimal, as the MappingResult carries
@@ -16,6 +17,7 @@ from typing import Any
 
 from api.accounts import service as currency
 from api.bookkeeping.category_mapping import _js_string
+from api.bookkeeping.gross_split import max_vat_in_gross, vat_within_gross_ceiling
 from api.bookkeeping.vat_entries import get_vat_rate
 from api.common.js_error import is_number
 from api.common.js_json import js_number
@@ -38,8 +40,8 @@ def apply_vat_amount_override(result: Mapping[str, Any], transaction: Mapping[st
   override = to_double(vat_amount)
   amount = to_double(transaction["amount"])
   abs_amount = abs(amount)
-  max_vat = round_ore_double((abs_amount * 0.25) / 1.25)
-  if override > max_vat:
+  max_vat = max_vat_in_gross(abs_amount)
+  if not vat_within_gross_ceiling(override, abs_amount):
     raise RuntimeError(
       f"vat_amount {js_number(override)} exceeds the maximum possible Swedish VAT on {js_number(abs_amount)} ({js_number(max_vat)} at 25%). "
       + "Check the underlag: the override must be the document's actual moms."

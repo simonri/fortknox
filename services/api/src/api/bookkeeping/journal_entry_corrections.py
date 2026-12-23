@@ -2,7 +2,7 @@
 correctJournalEntryMetadata, strikeJournalEntryLines and redateJournalEntry, and getJournalEntryRattelseLog, ported
 early by bookkeeping.api.02 for the dashboard routes; the dry-run previews (previewMetadataCorrection,
 previewLineRattelse, previewRedate and their pre-reads), which the v1 operations and MCP tools use, by
-bookkeeping.api.09).
+bookkeeping.api.09; at the f55bc8614 pin by bookkeeping.delta.26).
 
 The dry run (the MCP staging preview and v1 ?dry_run=true) replays the RPCs' and recordate_entry's rules as reads and
 answers the resulting lines. It never calls an RPC, the engine or the account backfill, so it spends no voucher number
@@ -17,6 +17,7 @@ BFL 5 kap 5 § permits exactly two correction tracks:
 """
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import text
@@ -24,9 +25,14 @@ from sqlalchemy.exc import DBAPIError
 
 from api.accounts import account_backfill
 from api.accounts import service as ledger
-from api.bookkeeping import engine, period_service, storno_service
+from api.bookkeeping import engine, period_service, posting_port
+from api.bookkeeping.correction_bank_leg import is_bank_ledger_account
 from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.import_vat_base import refuse_corrected_import_vat_without_base
+from api.bookkeeping.ledger_business_events import correction_business_events
+from api.bookkeeping.line_balance import line_balance
+from api.bookkeeping.own_correction_flow import assert_no_own_correction_flow, salary_run_own_flow_refusal
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import (
   AccountsNotInChartError,
@@ -35,10 +41,14 @@ from api.bookkeeping.service import (
   JournalEntryNotFoundError,
   MeaninglessCorrectionError,
   NoOpenPeriodForDateError,
+  SalaryRunCorrectionOwnFlowError,
   TargetPeriodClosedError,
   TargetPeriodLockedError,
   is_bookkeeping_error,
 )
+from api.bookkeeping.storno_target import DATE_FIXED_SOURCE_TYPES, StornoTarget, standing_storno_of
+from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.js_json import js_number, utf16_sort_key
 from api.common.port_stub import PortStub
@@ -57,10 +67,14 @@ def _refused(message_sv: str, details: dict[str, Any] | None = None) -> Operatio
 
 def rpc_failure(ctx: OperationContext, rpc: str, entry_id: str, error: Any) -> OperationOutcome:
   """The RPCs report every rule violation as a plain RAISE EXCEPTION (P0001) with a Swedish sentence and the tenant
-  guard as 42501: mapped to the registry, the sentence riding along as messageSv."""
+  guard as 42501: mapped to the registry, the sentence riding along as messageSv. The one P0001 with a HINT of ours, a
+  booked salary run's verifikat, answers as the error correct_entry raises for it."""
   code = getattr(error, "sqlstate", None) or getattr(error, "code", None)
   message = getattr(error, "message", None) or ""
   if code == "P0001":
+    salary_run = salary_run_own_flow_refusal(getattr(error, "hint", None), getattr(error, "details", None))
+    if salary_run is not None:
+      return OperationOutcome(ok=False, code=salary_run.code, error=salary_run)
     message_sv = get_error_message(error)
     # The RPC's own not-found (wrong company or no such entry): a 404, not a refused rule.
     if message.startswith("Verifikationen hittades inte"):
@@ -84,6 +98,9 @@ def _is_rpc_refusal(err: BaseException) -> bool:
 async def correct_journal_entry_metadata(ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
   if dry_run:
     return await _preview_metadata_correction(ctx, entry_id, input_)
+  stornoed = await _stornoed_refusal(ctx, entry_id)
+  if stornoed is not None:
+    return stornoed
   try:
     async with ctx.session.begin_nested():
       data = await engine.correct_entry_metadata(ctx.session, ctx.company_id, entry_id, input_.get("description"), input_.get("entry_date"), ctx.user_id)
@@ -94,9 +111,34 @@ async def correct_journal_entry_metadata(ctx: OperationContext, entry_id: str, i
   return OperationOutcome(ok=True, data=data or {})
 
 
+def rattelse_moved_date(data: dict[str, Any]) -> bool:
+  """rattelseMovedDate (ported early by bookkeeping.delta.03 for the correct-metadata route): the metadata rättelse
+  changed the verifikat's date."""
+  return data.get("changed") is True and data.get("new_entry_date") != data.get("old_entry_date")
+
+
 async def strike_journal_entry_lines(ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
   if dry_run:
     return await _preview_line_rattelse(ctx, entry_id, input_)
+  stornoed = await _stornoed_refusal(ctx, entry_id)
+  if stornoed is not None:
+    return stornoed
+
+  # The RPC knows no momsrutor: the importmoms rule (#94) runs here, on the verifikat as the rättelse leaves it. An
+  # entry this read cannot see is the RPC's to refuse (not found, other company).
+  current = await _rows_or_empty(
+    ctx,
+    "SELECT e.source_type, l.id AS line_id, l.account_number, l.debit_amount, l.credit_amount FROM journal_entries e"
+    + " LEFT JOIN journal_entry_lines l ON l.journal_entry_id = e.id WHERE e.id = CAST(CAST(:id AS text) AS uuid) AND e.company_id = :c",
+    {"id": entry_id, "c": ctx.company_id},
+  )
+  if current:
+    struck = set(input_["strike_line_ids"])
+    kept = [row for row in current if row["line_id"] is not None and row["line_id"] not in struck]
+    import_vat = await _import_vat_refusal(ctx, current[0]["source_type"], [*kept, *input_["lines"]])
+    if import_vat is not None:
+      return import_vat
+
   # Seed the standard BAS accounts the replacement lines reference but the chart lacks; unknown numbers stay missing
   # and fail the RPC's chart check with a clear error.
   account_numbers = list(dict.fromkeys(line["account_number"] for line in input_["lines"]))
@@ -122,17 +164,37 @@ async def strike_journal_entry_lines(ctx: OperationContext, entry_id: str, input
   return OperationOutcome(ok=True, data=data or {})
 
 
+async def _import_vat_refusal(ctx: OperationContext, source_type: str, resulting: list[dict[str, Any]]) -> OperationOutcome | None:
+  """Importmoms (rutor 60-62) with no ruta 50 line in the verifikat the rättelse leaves, kept and added lines together
+  (#94): refused as the booking doors refuse it (#83)."""
+  refusal = await refuse_corrected_import_vat_without_base(ctx.session, ctx.company_id, source_type, resulting)
+  if refusal is None:
+    return None
+  return OperationOutcome(ok=False, code=refusal.code, details=dict(refusal.details), message_sv=refusal.message_sv)
+
+
 def _bookkeeping_failure(err: BaseException) -> OperationOutcome:
   code = getattr(err, "code", None)
   return OperationOutcome(ok=False, code=code if isinstance(code, str) else "BOOKKEEPING_DATABASE_ERROR", error=err)
 
 
-async def redate_journal_entry(ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
+async def redate_journal_entry(
+  ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False, posting: Callable[[], dict[str, Any]] | None = None
+) -> OperationOutcome:
+  """redateJournalEntry: move a posted verifikat to another date (recordate_entry) through the posting port. `posting` is
+  what the door saw (its link basis), read only while POSTING_EVENTS is on."""
   if dry_run:
     return await _preview_redate(ctx, entry_id, input_)
   try:
-    result = await storno_service.recordate_entry(
-      ctx.session, ctx.company_id, ctx.user_id, entry_id, input_["new_entry_date"], allow_deep_chain=input_.get("allow_deep_chain")
+    result = await posting_port.correct_journal_entry(
+      ctx.session,
+      ctx.company_id,
+      ctx.user_id,
+      entry_id=entry_id,
+      **correction_business_events(
+        entry_id=entry_id, occurred_on=today_iso_stockholm, link_basis=lambda: posting().get("linkBasis") if posting is not None else None
+      ),
+      correction={"new_date": input_["new_entry_date"], "options": {"allow_deep_chain": input_.get("allow_deep_chain")}},
     )
   except PortStub:
     # Another module's missing port is not a failed recordate: surface it.
@@ -181,7 +243,7 @@ async def get_journal_entry_rattelse_log(ctx: OperationContext, entry_id: str) -
   if actor_ids:
     try:
       async with ctx.session.begin_nested():
-        labels = await reports.resolve_user_labels_from_profiles(ctx.session, actor_ids)
+        labels = await reports.resolve_user_labels_from_profiles(ctx.session, actor_ids, ctx.company_id)
     except PortStub:
       # Another module's missing port is not a failed best-effort lookup: surface it.
       raise
@@ -196,13 +258,10 @@ async def get_journal_entry_rattelse_log(ctx: OperationContext, entry_id: str) -
 
 # Entry types whose lines keep their dedicated flows (same list as the RPC).
 LINE_RATTELSE_EXCLUDED_SOURCES = ("storno", "year_end", "vat_settlement")
-# Entry types whose date carries structural meaning (same list as the RPC).
-DATE_FIXED_SOURCES = ("opening_balance", "year_end", "vat_settlement")
 
 
 def _voucher_label(entry: dict[str, Any]) -> str | None:
-  number = entry.get("voucher_number")
-  return f"{entry.get('voucher_series') or ''}{js_number(number)}" if number else None
+  return format_voucher(entry) if entry.get("voucher_number") else None
 
 
 async def _rows(ctx: OperationContext, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
@@ -223,7 +282,7 @@ async def _load_posted_entry(ctx: OperationContext, entry_id: str) -> dict[str, 
   try:
     rows = await _rows(
       ctx,
-      "SELECT id, status, description, entry_date, source_type, fiscal_period_id, voucher_series, voucher_number FROM journal_entries"
+      "SELECT id, status, description, entry_date, source_type, source_id, fiscal_period_id, voucher_series, voucher_number FROM journal_entries"
       + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
       {"id": entry_id, "c": ctx.company_id},
     )
@@ -235,7 +294,25 @@ async def _load_posted_entry(ctx: OperationContext, entry_id: str) -> dict[str, 
   entry = rows[0]
   if entry["status"] != "posted":
     return OperationOutcome(ok=False, code="CANNOT_CORRECT_NON_POSTED", details={"current_status": entry["status"]})
-  return entry
+  return await _stornoed_refusal(ctx, entry_id) or entry
+
+
+async def _stornoed_refusal(ctx: OperationContext, entry_id: str) -> OperationOutcome | None:
+  """A verifikat corrected by a storno in a later open period stays 'posted' in its own year (storno_target), so its
+  status alone lets an inline rättelse through once that year is unlocked: its lines would change under the storno that
+  already reverses them. Refused on the preview and the commit alike, and by both RPCs with the same sentence. Fails
+  closed when the read fails."""
+  try:
+    storno = await standing_storno_of(ctx.session, ctx.company_id, entry_id)
+  except Exception as err:
+    ctx.log.error("failed to read the stornos of a verifikat for rättelse", error=repr(err), entryId=entry_id)  # noqa: TRY400 - the TS log.error
+    return OperationOutcome(ok=False, code="JOURNAL_RATTELSE_FAILED")
+  if storno is None:
+    return None
+  return _refused(
+    "Verifikationen är redan rättad med storno i en senare period. Rätta det rättade verifikatet i stället.",
+    {"rule": "stornoed_in_later_period", "storno_id": storno["id"]},
+  )
 
 
 async def _load_open_period(ctx: OperationContext, entry: dict[str, Any], dates_to_check: list[str]) -> dict[str, Any] | OperationOutcome:
@@ -289,7 +366,7 @@ async def _preview_metadata_correction(ctx: OperationContext, entry_id: str, inp
 
   if entry["source_type"] == "storno":
     return _refused("Stornoverifikat kan inte rättas: rätta eller återför originalverifikatet i stället.")
-  if date_moves and entry["source_type"] in DATE_FIXED_SOURCES:
+  if date_moves and entry["source_type"] in DATE_FIXED_SOURCE_TYPES:
     return _refused("Datumet på den här verifikationstypen kan inte ändras.", {"source_type": entry["source_type"]})
 
   open_ = await _load_open_period(ctx, entry, [entry["entry_date"], new_date])
@@ -302,6 +379,12 @@ async def _preview_metadata_correction(ctx: OperationContext, entry_id: str, inp
       + 'Använd "Flytta till annat datum" för att byta period.',
       {"period_start": period["period_start"], "period_end": period["period_end"], "use": "POST /journal-entries/{id}/redate"},
     )
+
+  # A booked salary run's verifikat keeps its date, as correct_entry_metadata refuses it; its text alone is corrected.
+  if date_moves:
+    salary_run = await _salary_run_refusal(ctx, entry)
+    if salary_run is not None:
+      return salary_run
 
   changed = new_description != entry["description"] or date_moves
   return OperationOutcome(
@@ -368,6 +451,23 @@ def _sum_side(lines: list[dict[str, Any]], side: str) -> float:
   return round_ore_double(total)
 
 
+async def _salary_run_refusal(ctx: OperationContext, entry: dict[str, Any]) -> OperationOutcome | None:
+  """A booked salary run's verifikat, while Korrigera lönekörning can correct the run: refused by the rule correct_entry
+  runs, as the RPCs refuse it at commit. Its own period is open here, so the rättelse is not moved. Asked for
+  salary_payment only: an opening balance is corrected inline (its own flow uses this RPC), and the excluded types never
+  reach here. Fails closed when the run cannot be read."""
+  if entry["source_type"] != "salary_payment":
+    return None
+  try:
+    await assert_no_own_correction_flow(ctx.session, ctx.company_id, entry, StornoTarget(entry["entry_date"], entry["fiscal_period_id"], moved=False))
+  except SalaryRunCorrectionOwnFlowError as err:
+    return OperationOutcome(ok=False, code=err.code, error=err)
+  except Exception as err:
+    ctx.log.error("failed to read the salary run for rättelse preview", error=repr(err), entryId=entry["id"])  # noqa: TRY400 - the TS log.error
+    return OperationOutcome(ok=False, code="JOURNAL_RATTELSE_FAILED")
+  return None
+
+
 async def _load_anchors(ctx: OperationContext, entry_id: str) -> dict[str, Any]:
   params = {"c": ctx.company_id, "je": entry_id}
   tx = await _rows_or_empty(ctx, "SELECT id FROM transactions WHERE company_id = :c AND journal_entry_id = CAST(:je AS uuid) LIMIT 1", params)
@@ -400,6 +500,10 @@ async def _preview_line_rattelse(ctx: OperationContext, entry_id: str, input_: d
   open_ = await _load_open_period(ctx, entry, [entry["entry_date"]])
   if isinstance(open_, OperationOutcome):
     return open_
+
+  salary_run = await _salary_run_refusal(ctx, entry)
+  if salary_run is not None:
+    return salary_run
 
   if is_opening_balance:
     if open_["opening_balance_entry_id"] != entry["id"]:
@@ -486,12 +590,12 @@ async def _preview_line_rattelse(ctx: OperationContext, entry_id: str, input_: d
   remaining = [_to_preview_line(line) for line in lines if line["id"] not in struck_set]
   struck = [_to_preview_line(line) for line in struck_rows]
   resulting = [*remaining, *added]
-  total_debit = _sum_side(resulting, "debit_amount")
-  total_credit = _sum_side(resulting, "credit_amount")
+  balance = line_balance(resulting)
+  total_debit, total_credit = balance.total_debit, balance.total_credit
 
   if len(resulting) < 2:
     return _refused('Verifikationen måste ha minst två rader efter rättelsen. Använd "Återför (storno)" för att makulera hela verifikationen.')
-  if total_debit != total_credit:
+  if balance.difference != 0:
     return OperationOutcome(ok=False, code="JOURNAL_ENTRY_NOT_BALANCED", details={"total_debit": total_debit, "total_credit": total_credit})
   if total_debit == 0:
     return _refused('Rättelsen skulle nollställa verifikationen. Använd "Återför (storno)" i stället.')
@@ -499,6 +603,9 @@ async def _preview_line_rattelse(ctx: OperationContext, entry_id: str, input_: d
   added_keys = sorted((_line_key(line) for line in added), key=utf16_sort_key)
   if struck_keys == added_keys:
     return OperationOutcome(ok=False, code="MEANINGLESS_CORRECTION", error=MeaninglessCorrectionError("identical_to_original"))
+  import_vat = await _import_vat_refusal(ctx, entry["source_type"], resulting)
+  if import_vat is not None:
+    return import_vat
 
   # Reconciliation anchors. A reskontra side (15xx under a customer payment, 24xx under a supplier payment) must keep
   # its net; a bank side may only change to the exact linked bank amount, which the RPC computes at commit: the
@@ -516,7 +623,7 @@ async def _preview_line_rattelse(ctx: OperationContext, entry_id: str, input_: d
       return _refused(
         f"Raden mot konto {acc} kan inte ändras: verifikationen är kopplad till en banktransaktion eller betalning. Använd rättelseverifikat (storno)."
       )
-  bank_accounts_changed = [acc for acc in changed_accounts if acc.startswith("19") or acc in anchors["cash_ledger_accounts"]] if anchors["bank"] else []
+  bank_accounts_changed = [acc for acc in changed_accounts if is_bank_ledger_account(acc, anchors["cash_ledger_accounts"])] if anchors["bank"] else []
 
   struck_debit = _sum_side(struck, "debit_amount")
   added_debit = _sum_side(added, "debit_amount")
@@ -583,6 +690,10 @@ async def _preview_redate(ctx: OperationContext, entry_id: str, input_: dict[str
   new_entry_date = input_["new_entry_date"]
   if original["status"] != "posted":
     return _bookkeeping_failure(CannotCorrectNonPostedError(original["status"]))
+  # Its storno in a later open period already took it out: the redate's own storno would be refused at commit.
+  stornoed = await _stornoed_refusal(ctx, entry_id)
+  if stornoed is not None:
+    return stornoed
   if new_entry_date == original["entry_date"]:
     return _bookkeeping_failure(MeaninglessCorrectionError("no_date_change"))
 

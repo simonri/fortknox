@@ -21,6 +21,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping.payout_fee_lines import payout_fee_lines
 from api.bookkeeping.settlement_account import resolve_primary_bank_account, resolve_settlement_account
 from api.cash_accounts import service as cash_accounts_service
 from api.common.db.context import DBContext, set_session_context
@@ -280,12 +281,6 @@ class TestBankLegRpcAndStagedPreviewAgree:
 
 
 type Fee = dict[str, Any]
-
-
-def payout_fee_lines(fees: list[Fee]) -> list[Fee]:
-  """src/lib/bookkeeping/payout-fee-lines.ts payoutFeeLines (bookkeeping.api.15): the rows as match_batch_allocate takes
-  them, the default text where the request gives none."""
-  return [{**fee, "description": (fee.get("description") or "").strip()[:100] or "Avgift betaltjänst"} for fee in fees]
 
 
 class FeeWorld:

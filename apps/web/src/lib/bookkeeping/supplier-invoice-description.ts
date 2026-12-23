@@ -12,16 +12,20 @@
  * supplier-invoice-entries.ts would drag the journal engine (and its Supabase
  * server client) into the browser bundle, so the text lives here and both
  * sides call it.
+ *
+ * An invoice without the supplier's number (NULL, crm#1039) leaves the number
+ * out instead of printing a placeholder into the verifikat:
+ * "Leverantörsfaktura, Leverantör AB (ankomstnr 12)". A number is printed
+ * exactly as stored.
  */
 export function buildSupplierDescription(
   prefix: string,
-  invoiceNumber: string,
+  invoiceNumber: string | null | undefined,
   supplierName?: string,
   suffix?: string,
 ): string {
-  const base = supplierName
-    ? `${prefix} ${invoiceNumber}, ${supplierName}`
-    : `${prefix} ${invoiceNumber}`;
+  const head = invoiceNumber?.trim() ? `${prefix} ${invoiceNumber}` : prefix;
+  const base = supplierName ? `${head}, ${supplierName}` : head;
   return suffix ? `${base} ${suffix}` : base;
 }
 

@@ -329,7 +329,7 @@ def with_route_context(
           else:
             # Every commit the handler makes, however many frames down, is stamped with the signed-in user as its
             # actor. A route that relays someone else, such as an approval, opens its own run_with_actor scope inside.
-            response = await run_with_actor(CommitActor(type="user"), as_user)
+            response = await run_with_actor(CommitActor(type="user", user_id=ctx.user.id), as_user)
         finally:
           # The scope belongs to this request: a session reused afterwards (tests, background work) starts unscoped.
           clear_scope(route_session)

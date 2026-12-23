@@ -71,7 +71,6 @@ class TestVoucherBlockWarnings:
       await VOUCHER_BLOCK_WARNINGS[0].warn(SESSION, "company-1", {"entry_date": "2026-09-27", "lines": []})
     assert caught.value is failed
 
-  @pytest.mark.needs_stub("api.bookkeeping.voucher_block_warnings.VoucherBlockWarning")
   async def test_cycle_guard_sees_a_real_path_control_the_guard_reaches_the_seam(self) -> None:
     assert reaches("api.bookkeeping.voucher_warnings_guard", lambda node: node == "api.common.composition.voucher_block_warnings") is not None
 

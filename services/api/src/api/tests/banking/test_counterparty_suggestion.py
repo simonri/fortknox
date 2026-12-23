@@ -10,7 +10,7 @@ The case that names the proposal it books is strict behind_pin on bookkeeping's 
 
 from typing import Any
 
-from api.bookkeeping.counterparty_templates import is_counterparty_template_id
+from api.bookkeeping.counterparty_template_format import is_counterparty_template_id
 from api.bookkeeping.proposal import categorize_body_for
 from api.tests.port_manifest import behind_pin
 from api.transactions.category_suggestions import build_counterparty_suggestion

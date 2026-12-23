@@ -23,9 +23,7 @@ self-hosted installations that posted it; the last class pins that its posted fi
 - run: 'reads every owed status of the supplier_invoices CHECK, leaving out only reversed', against the owner value
   KONTANTMETOD_CARRY_SUPPLIER_STATUSES (bookkeeping, pinned by parity).
 - needs_stub, the other 17: every one reads the rutor through vat's get_vat_declaration_totals (and the drill-down
-  through get_vat_ruta_source_lines), reports' rutor_from_totals and build_filed_amounts, and the carries through
-  bookkeeping's build_kontantmetod_carry_lines, kontantmetod_carry_description and the carry link
-  record_kontantmetod_cutoff_link; the cash correction through build_paid_before_posting_correction_lines, the
+  through get_vat_ruta_source_lines), reports' rutor_from_totals and build_filed_amounts, the
   reverse-charge carry through chart_vat_treatments_of, and the b0b481b9d build_supplier_invoice_cash_lines through
   vat's treatment_deducts_input_vat. The ported builders (build_invoice_cash_lines,
   build_credit_note_lines, build_supplier_invoice_cash_lines, build_supplier_invoice_payment_lines, build_cutoff_lines)

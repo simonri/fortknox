@@ -3,7 +3,7 @@ door (POST /transactions/{id}/book) hands the engine, recorded call by call and 
 fixture (book.engine-input.json beside this file, copied verbatim).
 
 The rows are database rows, so the run's ids are recorded as the fixture spells them; the engine's create_journal_entry
-and reverse_entry are replaced by recorders. The POSTING_EVENTS cases wait for the posting port (bookkeeping.api.18).
+and reverse_entry are replaced by recorders.
 """
 
 import json
@@ -19,9 +19,10 @@ import pytest
 from api.agent.suggestion_log import record as suggestion_log
 from api.bookkeeping import engine
 from api.models.user import User
+from api.settings import settings
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, refuse, replica
-from api.tests.fixtures.engine_input import UNDEFINED, event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, without_event_links
 from api.transactions import endpoints as tx_endpoints
 from api.transactions import skattekonto_tax_double
 from sqlalchemy import text
@@ -30,7 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 FIXTURE: list[dict[str, Any]] = json.loads((Path(__file__).parent / "book.engine-input.json").read_text())
-POSTING_PORT = pytest.mark.needs_stub("api.bookkeeping.posting_mode.posting_events_mode")
 
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
@@ -135,22 +135,17 @@ def scenarios(client: httpx.AsyncClient, session: AsyncSession, company: UUID, u
         return [spelled(v) for v in value]
       return ids.get(str(value), value) if isinstance(value, (str, UUID)) else value
 
-    def options(kwargs: dict[str, Any]) -> list[Any]:
-      given = {{"business_event": "businessEvent"}.get(k, k): v for k, v in kwargs.items() if v is not None and v is not False}
-      return [given] if given else []
-
-    async def create(client_: Any, company_id: Any, user_id: Any, input_: Any, method: Any = None, rule_version: Any = None, **kwargs: Any) -> Any:
-      rest = [UNDEFINED if a is None else a for a in (method, rule_version)]
-      run.calls.append(record_engine_call([client_, *(spelled(a) for a in (company_id, user_id, input_)), *rest, *options(kwargs)]))
+    async def create(*args: Any) -> Any:
+      run.calls.append(record_engine_call([spelled(a) for a in left_out(args)]))
       if s.link == "lost":
         winner = await posted_entry(session, company, user)
         async with replica(session):
           await session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :id"), {"je": winner, "id": tx_id})
-      return {"id": str(entry_id), **input_}
+      return {"id": str(entry_id), **args[3]}
 
-    async def reverse_entry(client_: Any, *args: Any, **kwargs: Any) -> Any:
-      run.reversals.append(record_engine_call([client_, *(spelled(a) for a in args), *options(kwargs)]))
-      return {"id": f"storno-{args[2]}", "status": "posted"}
+    async def reverse_entry(*args: Any) -> Any:
+      run.reversals.append(record_engine_call([spelled(a) for a in left_out(args)]))
+      return {"id": f"storno-{args[3]}", "status": "posted"}
 
     async def snapshot(_session: Any, company_id: Any, _ids: Any) -> dict[str, Any]:
       return {"companyId": company_id, "byTransaction": {}} | ({"ruleVersion": s.rule_version} if s.rule_version else {})
@@ -216,13 +211,12 @@ class TestBookEngineInput:
       assert recorded(run) == expected
     assert [event for run in runs for event in run.events] == []
 
-  @POSTING_PORT
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, scenarios: Any, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await scenarios()
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     for run, before in zip(await scenarios(), off, strict=True):
       assert run.outcome == before.outcome
       assert [without_event_links(call) for call in run.calls] == before.calls
@@ -232,30 +226,27 @@ class TestBookEngineInput:
       assert [event_links_of(call) for call in run.calls] == [[{"id": ids[0], "role": "produced", "onFailure": "log"}]] * len(run.calls)
       assert [event_links_of(call) for call in run.reversals] == [[{"id": ids[-1], "role": "reversal", "onFailure": "log"}]] * len(run.reversals)
 
-  @POSTING_PORT
   async def test_with_posting_events_shadow_a_refused_event_write_still_books_and_reverses_with_exactly_the_off_calls(
     self, scenarios: Any, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await scenarios()
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     async with refuse(session, "business_events", "INSERT", "business_events refused", "42501"):
       refused = await scenarios()
     assert [recorded(run) for run in refused] == [recorded(run) for run in off]
 
-  @POSTING_PORT
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_booking_before_the_engine_is_called(
     self, scenarios: Any, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     async with refuse(session, "business_events", "INSERT", "business_events refused", "42501"):
       for run in await scenarios():
         assert (run.calls, run.reversals) == ([], [])
         assert run.outcome["status"] >= 400
 
-  @POSTING_PORT
   async def test_records_what_happened_in_business_terms(self, scenarios: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     withdrawal, deposit, foreign, _, lost, failed = await scenarios()
     expected = {
       "kind": "bank.categorized",

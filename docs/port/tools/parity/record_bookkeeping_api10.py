@@ -3,13 +3,10 @@
   docs/port/tools/parity/setup.sh                                  # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_bookkeeping_api10.py      # writes the *.expected.json.gz files
 
-Covers the kontantmetoden cut-off's staging outputs in lib/core/bookkeeping/kontantmetod-cutoff.ts: buildCutoffNote
-(empty, blank and whitespace references, under and over the 50-reference cap) and cutoffPreviewFingerprint over seeded
-collections (receivables on every treatment, payables with and without omvänd betalningsskyldighet, credit notes,
-awkward öre amounts, the three disclosure lists) with the lines buildCutoffLines builds from them, through
-bookkeeping_api10_oracle.ts. Collection objects are written in the key order collectKontantmetodCutoff builds them,
-since the fingerprint hashes JSON.stringify of them. The inputs are seeded, so a re-record against the same Accounted
-commit reproduces the files byte for byte.
+Covers buildCutoffNote of lib/core/bookkeeping/kontantmetod-cutoff.ts (empty, blank and whitespace references, under and
+over the 50-reference cap). `collection` seeds the legacy half of a cut-off collection (receivables on every treatment,
+payables with and without omvänd betalningsskyldighet, credit notes, awkward öre amounts, the three disclosure lists),
+in the key order collectKontantmetodCutoff builds them, for the fingerprint record_bookkeeping_delta27.py records.
 """
 
 import random
@@ -20,12 +17,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from record_bookkeeping_invoice_lines import record
 
-ORACLE = "parity:bookkeeping_api10_oracle.ts"
 CUTOFF = "src/lib/core/bookkeeping/kontantmetod-cutoff.ts"
-SEED = 20261117
 
 RATES = {"standard_25": 0.25, "reduced_12": 0.12, "reduced_6": 0.06, "export": 0, "exempt": 0, "reverse_charge": 0}
-SUPPLIER_TYPES = ("eu_business", "non_eu_business", "swedish_business")
+KINDS = ("eu_goods", "eu_services", "non_eu_services", "domestic_services")
 EXPENSE_ACCOUNTS = ("5410", "4010", "6110", "5010", "4535", "6212")
 
 
@@ -65,12 +60,12 @@ def _payable(rng: random.Random, n: int) -> dict[str, object]:
   if reverse_charge:
     rate = rng.choice((25, 12, 6))
     base = round(net * sign, 2)
-    row["reverseChargeGroups"] = [{"rate": rate, "base": base, "nonBasisBase": rng.choice((0, base)), "supplierType": rng.choice(SUPPLIER_TYPES)}]
+    row["reverseChargeGroups"] = [{"rate": rate, "base": base, "nonBasisBase": rng.choice((0, base)), "kind": rng.choice(KINDS)}]
   row["netByAccount"] = [{"account": a, "amount": amt} for a, amt in zip(accounts, amounts, strict=True)]
   return row
 
 
-def _collection(rng: random.Random) -> dict[str, object]:
+def collection(rng: random.Random) -> dict[str, object]:
   return {
     "receivables": [_receivable(rng, n) for n in range(rng.choice((0, 1, 2, 5)))],
     "payables": [_payable(rng, n) for n in range(rng.choice((0, 1, 2, 4)))],
@@ -81,7 +76,6 @@ def _collection(rng: random.Random) -> dict[str, object]:
 
 
 def main() -> None:
-  rng = random.Random(SEED)
   notes = [
     ["Kundfordringar", ["F-1", "F-2"]],
     ["Kundfordringar", [f"F-{i + 1}" for i in range(60)]],
@@ -92,12 +86,6 @@ def main() -> None:
     ["Vändning leverantörsskulder", ["L-1", " ", "﻿", "L-2", " L-3 "]],
   ]
   record("buildCutoffNote", notes, "api10_build_cutoff_note.expected.json.gz", CUTOFF)
-  record(
-    "fingerprint",
-    [[_collection(rng), rng.choice(("aktiebolag", "enskild_firma")), rng.choice(("2026-12-31", "2027-06-30", "2028-02-28"))] for _ in range(300)],
-    "api10_cutoff_preview_fingerprint.expected.json.gz",
-    ORACLE,
-  )
 
 
 if __name__ == "__main__":

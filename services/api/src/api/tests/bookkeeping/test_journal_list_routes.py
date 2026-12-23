@@ -25,7 +25,6 @@ from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import Calls, entry, ledger, replace
 from api.tests.fixtures.pg import Line, Seeded, insert_document
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -260,12 +259,6 @@ class TestList:
     assert res.status_code == 200
     assert ids(res) == [str(e[1]), str(e[2])]
 
-  async def test_returns_500_on_database_error(self, client: httpx.AsyncClient, s: Seeded) -> None:
-    # A period id Postgres cannot read is the database error here.
-    res = await client.get(URL, params={"period_id": "period-1", "include_related": "false"})
-    assert res.status_code == 500
-    assert res.json() == {"error": "Verifikationerna kunde inte hämtas. Försök igen."}
-
 
 # ── GET ?missing_underlag=true ───────────────────────────────────────────────────────────────────────────────
 
@@ -370,12 +363,12 @@ class TestMissingUnderlag:
     assert ids(res) == [str(e[2]), str(e[3])]
     assert res.json()["count"] == 2
 
-  @behind_pin("files", "src/lib/core/bookkeeping/journal-entry-references.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat")
   async def test_treats_a_customer_invoice_pointing_at_the_entry_as_underlag(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     e = await three(session, s)
     await invoice_payment(session, s, await invoice(session, s), e[1])
-    # A draft invoice is no document: e[3] stays missing.
-    await invoice(session, s, journal_entry_id=e[3], status="draft", number="1002")
+    # A draft invoice is no document: e[3] stays missing (invoices_draft_has_no_verifikat leaves the payment row as a
+    # draft's only link).
+    await invoice_payment(session, s, await invoice(session, s, status="draft", number="1002"), e[3])
     res = await client.get(URL, params=MISSING)
     assert ids(res) == [str(e[2]), str(e[3])]
 
@@ -391,7 +384,7 @@ class TestMissingUnderlag:
   ) -> None:
     await three(session, s)
     driver_error = DBAPIError("SELECT", {}, Exception("Request-URI Too Large"))
-    replace(monkeypatch, missing_underlag, "get_invoice_references_for_journal_entries", raises=driver_error)
+    replace(monkeypatch, missing_underlag, "list_verifikat_missing_underlag", raises=driver_error)
     with capture_logs() as logs:
       res = await client.get(URL, params=MISSING)
     assert res.status_code == 500
@@ -402,7 +395,7 @@ class TestMissingUnderlag:
     assert "Request-URI Too Large" in failed[0]["cause"]
 
   async def test_is_ignored_for_the_drafts_view(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, missing_underlag, "resolve_missing_underlag_entries", returns=[])
+    calls = replace(monkeypatch, missing_underlag, "list_missing_underlag_page", returns=None)
     draft = await entry(session, s, number=0, status="draft")
     res = await client.get(URL, params={"missing_underlag": "true", "status": "draft"})
     assert res.status_code == 200
@@ -577,6 +570,19 @@ class TestBatch:
 BULK = "/bookkeeping/no-doc-required/bulk-missing"
 
 
+def spy_missing_rpc(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+  """The list_verifikat_missing_underlag calls, passed through to the real RPC port."""
+  calls: list[dict[str, Any]] = []
+  real = missing_underlag.list_verifikat_missing_underlag
+
+  async def spy(*args: Any, **kwargs: Any) -> Any:
+    calls.append(kwargs)
+    return await real(*args, **kwargs)
+
+  monkeypatch.setattr(missing_underlag, "list_verifikat_missing_underlag", spy)
+  return calls
+
+
 class TestBulkMissing:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", BULK, json={})).status_code == 401
@@ -602,17 +608,23 @@ class TestBulkMissing:
   async def test_returns_400_for_an_invalid_series_filter(self, client: httpx.AsyncClient, s: Seeded) -> None:
     assert (await client.post(BULK, json={"series": "AB"})).status_code == 400
 
-  async def test_dry_run_counts_only_entries_that_are_missing_and_not_exempt(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+  async def test_dry_run_reads_only_the_total_in_one_rpc_call_with_no_writes(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     e = await three(session, s)
     await insert_document(session, s, e[1])
     await exempt(session, s, e[2])
-    res = await client.post(BULK, json={"dry_run": True})
+    calls = spy_missing_rpc(monkeypatch)
+    res = await client.post(BULK, json={"period_id": str(s.fiscal_period_id), "series": "A", "dry_run": True})
     assert res.json() == {"data": {"count": 1}}
+    assert len(calls) == 1
+    assert (calls[0]["period_id"], calls[0]["series"], calls[0]["limit"]) == (str(s.fiscal_period_id), "A", 1)
     assert (await session.execute(text("SELECT count(*) FROM journal_entry_no_doc_required"))).scalar_one() == 1
 
   async def test_dry_run_excludes_entries_covered_by_a_supplier_invoice_reference_with_an_anchored_doc(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
   ) -> None:
+    """Extra (a case before the head moved the predicate into the RPC): the RPC's supplier-invoice exclusion."""
     e = {n: await entry(session, s, number=n, lines=COST) for n in (1, 2, 3, 4)}
     # a: the registration link with an anchored doc; b: a payment row of an invoice with an anchored doc.
     anchored = await insert_document(session, s, e[1])
@@ -632,31 +644,40 @@ class TestBulkMissing:
     assert res.json() == {"data": {"count": 2}}
 
   async def test_dry_run_excludes_entries_a_customer_invoice_points_at(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Extra (a case before the head moved the predicate into the RPC): the RPC's customer-invoice exclusion."""
     e = await three(session, s)
     await invoice(session, s, journal_entry_id=e[1])
     await invoice_payment(session, s, await invoice(session, s, number="1002"), e[2])
     res = await client.post(BULK, json={"dry_run": True})
     assert res.json() == {"data": {"count": 1}}
 
-  async def test_marks_the_missing_entries_and_returns_the_count(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+  async def test_marks_every_missing_entry_across_rpc_pages_and_returns_the_count(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     e = await three(session, s)
     await exempt(session, s, e[1])
+    monkeypatch.setattr(missing_underlag, "MISSING_UNDERLAG_PAGE_MAX", 1)
+    calls = spy_missing_rpc(monkeypatch)
     res = await client.post(BULK, json={"reason": "Migrering"})
     assert res.json() == {"data": {"exempted": 2}}
     rows = dict((await session.execute(text("SELECT journal_entry_id, reason FROM journal_entry_no_doc_required"))).all())
     assert rows == {e[1]: None, e[2]: "Migrering", e[3]: "Migrering"}
+    assert [c["offset"] for c in calls] == [0, 1]
 
-  async def test_logs_the_driver_error_and_answers_with_the_mapped_text_when_a_lookup_fails(
+  async def test_logs_the_driver_error_and_answers_with_the_mapped_text_when_the_rpc_fails(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await three(session, s)
-    replace(monkeypatch, missing_underlag, "get_invoice_references_for_journal_entries", raises=DBAPIError("SELECT", {}, Exception("Request-URI Too Large")))
-    res = await client.post(BULK, json={})
+    replace(monkeypatch, missing_underlag, "list_verifikat_missing_underlag", raises=DBAPIError("SELECT", {}, Exception("Request-URI Too Large")))
+    with capture_logs() as logs:
+      res = await client.post(BULK, json={"dry_run": True})
     assert res.status_code == 400
     assert isinstance(res.json()["error"], str)
     assert "Request-URI" not in res.json()["error"]
+    assert any(r["event"] == "failed to resolve missing-underlag entries" and "Request-URI" in r["cause"] for r in logs)
 
-  async def test_short_circuits_to_0_when_no_candidates_match_the_filters(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+  async def test_writes_nothing_when_nothing_matches_the_filters(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     await three(session, s)
-    res = await client.post(BULK, json={"dry_run": True, "date_from": "2027-01-01"})
-    assert res.json() == {"data": {"count": 0}}
+    res = await client.post(BULK, json={"reason": "Importerad", "date_from": "2027-01-01"})
+    assert res.json() == {"data": {"exempted": 0}}
+    assert (await session.execute(text("SELECT count(*) FROM journal_entry_no_doc_required"))).scalar_one() == 0

@@ -3,13 +3,11 @@
   docs/port/tools/parity/setup.sh                                  # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_bookkeeping_api07.py      # writes the *.expected.json.gz files
 
-Covers, through bookkeeping_api07_oracle.ts: computeProposalLines over seeded proposals of every kind (category with
-explicit, 'none' and default VAT and reverse-charge kinds, static templates, legacy counterpart pairs, line patterns
-with VAT and ratio legs that under- and over-allocate, mismatched signs, SEK equivalents, underlag moms overrides);
-proposalLinesToFormLines over the same proposals with settlement swaps, currency metadata and radtext;
-staticTemplateToFormLines over the catalog templates; generateSlpLines; computeSuggestedPeriod, suggestSeedDate and
+Covers, through bookkeeping_api07_oracle.ts: proposalLinesToFormLines over seeded proposal lines with settlement swaps,
+currency metadata and radtext (computeProposalLines and staticTemplateToFormLines are gone at f55bc8614);
+generateSlpLines; computeSuggestedPeriod, suggestSeedDate and
 resolveCurrentPeriodId over seeded period sets (month-end and leap-day starts); buildSupplierPaymentClearingLines;
-buildSupplierBankMatchLines over seeded supplier invoices and both plan kinds; and RESIDUAL_KINDS. The inputs are
+buildSupplierBankMatchLines over seeded supplier invoices, both plan kinds and the company's momskoder; and RESIDUAL_KINDS. The inputs are
 seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -20,114 +18,31 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from record_bookkeeping_invoice_lines import BAGS, FORMS, _money, record
+from record_bookkeeping_invoice_lines import BAGS, _money, record
 
 ORACLE = "parity:bookkeeping_api07_oracle.ts"
 SEED = 20261117
 
-CATEGORIES = [
-  "expense_software",
-  "expense_other",
-  "expense_representation",
-  "expense_bank_fees",
-  "expense_travel",
-  "expense_vehicle",
-  "income_services",
-  "income_products",
-  "income_other",
-  "private",
-  "uncategorized",
-]
-VAT = [None, "none", "standard_25", "reduced_12", "reduced_6", "reverse_charge", "exempt", "export"]
-RC_KINDS = [None, "eu_goods", "eu_services", "non_eu_services", "domestic_services"]
-SUPPLIER_TYPES = [None, "eu_business", "non_eu_business", "swedish_business"]
-TEMPLATE_IDS = [
-  "travel_transport",
-  "revenue_standard_25",
-  "financial_tax_account",
-  "telecom_mobile",
-  "payment_fees_eu",
-  "it_saas_eu",
-  "it_cloud_hosting",
-  "education_course",
-  "private_expense",
-  "representation_internal",
-  "premises_rent",
-  "private_withdrawal_ef",
-  "shareholder_loan_received",
-  "library:abc",
-]
 
-
-def _amount(rng: random.Random) -> float:
-  return rng.choice((1, -1)) * _money(rng)
-
-
-def _pattern(rng: random.Random) -> list[dict[str, object]]:
-  side = rng.choice(("debit", "credit"))
-  out: list[dict[str, object]] = []
-  if rng.random() < 0.6:
-    rate = rng.choice((0.25, 0.12, 0.06, 0))
-    entry: dict[str, object] = {"account": rng.choice(("2641", "2611", "2621")), "type": "vat", "side": side, "vat_rate": rate}
-    if rng.random() < 0.2:
-      entry["ratio"] = 0.5
-    out.append(entry)
-  ratios = rng.choice(([1], [0.5, 0.5], [0.333, 0.333, 0.333], [0.3334, 0.3334, 0.3334], [0.7, 0.3], [0.6, 0.6]))
-  for i, ratio in enumerate(ratios):
-    out.append(
-      {"account": rng.choice(("6110", "6212", "6991", "5420", "3001")), "type": rng.choice(("business", "business", "tax")), "side": side, "ratio": ratio}
-    )
-    if i == 0 and rng.random() < 0.1:
-      out[-1]["side"] = "credit" if side == "debit" else "debit"
-  return out
-
-
-def _proposal(rng: random.Random) -> dict[str, object]:
-  amount = _amount(rng)
-  base: dict[str, object] = {"amount": amount, "entityType": rng.choice((None, *FORMS))}
-  if rng.random() < 0.2:
-    base["amountSek"] = round(amount * rng.choice((11.5, 10.25, 1)), 2)
-  if rng.random() < 0.15:
-    base["vatAmountSek"] = rng.choice((0, -1, round(abs(amount) * 0.2, 2), round(abs(amount) * 2, 2), 12.34))
-  if rng.random() < 0.15:
-    base["settlementAccount"] = rng.choice(("1930", "1932", "1940"))
-  kind = rng.randrange(4)
-  if kind == 0:
-    base.update(
+def _form_lines(rng: random.Random) -> list[dict[str, object]]:
+  lines: list[dict[str, object]] = [
+    {
+      "side": rng.choice(("debet", "kredit")),
+      "account": rng.choice(("5420", "2641", "2645", "2614", "4535", "4598", "1930", "3740")),
+      "amount": rng.choice((_money(rng), 10.005, 1.005, 0, 100)),
+    }
+    for _ in range(rng.randint(0, 5))
+  ]
+  if rng.random() < 0.85:
+    lines.append(
       {
-        "category": rng.choice(CATEGORIES),
-        "vatTreatment": rng.choice(VAT),
-        "reverseChargeKind": rng.choice(RC_KINDS),
-        "accountOverride": rng.choice((None, None, "4010", "4535", "6540", "3041", "2350")),
+        "side": rng.choice(("debet", "kredit")),
+        "account": rng.choice(("1930", "1934", "1910", "1999", "1510", "2440", "2890", "2012")),
+        "amount": _money(rng),
+        "settlement": rng.choice((True, True, True, False)),
       }
     )
-  elif kind == 1:
-    pair = rng.choice((("6212", "1930"), ("1930", "3002"), ("6540", "1930"), ("4535", "1930"), ("5831", "1930"), ("1930", "3001"), ("1630", "1930")))
-    base.update(
-      {
-        "templateDebitAccount": pair[0],
-        "templateCreditAccount": pair[1],
-        "templateVatRate": rng.choice((None, 0, 0.25, 0.12, 0.06)),
-        "templateVatTreatment": rng.choice((None, "standard_25", "reverse_charge", "exempt")),
-        "templateSupplierType": rng.choice(SUPPLIER_TYPES),
-      }
-    )
-  elif kind == 2:
-    pair = rng.choice((("6540", "1930"), ("6212", "1930"), ("1930", "3001"), ("6212", "2440"), ("4535", "1930"), ("1510", "3001"), ("6212", "6110")))
-    base.update(
-      {
-        "templateDebitAccount": pair[0],
-        "templateCreditAccount": pair[1],
-        "templateVatTreatment": rng.choice((None, "standard_25", "reduced_12", "reverse_charge", "exempt")),
-        "counterpartyLegacy": True,
-      }
-    )
-  else:
-    base["linePattern"] = _pattern(rng)
-    if rng.random() < 0.5:
-      pair = rng.choice((("4010", "2440"), ("1510", "3001"), ("6110", "1930")))
-      base["templateDebitAccount"], base["templateCreditAccount"] = pair
-  return base
+  return lines
 
 
 def _form_opts(rng: random.Random) -> dict[str, object]:
@@ -137,7 +52,8 @@ def _form_opts(rng: random.Random) -> dict[str, object]:
     "currency": currency,
     "foreignAmount": rng.choice((None, 10.5, 123.45)) if currency not in (None, "SEK") else None,
     "exchangeRate": rng.choice((None, 11.7571, 0, -1)) if currency not in (None, "SEK") else None,
-    "businessLineDescription": rng.choice((None, "", "Intern representation")),
+    "lineDescription": rng.choice((None, "", "Intern representation")),
+    "settlementLineDescription": rng.choice((None, "", "Företagskonto")),
   }
 
 
@@ -228,20 +144,26 @@ def _booking(rng: random.Random, invoice: dict[str, object]) -> dict[str, object
       "sekClearingDebt": total,
       "bankFeeSek": fee,
     }
-  return {"kind": "clearing", "paymentAmount": round(total * 11, 2), "exchangeRateDifference": rng.choice((None, 0, 50, -12.34)), "bankFeeSek": fee}
+  return {
+    "kind": "clearing",
+    "paymentAmount": round(total * 11, 2),
+    "exchangeRateDifference": rng.choice((None, 0, 50, -12.34)),
+    "bankFeeSek": fee,
+    "apInInvoiceCurrency": rng.choice((None, total, round(total / 3, 3))),
+  }
+
+
+# The company's momskoder: 6212 reports its own reverse-charge basis, 5420 a Swedish rate, the rest none.
+MOMSKODER = {
+  "6212": {"default_vat_treatment": "reverse_charge_eu_services", "default_vat_rate": None},
+  "5420": {"default_vat_treatment": "standard_25", "default_vat_rate": 0.25},
+}
 
 
 def main() -> None:
   rng = random.Random(SEED)
   record("residualKinds", [[]], "api07_residual_kinds.expected.json.gz", ORACLE)
-  record("proposalLines", [[_proposal(rng)] for _ in range(1500)], "proposal_lines.expected.json.gz", ORACLE)
-  record("formLines", [[_proposal(rng), _form_opts(rng)] for _ in range(600)], "proposal_form_lines.expected.json.gz", ORACLE)
-  record(
-    "staticTemplate",
-    [[tid, rng.choice((0, 376, 1250, -99.99, 10.005, 5000)), rng.choice((None, *FORMS))] for tid in TEMPLATE_IDS[:-1] for _ in range(12)],
-    "proposal_static_template.expected.json.gz",
-    ORACLE,
-  )
+  record("formLines", [[_form_lines(rng), _form_opts(rng)] for _ in range(600)], "proposal_form_lines.expected.json.gz", ORACLE)
   record("slp", [[rng.choice((0, -5, 0.01, 0.02, 103, 1000.01, 10000, 1234.56, _money(rng)))] for _ in range(300)], "slp_lines.expected.json.gz", ORACLE)
   record("suggest", [[_valid_date(rng), _periods(rng)] for _ in range(400)], "suggest_fiscal_period.expected.json.gz", ORACLE)
   record("seed", [[_periods(rng), _valid_date(rng)] for _ in range(100)], "suggest_seed_date.expected.json.gz", ORACLE)
@@ -265,7 +187,7 @@ def main() -> None:
   bank_cases = []
   for _ in range(600):
     invoice = _supplier_invoice(rng)
-    bank_cases.append([invoice, _booking(rng, invoice), rng.choice(("1930", "1940", ""))])
+    bank_cases.append([invoice, _booking(rng, invoice), rng.choice(("1930", "1940", "1910")), MOMSKODER])
   record("bankMatch", bank_cases, "supplier_bank_match_lines.expected.json.gz", ORACLE)
 
 

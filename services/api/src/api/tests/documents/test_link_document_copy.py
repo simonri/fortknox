@@ -39,7 +39,7 @@ class Storage:
       self.uploads.append((user_id, company_id, file, metadata))
       return {"id": "copy-1", "file_name": file["name"], "journal_entry_id": metadata.get("journal_entry_id"), "sha256_hash": SHA}
 
-    monkeypatch.setattr(bookkeeping, "download_document_object_of_company", download)
+    monkeypatch.setattr(bookkeeping, "download_document_object", download)
     monkeypatch.setattr(bookkeeping, "upload_document", upload)
 
 

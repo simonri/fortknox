@@ -257,6 +257,10 @@ class Settings(BaseSettings):
   # "outbox" moves the webhook fan-out from the emitting request to the outbox dispatcher (only with the mode shadow).
   EVENT_OUTBOX_MODE: str = ""
   EVENT_DELIVERY_WEBHOOKS: str = ""
+  # The posting port's business events (api.bookkeeping.posting_mode), read at call time as Accounted read
+  # POSTING_EVENTS: "shadow" records an event per posting and logs a failed one, "strict" stops the posting instead
+  # (not to be enabled yet); anything else is off.
+  POSTING_EVENTS: str = ""
   # The permission shadow (api.companies.member_permissions.shadow), read at call time as Accounted read
   # PERMISSIONS_SHADOW: "off" (any case, trimmed) switches it off; anything else, unset included, leaves it on.
   PERMISSIONS_SHADOW: str = ""

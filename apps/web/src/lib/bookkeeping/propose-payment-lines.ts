@@ -63,9 +63,20 @@ export interface ProposePaymentLinesInput {
      */
     paid_amount?: number | null;
     remaining_amount?: number | null;
+    /**
+     * What 1510 carries (carriedSekOf): for a foreign invoice, and for a SEK
+     * invoice whose issue verifikat booked the öresavrundning. The proposal
+     * clears exactly that, so nothing is stranded on a paid invoice and the öre
+     * are not booked twice.
+     */
+    carried_sek?: number | null;
   };
   accountingMethod: "accrual" | "cash";
   entityType: EntityType;
+  /**
+   * The account the money landed on. Required at f55bc8614; the API books 1930
+   * without one until invoicing brings PaymentBookingDialog there.
+   */
   paymentAccount?: string;
   exchangeRateDifference?: number;
   /**

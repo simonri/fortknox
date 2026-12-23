@@ -7,6 +7,7 @@ API roles or RLS (PLAN 4.1 step 4), so the call runs under `as_user()`, the app.
 """
 
 import json
+from collections.abc import Awaitable, Callable
 from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
@@ -42,12 +43,9 @@ class Scan(TypedDict):
 _SETTINGS = ("log_min_duration = 0", "log_nested_statements = on", "log_format = json", "log_level = notice")
 
 
-async def nested_plans(
-  session: AsyncSession, user_id: UUID, sql: str, params: dict[str, Any] | None = None, *, company_id: UUID | None = None
-) -> list[NestedPlan]:
-  """The plans of the statements `sql` runs as `user_id`, its functions' own statements included: a generic plan,
-  sized for an average company, which EXPLAIN of the call hides. Runs in a savepoint that is rolled back, so neither
-  the call nor the auto_explain settings outlive it."""
+async def statement_plans(session: AsyncSession, work: Callable[[], Awaitable[Any]]) -> list[NestedPlan]:
+  """The plans of the statements `work` runs on the session. Runs in a savepoint that is rolled back, so neither the
+  work nor the auto_explain settings outlive it."""
   connection = await session.connection()
   driver = (await connection.get_raw_connection()).driver_connection
   assert driver is not None
@@ -63,8 +61,7 @@ async def nested_plans(
     await session.execute(text("LOAD 'auto_explain'"))
     for setting in _SETTINGS:
       await session.execute(text(f"SET LOCAL auto_explain.{setting}"))
-    async with as_user(session, user_id, company_id):
-      await session.execute(text(sql), params or {})
+    await work()
   finally:
     await savepoint.rollback()
     driver.remove_log_listener(on_notice)
@@ -75,6 +72,19 @@ async def nested_plans(
     explained = json.loads(message[message.index("{") :])
     plans.append({"query": explained["Query Text"], "plan": explained["Plan"]})
   return plans
+
+
+async def nested_plans(
+  session: AsyncSession, user_id: UUID, sql: str, params: dict[str, Any] | None = None, *, company_id: UUID | None = None
+) -> list[NestedPlan]:
+  """The plans of the statements `sql` runs as `user_id`, its functions' own statements included: a generic plan,
+  sized for an average company, which EXPLAIN of the call hides."""
+
+  async def call() -> None:
+    async with as_user(session, user_id, company_id):
+      await session.execute(text(sql), params or {})
+
+  return await statement_plans(session, call)
 
 
 def main_tree_scans(node: PlanNode, relation: str, under_join: bool = False) -> list[Scan]:

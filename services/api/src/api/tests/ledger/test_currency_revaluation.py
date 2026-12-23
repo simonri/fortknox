@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping import engine
 from api.bookkeeping import service as bookkeeping_service
 from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
@@ -67,7 +68,7 @@ class EngineFake:
   def __init__(self) -> None:
     self.calls: list[tuple[Any, ...]] = []
 
-  async def __call__(self, session: AsyncSession, company_id: Any, user_id: Any, input_: dict[str, Any]) -> dict[str, Any]:
+  async def __call__(self, session: AsyncSession, company_id: Any, user_id: Any, input_: dict[str, Any], *_: Any) -> dict[str, Any]:
     self.calls.append((session, company_id, user_id, input_))
     return {
       "id": "entry-1",
@@ -105,7 +106,7 @@ def rates(monkeypatch: pytest.MonkeyPatch) -> RateFake:
 @pytest.fixture
 def posted(monkeypatch: pytest.MonkeyPatch) -> EngineFake:
   fake = EngineFake()
-  monkeypatch.setattr(bookkeeping_service, "create_journal_entry", fake)
+  monkeypatch.setattr(engine, "create_journal_entry", fake)
   try:
     bookkeeping_service.CurrencyRevaluationAlreadyExistsError()
   except PortStub:

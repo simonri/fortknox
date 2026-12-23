@@ -1,11 +1,10 @@
 """lib/bookkeeping/__tests__/own-account-detector.test.ts: an own-account transfer is detected by the counterparty IBAN
 against the company's cash accounts, never by amount alone.
 
-The IBAN resolution is banking's findPairableCashAccountByIban (still a PortStub). The cases about the detector's own
+The IBAN resolution is banking's findPairableCashAccountByIban. The cases about the detector's own
 logic (no IBAN, no match, the 19xx guard, the pair lookup) replace it with the row the TS's queued mock resolved, and
 the pair lookup runs against real transactions rows. The #1643 hardening cases test that finder's own filtering (own
-IBAN, orphaned, disabled and ambiguous rows): they are written against real cash_accounts / bank_connections rows and
-wait for banking (needs_stub).
+IBAN, orphaned, disabled and ambiguous rows) against real cash_accounts / bank_connections rows.
 """
 
 from datetime import date
@@ -22,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 IBAN = "SE9550000000054910000003"
-FINDER = "api.cash_accounts.service.find_pairable_cash_account_by_iban"
 
 
 def make_tx(**overrides: Any) -> dict[str, Any]:
@@ -150,6 +148,17 @@ async def test_same_currency_pairs_only_the_exact_opposite_amount(session: Async
   assert result is not None and result["pairTransactionId"] == str(exact)
 
 
+async def test_a_row_the_user_ignored_is_no_pair_candidate(session: AsyncSession, finder: Finder) -> None:
+  """Not a TS case: the lookup reads open_bank_rows, which leaves out ignored rows."""
+  s = await seed_company(session)
+  conn = await connection(session, s)
+  leg = await bank_row(session, s, amount=1000, connection_id=conn, currency="SEK")
+  await session.execute(text("UPDATE transactions SET is_ignored = true WHERE id = :id"), {"id": leg})
+  finder.row = make_cash_row(currency="SEK", bank_connection_id=conn)
+  result = await detect_own_account_transfer(session, s.company_id, make_tx(amount=-1000))
+  assert result is not None and result["pairTransactionId"] is None
+
+
 # ── Orphaned-row hardening (#1643): banking's finder over real rows ──────────────────────────────────────────────
 
 
@@ -174,27 +183,23 @@ async def cash_row(session: AsyncSession, s: Seeded, ledger: str, *, currency: s
 
 
 class TestOrphanedRowHardening:
-  @pytest.mark.needs_stub(FINDER)
   async def test_never_pairs_with_the_transaction_own_cash_account(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     own = await cash_row(session, s, "1931", connection_id=await connection(session, s))
     assert await detect_own_account_transfer(session, s.company_id, make_tx(amount=217.04, cash_account_id=str(own))) is None
 
-  @pytest.mark.needs_stub(FINDER)
   async def test_never_pairs_an_own_iban_counterparty_with_the_live_twin_from_the_orphan_row(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     orphan = await cash_row(session, s, "1931")
     await cash_row(session, s, "1940", connection_id=await connection(session, s))
     assert await detect_own_account_transfer(session, s.company_id, make_tx(amount=217.04, cash_account_id=str(orphan), currency="SEK")) is None
 
-  @pytest.mark.needs_stub(FINDER)
   async def test_never_pairs_the_live_row_with_a_demoted_manual_twin(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     live = await cash_row(session, s, "1940", connection_id=await connection(session, s))
     await cash_row(session, s, "1931")
     assert await detect_own_account_transfer(session, s.company_id, make_tx(amount=217.04, cash_account_id=str(live), currency="SEK")) is None
 
-  @pytest.mark.needs_stub(FINDER)
   async def test_never_pairs_when_two_active_same_currency_rows_share_the_iban(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     conn = await connection(session, s)
@@ -202,20 +207,17 @@ class TestOrphanedRowHardening:
     await cash_row(session, s, "1931", connection_id=conn)
     assert await detect_own_account_transfer(session, s.company_id, make_tx(amount=217.04, cash_account_id=str(own), currency="SEK")) is None
 
-  @pytest.mark.needs_stub(FINDER)
   async def test_still_pairs_with_a_revoked_held_row_that_has_no_live_twin(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await cash_row(session, s, "1931", connection_id=await connection(session, s, "revoked"))
     result = await detect_own_account_transfer(session, s.company_id, make_tx(amount=217.04))
     assert result is not None and result["counterLedgerAccount"] == "1931"
 
-  @pytest.mark.needs_stub(FINDER)
   async def test_never_pairs_with_a_disabled_row(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await cash_row(session, s, "1932", currency="EUR", connection_id=await connection(session, s), enabled=False)
     assert await detect_own_account_transfer(session, s.company_id, make_tx()) is None
 
-  @pytest.mark.needs_stub(FINDER)
   async def test_picks_the_actively_connected_row_when_an_orphan_shares_the_iban(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await cash_row(session, s, "1931", connection_id=await connection(session, s, "revoked"))

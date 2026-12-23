@@ -12,12 +12,11 @@ pin (behind_pin). Accounted's asServiceRole + p_user_id is a backend session pas
 """
 
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from api.bookkeeping.supplier_debt_lines import SUPPLIER_DEBT_DESCRIPTION_MAX
+from api.bookkeeping.supplier_debt_lines import supplier_debt_lines
 from api.invoices.service import build_batch_allocation_preview
 from api.tests.fixtures.pg import scalar
 from api.tests.port_manifest import behind_pin
@@ -32,13 +31,6 @@ D = Decimal
 
 OLD_DEBT = {"account": "2440", "amount": D("18546.5"), "description": "  Fakturor från tidigare system  "}
 TWO_INVOICES_AND_THE_DEBT = ["1930 D0 K28546.5", "2440 D18546.5 K0", "2440 D4000 K0", "2440 D6000 K0"]
-
-
-def supplier_debt_lines(debts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  """src/lib/bookkeeping/supplier-debt-lines.ts supplierDebtLines (bookkeeping.api.15): the rows as match_batch_allocate
-  takes them, the default text where the request gives none."""
-  default = "Leverantörsskuld från tidigare bokföring"
-  return [{**d, "description": ((d.get("description") or "").strip() or default)[:SUPPLIER_DEBT_DESCRIPTION_MAX]} for d in debts]
 
 
 @pytest_asyncio.fixture

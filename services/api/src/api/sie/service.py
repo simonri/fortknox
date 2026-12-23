@@ -99,6 +99,96 @@ async def import_sie_chunk(
   raise PortStub("function:import_sie_chunk")
 
 
+async def claim_sie_import_job(session: AsyncSession, worker_id: UUID | str, import_id: UUID | str | None = None) -> dict[str, Any] | None:
+  """The `claim_sie_import_job(p_worker_id, p_import_id)` RPC (db_objects: import_export, python_service): take the
+  two-minute execution lease of a due SIE job (the oldest, or `import_id`'s) and give it its next attempt. Returns the
+  claimed sie_imports row, or None when nothing is due. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:claim_sie_import_job")
+
+
+async def save_sie_import_chunk(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, phase: str, chunk_no: int, payload: Any
+) -> None:
+  """The `save_sie_import_chunk(p_company_id, p_import_id, p_worker_id, p_attempt, p_phase, p_chunk_no, p_payload)` RPC
+  (db_objects: import_export, python_service): store one prepared chunk under the execution lease. Stub (PLAN 4.10),
+  needed by bookkeeping.tests.07."""
+  raise PortStub("function:save_sie_import_chunk")
+
+
+async def seal_sie_import_preparation(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, manifest: dict[str, Any], chunks_total: int
+) -> None:
+  """The `seal_sie_import_preparation(p_company_id, p_import_id, p_worker_id, p_attempt, p_manifest, p_chunks_total)`
+  RPC (db_objects: import_export, python_service): seal the prepared chunks and move the job to its vouchers phase.
+  Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:seal_sie_import_preparation")
+
+
+async def set_sie_import_audit_mode(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, mode: str
+) -> None:
+  """The `set_sie_import_audit_mode(p_company_id, p_import_id, p_worker_id, p_attempt, p_mode)` RPC (db_objects:
+  import_export, python_service): one audit row per verifikat, or one compact row per chunk (`chunk`). Stub (PLAN
+  4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:set_sie_import_audit_mode")
+
+
+async def complete_sie_import_job(
+  session: AsyncSession,
+  company_id: UUID | str,
+  import_id: UUID | str,
+  worker_id: UUID | str,
+  attempt: int,
+  result: dict[str, Any],
+  documentation: dict[str, Any],
+) -> None:
+  """The `complete_sie_import_job(p_company_id, p_import_id, p_worker_id, p_attempt, p_result, p_documentation)` RPC
+  (db_objects: import_export, python_service): complete the job and release its fiscal year. Stub (PLAN 4.10), needed
+  by bookkeeping.tests.07."""
+  raise PortStub("function:complete_sie_import_job")
+
+
+async def start_sie_append_job(
+  session: AsyncSession,
+  company_id: UUID | str,
+  actor: UUID | str,
+  period_id: UUID | str,
+  filename: str,
+  file_hash: str,
+  manifest: dict[str, Any],
+  base_import_id: UUID | str,
+) -> dict[str, Any]:
+  """The `start_sie_append_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
+  p_base_import_id)` RPC (db_objects: import_export, python_service): admit an import that adds to the year's completed
+  one; returns the new sie_imports row. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:start_sie_append_job")
+
+
+async def request_sie_import_undo(
+  session: AsyncSession,
+  company_id: UUID | str,
+  import_id: UUID | str,
+  actor: UUID | str,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+) -> dict[str, Any]:
+  """The `request_sie_import_undo(p_company_id, p_import_id, p_actor, p_actor_type, p_actor_label)` RPC (db_objects:
+  import_export, python_service): Ångra import, re-arming the job in its undo phase; returns the sie_imports row. Stub
+  (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:request_sie_import_undo")
+
+
+async def stop_sie_import_job(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, reason: str
+) -> Literal["failed", "paused"]:
+  """The `stop_sie_import_job(p_company_id, p_import_id, p_worker_id, p_attempt, p_reason)` RPC (db_objects:
+  import_export, python_service; 20261122224500): end a run no retry can pass, under its lease. A job that booked
+  nothing fails and gives its year back; one with booked verifikat is paused with no automatic attempt and keeps its
+  hold for Ångra. A refusal raises api.bookkeeping.journal_rpc.RpcError: 22023 without a reason, 55000 for a stale lease
+  or attempt. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:stop_sie_import_job")
+
+
 async def undo_sie_import_chunk(session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int) -> dict[str, Any] | None:
   """The `undo_sie_import_chunk(p_company_id, p_import_id, p_worker_id, p_attempt)` RPC (db_objects: import_export,
   python_service): reverse one chunk of an SIE import's vouchers and commit its receipt under the execution lease.
@@ -125,13 +215,19 @@ async def commit_opening_balance_replacement(
   description: str,
   voucher_series: str,
   lines: list[dict[str, Any]],
+  *,
+  event_ids: list[str | None] | None = None,
+  event_mode: str | None = None,
 ) -> list[dict[str, Any]]:
   """The `commit_opening_balance_replacement(p_company_id, p_period_id, p_expected_old_entry_id, p_user_id,
-  p_entry_date, p_description, p_voucher_series, p_lines, p_actor_type, p_actor_label)` RPC (db_objects: import_export,
+  p_entry_date, p_description, p_voucher_series, p_lines, p_actor_type, p_actor_label, p_event_ids,
+  p_event_mode)` RPC (db_objects: import_export,
   python_service): under the period row lock, compare-and-swap on the period's IB pointer, post the new IB voucher and a
   storno of the old one, mark the old one reversed and move the pointer, in one transaction. `lines` are the engine's
   journal_entry_lines values (buildLineValues: account_number, account_id, debit_amount, credit_amount, currency,
   amount_in_currency, exchange_rate, line_description, tax_code, dimensions). The actor is the run_with_actor() scope.
+  `event_ids` (by position: the new IB, the storno) and `event_mode` are linked to the two drafts through
+  api.common.business_event_links before a number is drawn.
   Returns [{new_entry_id, storno_entry_id, new_voucher_number, storno_voucher_number}]. Only
   api.bookkeeping.engine.replace_opening_balance_entry calls it (PLAN 4.3). A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
@@ -268,8 +364,41 @@ async def cascade_opening_balance_correction(
   raise PortStub("src/lib/import/opening-balance/cascade.ts:cascadeOpeningBalanceCorrection")
 
 
+async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> Any:
+  """Confirm the year's open opening-balance review, or on a dry run preview it (lib/import/opening-balance/review.ts).
+  `input_`: fiscal_period_id, review_token, opening_balance_entry_id. Answers an OperationOutcome: data
+  `{fiscal_period_id, period_name, reviewed}`, or a failure coded OB_PERIOD_NOT_FOUND, OB_REVIEW_NOT_PENDING,
+  OB_REVIEW_CHANGED, OB_REVIEW_IMPORT_RUNNING or FORBIDDEN; a database failure that is not a refusal raises."""
+  raise PortStub("src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview")
+
+
+async def precheck_fiscal_period(session: AsyncSession, company_id: UUID, start_date: str, end_date: str) -> dict[str, Any]:
+  """Whether a SIE file's räkenskapsår can be imported, before anything is written: {verdict: 'match', periodId},
+  {verdict: 'create', replacesEmptyPeriodId?} or {verdict: 'invalid', message} (the fiscal-year law doors)."""
+  raise PortStub("src/lib/import/sie-import.ts:precheckFiscalPeriod")
+
+
 async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
   """`storage.from('sie-files').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error). The SIE
   import's own archive, where an SIE arrival's original stays. Stub (PLAN 4.10), needed by documents.api.07
   (intake/arrivals summariseArrivals); until import_export ports the archive an SIE original is answered unsigned."""
   raise PortStub("storage:sie-files createSignedUrl")
+
+
+async def previous_year_has_bookkeeping(session: AsyncSession, company_id: UUID | str, period_start: str) -> bool:
+  """src/lib/import/opening-balance/sie-file.ts previousYearHasBookkeeping: whether the year ending the day before
+  `period_start` holds a posted verifikat that is not a storno. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
+  raise PortStub("src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping")
+
+
+async def ensure_sie_fiscal_period(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, start_date: str, end_date: str) -> str:
+  """src/lib/import/sie-import.ts ensureFiscalPeriod: the id of the räkenskapsår an SIE file's dates name, created and
+  linked to the year ending the day before when none exists. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
+  raise PortStub("src/lib/import/sie-import.ts:ensureFiscalPeriod")
+
+
+async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any] | None:
+  """src/lib/import/opening-balance/sie-file.ts readSIEFileOpeningBalance: the ingående balanser the year's own SIE file
+  stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
+  Stub (PLAN 4.10), needed by bookkeeping.api.13."""
+  raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")

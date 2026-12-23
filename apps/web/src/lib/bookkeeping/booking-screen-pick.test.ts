@@ -1,11 +1,10 @@
-// Port of Accounted's src/lib/bookkeeping/__tests__/booking-screen-pick.test.ts (bookkeeping.api.14), with the web half banking.delta.01 brought ahead.
 import { describe, expect, it } from "vitest";
 import {
   type PickStorage,
   stagePickedProposal,
   takePickedProposal,
-} from "@/lib/bookkeeping/booking-screen-pick";
-import type { BookingProposal } from "@/lib/bookkeeping/proposal";
+} from "./booking-screen-pick";
+import type { BookingProposal } from "./proposal";
 
 function memory(): PickStorage & { size: () => number } {
   const map = new Map<string, string>();

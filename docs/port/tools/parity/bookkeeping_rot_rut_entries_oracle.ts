@@ -1,8 +1,9 @@
 /**
  * Oracle for bookkeeping.api.06's early port of lib/bookkeeping/rot-rut-entries.ts: createRotRutPayoutSetEntry,
- * createRotRutPayoutEntry and createRotRutReclaimEntry. Their only side effects are the two engine calls, so the
- * oracle swaps `./engine` for bookkeeping_rot_rut_engine_stand_in.ts (a module.registerHooks resolve hook, installed
- * before rot-rut-entries.ts is loaded) the way the Accounted tests vi.mock it:
+ * createRotRutPayoutEntry, createRotRutReclaimEntry and createMigratedDeductionEntry. Their only side effects are the
+ * two engine calls (through lib/posting/port with POSTING_EVENTS off) and the primary bank account lookup, so the
+ * oracle swaps the engine and settlement-account for bookkeeping_rot_rut_engine_stand_in.ts (a module.registerHooks
+ * resolve hook, installed before rot-rut-entries.ts is loaded) the way the Accounted tests vi.mock them:
  *   findFiscalPeriod  answers the case's `fiscalPeriodId` (null = no open period) and records the date it was asked;
  *   createJournalEntry returns the CreateJournalEntryInput it was given.
  * Each call returns {periodDate, input}, or the throw (message) when the builder refuses.
@@ -24,8 +25,10 @@ const ENGINE_STAND_IN = pathToFileURL(
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
-      specifier === "./engine" &&
-      context.parentURL?.endsWith("/lib/bookkeeping/rot-rut-entries.ts")
+      /(^\.|\/bookkeeping)\/(engine|settlement-account)$/.test(specifier) &&
+      /\/lib\/(bookkeeping\/rot-rut-entries|posting\/port)\.ts$/.test(
+        context.parentURL ?? "",
+      )
     ) {
       return { url: ENGINE_STAND_IN, shortCircuit: true };
     }
@@ -75,5 +78,14 @@ export function reclaim(
 ): Promise<unknown> {
   return run(fiscalPeriodId, (m) =>
     m.createRotRutReclaimEntry({} as never, "company-1", "user-1", params),
+  );
+}
+
+export function migratedDeduction(
+  fiscalPeriodId: string | null,
+  params: never,
+): Promise<unknown> {
+  return run(fiscalPeriodId, (m) =>
+    m.createMigratedDeductionEntry({} as never, "company-1", "user-1", params),
   );
 }

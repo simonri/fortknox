@@ -10,7 +10,6 @@ line uses cannot be deleted. These run against the kept triggers and constraints
 
 The RPCs are python_service and not ported yet, so their cases are needs_stub:
 - upsert_budget_lines, its preview and get_account_month_actuals: api.reports.budgets (reports.api.10);
-- redate_fiscal_period: api.bookkeeping.fiscal_period_redate (bookkeeping, fiscal-year-service.ts);
 - get_account_budget_line_counts: api.accounts.budget_line_counts (ledger, the prune route); get_account_usage_counts
   is ported (api.accounts.usage).
 RLS for a session (withUserContext) is the CompanyScoped hook, company_scope (PLAN 4.2). Dropped: the preview's
@@ -54,7 +53,6 @@ pytestmark = pytest.mark.asyncio
 
 UPSERT = pytest.mark.needs_stub("api.reports.budgets.upsert_budget_lines")
 ACTUALS = pytest.mark.needs_stub("api.reports.budgets.get_account_month_actuals")
-REDATE = pytest.mark.needs_stub("api.bookkeeping.fiscal_period_redate.redate_fiscal_period")
 
 P_AND_L = ["3010", "4010", "5010", "6110", "8999"]
 
@@ -469,7 +467,6 @@ class TestGetAccountMonthActuals:
 
 
 class TestRedateFiscalPeriodAndBudgets:
-  @REDATE
   async def test_refuses_a_re_date_that_leaves_a_budget_month_outside_the_year_naming_the_budget_in_the_dry_run_too(self, session: AsyncSession) -> None:
     c = await seed_budget_company(session)
     budget_id = await insert_budget(session, c, name="Budget 2026")
@@ -483,7 +480,6 @@ class TestRedateFiscalPeriodAndBudgets:
       assert '"Budget 2026"' in blocker["message_sv"]
     assert await scalar(session, "SELECT period_end::text FROM fiscal_periods WHERE id = :p", p=c.fiscal_period_id) == "2026-12-31"
 
-  @REDATE
   async def test_moves_the_year_when_every_budget_month_stays_inside_it(self, session: AsyncSession) -> None:
     c = await seed_budget_company(session)
     budget_id = await insert_budget(session, c)

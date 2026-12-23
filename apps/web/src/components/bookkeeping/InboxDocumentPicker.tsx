@@ -9,13 +9,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
+import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { Input } from "@fortknox/ui/components/input";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { SegmentedControl } from "@fortknox/ui/components/segmented-control";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { Eye, FileText, ImageIcon, Inbox, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { DocumentPreview } from "@/components/bookkeeping/DocumentPreview";
+import {
+  DocumentTextIcon,
+  InboxIcon,
+  MagnifyingGlassIcon,
+  PhotoIcon,
+  SpinnerIcon,
+} from "@/components/icons";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { ArkivDocumentRow } from "@/lib/arkiv/document-row";
+import type { AvailableInboxDoc } from "@/lib/documents/inbox-available";
 import { useInlineDocumentUrl } from "@/lib/documents/inline-object-url";
+import { documentPreviewKind } from "@/lib/documents/preview-kind";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
@@ -25,7 +42,7 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
 // invoice, no journal entry, not matched to a transaction, document not
 // already linked) so the user can attach one as underlag to a verifikat.
 //
-// Two modes:
+// Three modes:
 // - Link mode (JournalEntryAttachments, "Välj från inkorgen"): `journalEntryId`
 //   is set and picking a document immediately links it to the journal entry AND
 //   stamps the inbox item so it drops out of the active inbox: see
@@ -33,60 +50,107 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
 // - Select mode (TransactionBookingDialog, "Välj befintligt underlag"): the
 //   journal entry does not exist yet, so `onSelect` is provided instead and the
 //   pick is reported to the parent, which links after the entry is created.
+// - Sweep mode (JournalEntryList's bulk bar, "Koppla underlag"):
+//   `journalEntryIds` names the verifikat the user selected, and one pick
+//   links the document to all of them in one go: a monthly invoice or a bank
+//   statement that backs several verifikat. Each verifikat goes through the
+//   same POST link, in the order given: the first takes an inbox document
+//   itself and every later one gets its own byte-identical copy (copy: true).
+//   A document row holds one verifikat for good
+//   (enforce_document_journal_entry_immutability), and nothing moves.
 //
-// Each row carries a preview button (eye) that opens a quick dialog rendering
-// the document inline, so the user can confirm the right file before attaching.
-// Attaching is the row's primary click (fast path) and is also offered from
-// inside the preview dialog (preview → confirm).
+// Each row carries a "Förhandsgranska" button that opens a quick dialog
+// rendering the document inline, so the user can confirm the right file before
+// attaching. It is a word, not the eye icon it used to be: an eye reads as a
+// show/hide toggle (crm#1003). Attaching is the row's primary click (fast
+// path) and is also offered from inside the preview dialog (preview → confirm).
+//
+// Link mode also offers "Andra verifikationer": underlag another verifikat
+// already holds, read from the Arkiv list (crm#1171 item 9: one bank
+// statement backing two fees). A document row holds one verifikat for good,
+// so picking one opens a confirm and links a byte-identical copy (POST link
+// with copy: true); the original stays where it is.
+//
+// Fortknox: the previews read the API's inline proxy into object URLs (an
+// img/object/a elements cannot carry the bearer token); Accounted pointed the
+// elements at its same-origin /api/documents/:id/inline.
 
-export interface AvailableInboxDoc {
-  inbox_item_id: string;
-  document_id: string;
-  file_name: string;
-  mime_type: string | null;
-  file_size_bytes: number;
-  source: string | null;
-  created_at: string;
-  supplier_name: string | null;
-  amount: number | null;
-  currency: string | null;
-  invoice_date: string | null;
-}
+export type { AvailableInboxDoc } from "@/lib/documents/inbox-available";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   /** Link mode: the journal entry to link the picked document to. */
   journalEntryId?: string;
-  /** Link mode: called after a successful link so the parent can refresh its document list. */
-  onLinked?: () => void;
+  /**
+   * Sweep mode: the journal entries, in order, to link the picked document
+   * to (the first takes the document, the rest a copy each).
+   */
+  journalEntryIds?: readonly string[];
+  /**
+   * Link and sweep mode: called after a link with the verifikat that got the
+   * document, so the parent can refresh its document list or counts.
+   */
+  onLinked?: (journalEntryIds: string[]) => void;
   /** Select mode: report the picked document to the parent instead of linking. */
   onSelect?: (doc: AvailableInboxDoc) => void;
 }
 
-function isImageType(type: string | null): boolean {
-  return type?.startsWith("image/") ?? false;
+/** The picker previews files only; a mail body opens from the inbox itself. */
+function pickerPreviewKind(mime: string | null, fileName: string) {
+  const kind = documentPreviewKind(mime, fileName);
+  return kind === "html" ? null : kind;
 }
 
-function isPdfType(type: string | null): boolean {
-  return type === "application/pdf";
+type PickerSource = "inbox" | "linked";
+
+/** A document another verifikat already holds, as the Arkiv list gives it. */
+interface LinkedElsewhereDoc {
+  document_id: string;
+  file_name: string;
+  title: string;
+  document_date: string | null;
+  voucher: string | null;
 }
 
-function DocIcon({ mime }: { mime: string | null }) {
-  if (isImageType(mime)) {
-    return <ImageIcon className="h-4 w-4 text-muted-foreground shrink-0" />;
+/** Sweep mode: the document picked for every selected verifikat. */
+interface SweepDoc {
+  document_id: string;
+  file_name: string;
+  title: string;
+  mime_type: string | null;
+  /** The verifikat that already holds it (from "Andra verifikationer"); null for an inbox document. */
+  voucher: string | null;
+  held: boolean;
+  inbox_item_id?: string;
+}
+
+function DocIcon({
+  mime,
+  fileName,
+}: {
+  mime: string | null;
+  fileName: string;
+}) {
+  if (documentPreviewKind(mime, fileName) === "image") {
+    return <PhotoIcon className="h-4 w-4 text-muted-foreground shrink-0" />;
   }
-  return <FileText className="h-4 w-4 text-muted-foreground shrink-0" />;
+  return (
+    <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+  );
 }
 
 export default function InboxDocumentPicker({
   open,
   onClose,
   journalEntryId,
+  journalEntryIds,
   onLinked,
   onSelect,
 }: Props) {
   const t = useTranslations("journal_attachments");
+  const tCommon = useTranslations("common");
+  const errorLocale = useLocale() as ErrorLocale;
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -96,6 +160,24 @@ export default function InboxDocumentPicker({
   const [previewItem, setPreviewItem] = useState<AvailableInboxDoc | null>(
     null,
   );
+  // Link mode only: underlag already on another verifikat, linked as a copy.
+  const [source, setSource] = useState<PickerSource>("inbox");
+  const [linkedItems, setLinkedItems] = useState<LinkedElsewhereDoc[]>([]);
+  const [linkedLoading, setLinkedLoading] = useState(false);
+  const [copyItem, setCopyItem] = useState<LinkedElsewhereDoc | null>(null);
+  // Sweep mode: the picked document waiting for its confirm, and how many of
+  // the selected verifikat have been answered while the links run.
+  const [sweepItem, setSweepItem] = useState<SweepDoc | null>(null);
+  const [sweepDone, setSweepDone] = useState<number | null>(null);
+  const linkMode = Boolean(journalEntryId) && !onSelect;
+  const sweepIds = useMemo(
+    () => (journalEntryIds ? [...journalEntryIds] : []),
+    [journalEntryIds],
+  );
+  const sweepMode = !journalEntryId && !onSelect && sweepIds.length > 0;
+  // "Andra verifikationer" lists underlag the verifikat being linked do not
+  // hold already: the one in link mode, every selected one in sweep mode.
+  const excludedKey = (journalEntryId ? [journalEntryId] : sweepIds).join(",");
 
   // Reset + fetch each time the dialog opens.
   useEffect(() => {
@@ -103,6 +185,10 @@ export default function InboxDocumentPicker({
     setSearch("");
     setItems([]);
     setPreviewItem(null);
+    setSource("inbox");
+    setCopyItem(null);
+    setSweepItem(null);
+    setSweepDone(null);
     setLoading(true);
     let cancelled = false;
     (async () => {
@@ -124,6 +210,89 @@ export default function InboxDocumentPicker({
     };
   }, [open]);
 
+  // Underlag on other verifikat: the Arkiv list, searched on the server (page
+  // text and file names) once two characters are typed, newest first.
+  const serverQuery = search.trim().length >= 2 ? search.trim() : "";
+  useEffect(() => {
+    if (!open || source !== "linked" || !excludedKey) return;
+    const excluded = new Set(excludedKey.split(","));
+    let cancelled = false;
+    setLinkedLoading(true);
+    const timer = setTimeout(
+      () => {
+        void (async () => {
+          try {
+            const params = new URLSearchParams({ limit: "100" });
+            if (serverQuery) params.set("q", serverQuery);
+            const res = await apiFetch(`/arkiv/documents?${params.toString()}`);
+            const json = (await res.json().catch(() => ({}))) as {
+              data?: ArkivDocumentRow[];
+            };
+            if (cancelled) return;
+            setLinkedItems(
+              (json.data ?? [])
+                .filter(
+                  (row) =>
+                    row.linked.journal_entry_id &&
+                    !excluded.has(row.linked.journal_entry_id),
+                )
+                .map((row) => ({
+                  document_id: row.document_id,
+                  file_name: row.file_name,
+                  title: row.title,
+                  document_date: row.document_date,
+                  voucher: row.linked.voucher,
+                })),
+            );
+          } catch {
+            if (!cancelled) setLinkedItems([]);
+          } finally {
+            if (!cancelled) setLinkedLoading(false);
+          }
+        })();
+      },
+      serverQuery ? 300 : 0,
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, source, excludedKey, serverQuery]);
+
+  async function handleCopy(doc: LinkedElsewhereDoc) {
+    if (!journalEntryId) return;
+    setLinkingId(doc.document_id);
+    try {
+      const res = await apiFetch(`/documents/${doc.document_id}/link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ journal_entry_id: journalEntryId, copy: true }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string | { message?: string };
+        };
+        const description = json.error
+          ? getErrorMessage(json, { locale: errorLocale })
+          : undefined;
+        toast({
+          title: t("picker_link_failed"),
+          description,
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({ title: t("picker_copy_linked") });
+      setCopyItem(null);
+      onLinked?.([journalEntryId]);
+      onClose();
+    } catch {
+      toast({ title: t("picker_link_failed"), variant: "destructive" });
+    } finally {
+      setLinkingId(null);
+    }
+  }
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return items;
@@ -144,6 +313,20 @@ export default function InboxDocumentPicker({
       onClose();
       return;
     }
+    // Sweep mode: one document for several verifikat is confirmed first.
+    if (sweepMode) {
+      setPreviewItem(null);
+      setSweepItem({
+        document_id: item.document_id,
+        file_name: item.file_name,
+        title: item.supplier_name ?? item.file_name,
+        mime_type: item.mime_type,
+        voucher: null,
+        held: false,
+        inbox_item_id: item.inbox_item_id,
+      });
+      return;
+    }
     if (!journalEntryId) return;
     setLinkingId(item.document_id);
     try {
@@ -159,8 +342,9 @@ export default function InboxDocumentPicker({
         const json = (await res.json().catch(() => ({}))) as {
           error?: string | { message?: string };
         };
-        const description =
-          typeof json.error === "string" ? json.error : json.error?.message;
+        const description = json.error
+          ? getErrorMessage(json, { locale: errorLocale })
+          : undefined;
         toast({
           title: t("picker_link_failed"),
           description,
@@ -170,7 +354,7 @@ export default function InboxDocumentPicker({
       }
       toast({ title: t("picker_linked") });
       setPreviewItem(null);
-      onLinked?.();
+      onLinked?.([journalEntryId]);
       onClose();
     } catch {
       toast({ title: t("picker_link_failed"), variant: "destructive" });
@@ -179,52 +363,286 @@ export default function InboxDocumentPicker({
     }
   }
 
+  // Sweep mode: the picked document onto every selected verifikat, one link
+  // per verifikat through the same route the single pick uses, one at a time.
+  // An inbox document is linked itself first, without copy: if another
+  // verifikat took it since the list was read, the refusal stands, as for a
+  // single pick (a second verifikat on the same receipt is usually the same
+  // purchase booked twice). Once it is linked, and for a document from
+  // "Andra verifikationer", every verifikat gets a copy.
+  async function handleSweep(doc: SweepDoc) {
+    if (sweepIds.length === 0) return;
+    setLinkingId(doc.document_id);
+    setSweepDone(0);
+    // Each selected verifikat's answer: true once it holds the document or a copy.
+    const outcome = new Map<string, boolean>();
+    let reason: string | undefined;
+    const post = (id: string, copy: boolean) =>
+      apiFetch(`/documents/${doc.document_id}/link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          journal_entry_id: id,
+          copy,
+          ...(doc.inbox_item_id && !copy
+            ? { inbox_item_id: doc.inbox_item_id }
+            : {}),
+        }),
+      });
+    type LinkFailure = {
+      error?:
+        | string
+        | {
+            message?: string;
+            code?: string;
+            details?: { current_journal_entry_id?: unknown };
+          };
+    };
+    for (const [index, id] of sweepIds.entries()) {
+      try {
+        const copy = doc.held || [...outcome.values()].some(Boolean);
+        let res = await post(id, copy);
+        if (!res.ok) {
+          const json = (await res.json().catch(() => ({}))) as LinkFailure;
+          const failure =
+            typeof json.error === "object" ? json.error : undefined;
+          // A link this sweep made whose answer was lost holds the document:
+          // that verifikat has it, and this one takes a copy like the rest.
+          // Held by any verifikat outside the selection, the refusal stands.
+          // The refusal names the holder, except when the database refused
+          // a write that raced it: then the document says who holds it.
+          let holder = failure?.details?.current_journal_entry_id;
+          if (
+            !copy &&
+            failure?.code === "DOC_LINK_ALREADY_LINKED" &&
+            typeof holder !== "string"
+          ) {
+            holder = await apiFetch(`/documents/${doc.document_id}`)
+              .then(async (r) =>
+                r.ok
+                  ? (
+                      (await r.json()) as {
+                        data?: { journal_entry_id?: string | null };
+                      }
+                    ).data?.journal_entry_id
+                  : null,
+              )
+              .catch(() => {
+                // Holder unknown: the refusal stands and is counted below, as
+                // a refusal naming no verifikat of this sweep would be.
+                return null;
+              });
+          }
+          if (
+            !copy &&
+            failure?.code === "DOC_LINK_ALREADY_LINKED" &&
+            typeof holder === "string" &&
+            holder !== id &&
+            outcome.has(holder)
+          ) {
+            outcome.set(holder, true);
+            res = await post(id, true);
+            if (!res.ok) {
+              const retried = (await res
+                .json()
+                .catch(() => ({}))) as LinkFailure;
+              reason ??= retried.error
+                ? getErrorMessage(retried, { locale: errorLocale })
+                : undefined;
+            }
+          } else {
+            reason ??= json.error
+              ? getErrorMessage(json, { locale: errorLocale })
+              : undefined;
+          }
+        }
+        outcome.set(id, res.ok);
+      } catch {
+        // A network failure is one verifikat not linked: counted and said in
+        // the summary below, and the rest of the selection still gets its link.
+        outcome.set(id, false);
+      }
+      setSweepDone(index + 1);
+    }
+    const linked = sweepIds.filter((id) => outcome.get(id) === true);
+    const failed = sweepIds.length - linked.length;
+    setLinkingId(null);
+    setSweepDone(null);
+    if (failed === 0) {
+      toast({ title: t("picker_sweep_done", { count: linked.length }) });
+    } else {
+      toast({
+        title: t("picker_sweep_partial", {
+          success: linked.length,
+          total: sweepIds.length,
+        }),
+        description: reason,
+        variant: linked.length === 0 ? "destructive" : undefined,
+      });
+    }
+    if (linked.length === 0) return;
+    setSweepItem(null);
+    onLinked?.(linked);
+    onClose();
+  }
+
+  const linkedFiltered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return linkedItems;
+    // The server already matched page text; a short query narrows by name here.
+    if (serverQuery) return linkedItems;
+    return linkedItems.filter((it) =>
+      `${it.title} ${it.file_name}`.toLowerCase().includes(q),
+    );
+  }, [linkedItems, search, serverQuery]);
+
   const hasSearch = search.trim().length > 0;
-  // Fortknox: the preview reads the API's inline proxy into an object URL (an <img>/<object>/<a> cannot carry the
-  // bearer token); Accounted pointed the elements at its same-origin /api/documents/:id/inline.
   const previewSrc = useInlineDocumentUrl(previewItem?.document_id ?? null);
+  const copySrc = useInlineDocumentUrl(copyItem?.document_id ?? null);
+  const sweepSrc = useInlineDocumentUrl(sweepItem?.document_id ?? null);
+  const offersLinked = linkMode || sweepMode;
+  const showingLinked = offersLinked && source === "linked";
+  const listLoading = showingLinked ? linkedLoading : loading;
+  const listCount = showingLinked ? linkedFiltered.length : filtered.length;
 
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent size="wide">
           <DialogHeader>
-            <DialogTitle>{t("picker_title")}</DialogTitle>
+            <DialogTitle>
+              {showingLinked ? t("picker_linked_title") : t("picker_title")}
+            </DialogTitle>
+            {sweepMode && (
+              <DialogDescription>
+                {t("picker_sweep_description", { count: sweepIds.length })}
+              </DialogDescription>
+            )}
           </DialogHeader>
 
+          {offersLinked && (
+            <SegmentedControl<PickerSource>
+              value={source}
+              onChange={setSource}
+              aria-label={t("picker_source_label")}
+              options={[
+                { value: "inbox", label: t("picker_source_inbox") },
+                { value: "linked", label: t("picker_source_linked") },
+              ]}
+            />
+          )}
+
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("picker_search_placeholder")}
+              placeholder={
+                showingLinked
+                  ? t("picker_linked_search_placeholder")
+                  : t("picker_search_placeholder")
+              }
               className="pl-9"
             />
           </div>
 
-          {!loading && filtered.length > 0 && (
-            <div className="flex justify-end px-1 text-[11px] text-muted-foreground tabular-nums">
-              {t("picker_results", { count: filtered.length })}
+          {!listLoading && listCount > 0 && (
+            <div className="flex justify-end px-1 text-xs text-muted-foreground tabular-nums">
+              {t("picker_results", { count: listCount })}
             </div>
           )}
 
           <div className="max-h-[55vh] overflow-y-auto -mx-6 px-6 divide-y">
-            {loading ? (
-              <div className="space-y-3 py-3">
+            {listLoading ? (
+              <LateReveal className="space-y-3 py-3">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed skeleton rows that never reorder
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed placeholder rows
                   <Skeleton key={i} className="h-12 w-full" />
                 ))}
-              </div>
+              </LateReveal>
+            ) : showingLinked ? (
+              linkedFiltered.length === 0 ? (
+                hasSearch ? (
+                  <p className="py-3 text-[13px] text-muted-foreground">
+                    <span data-ph-mask="">
+                      {t("picker_empty_search", { query: search.trim() })}
+                    </span>{" "}
+                    <button
+                      type="button"
+                      className={QUIET_LINK_CLASS}
+                      onClick={() => setSearch("")}
+                    >
+                      {tCommon("clear_search")}
+                    </button>
+                  </p>
+                ) : (
+                  <EmptyState
+                    icon={DocumentTextIcon}
+                    title={t("picker_linked_empty")}
+                  />
+                )
+              ) : (
+                linkedFiltered.map((it) => (
+                  <button
+                    key={it.document_id}
+                    type="button"
+                    onClick={() =>
+                      sweepMode
+                        ? setSweepItem({
+                            document_id: it.document_id,
+                            file_name: it.file_name,
+                            title: it.title,
+                            mime_type: null,
+                            voucher: it.voucher,
+                            held: true,
+                          })
+                        : setCopyItem(it)
+                    }
+                    disabled={!!linkingId}
+                    className="w-full text-left flex items-center gap-3 py-3 px-2 -ml-2 rounded-sm transition-colors hover:bg-secondary/60"
+                  >
+                    <DocIcon mime={null} fileName={it.file_name} />
+                    <div className="flex-1 min-w-0">
+                      <span
+                        data-ph-mask=""
+                        className="block text-sm font-medium truncate"
+                      >
+                        {it.title}
+                      </span>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                        {it.document_date && (
+                          <span>{formatDate(it.document_date)}</span>
+                        )}
+                        <span data-ph-mask="" className="truncate font-normal">
+                          {it.file_name}
+                        </span>
+                      </div>
+                    </div>
+                    {it.voucher && (
+                      <span className="text-xs text-muted-foreground tabular-nums shrink-0">
+                        {t("picker_on_voucher", { voucher: it.voucher })}
+                      </span>
+                    )}
+                  </button>
+                ))
+              )
             ) : filtered.length === 0 ? (
-              <div className="py-10 flex flex-col items-center gap-2 text-center">
-                <Inbox className="h-6 w-6 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  {hasSearch
-                    ? t("picker_empty_search", { query: search.trim() })
-                    : t("picker_empty")}
+              hasSearch ? (
+                <p className="py-3 text-[13px] text-muted-foreground">
+                  <span data-ph-mask="">
+                    {t("picker_empty_search", { query: search.trim() })}
+                  </span>{" "}
+                  <button
+                    type="button"
+                    className={QUIET_LINK_CLASS}
+                    onClick={() => setSearch("")}
+                  >
+                    {tCommon("clear_search")}
+                  </button>
                 </p>
-              </div>
+              ) : (
+                <EmptyState icon={InboxIcon} title={t("picker_empty")} />
+              )
             ) : (
               filtered.map((it) => {
                 const isLinking = linkingId === it.document_id;
@@ -246,7 +664,7 @@ export default function InboxDocumentPicker({
                         linkingId && !isLinking && "opacity-50",
                       )}
                     >
-                      <DocIcon mime={it.mime_type} />
+                      <DocIcon mime={it.mime_type} fileName={it.file_name} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-sm font-medium truncate">
@@ -271,21 +689,18 @@ export default function InboxDocumentPicker({
                         </span>
                       )}
                       {isLinking && (
-                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />
+                        <SpinnerIcon className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />
                       )}
                     </button>
                     <Button
                       variant="ghost"
-                      size="icon"
-                      className="shrink-0"
-                      aria-label={t("picker_preview")}
-                      title={t("picker_preview")}
+                      className="shrink-0 text-muted-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
                         setPreviewItem(it);
                       }}
                     >
-                      <Eye className="h-4 w-4" />
+                      {t("picker_preview")}
                     </Button>
                   </div>
                 );
@@ -299,7 +714,7 @@ export default function InboxDocumentPicker({
         open={previewItem !== null}
         onOpenChange={(o) => !o && setPreviewItem(null)}
       >
-        <DialogContent className="max-w-3xl">
+        <DialogContent size="wide">
           <DialogHeader>
             {/* data-ph-mask: the file name and supplier details are user data */}
             <DialogTitle data-ph-mask="" className="truncate pr-6">
@@ -331,41 +746,26 @@ export default function InboxDocumentPicker({
 
           {previewItem && previewSrc && (
             <div className="py-1">
-              {isImageType(previewItem.mime_type) ? (
-                <img
-                  src={previewSrc}
-                  alt={previewItem.file_name}
-                  className="max-h-[70vh] w-full rounded-lg border object-contain"
-                />
-              ) : isPdfType(previewItem.mime_type) ? (
-                // <object> + type="application/pdf" invokes Chrome's PDF plugin
-                // directly; <iframe> intermittently shows a blocked-content
-                // notice even with a permissive CSP. Mirrors JournalEntryAttachments.
-                <object
-                  data={previewSrc}
-                  type="application/pdf"
-                  aria-label={previewItem.file_name}
-                  className="w-full h-[70vh] rounded-lg border"
-                >
+              <DocumentPreview
+                src={previewSrc}
+                kind={pickerPreviewKind(
+                  previewItem.mime_type,
+                  previewItem.file_name,
+                )}
+                label={previewItem.file_name}
+                className="h-[70vh] w-full rounded-lg bg-control shadow-raised"
+                imageClassName="max-h-[70vh] w-full object-contain"
+                fallback={
                   <a
                     href={previewSrc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block px-4 py-2 text-sm text-muted-foreground underline"
+                    className="block px-4 py-6 text-center text-sm text-muted-foreground underline"
                   >
                     {t("picker_preview_unavailable")}
                   </a>
-                </object>
-              ) : (
-                <a
-                  href={previewSrc}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block px-4 py-6 text-sm text-muted-foreground underline text-center"
-                >
-                  {t("picker_preview_unavailable")}
-                </a>
-              )}
+                }
+              />
             </div>
           )}
 
@@ -381,6 +781,139 @@ export default function InboxDocumentPicker({
               loading={!!previewItem && linkingId === previewItem.document_id}
             >
               {t("picker_attach")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={copyItem !== null}
+        onOpenChange={(o) => !o && setCopyItem(null)}
+      >
+        <DialogContent size="wide">
+          <DialogHeader>
+            {/* data-ph-mask: the file name is user data */}
+            <DialogTitle data-ph-mask="" className="truncate pr-6">
+              {copyItem?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {copyItem?.voucher
+                ? t("picker_copy_confirm", { voucher: copyItem.voucher })
+                : t("picker_copy_confirm_unnumbered")}
+            </DialogDescription>
+          </DialogHeader>
+
+          {copyItem && copySrc && (
+            <div className="py-1">
+              <DocumentPreview
+                src={copySrc}
+                kind={pickerPreviewKind(null, copyItem.file_name)}
+                label={copyItem.file_name}
+                className="h-[60vh] w-full rounded-lg bg-control shadow-raised"
+                imageClassName="max-h-[60vh] w-full object-contain"
+                fallback={
+                  <a
+                    href={copySrc}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block px-4 py-6 text-center text-sm text-muted-foreground underline"
+                  >
+                    {t("picker_preview_unavailable")}
+                  </a>
+                }
+              />
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCopyItem(null)}>
+              {t("picker_close")}
+            </Button>
+            <Button
+              onClick={() => {
+                if (copyItem) void handleCopy(copyItem);
+              }}
+              disabled={!!linkingId}
+              loading={!!copyItem && linkingId === copyItem.document_id}
+            >
+              {t("picker_copy_attach")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={sweepItem !== null}
+        onOpenChange={(o) => {
+          if (!o && sweepDone === null) setSweepItem(null);
+        }}
+      >
+        <DialogContent size="wide">
+          <DialogHeader>
+            {/* data-ph-mask: the file name is user data */}
+            <DialogTitle data-ph-mask="" className="truncate pr-6">
+              {sweepItem?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {!sweepItem?.held
+                ? t("picker_sweep_confirm", { count: sweepIds.length })
+                : sweepItem.voucher
+                  ? t("picker_sweep_confirm_held", {
+                      count: sweepIds.length,
+                      voucher: sweepItem.voucher,
+                    })
+                  : t("picker_sweep_confirm_held_unnumbered", {
+                      count: sweepIds.length,
+                    })}
+            </DialogDescription>
+          </DialogHeader>
+
+          {sweepItem && sweepSrc && (
+            <div className="py-1">
+              <DocumentPreview
+                src={sweepSrc}
+                kind={pickerPreviewKind(
+                  sweepItem.mime_type,
+                  sweepItem.file_name,
+                )}
+                label={sweepItem.file_name}
+                className="h-[60vh] w-full rounded-lg bg-control shadow-raised"
+                imageClassName="max-h-[60vh] w-full object-contain"
+                fallback={
+                  <a
+                    href={sweepSrc}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block px-4 py-6 text-center text-sm text-muted-foreground underline"
+                  >
+                    {t("picker_preview_unavailable")}
+                  </a>
+                }
+              />
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setSweepItem(null)}
+              disabled={sweepDone !== null}
+            >
+              {t("picker_close")}
+            </Button>
+            <Button
+              onClick={() => {
+                if (sweepItem) void handleSweep(sweepItem);
+              }}
+              disabled={!!linkingId}
+              loading={sweepDone !== null}
+            >
+              {sweepDone !== null
+                ? t("picker_sweep_progress", {
+                    done: sweepDone,
+                    total: sweepIds.length,
+                  })
+                : t("picker_sweep_attach", { count: sweepIds.length })}
             </Button>
           </DialogFooter>
         </DialogContent>

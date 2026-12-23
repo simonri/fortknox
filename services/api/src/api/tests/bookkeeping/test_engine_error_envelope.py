@@ -37,10 +37,10 @@ def refusing(message: str, code: str) -> Callable[..., Awaitable[Any]]:
   return rpc
 
 
-async def call_get_next_voucher_number(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, message: str, code: str) -> None:
+async def call_allocate_voucher_number(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, message: str, code: str) -> None:
   monkeypatch.setattr(journal_rpc, "next_voucher_number", refusing(message, code))
   s = await seeded(session)
-  await engine.get_next_voucher_number(session, s.company_id, s.fiscal_period_id)
+  await engine.allocate_voucher_number(session, s.company_id, s.fiscal_period_id)
 
 
 async def call_commit_entry(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, message: str, code: str) -> None:
@@ -108,7 +108,7 @@ Call = Callable[[AsyncSession, pytest.MonkeyPatch, str, str], Awaitable[None]]
 
 # (wrapper, operation, whether the TS passed error.code on, so a PT409 refusal keeps its conflict code)
 WRAPPERS: list[tuple[Call, str, bool]] = [
-  (call_get_next_voucher_number, "get_next_voucher_number", False),
+  (call_allocate_voucher_number, "get_next_voucher_number", False),
   (call_commit_entry, "commit_entry", True),
   (call_commit_sie_import_chunk, "import_sie_chunk", False),
   (call_reverse_sie_import_chunk, "undo_sie_import_chunk", False),

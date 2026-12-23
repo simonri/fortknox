@@ -15,10 +15,13 @@ The PostgREST filter callbacks become `EntryLinesQuery`, a small builder with th
 company_id: that is the tenant scope. Rows come back as PostgREST's JSON carried them (api.bookkeeping.rows.pg_row).
 """
 
+import functools
 import json
 import re
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Callable, Sequence
+from datetime import date
+from typing import Any, Literal, TypedDict
+from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -26,6 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.fetch_all import fetch_all_rows
 from api.bookkeeping.rows import pg_row
+from api.common.gl_lines import get_entries_with_account_lines
+from api.common.utils import chunk
 
 # Max journal_entry ids per `IN` filter (the request-URL bound in Accounted).
 ENTRY_ID_CHUNK_SIZE = 100
@@ -164,10 +169,13 @@ def _select_list(select: str) -> str:
   return ", ".join(part if part == "*" else _column(part) for part in (s.strip() for s in select.split(",")) if part)
 
 
-def _id_key(row: dict[str, Any]) -> tuple[int, str]:
-  """compareById: by id ascending; rows without a string id keep their relative order (a stable sort keyed 0)."""
-  value = row.get("id")
-  return (0, value) if isinstance(value, str) else (0, "")
+def compare_by_id(a: dict[str, Any], b: dict[str, Any]) -> int:
+  """compareById: sort by id ascending; rows without an id keep their relative order."""
+  a_id = a.get("id")
+  b_id = b.get("id")
+  if not isinstance(a_id, str) or not isinstance(b_id, str):
+    return 0
+  return -1 if a_id < b_id else 1 if a_id > b_id else 0
 
 
 async def _page(session: AsyncSession, sql: str, params: dict[str, Any], from_: int, to: int) -> dict[str, Any]:
@@ -198,12 +206,12 @@ async def fetch_lines_by_entry_ids(
   if not entry_ids:
     return []
   select = ensure_columns(line_columns, ["id", "journal_entry_id"])
-  chunks = [entry_ids[i : i + ENTRY_ID_CHUNK_SIZE] for i in range(0, len(entry_ids), ENTRY_ID_CHUNK_SIZE)]
+  chunks = chunk(entry_ids, ENTRY_ID_CHUNK_SIZE)
   all_lines: list[dict[str, Any]] = []
-  for chunk in chunks:
-    all_lines.extend(await _fetch_line_chunk(session, chunk, select, filter_lines))
+  for ids in chunks:
+    all_lines.extend(await _fetch_line_chunk(session, ids, select, filter_lines))
   # Chunk concatenation is not globally ordered: re-sort so callers see the old single query's id order.
-  all_lines.sort(key=_id_key)
+  all_lines.sort(key=functools.cmp_to_key(compare_by_id))
   return all_lines
 
 
@@ -238,3 +246,48 @@ async def fetch_entry_lines(
     for line in lines:
       line[attach_key] = entry_by_id.get(line.get("journal_entry_id"))  # type: ignore[arg-type]
   return lines
+
+
+class AccountLinesEntryLine(TypedDict):
+  id: str
+  account_number: str
+  debit_amount: Any
+  credit_amount: Any
+
+
+class AccountLinesEntry(TypedDict):
+  """A verifikat as fetch_entries_with_account_lines returns it; `lines` ordered by account_number, sort_order and id."""
+
+  id: str
+  voucher_series: str | None
+  voucher_number: int
+  entry_date: str
+  description: str
+  status: str
+  source_type: str | None
+  source_id: str | None
+  reverses_id: str | None
+  correction_of_id: str | None
+  lines: list[AccountLinesEntryLine]
+
+
+async def fetch_entries_with_account_lines(
+  session: AsyncSession,
+  company_id: UUID,
+  *,
+  start: date,
+  end: date,
+  accounts: Sequence[str],
+  statuses: Sequence[Literal["posted", "reversed"]],
+  all_lines: bool,
+) -> list[AccountLinesEntry]:
+  """fetchEntriesWithAccountLines: the verifikat of a company dated in [start, end] with one of `statuses` that have a
+  line on `accounts`, ordered by id, each with its lines on `accounts` (or, with `all_lines`, every line it has): one
+  get_entries_with_account_lines call instead of paging the period's entries and then their lines. For the verifikat
+  behind a few accounts (EU sales, fiktiv moms).
+
+  The TS answered null when the database lacked the RPC (PGRST202/42883/42501) so its caller fell back to the paged
+  read; the function is Python here (api.common.gl_lines) and always exists, so this always answers the rows. Any
+  database error propagates."""
+  rows = await get_entries_with_account_lines(session, company_id, start, end, list(accounts), list(statuses), all_lines)
+  return rows  # type: ignore[return-value]

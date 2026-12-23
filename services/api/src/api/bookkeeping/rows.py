@@ -54,3 +54,15 @@ def pg_error_code(e: DBAPIError) -> str | None:
     if isinstance(code, str):
       return code
   return None
+
+
+def pg_error_detail(e: BaseException) -> str | None:
+  """The Postgres error's DETAIL (PostgREST's error.details), also of the driver error an RpcError was raised from."""
+  if e.__cause__ is not None and not isinstance(e, DBAPIError):
+    return pg_error_detail(e.__cause__)
+  orig = e.orig if isinstance(e, DBAPIError) else None
+  for candidate in (orig, getattr(orig, "__cause__", None)):
+    detail = getattr(candidate, "detail", None)
+    if isinstance(detail, str):
+      return detail
+  return None

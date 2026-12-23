@@ -33,6 +33,7 @@ from starlette.responses import Response
 from api.agent import service as operations
 from api.bookkeeping import rules_service
 from api.bookkeeping import service as bookkeeping
+from api.bookkeeping.booking_template_schemas import ImportTemplateLineSchema
 from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines
 from api.bookkeeping.service import BookingTemplateCategory, BookingTemplateEntityType, BookingTemplateLineSchema
 from api.bookkeeping.template_library import library_lines_for_skattekonto, library_lines_touch_skattekonto, lines_without_dimensions
@@ -117,9 +118,7 @@ class ImportTemplateSchema(ZodModel):
   description: Annotated[ZString, max_len(2000)] = ""
   category: BookingTemplateCategory = "other"
   entity_type: BookingTemplateEntityType = "all"
-  # BookingTemplateLineSchema.omit({ dimensions: true }): the import drops the bag (lines_without_dimensions) instead
-  # of judging it, as an omitted key is stripped.
-  lines: Annotated[list[BookingTemplateLineSchema], min_len(2)]  # type: ignore[valid-type]
+  lines: Annotated[list[ImportTemplateLineSchema], min_len(2)]
 
 
 class ImportPayloadSchema(ZodModel):

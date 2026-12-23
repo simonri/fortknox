@@ -19,8 +19,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.link_stamp import link_basis_columns_for
 from api.bookkeeping.rows import pg_error_code, pg_error_message
-from api.bookkeeping.service import link_basis_columns_for
 from api.money import from_double, round_ore, to_double
 
 log = structlog.get_logger("invoice-payment-row")

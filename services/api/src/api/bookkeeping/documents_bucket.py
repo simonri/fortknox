@@ -5,7 +5,8 @@ PLAN 4.6).
   `logos` and `invoice-fonts` buckets). Document paths themselves start with `documents/` (`documents/{company}/...`),
   as they did inside Supabase's bucket.
 - The object's content type is kept with it (S3 ContentType; a JSON sidecar under `.meta/` on the local folder), and
-  so is its creation time (S3 LastModified; the file's mtime), which the pending-upload cleanup lists by.
+  so is its creation time (S3 LastModified; the file's mtime), which the pending-upload cleanup reads. A folder is
+  listed in name order, optionally only the names starting with `search` (Supabase's list options).
 - An upload never overwrites unless asked (Supabase's upsert: false): the second writer gets Supabase's
   "The resource already exists".
 - Signed URLs keep Supabase's shape on the API origin (RULINGS 7):
@@ -74,7 +75,7 @@ class DocumentsBucket(Protocol):
 
   async def remove(self, paths: Sequence[str]) -> str | None: ...
 
-  async def list(self, folder: str, *, limit: int, offset: int = 0) -> tuple[list[ListedObject] | None, str | None]: ...
+  async def list(self, folder: str, *, limit: int, offset: int = 0, search: str | None = None) -> tuple[list[ListedObject] | None, str | None]: ...
 
   async def exists(self, path: str) -> bool: ...
 
@@ -137,14 +138,18 @@ class LocalDocumentsBucket:
     await anyio.to_thread.run_sync(delete)
     return None
 
-  async def list(self, folder: str, *, limit: int, offset: int = 0) -> tuple[list[ListedObject] | None, str | None]:
+  async def list(self, folder: str, *, limit: int, offset: int = 0, search: str | None = None) -> tuple[list[ListedObject] | None, str | None]:
     directory = self._file(folder.rstrip("/"))
 
     def entries() -> list[ListedObject]:
       if not directory.is_dir():
         return []
-      found = [ListedObject(p.name, p.name if p.is_file() else None, _iso(p.stat().st_mtime) if p.is_file() else None) for p in directory.iterdir()]
-      found.sort(key=lambda o: (o.created_at is not None, o.created_at or "", o.name))
+      found = [
+        ListedObject(p.name, p.name if p.is_file() else None, _iso(p.stat().st_mtime) if p.is_file() else None)
+        for p in directory.iterdir()
+        if p.name.startswith(search or "")
+      ]
+      found.sort(key=lambda o: o.name)
       return found[offset : offset + limit]
 
     return await anyio.to_thread.run_sync(entries), None
@@ -216,21 +221,24 @@ class S3DocumentsBucket:
 
     return await anyio.to_thread.run_sync(delete)
 
-  async def list(self, folder: str, *, limit: int, offset: int = 0) -> tuple[list[ListedObject] | None, str | None]:
+  async def list(self, folder: str, *, limit: int, offset: int = 0, search: str | None = None) -> tuple[list[ListedObject] | None, str | None]:
     prefix = _key(folder).rstrip("/") + "/"
 
     def entries() -> tuple[list[ListedObject] | None, str | None]:
       found: list[ListedObject] = []
       try:
-        for page in self.storage.client.get_paginator("list_objects_v2").paginate(Bucket=self.storage.bucket, Prefix=prefix, Delimiter="/"):
+        for page in self.storage.client.get_paginator("list_objects_v2").paginate(Bucket=self.storage.bucket, Prefix=prefix + (search or ""), Delimiter="/"):
           for item in page.get("Contents", []):
             modified = item.get("LastModified")
             found.append(ListedObject(item["Key"][len(prefix) :], item.get("ETag") or item["Key"], _iso(modified.timestamp()) if modified else None))
           for sub in page.get("CommonPrefixes", []):
             found.append(ListedObject(sub["Prefix"][len(prefix) :].rstrip("/"), None, None))
+          # Pages come in key order, so the first `offset + limit` entries by name are all read once there are that many.
+          if len(found) >= offset + limit:
+            break
       except ClientError as e:
         return None, str(e)
-      found.sort(key=lambda o: (o.created_at is not None, o.created_at or "", o.name))
+      found.sort(key=lambda o: o.name)
       return found[offset : offset + limit], None
 
     return await anyio.to_thread.run_sync(entries)
@@ -270,7 +278,7 @@ class UnconfiguredDocumentsBucket:
   async def remove(self, paths: Sequence[str]) -> str | None:
     return None
 
-  async def list(self, folder: str, *, limit: int, offset: int = 0) -> tuple[list[ListedObject] | None, str | None]:
+  async def list(self, folder: str, *, limit: int, offset: int = 0, search: str | None = None) -> tuple[list[ListedObject] | None, str | None]:
     return [], None
 
   async def exists(self, path: str) -> bool:

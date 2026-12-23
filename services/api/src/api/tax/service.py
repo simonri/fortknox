@@ -2,6 +2,9 @@
 
 from collections.abc import Set
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
@@ -57,3 +60,10 @@ def ku_signal_triggers(lines: list[dict[str, Any]], excluded_entry_ids: Set[str]
   `excluded_entry_ids` (the bokslutsverifikat) left out. Line debit_amount/credit_amount and the trigger amounts are
   Decimal (numeric money columns, RULINGS 2). Stub (PLAN 4.10) for tenancy.delta.02."""
   raise PortStub("src/lib/tax/ku-signal.ts:kuSignalTriggers")
+
+
+async def skattekonto_shape_accounts(session: AsyncSession, company_id: UUID) -> list[str]:
+  """The `skattekonto_shape_accounts(p_company_id)` RPC (db_objects: tax, python_service): the accounts the VAT functions
+  treat as the skattekonto when they recognise a pure 26xx movement against it: 1630, plus 2012 for an enskild firma.
+  Stub (PLAN 4.10) for bookkeeping.tests.07 (tests/pg/voucher-vat-impact-shapes)."""
+  raise PortStub("function:skattekonto_shape_accounts")

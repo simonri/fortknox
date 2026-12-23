@@ -12,8 +12,7 @@ change.
   read sees only the company's rows, which hides another person's company-less row. The policies' person half
   (user_id = auth.uid()) has no database counterpart: the acceptance writers take the user id from the session. The
   service role is the trusted writer with no user context.
-- needs_stub: the five set_company_data_choice cases, against the tenancy stub
-  api.companies.data_choices.set_company_data_choice (a python_service RPC not ported yet).
+- run: the five set_company_data_choice cases, on tenancy's api.companies.data_choices.set_company_data_choice.
 - dropped (PLAN 4.1 step 4): 'is append-only for the authenticated and service roles' and 'is not callable by the
   authenticated role' assert role grants (permission denied); Fortknox has no API roles and no trigger stands in.
 """
@@ -32,14 +31,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-needs_data_choice = pytest.mark.needs_stub("api.companies.data_choices.set_company_data_choice")
 
 INSERT_ACCEPTANCE = text("INSERT INTO legal_acceptances (user_id, document_key, version, method) VALUES (:u, :key, :version, :method)")
 
 
 async def set_choice(session: AsyncSession, company_id: UUID, key: str, enabled: bool, decided_by: UUID) -> dict[str, Any]:
-  """The service role's call: set_company_data_choice(company, key, enabled, decided_by, 'user', NULL)."""
-  return await set_company_data_choice(session, company_id, key, enabled, decided_by, "user", None)
+  """The service role's call: set_company_data_choice(company, key, enabled, decided_by, 'user', NULL). Accounted committed
+  each call; a savepoint of its own gives its audit row the next xid (see api.tests.fixtures.pg.step)."""
+  async with session.begin_nested():
+    return await set_company_data_choice(session, company_id, key, enabled, decided_by, "user", None)
 
 
 async def config_row(session: AsyncSession, company_id: UUID, key: str) -> dict[str, Any] | None:
@@ -66,7 +66,7 @@ async def audit_rows(session: AsyncSession, company_id: UUID) -> list[dict[str, 
         text("""
           SELECT action, user_id, new_state, description FROM audit_log
            WHERE company_id = :c AND table_name = 'company_capability_config'
-           ORDER BY created_at, id
+           ORDER BY created_at, xmin::text::bigint
         """),
         {"c": company_id},
       )
@@ -186,7 +186,6 @@ class TestUserPreferencesAnalyticsConsent:
     assert isinstance(row.analytics_consent_at, datetime)
 
 
-@needs_data_choice
 class TestSetCompanyDataChoice:
   async def test_switches_ai_off_for_an_owner_with_who_decided_and_an_audit_row(self, session: AsyncSession) -> None:
     owner = await seed_company(session)

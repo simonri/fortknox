@@ -65,7 +65,7 @@ export default function EditDraftEntryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-3xl max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto"
+        size="wide"
         // Same guard as Ny verifikat: an accidental outside-click must not
         // discard in-progress edits.
         onPointerDownOutside={(e) => e.preventDefault()}

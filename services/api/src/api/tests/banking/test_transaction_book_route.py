@@ -280,7 +280,6 @@ def line(account: str, debit: float, credit: float) -> dict[str, Any]:
 
 
 class TestGuardsBeforeTheDraft:
-  @pytest.mark.needs_stub("api.bookkeeping.voucher_plausibility.check_voucher_plausibility")
   async def test_asks_for_confirmation_before_booking_reverse_charge_vat_as_a_lone_2614_debit(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
   ) -> None:

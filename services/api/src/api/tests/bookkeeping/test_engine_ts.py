@@ -1,5 +1,11 @@
-"""Port of src/lib/bookkeeping/__tests__/engine.test.ts (52 cases), case for case. test_engine.py (bookkeeping.api.01)
+"""Port of src/lib/bookkeeping/__tests__/engine.test.ts (68 cases), case for case. test_engine.py (bookkeeping.api.01)
 holds further engine cases of its own; this file is the TS file's counterpart.
+
+The cases engine.ts changed or gained at f55bc8614 (the storno as an unnumbered draft posted through
+commit_journal_entry with the acting actor, the storno target check before any number is drawn, no note on a storno,
+a kept foreign 0, the bank row's figure on its bank line, the collections guards) came with bookkeeping.delta.20,
+which brought engine.ts to the pin. The
+TS's storno-target mock is real here: the refused targets are a year that is really outside, locked or closed.
 
 Accounted mocked the Supabase client and read back the payloads it was handed. Here every case runs the engine
 against the migrated database with its integrity triggers, and asserts the rows it left. Where a TS case made a
@@ -9,30 +15,38 @@ same, through the seams in engine_api05.
 """
 
 import re
+from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from api.accounts import account_backfill
 from api.bookkeeping import engine, journal_rpc
+from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.service import (
   AccountsNotInChartError,
   BookkeepingDatabaseError,
+  CannotReverseCollectedPaymentError,
   CannotReverseStornoError,
   EntryAlreadyReversedError,
   EntryDateOutsideFiscalPeriodError,
   FiscalPeriodNotFoundError,
   JournalLineBothSidesNonZeroError,
   JournalLineNegativeAmountError,
+  TargetPeriodClosedError,
+  TargetPeriodLockedError,
   get_unused_voucher_allocation,
 )
 from api.common.shared_types import JournalEntryStatus
+from api.invoices import collections_settlement_reversal, customer_loss_reversal
 from api.models.bookkeeping import JournalEntryStatus as JournalEntryStatusEnum
 from api.sie import service as sie
-from api.tests.bookkeeping.engine_api05 import count_statements, pg_failure, seeded
+from api.tests.bookkeeping.engine_api05 import count_statements, entry_row, insert_accounts, pg_failure, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
-from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_transaction
+from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_posted_journal_entry, insert_transaction
+from api.tests.integrity import test_pg_collections_rebook as collections
 from api.transactions import service as banking
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +55,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_engine_owner_stubs(monkeypatch)
+
+
+def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+  """The numbering and posting RPCs the engine calls from here on (next_voucher_number, commit_journal_entry)."""
+  calls: list[tuple[str, str]] = []
+  real_next, real_commit = journal_rpc.next_voucher_number, journal_rpc.commit_journal_entry
+
+  async def next_number(session: AsyncSession, company_id: Any, fiscal_period_id: Any, *args: Any, **kwargs: Any) -> Any:
+    calls.append(("next_voucher_number", str(fiscal_period_id)))
+    return await real_next(session, company_id, fiscal_period_id, *args, **kwargs)
+
+  async def commit(session: AsyncSession, company_id: Any, entry_id: Any, *args: Any, **kwargs: Any) -> Any:
+    calls.append(("commit_journal_entry", str(entry_id)))
+    return await real_commit(session, company_id, entry_id, *args, **kwargs)
+
+  monkeypatch.setattr(journal_rpc, "next_voucher_number", next_number)
+  monkeypatch.setattr(journal_rpc, "commit_journal_entry", commit)
+  return calls
+
+
+async def last_number(session: AsyncSession, s: Seeded, series: str) -> int | None:
+  return await session.scalar(
+    text("SELECT last_number FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = :fp AND voucher_series = :series"),
+    {"c": s.company_id, "fp": s.fiscal_period_id, "series": series},
+  )
 
 
 def L(account: str, debit: Any = 0, credit: Any = 0, **extra: Any) -> dict[str, Any]:
@@ -184,6 +223,8 @@ class TestRefusesMalformedLinesBeforeAnyWrite:
 
 
 @pytest.mark.asyncio
+# reverse_entry runs the supplier_invoice_registered reversal hook since bookkeeping.delta.20; its check is purchasing's.
+@pytest.mark.needs_stub("api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible")
 async def test_reverse_entry_a_debit_minus_0_25_original_becomes_debit_0_25_on_the_storno_never_credit_minus_0_25(
   session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -206,17 +247,6 @@ async def test_reverse_entry_a_debit_minus_0_25_original_becomes_debit_0_25_on_t
   assert (by_account["3740"]["debit_amount"], by_account["3740"]["credit_amount"]) == (0.25, 0)
   assert (by_account["2440"]["debit_amount"], by_account["2440"]["credit_amount"]) == (15999.75, 0)
   assert all(line["debit_amount"] >= 0 and line["credit_amount"] >= 0 for line in storno["lines"])
-
-
-# ── getSwedishLocalDate ─────────────────────────────────────────────────────────────────────────────────────────────
-
-
-class TestGetSwedishLocalDate:
-  def test_returns_a_date_string_in_yyyy_mm_dd_format(self) -> None:
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", engine.get_swedish_local_date())
-
-  def test_returns_a_valid_date(self) -> None:
-    date.fromisoformat(engine.get_swedish_local_date())
 
 
 # ── createDraftEntry: line-insert failure ───────────────────────────────────────────────────────────────────────────
@@ -376,12 +406,14 @@ class TestReversalDate:
     assert storno["entry_date"] == "2026-12-01"
 
 
-# ── reverseEntry: unused voucher allocation ─────────────────────────────────────────────────────────────────────────
+# ── reverseEntry: no voucher number before the commit ───────────────────────────────────────────────────────────────
 
 
-class TestUnusedVoucherAllocation:
+# The storno is a draft without a number until commit_journal_entry posts it, so a failure before that draws no
+# number and leaves no gap to explain.
+class TestNoVoucherNumberBeforeTheCommit:
   async def series_b_original(self, session: AsyncSession, s: Seeded) -> dict[str, Any]:
-    # Voucher B41, so the storno's allocation is B42.
+    # Voucher B41: an allocation for the storno would be B42.
     await session.execute(
       text("INSERT INTO voucher_sequences (company_id, user_id, fiscal_period_id, voucher_series, last_number) VALUES (:c, :u, :fp, 'B', 40)"),
       {"c": s.company_id, "u": s.user_id, "fp": s.fiscal_period_id},
@@ -391,9 +423,7 @@ class TestUnusedVoucherAllocation:
     return original
 
   @pytest.mark.asyncio
-  async def test_exposes_the_exact_allocated_number_when_account_resolution_fails_before_the_reversal_insert(
-    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_draws_no_number_when_account_resolution_fails_before_the_reversal_insert(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session, "5010", "1930")
     original = await self.series_b_original(session, s)
 
@@ -401,16 +431,15 @@ class TestUnusedVoucherAllocation:
       raise BookkeepingDatabaseError("resolve_account_ids", "account lookup failed")
 
     monkeypatch.setattr(engine, "_resolve_account_ids", lookup_failed)
+    rpc = rpc_calls(monkeypatch)
     with pytest.raises(BookkeepingDatabaseError) as raised:
       await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
-    allocation = get_unused_voucher_allocation(raised.value)
-    assert allocation is not None
-    assert (allocation.fiscalPeriodId, allocation.voucherSeries, allocation.voucherNumber) == (str(s.fiscal_period_id), "B", 42)
+    assert get_unused_voucher_allocation(raised.value) is None
+    assert rpc == []
+    assert await last_number(session, s, "B") == 41
 
   @pytest.mark.asyncio
-  async def test_does_not_label_a_preserved_cancelled_reversal_header_as_an_unused_voucher(
-    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_cancels_the_unnumbered_draft_when_its_lines_fail_and_never_posts_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session, "5010", "1930")
     original = await self.series_b_original(session, s)
 
@@ -418,13 +447,15 @@ class TestUnusedVoucherAllocation:
       raise pg_failure("line insert failed")
 
     monkeypatch.setattr(engine, "_insert_lines", failing)
+    rpc = rpc_calls(monkeypatch)
     with pytest.raises(BookkeepingDatabaseError) as raised:
       await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
     assert get_unused_voucher_allocation(raised.value) is None
     header = await row(session, "SELECT id, status, voucher_number FROM journal_entries WHERE reverses_id = :id", id=original["id"])
-    # The header stays as cancelled evidence occupying B42; its lines were deleted.
-    assert (header["status"], header["voucher_number"]) == ("cancelled", 42)
+    assert (header["status"], header["voucher_number"]) == ("cancelled", 0)
     assert await session.scalar(text("SELECT count(*) FROM journal_entry_lines WHERE journal_entry_id = :id"), {"id": header["id"]}) == 0
+    assert rpc == []
+    assert await last_number(session, s, "B") == 41
 
 
 # ── reverseEntry: orphan reversal cleanup goes through the gated door ──────────────────────────────────────────────
@@ -477,15 +508,12 @@ class TestOrphanReversalCleanup:
   @pytest.mark.asyncio
   async def test_cancels_through_cancel_orphaned_entry_when_posting_the_reversal_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s, original, doors, statuses = await self.setup(session, monkeypatch)
-    real_set = engine._set_status
 
-    async def post_fails(session: AsyncSession, entry_id: str, status: str, where: str = "") -> Any:
-      statuses.append(status)
-      if status == "posted":
-        return pg_failure("post failed")
-      return await real_set(session, entry_id, status, where)
+    async def post_fails(*args: Any, **kwargs: Any) -> Any:
+      raise journal_rpc.RpcError("post failed")
 
-    monkeypatch.setattr(engine, "_set_status", post_fails)
+    # The storno is posted through commit_journal_entry (bookkeeping.delta.20).
+    monkeypatch.setattr(journal_rpc, "commit_journal_entry", post_fails)
     with pytest.raises(BookkeepingDatabaseError):
       await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
     orphan = await row(session, "SELECT id::text, status FROM journal_entries WHERE reverses_id = :id", id=original["id"])
@@ -805,3 +833,433 @@ class TestDepreciationScheduleRelease:
     storno = await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
     assert storno["status"] == "posted"
     assert await self.schedule(session, schedule) == (original["id"], True)
+
+
+# ── f55bc8614: the cases engine.ts gained at the pin (bookkeeping.delta.20 brings the engine to it) ─────────────────
+
+
+def by_account(lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+  return {line["account_number"]: line for line in lines}
+
+
+async def stored_lines(session: AsyncSession, entry_id: Any) -> dict[str, dict[str, Any]]:
+  return by_account(
+    await rows(
+      session,
+      "SELECT account_number, debit_amount, credit_amount, currency, amount_in_currency FROM journal_entry_lines WHERE journal_entry_id = :id",
+      id=str(entry_id),
+    )
+  )
+
+
+def D(value: Any) -> Decimal:
+  return Decimal(str(value))
+
+
+# #3517: a revaluation leg on a foreign cash account is `USD, 0`. The engine stored it as null (a falsy check), which
+# made the line unconvertible and every reconciliation of the account in USD gl_lines_missing_currency_amount.
+class TestDraftKeepsAForeignZero:
+  async def draft(self, session: AsyncSession, lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    s = await seeded(session, "1930", "1932", "3960", "7960")
+    draft = await engine.create_draft_entry(
+      session, s.company_id, s.user_id, entry_input(s, lines, entry_date="2026-03-31", description="Omvärdering USD-konto")
+    )
+    return await stored_lines(session, draft["id"])
+
+  @pytest.mark.asyncio
+  async def test_stores_0_not_null_on_a_foreign_currency_line(self, session: AsyncSession) -> None:
+    lines = await self.draft(session, [L("1932", 812.4, 0, currency="USD", amount_in_currency=0), L("3960", 0, 812.4)])
+    assert (lines["1932"]["currency"], lines["1932"]["amount_in_currency"]) == ("USD", 0)
+    assert lines["1932"]["amount_in_currency"] is not None
+    assert (lines["3960"]["currency"], lines["3960"]["amount_in_currency"]) == ("SEK", None)
+
+  @pytest.mark.asyncio
+  async def test_still_stores_null_for_0_on_a_sek_or_unlabelled_line(self, session: AsyncSession) -> None:
+    lines = await self.draft(session, [L("1930", 100, 0, currency="SEK", amount_in_currency=0), L("7960", 0, 100, amount_in_currency=0)])
+    assert (lines["1930"]["currency"], lines["1930"]["amount_in_currency"]) == ("SEK", None)
+    assert (lines["7960"]["currency"], lines["7960"]["amount_in_currency"]) == ("SEK", None)
+
+  @pytest.mark.asyncio
+  async def test_rounds_a_non_zero_foreign_amount_to_ore_exactly_as_before(self, session: AsyncSession) -> None:
+    lines = await self.draft(session, [L("1932", 1150, 0, currency="USD", amount_in_currency=99.999), L("1930", 0, 1150)])
+    assert (lines["1932"]["currency"], lines["1932"]["amount_in_currency"]) == ("USD", 100)
+    assert lines["1930"]["amount_in_currency"] is None
+
+  @pytest.mark.asyncio
+  async def test_stores_each_line_as_the_balance_check_read_it_a_half_ore_up(self, session: AsyncSession) -> None:
+    lines = await self.draft(session, [L("1932", 1.005, 0), L("1930", 0, 1.01)])
+    assert (lines["1932"]["debit_amount"], lines["1932"]["credit_amount"]) == (D("1.01"), 0)
+    assert (lines["1930"]["debit_amount"], lines["1930"]["credit_amount"]) == (0, D("1.01"))
+
+
+# crm#1590: a foreign bank row stamps its figure on its bank line.
+class TestAForeignBankRowStampsItsFigureOnItsBankLine:
+  async def draft(self, session: AsyncSession, currency: str, settlement_account: str, lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    s = await seeded(session, "1930", "1940", "1510", "7960")
+    tx = await insert_transaction(session, s.company_id, s.user_id, amount=24470.6 if currency == "SEK" else 2200, transaction_date=date(2026, 10, 20))
+    context = [
+      {
+        "transaction_id": str(tx),
+        "cash_account_id": None,
+        "settlement_account": settlement_account,
+        "date": "2026-10-20",
+        "amount": 24470.6 if currency == "SEK" else 2200,
+        "currency": currency,
+      }
+    ]
+    draft = await engine.create_draft_entry(
+      session,
+      s.company_id,
+      s.user_id,
+      entry_input(
+        s,
+        lines,
+        entry_date="2026-10-20",
+        description="Inbetalning kundfaktura 1001",
+        source_type="invoice_paid",
+        source_id=str(uuid4()),
+        bank_booking_context=context,
+      ),
+    )
+    return await stored_lines(session, draft["id"])
+
+  @staticmethod
+  def match_lines(bank: str) -> list[dict[str, Any]]:
+    return [L(bank, 24470.6, 0), L("1510", 0, 24588.3, currency="EUR", amount_in_currency=2200), L("7960", 117.7, 0)]
+
+  @pytest.mark.asyncio
+  async def test_stores_the_eur_row_on_the_1940_line_kronor_unchanged(self, session: AsyncSession) -> None:
+    lines = await self.draft(session, "EUR", "1940", self.match_lines("1940"))
+    assert (lines["1940"]["debit_amount"], lines["1940"]["currency"], lines["1940"]["amount_in_currency"]) == (D("24470.6"), "EUR", 2200)
+    assert (lines["1510"]["credit_amount"], lines["1510"]["currency"], lines["1510"]["amount_in_currency"]) == (D("24588.3"), "EUR", 2200)
+    assert (lines["7960"]["debit_amount"], lines["7960"]["currency"], lines["7960"]["amount_in_currency"]) == (D("117.7"), "SEK", None)
+
+  @pytest.mark.asyncio
+  async def test_leaves_a_sek_row_exactly_as_before(self, session: AsyncSession) -> None:
+    lines = await self.draft(session, "SEK", "1930", [L("1930", 24470.6, 0), L("1510", 0, 24470.6)])
+    assert (lines["1930"]["currency"], lines["1930"]["amount_in_currency"]) == ("SEK", None)
+    assert (lines["1510"]["currency"], lines["1510"]["amount_in_currency"]) == ("SEK", None)
+
+
+class TestAKeptZeroReversesToZero:
+  @pytest.mark.asyncio
+  async def test_the_storno_of_a_usd_0_line_carries_usd_0_not_null(self, session: AsyncSession) -> None:
+    s = await seeded(session, "1932", "3960")
+    # A posted original that carries `USD, 0`, as a head draft stores it.
+    entry_id = await insert_draft_journal_entry(session, s, entry_date=date(2026, 3, 31), description="Omvärdering USD-konto")
+    await session.execute(
+      text("""
+        INSERT INTO journal_entry_lines (journal_entry_id, account_number, debit_amount, credit_amount, currency, amount_in_currency, sort_order)
+        VALUES (:e, '1932', 812.4, 0, 'USD', 0, 0), (:e, '3960', 0, 812.4, 'SEK', NULL, 1)
+      """),
+      {"e": entry_id},
+    )
+    await engine.commit_entry(session, s.company_id, s.user_id, str(entry_id))
+    storno = await engine.reverse_entry(session, s.company_id, s.user_id, str(entry_id))
+    lines = await stored_lines(session, storno["id"])
+    assert (lines["1932"]["debit_amount"], lines["1932"]["credit_amount"], lines["1932"]["currency"]) == (0, D("812.4"), "USD")
+    assert lines["1932"]["amount_in_currency"] == 0
+    assert lines["1932"]["amount_in_currency"] is not None
+    assert (lines["3960"]["debit_amount"], lines["3960"]["credit_amount"], lines["3960"]["amount_in_currency"]) == (D("812.4"), 0, None)
+
+
+# BFL 5 kap 5 §, BFNAR 2013:2 p. 2.17-2.18: the storno is its own verifikation in the original's series and year. A
+# date outside that year, or a locked or closed year, is refused before next_voucher_number is called, so a refused
+# storno never burns a number (the period-lock trigger refused only the insert, after the sequence had moved on). The
+# TS mocked storno-target.ts (bookkeeping.api.17); here the year is really outside, locked or closed.
+class TestRefusedTargetsDrawNoVoucherNumber:
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("label", "refusal", "reversal_date"),
+    [
+      ("a date in another fiscal year", EntryDateOutsideFiscalPeriodError, "2026-01-10"),
+      ("a locked year", TargetPeriodLockedError, None),
+      ("a closed year", TargetPeriodClosedError, None),
+    ],
+  )
+  async def test_refuses(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, label: str, refusal: type[Exception], reversal_date: str | None) -> None:
+    s = await seeded(session, "5010", "1930")
+    fy2025 = await insert_fiscal_period(session, s.user_id, s.company_id, name="2025", period_start=date(2025, 1, 1), period_end=date(2025, 12, 31))
+    original = await post(session, Seeded(s.user_id, s.company_id, fy2025), RENT, entry_date="2025-11-15", description="Hyra november")
+    if label == "a locked year":
+      await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :id"), {"id": fy2025})
+    if label == "a closed year":
+      await session.execute(text("UPDATE fiscal_periods SET is_closed = true, closed_at = now() WHERE id = :id"), {"id": fy2025})
+    rpc = rpc_calls(monkeypatch)
+    with pytest.raises(refusal):
+      await engine.reverse_entry(session, s.company_id, s.user_id, original["id"], reversal_date)
+    assert rpc == []
+    assert await session.scalar(text("SELECT count(*) FROM journal_entries WHERE reverses_id = :id"), {"id": original["id"]}) == 0
+    assert await last_number(session, Seeded(s.user_id, s.company_id, fy2025), "A") == 1
+
+
+# The note describes the affärshändelse. A storno cancels the event instead of representing it, so it takes no note;
+# the reversed original keeps its own. The correcting verifikat is what carries the note (storno-service).
+class TestTheStornoCarriesNoNote:
+  @pytest.mark.asyncio
+  async def test_leaves_notes_off_the_storno_header_even_when_the_original_has_a_note(self, session: AsyncSession) -> None:
+    s = await seeded(session, "5010", "1930")
+    original = await post(session, s, RENT, entry_date="2026-11-15", description="Hyra november", notes="Avser lokalen på plan 2")
+    storno = await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
+    header = await row(session, "SELECT source_type, reverses_id::text, notes FROM journal_entries WHERE id = :id", id=storno["id"])
+    assert (header["source_type"], header["reverses_id"], header["notes"]) == ("storno", original["id"], None)
+    assert (await row(session, "SELECT notes FROM journal_entries WHERE id = :id", id=original["id"]))["notes"] == "Avser lokalen på plan 2"
+
+
+# WHO on a storno or rättelse: the new verifikat is posted through commit_journal_entry with the actor of the
+# surrounding scope, so committed_actor_* and commit_method are stamped like any other commit and the audit_log COMMIT
+# row names the actor instead of defaulting to 'user'.
+def commit_storno_or_correction_draft() -> Any:
+  return engine.commit_storno_or_correction_draft  # type: ignore[attr-defined]
+
+
+def error_of(result: Any) -> Any:
+  return result["error"] if isinstance(result, dict) else result.error
+
+
+def field_of(error: Any, key: str) -> Any:
+  return error[key] if isinstance(error, dict) else getattr(error, key)
+
+
+class TestCommitStornoOrCorrectionDraft:
+  async def draft(self, session: AsyncSession) -> tuple[Seeded, str]:
+    s = await seeded(session, "5010", "1930")
+    draft = await engine.create_draft_entry(session, s.company_id, s.user_id, entry_input(s, RENT, description="Storno av A3", source_type="manual"))
+    return s, draft["id"]
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("actor", "method", "actor_type", "label"),
+    [
+      (CommitActor(type="user"), "user_accept", "user", None),
+      (CommitActor(type="api_key", label="Bokföringsbyrån"), "api_key", "api_key", "Bokföringsbyrån"),
+      (CommitActor(type="mcp_oauth", label="Claude (Anthropic)"), "api_key", "mcp_oauth", "Claude (Anthropic)"),
+      (CommitActor(type="cron", label="cron.accrual_postings"), None, "cron", "cron.accrual_postings"),
+    ],
+    ids=["user", "api_key", "mcp_oauth", "cron"],
+  )
+  async def test_stamps_the_actor_through_commit_journal_entry(
+    self, session: AsyncSession, actor: CommitActor, method: str | None, actor_type: str, label: str | None
+  ) -> None:
+    s, draft_id = await self.draft(session)
+    result = await run_with_actor(actor, lambda: commit_storno_or_correction_draft()(session, s.company_id, draft_id))
+    assert error_of(result) is None
+    stamped = await entry_row(session, draft_id)
+    assert (stamped["status"], stamped["commit_method"], stamped["committed_actor_type"], stamped["committed_actor_label"]) == (
+      "posted",
+      method,
+      actor_type,
+      label,
+    )
+
+  @pytest.mark.asyncio
+  async def test_records_no_actor_outside_a_scope_as_commit_entry_does(self, session: AsyncSession) -> None:
+    s, draft_id = await self.draft(session)
+    await commit_storno_or_correction_draft()(session, s.company_id, draft_id)
+    stamped = await entry_row(session, draft_id)
+    assert (stamped["commit_method"], stamped["committed_actor_type"], stamped["committed_actor_label"]) == (None, None, None)
+
+  @pytest.mark.asyncio
+  async def test_returns_the_rpc_refusal_instead_of_throwing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s, draft_id = await self.draft(session)
+
+    async def refused(*args: Any, **kwargs: Any) -> Any:
+      raise journal_rpc.RpcError("unbalanced", "23514")
+
+    monkeypatch.setattr(journal_rpc, "commit_journal_entry", refused)
+    error = error_of(await commit_storno_or_correction_draft()(session, s.company_id, draft_id))
+    assert (field_of(error, "message"), field_of(error, "code")) == ("unbalanced", "23514")
+
+
+class TestTheStornoRecordsWhoCommittedIt:
+  @pytest.mark.asyncio
+  async def test_posts_an_unnumbered_storno_draft_through_commit_journal_entry_with_the_acting_key(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    s = await seeded(session, "5010", "1930")
+    original = await post(session, s, RENT, entry_date="2026-11-15", description="Hyra november")
+    statuses: list[str] = []
+    real_set = engine._set_status
+
+    async def set_status(session: AsyncSession, entry_id: str, status: str, where: str = "") -> Any:
+      statuses.append(status)
+      return await real_set(session, entry_id, status, where)
+
+    monkeypatch.setattr(engine, "_set_status", set_status)
+    rpc = rpc_calls(monkeypatch)
+    storno = await run_with_actor(
+      CommitActor(type="api_key", label="Bokföringsbyrån"), lambda: engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
+    )
+    assert rpc == [("commit_journal_entry", str(storno["id"]))]
+    stamped = await entry_row(session, storno["id"])
+    assert (stamped["source_type"], stamped["status"], stamped["commit_method"], stamped["committed_actor_type"], stamped["committed_actor_label"]) == (
+      "storno",
+      "posted",
+      "api_key",
+      "api_key",
+      "Bokföringsbyrån",
+    )
+    # Never a client-side post: the only status written is the original's CAS to reversed.
+    assert "posted" not in statuses
+    assert (await entry_row(session, original["id"]))["status"] == "reversed"
+
+
+# ── reverseEntry: collections ───────────────────────────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Hooks:
+  released: list[tuple[str, str]]
+  asserted: list[tuple[str, str]]
+  synced: list[tuple[str, str, str, str]]
+
+
+@pytest.fixture
+def hooks(monkeypatch: pytest.MonkeyPatch) -> Hooks:
+  """The payout mirror and the kundförlust decision mirror, recorded as the TS mocked them (invoicing owns both)."""
+  recorded = Hooks([], [], [])
+
+  async def release(company_id: Any, journal_entry_id: str) -> Any:
+    recorded.released.append((str(company_id), str(journal_entry_id)))
+    return {"released": True}
+
+  async def assert_reversible(session: Any, company_id: Any, journal_entry_id: str) -> None:
+    recorded.asserted.append((str(company_id), str(journal_entry_id)))
+
+  async def sync(session: Any, company_id: Any, user_id: Any, journal_entry_id: str, storno: Any) -> None:
+    recorded.synced.append((str(company_id), str(user_id), str(journal_entry_id), str(storno["id"])))
+
+  monkeypatch.setattr(collections_settlement_reversal, "release_settlement_after_reversal", release)
+  monkeypatch.setattr(customer_loss_reversal, "assert_customer_loss_reversible", assert_reversible)
+  monkeypatch.setattr(customer_loss_reversal, "sync_customer_loss_after_reversal", sync)
+  return recorded
+
+
+async def collections_world(session: AsyncSession) -> Any:
+  w = await collections.world(session)
+  await insert_accounts(session, w.company_id, w.user_id, "1689", "1510", "1930")
+  # The fixture vouchers carry their own numbers; the storno draws past them.
+  await session.execute(
+    text("INSERT INTO voucher_sequences (company_id, user_id, fiscal_period_id, voucher_series, last_number) VALUES (:c, :u, :fp, 'A', 5000)"),
+    {"c": w.company_id, "u": w.user_id, "fp": w.seed.fiscal_period_id},
+  )
+  return w
+
+
+async def hold(session: AsyncSession, collected_id: Any) -> None:
+  """The collections rebook holds the collected payment: its booking lease runs."""
+  await session.execute(
+    text("UPDATE collection_collected_payments SET booking_lease_until = now() + interval '5 minutes' WHERE id = :id"), {"id": collected_id}
+  )
+
+
+async def collected_recovery(session: AsyncSession, w: Any, *, held: bool) -> UUID:
+  """A kundförlust recovery voucher booked from a collected payment (journal_entry_id on the collected row)."""
+  entry_id = await insert_posted_journal_entry(
+    session,
+    w.seed,
+    voucher_number=4000 + next(collections._voucher_numbers),
+    entry_date=date(2026, 9, 27),
+    description="Återvunnen kundförlust",
+    source_type="customer_loss",
+    source_id=uuid4(),
+    lines=[Line("1689", debit_amount=1000), Line("1510", credit_amount=1000)],
+  )
+  # A booked collected payment (it carries its invoice payment, as the booked shape requires) whose voucher is the
+  # recovery.
+  collected_id = (await collections.booked_payment(session, w)).collected_id
+  await session.execute(text("UPDATE collection_collected_payments SET journal_entry_id = :e WHERE id = :id"), {"e": entry_id, "id": collected_id})
+  if held:
+    await hold(session, collected_id)
+  return entry_id
+
+
+class TestReverseEntryCollections:
+  @pytest.mark.asyncio
+  async def test_refuses_a_generic_storno_of_a_payment_the_collections_provider_collected_before_any_voucher_number_is_drawn(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
+  ) -> None:
+    w = await collections_world(session)
+    booked = await collections.booked_payment(session, w)
+    statements = count_statements(monkeypatch, session)
+    rpc = rpc_calls(monkeypatch)
+    with pytest.raises(CannotReverseCollectedPaymentError):
+      await engine.reverse_entry(session, w.company_id, w.user_id, str(booked.entry_id))
+    assert any("invoice_payments" in sql and "collections" in sql for sql in statements.sql)
+    assert rpc == []
+    assert await session.scalar(text("SELECT count(*) FROM journal_entries WHERE reverses_id = :id"), {"id": booked.entry_id}) == 0
+
+  @pytest.mark.asyncio
+  async def test_lets_the_collections_rebook_storno_through_while_it_holds_the_payment_and_only_then(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
+  ) -> None:
+    w = await collections_world(session)
+    held = await collections.booked_payment(session, w)
+    await hold(session, held.collected_id)
+    storno = await engine.reverse_entry(session, w.company_id, w.user_id, str(held.entry_id), collections_rebook=True)  # type: ignore[call-arg]
+    assert storno["reverses_id"] == str(held.entry_id)
+
+    # The option alone is not enough: the rebook must hold the payment.
+    not_held = await collections.booked_payment(session, w)
+    rpc = rpc_calls(monkeypatch)
+    with pytest.raises(CannotReverseCollectedPaymentError):
+      await engine.reverse_entry(session, w.company_id, w.user_id, str(not_held.entry_id), collections_rebook=True)  # type: ignore[call-arg]
+    assert rpc == []
+
+  @pytest.mark.asyncio
+  async def test_returns_the_payout_of_a_reversed_payout_voucher_to_the_settlements_view(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
+  ) -> None:
+    w = await collections_world(session)
+    payout = await insert_posted_journal_entry(
+      session,
+      w.seed,
+      voucher_number=800,
+      entry_date=date(2026, 9, 27),
+      description="Utbetalning inkasso",
+      source_type="collection_settlement",
+      source_id=uuid4(),
+      lines=[Line("1930", debit_amount=1000), Line("1689", credit_amount=1000)],
+    )
+    statements = count_statements(monkeypatch, session)
+    await engine.reverse_entry(session, w.company_id, w.user_id, str(payout))
+    assert hooks.released == [(str(w.company_id), str(payout))]
+    # A payout voucher carries no invoice payment: the collected-payment guard does not apply.
+    assert not any("invoice_payments" in sql for sql in statements.sql)
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_generic_storno_of_a_recovery_booked_from_a_collected_payment_the_rebook_holding_it_goes_through(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
+  ) -> None:
+    w = await collections_world(session)
+    generic = await collected_recovery(session, w, held=False)
+    rpc = rpc_calls(monkeypatch)
+    with pytest.raises(CannotReverseCollectedPaymentError):
+      await engine.reverse_entry(session, w.company_id, w.user_id, str(generic))
+    assert rpc == []
+    assert hooks.asserted == []
+
+    held = await collected_recovery(session, w, held=True)
+    statements = count_statements(monkeypatch, session)
+    storno = await engine.reverse_entry(session, w.company_id, w.user_id, str(held), collections_rebook=True)  # type: ignore[call-arg]
+    assert storno["reverses_id"] == str(held)
+    assert hooks.asserted == [(str(w.company_id), str(held))]
+    assert hooks.synced == [(str(w.company_id), str(w.user_id), str(held), str(storno["id"]))]
+    # A recovery carries no invoice payment row: the payment guard never looks.
+    assert not any("invoice_payments" in sql for sql in statements.sql)
+
+  @pytest.mark.asyncio
+  async def test_leaves_a_kundforlust_voucher_no_collected_payment_holds_to_the_generic_storno(self, session: AsyncSession, hooks: Hooks) -> None:
+    w = await collections_world(session)
+    loss = await insert_posted_journal_entry(
+      session,
+      w.seed,
+      voucher_number=700,
+      entry_date=date(2026, 9, 27),
+      description="Kundförlust",
+      source_type="customer_loss",
+      source_id=uuid4(),
+      lines=[Line("1689", debit_amount=1000), Line("1510", credit_amount=1000)],
+    )
+    storno = await engine.reverse_entry(session, w.company_id, w.user_id, str(loss))
+    assert storno["reverses_id"] == str(loss)

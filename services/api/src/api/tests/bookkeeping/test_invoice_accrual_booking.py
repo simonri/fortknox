@@ -2,8 +2,8 @@
 period book their net to the 17xx/29xx interim account instead of the P&L account, while VAT and AR/AP lines stay
 untouched, on the supplier registration and credit note and on the customer invoice and credit note.
 
-Accounted mocked the engine (`captured` here) and replaced generateSalesVatLines with a builder that books the same
-2611/2621/2631 amount (roundOre(base x rate)); the real builder runs here.
+Accounted mocks the engine (`captured` here) and checkPeriodLock (`period_lock`, the month-end lock state the upplupen
+kostnad / intäkt guards read); the real VAT line builder runs, as it does at f55bc8614.
 """
 
 from typing import Any
@@ -12,6 +12,7 @@ import pytest
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, create_invoice_journal_entry
 from api.bookkeeping.supplier_invoice_entries import create_supplier_credit_note_entry, create_supplier_invoice_registration_entry
 from api.money import round_ore_double, to_double
+from api.public_v1 import service as public_v1
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_supplier_invoice
@@ -21,8 +22,30 @@ pytestmark = pytest.mark.asyncio
 ACCRUAL = {"accrual_period_start": "2026-01-01", "accrual_period_end": "2026-12-31"}
 
 
+UNLOCKED: dict[str, Any] = {"locked": False, "fiscal_period_id": "period-1"}
+
+
+class PeriodLock:
+  """The mocked checkPeriodLock: each month-end's lock state, the dates it was asked about in call order."""
+
+  def __init__(self) -> None:
+    self.dates: list[str] = []
+    self.locked: dict[str, dict[str, Any]] = {}
+
+  async def __call__(self, _session: Any, _company_id: Any, date: str) -> dict[str, Any]:
+    self.dates.append(date)
+    return self.locked.get(date, UNLOCKED)
+
+
+@pytest.fixture
+def period_lock(monkeypatch: pytest.MonkeyPatch) -> PeriodLock:
+  lock = PeriodLock()
+  monkeypatch.setattr(public_v1, "check_period_lock", lock)
+  return lock
+
+
 @pytest.fixture(autouse=True)
-def _owners(captured: Captured, monkeypatch: pytest.MonkeyPatch) -> None:
+def _owners(captured: Captured, period_lock: PeriodLock, monkeypatch: pytest.MonkeyPatch) -> None:
   fake_supplier_owner_stubs(monkeypatch)
 
 
@@ -136,6 +159,80 @@ async def test_supplier_registration_books_mixed_deferred_and_ordinary_lines_sid
   assert contains(lines, "6110", debit_amount=500)
 
 
+# supplier invoice registration with an upplupen kostnad (29xx): July-September electricity on an invoice dated
+# 2026-10-05. The registration clears 2990 with the net; moms stays on the invoice date (Dr 2641), and the months
+# themselves book Dr 5020 / Cr 2990 on their last days afterwards (accruals service).
+
+
+def accrued_cost_invoice(**overrides: Any) -> dict[str, Any]:
+  return make_supplier_invoice(id="si-1", invoice_date="2026-10-05", subtotal=3000, vat_amount=750, total=3750, **overrides)
+
+
+def accrued_cost_items() -> list[dict[str, Any]]:
+  return [
+    make_supplier_item(
+      description="El juli-september",
+      account_number="5020",
+      line_total=3000,
+      accrual_period_start="2026-07-01",
+      accrual_period_end="2026-09-30",
+      accrual_balance_account="2990",
+    )
+  ]
+
+
+def matches_refusal(exc: BaseException, code: str, blocked: list[dict[str, Any]] | None = None) -> bool:
+  """`rejects.toMatchObject({ code, blocked: [...] })`: the array matches element by element, each a subset."""
+  if getattr(exc, "code", None) != code:
+    return False
+  if blocked is None:
+    return True
+  seen = getattr(exc, "blocked", None)
+  return (
+    isinstance(seen, list) and len(seen) == len(blocked) and all(all(row.get(k) == v for k, v in want.items()) for row, want in zip(seen, blocked, strict=True))
+  )
+
+
+async def test_accrued_cost_debits_2990_with_the_net_and_keeps_the_moms_and_2440_on_the_invoice_date(captured: Captured, period_lock: PeriodLock) -> None:
+  await create_supplier_invoice_registration_entry({}, "company-1", "user-1", accrued_cost_invoice(), accrued_cost_items(), "swedish_business", "Elbolaget")  # type: ignore[arg-type]
+  input_ = captured.input
+  lines = input_["lines"]
+  assert input_["entry_date"] == "2026-10-05"
+  assert contains(lines, "2990", debit_amount=3000)
+  assert not has_account(lines, "5020")
+  assert contains(lines, "2641", debit_amount=750)
+  assert contains(lines, "2440", credit_amount=3750)
+  # Every month-end was checked before anything was posted.
+  assert period_lock.dates == ["2026-07-31", "2026-08-31", "2026-09-30"]
+
+
+async def test_accrued_cost_refuses_the_whole_registration_posting_nothing_when_one_of_the_months_is_locked(
+  captured: Captured, period_lock: PeriodLock
+) -> None:
+  period_lock.locked["2026-09-30"] = {"locked": True, "reason": "company_lock_date_covers"}
+  with pytest.raises(Exception) as refused:
+    await create_supplier_invoice_registration_entry({}, "company-1", "user-1", accrued_cost_invoice(), accrued_cost_items(), "swedish_business")  # type: ignore[arg-type]
+  assert matches_refusal(refused.value, "SI_ACCRUED_COST_PERIOD_LOCKED", [{"date": "2026-09-30", "reason": "company_lock_date_covers"}])
+  assert captured.inputs == []
+
+
+async def test_accrued_cost_refuses_a_29xx_period_reaching_the_invoice_month_even_when_the_stored_row_skipped_validation(
+  captured: Captured,
+) -> None:
+  # The invoice date moved back into the period after registration (a deferred invoice edited before Bokför).
+  moved_back = {**accrued_cost_invoice(), "invoice_date": "2026-09-15"}
+  with pytest.raises(Exception) as refused:
+    await create_supplier_invoice_registration_entry({}, "company-1", "user-1", moved_back, accrued_cost_items(), "swedish_business")  # type: ignore[arg-type]
+  assert matches_refusal(refused.value, "SI_ACCRUED_COST_PERIOD_INVALID")
+  assert captured.inputs == []
+
+
+async def test_accrued_cost_credit_note_credits_2990_back_with_the_original_rows(captured: Captured) -> None:
+  credit_note = make_supplier_invoice(id="si-credit-1", is_credit_note=True, invoice_date="2026-11-02")
+  await create_supplier_credit_note_entry({}, "company-1", "user-1", credit_note, accrued_cost_items(), "swedish_business")  # type: ignore[arg-type]
+  assert contains(captured.input["lines"], "2990", credit_amount=3000)
+
+
 # supplier credit note with periodisering
 
 
@@ -189,6 +286,103 @@ async def test_customer_invoice_never_defers_reverse_charge_lines(captured: Capt
   lines = captured.input["lines"]
   assert contains(lines, "3308", credit_amount=12000)
   assert not has_account(lines, "2970")
+
+
+# customer invoice with an upplupen intäkt (17xx, #62): August-September consulting invoiced in October. The invoice
+# credits 1790 instead of revenue (the months book Dr 1790 / Cr 3001 on their own last days); moms stays on the
+# invoice date.
+
+
+def accrued_income_invoice(**overrides: Any) -> dict[str, Any]:
+  return make_customer_invoice(
+    **{
+      "invoice_date": "2026-10-15",
+      "subtotal": 20000,
+      "vat_amount": 5000,
+      "total": 25000,
+      "items": [
+        make_customer_item(
+          description="Konsultation augusti-september",
+          unit_price=20000,
+          line_total=20000,
+          vat_amount=5000,
+          accrual_period_start="2026-08-01",
+          accrual_period_end="2026-09-30",
+          accrual_balance_account="1790",
+        )
+      ],
+      **overrides,
+    }
+  )
+
+
+async def test_accrued_income_credits_1790_with_the_net_and_keeps_1510_and_the_moms_on_the_invoice_date(captured: Captured, period_lock: PeriodLock) -> None:
+  await create_invoice_journal_entry({}, "company-1", "user-1", accrued_income_invoice(), "aktiebolag")  # type: ignore[arg-type]
+  input_ = captured.input
+  lines = input_["lines"]
+  assert input_["entry_date"] == "2026-10-15"
+  assert contains(lines, "1510", debit_amount=25000)
+  assert contains(lines, "1790", credit_amount=20000)
+  assert not has_account(lines, "3001")
+  assert contains(lines, "2611", credit_amount=5000)
+  # Every month-end was checked before anything was posted.
+  assert period_lock.dates == ["2026-08-31", "2026-09-30"]
+
+
+async def test_accrued_income_refuses_the_whole_booking_posting_nothing_when_one_of_the_months_is_locked(captured: Captured, period_lock: PeriodLock) -> None:
+  period_lock.locked["2026-08-31"] = {"locked": True, "reason": "period_locked_at_set", "fiscal_period_id": "period-1"}
+  with pytest.raises(Exception) as refused:
+    await create_invoice_journal_entry({}, "company-1", "user-1", accrued_income_invoice(), "aktiebolag")  # type: ignore[arg-type]
+  assert matches_refusal(refused.value, "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED", [{"date": "2026-08-31", "reason": "period_locked_at_set"}])
+  assert captured.inputs == []
+
+
+async def test_accrued_income_refuses_a_17xx_period_reaching_the_invoice_month(captured: Captured) -> None:
+  # The invoice date moved back after the draft.
+  with pytest.raises(Exception) as refused:
+    await create_invoice_journal_entry({}, "company-1", "user-1", accrued_income_invoice(invoice_date="2026-09-20"), "aktiebolag")  # type: ignore[arg-type]
+  assert matches_refusal(refused.value, "INVOICE_ACCRUED_INCOME_PERIOD_INVALID")
+  assert captured.inputs == []
+
+
+async def test_accrued_income_books_user_edited_lines_as_reviewed_without_the_month_check(captured: Captured, period_lock: PeriodLock) -> None:
+  custom_lines = [
+    {"account_number": "1510", "debit_amount": 25000, "credit_amount": 0},
+    {"account_number": "3001", "debit_amount": 0, "credit_amount": 20000},
+    {"account_number": "2611", "debit_amount": 0, "credit_amount": 5000},
+  ]
+  await create_invoice_journal_entry({}, "company-1", "user-1", accrued_income_invoice(), "aktiebolag", None, {"customLines": custom_lines})  # type: ignore[arg-type]
+  assert period_lock.dates == []
+  assert len(captured.inputs) == 1
+
+
+async def test_accrued_income_credit_note_debits_1790_back_with_the_original_rows(captured: Captured) -> None:
+  credit_note = make_customer_invoice(
+    id="kr-2",
+    invoice_number="KR-F-101",
+    invoice_date="2026-11-02",
+    subtotal=-20000,
+    vat_amount=-5000,
+    total=-25000,
+    credited_invoice_id="inv-1",
+    items=[
+      make_customer_item(
+        id="kr-item-2",
+        invoice_id="kr-2",
+        quantity=-1,
+        unit_price=20000,
+        line_total=-20000,
+        vat_amount=-5000,
+        accrual_period_start="2026-08-01",
+        accrual_period_end="2026-09-30",
+        accrual_balance_account="1790",
+      )
+    ],
+  )
+  await create_credit_note_journal_entry({}, "company-1", "user-1", credit_note, "aktiebolag", "Kund AB", "A-43")  # type: ignore[arg-type]
+  lines = captured.input["lines"]
+  assert contains(lines, "1790", debit_amount=20000)
+  assert contains(lines, "1510", credit_amount=25000)
 
 
 # customer credit note with periodisering

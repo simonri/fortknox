@@ -491,7 +491,7 @@ async def _bulk_book(
     )
     # The posting port's events, linked to the draft before its number is drawn.
     await link_business_events_to_draft(session, company, draft["id"], event_ids, "produced", event_mode)
-    committed = await engine.commit_entry(session, company, caller, draft["id"], commit_method)
+    committed = await engine.commit_entry(session, company, caller, draft["id"], commit_method, function_commit=True)
     voucher_number = committed["voucher_number"]
     basis = await _door_basis(session, "user_created")
     await insert_links(draft["id"], basis)

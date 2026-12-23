@@ -19,7 +19,7 @@ from fastapi import Request
 from starlette.responses import JSONResponse, Response
 
 from api.accounts.ops import attempt
-from api.bookkeeping import cancel_orphaned_entry, engine, supplier_invoice_underlag
+from api.bookkeeping import cancel_orphaned_entry, chart_vat_treatments, engine, supplier_invoice_underlag
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.rows import pg_row, pg_value
@@ -39,6 +39,25 @@ from api.supplier_invoices.rows import insert_rows, update_rows
 
 _PAYABLE = ("registered", "approved", "partially_paid", "overdue")
 _PAYABLE_SQL = "('registered', 'approved', 'partially_paid', 'overdue')"
+
+
+_DEFAULT_PAYMENT_ACCOUNT = "1930"
+"""1930 Företagskonto, credited when neither the request nor the settings name an account (#2550)."""
+
+
+def _foreign_overpayment(invoice: dict[str, Any], amount: float) -> dict[str, Any] | None:
+  """The refusal of a payment above what a foreign invoice still owes (no SEK on 244x stands behind the excess), kept here
+  since resolveSupplierPaymentSek dropped it at f55bc8614, until this route asks plan_supplier_payment first
+  (purchasing's delta of the mark-paid routes)."""
+  remaining = to_double(invoice["remaining_amount"])
+  if (invoice.get("currency") or "SEK") == "SEK" or amount <= remaining + 0.005:
+    return None
+  return {
+    "field": "amount",
+    "message": "amount exceeds remaining_amount: a foreign-currency invoice cannot be overpaid.",
+    "attempted": amount,
+    "remaining_amount": remaining,
+  }
 
 
 async def _fetch_invoice(ctx: RouteContext, invoice_id: str, supplier_columns: str) -> dict[str, Any] | None:
@@ -162,6 +181,9 @@ async def mark_supplier_invoice_paid(request: Request, ctx: RouteContext, invoic
   clearing_sek: Any = payment_amount
   exchange_rate_difference = body.get("exchange_rate_difference")
   if not lines and not use_cash_entry:
+    overpaid = _foreign_overpayment(invoice, payment_amount)
+    if overpaid:
+      return error_response_from_code("VALIDATION_ERROR", op_log, request_id=ctx.request_id, details=overpaid)
     sek = await resolve_supplier_payment_sek(
       session, company_id, invoice, {"amount": payment_amount, "amountSek": body.get("amount_sek"), "exchangeRateDifference": exchange_rate_difference}
     )
@@ -213,7 +235,7 @@ async def mark_supplier_invoice_paid(request: Request, ctx: RouteContext, invoic
         payment_date,
         supplier.get("supplier_type") or "swedish_business",
         supplier.get("name"),
-        payment_account,
+        payment_account or _DEFAULT_PAYMENT_ACCOUNT,
         # Foreign invoice: the SEK that left the account pins the entry to the payment-date rate, as a bank match does.
         body.get("amount_sek"),
       )
@@ -221,7 +243,15 @@ async def mark_supplier_invoice_paid(request: Request, ctx: RouteContext, invoic
         journal_entry_id = str(je["id"])
     else:
       je = await entries.create_supplier_invoice_payment_entry(
-        session, company_id, user_id, invoice, clearing_sek, payment_date, exchange_rate_difference, supplier.get("name"), payment_account
+        session,
+        company_id,
+        user_id,
+        invoice,
+        clearing_sek,
+        payment_date,
+        exchange_rate_difference,
+        supplier.get("name"),
+        payment_account or _DEFAULT_PAYMENT_ACCOUNT,
       )
       if je:
         journal_entry_id = str(je["id"])
@@ -416,7 +446,7 @@ async def preview_supplier_invoice_payment(request: Request, ctx: RouteContext, 
 
   settings = await _settings(ctx)
   accounting_method = (settings or {}).get("accounting_method") or "accrual"
-  credit_account = query.get("payment_account") or (settings or {}).get("last_supplier_payment_account") or entries.DEFAULT_SUPPLIER_PAYMENT_ACCOUNT
+  credit_account = query.get("payment_account") or (settings or {}).get("last_supplier_payment_account") or _DEFAULT_PAYMENT_ACCOUNT
 
   si_already_booked = bool(invoice.get("registration_journal_entry_id"))
   use_cash_entry = not si_already_booked and accounting_method == "cash"
@@ -448,7 +478,12 @@ async def preview_supplier_invoice_payment(request: Request, ctx: RouteContext, 
         invoice,
         invoice.get("items") or [],
         supplier.get("supplier_type") or "swedish_business",
-        {"supplierName": supplier.get("name"), "paymentAccount": credit_account, "settledBankSek": amount_sek},
+        {
+          "supplierName": supplier.get("name"),
+          "paymentAccount": credit_account,
+          "settledBankSek": amount_sek,
+          "chartVatTreatments": await chart_vat_treatments.fetch_chart_vat_treatments(ctx.session, ctx.company_id) if invoice.get("reverse_charge") else None,
+        },
       )
     except Exception as err:
       # The POST's refusal of a foreign invoice with no usable rate, instead of previewing 1 EUR as 1 kr.
@@ -460,6 +495,9 @@ async def preview_supplier_invoice_payment(request: Request, ctx: RouteContext, 
   else:
     # Clearing: Dr 2440 / Cr the payment account, the invoice's dimensions on both legs, in SEK resolved the way the
     # POST resolves it (the invoice-currency amount was once previewed and booked as kronor, #2955).
+    overpaid = _foreign_overpayment(invoice, amount)
+    if overpaid:
+      return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details=overpaid)
     sek = await resolve_supplier_payment_sek(ctx.session, ctx.company_id, invoice, {"amount": amount, "amountSek": amount_sek})
     if not sek["ok"]:
       return error_response_from_code(sek["code"], ctx.log, request_id=ctx.request_id, details=sek["details"])

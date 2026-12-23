@@ -1,4 +1,3 @@
-// Web copy of Accounted's src/components/bookkeeping/use-anchored-dropdown.ts (bookkeeping.web.10), copied verbatim by parties.delta.02 for CustomerCombobox.
 import {
   type CSSProperties,
   type RefObject,

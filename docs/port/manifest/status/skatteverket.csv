@@ -12,3 +12,4 @@ files,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,delete
 tests,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
 routes,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/skatteverket/skattekonto-account.ts,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts)"

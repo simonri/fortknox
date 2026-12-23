@@ -51,7 +51,7 @@ AUDIT_EMIT_FAILED = "audit event emit failed"
 # Shown in the settings banner when the session exchange or finalize fails. User-facing, so Swedish.
 FINALIZE_FAILED_MESSAGE = "Anslutningen kunde inte slutföras. Försök igen om en stund."
 
-_CODE_PATTERN = re.compile(r"^[a-zA-Z0-9._~+/-]{8,2048}$")
+_CODE_PATTERN = re.compile(r"[a-zA-Z0-9._~+/-]{8,2048}")
 _SESSION_EXPIRY = re.compile(r"session.?expired|expired.?session|closed.?session|session.?closed|invalid.?session|session.?not.?found", re.IGNORECASE)
 
 
@@ -237,7 +237,7 @@ async def _callback(request: Request, session: AsyncSession, info: Any, *, json_
 
   if not code or not state:
     return _redirect(f"{base_url}/settings/banking?bank_error={encode_uri_component(error_messages.get_bank_connection_error_message('missing_parameters'))}")
-  if not _CODE_PATTERN.match(code):
+  if not _CODE_PATTERN.fullmatch(code):
     return _redirect(f"{base_url}/settings/banking?bank_error={encode_uri_component(error_messages.get_bank_connection_error_message('invalid_code_format'))}")
 
   find_error: str | None = None

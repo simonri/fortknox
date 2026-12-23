@@ -56,7 +56,7 @@ class TestAccountBalanceThrough:
     await loan_after_one_year_end(session, company, user)
 
     # The line read alone: the floor's own statement goes through.
-    async with failing_statements(session, "SELECT l.debit_amount, l.credit_amount", "connection reset", "08006"):
+    async with failing_statements(session, r"debit_amount[\s\S]* FROM journal_entry_lines", "connection reset", "08006"):
       assert await account_balance_through(session, company, "2893", "2026-11-12") is None
 
   async def test_raises_when_the_ingaende_balans_cannot_be_read(self, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:

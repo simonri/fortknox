@@ -17,7 +17,6 @@ from api.reconciliation.manual_reconciliation import SPECIFICATION_PROVIDERS
 from api.reports import vat_settlement
 
 KPI = pytest.mark.needs_stub("src/lib/reports/kpi-definitions.ts:KPI_DEFINITIONS (reports)")
-ORE_ROUNDING_HEAD = pytest.mark.needs_stub("src/lib/bookkeeping/ore-rounding.ts:FX_GAIN_ACCOUNT/FX_LOSS_ACCOUNT (bookkeeping delta)")
 
 
 class TestSitesMovedOntoAccountRolesKeepTheirAccount:
@@ -59,7 +58,6 @@ class TestPostingConstantsTheSlice2RolesDescribe:
     assert value == literal
     assert resolve_account_role(PINNED_JURISDICTION, role) == value
 
-  @ORE_ROUNDING_HEAD
   @pytest.mark.parametrize(("name", "role", "literal"), [("FX_GAIN_ACCOUNT", "operating_fx_gain", "3960"), ("FX_LOSS_ACCOUNT", "operating_fx_loss", "7960")])
   def test_ore_rounding_fx_account_is_its_role(self, name: str, role: AccountRole, literal: str) -> None:
     from api.bookkeeping import ore_rounding

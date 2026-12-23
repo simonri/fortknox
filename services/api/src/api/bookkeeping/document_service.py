@@ -11,10 +11,10 @@ company-filtered row reads and writes these functions make, as it was in Account
 """
 
 import json
+import re
 import time
 import uuid
-from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -31,22 +31,29 @@ from api.bookkeeping.document_content import (
   PENDING_DOCUMENT_UPLOAD_CLEANUP_LIMIT,
   PENDING_DOCUMENT_UPLOAD_RETENTION_MS,
   SIGNED_DOCUMENT_UPLOAD_TTL_MS,
+  DocumentServiceError,
   build_document_storage_path,
   build_pending_document_storage_path,
   build_reserved_document_storage_path,
   compute_sha256,
   deterministic_document_id,
-  document_storage_path_candidates,
+  document_upload_not_found,
   resolve_stored_mime_type,
   same_stored_mime_type,
+  sanitize_file_name,
   validate_document_magic_bytes,
 )
 from api.bookkeeping.documents_bucket import DocumentsBucket, StoredBlob
+from api.bookkeeping.link_basis import LinkBasisColumns
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
+from api.bookkeeping.storage_key import StoredObject, document_storage_path_candidates, download_document_object, legacy_source_of_document_key
 from api.common.db_error import db_error
+from api.common.invariants.uuid import is_uuid
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.documents import service as documents
+from api.documents.deletion import inbox_items_left_empty
+from api.documents.link_holder import DocumentAlreadyLinkedError, is_document_immutability_refusal
 from api.events.bus import event_bus
 from api.events.types import DocumentDeleted, DocumentRef, DocumentUploaded, event
 
@@ -90,36 +97,12 @@ def _iso_ms(ms: int) -> str:
   return datetime.fromtimestamp(ms / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%S.") + f"{ms % 1000:03d}Z"
 
 
-class DocumentServiceError(Exception):
-  """An Error the TS threw with a registry `code` (Object.assign(new Error(message), { code })), and for a
-  magic-byte refusal the Swedish sentence as `message_sv`."""
-
-  def __init__(self, message: str, code: str | None = None, message_sv: str | None = None) -> None:
-    super().__init__(message)
-    self.message = message
-    if code is not None:
-      self.code = code
-    if message_sv is not None:
-      self.message_sv = message_sv
-
-
 def bucket() -> DocumentsBucket:
   """The documents bucket (tests replace documents_bucket.documents_bucket)."""
   return bucket_module.documents_bucket()
 
 
 # ── The bucket's own operations, as the routes of other modules use them ──────────────────────────────────────────────
-
-
-@dataclass(frozen=True, slots=True)
-class StoredObject:
-  """A documents-bucket read: the bytes (and their stored content type), or the storage error's message, and which
-  key answered."""
-
-  data: bytes | None
-  error: str | None = None
-  resolved_path: str | None = None
-  content_type: str = ""
 
 
 async def download_documents_bucket_object(storage_path: str) -> StoredObject:
@@ -138,40 +121,6 @@ async def upload_documents_bucket_object(storage_path: str, data: bytes, content
 async def sign_documents_bucket_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
   """`storage.from('documents').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error)."""
   return await bucket_module.create_signed_url(bucket(), storage_path, expires_in_seconds)
-
-
-async def download_document_object(storage_path: str, company_id: str | UUID | None) -> StoredObject:
-  """The object at the stored pointer, else at the alternate (company-scoped or legacy) key. When every candidate
-  fails, the FIRST error: it refers to the stored pointer, which is the actionable one."""
-  store = bucket()
-  first_error: str | None = None
-  for candidate in document_storage_path_candidates(storage_path, str(company_id) if company_id else None):
-    blob, error = await store.download(candidate)
-    if error is None and blob is not None:
-      return StoredObject(blob.data, None, candidate, blob.type)
-    if first_error is None:
-      first_error = error or "download returned no data"
-  return StoredObject(None, first_error, None)
-
-
-@dataclass(frozen=True, slots=True)
-class SignedDocumentUrl:
-  signed_url: str | None
-  error: str | None
-  resolved_path: str | None
-
-
-async def create_document_signed_url(storage_path: str, company_id: str | UUID | None, expires_in_seconds: int) -> SignedDocumentUrl:
-  """A signed URL for a document object, tolerating both key layouts (download_document_object's contract)."""
-  store = bucket()
-  first_error: str | None = None
-  for candidate in document_storage_path_candidates(storage_path, str(company_id) if company_id else None):
-    url, error = await bucket_module.create_signed_url(store, candidate, expires_in_seconds)
-    if error is None and url:
-      return SignedDocumentUrl(url, None, candidate)
-    if first_error is None:
-      first_error = error or "createSignedUrl returned no data"
-  return SignedDocumentUrl(None, first_error, None)
 
 
 # ── The bucket check ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -207,7 +156,8 @@ def _created_ms(created_at: str) -> float | None:
 
 async def cleanup_expired_pending_document_uploads(company_id: str | UUID, user_id: str | UUID, now: int | None = None) -> int:
   """Remove a bounded batch of abandoned signed-upload objects (pending objects have no document_attachments row and
-  are not accounting records). Returns how many were removed."""
+  are not accounting records). Returns how many were removed. The listing is in name order, which the store answers
+  without reading the whole prefix; age is checked per object, so the order only decides which ones are looked at."""
   current = now_ms() if now is None else now
   prefix = f"{DOCUMENTS_PATH_ROOT}/{company_id}/{user_id}/pending"
   store = bucket()
@@ -231,9 +181,9 @@ async def create_pending_document_upload(company_id: str | UUID, user_id: str | 
   """Reserve a company-scoped object key and a short-lived upload URL accepting the raw bytes by PUT without
   authentication: `{uploadId, signedUrl, expiresAt}`."""
   current = now_ms() if now is None else now
+  storage_path = build_pending_document_storage_path(str(company_id), str(user_id), upload_id, file_name)
   await ensure_documents_bucket()
   await cleanup_expired_pending_document_uploads(company_id, user_id, current)
-  storage_path = build_pending_document_storage_path(str(company_id), str(user_id), upload_id, file_name)
   signed_url, error = await bucket_module.create_signed_upload_url(storage_path)
   if error or not signed_url:
     raise RuntimeError(f"Failed to create document upload URL: {error or 'no URL returned'}")
@@ -266,6 +216,31 @@ async def _find_reserved_document(session: AsyncSession, company_id: str, user_i
   except DBAPIError as e:
     raise RuntimeError(f"Failed to check document upload: {pg_error_message(e)}") from e
   return pg_row(row) if row is not None else None
+
+
+async def find_pending_document_upload_name(session: AsyncSession, company_id: str | UUID, user_id: str | UUID, upload_id: str) -> dict[str, str | None] | None:
+  """`{fileName, mimeType}` a signed upload was reserved under, for a completion that does not repeat them (crm#1474):
+  the reserved document row when the upload was already completed, else the name inside the object key
+  (`<uploadId>_<name>`, pending first, then the permanent key a concurrent completion may have written). The key holds
+  the sanitized name, so a name with spaces or åäö comes back as stored. None when no reservation is found, the key's
+  name would not rebuild the same key, or the upload id is not in the form the server issues."""
+  if not is_uuid(upload_id):
+    return None
+  company, user = str(company_id), str(user_id)
+  reserved = await _find_reserved_document(session, company, user, upload_id)
+  if reserved:
+    return {"fileName": reserved["file_name"], "mimeType": reserved["mime_type"]}
+  store = bucket()
+  key_prefix = f"{upload_id}_"
+  for folder in (f"{DOCUMENTS_PATH_ROOT}/{company}/{user}/pending", f"{DOCUMENTS_PATH_ROOT}/{company}/{user}"):
+    items, error = await store.list(folder, limit=10, search=key_prefix)
+    if error or items is None:
+      continue
+    name = next((item.name for item in items if item.id and item.name.startswith(key_prefix)), None)
+    file_name = name[len(key_prefix) :] if name else None
+    if file_name and sanitize_file_name(file_name) == file_name:
+      return {"fileName": file_name, "mimeType": None}
+  return None
 
 
 def _validate_reserved_document_metadata(document: dict[str, Any], file_name: str, mime_type: str) -> None:
@@ -308,6 +283,10 @@ async def _dedupe_hit(session: AsyncSession, company_id: str, sha256_hash: str) 
   return (pg_row(row) if row is not None else None), None
 
 
+def _json_or_none(value: Any) -> str | None:
+  return None if value is None else json.dumps(value, ensure_ascii=False)
+
+
 async def _insert_document(session: AsyncSession, values: dict[str, Any]) -> tuple[dict[str, Any] | None, DBAPIError | None]:
   """INSERT ... RETURNING * in a savepoint: (row, None) or (None, the database error)."""
   try:
@@ -318,15 +297,16 @@ async def _insert_document(session: AsyncSession, values: dict[str, Any]) -> tup
             text("""
               INSERT INTO document_attachments (
                 id, user_id, company_id, storage_path, file_name, file_size_bytes, mime_type, sha256_hash, version,
-                is_current_version, uploaded_by, upload_source, digitization_date, journal_entry_id, journal_entry_line_id
+                is_current_version, uploaded_by, upload_source, digitization_date, journal_entry_id, journal_entry_line_id,
+                link_basis, link_evidence, doc_type
               ) VALUES (
                 CAST(CAST(:id AS text) AS uuid), CAST(:user_id AS uuid), CAST(:company_id AS uuid), :storage_path, :file_name,
                 :file_size_bytes, :mime_type, :sha256_hash, 1, true, CAST(:user_id AS uuid), :upload_source,
                 CAST(CAST(:digitization_date AS text) AS timestamptz), CAST(CAST(:journal_entry_id AS text) AS uuid),
-                CAST(CAST(:journal_entry_line_id AS text) AS uuid)
+                CAST(CAST(:journal_entry_line_id AS text) AS uuid), :link_basis, CAST(CAST(:link_evidence AS text) AS jsonb), :doc_type
               ) RETURNING *
             """),
-            values,
+            {"link_basis": None, "doc_type": None, **values, "link_evidence": _json_or_none(values.get("link_evidence"))},
           )
         )
         .mappings()
@@ -407,14 +387,14 @@ async def complete_pending_document_upload(
   existing = await _find_reserved_document(session, company, user, upload_id)
   if existing:
     _validate_reserved_document_metadata(existing, file_name, mime_type)
-    blob, error = await store.download(existing["storage_path"])
-    if error or blob is None:
-      raise RuntimeError(f"Failed to read completed document upload: {error or 'no data returned'}")
-    content_hash = _validate_pending_document_bytes(blob.data, mime_type)
+    stored = await download_document_object(existing["storage_path"], company)
+    if stored.error or stored.data is None:
+      raise RuntimeError(f"Failed to read completed document upload: {stored.error or 'no data returned'}")
+    content_hash = _validate_pending_document_bytes(stored.data, mime_type)
     if content_hash != existing["sha256_hash"]:
       raise RuntimeError("Completed document failed its integrity check")
     await store.remove([pending_path])
-    return CompletedPendingDocumentUpload(existing, blob.data)
+    return CompletedPendingDocumentUpload(existing, stored.data)
 
   await cleanup_expired_pending_document_uploads(company, user, current)
 
@@ -424,8 +404,7 @@ async def complete_pending_document_upload(
     found, download_error = await store.download(permanent_path)
     source_path = permanent_path
   if download_error or found is None:
-    # Coded so REST callers answer 404 with the registry copy: the PUT never landed or the reservation expired.
-    raise DocumentServiceError("Document upload was not found or has expired. Create a new upload URL and try again.", code="DOCUMENT_UPLOAD_NOT_FOUND")
+    raise document_upload_not_found()
 
   buffer = found.data
   try:
@@ -504,8 +483,11 @@ async def upload_document(
 ) -> dict[str, Any]:
   """Archive `file` ({name, buffer, type?}) with its SHA-256 and insert its document_attachments row; the row (marked
   `deduplicated` on a content-dedupe hit). `metadata` keeps the TS names: upload_source, journal_entry_id,
-  journal_entry_line_id, idempotency_key (internal callers only: the row id becomes deterministic for (company, key,
-  content)), dedupeByContent, extractionOwner, deferUploadedEvent.
+  journal_entry_line_id, linkBasis (why the document is the underlag of journal_entry_id, resolved by the caller with
+  link_basis_columns; give it whenever journal_entry_id is given, ignored without one), idempotency_key (internal
+  callers only: the row id becomes deterministic for (company, key, content)), doc_type (the type the caller already
+  knows, a copy of a typed document: the classifier never types a booked document unprompted), dedupeByContent,
+  extractionOwner, deferUploadedEvent.
 
   deferUploadedEvent: Accounted ran the document.uploaded subscribers after the HTTP response (after()) so a person
   did not wait on the paid extraction call. Here the whole emit becomes one worker job flushed after the request
@@ -546,6 +528,7 @@ async def upload_document(
     raise RuntimeError(f"Failed to upload document: {upload_error}")
 
   journal_entry_id = str(meta["journal_entry_id"]) if meta.get("journal_entry_id") else None
+  link_basis: LinkBasisColumns | dict[str, Any] = (meta.get("linkBasis") if journal_entry_id else None) or {}
   row, insert_error = await _insert_document(
     session,
     {
@@ -561,6 +544,9 @@ async def upload_document(
       "digitization_date": _iso_ms(now_ms()),
       "journal_entry_id": journal_entry_id,
       "journal_entry_line_id": str(meta["journal_entry_line_id"]) if meta.get("journal_entry_line_id") else None,
+      "link_basis": link_basis.get("link_basis"),
+      "link_evidence": link_basis.get("link_evidence"),
+      "doc_type": meta.get("doc_type"),
     },
   )
   if insert_error is not None or row is None:
@@ -587,7 +573,9 @@ async def upload_document(
         return existing
     # The just-uploaded object belongs to this failed call and no row references it.
     await store.remove([storage_path])
-    raise RuntimeError(f"Failed to create document record: {pg_error_message(insert_error) if insert_error else 'no row returned'}")
+    # With its SQLSTATE, as in complete_pending_document_upload. A verifikat in a locked or closed year is refused here
+    # by enforce_period_lock_documents; classify_error reads that text as DOC_UPLOAD_PERIOD_LOCKED for every door.
+    raise db_error(insert_error, "Failed to create document record")
 
   await _emit_uploaded(session, row, user, company, meta.get("extractionOwner"), defer=meta.get("deferUploadedEvent") is True)
   return row
@@ -663,13 +651,16 @@ async def link_to_journal_entry(
   company_id: str | UUID,
   document_id: str,
   journal_entry_id: str,
+  link_basis: LinkBasisColumns | dict[str, Any],
   journal_entry_line_id: str | None = None,
-  *,
-  link_basis: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """Anchor an existing document to a journal entry (and line). The entry must belong to the same company: a crafted
-  id cannot anchor a document to another tenant's verifikation. `link_basis` (link_basis_columns) is why the document is
-  this verifikat's underlag."""
+  id cannot anchor a document to another tenant's verifikation.
+
+  `link_basis` is why the document is this verifikat's underlag: a person attaching it to an existing verifikat
+  (user_confirmed), booking the verifikat from it (user_created), or the system attaching a record's own document
+  (system_derived). The caller resolves it (link_basis_columns); required, so a new door cannot anchor an underlag
+  without saying why. The link itself is permanent (BFL 5 kap 6 §)."""
   company = str(company_id)
   try:
     async with session.begin_nested():
@@ -683,6 +674,22 @@ async def link_to_journal_entry(
     entry = None
   if entry is None:
     raise RuntimeError("Failed to link document: journal entry not found")
+  # The line FK, like the entry's, only requires existence, and the immutability trigger makes a set line pin permanent:
+  # a line of another verifikat, or of another company's, must never be pinned here. The entry is company-checked above,
+  # so a line on it is the company's.
+  if journal_entry_line_id:
+    try:
+      async with session.begin_nested():
+        line = (
+          await session.execute(
+            text("SELECT id FROM journal_entry_lines WHERE id = CAST(CAST(:line AS text) AS uuid) AND journal_entry_id = CAST(CAST(:je AS text) AS uuid)"),
+            {"line": journal_entry_line_id, "je": journal_entry_id},
+          )
+        ).first()
+    except DBAPIError:
+      line = None
+    if line is None:
+      raise RuntimeError("Failed to link document: journal entry line not found on this journal entry")
   try:
     async with session.begin_nested():
       row = (
@@ -691,15 +698,15 @@ async def link_to_journal_entry(
             text("""
               UPDATE document_attachments
                  SET journal_entry_id = CAST(CAST(:je AS text) AS uuid), journal_entry_line_id = CAST(CAST(:line AS text) AS uuid),
-                     link_basis = COALESCE(:basis, link_basis), link_evidence = COALESCE(CAST(CAST(:evidence AS text) AS jsonb), link_evidence)
+                     link_basis = :basis, link_evidence = CAST(CAST(:evidence AS text) AS jsonb)
                WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)
               RETURNING *
             """),
             {
               "je": journal_entry_id,
               "line": journal_entry_line_id or None,
-              "basis": link_basis["link_basis"] if link_basis else None,
-              "evidence": json.dumps(link_basis["link_evidence"]) if link_basis and link_basis["link_evidence"] else None,
+              "basis": link_basis["link_basis"],
+              "evidence": _json_or_none(link_basis["link_evidence"]),
               "id": document_id,
               "c": company,
             },
@@ -709,6 +716,10 @@ async def link_to_journal_entry(
         .all()
       )
   except DBAPIError as e:
+    # The immutability trigger refuses any change of a set link, whatever the holding verifikat's status: a conflict the
+    # caller can name (409), not a server failure.
+    if is_document_immutability_refusal(pg_error_message(e)):
+      raise DocumentAlreadyLinkedError(document_id) from e
     raise RuntimeError(f"Failed to link document: {pg_error_message(e)}") from e
   if len(row) != 1:
     # .single() on zero rows: PostgREST's PGRST116 message.
@@ -721,7 +732,8 @@ RETENTION_REFUSAL_MESSAGE = "Underlaget kan inte tas bort på grund av Bokförin
 
 @dataclass(slots=True)
 class DeleteDocumentResult:
-  """`{ok: true, document}` or `{ok: false, reason, status, message}` (plus block and code for a pin)."""
+  """`{ok: true, document, discardedInboxItemIds}` (the inbox items that carried only this document and went with it)
+  or `{ok: false, reason, status, message}` (plus block and code for a pin)."""
 
   ok: bool
   document: dict[str, Any] | None = None
@@ -730,10 +742,11 @@ class DeleteDocumentResult:
   message: str | None = None
   block: str | None = None
   code: str | None = None
+  discarded_inbox_item_ids: list[str] = field(default_factory=list)
 
   def to_dict(self) -> dict[str, Any]:
     if self.ok:
-      return {"ok": True, "document": self.document}
+      return {"ok": True, "document": self.document, "discardedInboxItemIds": self.discarded_inbox_item_ids}
     out: dict[str, Any] = {"ok": False, "reason": self.reason}
     if self.block is not None:
       out["block"] = self.block
@@ -743,12 +756,54 @@ class DeleteDocumentResult:
     return out
 
 
+async def _discard_emptied_inbox_items(session: AsyncSession, company_id: str, document_id: str, item_ids: list[str]) -> None:
+  """Delete the inbox items that carried only the deleted document. The guards repeat the rule so an item booked,
+  converted, matched or given another file in between stays. The document is gone either way: a failure is logged and
+  leaves the item as before."""
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          DELETE FROM invoice_inbox_items
+           WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[])) AND document_id IS NULL
+             AND created_journal_entry_id IS NULL AND created_supplier_invoice_id IS NULL AND matched_transaction_id IS NULL
+        """),
+        {"c": company_id, "ids": item_ids},
+      )
+  except DBAPIError as e:
+    log.error(  # noqa: TRY400 (create_logger, not logging)
+      "inbox item left by a deleted document was not removed", e, {"companyId": company_id, "documentId": document_id, "inboxItemIds": item_ids}
+    )
+
+
+async def remove_unnamed_document_objects(session: AsyncSession, company_id: str, document_id: str, paths: list[str]) -> str | None:
+  """Remove a deleted document's objects: its stored key and that key's other layout (a legacy key's company-scoped
+  copy, or the legacy key a repointed row was copied from), so no readable orphan copy of an erased document stays,
+  and the viewer's preview. A key another row of any company still names is kept: one stored file can be the underlag
+  of several rows, and those are kept for the retention period. When that cannot be read, only the preview goes.
+  Answers the storage error's message, None when the objects are gone."""
+  preview = documents.preview_path(company_id, document_id)
+  try:
+    async with session.begin_nested():
+      named = {
+        r[0]
+        for r in await session.execute(
+          text("SELECT storage_path FROM document_attachments WHERE storage_path = ANY(CAST(:keys AS text[]))"), {"keys": [p for p in paths if p != preview]}
+        )
+      }
+  except DBAPIError as e:
+    log.warn("document file kept: rows naming it could not be read", {"companyId": company_id, "documentId": document_id, "reason": pg_error_message(e)})
+    return await bucket().remove([preview])
+  return await bucket().remove([p for p in paths if p not in named])
+
+
 async def delete_document(session: AsyncSession, company_id: str | UUID, document_id: str) -> dict[str, Any]:
   """Delete a document if and only if nothing holds it (documents' documentDeleteRefusal, shared with the Arkiv
   record's offer). BFL 7 kap 2§: a document attached to a verifikation is räkenskapsinformation (supersede it with
   create_new_version instead); block_document_deletion() is the DB backstop. A record pinning it through a RESTRICT
-  FK between the pin read and the delete is still refused by the database, raised with its SQLSTATE. Returns the
-  DeleteDocumentResult as a dict."""
+  FK between the pin read and the delete is still refused by the database, raised with its SQLSTATE. An unbooked inbox
+  item whose only file this was goes with it (inbox_items_left_empty, crm#1565): the foreign key only nulls its
+  document_id, which left a "Väntar på dig" item with no underlag behind. Returns the DeleteDocumentResult as a dict."""
   company = str(company_id)
   try:
     async with session.begin_nested():
@@ -773,8 +828,8 @@ async def delete_document(session: AsyncSession, company_id: str | UUID, documen
   doc = dict(found)
 
   # The verifikat link needs no further read; the other pins are read only for a document it lets go.
-  pins = await documents.read_document_delete_pins(session, company, document_id) if documents.can_delete_document(doc) else documents.DocumentDeletePins()
-  refusal = documents.document_delete_refusal(doc, pins)
+  pins = await documents.read_document_delete_pins(session, company, document_id) if documents.can_delete_document(doc) else None
+  refusal = documents.document_delete_refusal(doc, pins if pins is not None else documents.DocumentDeletePins())
   if refusal is not None:
     return DeleteDocumentResult(
       ok=False,
@@ -793,22 +848,28 @@ async def delete_document(session: AsyncSession, company_id: str | UUID, documen
       )
   except DBAPIError as e:
     message = pg_error_message(e)
-    if "Bokföringslagen" in message or "retention" in message:
+    # block_document_deletion() spells the law without its ö ("Bokforingslagen"): match either spelling.
+    if re.search("Bokf[öo]ringslagen|retention", message):
       return DeleteDocumentResult(
         ok=False, reason="linked_to_entry", block="verifikat", code=documents.DOC_DELETE_LINKED_CODE, status=409, message=RETENTION_REFUSAL_MESSAGE
       ).to_dict()
     # Keep the driver's code and text: a RESTRICT pin is a 23503 the foreign-key refusal mapping answers.
     raise db_error(e, None) from e
 
+  # Read before the delete: the foreign key has nulled their document_id now.
+  discarded = inbox_items_left_empty(document_id, pins.inbox_items) if pins is not None else []
+  if discarded:
+    await _discard_emptied_inbox_items(session, company, document_id, discarded)
+
   if doc["storage_path"]:
-    # Both key layouts, and the viewer's preview with the file it was made from. Accounted's row DELETE was its own
-    # committed call and the objects went only afterwards; here the removal is a worker job flushed after the request
-    # commits, and the job keeps the objects if the row is still there (a rolled-back request). Outside a
-    # JobQueueManager (scripts) there is no later point to hand it to, so it runs now.
-    paths = [*document_storage_path_candidates(doc["storage_path"], company), documents.preview_path(company, doc["id"])]
+    # Accounted's row DELETE was its own committed call and the objects went only afterwards; here the removal is a
+    # worker job flushed after the request commits, and the job keeps the objects if the row is still there (a
+    # rolled-back request). Outside a JobQueueManager (scripts) there is no later point to hand it to, so it runs now.
+    keys = [*document_storage_path_candidates(doc["storage_path"], company), legacy_source_of_document_key(doc["storage_path"], company, doc["user_id"])]
+    paths = [*(key for key in keys if key), documents.preview_path(company, doc["id"])]
     queue = _after_commit_queue()
     if queue is None:
-      await bucket().remove(paths)
+      await remove_unnamed_document_objects(session, company, doc["id"], paths)
     else:
       queue.enqueue_job(REMOVE_DELETED_OBJECTS_ACTOR, company, doc["id"], paths)
 
@@ -816,4 +877,4 @@ async def delete_document(session: AsyncSession, company_id: str | UUID, documen
     event(DocumentDeleted(document=DocumentRef(id=doc["id"], file_name=doc["file_name"]), user_id=doc["user_id"], company_id=company)),
     session=session,
   )
-  return DeleteDocumentResult(ok=True, document={"id": doc["id"], "file_name": doc["file_name"]}).to_dict()
+  return DeleteDocumentResult(ok=True, document={"id": doc["id"], "file_name": doc["file_name"]}, discarded_inbox_item_ids=discarded).to_dict()

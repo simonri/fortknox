@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -34,13 +34,17 @@ import {
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
+import { LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import type {
   TaxDepreciationMethod as TaxMethod,
   TaxDepreciationRule as TaxRule,
 } from "@/lib/bokslut/assets/tax-depreciation";
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { formatCurrency } from "@/lib/utils";
+import { parseAmountInput } from "@/lib/money";
+import { formatCurrency, formatRowAmount } from "@/lib/utils";
 import type { Asset } from "@/types";
 
 interface ProposalItem {
@@ -105,6 +109,7 @@ interface TaxView {
   excludedCategories: string[];
   cohortHistoryComplete: boolean;
   incompleteCohortCount: number;
+  takenOverAdditions?: number;
   result: TaxResult | null;
   snapshot: { deduction: number } | null;
   isStale: boolean;
@@ -130,6 +135,7 @@ export function DepreciationPanel({
   const [error, setError] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [taxDirty, setTaxDirty] = useState(false);
+  const { canWrite, lockedTitle } = useViewerLock();
 
   const handleTaxDirtyChange = useCallback(
     (dirty: boolean) => {
@@ -208,19 +214,22 @@ export function DepreciationPanel({
 
   if (loading) {
     return (
-      <Card>
-        <CardContent className="p-6 space-y-2">
-          <Skeleton className="h-5 w-1/3" />
-          <Skeleton className="h-20 w-full" />
-        </CardContent>
-      </Card>
+      <LateReveal className="space-y-2">
+        <Skeleton className="h-5 w-1/3" />
+        <Skeleton className="h-20 w-full" />
+      </LateReveal>
     );
+  }
+
+  // Nothing loaded yet: the load failed, say so in place with a retry.
+  if (error && !proposal) {
+    return <LoadError title={error} onRetry={() => void load()} />;
   }
 
   if (error) {
     return (
       <Card>
-        <CardContent className="p-6 text-destructive">{error}</CardContent>
+        <CardContent className="text-destructive">{error}</CardContent>
       </Card>
     );
   }
@@ -305,15 +314,15 @@ export function DepreciationPanel({
                 <TableRow key={item.asset.id}>
                   <TableCell className="text-sm">{item.asset.name}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatCurrency(item.amount)}
+                    {formatRowAmount(item.amount)}
                     {item.proRated && (
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         pro-rata
                       </span>
                     )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatCurrency(item.netBookValueAfter)}
+                    {formatRowAmount(item.netBookValueAfter)}
                   </TableCell>
                   <TableCell>
                     {item.existingJournalEntryId ? (
@@ -333,8 +342,9 @@ export function DepreciationPanel({
             <div className="flex justify-end">
               <Button
                 onClick={handlePost}
-                disabled={taxDirty}
+                disabled={!canWrite || taxDirty}
                 loading={posting}
+                title={lockedTitle}
               >
                 {posting ? "Bokför…" : "Bokför alla avskrivningar"}
               </Button>
@@ -359,6 +369,7 @@ function TaxDepreciationCard({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { toast } = useToast();
+  const tTaxPlan = useTranslations("tax_depreciation_plan");
   const [method, setMethod] = useState<TaxMethod>(
     view.method ?? "rakenskapsenlig",
   );
@@ -376,6 +387,7 @@ function TaxDepreciationCard({
   const [dirty, setDirty] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { canWrite, lockedTitle } = useViewerLock();
   const [saveError, setSaveError] = useState<string | null>(null);
   const requestVersion = useRef(0);
   const saveSequence = useRef(0);
@@ -428,8 +440,8 @@ function TaxDepreciationCard({
       setSaveError("Ange skattemässigt värde vid årets ingång.");
       return null;
     }
-    const opening = Number(openingValue.replace(",", "."));
-    if (!Number.isFinite(opening) || opening < 0) {
+    const opening = parseAmountInput(openingValue);
+    if (opening === null || opening < 0) {
       setSaveError("Ange ett ingående skattemässigt värde på 0 kr eller mer.");
       return null;
     }
@@ -491,8 +503,8 @@ function TaxDepreciationCard({
       setSaveError("Ange årets faktiska skattemässiga avdrag.");
       return;
     }
-    const deduction = Number(electedDeduction.replace(",", "."));
-    if (!Number.isFinite(deduction) || deduction < 0) {
+    const deduction = parseAmountInput(electedDeduction);
+    if (deduction === null || deduction < 0) {
       setSaveError("Årets faktiska avdrag måste vara 0 kr eller mer.");
       return;
     }
@@ -679,7 +691,7 @@ function TaxDepreciationCard({
         </div>
 
         {dirty && !preview && (
-          <p className="rounded-lg border border-border bg-muted/20 p-3 text-sm text-muted-foreground">
+          <p className="rounded-lg p-3 text-sm text-muted-foreground bg-control shadow-raised">
             Inställningarna är ändrade. Beräkna förslaget för att se rätt
             gränsbelopp innan du sparar.
           </p>
@@ -687,7 +699,7 @@ function TaxDepreciationCard({
 
         {result && (
           <>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg border border-border bg-muted/20 p-4 text-sm sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg p-4 text-sm sm:grid-cols-3 bg-control shadow-raised">
               <TaxValue label="Ingående värde" value={result.openingTaxValue} />
               <TaxValue label="Årets anskaffningar" value={result.additions} />
               <TaxValue label="Årets avyttringar" value={-result.disposals} />
@@ -712,7 +724,7 @@ function TaxDepreciationCard({
             </div>
             {method === "rakenskapsenlig" && (
               <div className="space-y-2">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   Jämförelse
                 </p>
                 {result.alternatives.map((alternative) => (
@@ -754,7 +766,7 @@ function TaxDepreciationCard({
               </div>
             )}
             {dirty && method === "rakenskapsenlig" && (
-              <div className="flex items-start gap-2 rounded-lg border border-border p-3">
+              <div className="flex items-start gap-2 rounded-lg p-3 bg-control shadow-raised">
                 <Checkbox
                   id="tax-book-conformity"
                   checked={bookConformityConfirmed}
@@ -781,6 +793,15 @@ function TaxDepreciationCard({
             {view.excludedAssetCount} tillgång
             {view.excludedAssetCount === 1 ? "" : "ar"} i andra kategorier ingår
             inte i inventariepoolen och måste bedömas separat.
+          </p>
+        )}
+        {((calculation ?? view).takenOverAdditions ?? 0) > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {tTaxPlan("taken_over_additions", {
+              amount: formatCurrency(
+                (calculation ?? view).takenOverAdditions ?? 0,
+              ),
+            })}
           </p>
         )}
         {result && result.excessDisposals > 0 && (
@@ -826,7 +847,8 @@ function TaxDepreciationCard({
             <Button
               type="button"
               onClick={save}
-              disabled={!dirty || !result || formBlocked}
+              title={lockedTitle}
+              disabled={!canWrite || !dirty || !result || formBlocked}
               loading={saving}
               className="w-full sm:w-auto"
             >

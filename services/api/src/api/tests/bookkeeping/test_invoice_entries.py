@@ -6,6 +6,7 @@ the real generateSalesVatLines runs (its numbers are the TS mock's). The payment
 against the real database stay in test_accruals_service.py; here they run as the TS ran them.
 """
 
+import importlib
 from decimal import Decimal as D
 from typing import Any
 
@@ -19,8 +20,19 @@ from api.bookkeeping.invoice_entries import (
   get_output_vat_account,
   get_revenue_account,
 )
+from api.bookkeeping.invoice_lines import generate_rot_rut_lines
 from api.money import round_ore, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, make_invoice, make_item
+
+
+def build_invoice_payment_lines(*args: Any) -> dict[str, Any]:
+  """buildInvoicePaymentLines, new in invoice-entries.ts at f55bc8614: resolved when called, so the cases fail on its
+  absence until bookkeeping.delta.21 ports it."""
+  return importlib.import_module("api.bookkeeping.invoice_entries").build_invoice_payment_lines(*args)
+
+
+def rows(lines: list[dict[str, Any]]) -> list[list[Any]]:
+  return [[line["account_number"], line["debit_amount"], line["credit_amount"]] for line in lines]
 
 
 def find(input_: dict[str, Any], account: str) -> dict[str, Any] | None:
@@ -48,10 +60,15 @@ async def credit(credit_note: dict[str, Any], entity_type: str = "enskild_firma"
 
 
 async def cash(invoice: dict[str, Any], date: str = "2024-07-01", entity_type: str = "enskild_firma", customer_name: str | None = None, **kw: Any) -> Any:
+  """createInvoiceCashEntry; at f55bc8614 the settlement account is required, and the cases name 1930."""
+  kw.setdefault("settlement_account_number", "1930")
   return await create_invoice_cash_entry(None, "company-1", "user-1", invoice, date, entity_type, customer_name, **kw)  # type: ignore[arg-type]
 
 
 async def pay(invoice: dict[str, Any], date: str = "2024-07-01", *args: Any, **kw: Any) -> Any:
+  """createInvoicePaymentJournalEntry; at f55bc8614 the settlement account is required, and the cases name 1930."""
+  if len(args) < 4:
+    args = (*args, *(None,) * (3 - len(args)), "1930")
   return await create_invoice_payment_journal_entry(None, "company-1", "user-1", invoice, date, *args, **kw)  # type: ignore[arg-type]
 
 
@@ -663,6 +680,76 @@ async def test_partial_payment_with_rate_converts_the_partial_amount(captured: C
   assert find(input_, "1510")["credit_amount"] == 4600  # type: ignore[index]
 
 
+def test_build_invoice_payment_lines_clears_what_1510_carries_not_total_sek() -> None:
+  invoice = make_invoice(currency="EUR", exchange_rate=11.123, total=176.7, total_sek=1965.43, remaining_amount=176.7)
+  built = build_invoice_payment_lines({**invoice, "carried_sek": 1965.44}, None, "1930")
+  assert rows(built["lines"]) == [["1930", D("1965.44"), 0], ["1510", 0, D("1965.44")]]
+
+
+def test_sek_invoice_whose_issue_verifikat_booked_the_oresavrundning_settlement_clears_what_1510_carries() -> None:
+  """crm#1553."""
+  invoice = make_invoice(currency="SEK", total=17176.25, remaining_amount=17176.25, paid_amount=0)
+  built = build_invoice_payment_lines({**invoice, "carried_sek": 17176}, None, "1930")
+  assert rows(built["lines"]) == [["1930", 17176, 0], ["1510", 0, 17176]]
+  # A kronor part payment clears its own kronor, never a share of the ledger figure.
+  part = build_invoice_payment_lines({**invoice, "carried_sek": 17176}, None, "1930", None, 5000)
+  assert rows(part["lines"]) == [["1930", 5000, 0], ["1510", 0, 5000]]
+
+
+def test_whole_krona_remainder_while_1510_still_carries_the_issue_ore_bank_takes_the_kronor_left_3740_the_gap() -> None:
+  # 999,75 issued at 1 000 (Cr 3740 0,25), 499,75 paid: 500 open, 1510 carries 500,25.
+  up = make_invoice(currency="SEK", total=999.75, remaining_amount=500, paid_amount=499.75)
+  assert rows(build_invoice_payment_lines({**up, "carried_sek": 500.25}, None, "1930")["lines"]) == [
+    ["1930", 500, 0],
+    ["1510", 0, 500.25],
+    ["3740", 0.25, 0],
+  ]
+  # 12 500,25 issued at 12 500 (Dr 3740 0,25), 5 000,25 paid: 7 500 open, 1510 carries 7 499,75.
+  down = make_invoice(currency="SEK", total=12500.25, remaining_amount=7500, paid_amount=5000.25)
+  assert rows(build_invoice_payment_lines({**down, "carried_sek": 7499.75}, None, "1930")["lines"]) == [
+    ["1930", 7500, 0],
+    ["1510", 0, 7499.75],
+    ["3740", 0, 0.25],
+  ]
+  # No ledger figure: the remainder, as before.
+  assert rows(build_invoice_payment_lines(up, None, "1930")["lines"]) == [["1930", 500, 0], ["1510", 0, 500]]
+  # A ledger figure a krona or more off is no rounding: the bank takes it, as before, and the lines balance.
+  assert rows(build_invoice_payment_lines({**up, "carried_sek": 520}, None, "1930")["lines"]) == [["1930", 520, 0], ["1510", 0, 520]]
+
+
+# A stated difference, measured from the rate, on a ledger that says otherwise.
+def test_stated_difference_keeps_the_bank_at_what_arrived_the_ore_the_ledger_adds_lands_on_3960() -> None:
+  # 176.70 EUR at 11.123 is 1965.43 at the rate, registered 1965.44; 1979.04 kr arrived.
+  invoice = make_invoice(currency="EUR", exchange_rate=11.123, total=176.7, total_sek=1965.43, remaining_amount=176.7)
+  built = build_invoice_payment_lines({**invoice, "carried_sek": 1965.44}, None, "1930", 13.61)
+  assert rows(built["lines"]) == [["1930", D("1979.04"), 0], ["1510", 0, D("1965.44")], ["3960", 0, D("13.6")]]
+
+
+def test_stated_difference_keeps_the_bank_at_what_arrived_after_a_rattelse() -> None:
+  # 1000 EUR at 11, ledger corrected to 10 500; 11 200 kr arrived.
+  invoice = make_invoice(currency="EUR", exchange_rate=11, total=1000, total_sek=11000, remaining_amount=1000)
+  built = build_invoice_payment_lines({**invoice, "carried_sek": 10500}, None, "1930", 200)
+  assert rows(built["lines"]) == [["1930", 11200, 0], ["1510", 0, 10500], ["3960", 0, 700]]
+
+
+def test_stated_difference_books_a_loss_on_7960_when_less_arrived_than_the_ledger_carries() -> None:
+  invoice = make_invoice(currency="EUR", exchange_rate=11, total=1000, total_sek=11000, remaining_amount=1000)
+  built = build_invoice_payment_lines({**invoice, "carried_sek": 11500}, None, "1930", -100)
+  assert rows(built["lines"]) == [["1930", 10900, 0], ["1510", 0, 11500], ["7960", 600, 0]]
+
+
+def test_stated_difference_adds_no_zero_line_when_the_difference_closes_the_gap() -> None:
+  invoice = make_invoice(currency="EUR", exchange_rate=11.123, total=176.7, total_sek=1965.43, remaining_amount=176.7)
+  built = build_invoice_payment_lines({**invoice, "carried_sek": 1965.44}, None, "1930", 0.01)
+  assert rows(built["lines"]) == [["1930", D("1965.44"), 0], ["1510", 0, D("1965.44")]]
+
+
+def test_stated_difference_with_no_ledger_figure_books_the_difference_as_stated() -> None:
+  invoice = make_invoice(currency="EUR", exchange_rate=11, total=1000, total_sek=11000, remaining_amount=1000)
+  built = build_invoice_payment_lines(invoice, None, "1930", 200)
+  assert rows(built["lines"]) == [["1930", 11200, 0], ["1510", 0, 11000], ["3960", 0, 200]]
+
+
 @pytest.mark.asyncio
 async def test_payment_keeps_identical_numbers_when_total_sek_is_present_without_a_rate(captured: Captured) -> None:
   await pay(_eur_header_only(total_sek=11500), "2024-07-15")
@@ -818,7 +905,7 @@ async def test_single_rot_line_books_1513_3750_and_1510_8750(captured: Captured)
     subtotal=10000,
     vat_amount=2500,
     total=12500,
-    items=[make_item(quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3000)],
+    items=[make_item(quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3750)],
   )
   await register(invoice)
   assert len(captured.inputs) == 1
@@ -850,13 +937,56 @@ async def test_discounted_rot_line_books_the_net_based_deduction(captured: Captu
 
 
 @pytest.mark.asyncio
+async def test_books_the_deduction_the_invoice_stores_a_whole_krona_rut_claim_leaves_419_50_on_1510(captured: Captured) -> None:
+  # 670 + 25 % moms = 837,50; RUT 50 % = 418,75, saved as the 418 kr Skatteverket pays. The customer owes 419,50 and
+  # pays "Att betala" 420.
+  invoice = make_invoice(
+    subtotal=670,
+    vat_amount=167.5,
+    total=837.5,
+    vat_treatment="standard_25",
+    deduction_total=418,
+    items=[make_item(unit_price=670, line_total=670, vat_amount=167.5, deduction_type="rut", deduction_amount=418)],
+  )
+  await register(invoice)
+  input_ = captured.input
+  assert find(input_, "1513")["debit_amount"] == 418  # type: ignore[index]
+  assert find(input_, "1510")["debit_amount"] == 419.5  # type: ignore[index]
+  assert round_ore(dsum(input_["lines"], "debit_amount")) == round_ore(dsum(input_["lines"], "credit_amount"))
+
+
+@pytest.mark.asyncio
+async def test_an_invoice_saved_with_an_ore_deduction_keeps_booking_the_ore_it_was_issued_with(captured: Captured) -> None:
+  invoice = make_invoice(
+    subtotal=670,
+    vat_amount=167.5,
+    total=837.5,
+    vat_treatment="standard_25",
+    deduction_total=418.75,
+    items=[make_item(unit_price=670, line_total=670, vat_amount=167.5, deduction_type="rut", deduction_amount=418.75)],
+  )
+  await register(invoice)
+  input_ = captured.input
+  assert find(input_, "1513")["debit_amount"] == 418.75  # type: ignore[index]
+  assert find(input_, "1510")["debit_amount"] == 418.75  # type: ignore[index]
+
+
+def test_rows_never_saved_carry_no_amount_and_book_what_saving_would_store() -> None:
+  draft_row = make_item(unit_price=670, line_total=670, vat_amount=167.5, deduction_type="rut")
+  draft_row.pop("deduction_amount", None)
+  lines, total_sek = generate_rot_rut_lines([draft_row], "F-1", "SEK")
+  assert total_sek == 418
+  assert [[line["account_number"], line["debit_amount"]] for line in lines] == [["1513", 418]]
+
+
+@pytest.mark.asyncio
 async def test_mixed_invoice_rot_line_and_non_deduction_line(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=14000,
     vat_amount=3500,
     total=17500,
     items=[
-      make_item(quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3000),
+      make_item(quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3750),
       make_item(id="item-2", quantity=1, unit_price=4000, line_total=4000, vat_rate=25, vat_amount=1000),
     ],
   )
@@ -874,7 +1004,7 @@ async def test_rut_line_at_50_percent_books_1513_3125(captured: Captured) -> Non
     subtotal=5000,
     vat_amount=1250,
     total=6250,
-    items=[make_item(quantity=1, unit_price=5000, line_total=5000, vat_rate=25, vat_amount=1250, deduction_type="rut", deduction_amount=2500)],
+    items=[make_item(quantity=1, unit_price=5000, line_total=5000, vat_rate=25, vat_amount=1250, deduction_type="rut", deduction_amount=3125)],
   )
   await register(invoice)
   input_ = captured.input
@@ -902,8 +1032,8 @@ async def test_two_rot_lines_per_line_1513_debits_sum_to_the_deduction_total(cap
     vat_amount=2500,
     total=12500,
     items=[
-      make_item(quantity=1, unit_price=6000, line_total=6000, vat_rate=25, vat_amount=1500, deduction_type="rot", deduction_amount=1800),
-      make_item(id="item-2", quantity=1, unit_price=4000, line_total=4000, vat_rate=25, vat_amount=1000, deduction_type="rot", deduction_amount=1200),
+      make_item(quantity=1, unit_price=6000, line_total=6000, vat_rate=25, vat_amount=1500, deduction_type="rot", deduction_amount=2250),
+      make_item(id="item-2", quantity=1, unit_price=4000, line_total=4000, vat_rate=25, vat_amount=1000, deduction_type="rot", deduction_amount=1500),
     ],
   )
   await register(invoice)
@@ -991,7 +1121,7 @@ async def test_rot_1513_line_carries_the_item_merged_bag(captured: Captured) -> 
     default_dimensions={"1": "KS01"},
     items=[
       make_item(
-        quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3000, dimensions={"6": "P001"}
+        quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3750, dimensions={"6": "P001"}
       )
     ],
   )
@@ -1105,7 +1235,7 @@ def _rot_invoice() -> dict[str, Any]:
     subtotal=10000,
     vat_amount=2500,
     total=12500,
-    items=[make_item(quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3000)],
+    items=[make_item(quantity=1, unit_price=10000, line_total=10000, vat_rate=25, vat_amount=2500, deduction_type="rot", deduction_amount=3750)],
   )
 
 

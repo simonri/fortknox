@@ -36,8 +36,9 @@ from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.line_balance import line_balance
+from api.bookkeeping.link_stamp import link_basis_columns_for
 from api.bookkeeping.rows import pg_error_message, pg_row
-from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error, link_basis_columns_for
+from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
 from api.bookkeeping.supplier_invoice_underlag import anchor_supplier_invoice_document

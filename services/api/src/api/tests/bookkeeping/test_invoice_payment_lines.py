@@ -17,7 +17,6 @@ from api.bookkeeping.invoice_payment_lines import MATCH_INVOICE_BOOKING_RATE_MIS
 from api.common.error_messages import get_error_message
 from api.money import js_round2, to_double
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
-from api.tests.port_manifest import behind_pin
 
 
 @pytest.fixture(autouse=True)
@@ -439,15 +438,12 @@ class TestForeignFiguresOnThe1510Leg:
     assert "currency" not in from_eur["lines"][1]
 
 
-ENTRIES_AT_PIN = behind_pin("files", "src/lib/bookkeeping/invoice-entries.ts", "the entry wrappers name their account (bookkeeping.delta.21)")
-
-
 @pytest.mark.parametrize(
   ("builder", "account"),
   [
     (build_invoice_payment_clearing_lines, "payment_account"),
-    pytest.param(create_invoice_payment_journal_entry, "settlement_account_number", marks=ENTRIES_AT_PIN),
-    pytest.param(create_invoice_cash_entry, "settlement_account_number", marks=ENTRIES_AT_PIN),
+    (create_invoice_payment_journal_entry, "settlement_account_number"),
+    (create_invoice_cash_entry, "settlement_account_number"),
   ],
 )
 def test_a_line_builder_is_told_its_account(builder: Callable[..., Any], account: str) -> None:

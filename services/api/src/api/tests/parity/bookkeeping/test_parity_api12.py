@@ -75,28 +75,31 @@ def _resolution(result: storage_proxy.StorageProxyResolution) -> dict[str, Any]:
 
 
 def test_resolve_upstream_storage_url(parity_fixture: Any, assert_parity: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-  def resolve(storage: str, path: str, query: str) -> dict[str, Any]:
+  def resolve(storage: str, path: str, query: str, token: str | None) -> dict[str, Any]:
     monkeypatch.setattr(settings, "API_BASE_URL", storage)
-    return _resolution(storage_proxy.resolve_upstream_storage_url(path, parse_qsl(query, keep_blank_values=True)))
+    return _resolution(storage_proxy.resolve_upstream_storage_url(path, parse_qsl(query, keep_blank_values=True), token))
 
   assert_parity(resolve, parity_fixture("bookkeeping/api12_resolve_upstream_storage_url.expected.json.gz"))
 
 
-def test_to_same_origin_storage_url(parity_fixture: Any, assert_parity: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-  fixture = parity_fixture("bookkeeping/api12_to_same_origin_storage_url.expected.json.gz")
+def test_to_same_origin_storage_request(parity_fixture: Any, assert_parity: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+  fixture = parity_fixture("bookkeeping/api12_to_same_origin_storage_request.expected.json.gz")
   # The proxy route is Accounted's /api/storage minus /api (PLAN 1 decision 4): the one recorded difference.
   fixture.cases[:] = [
-    dataclasses.replace(case, result=case.result.replace("/api/storage/", f"{storage_proxy.STORAGE_PROXY_ROUTE}/", 1))
-    if isinstance(case.result, str) and case.result != case.args[2]
-    else case
+    dataclasses.replace(case, result={**case.result, "url": case.result["url"].replace("/api/storage/", f"{storage_proxy.STORAGE_PROXY_ROUTE}/", 1)})
     for case in fixture.cases
   ]
+  assert any(case.result["headers"] for case in fixture.cases)
 
-  def same_origin(storage: str, app: str, url: str) -> str:
+  def same_origin(storage: str, app: str, url: str) -> dict[str, Any]:
     monkeypatch.setattr(settings, "API_BASE_URL", storage)
-    return storage_proxy.to_same_origin_storage_url(url, app)
+    return storage_proxy.to_same_origin_storage_request(url, app)
 
   assert_parity(same_origin, fixture)
+
+
+def test_storage_token_from_authorization(parity_fixture: Any, assert_parity: Any) -> None:
+  assert_parity(storage_proxy.storage_token_from_authorization, parity_fixture("bookkeeping/api12_storage_token_from_authorization.expected.json.gz"))
 
 
 def test_inline_safe_mime_type(parity_fixture: Any, assert_parity: Any) -> None:

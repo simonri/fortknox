@@ -329,6 +329,8 @@ def _js_args(value: Any) -> Any:
   return value
 
 
+# At f55bc8614 an unsaved preview books each ROT / RUT claim in whole kronor (computeLineDeductions, bookkeeping.delta.21).
+@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_editor_draft_send_lines(parity_fixture, assert_parity) -> None:
   """proposeDraftSendLines over 1,500 seeded editor forms: cleared, absent and string numbers, text rows, sub-öre
   quantities, prices and discounts, rates falling back to the customer's, every treatment, momsregistrerad or not,

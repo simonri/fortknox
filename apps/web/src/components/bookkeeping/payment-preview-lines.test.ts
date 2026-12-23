@@ -1,12 +1,13 @@
 /**
- * Port of Accounted's src/components/bookkeeping/__tests__/payment-preview-lines.test.ts at f55bc8614 (bookkeeping.web.10), with
- * the module banking.delta.04 placed. Its last case reads SupplierPaymentDialog.tsx, which purchasing.web.05 ports: that
- * chunk adds it. The source pins compare without whitespace, since biome wraps the code.
+ * Port of Accounted's src/components/bookkeeping/__tests__/payment-preview-lines.test.ts at f55bc8614. The two dialog
+ * pins wait for the chunk that brings their dialog to the pin and switch themselves on when it closes. The source pins
+ * compare without whitespace, since biome wraps the code.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseAmountInput } from "@/lib/money";
+import { ownerAtPin } from "@/routes/_app/-source-pins";
 import {
   blankEditableLine,
   type EditablePaymentLine,
@@ -290,7 +291,6 @@ describe("the Bokföring card and its two dialogs (crm#1550)", () => {
   const flat = (s: string) =>
     s.replace(/[\s;]/g, "").replace(/,([)}\]])/g, "$1");
   const CARD = read("PaymentPreviewLinesCard.tsx");
-  const MATCH = read("../transactions/InvoiceMatchDialog.tsx");
 
   it("Klart goes through toggleEditorState, and the read view shows the edited rows", () => {
     expect(flat(CARD)).toContain(
@@ -303,12 +303,29 @@ describe("the Bokföring card and its two dialogs (crm#1550)", () => {
     );
   });
 
-  it("the bank-match dialog books the edited rows", () => {
-    expect(flat(MATCH)).toContain(
-      flat("const linesPayload = preview ? editor.payload : undefined"),
-    );
-    expect(flat(MATCH)).toContain(
-      flat("...(linesPayload ? { lines: linesPayload } : {})"),
-    );
-  });
+  it.skipIf(!ownerAtPin("banking.delta.04"))(
+    "the bank-match dialog books the edited rows",
+    () => {
+      const MATCH = read("../transactions/InvoiceMatchDialog.tsx");
+      expect(flat(MATCH)).toContain(
+        flat("const linesPayload = preview ? editor.payload : undefined"),
+      );
+      expect(flat(MATCH)).toContain(
+        flat("...(linesPayload ? { lines: linesPayload } : {})"),
+      );
+    },
+  );
+
+  it.skipIf(!ownerAtPin("purchasing.web.05"))(
+    "the supplier payment dialog books the edited rows",
+    () => {
+      const SUPPLIER = read("../supplier-invoices/SupplierPaymentDialog.tsx");
+      expect(flat(SUPPLIER)).toContain(
+        flat("const linesPayload = editor.payload"),
+      );
+      expect(flat(SUPPLIER)).toContain(
+        flat("...(linesPayload ? { lines: linesPayload } : {})"),
+      );
+    },
+  );
 });

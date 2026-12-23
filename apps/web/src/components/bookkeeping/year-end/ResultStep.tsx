@@ -16,17 +16,21 @@ import {
   TableRow,
 } from "@fortknox/ui/components/table";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useTranslations } from "use-intl";
+import { CheckCircleIcon, ExclamationTriangleIcon } from "@/components/icons";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import {
+  filesIncomeReturn,
   isEntityType,
   preparesArsredovisning,
+  preparesForenklatArsbokslut,
   resultClosingAccounts,
 } from "@/lib/company/entity-type";
-import { formatCurrency } from "@/lib/utils";
+import { formatRowAmount } from "@/lib/utils";
 import type { ContinuityDiscrepancy, YearEndResult } from "@/types";
+import { StatementReconciliationPanel } from "./StatementReconciliationPanel";
 
 interface ResultStepProps {
   result: YearEndResult;
@@ -34,7 +38,16 @@ interface ResultStepProps {
 
 const ORE_TOLERANCE = 0.005;
 
+/** The report page of each income return the app prepares; INK3 has none of its own yet. */
+const INCOME_RETURN_REPORT: Partial<
+  Record<"INK2" | "NE" | "INK3", "ink2-declaration" | "ne-declaration">
+> = {
+  INK2: "ink2-declaration",
+  NE: "ne-declaration",
+};
+
 export function ResultStep({ result }: ResultStepProps) {
+  const t = useTranslations("yearEndResult");
   const [acknowledged, setAcknowledged] = useState(false);
 
   const continuity = result.continuity;
@@ -52,6 +65,21 @@ export function ResultStep({ result }: ResultStepProps) {
     ? `(${closing.closing} → ${closing.priorYearCarry})`
     : null;
   const offersArsredovisning = form !== null && preparesArsredovisning(form);
+  // A form that closes with a förenklat årsbokslut instead (ideell förening,
+  // BFNAR 2010:1) is offered that document the same way.
+  const offersForenklatArsbokslut =
+    form !== null && preparesForenklatArsbokslut(form) !== null;
+  const offersDocument = offersArsredovisning || offersForenklatArsbokslut;
+  // The tax return is the other half of closing the year: link the form's
+  // own declaration for the year just closed (the window picks the year).
+  const incomeReturn = form ? filesIncomeReturn(form) : null;
+  const declarationSlug = incomeReturn
+    ? (INCOME_RETURN_REPORT[incomeReturn] ?? null)
+    : null;
+  const closedOn = result.closingEntry.entry_date;
+  const declarationHref = declarationSlug
+    ? `/reports/${declarationSlug}?from_date=${closedOn}&to_date=${closedOn}`
+    : null;
   const disabledLink = !acknowledged ? "pointer-events-none opacity-50" : "";
 
   // If the wizard reached ResultStep, executeYearEndClosing already enforced
@@ -61,9 +89,9 @@ export function ResultStep({ result }: ResultStepProps) {
     <div className="space-y-6">
       <div className="space-y-4 py-6 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success/10">
-          <CheckCircle2 className="h-7 w-7 text-success" />
+          <CheckCircleIcon className="h-7 w-7 text-success" />
         </div>
-        <h2 className="font-display text-2xl">Bokslutet är klart</h2>
+        <h2 className="text-2xl">Bokslutet är klart</h2>
         <p className="text-muted-foreground">
           Perioden är stängd och en ny räkenskapsperiod har skapats.
         </p>
@@ -71,7 +99,7 @@ export function ResultStep({ result }: ResultStepProps) {
 
       <section>
         <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <h3 className="font-sans text-xs font-medium text-muted-foreground">
             Resultat
           </h3>
           <div className="h-px flex-1 bg-border/60" />
@@ -114,7 +142,7 @@ export function ResultStep({ result }: ResultStepProps) {
 
       {result.resultAppropriationFailed && (
         <div className="flex items-start gap-3 px-1 py-2 text-destructive">
-          <AlertTriangle className="h-4 w-4 mt-0.5 text-destructive shrink-0" />
+          <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 text-destructive shrink-0" />
           <p className="text-sm">
             <span className="font-medium">
               Omföringen av föregående års resultat
@@ -146,6 +174,10 @@ export function ResultStep({ result }: ResultStepProps) {
         />
       )}
 
+      <StatementReconciliationPanel
+        periodId={result.closingEntry.fiscal_period_id}
+      />
+
       <section className="space-y-4 px-1">
         <label className="flex items-start gap-3 cursor-pointer">
           <Checkbox
@@ -161,8 +193,9 @@ export function ResultStep({ result }: ResultStepProps) {
           </span>
         </label>
 
-        {/* The primary action is the årsredovisning only for a form that
-              prepares one; every other form's next step is the reports. */}
+        {/* The primary action is the year-end document for a form that
+              prepares one (årsredovisning or förenklat årsbokslut); every
+              other form's next step is the reports. */}
         <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
           <Button variant="outline" asChild disabled={!acknowledged}>
             <Link
@@ -175,7 +208,7 @@ export function ResultStep({ result }: ResultStepProps) {
             </Link>
           </Button>
           <Button
-            variant={offersArsredovisning ? "outline" : "default"}
+            variant={offersDocument || declarationHref ? "outline" : "default"}
             asChild
             disabled={!acknowledged}
           >
@@ -188,6 +221,22 @@ export function ResultStep({ result }: ResultStepProps) {
               Generera rapporter
             </Link>
           </Button>
+          {declarationHref && incomeReturn && (
+            <Button
+              variant={offersDocument ? "outline" : "default"}
+              asChild
+              disabled={!acknowledged}
+            >
+              <Link
+                to={declarationHref as string}
+                aria-disabled={!acknowledged}
+                tabIndex={acknowledged ? undefined : -1}
+                className={disabledLink}
+              >
+                {incomeReturn === "NE" ? t("open_ne") : t("open_ink2")}
+              </Link>
+            </Button>
+          )}
           {offersArsredovisning && (
             <Button asChild disabled={!acknowledged}>
               <Link
@@ -199,6 +248,20 @@ export function ResultStep({ result }: ResultStepProps) {
                 className={disabledLink}
               >
                 Skapa årsredovisning
+              </Link>
+            </Button>
+          )}
+          {offersForenklatArsbokslut && (
+            <Button asChild disabled={!acknowledged}>
+              <Link
+                to={
+                  `/bookkeeping/year-end/forenklat-arsbokslut?period=${result.closingEntry.fiscal_period_id}` as string
+                }
+                aria-disabled={!acknowledged}
+                tabIndex={acknowledged ? undefined : -1}
+                className={disabledLink}
+              >
+                Skapa förenklat årsbokslut
               </Link>
             </Button>
           )}
@@ -218,7 +281,7 @@ function ResultRow({
   href?: string;
 }) {
   return (
-    <div className="flex items-center justify-between border-b border-border last:border-b-0 pb-3 last:pb-0">
+    <div className="flex items-center justify-between border-b-hairline last:border-b-0 pb-3 last:pb-0">
       <span className="text-muted-foreground">{label}</span>
       {href ? (
         <Link
@@ -262,17 +325,17 @@ function ContinuityPanel({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <h3 className="font-sans text-xs font-medium text-muted-foreground">
           IB/UB-avstämning
         </h3>
         {hasIssues ? (
           <Badge variant="destructive" className="gap-1">
-            <AlertTriangle className="h-3 w-3" />
+            <ExclamationTriangleIcon className="h-3 w-3" />
             Avvikelser
           </Badge>
         ) : (
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            <CheckCircleIcon className="h-3.5 w-3.5" />
             Stämmer
           </span>
         )}
@@ -295,7 +358,7 @@ function ContinuityPanel({
               if (rows.length === 0) return null;
               return (
                 <div key={klass}>
-                  <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">
+                  <h3 className="font-sans text-xs font-medium text-muted-foreground mb-2">
                     Klass {klass}:{" "}
                     {klass === 1 ? "Tillgångar" : "Skulder & eget kapital"}
                   </h3>
@@ -325,13 +388,13 @@ function ContinuityPanel({
                               </span>
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                              {formatCurrency(d.previous_ub_net)}
+                              {formatRowAmount(d.previous_ub_net)}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                              {formatCurrency(d.current_ib_net)}
+                              {formatRowAmount(d.current_ib_net)}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                              {formatCurrency(d.difference)}
+                              {formatRowAmount(d.difference)}
                             </TableCell>
                             <TableCell className="text-right">
                               {overTol ? (

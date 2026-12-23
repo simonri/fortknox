@@ -1,4 +1,4 @@
-// Fortknox: web copy of the row predicates of Accounted's src/lib/bookkeeping/credit-note-state.ts (bookkeeping.api.14), copied by parties.delta.01 for the customer and supplier pages.
+// Fortknox: web copy of the row predicates of Accounted's src/lib/bookkeeping/credit-note-state.ts for the customer and supplier pages; the whole file is api/bookkeeping/credit_note_state.py.
 /**
  * What a credit note is, one answer for every list, payment gate, report and
  * query. In the ledger's folder because the reports and the kontantmetod

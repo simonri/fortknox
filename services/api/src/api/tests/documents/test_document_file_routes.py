@@ -59,7 +59,7 @@ class Bucket:
 def bucket(monkeypatch: pytest.MonkeyPatch) -> Bucket:
   """downloadDocumentObject (storage-key.ts), whose storage download the TS mocked."""
   fake = Bucket()
-  monkeypatch.setattr(bookkeeping, "download_document_object_of_company", fake)
+  monkeypatch.setattr(bookkeeping, "download_document_object", fake)
   return fake
 
 

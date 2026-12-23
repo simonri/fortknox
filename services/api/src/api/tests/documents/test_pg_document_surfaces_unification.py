@@ -6,8 +6,7 @@ retained document (BFL 5 kap 7 § hänvisning); the transactions surface is a st
 and the needs-doc list is pinned to NEEDS_DOC_SOURCE_TYPES.
 
 The surfaces are bookkeeping's verifikat_without_documents and banking's transactions_without_documents (both
-python_service RPCs, not ported yet), and the list is agent's; the cases that read a surface wait for those stubs
-(PLAN 4.10). The two migration backfills (20260724090000 §4, 20260727180000) are run verbatim as the TS ran them: they
+python_service RPCs), and the list is agent's. The two migration backfills (20260724090000 §4, 20260727180000) are run verbatim as the TS ran them: they
 pin what the document triggers let a re-anchoring through. The cases that need no surface run now.
 """
 
@@ -37,10 +36,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-VERIFIKAT_STUB = "api.bookkeeping.service.verifikat_without_documents"
-TRANSACTIONS_STUB = "api.transactions.service.transactions_without_documents"
-MISSING_LIST_STUB = "api.bookkeeping.service.list_verifikat_missing_underlag"
 
 
 async def verifikat_surface(session: AsyncSession, company_id: UUID | None) -> dict[str, Any]:
@@ -255,7 +250,6 @@ class TestDocumentSurfacesUnification:
     assert res["total_count"] == 5
     assert str(m.invoice_created) not in ids
 
-  @pytest.mark.needs_stub(MISSING_LIST_STUB)
   async def test_the_verifikat_list_filter_finds_the_same_set_as_the_badge_arm_by_arm(self, session: AsyncSession) -> None:
     """crm#1390."""
     m = await matrix(session)
@@ -290,7 +284,6 @@ class TestDocumentSurfacesUnification:
     s, expected = await self.one_entry_per_needs_doc_source_type(session)
     assert sorted(verifikat_ids(await verifikat_surface(session, s.company_id))) == sorted(expected)
 
-  @pytest.mark.needs_stub(MISSING_LIST_STUB)
   async def test_pins_the_verifikat_list_filters_own_copy_of_the_needs_doc_list(self, session: AsyncSession) -> None:
     """The second half of the TS case above: the verifikat list filter carries its own copy of the needs-doc list. Split
     off so the badge half runs while the list's RPC is a stub."""

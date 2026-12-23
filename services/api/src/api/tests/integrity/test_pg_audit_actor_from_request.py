@@ -14,10 +14,6 @@ The four header-hygiene cases run against the kept SQL as written: `request.head
 no session or with a signed-in one, and cleared after the request's block since the test is one transaction.
 
 Dropped under PLAN 4.1 step 4: 'service_request_actor is not callable by anon or authenticated' (EXECUTE grants).
-
-The service_account credential is in the audit_log and journal_entries CHECKs at the pin, but not yet in the Python
-ActorType/CommitActorType literals (bookkeeping.delta.18 brings actor-context.ts to the pin): those two cases pass it
-with a cast.
 """
 
 import json
@@ -25,11 +21,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, cast
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping.actor_context import CommitActor, CommitActorType, run_with_actor
+from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.common.db import DBContext, set_session_context
 from api.common.db.context import ActorType
@@ -50,7 +46,7 @@ pytestmark = pytest.mark.asyncio
 
 # The header src/lib/supabase/actor-header.ts names (ACTOR_HEADER); the kept service_request_actor() reads this key.
 ACTOR_HEADER = "x-accounted-actor"
-SERVICE_ACCOUNT = "service_account"
+SERVICE_ACCOUNT: Literal["service_account"] = "service_account"
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,9 +87,9 @@ def actor_row(action: str, user_id: UUID, actor_type: str, actor_label: str | No
 
 
 @asynccontextmanager
-async def acting_for(session: AsyncSession, user_id: UUID | None, actor_type: str, label: str) -> AsyncIterator[None]:
+async def acting_for(session: AsyncSession, user_id: UUID | None, actor_type: ActorType, label: str) -> AsyncIterator[None]:
   """A request a credential makes for `user_id` (None: for no one, a cron): what the header named in Accounted."""
-  await set_session_context(session, DBContext(user_id=user_id, actor_type=cast(ActorType, actor_type), actor_label=label))
+  await set_session_context(session, DBContext(user_id=user_id, actor_type=actor_type, actor_label=label))
   try:
     yield
   finally:
@@ -113,7 +109,7 @@ async def request_headers(session: AsyncSession, headers: dict[str, str]) -> Asy
     await _set_headers(session, "")
 
 
-def actor_header(actor_type: str, label: str, user_id: UUID | None = None) -> dict[str, str]:
+def actor_header(actor_type: ActorType, label: str, user_id: UUID | None = None) -> dict[str, str]:
   """The headers Accounted's service-role client sent inside runWithActor(actor) (actorHeaderValue's JSON)."""
   value: dict[str, str] = {"type": actor_type}
   if user_id is not None:
@@ -196,7 +192,7 @@ class TestAuditLogNamesThePersonACredentialActsFor:
     seeded, entry_id, member_id = await draft_with_member(session, 400)
 
     async with acting_for(session, member_id, "api_key", "Integration"):
-      await run_with_actor(CommitActor(cast(CommitActorType, SERVICE_ACCOUNT), "Lager"), lambda: commit_journal_entry(session, seeded.company_id, entry_id))
+      await run_with_actor(CommitActor(SERVICE_ACCOUNT, "Lager"), lambda: commit_journal_entry(session, seeded.company_id, entry_id))
 
     assert await audit_actors(session, "journal_entries", entry_id, "COMMIT") == [actor_row("COMMIT", member_id, SERVICE_ACCOUNT, "Lager")]
 

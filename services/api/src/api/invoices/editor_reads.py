@@ -149,7 +149,9 @@ async def propose_invoice_payment(request: Request, ctx: RouteContext) -> Respon
   ):
     return _json({"error": "Ogiltig förfrågan"}, 400)
   try:
-    lines = propose_payment_lines(body)
+    # The dialog leaves the account out when the invoice names none, until invoicing brings it to the pin, where it names
+    # the account itself: its route books that payment on 1930.
+    lines = propose_payment_lines({**body, "paymentAccount": body.get("paymentAccount") or "1930"})
   except InvoiceFxRateMissingError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   return _json({"data": lines})

@@ -8,6 +8,7 @@ statement is reports', and the verifikat go through the bookkeeping engine. Unti
 
 import re
 from decimal import Decimal
+from functools import partial
 from typing import Annotated, Any, Literal
 
 from fastapi import Request
@@ -18,14 +19,18 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
+from api.bookkeeping.accruals_business_events import year_end_accrual_business_event
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.closing import service as closing
+from api.closing.dispositions_business_event import year_end_disposition_business_event
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response, error_response_from_code
+from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
+from api.common.file_response import file_response
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
@@ -54,8 +59,7 @@ from api.companies import context as company_context
 from api.companies.entity_type import resolve_company_entity_type, supports_corporate_tax_dispositions
 from api.dimensions.service import DimensionsBagSchema
 from api.logging import Logger
-from api.money import js_math_round, round_ore, to_double
-from api.reports import service as reports
+from api.money import round_ore, to_double
 
 _P = "/bookkeeping/fiscal-periods/{period_id}"
 
@@ -101,7 +105,7 @@ async def _period(ctx: RouteContext, period_id: str, columns: str) -> dict[str, 
 
 
 @router.get(f"{_P}/arsredovisning", summary="The annual report draft with its compliance state", response_model=None)
-@with_route_context("period.arsredovisning_data")
+@with_route_context("period.arsredovisning_data", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_data(ctx: RouteContext, period_id: str) -> Response:
   try:
     model = await closing.build_canonical_annual_report(ctx.session, ctx.company_id, period_id, stage="draft", include_ixbrl=False)
@@ -124,7 +128,7 @@ async def arsredovisning_data(ctx: RouteContext, period_id: str) -> Response:
 
 
 @router.get(f"{_P}/arsredovisning/compliance", summary="The annual report compliance state", response_model=None)
-@with_route_context("period.arsredovisning_compliance_get")
+@with_route_context("period.arsredovisning_compliance_get", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_compliance_get(ctx: RouteContext, period_id: str) -> Response:
   try:
     model = await closing.build_canonical_annual_report(ctx.session, ctx.company_id, period_id, stage="draft", include_ixbrl=False)
@@ -153,7 +157,7 @@ async def _workflow(ctx: RouteContext, request: Request | None, schema: Any, cal
 
 
 @router.patch(f"{_P}/arsredovisning/compliance", summary="Save annual report compliance facts", response_model=None)
-@with_route_context("period.arsredovisning_compliance_patch", require_write=True)
+@with_route_context("period.arsredovisning_compliance_patch", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_compliance_patch(request: Request, ctx: RouteContext, period_id: str) -> Response:
   return await _workflow(
     ctx, request, closing.compliance_update_schema(), lambda body: closing.update_arsredovisning_compliance(_ctx(ctx), period_id, body, dry_run=False)
@@ -161,7 +165,9 @@ async def arsredovisning_compliance_patch(request: Request, ctx: RouteContext, p
 
 
 @router.get(f"{_P}/arsredovisning/ixbrl", summary="The iXBRL annual report", response_model=None)
-@with_route_context("period.arsredovisning_ixbrl", require_complete_ledger=lambda request: not _search_param(request, "version"))
+@with_route_context(
+  "period.arsredovisning_ixbrl", require_complete_ledger=lambda request: not _search_param(request, "version"), uuid_params={"period_id": "PERIOD_NOT_FOUND"}
+)
 async def arsredovisning_ixbrl(request: Request, ctx: RouteContext, period_id: str) -> Response:
   """The document IS the presentation: the wizard renders it in an iframe, `?download=1` exports the same bytes.
   `utdelning=N` is the proposed dividend in whole SEK for the resultatdisposition."""
@@ -177,15 +183,21 @@ async def arsredovisning_ixbrl(request: Request, ctx: RouteContext, period_id: s
     return _door(OperationOutcome(ok=False, code="INTERNAL_ERROR"), ctx.log, ctx.request_id)
   file = outcome.data
   headers = {
-    "Content-Type": file["contentType"],
-    "Content-Disposition": f'{"attachment" if download else "inline"}; filename="{file["filename"]}"',
-    "Cache-Control": "private, no-store, no-cache, must-revalidate",
     "Pragma": "no-cache",
+    # Generation warnings surfaced without disturbing the body.
     "X-Ixbrl-Warning-Count": str(file.get("warningCount") or 0),
   }
   if file.get("versionId"):
     headers["X-Annual-Report-Version"] = file["versionId"]
-  return Response(content=bytes(file["bytes"]), headers=headers, media_type=None)
+  return file_response(
+    bytes(file["bytes"]),
+    filename=file["filename"],
+    # Served as XHTML so iframe preview renders the inline XBRL document exactly as Bolagsverket will present it.
+    content_type=file["contentType"],
+    disposition="attachment" if download else "inline",
+    cache_control="private, no-store, no-cache, must-revalidate",
+    headers=headers,
+  )
 
 
 def _js_number(raw: str) -> float:
@@ -196,7 +208,7 @@ def _js_number(raw: str) -> float:
 
 
 @router.get(f"{_P}/arsredovisning/ixbrl/validate", summary="Validate the iXBRL annual report", response_model=None)
-@with_route_context("period.arsredovisning_ixbrl_validate")
+@with_route_context("period.arsredovisning_ixbrl_validate", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_ixbrl_validate(request: Request, ctx: RouteContext, period_id: str) -> Response:
   version_id = _search_param(request, "version") or None
   utdelning_raw = _search_param(request, "utdelning")
@@ -211,7 +223,7 @@ async def arsredovisning_ixbrl_validate(request: Request, ctx: RouteContext, per
 
 
 @router.get(f"{_P}/arsredovisning/narrative", summary="The annual report narrative", response_model=None)
-@with_route_context("period.arsredovisning_narrative_get")
+@with_route_context("period.arsredovisning_narrative_get", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_narrative_get(ctx: RouteContext, period_id: str) -> Response:
   try:
     # The POST handler's period-ownership pre-check, so company A cannot probe company B's period ids.
@@ -223,7 +235,7 @@ async def arsredovisning_narrative_get(ctx: RouteContext, period_id: str) -> Res
 
 
 @router.post(f"{_P}/arsredovisning/narrative", summary="Save the annual report narrative", response_model=None)
-@with_route_context("period.arsredovisning_narrative_post", require_write=True)
+@with_route_context("period.arsredovisning_narrative_post", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_narrative_post(request: Request, ctx: RouteContext, period_id: str) -> Response:
   """Deliberately NOT gated on the bookkeeping period lock: the normal flow closes the period before the
   årsredovisning is written."""
@@ -233,7 +245,9 @@ async def arsredovisning_narrative_post(request: Request, ctx: RouteContext, per
 
 
 @router.get(f"{_P}/arsredovisning/pdf", summary="The annual report PDF", response_model=None)
-@with_route_context("period.arsredovisning_pdf", require_complete_ledger=lambda request: not _search_param(request, "version"))
+@with_route_context(
+  "period.arsredovisning_pdf", require_complete_ledger=lambda request: not _search_param(request, "version"), uuid_params={"period_id": "PERIOD_NOT_FOUND"}
+)
 async def arsredovisning_pdf(request: Request, ctx: RouteContext, period_id: str) -> Response:
   version_id = _search_param(request, "version") or None
   outcome = await closing.get_arsredovisning_pdf_file(_ctx(ctx), {"fiscal_period_id": period_id, "version_id": version_id}, lease_live_read=False)
@@ -242,20 +256,22 @@ async def arsredovisning_pdf(request: Request, ctx: RouteContext, period_id: str
   if outcome.dry_run:
     return _door(OperationOutcome(ok=False, code="INTERNAL_ERROR"), ctx.log, ctx.request_id)
   file = outcome.data
-  # The ÅR carries company financials and officer names: no intermediary may cache it.
-  headers = {
-    "Content-Type": file["contentType"],
-    "Content-Disposition": f'inline; filename="{file["filename"]}"',
-    "Cache-Control": "private, no-store, no-cache, must-revalidate",
-    "Pragma": "no-cache",
-  }
+  headers = {"Pragma": "no-cache"}
   if file.get("versionId"):
     headers["X-Annual-Report-Version"] = file["versionId"]
-  return Response(content=bytes(file["bytes"]), headers=headers, media_type=None)
+  return file_response(
+    bytes(file["bytes"]),
+    filename=file["filename"],
+    content_type=file["contentType"],
+    disposition="inline",
+    # The ÅR carries company financials and officer names: no intermediary may cache it.
+    cache_control="private, no-store, no-cache, must-revalidate",
+    headers=headers,
+  )
 
 
 @router.patch(f"{_P}/arsredovisning/signatures/{{signature_id}}", summary="Record or decline a signature", response_model=None)
-@with_route_context("period.arsredovisning_signature_patch", require_write=True)
+@with_route_context("period.arsredovisning_signature_patch", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND", "signature_id": "NOT_FOUND"})
 async def arsredovisning_signature_patch(request: Request, ctx: RouteContext, period_id: str, signature_id: str) -> Response:
   return await _workflow(
     ctx,
@@ -266,7 +282,7 @@ async def arsredovisning_signature_patch(request: Request, ctx: RouteContext, pe
 
 
 @router.delete(f"{_P}/arsredovisning/signatures/{{signature_id}}", summary="Remove an unbound pending signer", response_model=None)
-@with_route_context("period.arsredovisning_signature_delete", require_write=True)
+@with_route_context("period.arsredovisning_signature_delete", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND", "signature_id": "NOT_FOUND"})
 async def arsredovisning_signature_delete(ctx: RouteContext, period_id: str, signature_id: str) -> Response:
   outcome = await closing.remove_arsredovisning_signatory(_ctx(ctx), period_id, signature_id, dry_run=False)
   if not outcome.ok:
@@ -275,7 +291,7 @@ async def arsredovisning_signature_delete(ctx: RouteContext, period_id: str, sig
 
 
 @router.get(f"{_P}/arsredovisning/signatures", summary="The annual report signer roster", response_model=None)
-@with_route_context("period.arsredovisning_signatures_list")
+@with_route_context("period.arsredovisning_signatures_list", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_signatures_list(ctx: RouteContext, period_id: str) -> Response:
   try:
     return JSONResponse({"data": await closing.list_signature_requests(ctx.session, ctx.company_id, period_id)})
@@ -284,7 +300,7 @@ async def arsredovisning_signatures_list(ctx: RouteContext, period_id: str) -> R
 
 
 @router.post(f"{_P}/arsredovisning/signatures", summary="Add a signer to the roster", response_model=None)
-@with_route_context("period.arsredovisning_signatures_create", require_write=True)
+@with_route_context("period.arsredovisning_signatures_create", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_signatures_create(request: Request, ctx: RouteContext, period_id: str) -> Response:
   return await _workflow(
     ctx, request, closing.signatory_create_schema(), lambda body: closing.add_arsredovisning_signatory(_ctx(ctx), period_id, body, dry_run=False)
@@ -318,7 +334,7 @@ async def arsredovisning_versions_create(request: Request, ctx: RouteContext, pe
 
 
 @router.get(f"{_P}/bokslut-checklist", summary="The bokslut checklist", response_model=None)
-@with_route_context("period.bokslut_checklist")
+@with_route_context("period.bokslut_checklist", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def bokslut_checklist(ctx: RouteContext, period_id: str) -> Response:
   checklist = await closing.build_bokslut_checklist(ctx.session, ctx.company_id, ctx.user.id, period_id)
   if not checklist:
@@ -333,7 +349,7 @@ class ChecklistPatchSchema(ZodModel):
 
 
 @router.patch(f"{_P}/bokslut-checklist", summary="Tick one bokslut checklist item", response_model=None)
-@with_route_context("period.bokslut_checklist.set", require_write=True)
+@with_route_context("period.bokslut_checklist.set", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def bokslut_checklist_set(request: Request, ctx: RouteContext, period_id: str) -> Response:
   try:
     body = json_parse(await request.body())
@@ -364,9 +380,12 @@ async def bokslut_readiness(ctx: RouteContext, period_id: str) -> Response:
     report = await closing.build_bokslut_readiness_report(ctx.session, ctx.company_id, ctx.user.id, period_id)
     return JSONResponse({"data": report})
   except Exception as err:
-    op_log.error("bokslut readiness aggregation failed", error=repr(err))
-    if _not_found(err):
+    # The period is not one of the active company's (a tab left open after switching company, a period removed since):
+    # a 404 the page shows as its message, logged by error_response_from_code at warn. Not an aggregation failure, so
+    # nothing at error level.
+    if getattr(err, "code", None) == "PERIOD_NOT_FOUND":
       return error_response_from_code("PERIOD_NOT_FOUND", op_log, request_id=ctx.request_id)
+    op_log.error("bokslut readiness aggregation failed", error=repr(err))
     return error_response_from_code("YEAR_END_PREVIEW_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(err)})
 
 
@@ -516,7 +535,8 @@ async def depreciation_commit(request: Request, ctx: RouteContext, period_id: st
 @with_route_context("period.accruals_preview")
 async def accruals_preview(ctx: RouteContext, period_id: str) -> Response:
   try:
-    proposal = await closing.build_accruals_proposal(ctx.session, ctx.company_id, period_id)
+    # A signed-in member (this route takes no API key): the wizard's card lists each employee's days x day value.
+    proposal = await closing.build_accruals_proposal(ctx.session, ctx.company_id, period_id, employee_detail=True)
     try:
       # A savepoint, so a refused read leaves the request's transaction usable, as each Supabase call stood alone.
       async with ctx.session.begin_nested():
@@ -740,11 +760,22 @@ async def accruals_post(request: Request, ctx: RouteContext, period_id: str) -> 
       description = (
         f"Periodisering: {proposal['label']} (vänds {proposal['reverses_on']})" if proposal.get("reverses_on") else f"Bokslutsjustering: {proposal['label']}"
       )
-      entry = await engine.create_journal_entry(
+      # Posting port (step 2g): the engine gets the input unchanged; while POSTING_EVENTS is on, the periodisering's event
+      # (ledger.accrual, or payroll.vacation_liability_adjusted: yearEndAccrualBusinessEvent, basis user_created) is
+      # recorded first and linked to the draft before a number is drawn.
+      entry = await posting_port.post_journal_entry(
         ctx.session,
         ctx.company_id,
         ctx.user.id,
-        {
+        event=partial(
+          year_end_accrual_business_event,
+          accrual=item.kind,
+          fiscal_period_id=period_id,
+          period_end=period["period_end"],
+          amount=proposal["amount"],
+          link_basis=dict(link_basis_columns("user_created")),
+        ),
+        input_={
           "fiscal_period_id": period_id,
           "entry_date": period["period_end"],
           "description": description,
@@ -770,6 +801,11 @@ DISPOSITION_ORDER = {
   "sarskild_loneskatt": 2,
   "periodiseringsfond_avsattning": 3,
   "bolagsskatt": 4,
+  # After bolagsskatt: the loss carried forward it may recognise is the bolagsskatt computation's closing underskott
+  # (K3 years only).
+  "uppskjuten_skatt_kap29": 5,
+  # An equity transfer (ÅRL 4 kap. 2 §): no effect on the items above.
+  "fond_for_utvecklingsutgifter": 6,
 }
 
 
@@ -831,7 +867,7 @@ async def dispositioner_adjustments(request: Request, ctx: RouteContext, period_
     await closing.save_tax_adjustments(ctx.session, ctx.company_id, period_id, ctx.user.id, body)
     return JSONResponse({"data": await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id)})
   except Exception as err:
-    if re.search(r"locked for tax adjustments", str(err), re.I):
+    if is_period_lock_refusal(err):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
     op_log.error("bokslutsdispositioner adjustments failed", error=repr(err))
     return error_response(err, op_log, request_id=ctx.request_id)
@@ -841,6 +877,22 @@ class _Bolagsskatt(ZodModel):
   model_config = ConfigDict(extra="forbid")
 
   kind: Literal["bolagsskatt"]
+
+
+class _UppskjutenSkattKap29(ZodModel):
+  """Uppskjuten skatt (K3 kap. 29): computed from the saved inputs, nothing to send."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  kind: Literal["uppskjuten_skatt_kap29"]
+
+
+class _FondForUtvecklingsutgifter(ZodModel):
+  """Fond för utvecklingsutgifter (K3): computed from the ledger, nothing to send."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  kind: Literal["fond_for_utvecklingsutgifter"]
 
 
 class _Slp(ZodModel):
@@ -871,7 +923,10 @@ class _Overavskrivningar(ZodModel):
   category: Literal["machinery_equipment", "building", "immaterial", "group"] = OMIT
 
 
-type _DispositionItem = Annotated[_Bolagsskatt | _Slp | _Avsattning | _Ateforing | _Overavskrivningar, Field(discriminator="kind")]
+type _DispositionItem = Annotated[
+  _Bolagsskatt | _UppskjutenSkattKap29 | _FondForUtvecklingsutgifter | _Slp | _Avsattning | _Ateforing | _Overavskrivningar,
+  Field(discriminator="kind"),
+]
 
 
 class DispositionsPostBodySchema(ZodModel):
@@ -902,100 +957,61 @@ def _d(value: Any) -> Decimal:
   return Decimal(str(value))
 
 
-def _schablonintakt(existing: list[dict[str, Any]], rate: Any) -> Decimal:
-  """Σ max(0, opening_balance) × rate, in the doubles JS summed, then Math.round (whole kronor)."""
-  total = 0.0
-  for fund in existing:
-    total += max(0.0, to_double(_d(fund["opening_balance"]))) * to_double(_d(rate))
-  return Decimal(int(js_math_round(total)))
+def _bolagsskatt_now(state: Any) -> Any:
+  """The preview's own bolagsskatt computation on the ledger as it stands: nothing of the batch is pending."""
+  return closing.bolagsskatt_disposition(
+    state,
+    {
+      "pendingResultEffect": 0,
+      "schablonintaktAmount": closing.ateforing_dispositions(state)["schablonintaktAmount"],
+      "uppraekningAmount": closing.fond_uppraekning(state)["amount"],
+    },
+  )
 
 
-async def _compute_disposition(ctx: RouteContext, item: Any, period: dict[str, Any], fiscal_year: int) -> dict[str, Any] | None:
+async def _compute_disposition(ctx: RouteContext, item: Any, period: dict[str, Any]) -> dict[str, Any] | None:
   session, company_id, period_id = ctx.session, ctx.company_id, period["id"]
   match item.kind:
+    case "uppskjuten_skatt_kap29":
+      # Posted by post_deferred_tax in the POST loop, never here.
+      return None
+    case "fond_for_utvecklingsutgifter":
+      form = await resolve_company_entity_type(session, company_id)
+      fund = await closing.build_development_fund_proposal(session, company_id, period_id, form)
+      return (fund or {}).get("proposal")
     case "bolagsskatt":
-      # Dispositions are booked as source_type 'year_end', which the income statement excludes: add the posted ones
-      # back (bolagsskatt is sorted last, so they are committed by now).
-      income_statement = await reports.generate_income_statement(session, company_id, period_id)
-      dispositions_effect = await closing.sum_posted_year_end_dispositions(session, company_id, period_id)
-      tax_adjustments = await closing.load_tax_adjustment_snapshot(session, company_id, period_id)
-      booked_tax = _d(await closing.get_booked_bolagsskatt(session, company_id, period_id))
-      existing_fonder = await closing.list_existing_periodiseringsfonder(
-        session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
-      )
-      rate = closing.resolve_schablonintakt_rate(fiscal_year, existing_fonder)
-      schablonintakt = _schablonintakt(existing_fonder, rate)
-      manually_booked_tax = max(Decimal(0), booked_tax - _d(dispositions_effect["taxProvisionPortion"]))
-      proposal = await closing.calculate_bolagsskatt(
-        session,
-        company_id,
-        period_id,
-        {
-          "resultBeforeTaxOverride": _d(income_statement["net_result"]) + _d(dispositions_effect["total"]) + manually_booked_tax,
-          "manualAdjustments": {
-            "nonDeductibleExpenses": _d(tax_adjustments["nonDeductibleExpenses"]),
-            "nonTaxableIncome": _d(tax_adjustments["nonTaxableIncome"]),
-            "deficitCarryforward": _d(tax_adjustments.get("deficitCarryforward")),
-            "schablonintaktPeriodiseringsfond": schablonintakt,
-          },
-        },
-      )
-      expected_tax = _d(proposal["amount"]) if proposal else Decimal(0)
+      # The preview's own computation (bolagsskatt_disposition) on the ledger as it stands now: bolagsskatt is sorted
+      # LAST, so every disposition of this batch is posted and in the year's result, nothing is pending.
+      state = await closing.load_disposition_state(session, company_id, period)
+      proposal = _bolagsskatt_now(state)
+      booked_tax, expected_tax = _d(state["bookedTax"]), _d(proposal["amount"])
       if booked_tax > 0 and booked_tax == expected_tax:
         return None
       if booked_tax > 0:
         raise TaxProvisionConflictError(booked_tax, expected_tax)
-      return proposal if proposal and _d(proposal["amount"]) > 0 else None
+      return proposal if expected_tax > 0 else None
     case "sarskild_loneskatt":
-      # Already posted (a resumed run or a duplicate POST): the calculator is not posted-aware.
-      posted = await closing.sum_posted_year_end_dispositions(session, company_id, period_id)
-      if _d(posted["slpPortion"]) != 0:
-        return None
+      # A resumed run or a duplicate POST proposes nothing: the calculator subtracts what is already on 7533.
       return await closing.calculate_sarskild_loneskatt(session, company_id, period_id, {"manualAdjustment": item.manualAdjustment})
     case "periodiseringsfond_avsattning":
-      # Re-derive the cap base from current state so a desiredAmount above 25 % of the skattemässigt resultat is
-      # impossible.
-      income_statement = await reports.generate_income_statement(session, company_id, period_id)
-      existing = await closing.list_existing_periodiseringsfonder(
-        session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
-      )
-      rate = closing.resolve_schablonintakt_rate(fiscal_year, existing, item.schablonintaktRate)
-      # Schablonintäkt applies to the fond balance at the START of the tax year (IL 30 kap 6a §).
-      schablonintakt = _schablonintakt(existing, rate)
-      # A previous avsättning in this bokslut consumes cap headroom: the current cohort account's growth in the period.
-      cohort = closing.get_periodiseringsfond_cohort_account(fiscal_year)
-      current = next((f for f in existing if f["account_number"] == cohort), None)
-      already_provisioned = max(Decimal(0), _d(current["balance"]) - max(Decimal(0), _d(current["opening_balance"]))) if current else Decimal(0)
-      # A posted current-year allocation is a completed user decision: never propose an unsolicited increment.
-      if already_provisioned > 0:
-        return None
-      posted_effect = await closing.sum_posted_year_end_dispositions(session, company_id, period_id)
-      tax_adjustments = await closing.load_tax_adjustment_snapshot(session, company_id, period_id)
-      base = (
-        _d(income_statement["net_result"])
-        + _d(posted_effect["total"])
-        + already_provisioned
-        + schablonintakt
-        + _d(tax_adjustments["nonDeductibleExpenses"])
-        - _d(tax_adjustments["nonTaxableIncome"])
-        - _d(tax_adjustments.get("deficitCarryforward"))
-      )
-      return closing.propose_avsattning(
+      # The preview's cap base (avsattning_disposition), re-derived from the current ledger so the user cannot sneak
+      # in a higher desiredAmount than 25 % of the actual skattemässigt resultat. Återföring, överavskrivningar and
+      # SLP are sorted before avsättning, so they are posted and in the year's result: nothing is pending. A posted
+      # current-year avsättning is a completed decision: never topped up (None).
+      state = await closing.load_disposition_state(session, company_id, period)
+      return closing.avsattning_disposition(
+        state,
         {
-          "skattemassigtResultatBeforeAvsattning": base,
+          "pendingResultEffect": 0,
+          "schablonintaktAmount": closing.ateforing_dispositions(state, {"schablonintaktRate": item.schablonintaktRate})["schablonintaktAmount"],
+          "uppraekningAmount": closing.fond_uppraekning(state)["amount"],
           "desiredAmount": item.desiredAmount,
-          "fiscalYear": fiscal_year,
-          "alreadyProvisioned": already_provisioned,
-        }
+        },
       )
     case "periodiseringsfond_ateforing":
       # Recomputed server-side so nobody returns more than is on the books.
-      existing = await closing.list_existing_periodiseringsfonder(
-        session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
-      )
-      result = closing.propose_ateforing(
-        existing, {"returns": item.returns, "schablonintakt_rate": closing.resolve_schablonintakt_rate(fiscal_year, existing, item.schablonintaktRate)}
-      )
+      state = await closing.load_disposition_state(session, company_id, period)
+      result = closing.ateforing_dispositions(state, {"returns": item.returns, "schablonintaktRate": item.schablonintaktRate})
       if not result["proposals"]:
         return None
       return _merge_ateforing(result["proposals"])
@@ -1058,25 +1074,43 @@ async def dispositioner_post(request: Request, ctx: RouteContext, period_id: str
     if _locked(period):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
 
-    fiscal_year = int(period["period_end"][0:4])
     created: list[dict[str, Any]] = []
     # Canonical bokslut order regardless of the client's array order. Not one transaction (Accounted's known
     # limitation, SOC 2 PI1.3): each item posts its own verifikat; a re-POST omitting committed kinds recovers.
     for item in sorted(body.items, key=lambda i: DISPOSITION_ORDER[i.kind]):
-      proposal = await _compute_disposition(ctx, item, period, fiscal_year)
+      if item.kind == "uppskjuten_skatt_kap29":
+        # Its own posting function: the voucher and the items it was computed from in one transaction
+        # (commit_deferred_tax).
+        state = await closing.load_disposition_state(ctx.session, ctx.company_id, period)
+        deferred = await closing.post_deferred_tax(
+          ctx.session, ctx.company_id, ctx.user.id, period, {"closingDeficit": closing.closing_deficit_of(_bolagsskatt_now(state))}
+        )
+        if deferred:
+          created.append({"kind": item.kind, "entry": deferred})
+        continue
+      proposal = await _compute_disposition(ctx, item, period)
       if not proposal:
         continue
-      entry = await engine.create_journal_entry(
+      # Posting port (step 2g): the engine gets the input unchanged; while POSTING_EVENTS is on, the disposition's
+      # year_end.closing event is recorded first and linked to the draft before a number is drawn.
+      entry = await posting_port.post_journal_entry(
         ctx.session,
         ctx.company_id,
         ctx.user.id,
-        {
+        event=partial(
+          year_end_disposition_business_event,
+          disposition=proposal["kind"],
+          fiscal_period_id=period_id,
+          period_end=period["period_end"],
+          amount=proposal["amount"],
+          link_basis=link_basis_columns("user_created"),
+        ),
+        input_={
           "fiscal_period_id": period_id,
           "entry_date": period["period_end"],
           "description": f"Bokslutsdisposition: {proposal['label']}",
           "source_type": "year_end",
-          "source_id": period_id if item.kind == "bolagsskatt" else None,
-          "voucher_series": "A",
+          **({"source_id": period_id} if item.kind == "bolagsskatt" else {}),
           "lines": proposal["lines"],
         },
       )

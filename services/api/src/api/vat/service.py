@@ -5,6 +5,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 """
 
 import re
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any, Literal, get_args
 from uuid import UUID
@@ -211,6 +212,14 @@ _FIXED_DEFAULT_RATES: dict[str, float | None] = {
   "own_use": 0.25,
   "import_goods": 0.25,
 }
+
+
+def momsredovisning_shape_of_lines(lines: Sequence[Mapping[str, Any]], tax_accounts: Sequence[str]) -> Literal["net_account_shape", "tax_account_shape"] | None:
+  """src/lib/vat/voucher-vat-impact.ts momsredovisningShapeOfLines: the momsredovisning shape of a verifikat with these
+  lines ({account_number, debit_amount, credit_amount}), or None when it is an ordinary verifikat the rutor read.
+  `tax_accounts` is skattekonto_shape_accounts for the company. Stub (PLAN 4.10) for bookkeeping.tests.07
+  (tests/pg/voucher-vat-impact-shapes)."""
+  raise PortStub("src/lib/vat/voucher-vat-impact.ts:momsredovisningShapeOfLines")
 
 
 def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:

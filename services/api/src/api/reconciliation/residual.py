@@ -311,15 +311,20 @@ async def book_residual_and_link(
     first = link_result.skipped[0] if link_result and link_result.skipped else None
     raise ReconciliationResidualError(first["message"] if first else "Kunde inte koppla transaktionerna till verifikatet.", "RESIDUAL_LINK_FAILED")
 
-  # Accounted books through its posting port, which hands the engine this same input and, while POSTING_EVENTS is on,
-  # records residual_business_event first. The port is bookkeeping.api.18's; off is the only mode until it lands.
   try:
     async with session.begin_nested():
-      residual_entry = await engine.create_journal_entry(
+      residual_entry = await posting_port.post_journal_entry(
         session,
         company_id,
         user_id,
-        {"fiscal_period_id": fiscal_period_id, "entry_date": entry_date, "description": description, "source_type": "manual", "lines": lines},
+        event=lambda: residual_business_event(
+          kind=input_["kind"],
+          transaction_id=ids[0],
+          entry_date=entry_date,
+          residual=residual,
+          link_basis=dict(posting_port.link_basis_columns("user_created")),
+        ),
+        input_={"fiscal_period_id": fiscal_period_id, "entry_date": entry_date, "description": description, "source_type": "manual", "lines": lines},
       )
   except Exception:
     for i in ids:

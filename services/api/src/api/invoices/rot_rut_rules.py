@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from api.bookkeeping.gross_split import net_vat
 from api.common.format import intl_decimal
 from api.invoices.line_amounts import compute_line_net
 from api.invoices.service import (
@@ -20,7 +21,7 @@ from api.invoices.service import (
   HUS_DEDUCTION_TYPES,
   DeductionLineIssue,
 )
-from api.money import js_math_round, round_ore_double, to_double
+from api.money import js_math_round, round_ore_double, to_double, truncate_to_whole_kronor
 
 __all__ = ["ARTICLE_HOUSEWORK_TYPE_VALUES", "DEDUCTION_LINE_ERRORS", "DEDUCTION_TYPE_LABELS", "DEDUCTION_TYPES", "HUS_DEDUCTION_TYPES"]
 
@@ -190,6 +191,76 @@ def compute_deduction(item: Mapping[str, Any]) -> float:
   incl_vat = line_total + line_vat
   capped = min(incl_vat * percent, incl_vat)
   return _r2(capped)
+
+
+def gron_teknik_claim_ceiling(percent: float, price_incl_vat: float) -> float:
+  """gronTeknikClaimCeiling: the most a grön teknik begäran may ask for one installation type, the type's rate of its
+  price incl. moms with the öre dropped from the price and from the result (SFS 2020:1066 5 §)."""
+  return to_double(truncate_to_whole_kronor(percent * to_double(truncate_to_whole_kronor(price_incl_vat))))
+
+
+def _line_incl_vat(item: Mapping[str, Any]) -> tuple[float, float]:
+  """The line's net after its discount and the invoice_items.vat_amount the write path stores for it (lineVatAmount)."""
+  net = to_double(compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent")))
+  rate = _num(item.get("vat_rate"))
+  return net, net_vat(net, rate / 100) if rate > 0 else 0.0
+
+
+def _line_deduction(item: Mapping[str, Any]) -> float:
+  """computeDeduction at f55bc8614: the share taken in whole öre times basis points, so a half öre reaches roundOre as a
+  real tie. compute_deduction above keeps the old pin's arithmetic until invoicing.delta.07 merges the two."""
+  percent = deduction_percent(item["deduction_type"], item.get("work_type")) if item.get("deduction_type") else None
+  if percent is None:
+    return 0.0
+  net, vat = _line_incl_vat(item)
+  if net <= 0:
+    return 0.0
+  incl_vat = round_ore_double(net + vat)
+  share = js_math_round(incl_vat * 100) * js_math_round(percent * 10_000) / 1_000_000
+  return round_ore_double(min(share, incl_vat))
+
+
+def compute_line_deductions(items: Sequence[Mapping[str, Any]], currency: str | None) -> list[float]:
+  """computeLineDeductions (f55bc8614, ported early by bookkeeping.delta.21; invoicing.delta.07 owns it): the deduction
+  each line carries, aligned with `items`.
+
+  SEK: every claim is rounded DOWN to whole kronor, the amount Skatteverket is asked for and pays: one claim per ROT or
+  RUT invoice, one per grön teknik installation type, the latter capped at the type's rate of its whole-krona cost. The
+  öre come off the claim's largest lines, so the lines still add up to it. Other currencies keep the per-line öre
+  amounts: their claim converts each line to SEK first and is rounded at the payout."""
+  amounts = [_line_deduction(item) for item in items]
+  if (currency if currency is not None else "SEK") != "SEK":
+    return amounts
+
+  claims: dict[tuple[str, str], list[int]] = {}
+  for index, item in enumerate(items):
+    kind = item.get("deduction_type")
+    if kind:
+      claims.setdefault((kind, _trimmed(item.get("work_type")) if kind == "gron_teknik" else ""), []).append(index)
+
+  for (kind, _), indexes in claims.items():
+    total = 0.0
+    for i in indexes:
+      total = total + amounts[i]
+    claimed = round_ore_double(total)
+    claim = to_double(truncate_to_whole_kronor(claimed))
+    if kind == "gron_teknik":
+      percent = deduction_percent(kind, items[indexes[0]].get("work_type"))
+      if percent is not None:
+        cost = 0.0
+        for i in indexes:
+          net, vat = _line_incl_vat(items[i])
+          cost = cost + net + vat
+        claim = min(claim, gron_teknik_claim_ceiling(percent, cost))
+    excess = round_ore_double(claimed - claim)
+    # Largest lines first, ties in line order, so the split is deterministic.
+    for i in sorted(indexes, key=lambda i: (-amounts[i], i)):
+      if excess <= 0:
+        break
+      take = min(amounts[i], excess)
+      amounts[i] = round_ore_double(amounts[i] - take)
+      excess = round_ore_double(excess - take)
+  return amounts
 
 
 def compute_invoice_deduction_total(items: Sequence[Mapping[str, Any]]) -> float:

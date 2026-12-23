@@ -1,17 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+// Port of Accounted's src/components/bookkeeping/DocumentPreview.tsx. Fortknox: the surfaces hand it a blob: URL (the
+// inline proxy takes the bearer token) or a signed URL, which readPdfForDrawing reads alike. The drawing itself waits
+// for invoicing.web.09's PdfCanvasPreview: until then useDrawsPdfInPage answers false and a PDF is the <object>.
+
+import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  PdfCanvasPreview,
+  useDrawsPdfInPage,
+} from "@/components/invoices/PdfCanvasPreview";
+import { pdfBytesUrl, readPdfForDrawing } from "@/lib/browser/pdf-embed";
 import type { DocumentPreviewKind } from "@/lib/documents/preview-kind";
-import { markPortStub } from "@/lib/port-stub";
 import { cn } from "@/lib/utils";
 
-/**
- * Stub of Accounted's src/components/bookkeeping/DocumentPreview.tsx (bookkeeping.web.09) with its TS body, less the
- * in-page PDF drawing: head draws every page itself where an <object> shows no PDF (Chrome on Android, the iPhone
- * and iPad browsers), through PdfCanvasPreview and lib/browser/pdf-embed, which bookkeeping and invoicing have not
- * ported. Until then a PDF is always the <object> with the surface's fallback inside it, and the stub marks itself
- * when it renders one. bookkeeping replaces this file with the port.
- */
 interface DocumentPreviewProps {
   /** What the browser loads: the same-origin inline proxy or a signed URL. */
   src: string;
@@ -36,7 +38,10 @@ interface DocumentPreviewProps {
  * PDFs use <object type="application/pdf">, not <iframe> or <embed>: Chrome
  * intermittently answers a framed PDF with "Det här innehållet har
  * blockerats" even under a permissive CSP (crbug.com/271452), while <object>
- * invokes the PDF plugin directly. Sender HTML (mail underlag) is arbitrary
+ * invokes the PDF plugin directly. Where an <object> shows no PDF (Chrome on
+ * Android has no viewer and leaves it empty; a browser on an iPhone or iPad
+ * shows the first page only), the page draws every page itself instead
+ * (lib/browser/pdf-embed). Sender HTML (mail underlag) is arbitrary
  * markup: a sandboxed frame with no tokens gives it an opaque origin, no
  * scripts, forms or popups, on the white canvas mail assumes.
  */
@@ -48,10 +53,17 @@ export function DocumentPreview({
   className,
   imageClassName,
 }: DocumentPreviewProps) {
+  const drawsInPage = useDrawsPdfInPage();
   if (kind === "pdf") {
-    markPortStub(
-      "src/components/bookkeeping/DocumentPreview.tsx:DrawnPdf (useDrawsPdfInPage)",
-    );
+    if (drawsInPage)
+      return (
+        <DrawnPdf
+          src={src}
+          label={label}
+          fallback={fallback}
+          className={className}
+        />
+      );
     return (
       <object
         data={src}
@@ -79,4 +91,55 @@ export function DocumentPreview({
     );
   }
   return <>{fallback}</>;
+}
+
+/**
+ * The stored PDF drawn by the page, every page as wide as the frame and
+ * scrolling down, from bytes read the way the <object> would load them. A
+ * file that cannot be read or drawn shows the surface's fallback (its link to
+ * open the file), never an empty frame.
+ */
+function DrawnPdf({
+  src,
+  label,
+  fallback,
+  className,
+}: Pick<DocumentPreviewProps, "src" | "label" | "fallback" | "className">) {
+  // A page jump (#page=2) changes src, not the file: it is read once.
+  const url = pdfBytesUrl(src);
+  const [read, setRead] = useState<{ url: string; file: Blob | null } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void readPdfForDrawing(url, controller.signal).then((file) => {
+      if (!controller.signal.aborted) setRead({ url, file });
+    });
+    return () => controller.abort();
+  }, [url]);
+
+  const current = read?.url === url ? read : null;
+  if (!current) {
+    return (
+      <div
+        role="img"
+        aria-label={label}
+        aria-busy="true"
+        className={cn("relative", className)}
+      >
+        <Skeleton className="absolute inset-0 h-full w-full rounded-lg" />
+      </div>
+    );
+  }
+  if (!current.file) return <div className={className}>{fallback}</div>;
+  return (
+    <PdfCanvasPreview
+      file={current.file}
+      fit="width"
+      title={label}
+      className={className}
+      fallback={fallback}
+    />
+  );
 }

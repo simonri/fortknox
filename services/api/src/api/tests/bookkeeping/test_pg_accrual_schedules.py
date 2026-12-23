@@ -18,10 +18,11 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.accruals_service import replan_accrual_installments
+from api.bookkeeping.journal_rpc import RpcError
 from api.companies.scoping import company_scope
 from api.models.bookkeeping import AccrualSchedule, AccrualScheduleInstallment
-from api.tests.fixtures.pg import Seeded, as_user, insert_draft_journal_entry, insert_user, refused, seed_company
-from api.tests.port_manifest import behind_pin
+from api.tests.fixtures.pg import Seeded, as_user, insert_company_member, insert_draft_journal_entry, insert_user, refused, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -164,20 +165,25 @@ class TestAccrualSchedulesConstraints:
     async with refused(session, "(?i)period_valid"):
       await insert_schedule(session, ctx, period_start="2026-06-01", period_end="2026-01-31")
 
-  @behind_pin("files", "tests/pg/accrual-schedules.pg.test.ts", "accrual_schedules_balance_account_range accepts 17xx and 29xx for both directions at the pin")
-  async def test_rejects_a_non_17xx_balance_account_on_an_expense_schedule(self, session: AsyncSession) -> None:
+  async def test_rejects_a_balance_account_outside_17xx_29xx_on_an_expense_schedule(self, session: AsyncSession) -> None:
     ctx = await seed_schedule_context(session)
-    async with refused(session, "(?i)balance_account_range"):
-      await insert_schedule(session, ctx, balance_account="2970")
-    async with refused(session, "(?i)balance_account_range"):
-      await insert_schedule(session, ctx, balance_account="5010")
+    for account in ("5010", "1510", "299"):
+      async with refused(session, "(?i)balance_account_range"):
+        await insert_schedule(session, ctx, balance_account=account)
 
-  @behind_pin("files", "tests/pg/accrual-schedules.pg.test.ts", "accrual_schedules_balance_account_range accepts 17xx and 29xx for both directions at the pin")
-  async def test_rejects_a_non_29xx_balance_account_on_a_revenue_schedule(self, session: AsyncSession) -> None:
+  async def test_accepts_a_17xx_forutbetald_and_a_29xx_upplupen_kostnad_on_an_expense_schedule(self, session: AsyncSession) -> None:
+    # 20261016004700: an upplupen kostnad (a cost for months before the invoice month) lives on a 29xx interimsskuld.
+    ctx = await seed_schedule_context(session)
+    assert await insert_schedule(session, ctx, balance_account="1730")
+    assert await insert_schedule(session, ctx, balance_account="2990", target_account="5020", period_start="2025-07-01", period_end="2025-12-31")
+    assert await insert_schedule(session, ctx, balance_account="2960", target_account="8410")
+
+  async def test_rejects_a_balance_account_outside_17xx_29xx_on_a_revenue_schedule(self, session: AsyncSession) -> None:
+    # 20261021002400: a 17xx upplupen intäkt is accepted on revenue; anything else stays refused.
     ctx = await seed_schedule_context(session)
     invoice_id = await insert_customer_invoice(session, ctx.company_id, ctx.user_id)
     async with refused(session, "(?i)balance_account_range"):
-      await insert_schedule(session, ctx, direction="revenue", supplier_invoice_id=None, invoice_id=invoice_id, balance_account="1730", target_account="3001")
+      await insert_schedule(session, ctx, direction="revenue", supplier_invoice_id=None, invoice_id=invoice_id, balance_account="1510", target_account="3001")
 
     # The mirrored valid combination passes.
     schedule_id = await insert_schedule(
@@ -282,7 +288,7 @@ class TestAccrualTenantIsolation:
 
 
 class TestInvoiceItemAccrualColumns:
-  async def test_rejects_a_period_start_without_an_end_and_non_17xx_balance_accounts(self, session: AsyncSession) -> None:
+  async def test_rejects_a_period_start_without_an_end_and_balance_accounts_outside_17xx_29xx(self, session: AsyncSession) -> None:
     ctx = await seed_schedule_context(session)
 
     async def insert_item(columns: str, values: str) -> None:
@@ -299,7 +305,122 @@ class TestInvoiceItemAccrualColumns:
     async with refused(session, "(?i)account_range"):
       await insert_item("accrual_period_start, accrual_period_end, accrual_balance_account", "'2026-01-01', '2026-12-31', '5010'")
     await insert_item("accrual_period_start, accrual_period_end, accrual_balance_account", "'2026-01-01', '2026-12-31', '1730'")
+    # Upplupen kostnad (20261016004700): a 29xx interimsskuld is accepted too.
+    await insert_item("accrual_period_start, accrual_period_end, accrual_balance_account", "'2025-10-01', '2025-12-31', '2990'")
+    async with refused(session, "(?i)account_range"):
+      await insert_item("accrual_period_start, accrual_period_end, accrual_balance_account", "'2025-10-01', '2025-12-31', '1930'")
     count = (
       await session.execute(text("SELECT count(*) FROM supplier_invoice_items WHERE supplier_invoice_id = :si"), {"si": ctx.supplier_invoice_id})
     ).scalar_one()
-    assert count == 1
+    assert count == 2
+
+
+# A 12 000 schedule over 2026: January posted (linked to a verifikat), February to December pending at 1 000 each.
+async def seed_replan_schedule(session: AsyncSession) -> tuple[Ctx, UUID, UUID]:
+  ctx = await seed_schedule_context(session)
+  schedule_id = await insert_schedule(session, ctx)
+  entry_id = await insert_draft_journal_entry(session, ctx.seeded)
+  posted_id = await insert_installment(session, ctx, schedule_id, period_month="2026-01-01", status="posted", journal_entry_id=entry_id)
+  for month in range(2, 13):
+    await insert_installment(session, ctx, schedule_id, period_month=f"2026-{month:02d}-01")
+  return ctx, schedule_id, posted_id
+
+
+async def replan(
+  session: AsyncSession, ctx: Ctx, schedule_id: UUID, *, first: int = 2, amount: int = 2200, user_id: UUID | None = None, day: int | None = None
+) -> Any:
+  """REPLAN_SQL to the end of June, in a savepoint of its own as the caller wraps it."""
+  months = [{"period_month": f"2026-{month:02d}-01", "amount": amount} for month in range(first, 7)]
+  async with session.begin_nested():
+    return await replan_accrual_installments(session, ctx.company_id, str(schedule_id), user_id or ctx.user_id, "2026-06-30", day, months)
+
+
+class TestAccrualSchedulesReleaseDay:
+  async def _set(self, session: AsyncSession, schedule_id: UUID, day: int | None) -> None:
+    await session.execute(text("UPDATE accrual_schedules SET release_day = :d WHERE id = :id"), {"d": day, "id": schedule_id})
+
+  async def test_accepts_1_31_or_null_on_a_deferral_and_refuses_anything_else(self, session: AsyncSession) -> None:
+    ctx = await seed_schedule_context(session)
+    schedule_id = await insert_schedule(session, ctx)
+    for day in (None, 1, 14, 31):
+      await self._set(session, schedule_id, day)
+    for day in (0, 32):
+      async with refused(session, "release_day_valid"):
+        await self._set(session, schedule_id, day)
+
+  async def test_refuses_a_release_day_on_an_upplupen_kostnad_which_books_each_month_end(self, session: AsyncSession) -> None:
+    ctx = await seed_schedule_context(session)
+    schedule_id = await insert_schedule(session, ctx, balance_account="2990")
+    async with refused(session, "release_day_valid"):
+      await self._set(session, schedule_id, 14)
+
+  async def test_refuses_a_release_day_on_an_upplupen_intakt_which_books_each_month_end_too(self, session: AsyncSession) -> None:
+    ctx = await seed_schedule_context(session)
+    invoice_id = await insert_customer_invoice(session, ctx.company_id, ctx.user_id)
+    schedule_id = await insert_schedule(
+      session, ctx, direction="revenue", supplier_invoice_id=None, invoice_id=invoice_id, balance_account="1790", target_account="3001"
+    )
+    async with refused(session, "release_day_valid"):
+      await self._set(session, schedule_id, 14)
+
+
+class TestReplanAccrualInstallments:
+  async def test_replaces_the_pending_months_keeps_the_posted_one_and_updates_the_period(self, session: AsyncSession) -> None:
+    ctx, schedule_id, _ = await seed_replan_schedule(session)
+    async with as_user(session, ctx.user_id, ctx.company_id):
+      assert await replan(session, ctx, schedule_id, day=14) == {"months": 6, "pending_months": 5}
+
+    installments = (
+      await session.execute(
+        text(
+          "SELECT period_month::text, amount::int, status, journal_entry_id FROM accrual_schedule_installments WHERE schedule_id = :s ORDER BY period_month"
+        ),
+        {"s": schedule_id},
+      )
+    ).all()
+    assert [tuple(r)[:3] for r in installments] == [
+      ("2026-01-01", 1000, "posted"),
+      ("2026-02-01", 2200, "pending"),
+      ("2026-03-01", 2200, "pending"),
+      ("2026-04-01", 2200, "pending"),
+      ("2026-05-01", 2200, "pending"),
+      ("2026-06-01", 2200, "pending"),
+    ]
+    assert installments[0].journal_entry_id is not None
+    schedule = (await session.execute(text("SELECT period_end::text, months, release_day FROM accrual_schedules WHERE id = :s"), {"s": schedule_id})).one()
+    assert tuple(schedule) == ("2026-06-30", 6, 14)
+
+  async def test_refuses_a_plan_that_no_longer_adds_up_or_covers_a_posted_month_and_changes_nothing(self, session: AsyncSession) -> None:
+    ctx, schedule_id, _ = await seed_replan_schedule(session)
+    async with as_user(session, ctx.user_id, ctx.company_id):
+      # 5 x 2 000 + 1 000 posted is 11 000, not the total 12 000.
+      with pytest.raises(RpcError, match="ACCRUAL_REPLAN_CONFLICT"):
+        await replan(session, ctx, schedule_id, amount=2000)
+      # January is posted: a plan that books it again is refused.
+      with pytest.raises(RpcError, match="ACCRUAL_REPLAN_CONFLICT"):
+        await replan(session, ctx, schedule_id, first=1, amount=2000)
+    pending = text("SELECT count(*) FROM accrual_schedule_installments WHERE schedule_id = :s AND status = 'pending'")
+    assert (await session.execute(pending, {"s": schedule_id})).scalar_one() == 11
+
+  async def test_refuses_a_schedule_that_is_not_active(self, session: AsyncSession) -> None:
+    ctx, schedule_id, _ = await seed_replan_schedule(session)
+    await session.execute(text("UPDATE accrual_schedules SET status = 'completed' WHERE id = :s"), {"s": schedule_id})
+    async with as_user(session, ctx.user_id, ctx.company_id):
+      with pytest.raises(RpcError, match="ACCRUAL_SCHEDULE_NOT_ACTIVE"):
+        await replan(session, ctx, schedule_id)
+
+  async def test_refuses_a_viewer_a_stranger_and_a_caller_attributing_another_user(self, session: AsyncSession) -> None:
+    ctx, schedule_id, _ = await seed_replan_schedule(session)
+    viewer, stranger = await insert_user(session), await insert_user(session)
+    await insert_company_member(session, ctx.company_id, viewer, "viewer")
+    for caller, attributed in ((viewer, viewer), (stranger, stranger), (stranger, ctx.user_id)):
+      async with as_user(session, caller, ctx.company_id):
+        with pytest.raises(RpcError, match="unauthorized"):
+          await replan(session, ctx, schedule_id, user_id=attributed)
+
+  async def test_leaves_the_posted_month_frozen_by_the_immutability_trigger(self, session: AsyncSession) -> None:
+    ctx, schedule_id, posted_id = await seed_replan_schedule(session)
+    async with as_user(session, ctx.user_id, ctx.company_id):
+      await replan(session, ctx, schedule_id)
+    async with refused(session, "(?i)posted accrual installment"):
+      await session.execute(text("UPDATE accrual_schedule_installments SET amount = 999 WHERE id = :id"), {"id": posted_id})

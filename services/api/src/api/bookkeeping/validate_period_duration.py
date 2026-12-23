@@ -3,9 +3,12 @@ bookkeeping.api.01).
 
 Maximum 18 months for any fiscal period (first year may be extended). Normal ongoing periods are 12 months. There is
 NO minimum length: BFL 3 kap 3 § expressly allows a räkenskapsår shorter than 12 months when bokföringsskyldigheten
-begins or the year is re-laid, with no floor (Bolagsverket: the first year may be "hur kort som helst").
+begins or the year is re-laid, with no floor (Bolagsverket: the first year may be "hur kort som helst"). A form bound
+to the calendar year (fiscalYearLockedToCalendar, an enskild firma) ends on 31 December, and only its first year may
+start after 1 January.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal, NamedTuple
 
@@ -39,6 +42,20 @@ def months_between(start: str, end: str) -> int:
   s = parse_date_parts(start)
   e = parse_date_parts(end)
   return (e.year - s.year) * 12 + (e.month - s.month) + 1
+
+
+def exceeds_fiscal_year_cap(start: str, end: str) -> bool:
+  """exceedsFiscalYearCap: whether a räkenskapsår runs past the 18 months of BFL 3 kap., counted as months_between
+  counts: a mid-month start takes its month in full, which also puts a year starting on the last of a month over the
+  line by that one day."""
+  return months_between(start, end) > 18
+
+
+def is_first_fiscal_period(start: str, other_starts: Iterable[str]) -> bool:
+  """isFirstFiscalPeriod: a company's first räkenskapsår is the one no recorded year starts before. The year behind a
+  gap has an earlier year, so it is not the first; a lone year starting on the 1st stays first, because the app cannot
+  know of years kept elsewhere. `other_starts` may hold `start` itself."""
+  return not any(other < start for other in other_starts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,8 +99,8 @@ def check_period_duration(start: str, end: str, *, is_first_period: bool = False
     return PeriodDurationIssue("end_not_month_end", "Period end must be the last day of a month")
 
   # Max 18 months per BFL 3 kap. No minimum.
-  months = months_between(start, end)
-  if months > 18:
+  if exceeds_fiscal_year_cap(start, end):
+    months = months_between(start, end)
     return PeriodDurationIssue("exceeds_18_months", f"Period duration {months} months exceeds maximum 18 months (BFL 3 kap.)", months)
 
   return None

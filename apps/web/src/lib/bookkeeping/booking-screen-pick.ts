@@ -1,4 +1,3 @@
-// Port of Accounted's src/lib/bookkeeping/booking-screen-pick.ts (bookkeeping.api.14), ported ahead whole for the transactions page's picks.
 /**
  * The proposal a person picked for a bank row outside the booking screen
  * (Bankrader's picker: a template or a counterpart), handed to the screen,

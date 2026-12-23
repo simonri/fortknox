@@ -1,4 +1,5 @@
-// Port of Accounted's src/components/bookkeeping/WithCorrection.tsx (bookkeeping.web.10), ported ahead whole for the transactions list.
+"use client";
+
 import CorrectionAffordance from "@/components/bookkeeping/CorrectionAffordance";
 
 type CorrectionHandle = { open: () => void; isLoading: boolean };

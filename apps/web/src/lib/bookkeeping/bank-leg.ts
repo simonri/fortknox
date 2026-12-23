@@ -1,14 +1,44 @@
 /**
- * Owner-module values of Accounted's src/lib/bookkeeping/bank-leg.ts (bookkeeping.api.14), isCashLedger copied
- * verbatim as a typed stub value (RULINGS 1): the web copy of lib/inkorg/owner-paid.ts (documents.api.07) reads it to
- * keep a private or balance-sheet template off a cost line. Pinned by owner-paid.test.ts (templateCostAccount); its
- * row in docs/port/manifest/stubs/documents.csv is closed by bookkeeping, which replaces this file with the port.
- * bankNetAccountTest came with BulkBookDialog (banking.delta.04, stubs/banking.csv), pinned by bulk-book-delta04.test.tsx;
- * BankSide, isMoneyLedger, bankSideOf and templateBankLeg with TransactionBookingDialog (banking.delta.06), pinned by
- * template-bank-leg.test.ts.
+ * The bank leg of a bank-transaction booking.
+ *
+ * A verifikat for a bank transaction moves the transaction's own settlement
+ * ledger (cash_accounts.ledger_account) on the bank side: credit for money
+ * out, debit for money in. commit_journal_entry refuses anything else
+ * (BANK_BOOKING_SETTLEMENT_CHANGED). Every proposal source names that leg
+ * with SOME account: the catalog and the categories with the 1930
+ * placeholder, a learned counterparty template or mapping rule with the
+ * ledger it happened to be learned on. Which of the company's cash ledgers
+ * the money moved on is a fact of the transaction, never of the proposal, so
+ * the bank leg is always put on the settlement ledger here, and the counter
+ * leg is left as proposed.
+ *
+ * A company card (cash_accounts kind 'card') settles on a liability ledger
+ * (2890, 2899, ...) instead of 19xx. Its ledger is a money ledger of the
+ * company like a bank account's: the helpers below take the company's card
+ * ledgers as `moneyLedgers`, so a card ledger on the bank side moves like a
+ * stale 19xx one. A booking made on a card row is learned with the 1930
+ * placeholder on its bank leg (learnableBankPair), so what a card row teaches
+ * replays on a bank row as K 1930, and the other way round.
+ *
+ * Pure: shared by the server booking paths (applySettlementAccount), the
+ * proposals the transactions page shows (bindTemplateToSettlementAccount)
+ * and the client prefill (proposalLinesToFormLines, and templateBankLeg for a
+ * company's own mall).
  */
 
+import {
+  PINNED_JURISDICTION,
+  resolveAccountRole,
+} from "@/lib/bookkeeping/account-roles";
+import { isCardLedgerAccount } from "@/lib/cash-accounts/card-ledger";
+
 export type BankSide = "debit" | "credit";
+
+/** The settlement placeholder the catalog, the categories and learned pairs carry. */
+export const BANK_LEG_PLACEHOLDER = resolveAccountRole(
+  PINNED_JURISDICTION,
+  "bank",
+);
 
 /** A company cash ledger: the BAS 19xx accounts (kassa, plusgiro, bank). */
 export function isCashLedger(
@@ -53,6 +83,74 @@ export function bankNetAccountTest(
 /** The side a bank transaction moves its own ledger on: credit for an outflow, debit for an inflow. */
 export function bankSideOf(transactionAmount: number): BankSide {
   return transactionAmount < 0 ? "credit" : "debit";
+}
+
+/**
+ * The account a learned mapping rule books a row to: the leg that is not the
+ * bank's. A rule keeps the legs it was booked with (saveUserMappingRule), so
+ * one learned on money out holds its account as the debit and one learned on
+ * money in holds the bank as the debit and its account as the credit. It is
+ * read the same whichever way a row moves: a refund on a purchase rule is
+ * still the purchase account. A rule between two own 19xx ledgers is read as
+ * its debit.
+ */
+export function mappingRuleAccount(rule: {
+  debit_account?: string | null;
+  credit_account?: string | null;
+}): string | null {
+  return (
+    (pairLearnedOnMoneyIn(rule) ? rule.credit_account : rule.debit_account) ??
+    null
+  );
+}
+
+/**
+ * Whether a learned pair was booked on money in: the bank its debit, the
+ * account its credit (a 19xx debit against a credit that is not one). A
+ * pair between two own 19xx ledgers is not.
+ */
+export function pairLearnedOnMoneyIn(pair: {
+  debit_account?: string | null;
+  credit_account?: string | null;
+}): boolean {
+  return (
+    isCashLedger(pair.debit_account) &&
+    !!pair.credit_account &&
+    !isCashLedger(pair.credit_account)
+  );
+}
+
+/**
+ * Put the bank leg of a debit/credit pair on the settlement ledger.
+ *
+ * Only a cash-ledger leg on the bank side moves (or one of the company's card
+ * ledgers, moneyLedgers): a learned 2440, 1510 or a 2890 that is no card's
+ * there is a different booking, not a stale bank account. The counter
+ * leg stays as proposed, another cash ledger included, so a transfer between
+ * two of the company's own accounts keeps its other end. When the counter leg
+ * already IS the settlement ledger, the pair is that transfer replayed from
+ * its other end, and the proposed bank ledger becomes the counter leg
+ * instead of the entry booking one account against itself.
+ */
+export function settleBankLeg<
+  T extends { debit_account: string; credit_account: string },
+>(
+  pair: T,
+  bankSide: BankSide,
+  settlementAccount: string,
+  /** The company's card ledgers: a bank leg on one of them moves too. */
+  moneyLedgers: readonly string[] = [],
+): T {
+  const bankLeg =
+    bankSide === "credit" ? pair.credit_account : pair.debit_account;
+  if (!isMoneyLedger(bankLeg, moneyLedgers) || bankLeg === settlementAccount)
+    return pair;
+  const counterLeg =
+    bankSide === "credit" ? pair.debit_account : pair.credit_account;
+  const counter = counterLeg === settlementAccount ? bankLeg : counterLeg;
+  return bankSide === "credit"
+    ? { ...pair, debit_account: counter, credit_account: settlementAccount }
+    : { ...pair, debit_account: settlementAccount, credit_account: counter };
 }
 
 /** A booking template line as templateBankLeg reads it. */
@@ -115,4 +213,34 @@ export function templateBankLeg(
 
   const tagged = onBankSide((line) => line.type === "settlement");
   return tagged.length === 1 ? { index: tagged[0], moves: true } : null;
+}
+
+/**
+ * The pair a booking teaches its learners (counterparty templates, mapping
+ * rules): the booked pair with a company card's ledger on the bank side put
+ * back to the 1930 placeholder. The bank-booking guard posts a bank row only
+ * with its own settlement ledger on the bank side, so a card ledger there
+ * means the row was a card row. Learned as booked, the next bank row from the
+ * same merchant would be proposed K 2890 and refused at commit, and every
+ * card booking would count as a correction of the bank-learned pair. A pair
+ * whose other leg is a money ledger too (the card's payment from the bank,
+ * D 2890 / K 1930) is a transfer and is learned as booked.
+ */
+export function learnableBankPair<
+  T extends { debit_account: string; credit_account: string },
+>(pair: T, transactionAmount: number): T {
+  const bankSide = bankSideOf(transactionAmount);
+  const bankLeg =
+    bankSide === "credit" ? pair.credit_account : pair.debit_account;
+  const counterLeg =
+    bankSide === "credit" ? pair.debit_account : pair.credit_account;
+  if (
+    !isCardLedgerAccount(bankLeg) ||
+    isCashLedger(counterLeg) ||
+    isCardLedgerAccount(counterLeg)
+  )
+    return pair;
+  return bankSide === "credit"
+    ? { ...pair, credit_account: BANK_LEG_PLACEHOLDER }
+    : { ...pair, debit_account: BANK_LEG_PLACEHOLDER };
 }

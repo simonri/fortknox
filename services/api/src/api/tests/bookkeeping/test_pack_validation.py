@@ -2,8 +2,7 @@
 the script in CI (`npm run validate:packs`) and had no tests of its own; here the case that validates the real
 catalogue is that CI gate, and the others pin each rule on a crafted catalogue.
 
-The BAS 2026 membership rule reads ledger's getBASReference, still a PortStub on this branch: the real-catalogue gate
-waits for it (needs_stub), and the other cases pass a lookup in.
+The BAS 2026 membership rule reads ledger's getBASReference in the real-catalogue gate; the other cases pass a lookup in.
 """
 
 import json
@@ -38,7 +37,6 @@ def write_pack(root: Path, file_slug: str, *, slug: str | None = None, order: in
 
 
 class TestRealCatalogue:
-  @pytest.mark.needs_stub("api.accounts.service.get_bas_reference")
   def test_the_catalogue_is_valid(self) -> None:
     result = validate_packs()
     assert [(f.file, f.message) for f in result.failures] == []

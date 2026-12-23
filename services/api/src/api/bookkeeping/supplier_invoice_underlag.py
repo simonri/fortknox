@@ -8,9 +8,10 @@ journal entry (only anchored docs sit behind the WORM deletion guards). delete_l
 every document of the deleted voucher, so a supplier invoice's PDF that hung there is left floating while the
 invoice's other verifikat stand; re-anchoring it to one of them keeps "Underlag saknas" from coming back with no way
 to resolve it. Anchoring is strictly an improvement (the immutability triggers allow NULL -> uuid), and an anchored
-document is never moved. Nothing here throws: the callers run after a committed booking, so failures are logged.
+document is never moved. The anchoring never throws: its callers run after a committed booking, so failures are logged.
 """
 
+import json
 from collections.abc import Sequence
 from typing import Any, TypedDict
 from uuid import UUID
@@ -18,6 +19,9 @@ from uuid import UUID
 import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.bookkeeping.link_basis import scope_free_link_basis_columns
+from api.common.js_error import error_message
 
 log = structlog.get_logger("supplier-invoice-underlag")
 
@@ -81,9 +85,16 @@ async def _pick_anchor_entry(session: AsyncSession, company_id: UUID | str, supp
   return await first_anchorable_entry(session, company_id, candidates, "supplier invoice", {"supplierInvoiceId": supplier_invoice_id})
 
 
-async def anchor_supplier_invoice_document(session: AsyncSession, company_id: UUID | str, supplier_invoice_id: str) -> str | None:
+class AnchorTrace(TypedDict, total=False):
+  # Set when the anchor write failed or something threw, as opposed to nothing needing doing.
+  failed: bool
+
+
+async def anchor_supplier_invoice_document(
+  session: AsyncSession, company_id: UUID | str, supplier_invoice_id: str, trace: AnchorTrace | None = None
+) -> str | None:
   """Anchor the invoice's floating retained document to one of its posted verifikat: the journal entry id it was
-  anchored to, or None when nothing needed doing or could be done."""
+  anchored to, or None when nothing needed doing or could be done. A caller that counts failures passes `trace`."""
   try:
     async with session.begin_nested():
       invoice = (
@@ -124,15 +135,17 @@ async def anchor_supplier_invoice_document(session: AsyncSession, company_id: UU
           documentId=str(doc["id"]),
         )
         return None
+      # The supplier invoice's own document anchored on its verifikat.
+      basis = scope_free_link_basis_columns("system_derived", {"rule_id": "supplier_invoice_document_anchor"})
       # Concurrency guard: never steal a document that already serves a verifikat.
       updated = (
         await session.execute(
           text("""
-            UPDATE document_attachments SET journal_entry_id = CAST(:je AS uuid)
+            UPDATE document_attachments SET journal_entry_id = CAST(:je AS uuid), link_basis = :basis, link_evidence = CAST(CAST(:evidence AS text) AS jsonb)
              WHERE id = :id AND company_id = :c AND journal_entry_id IS NULL AND is_current_version = true
             RETURNING id
           """),
-          {"je": entry_id, "id": doc["id"], "c": str(company_id)},
+          {"je": entry_id, "basis": basis["link_basis"], "evidence": json.dumps(basis["link_evidence"]), "id": doc["id"], "c": str(company_id)},
         )
       ).all()
       if not updated:
@@ -146,6 +159,8 @@ async def anchor_supplier_invoice_document(session: AsyncSession, company_id: UU
         return None
       return entry_id
   except Exception as e:
+    if trace is not None:
+      trace["failed"] = True
     log.warning("anchorSupplierInvoiceDocument threw", companyId=str(company_id), supplierInvoiceId=supplier_invoice_id, reason=str(e))
     return None
 
@@ -155,6 +170,8 @@ class FloatingDocumentSweepResult(TypedDict):
   candidates: int
   # Documents actually anchored to a verifikat this run.
   anchored: int
+  # Documents whose anchor write failed or threw (not the ones no open verifikat can take).
+  failed: int
 
 
 async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, limit: int = 200) -> FloatingDocumentSweepResult:
@@ -163,7 +180,11 @@ async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, li
   transient failure there strands the document until something retries; this is that retry, as a standing cron.
   Anchoring a floating document is strictly an improvement and an anchored one is never moved, so re-running is
   idempotent; locked and closed periods are skipped by the entry picker. Cross-company: the candidate scan reads every
-  company (Accounted's service-role client), and each anchor is scoped to its invoice's company."""
+  company (Accounted's service-role client), and each anchor is scoped to its invoice's company.
+
+  Raises when the candidate scan fails, so the cron run fails: answered as zero candidates, a broken scan looked like a
+  clean night. Newest invoices first: a document no open verifikat can take stays a candidate every night, and without
+  an order enough of those could fill the limit ahead of last night's failures."""
   bounded = min(max(limit, 1), 1000)
   try:
     async with session.begin_nested():
@@ -178,6 +199,7 @@ async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, li
                  AND (si.payment_journal_entry_id IS NOT NULL OR si.registration_journal_entry_id IS NOT NULL)
                  AND d.journal_entry_id IS NULL
                  AND d.is_current_version = true
+               ORDER BY si.created_at DESC, si.id ASC
                LIMIT :limit
             """),
             {"limit": bounded},
@@ -187,15 +209,20 @@ async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, li
         .all()
       )
   except Exception as e:
-    log.warning("floating-document sweep query failed", reason=str(e))
-    return {"candidates": 0, "anchored": 0}
-  anchored = 0
+    raise RuntimeError(f"floating-document sweep query failed: {error_message(e)}") from e
+  anchored = failed = 0
   for row in rows:
-    if await anchor_supplier_invoice_document(session, row["company_id"], row["id"]):
+    trace: AnchorTrace = {}
+    if await anchor_supplier_invoice_document(session, row["company_id"], row["id"], trace):
       anchored += 1
+    elif trace.get("failed"):
+      failed += 1
   if rows:
-    log.info("floating-document sweep complete", candidates=len(rows), anchored=anchored)
-  return {"candidates": len(rows), "anchored": anchored}
+    log.info("floating-document sweep complete", candidates=len(rows), anchored=anchored, failed=failed)
+  # One line per run, not one per document: each failure is a warning above.
+  if failed > 0:
+    log.error("floating-document sweep could not anchor some documents", candidates=len(rows), anchored=anchored, failed=failed)
+  return {"candidates": len(rows), "anchored": anchored, "failed": failed}
 
 
 async def reanchor_orphaned_supplier_invoice_documents(session: AsyncSession, company_id: UUID | str, document_ids: Sequence[str]) -> int:

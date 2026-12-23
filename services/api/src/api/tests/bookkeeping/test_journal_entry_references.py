@@ -28,7 +28,6 @@ from api.bookkeeping.journal_entry_references import (
   get_journal_entry_underlag_references,
 )
 from api.tests.fixtures.pg import Seeded, insert_document, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -71,7 +70,7 @@ async def payment(session: AsyncSession, s: Seeded, invoice_id: str, je: str, *,
 
 
 async def supplier_invoice(
-  session: AsyncSession, s: Seeded, number: str, *, document_id: UUID | None = None, registration: str | None = None, paid_by: str | None = None
+  session: AsyncSession, s: Seeded, number: str | None, *, document_id: UUID | None = None, registration: str | None = None, paid_by: str | None = None
 ) -> str:
   si = str(uuid4())
   await replica(
@@ -193,6 +192,17 @@ class TestGetJournalEntryUnderlagReferences:
       {"type": "supplier_invoice", "id": si, "number": "LF-001", "document_id": str(doc)}
     ]
 
+  async def test_names_a_supplier_invoice_without_the_suppliers_number_as_null(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    je = str(uuid4())
+    registered = await supplier_invoice(session, s, None, registration=je)
+    paid = await supplier_invoice(session, s, None)
+    await supplier_payment(session, s, paid, je)
+    assert await get_journal_entry_underlag_references(session, s.company_id, je) == [
+      {"type": "supplier_invoice", "id": registered, "number": None},
+      {"type": "supplier_invoice", "id": paid, "number": None},
+    ]
+
   async def test_returns_nothing_when_no_invoice_is_linked(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     assert await get_journal_entry_underlag_references(session, s.company_id, str(uuid4())) == []
@@ -215,14 +225,15 @@ class TestGetJournalEntryUnderlagReferences:
       {"type": "supplier_invoice", "id": si, "number": "LF-2"},
     ]
 
-  @behind_pin("files", "src/lib/core/bookkeeping/journal-entry-references.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat")
   async def test_asks_only_for_issued_customer_invoices(self, session: AsyncSession) -> None:
-    # #2298: a draft or cancelled invoice is no underlag, on the direct link and through a payment row alike.
+    # #2298: a draft or cancelled invoice is no underlag, on the direct link and through a payment row alike (a draft
+    # cannot hold the direct link: invoices_draft_has_no_verifikat).
     s = await seed_company(session)
     je = str(uuid4())
     cancelled = await invoice(session, s, "004", status="cancelled")
     await payment(session, s, cancelled, je)
-    await invoice(session, s, "005", je=je, status="draft")
+    await payment(session, s, await invoice(session, s, "005", status="draft"), je)
+    await invoice(session, s, "006", je=je, status="cancelled")
     assert await get_journal_entry_underlag_references(session, s.company_id, je) == []
 
   async def test_surfaces_the_lonekorning_that_posted_the_entry_off_the_entry_own_source_columns(self, session: AsyncSession) -> None:
@@ -300,13 +311,13 @@ class TestGetInvoiceReferencesForJournalEntries:
     await payment(session, s, await invoice(session, s, "O2"), outside)
     assert await get_invoice_references_for_journal_entries(session, s.company_id, [je1, je2]) == {}
 
-  @behind_pin("files", "src/lib/core/bookkeeping/journal-entry-references.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat")
   async def test_asks_only_for_issued_invoices_on_both_links(self, session: AsyncSession) -> None:
     # Mirrors the RPC status guard: the payment row of a non-issued invoice never comes back.
     s = await seed_company(session)
     je = str(uuid4())
-    await invoice(session, s, "D1", je=je, status="draft")
-    await payment(session, s, await invoice(session, s, "C1", status="cancelled"), je)
+    await invoice(session, s, "C2", je=je, status="cancelled")
+    for number, status in (("D1", "draft"), ("C1", "cancelled")):
+      await payment(session, s, await invoice(session, s, number, status=status), je)
     assert await get_invoice_references_for_journal_entries(session, s.company_id, [je]) == {}
 
 

@@ -52,6 +52,13 @@ def test_refuses_treatments_without_a_rate_non_positive_amounts_and_impossible_a
     apply_vat_amount_override(expense_result(), tx, "standard_25", 400)
 
 
+def test_accepts_the_exact_ceiling_25_percent_of_the_net_and_refuses_one_ore_above_it() -> None:
+  tx = make_transaction(amount=-1230.97, currency="SEK", amount_sek=None, exchange_rate=None)
+  assert apply_vat_amount_override(expense_result(), tx, "standard_25", 246.19)["vat_lines"][0]["debit_amount"] == Decimal("246.19")
+  with pytest.raises(RuntimeError, match="exceeds"):
+    apply_vat_amount_override(expense_result(), tx, "standard_25", 246.2)
+
+
 def test_refuses_when_the_booking_has_no_vat_line_to_replace() -> None:
   tx = make_transaction(amount=-100, currency="SEK", amount_sek=None, exchange_rate=None)
   with pytest.raises(RuntimeError, match="none"):

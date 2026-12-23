@@ -24,7 +24,6 @@ from api.logging import Logger
 from api.postgres import get_db_session
 from api.settings import Environment, settings
 from api.sie import service as sie_service
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -306,19 +305,16 @@ class TestWithRouteContext:
 # - the resolution's facts: companies_service.get_active_company_id(session, user_id, facts) fills `facts.role`
 #   (ActiveCompanyFacts, tenancy's), and the wrapper hands that role to require_write_permission(role=...) and to the
 #   handler as RouteContext.role (None when the resolution reported none);
-# - the handler runs in run_with_actor(CommitActor(type="user", user_id=...)), and only the handler (CommitActor's
-#   user_id is bookkeeping's, at its own pin);
+# - the handler runs in run_with_actor(CommitActor(type="user", user_id=...)), and only the handler;
 # - the tab company check: a write whose x-tab-company-id names another company than the active one answers
 #   ACTIVE_COMPANY_CHANGED (409) before the write guard, except the company switch itself (/company/switch);
 # - x-active-company-id on every answer after the company resolved: handler answers, thrown errors and refusals
 #   alike, rebuilding a response whose headers refuse it.
 
-ACTOR_CONTEXT_AT_PIN = behind_pin("files", "src/lib/bookkeeping/actor-context.ts", "CommitActor carries the signed-in user's id")
 OTHER_COMPANY = UUID("00000000-0000-4000-8000-0000000000c2")
 
 
 class TestWithRouteContextAtPin:
-  @ACTOR_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   async def test_runs_the_handler_as_the_signed_in_user_and_only_the_handler(self, collab: Collaborators, make_client: Any) -> None:
     # Every commit a handler makes, however deep, reads this scope: the verifikat records the signed-in user as its
@@ -334,7 +330,7 @@ class TestWithRouteContextAtPin:
     client = make_client("/api/test", with_route_context("test.actor")(handler), "POST")
     await client.post("/api/test")
     [(actor, user_id)] = seen
-    assert actor == CommitActor(type="user", user_id=user_id)  # type: ignore[call-arg]
+    assert actor == CommitActor(type="user", user_id=user_id)
     assert get_actor() is None
 
   @pytest.mark.asyncio

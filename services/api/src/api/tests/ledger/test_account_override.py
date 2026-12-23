@@ -2,8 +2,7 @@
 the class-2 VAT drop with the 2610-2649 moms-line exception, the coded same-account guard, the proposal preview's
 allow_unlisted, and the reverse-charge basis pair left as the category booked it. The chart rows are database rows.
 
-All nine cases of the first describe block, and the first reverse-charge case, of src/lib/bookkeeping/__tests__/account-override.test.ts; its second block needs
-reconcileRcBasisWithCostLines (rc-basis-reconcile.ts, bookkeeping.api.15) and stays with that test row."""
+Every case of src/lib/bookkeeping/__tests__/account-override.test.ts, and the proposal preview's allow_unlisted."""
 
 from typing import Any
 from uuid import UUID
@@ -11,8 +10,12 @@ from uuid import UUID
 import pytest
 from api.accounts.account_override import SameAccountOverrideError, UnusableOverrideError, apply_account_override
 from api.bookkeeping.category_mapping import build_mapping_result_from_category
+from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_cost_lines
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
+from api.bookkeeping.vat_entries import chart_vat_treatments_of
 from api.models import User
+from api.money import sum_ore
+from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs, fake_vat_treatment_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.ledger.conftest import insert_account
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -128,3 +131,43 @@ class TestApplyAccountOverride:
     result = await apply_account_override(session, company, "4020", -479, mapping(), True, allow_unlisted=True)
 
     assert result["debit_account"] == "4020"
+
+
+class TestReverseChargeBasisPairOnTheOverride:
+  """The door settles the pair on the final account (rc_basis_reconcile)."""
+
+  TX = make_transaction(amount=-250, amount_sek=-250, currency="SEK", exchange_rate=1, description="GOOGLE PLAY")
+
+  @pytest.fixture(autouse=True)
+  def _owners(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_currency_owner_stubs(monkeypatch)
+    fake_vat_treatment_stubs(monkeypatch)
+
+  async def settled(self, session: AsyncSession, company: UUID, user: User, override: str, treatment: str | None = None) -> dict[str, Any]:
+    await insert_account(session, company, user.id, override)
+    booked = build_mapping_result_from_category("expense_software", self.TX, True, "aktiebolag", "reverse_charge")
+    overridden = await apply_account_override(session, company, override, -250, dict(booked), True)
+    assert overridden["debit_account"] == override
+    return reconcile_rc_basis_with_cost_lines(overridden, chart_vat_treatments_of([{"account_number": override, "default_vat_treatment": treatment}]))
+
+  @pytest.mark.parametrize(
+    ("override", "treatment", "accounts"),
+    [
+      ("6540", None, ["2645", "2614", "4535", "4598"]),
+      ("4535", None, ["2645", "2614"]),
+      ("6541", "reverse_charge_non_eu_services", ["2645", "2614"]),
+      ("4538", None, ["2645", "2614", "4535", "4598"]),
+    ],
+    ids=["keeps-on-an-ordinary-cost-account", "drops-on-a-bas-basis-account", "drops-on-a-configured-account", "keeps-on-a-45xx-that-reports-no-box"],
+  )
+  async def test_the_pair_follows_the_account(
+    self, session: AsyncSession, company: UUID, user: User, override: str, treatment: str | None, accounts: list[str]
+  ) -> None:
+    result = await self.settled(session, company, user, override, treatment)
+    assert [line["account_number"] for line in result["vat_lines"]] == accounts
+
+  async def test_the_resulting_verifikat_balances_with_the_pair_dropped(self, session: AsyncSession, company: UUID, user: User) -> None:
+    lines = build_transaction_entry_lines(self.TX, await self.settled(session, company, user, "4531"))
+    assert sum_ore(line["debit_amount"] for line in lines) == sum_ore(line["credit_amount"] for line in lines)
+    assert next(line for line in lines if line["account_number"] == "4531")["debit_amount"] == 250
+    assert not any(line["account_number"] == "4598" for line in lines)

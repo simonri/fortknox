@@ -208,9 +208,15 @@ async def link_document_to_voucher(
   if dry_run:
     return LinkDocumentResult(target=check, dry_run=True)
 
-  # The caller named this verifikat for this document (linkBasisColumns('user_confirmed') in the TS; the link basis
-  # reaches link_to_journal_entry with bookkeeping's port of it, stubs/documents.csv).
-  document = await bookkeeping.link_to_journal_entry(session, company_id, input_.document_id, input_.journal_entry_id, input_.journal_entry_line_id or None)
+  # The caller named this verifikat for this document.
+  document = await bookkeeping.link_to_journal_entry(
+    session,
+    company_id,
+    input_.document_id,
+    input_.journal_entry_id,
+    bookkeeping.link_basis_columns("user_confirmed"),
+    input_.journal_entry_line_id or None,
+  )
   # Best effort: the link is committed and is the legally relevant write.
   await transactions.stamp_inbox_items_for_linked_document(
     session,
@@ -312,7 +318,7 @@ async def _store_copy(
 ) -> dict[str, Any]:
   """Archive the source's bytes as a row of their own, checked against the source's SHA-256 first. The bytes are
   read only from a key inside the company (storage-key.ts)."""
-  stored = await bookkeeping.download_document_object_of_company(source["storage_path"], company_id)
+  stored = await bookkeeping.download_document_object(source["storage_path"], company_id)
   if stored.error is not None or stored.data is None:
     raise RuntimeError(f"document copy: failed to read the source file: {stored.error or 'no data returned'}")
   if compute_sha256(stored.data) != source["sha256_hash"]:

@@ -707,8 +707,6 @@ tests,src/lib/transactions/__tests__/previous-system-rows.test.ts,done,ported ea
 files,src/app/api/transactions/[id]/match-invoice/__tests__/sale-first.test.ts,done,banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_invoice_sale_first.py
 tests,src/app/api/transactions/[id]/match-invoice/__tests__/sale-first.test.ts,done,banking.delta.02: cases 15/15 (tests/banking/test_transaction_match_invoice_sale_first.py)
 stubs,api.invoices.service.book_customer_bank_match,done,implemented by banking.delta.02
-stubs,api.bookkeeping.line_balance.line_balance,done,implemented by banking.delta.02
-stubs,api.bookkeeping.line_balance.stored_line_amount,done,implemented by banking.delta.02
 stubs,api.bookkeeping.service.UnattendedCommitLimitExceededError,done,implemented by banking.delta.02
 stubs,api.invoices.book_customer_bank_match,done,implemented by banking.delta.02
 stubs,api.invoices.match_payment_plan.plan_transaction_invoice_match,done,implemented by banking.delta.02

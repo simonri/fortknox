@@ -38,7 +38,7 @@ from api.bookkeeping.service import (
   inline_safe_mime_type,
   opaque_document_csp,
   read_body_with_cap,
-  resolve_upstream_storage_url_with_token,
+  resolve_upstream_storage_url,
   storage_token_from_authorization,
 )
 from api.common.content_disposition import content_disposition, decode_uri_component
@@ -197,7 +197,7 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
   object_path = _object_path_of(request)
   query = list(request.query_params.multi_items())
   token = storage_token_from_authorization(request.headers.get("authorization"))
-  resolved = resolve_upstream_storage_url_with_token(object_path, query, token)
+  resolved = resolve_upstream_storage_url(object_path, query, token)
   if not resolved.ok or not resolved.url:
     return _rejected(resolved.reason)
 

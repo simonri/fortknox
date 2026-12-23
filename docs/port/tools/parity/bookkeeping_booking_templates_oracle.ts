@@ -13,13 +13,10 @@ import {
   getAdvancedTemplates,
   getCommonTemplates,
   getTemplateById,
-  getTemplateGroups,
-  getTemplatesByGroup,
-  getTemplatesByMcc,
   searchTemplates,
-  type TemplateGroup,
   validateTemplateForEntity,
 } from "@/lib/bookkeeping/booking-templates";
+import type { SkattekontoLedgerAccount } from "@/lib/skatteverket/skattekonto-account";
 import type { EntityType, Transaction } from "@/types";
 
 const ids = (templates: readonly BookingTemplate[]): string[] =>
@@ -28,22 +25,6 @@ const ids = (templates: readonly BookingTemplate[]): string[] =>
 /** The whole catalogue, in order, every key as declared. */
 export function templates(): readonly BookingTemplate[] {
   return BOOKING_TEMPLATES;
-}
-
-/** getTemplateGroups(), with each group's templates as ids. */
-export function groups(): unknown[] {
-  return getTemplateGroups().map((g) => ({
-    ...g,
-    templates: ids(g.templates),
-  }));
-}
-
-export function byGroup(group: TemplateGroup): string[] {
-  return ids(getTemplatesByGroup(group));
-}
-
-export function byMcc(mcc: number): string[] {
-  return ids(getTemplatesByMcc(mcc));
 }
 
 export function byId(id: string): string | null {
@@ -92,6 +73,7 @@ export function mapping(
   transaction: Partial<Transaction>,
   entityType: EntityType,
   vatRegistered?: boolean | null,
+  skattekontoAccount?: SkattekontoLedgerAccount,
 ): unknown {
   const template = { ...getTemplateById(id)!, ...overrides };
   return buildMappingResultFromTemplate(
@@ -99,5 +81,6 @@ export function mapping(
     transaction as Transaction,
     entityType,
     vatRegistered,
+    skattekontoAccount,
   );
 }

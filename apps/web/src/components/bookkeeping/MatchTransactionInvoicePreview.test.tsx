@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { MatchTransactionInvoicePreview } from "./MatchTransactionInvoicePreview";
 
 // Accounted has no test for this component; these pin the preview's branches
-// (compliance warning, the >31-day date drift hint, the "-" fallbacks).
+// (the >31-day date drift hint, the "-" fallbacks, and that the compliance
+// warning is left to OperationPreview, which renders it above every preview).
 
 const DRIFT_HINT = /skiljer sig med mer än en månad/;
 
@@ -41,17 +42,11 @@ describe("MatchTransactionInvoicePreview", () => {
     expect(screen.getByText(DRIFT_HINT)).toBeTruthy();
   });
 
-  it("renders the compliance warning verbatim and ignores a blank one", () => {
-    const { rerender } = render(
+  it("leaves the compliance warning to OperationPreview", () => {
+    render(
       <MatchTransactionInvoicePreview
         data={{ compliance_warning: "Dubblettkontrollen kunde inte köras." }}
       />,
-    );
-    expect(
-      screen.getByText("Dubblettkontrollen kunde inte köras."),
-    ).toBeTruthy();
-    rerender(
-      <MatchTransactionInvoicePreview data={{ compliance_warning: "  " }} />,
     );
     expect(
       screen.queryByText("Dubblettkontrollen kunde inte köras."),

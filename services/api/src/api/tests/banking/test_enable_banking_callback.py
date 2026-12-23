@@ -286,7 +286,9 @@ def query_of(url: str) -> dict[str, str]:
 
 
 class TestAuthenticationAndRedirects:
-  @pytest.mark.parametrize("params", [{"state": "valid-state"}, {"code": "auth-code"}, {"code": "short", "state": "valid-state"}])
+  @pytest.mark.parametrize(
+    "params", [{"state": "valid-state"}, {"code": "auth-code"}, {"code": "short", "state": "valid-state"}, {"code": "auth-code\n", "state": "valid-state"}]
+  )
   async def test_refuses_malformed_parameters(self, h: Harness, client: httpx.AsyncClient, params: dict[str, str]) -> None:
     before = await h.row()
     res, _ = await complete(client, params)

@@ -1,20 +1,24 @@
 "use client";
 
 // Port of Accounted's src/components/rules/RuleDetail.tsx (bookkeeping.web.08, ported early by bookkeeping.web.02 for
-// the /rules/$id page). Fortknox: the SWR read of `/api/rules/${id}` is a TanStack query keyed by the same path
+// the /rules/$id page; at f55bc8614 by bookkeeping.delta.08). Fortknox: the SWR read of `/api/rules/${id}` is a TanStack query keyed by the same path
 // (minus `/api`) with SWR's defaults spelled out (revalidate on focus and on every mount); mutate() is refetch().
 // fetch goes through apiFetch, next/link is the router's Link.
 
 import { Button } from "@fortknox/ui/components/button";
 import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
 import { PageHeader } from "@fortknox/ui/components/page-header";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslations } from "use-intl";
+import { LoadError, NotFoundState } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useCanWrite } from "@/lib/hooks/use-can-write";
 import {
   hitsUntilAuto,
   RULE_LADDER,
@@ -26,8 +30,13 @@ import {
   ruleWhen,
 } from "@/lib/rules/model";
 import type { RuleMatch } from "@/lib/rules/service";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { ModeChip } from "./RulesList";
+import type { RuleTrackRecord } from "@/lib/rules/track-record";
+import {
+  DIRECT_BOOKING_ON,
+  type DirectBookingSettings,
+} from "@/lib/transactions/direct-booking";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
+import { ModeChip, OneClickControl, saveAlwaysReview } from "./RulesList";
 import {
   accountLabel,
   counterpartyTitle,
@@ -38,6 +47,9 @@ import {
 interface Payload {
   rule: RuleRow;
   matches: RuleMatch[];
+  direct_booking?: DirectBookingSettings;
+  /** Null when it could not be read; absent from an older server. */
+  track_record?: RuleTrackRecord | null;
 }
 
 async function fetchRule(url: string): Promise<Payload> {
@@ -49,7 +61,7 @@ async function fetchRule(url: string): Promise<Payload> {
 
 function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full border border-border px-2.5 py-0.5 text-xs">
+    <span className="rounded-md border border-border px-2.5 py-0.5 text-xs">
       {children}
     </span>
   );
@@ -63,6 +75,8 @@ function Pill({ children }: { children: ReactNode }) {
  */
 export default function RuleDetail({ id }: { id: string }) {
   const t = useTranslations("rules");
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
   const { toast } = useToast();
   const {
     data,
@@ -76,6 +90,8 @@ export default function RuleDetail({ id }: { id: string }) {
     staleTime: 0,
   });
   const [busy, setBusy] = useState(false);
+  const { canWrite } = useCanWrite();
+  const { lockedTitle } = useViewerLock();
 
   async function setMode(mode: RuleMode) {
     setBusy(true);
@@ -103,12 +119,63 @@ export default function RuleDetail({ id }: { id: string }) {
     }
   }
 
-  if (isLoading)
-    return <p className="text-[13px] text-muted-foreground">{t("loading")}</p>;
-  if (error || !data)
+  async function setAlwaysReview(alwaysReview: boolean) {
+    setBusy(true);
+    try {
+      const saved = await saveAlwaysReview(id, alwaysReview);
+      if (!saved.ok) {
+        toast({
+          title: t("toast_failed"),
+          description: getErrorMessage(saved.body, {
+            statusCode: saved.status,
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: alwaysReview
+          ? t("toast_always_review_on")
+          : t("toast_always_review_off"),
+      });
+      await mutate();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (isLoading) {
     return (
-      <p className="text-[13px] text-muted-foreground">{t("not_found")}</p>
+      <LateReveal className="space-y-3" aria-label={t("loading")}>
+        <Skeleton className="h-6 w-1/3" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-4 w-2/3" />
+      </LateReveal>
     );
+  }
+  // fetchRule throws "<url> <status>": a 404 is a rule that does not exist,
+  // anything else a load that failed and can be tried again.
+  const notFound = error instanceof Error && / 404$/.test(error.message);
+  if (error || !data) {
+    // The header and the way back stay on both states.
+    return (
+      <>
+        <PageHeader title={tNav("v2_rules")} />
+        {error && !notFound ? (
+          <LoadError
+            title={t("detail_load_failed")}
+            onRetry={() => void mutate()}
+          />
+        ) : (
+          <NotFoundState
+            title={t("not_found")}
+            backHref="/rules"
+            backLabel={tCommon("back_to_list")}
+          />
+        )}
+      </>
+    );
+  }
 
   const { rule, matches } = data;
   const step = ruleStep(rule.mode);
@@ -146,20 +213,23 @@ export default function RuleDetail({ id }: { id: string }) {
     <>
       <PageHeader
         title={<span data-ph-mask>{ruleTitle(rule)}</span>}
+        parent={{ label: tNav("v2_rules"), href: "/rules" }}
         action={
           rule.mode === "paused" ? (
             <Button
-              size="sm"
-              disabled={busy}
+              size="toolbar"
+              disabled={!canWrite || busy}
+              title={lockedTitle}
               onClick={() => void setMode("propose")}
             >
               {t("resume")}
             </Button>
           ) : (
             <Button
-              size="sm"
+              size="toolbar"
               variant="outline"
-              disabled={busy}
+              disabled={!canWrite || busy}
+              title={lockedTitle}
               onClick={() => void setMode("paused")}
             >
               {t("pause")}
@@ -168,12 +238,12 @@ export default function RuleDetail({ id }: { id: string }) {
         }
       />
 
-      <div className="mb-5 flex overflow-hidden rounded-lg border border-border">
+      <div className="mb-5 flex overflow-hidden">
         {RULE_LADDER.map((m, i) => (
           <div
             key={m}
             className={cn(
-              "flex min-w-0 flex-1 flex-col justify-center gap-0.5 border-r border-border px-3 py-2 last:border-r-0",
+              "flex min-w-0 flex-1 flex-col justify-center gap-0.5 border-r-hairline px-3 py-2 last:border-r-0",
               i === step &&
                 "bg-secondary shadow-[inset_0_-2px_0_hsl(var(--foreground))]",
               i === step &&
@@ -183,7 +253,7 @@ export default function RuleDetail({ id }: { id: string }) {
           >
             <span
               className={cn(
-                "truncate text-[11px] font-semibold uppercase tracking-[0.06em]",
+                "truncate text-xs font-semibold",
                 i < step
                   ? "text-success"
                   : i === step
@@ -198,8 +268,8 @@ export default function RuleDetail({ id }: { id: string }) {
             </span>
             <span
               className={cn(
-                "truncate text-[12.5px]",
-                i > step ? "text-muted-foreground/70" : "text-foreground/80",
+                "truncate text-xs",
+                i > step ? "text-muted-foreground" : "text-foreground/80",
               )}
             >
               {stepText[i]}
@@ -210,7 +280,7 @@ export default function RuleDetail({ id }: { id: string }) {
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <div className="rounded-lg border border-border px-4 py-3 text-[13px]">
+          <div className="rounded-lg px-4 py-3 text-[13px] bg-control shadow-raised">
             <div className="flex flex-wrap items-center gap-2 py-1">
               <span className="w-10 text-muted-foreground">{t("om")}</span>
               {when.map((w) => (
@@ -244,7 +314,7 @@ export default function RuleDetail({ id }: { id: string }) {
             {read}
           </p>
 
-          <h2 className="mb-2 mt-6 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          <h2 className="mb-2 mt-6 text-xs font-semibold text-muted-foreground">
             {t("matches_title")}
           </h2>
           <table className="w-full border-collapse text-[13px]">
@@ -272,7 +342,7 @@ export default function RuleDetail({ id }: { id: string }) {
                     <td
                       className={cn(
                         TD_CLASS,
-                        "!pl-0 whitespace-nowrap tabular-nums text-muted-foreground",
+                        "!pl-0 whitespace-nowrap date-figures text-muted-foreground",
                       )}
                     >
                       {formatDate(m.date)}
@@ -290,7 +360,7 @@ export default function RuleDetail({ id }: { id: string }) {
                         m.amount > 0 && "text-success",
                       )}
                     >
-                      {formatCurrency(m.amount, m.currency)}
+                      {formatRowAmount(m.amount, m.currency)}
                     </td>
                     <td className={cn(TD_CLASS, "!pr-0 whitespace-nowrap")}>
                       {m.journal_entry_id ? (
@@ -326,6 +396,16 @@ export default function RuleDetail({ id }: { id: string }) {
                   : t("never")
               }
             />
+            {data.track_record?.version != null && (
+              <Kv
+                k={t("version_label")}
+                v={
+                  <span className="tabular-nums">
+                    {data.track_record.version}
+                  </span>
+                }
+              />
+            )}
           </Section>
           <Section title={t("sect_trust")}>
             <Kv k={t("mode_label")} v={<ModeChip mode={rule.mode} />} />
@@ -336,16 +416,37 @@ export default function RuleDetail({ id }: { id: string }) {
                 corrections: rule.corrections,
               })}
             />
+            {data.track_record && (
+              <Kv
+                k={t("track_label")}
+                v={<TrackRecordValue record={data.track_record} />}
+              />
+            )}
+            <Kv
+              k={t("th_one_click")}
+              v={
+                <OneClickControl
+                  rule={rule}
+                  directBooking={data.direct_booking ?? DIRECT_BOOKING_ON}
+                  disabled={!canWrite || busy}
+                  onChange={(alwaysReview) =>
+                    void setAlwaysReview(alwaysReview)
+                  }
+                />
+              }
+            />
             <Kv
               k={t("next_label")}
               v={
                 rule.mode === "paused"
                   ? t("next_paused")
-                  : rule.mode === "auto"
-                    ? t("next_auto_on")
-                    : remaining > 0
-                      ? t("next_auto", { count: remaining })
-                      : t("next_ready")
+                  : rule.vat_treatment === "unknown"
+                    ? t("next_vat_unknown")
+                    : rule.mode === "auto"
+                      ? t("next_auto_on")
+                      : remaining > 0
+                        ? t("next_auto", { count: remaining })
+                        : t("next_ready")
               }
             />
           </Section>
@@ -387,10 +488,45 @@ export default function RuleDetail({ id }: { id: string }) {
   );
 }
 
+/**
+ * How often the rule's suggestion was booked as proposed (lib/rules/track-record),
+ * and the same since its current version when it has been changed.
+ */
+function TrackRecordValue({ record }: { record: RuleTrackRecord }) {
+  const t = useTranslations("rules");
+  const overall =
+    record.decided === 0
+      ? t("track_none")
+      : t(record.capped ? "track_capped" : "track_line", {
+          right: record.as_proposed,
+          count: record.decided,
+        });
+  const current =
+    record.version != null && record.version > 1 && record.current
+      ? record.current.decided === 0
+        ? t("track_current_none", { version: record.version })
+        : t("track_current", {
+            version: record.version,
+            right: record.current.as_proposed,
+            count: record.current.decided,
+          })
+      : null;
+  return (
+    <>
+      <span className="tabular-nums">{overall}</span>
+      {current && (
+        <span className="block tabular-nums text-muted-foreground">
+          {current}
+        </span>
+      )}
+    </>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mb-5">
-      <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+      <h2 className="mb-2 text-xs font-semibold text-muted-foreground">
         {title}
       </h2>
       <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5">

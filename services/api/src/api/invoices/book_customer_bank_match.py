@@ -38,8 +38,9 @@ from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_clearing_invoice_of, invoice_match_payment_description
 from api.bookkeeping.ledger_carried_sek import carried_sek_of
 from api.bookkeeping.line_balance import line_balance
+from api.bookkeeping.link_stamp import link_basis_columns, link_basis_columns_for
 from api.bookkeeping.rows import pg_error_message, pg_row
-from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error, link_basis_columns, link_basis_columns_for
+from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.unattended_ceiling import actor_unattended_ceiling, debit_total, unattended_ceiling_refusal
 from api.common.error_messages import get_error_message

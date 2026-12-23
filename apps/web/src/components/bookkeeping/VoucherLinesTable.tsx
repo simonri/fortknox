@@ -1,11 +1,15 @@
 "use client";
 
-import { VTD_CLASS, VTH_CLASS } from "@fortknox/ui/components/dry-table";
-// Web copy of Accounted's src/components/bookkeeping/VoucherLinesTable.tsx (bookkeeping, bookkeeping.web.09) at the pin, TS body unchanged; the owner's port replaces it.
+// Port of Accounted's src/components/bookkeeping/VoucherLinesTable.tsx.
+
+import {
+  TOTAL_TD_CLASS,
+  VTD_CLASS,
+  VTH_CLASS,
+} from "@fortknox/ui/components/dry-table";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { AccountNumber } from "@/components/ui/account-number";
-import { TOTAL_TD_CLASS } from "@/components/ui/dry-table-classes";
 import { getAccountDescription } from "@/lib/bookkeeping/account-descriptions";
 import type { VoucherLineView } from "@/lib/bookkeeping/voucher-line-view";
 import { roundOre } from "@/lib/money";

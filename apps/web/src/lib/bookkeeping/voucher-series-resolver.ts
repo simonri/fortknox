@@ -1,10 +1,7 @@
-import type { JournalEntrySourceType } from "@/types";
+// Web copy of Accounted's src/lib/bookkeeping/voucher-series-resolver.ts at f55bc8614 (bookkeeping.delta.23); the server
+// port is services/api/src/api/bookkeeping/voucher_series_resolver.py.
 
 /**
- * Port of Accounted's src/lib/bookkeeping/voucher-series-resolver.ts (bookkeeping.api.09; ported whole, replacing
- * the tenancy.web.01 and integrations_core.web.03 stubs). The server-side twin is
- * services/api/src/api/bookkeeping/voucher_series_resolver.py.
- *
  * Voucher series resolver: pure helpers for mapping journal_entries.source_type
  * to a default voucher_series per company_settings, formatting voucher labels
  * for display, and parsing them back.
@@ -14,11 +11,14 @@ import type { JournalEntrySourceType } from "@/types";
  *
  * Defaults to 'A' when:
  *   - the settings row is null/undefined
- *   - the JSONB is missing the source_type key
+ *   - the JSONB is missing the source_type key (and the key it inherits
+ *     from, see SERIES_INHERITED_FROM)
  *   - the configured value is not a single uppercase letter A-Z
  *
- * These functions are pure; no I/O.
+ * These functions are pure; no I/O. Engine call-sites read the settings row
+ * once and pass it in.
  */
+import type { JournalEntrySourceType } from "@/types";
 
 export type VoucherSeriesMap = Partial<Record<JournalEntrySourceType, string>> &
   Record<string, string>;
@@ -28,12 +28,24 @@ const SERIES_LETTER_RE = /^[A-Z]$/;
 /**
  * The conventional Swedish verifikationsserier and what each one is for.
  *
+ * The column accepts any A-Z letter. The pickers list this set first, with
+ * these names, and the remaining letters after it (buildVoucherSeriesOptions),
+ * so the conventional layout is what a company sees first while a ledger that
+ * gives its letters other meanings (S for skattekontot) can keep them.
+ *
  * The letters are NOT prescribed by law: BFL 5 kap. 7 § only requires an
  * unbroken, systematically ordered numbering within each series. This list is
- * Fortnox's, taken verbatim from their Systemdokumentation, because Fortnox is
- * the system most companies migrate from and an imported ledger should keep its
- * meaning. The labels are bookkeeping-domain terms that stay Swedish in both
- * locales.
+ * Fortnox's, taken verbatim from their Systemdokumentation (Fortnox Lön,
+ * section 4 Behandlingsregler), because Fortnox is the system most companies
+ * migrate here from and an imported ledger should keep its meaning. Note that
+ * the incumbents disagree with each other: Björn Lundén uses F for
+ * kundfakturor, L for leverantörsfakturor and N for löner. The one point
+ * they agree on is that A is the general series you post manual entries into,
+ * which is where STANDARD_VOUCHER_SERIES_MAP below keeps everything that is
+ * not a reskontra, lön, moms, periodisering or bokslut flow.
+ *
+ * The labels are bookkeeping-domain terms that stay Swedish in both locales,
+ * same convention as VoucherSeriesPerSourceTypeForm.
  */
 export const VOUCHER_SERIES_PRESETS: ReadonlyArray<{
   letter: string;
@@ -63,7 +75,9 @@ export type VoucherSeriesLabels = Partial<Record<string, string>>;
 /**
  * Display name for a series letter: the company's own name first, the Swedish
  * preset second, empty when neither exists. The ONLY place that decides what a
- * letter is called.
+ * letter is called; every picker and list goes through it so a company that
+ * lays its series out differently from the presets (L for löner instead of K)
+ * sees its own words everywhere, not Fortnox's.
  */
 export function voucherSeriesLabel(
   letter: string,
@@ -76,50 +90,66 @@ export function voucherSeriesLabel(
   return match ? match.label : "";
 }
 
+/** Every letter a voucher series can be: one uppercase letter, A-Z. */
+const SERIES_LETTERS: readonly string[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(
+  "",
+);
+
 /**
- * The closed list every series picker offers: the presets in their fixed
- * order, then every other letter the company already uses or has named,
- * deduplicated and sorted. Each entry carries the display name resolved by
- * voucherSeriesLabel, so a custom name overrides a preset in place.
+ * The list every series picker offers: the presets in their fixed order, then
+ * every other single letter A-Z in alphabetical order. Each entry carries the
+ * display name resolved by voucherSeriesLabel, so a custom name overrides a
+ * preset in place and a non-preset letter shows the company's name for it, or
+ * none.
  *
- * `extraLetters` may hold anything; only single uppercase letters survive, so
- * an empty string, null or a typo never becomes an option (BFNAR 2013:2 p.
- * 9.2-9.15 wants the series in use enumerated in the systemdokumentation).
+ * Still a fixed list, never free text: a series is one letter A-Z, the same
+ * rule the settings schema and the DB columns hold. Any letter is lawful:
+ * BFL 5 kap. 7 § asks for an unbroken, systematically ordered numbering within
+ * each series, and commit_journal_entry numbers each letter on its own per
+ * company and räkenskapsår. BFNAR 2013:2 p. 9.2-9.15 wants the series in use
+ * enumerated in the systemdokumentation, which lists every series that has
+ * vouchers (voucher_sequences) and every configured one, under the company's
+ * name for it or "Egen serie", so a letter outside the presets is documented
+ * the moment it is used.
  */
 export function buildVoucherSeriesOptions(
   labels: VoucherSeriesLabels | null | undefined,
-  extraLetters: Iterable<unknown>,
 ): Array<{ letter: string; label: string }> {
-  const seen = new Set(VOUCHER_SERIES_PRESETS.map((p) => p.letter));
-  const extras = new Set<string>();
-  const consider = (value: unknown) => {
-    if (
-      typeof value === "string" &&
-      SERIES_LETTER_RE.test(value) &&
-      !seen.has(value)
-    ) {
-      extras.add(value);
-    }
-  };
-  for (const value of extraLetters) consider(value);
-  for (const key of Object.keys(labels ?? {})) consider(key);
+  const presetLetters = new Set(VOUCHER_SERIES_PRESETS.map((p) => p.letter));
   return [
-    ...VOUCHER_SERIES_PRESETS.map((p) => ({
-      letter: p.letter,
-      label: voucherSeriesLabel(p.letter, labels),
-    })),
-    ...Array.from(extras)
-      .sort()
-      .map((letter) => ({ letter, label: voucherSeriesLabel(letter, labels) })),
-  ];
+    ...VOUCHER_SERIES_PRESETS.map((p) => p.letter),
+    ...SERIES_LETTERS.filter((letter) => !presetLetters.has(letter)),
+  ].map((letter) => ({ letter, label: voucherSeriesLabel(letter, labels) }));
 }
 
 /**
  * The series layout a new company starts with, and what "Använd
  * standarduppsättningen" under Inställningar > Bokföring fills in for an
- * existing one. The DB column default is this map verbatim. Exhaustive over
- * JournalEntrySourceType on purpose: a new source type fails to compile until
- * it has a letter here. resolveDefaultSeriesForSource never reads this map.
+ * existing one. The DB column default (migration 20260906210500) is this map
+ * verbatim; tests/pg/voucher-series-standard-default.pg.test.ts holds the two
+ * equal.
+ *
+ * The letters are the presets above, so every series in the set already has
+ * a name in the pickers and a ledger imported from Fortnox continues its
+ * kundfakturor in B, leverantörsfakturor in D and löner in K instead of
+ * starting parallel series next to them. The principle: the flows a reader
+ * of the verifikationslista wants to see apart (kundfakturor, inbetalningar,
+ * leverantörsfakturor, utbetalningar, periodisering, bokslut, lön, moms) get
+ * their own series; everything else stays in A, the general series.
+ *
+ * Exhaustive over JournalEntrySourceType on purpose. Before this map the
+ * column default was "everything on A" and the resolver's 'A' fallback let
+ * every source type added since (webshop_order, vat_settlement,
+ * expense_payout, ...) join that series without anyone deciding; a new
+ * source type now fails to compile until it has a letter here.
+ *
+ * resolveDefaultSeriesForSource never reads this map. A company whose row
+ * predates it keeps 'A' for every type until it applies the set itself:
+ * remapping a live ledger by migration would move, say, the next kundfaktura
+ * from A341 into a fresh B1 mid-year with nothing in the behandlingshistorik
+ * saying who decided it. BFNAR 2013:2 p. 9.16 records changes to the
+ * behandlingsregler with date and actor; the settings save gives that, a
+ * migration cannot.
  */
 export const STANDARD_VOUCHER_SERIES_MAP: Readonly<
   Record<JournalEntrySourceType, string>
@@ -133,6 +163,8 @@ export const STANDARD_VOUCHER_SERIES_MAP: Readonly<
   invoice_cash_payment: "C",
   rot_rut_payout: "C",
   rot_rut_reclaim: "C",
+  collection_settlement: "C",
+  rot_rut_reclassification: "C",
   supplier_invoice_registered: "D",
   supplier_credit_note: "D",
   supplier_invoice_privately_paid: "D",
@@ -143,22 +175,33 @@ export const STANDARD_VOUCHER_SERIES_MAP: Readonly<
   result_appropriation: "I",
   salary_payment: "K",
   webshop_order: "L",
+  pos_daily_sales: "F",
   vat_settlement: "M",
   opening_balance: "A",
   currency_revaluation: "A",
   inbox_item: "A",
   import: "A",
   system: "A",
+  tax_account: "A",
   storno: "A",
   correction: "A",
   stripe_payout: "A",
   expense_claim: "A",
   expense_payout: "A",
+  // Kundförlust adjusts kundfordringar already booked in B and C; it is
+  // neither a kundfaktura nor an inbetalning, so the general series.
+  customer_loss: "A",
+  // Kvittning settles a kundfordran against a leverantörsskuld; no money
+  // moves, so neither inbetalning (C) nor utbetalning (E): the general series.
+  counterparty_setoff: "A",
 };
 
 /**
  * True when `map` assigns every source type exactly the standard letter.
- * Extra keys are ignored.
+ * The settings form uses it to disable "Använd standarduppsättningen" once
+ * the draft already is the standard set. Extra keys are ignored: a map that
+ * carries a letter for a source type this build does not know is still
+ * "on the standard set" for every type it can book.
  */
 export function isStandardVoucherSeriesMap(
   map: VoucherSeriesMap | null | undefined,
@@ -172,9 +215,28 @@ export function isStandardVoucherSeriesMap(
 }
 
 /**
+ * Source types split off an older one: a map saved before the split has no
+ * key for the new type, so it resolves to the letter of the type it was split
+ * from, the series those bookings used until then. Skattekonto bookings were
+ * 'system' until #172 gave them 'tax_account'; a company that moved 'system'
+ * to another series keeps its skattekonto there until it sets Skattekonto
+ * itself.
+ */
+const SERIES_INHERITED_FROM: Readonly<
+  Partial<Record<JournalEntrySourceType, JournalEntrySourceType>>
+> = {
+  tax_account: "system",
+};
+
+/**
  * Resolve the default voucher_series letter for a given source_type from a
- * company_settings row (or the bare per-source map). Returns 'A' as a safe
- * fallback when no mapping is configured for that source_type.
+ * company_settings row. Returns 'A' as a safe fallback when no mapping is
+ * configured for that source_type (nor for the type it inherits from, see
+ * SERIES_INHERITED_FROM).
+ *
+ * @param settings - Either a full CompanySettings row or just the per-source
+ *                   map. `null`/`undefined` is allowed (returns 'A').
+ * @param sourceType - The journal_entries.source_type value.
  */
 export function resolveDefaultSeriesForSource(
   settings:
@@ -186,6 +248,9 @@ export function resolveDefaultSeriesForSource(
 ): string {
   if (!settings) return "A";
 
+  // Accept both the full settings row and a bare map. Both shapes are
+  // narrowed via duck-typing on the column key: when present, treat it as
+  // the settings row; otherwise treat the argument itself as the map.
   const raw = settings as {
     default_voucher_series_per_source_type?: VoucherSeriesMap | null;
   } & VoucherSeriesMap;
@@ -196,18 +261,29 @@ export function resolveDefaultSeriesForSource(
 
   if (!mapCandidate || typeof mapCandidate !== "object") return "A";
 
-  const value = (mapCandidate as VoucherSeriesMap)[sourceType];
+  const map = mapCandidate as VoucherSeriesMap;
+  const value = map[sourceType];
   if (typeof value === "string" && SERIES_LETTER_RE.test(value)) {
     return value;
+  }
+  const inheritedFrom = SERIES_INHERITED_FROM[sourceType];
+  const inherited = inheritedFrom ? map[inheritedFrom] : undefined;
+  if (typeof inherited === "string" && SERIES_LETTER_RE.test(inherited)) {
+    return inherited;
   }
   return "A";
 }
 
 /**
  * Propagate a change to the global default voucher series across the
- * per-source-type map. Source types still following the previous default move
- * to the new default; explicit overrides are preserved. Pure; returns the next
- * map (input is not mutated).
+ * per-source-type map. Source types that were still following the previous
+ * default move to the new default; explicit overrides (values that differ from
+ * the previous default) are preserved untouched.
+ *
+ * The booking engine resolves series from the per-source-type map, not from the
+ * global default, so the bookkeeping settings form calls this when the user
+ * changes the "Standardserie" dropdown, otherwise that control would be a
+ * no-op for bookkeeping. Pure; returns the next map (input is not mutated).
  */
 export function applyDefaultSeriesToMap(
   currentMap: VoucherSeriesMap | null | undefined,
@@ -222,14 +298,28 @@ export function applyDefaultSeriesToMap(
 }
 
 /**
- * Format a voucher (series + number) for UI display. Returns "-" when the
- * voucher number is null or 0 (a draft that has not been committed yet).
- * Lifts the series to uppercase; falls back to 'A' when it is null/empty.
+ * Format a voucher (series + number) for display: "A113". This is the one
+ * voucher reference format, for the UI, messages, exports and agent text;
+ * never build `${series}${number}` by hand.
+ * Returns "-" when the voucher number is null or 0 (a draft that has not been
+ * committed yet).
+ *
+ * Always lifts the series to uppercase. Falls back to 'A' when the series is
+ * null/empty for forward-compat with legacy rows. Accepts partial inputs so
+ * callsites can pass through API responses without re-shaping them.
+ *
+ * `separator: '-'` gives "A-113". It exists only for the v1 API fields that
+ * are documented in that form (voucher_label on the transaction voucher link,
+ * the compliance check and existing opening balances): their values are a
+ * public contract. parseVoucher reads both forms.
  */
-export function formatVoucher(entry: {
-  voucher_series?: string | null;
-  voucher_number?: number | null;
-}): string {
+export function formatVoucher(
+  entry: {
+    voucher_series?: string | null;
+    voucher_number?: number | null;
+  },
+  options: { separator?: "" | "-" } = {},
+): string {
   if (entry.voucher_number == null || entry.voucher_number === 0) {
     return "-";
   }
@@ -237,13 +327,15 @@ export function formatVoucher(entry: {
     entry.voucher_series && typeof entry.voucher_series === "string"
       ? entry.voucher_series.toUpperCase()
       : "A";
-  return `${series}${entry.voucher_number}`;
+  return `${series}${options.separator ?? ""}${entry.voucher_number}`;
 }
 
 /**
- * Parse a formatted voucher label back into its parts: a single letter followed
- * by a positive integer, optionally separated by one space or hyphen ("A209",
- * "a 209", "A-209"). Null when the input does not match.
+ * Parse a formatted voucher label back into its parts. Returns null when the
+ * input does not match the expected shape: a single letter followed by a
+ * positive integer, optionally separated by one space or hyphen ("A209",
+ * "a 209", "A-209"). Use for filter inputs / search: these are the shapes
+ * users type when they look for a voucher by its number.
  */
 export function parseVoucher(
   formatted: string,

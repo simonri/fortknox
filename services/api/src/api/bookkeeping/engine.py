@@ -17,7 +17,10 @@ goes on (each PostgREST call was a transaction of its own).
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
+import dataclasses
 import json
+from collections.abc import Awaitable, Callable, Mapping
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
@@ -28,20 +31,35 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import account_backfill
 from api.assets import service as assets
-from api.bookkeeping import journal_rpc, payment_sync, support_sie_removal
-from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
-from api.bookkeeping.line_side import credit_natural
-from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_code, pg_error_message, pg_row
+from api.bookkeeping import contract_revenue, journal_rpc, payment_sync, posting_rpc, support_sie_removal
+from api.bookkeeping.actor_context import default_commit_method, get_actor
+from api.bookkeeping.booking_review_commit import commit_as_reviewed, is_booking_review_refusal
+from api.bookkeeping.business_event_link import BusinessEventLink, SqlBusinessEventLink, link_business_event_to_draft
+from api.bookkeeping.cash_account_busy import is_cash_account_busy, retry_while_cash_account_busy
+from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, corrected_original_of, correction_chain_depth
+from api.bookkeeping.kontantmetod_carry_guard import find_kontantmetod_carry, kontantmetod_carry_has_settlements
+from api.bookkeeping.line_balance import line_balance, stored_line_values
+from api.bookkeeping.line_side import build_storno_lines
+from api.bookkeeping.reversal_hooks import ReversalHookContext, select_correction_reversal_hooks, select_reversal_hooks
+from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_code, pg_error_detail, pg_error_message, pg_row
 from api.bookkeeping.service import (
   AccountsNotInChartError,
+  AccrualDraftPostedByScheduleError,
+  AssetComponentRefusedError,
+  AssetComponentsChangedError,
   AssetDepreciationRefusedError,
   AssetOpeningChangedError,
+  AssetValueAdjustmentBlockedError,
   BookkeepingDatabaseError,
   CannotCancelNonDraftError,
   CannotEditNonDraftError,
+  CannotReverseCollectedPaymentError,
   CannotReverseNonPostedError,
   CannotReverseStornoError,
+  ContractRevenueRefusedError,
   CorrectionChainTooDeepError,
+  CutoffCarryReversalDateError,
+  DeferredTaxAlreadyPostedError,
   EntryAlreadyReversedError,
   EntryDateOutsideFiscalPeriodError,
   FiscalPeriodNotFoundError,
@@ -49,15 +67,25 @@ from api.bookkeeping.service import (
   JournalEntryNotFoundError,
   JournalLineBothSidesNonZeroError,
   JournalLineNegativeAmountError,
-  UnusedVoucherAllocation,
-  with_unused_voucher_allocation,
+  K3TransitionBlockedError,
+  KontantmetodCarryHasSettlementsError,
+  UnattendedCommitLimitExceededError,
+  contract_revenue_refusal_from_rpc,
+  is_bank_booking_context_refusal,
+  k3_transition_block_from_rpc,
+  sie_source_voucher_taken,
+  value_adjustment_block_from_rpc,
 )
+from api.bookkeeping.storno_target import assert_storno_target
+from api.bookkeeping.unattended_ceiling import assert_lines_within_unattended_ceiling, entry_unattended_ceiling_refusal
 from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_source
+from api.common.composition import reversal_hooks as composition_reversal_hooks
 from api.common.dates import today_iso_stockholm
+from api.common.errors import is_period_lock_refusal
+from api.common.port_stub import PortStub
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryCancelled, JournalEntryCommitted, JournalEntryDrafted, JournalEntryReversed, event
-from api.invoices import service as invoicing
 from api.money import from_double, js_round2, to_double
 from api.sie import service as sie
 from api.transactions import service as banking
@@ -66,11 +94,6 @@ log = structlog.get_logger("bookkeeping.engine")
 
 type Entry = dict[str, Any]
 type LineInput = dict[str, Any]
-
-
-def _amount(value: Any) -> float:
-  """`line.debit_amount || 0` as the double the TS summed."""
-  return to_double(value) if value else 0.0
 
 
 def _reduce_sum(values: Any) -> float:
@@ -83,11 +106,9 @@ def _reduce_sum(values: Any) -> float:
 
 
 def validate_balance(lines: list[LineInput]) -> tuple[bool, Any, Any]:
-  """(valid, total_debit, total_credit): the sums in doubles, öre-rounded (Math.round(x*100)/100); valid when equal
-  and above zero."""
-  total_debit = js_round2(_reduce_sum(_amount(line.get("debit_amount")) for line in lines))
-  total_credit = js_round2(_reduce_sum(_amount(line.get("credit_amount")) for line in lines))
-  return total_debit == total_credit and total_debit > 0, total_debit, total_credit
+  """(valid, total_debit, total_credit): line_balance's answer for the amounts the lines store."""
+  balance = line_balance(lines)
+  return balance.balanced, balance.total_debit, balance.total_credit
 
 
 def assert_lines_well_formed(lines: list[LineInput]) -> None:
@@ -107,14 +128,44 @@ def _database_error(operation: str, e: DBAPIError | journal_rpc.RpcError) -> Boo
   return BookkeepingDatabaseError(operation, pg_error_message(e), pg_error_code(e))
 
 
-async def get_next_voucher_number(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, series: str = "A") -> int:
-  """The series' next number from voucher_sequences (concurrent-safe INSERT ... ON CONFLICT)."""
+def _log_write_failure(message: str, error: Any, **context: Any) -> None:
+  """logWriteFailure: a refusal the database raises on purpose is a warning (a PT409 conflict the doors answer as a
+  409 to retry, a write behind a period lock or the lock date, the bank-booking guard's refusal of a draft that does
+  not name its bank row); anything else stays an error."""
+  code = getattr(error, "code", None) if not isinstance(error, DBAPIError) else pg_error_code(error)
+  text_ = getattr(error, "message", None) if not isinstance(error, DBAPIError) else pg_error_message(error)
+  expected = code == "PT409" or is_period_lock_refusal(error) or is_bank_booking_context_refusal(code, text_)
+  (log.warning if expected else log.error)(message, error=text_, **context)
+
+
+async def allocate_voucher_number(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, series: str = "A") -> int:
+  """allocateVoucherNumber: the series' next number from voucher_sequences (concurrent-safe INSERT ... ON CONFLICT).
+  This ADVANCES the sequence: a number allocated and then not posted is a gap that needs a documented explanation. To
+  show a number without taking it, use peek_next_voucher_number."""
   try:
     return await journal_rpc.next_voucher_number(session, company_id, fiscal_period_id, series)
   except journal_rpc.RpcError as e:
     # The TS threw with the message only (no pgCode), and without a cause: a chained RpcError would be read as the
     # error itself by get_structured_error (as_js follows one __cause__ hop to the driver fields).
     raise BookkeepingDatabaseError("get_next_voucher_number", e.message) from None
+
+
+async def peek_next_voucher_number(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, series: str = "A") -> int:
+  """peekNextVoucherNumber: the number the next commit in a company/period/series would get, read without advancing
+  the sequence (previews, dry runs). A projection: a concurrent commit can take the number first."""
+  try:
+    async with session.begin_nested():
+      last = (
+        await session.execute(
+          text(
+            "SELECT last_number FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(CAST(:fp AS text) AS uuid) AND voucher_series = :s"
+          ),
+          {"c": str(company_id), "fp": str(fiscal_period_id), "s": series},
+        )
+      ).scalar_one_or_none()
+  except DBAPIError as e:
+    raise BookkeepingDatabaseError("peek_next_voucher_number", pg_error_message(e)) from None
+  return (last or 0) + 1
 
 
 async def _resolve_account_ids(session: AsyncSession, company_id: UUID | str, lines: list[LineInput], *, include_inactive: bool = False) -> dict[str, str]:
@@ -170,27 +221,8 @@ async def find_fiscal_period(session: AsyncSession, company_id: UUID | str, date
 
 
 def _build_line_values(lines: list[LineInput], account_ids: dict[str, str]) -> list[dict[str, Any]]:
-  """The journal_entry_lines values; `dimensions` is the single source of truth (cost_center/project are generated
-  from it)."""
-  out = []
-  for index, line in enumerate(lines):
-    amount_in_currency = line.get("amount_in_currency")
-    out.append(
-      {
-        "account_number": line["account_number"],
-        "account_id": account_ids.get(line["account_number"]),
-        "debit_amount": js_round2(line.get("debit_amount") or 0),
-        "credit_amount": js_round2(line.get("credit_amount") or 0),
-        "currency": line.get("currency") or "SEK",
-        "amount_in_currency": js_round2(amount_in_currency) if amount_in_currency else None,
-        "exchange_rate": line.get("exchange_rate") or None,
-        "line_description": line.get("line_description") or None,
-        "tax_code": line.get("tax_code") or None,
-        "dimensions": json.dumps(dimensions.normalize_line_dimensions(line)),
-        "sort_order": index,
-      }
-    )
-  return out
+  """buildLineInserts: line_balance's stored_line_values, with the dimensions bag as the JSON the insert casts."""
+  return [{**value, "dimensions": json.dumps(value["dimensions"])} for value in stored_line_values(lines, account_ids)]
 
 
 _INSERT_LINE = text("""
@@ -206,6 +238,22 @@ async def _insert_lines(session: AsyncSession, entry_id: str, values: list[dict[
   async with session.begin_nested():
     for value in values:
       await session.execute(_INSERT_LINE, {"je": entry_id, **value})
+
+
+async def _insert_entry_lines(session: AsyncSession, entry_id: str, values: list[dict[str, Any]]) -> DBAPIError | None:
+  """insertEntryLines: the row trigger on journal_entry_lines (lock_cash_history_for_journal_line) refuses with
+  CASH_ACCOUNT_OPERATION_BUSY while another booking of the company is being numbered. The insert is one statement, so
+  a refused attempt wrote no line; the same insert is tried again on the shared bounded waits (cash_account_busy) and
+  the last refusal is returned when they run out."""
+
+  async def attempt() -> DBAPIError | None:
+    try:
+      await _insert_lines(session, entry_id, values)
+    except DBAPIError as e:
+      return e
+    return None
+
+  return await retry_while_cash_account_busy(attempt, is_cash_account_busy)
 
 
 async def _entry_with_lines(session: AsyncSession, entry_id: str) -> Entry | None:
@@ -235,12 +283,51 @@ async def _set_status(session: AsyncSession, entry_id: str, status: str, where: 
   return None
 
 
+async def _link_draft_to_business_event(session: AsyncSession, company_id: UUID | str, draft_id: str, link: BusinessEventLink) -> None:
+  """linkDraftToBusinessEvent (create_draft_entry, reverse_entry): a refusal under strict mode cancels the draft, which
+  has no number yet, and stops the posting; shadow mode and a missing table were already answered as a success."""
+  linked = await link_business_event_to_draft(session, company_id, draft_id, link)
+  if linked.ok:
+    return
+  log.error(
+    "business event link refused (strict); draft cancelled before a voucher number was drawn",
+    error=linked.message,
+    operation="link_business_event",
+    companyId=str(company_id),
+    entityType="journal_entry",
+    entityId=draft_id,
+    businessEventId=link["id"],
+    pgCode=linked.code,
+  )
+  cancel_error = await _set_status(session, draft_id, "cancelled")
+  if cancel_error is not None:
+    log.error(
+      "orphan draft cleanup failed (phantom draft remains)",
+      error=pg_error_message(cancel_error),
+      operation="link_business_event.cleanup",
+      companyId=str(company_id),
+      entityType="journal_entry",
+      entityId=draft_id,
+      pgCode=pg_error_code(cancel_error),
+    )
+  raise BookkeepingDatabaseError("link_business_event", linked.message, linked.code)
+
+
 async def create_draft_entry(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any], *, replay_dimensions: bool = False
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  input_: dict[str, Any],
+  options: Mapping[str, Any] | None = None,
+  *,
+  replay_dimensions: bool = False,
 ) -> Entry:
   """createDraftEntry: validate the lines, the period and the accounts, then insert the header (voucher_number 0) and
-  its lines as a draft. `replay_dimensions` skips the soft registry validation for line bags copied from posted history
-  (the year-end IB carry)."""
+  its lines as a draft. `replay_dimensions` (options.replayDimensions) skips the soft registry validation for line
+  bags copied from posted history (the year-end IB carry). options.businessEvent: the posting port's business event,
+  linked right after the header and before the lines, so a refused strict link costs no number."""
+  options = options or {}
+  replay_dimensions = replay_dimensions or bool(options.get("replayDimensions"))
   assert_lines_well_formed(input_["lines"])
   valid, total_debit, total_credit = validate_balance(input_["lines"])
   if not valid:
@@ -251,7 +338,11 @@ async def create_draft_entry(
   rules = [] if rule_exempt else await dimensions.fetch_active_dimension_rules(session, company_id)
   if rules is None:
     log.warning("dimension rule fetch failed — defaults/fixed skipped (fail-open)", companyId=str(company_id))
-  lines = dimensions.apply_dimension_rules(input_["lines"], rules) if rules else input_["lines"]
+  # A foreign bank row's own figure on the line that books it: one place for every door that declares the row in
+  # bank_booking_context.
+  from api.bookkeeping.invoice_entries import with_bank_leg_currency
+
+  lines = with_bank_leg_currency(dimensions.apply_dimension_rules(input_["lines"], rules) if rules else input_["lines"], input_.get("bank_booking_context"))
 
   if not replay_dimensions and not dimensions.is_dimension_validation_exempt_source(input_["source_type"]):
     await dimensions.validate_entry_dimensions(session, company_id, lines)
@@ -316,14 +407,14 @@ async def create_draft_entry(
             "source_type": input_["source_type"],
             "source_id": str(input_["source_id"]) if input_.get("source_id") else None,
             "notes": input_.get("notes") or None,
-            "bbc": json.dumps(bank_booking_context, default=str) if bank_booking_context else None,
+            "bbc": json.dumps(bank_booking_context, default=lambda x: to_double(x) if isinstance(x, Decimal) else str(x)) if bank_booking_context else None,
           },
         )
       ).scalar_one()
   except DBAPIError as e:
-    log.error(
+    _log_write_failure(
       "insert journal_entries draft failed",
-      error=pg_error_message(e),
+      e,
       operation="create_draft_entry",
       companyId=str(company_id),
       userId=str(user_id),
@@ -334,10 +425,23 @@ async def create_draft_entry(
     )
     raise _database_error("create_draft_entry", e) from e
 
-  try:
-    await _insert_lines(session, entry_id, _build_line_values(lines, account_ids))
-  except DBAPIError as e:
-    log.error("insert journal_entry_lines failed", error=pg_error_message(e), operation="create_entry_lines", companyId=str(company_id), entityId=entry_id)
+  # Posting port: the business event's link, right after the header and before any voucher number is drawn.
+  if options.get("businessEvent"):
+    await _link_draft_to_business_event(session, company_id, entry_id, options["businessEvent"])
+
+  e = await _insert_entry_lines(session, entry_id, _build_line_values(lines, account_ids))
+  if e is not None:
+    _log_write_failure(
+      "insert journal_entry_lines failed",
+      e,
+      operation="create_entry_lines",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="journal_entry",
+      entityId=entry_id,
+      lineCount=len(lines),
+      pgCode=pg_error_code(e),
+    )
     cancel_error = await _set_status(session, entry_id, "cancelled")
     if cancel_error is not None:
       log.error(
@@ -454,12 +558,12 @@ async def update_draft_entry(session: AsyncSession, company_id: UUID | str, user
   except DBAPIError as e:
     raise _database_error("create_entry_lines", e) from e
   values = _build_line_values(lines, account_ids)
-  try:
-    await _insert_lines(session, entry_id, values)
-  except DBAPIError as e:
-    log.error(
+  # The old lines are already deleted: a busy refusal that was not tried again would leave the draft without lines.
+  e = await _insert_entry_lines(session, entry_id, values)
+  if e is not None:
+    _log_write_failure(
       "update draft: insert journal_entry_lines failed",
-      error=pg_error_message(e),
+      e,
       operation="create_entry_lines",
       companyId=str(company_id),
       userId=str(user_id),
@@ -494,9 +598,62 @@ async def _rule_lines(session: AsyncSession, company_id: UUID | str, entry_id: s
 
 
 async def commit_entry(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, commit_method: str | None = None, rubric_version: str | None = None
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  entry_id: str,
+  commit_method: str | None = None,
+  rubric_version: str | None = None,
+  *,
+  function_commit: bool = False,
 ) -> Entry:
-  """commitEntry: the mandatory dimension rules, then the atomic commit (voucher number + posted) and the posted entry."""
+  """commitEntry: the generic commit of an existing draft, the one every door that commits a draft by id goes through.
+  A periodisering draft (source_type 'accrual') is refused: only its schedule posts it, with the month it books
+  (commit_accrual_installment, commit_accrual_dissolution). A draft that is not found falls through to the RPC.
+
+  `function_commit`: the commit a Python port of a SQL posting function makes in its body (bulk_book_transactions,
+  match_batch_allocate, link_*_to_voucher, create_expense_payout_batch), where the SQL called commit_journal_entry
+  itself: the method exactly as the function names it (NULL included), no door checks, then the reload and the
+  journal_entry.committed the TS door announced."""
+  if function_commit:
+    return await _post_draft_entry(session, company_id, user_id, entry_id, commit_method, rubric_version, function_commit=True)
+  try:
+    async with session.begin_nested():
+      source_type = (
+        await session.execute(
+          text("SELECT source_type FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"),
+          {"id": str(entry_id), "c": str(company_id)},
+        )
+      ).scalar_one_or_none()
+  except DBAPIError as e:
+    raise BookkeepingDatabaseError("commit_entry", pg_error_message(e), pg_error_code(e)) from None
+  if source_type == "accrual":
+    raise AccrualDraftPostedByScheduleError(entry_id)
+  return await _post_draft_entry(session, company_id, user_id, entry_id, commit_method, rubric_version)
+
+
+async def _post_draft_entry(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  entry_id: str,
+  commit_method: str | None = None,
+  rubric_version: str | None = None,
+  *,
+  function_commit: bool = False,
+) -> Entry:
+  """postDraftEntry: the commit itself, for a draft whose source type is known to be allowed (commit_entry's after its
+  check, create_journal_entry's for the draft it made). The method defaults to the one the actor implies; an API key's
+  unattended ceiling and the mandatory dimension rules refuse before the number is drawn; then the atomic commit
+  (voucher number + posted), a booking review rule's refusal answered by the reviewed commit, and the posted entry."""
+  actor = get_actor()
+  method = commit_method if commit_method is not None or function_commit else default_commit_method(actor)
+
+  if not function_commit:
+    over_ceiling = await entry_unattended_ceiling_refusal(session, entry_id, actor)
+    if over_ceiling is not None:
+      raise over_ceiling
+
   rules = await dimensions.fetch_active_dimension_rules(session, company_id)
   if rules is None:
     # Deliberate fail-open, but loud: a transient policy-table error must not block bookings company-wide.
@@ -511,25 +668,61 @@ async def commit_entry(
     elif not dimensions.is_dimension_rule_exempt_source(typed_lines[0]["journal_entries"]["source_type"] if typed_lines else None):
       dimensions.assert_mandatory_dimensions(typed_lines, rules)
 
+  commit_error: journal_rpc.RpcError | None = None
   try:
-    await journal_rpc.commit_journal_entry(session, company_id, entry_id, commit_method, rubric_version)
+    await journal_rpc.commit_journal_entry(session, company_id, entry_id, method, rubric_version)
   except journal_rpc.RpcError as e:
-    log.error(
+    commit_error = e
+  # A booking review rule matches the draft: only a person's reviewed commit posts it; any other commit raises
+  # BookingReviewRequiredError, with nothing posted.
+  if not function_commit and is_booking_review_refusal(commit_error):
+    commit_error = await commit_as_reviewed(
+      session, company_id=company_id, entry_id=entry_id, user_id=user_id, actor=actor, commit_method=method, rubric_version=rubric_version
+    )
+
+  if commit_error is not None:
+    _log_write_failure(
       "commit_journal_entry RPC failed",
-      error=e.message,
+      commit_error,
       operation="commit_entry",
       companyId=str(company_id),
       userId=str(user_id),
       entityType="journal_entry",
       entityId=entry_id,
-      commitMethod=commit_method,
-      pgCode=e.code,
+      commitMethod=method,
+      pgCode=commit_error.code,
     )
-    raise _database_error("commit_entry", e) from None  # no cause, as in the TS (see get_next_voucher_number)
+    raise _database_error("commit_entry", commit_error) from None  # no cause, as in the TS (see allocate_voucher_number)
 
   result = await _entry_with_lines(session, entry_id)
   await event_bus.emit(event(JournalEntryCommitted(entry=result, user_id=str(user_id), company_id=str(company_id))), session=session)
   return result  # type: ignore[return-value]
+
+
+async def commit_storno_or_correction_draft(session: AsyncSession, company_id: UUID | str, entry_id: str) -> dict[str, Exception | None]:
+  """commitStornoOrCorrectionDraft: post the storno or rättelse draft a correction path built (reverse_entry,
+  storno_service's correct_entry) through commit_journal_entry, stamped with the actor of the current scope and the
+  method it implies. No mandatory-dimension check (history always reverses) and no journal_entry.committed (the
+  correction paths announce themselves). Returns {"error"} instead of raising, so each caller keeps its own cleanup;
+  a draft above the acting key's unattended ceiling answers UnattendedCommitLimitExceededError."""
+  actor = get_actor()
+  over_ceiling = await entry_unattended_ceiling_refusal(session, entry_id, actor)
+  if over_ceiling is not None:
+    return {"error": over_ceiling}
+  try:
+    await journal_rpc.commit_journal_entry(session, company_id, entry_id, default_commit_method(actor), None)
+  except journal_rpc.RpcError as e:
+    _log_write_failure(
+      "commit_journal_entry RPC failed for a storno or rättelse draft",
+      e,
+      operation="commit_storno_or_correction",
+      companyId=str(company_id),
+      entityType="journal_entry",
+      entityId=entry_id,
+      pgCode=e.code,
+    )
+    return {"error": e}
+  return {"error": None}
 
 
 async def create_journal_entry(
@@ -539,14 +732,21 @@ async def create_journal_entry(
   input_: dict[str, Any],
   commit_method: str | None = None,
   rubric_version: str | None = None,
+  options: Mapping[str, Any] | None = None,
   *,
   replay_dimensions: bool = False,
 ) -> Entry:
-  """createJournalEntry: draft then commit one verifikat. A failed commit cancels the draft (CAS: only while still a
-  draft) and raises the commit's error."""
-  draft = await create_draft_entry(session, company_id, user_id, input_, replay_dimensions=replay_dimensions)
+  """createJournalEntry: draft then commit one verifikat (`options` as create_draft_entry's). A failed commit cancels
+  the draft (CAS: only while still a draft) and raises the commit's error."""
+  # The commit refuses it too; asked first so no draft is written for a verifikat an API key may not post unattended.
+  assert_lines_within_unattended_ceiling(input_["lines"])
+  # A periodisering verifikat is posted only by its schedule, with the month it books: refused before any write.
+  if input_["source_type"] == "accrual":
+    raise AccrualDraftPostedByScheduleError()
+  draft = await create_draft_entry(session, company_id, user_id, input_, options, replay_dimensions=replay_dimensions)
   try:
-    return await commit_entry(session, company_id, user_id, draft["id"], commit_method, rubric_version)
+    # The draft was made here from this input: its source type is checked above.
+    return await _post_draft_entry(session, company_id, user_id, draft["id"], commit_method, rubric_version)
   except Exception:
     # CAS guard: only cancel while still a draft. A cleanup that throws is logged and the commit error surfaces.
     try:
@@ -578,6 +778,92 @@ def get_swedish_local_date() -> str:
   return today_iso_stockholm()
 
 
+# ── The posting doors: functions that number and commit their own verifikat ─────────────────────────────────────────
+# At f55bc8614 engine.ts calls each SQL function through rpcWithActor and announces the verifikat it posted with
+# journal_entry.committed. Fortknox's ports of the functions commit through commit_entry(function_commit=True), which
+# stamps the actor of the scope and announces the verifikat already, so a door calls the port and returns its answer
+# unchanged (announcing again would emit the event twice). The parameters the functions gain in their own deltas
+# (business events, fee/cash/debt lines, a stated share, a link basis) refuse until those ports land: each guard has a
+# row in docs/port/manifest/stubs/bookkeeping.csv naming the chunk that drops it.
+
+
+def _unported_door_params(door: str, input_: Mapping[str, Any], *keys: str) -> None:
+  for key in keys:
+    value = input_.get(key)
+    if value is not None and value != [] and value != {}:
+      raise PortStub(f"src/lib/bookkeeping/engine.ts:{door}({key})")
+
+
+async def commit_bulk_booking(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """commitBulkBooking: bulk_book_transactions, a new samlingsverifikat or a link to an existing one."""
+  from api.transactions.bulk_book import bulk_book_transactions_rpc
+
+  _unported_door_params("commitBulkBooking", input_, "business_events")
+  method = input_.get("commit_method")
+  return await bulk_book_transactions_rpc(
+    session,
+    input_["tx_ids"],
+    input_.get("existing_journal_entry_id"),
+    input_.get("new_entry"),
+    company_id,
+    user_id,
+    commit_method=method if method is not None else default_commit_method(get_actor()),
+  )
+
+
+async def commit_match_batch_allocation(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """commitMatchBatchAllocation: match_batch_allocate, one verifikat for a bank row settling several invoices."""
+  from api.reconciliation.match_batch_allocate import match_batch_allocate
+
+  _unported_door_params("commitMatchBatchAllocation", input_, "fee_lines", "cash_lines", "debt_lines", "business_events")
+  return await match_batch_allocate(session, input_["transaction_id"], input_["allocations"], company_id, user_id)
+
+
+async def commit_expense_payout_batch(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """commitExpensePayoutBatch: create_expense_payout_batch, the payout verifikat of several expense claims."""
+  from api.expenses.payout_batch_rpc import create_expense_payout_batch
+
+  _unported_door_params("commitExpensePayoutBatch", input_, "business_events")
+  return await create_expense_payout_batch(
+    session, company_id, input_["claim_ids"], input_["payout_date"], input_["cash_account"], input_.get("notes"), user_id, input_.get("transaction_id")
+  )
+
+
+async def commit_invoice_voucher_link(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """commitInvoiceVoucherLink: link_invoice_to_voucher, which posts a kursdifferens verifikat when the rates differ."""
+  from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
+
+  _unported_door_params("commitInvoiceVoucherLink", input_, "amount", "business_events")
+  return await link_invoice_to_voucher_rpc(session, input_["invoice_id"], input_["journal_entry_id"], user_id, company_id, input_.get("notes"))
+
+
+async def commit_supplier_invoice_voucher_link(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """commitSupplierInvoiceVoucherLink: link_supplier_invoice_to_voucher, kursdifferens verifikat included."""
+  from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher
+
+  _unported_door_params("commitSupplierInvoiceVoucherLink", input_, "amount", "link_basis", "business_events")
+  return await link_supplier_invoice_to_voucher(session, input_["supplier_invoice_id"], input_["journal_entry_id"], user_id, company_id, input_.get("notes"))
+
+
+async def commit_counterparty_setoff(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """commitCounterpartySetoff: book_counterparty_setoff, the kvittning verifikat (Dr 244x / Cr 151x) with both invoices'
+  remaining amounts, a payment row on each side and the counterparty_setoffs row. A dry run never reaches this door."""
+  from api.invoices.counterparty_setoff_rpc import book_counterparty_setoff
+
+  return await book_counterparty_setoff(
+    session,
+    company_id,
+    input_["setoff_id"],
+    input_["invoice_id"],
+    input_["supplier_invoice_id"],
+    input_["amount"],
+    input_["setoff_date"],
+    input_.get("note"),
+    user_id,
+    business_events=input_.get("business_events"),
+  )
+
+
 async def cancel_orphaned_entry(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, *, gap_explanation: str | None = None
 ) -> dict[str, Any] | None:
@@ -606,12 +892,58 @@ async def _best_effort(session: AsyncSession, message: str, statement: Any, para
     return None
 
 
+async def _holds_collections_rebook(session: AsyncSession, company_id: UUID | str, entry_id: str) -> bool:
+  """holdsCollectionsRebook: the collections rebook holds the collected payment booked on this voucher (booked, not
+  yet paid out by a booked payout, under a live booking lease)."""
+  try:
+    async with session.begin_nested():
+      row = (
+        await session.execute(
+          text(
+            "SELECT id FROM collection_collected_payments WHERE company_id = :c AND journal_entry_id = CAST(:e AS uuid) AND status = 'booked'"
+            + " AND settlement_id IS NULL AND booking_lease_until > now() LIMIT 1"
+          ),
+          {"c": str(company_id), "e": entry_id},
+        )
+      ).first()
+  except DBAPIError as e:
+    raise BookkeepingDatabaseError("load_collections_rebook", pg_error_message(e), pg_error_code(e)) from None
+  return row is not None
+
+
+async def _has_collected_rows(session: AsyncSession, sql: str, company_id: UUID | str, entry_id: str) -> bool:
+  try:
+    async with session.begin_nested():
+      return (await session.execute(text(sql), {"c": str(company_id), "e": entry_id})).first() is not None
+  except DBAPIError as e:
+    raise BookkeepingDatabaseError("load_collected_payment_rows", pg_error_message(e), pg_error_code(e)) from None
+
+
 async def reverse_entry(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, reversal_date: str | None = None, *, allow_deep_chain: bool = False
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  entry_id: str,
+  reversal_date: str | None = None,
+  options: Mapping[str, Any] | None = None,
+  *,
+  allow_deep_chain: bool = False,
+  collections_rebook: bool = False,
+  salary_run_correction: bool = False,
+  expense_claim_removal: bool = False,
 ) -> Entry:
   """reverseEntry: post the storno (mirror) of a posted verifikat, mark the original reversed (CAS), and release what
-  hung on it: bank rows and voucher links, an opening-balance pointer, a register depreciation link, the paid state
-  of a payment's invoice and a ROT/RUT reclaim. Returns the storno entry."""
+  hung on it: bank rows and voucher links, an opening-balance pointer, a register depreciation link, tax account rows,
+  and the records outside the ledger through the registered reversal hooks (REVERSAL_HOOKS). Every refusal comes
+  before the storno draft exists, and its voucher number is drawn only by the commit. Returns the storno entry.
+
+  `options` as the TS's (allowDeepChain, collectionsRebook, salaryRunCorrection, expenseClaimRemoval, businessEvent);
+  the keyword flags are the same options."""
+  options = options or {}
+  allow_deep_chain = allow_deep_chain or options.get("allowDeepChain") is True
+  collections_rebook_asked = collections_rebook or options.get("collectionsRebook") is True
+  salary_run_correction = salary_run_correction or options.get("salaryRunCorrection") is True
+  expense_claim_removal = expense_claim_removal or options.get("expenseClaimRemoval") is True
   company = str(company_id)
   original = await _entry_with_lines(session, entry_id) if _is_uuid(entry_id) else None
   if original is None or original["company_id"] != company:
@@ -621,41 +953,96 @@ async def reverse_entry(
   # A storno is never itself reversed (BFL 5 kap 5§); a correction entry stays reversible.
   if original["source_type"] == "storno":
     raise CannotReverseStornoError(original["source_type"])
+
+  # The storno of a correction reverses what the corrected verifikat booked: its hooks follow the corrected original.
+  corrected_root = (
+    await corrected_original_of(session, company_id, original) if original["source_type"] == "correction" and original.get("correction_of_id") else None
+  )
+  corrected_original = (
+    {"id": corrected_root["id"], "source_type": corrected_root["source_type"], "source_id": corrected_root["source_id"]}
+    if corrected_root and corrected_root.get("source_type")
+    else None
+  )
+
+  # A payment the collections provider collected is rebooked through the collections flow, never the generic storno.
+  holds_rebook = False
+  if payment_sync.is_payment_source_type(corrected_original["source_type"] if corrected_original else original["source_type"]):
+    collected_sql = "SELECT id FROM invoice_payments WHERE company_id = :c AND journal_entry_id = CAST(:e AS uuid) AND source = 'collections' LIMIT 1"
+    if await _has_collected_rows(session, collected_sql, company_id, entry_id):
+      holds_rebook = collections_rebook_asked and await _holds_collections_rebook(session, company_id, entry_id)
+      if not holds_rebook:
+        raise CannotReverseCollectedPaymentError()
+  if original["source_type"] == "customer_loss":
+    collected_sql = "SELECT id FROM collection_collected_payments WHERE company_id = :c AND journal_entry_id = CAST(:e AS uuid) LIMIT 1"
+    if await _has_collected_rows(session, collected_sql, company_id, entry_id):
+      holds_rebook = collections_rebook_asked and await _holds_collections_rebook(session, company_id, entry_id)
+      if not holds_rebook:
+        raise CannotReverseCollectedPaymentError()
+
+  # A kontantmetod year-end carry is reversed only on its own date, and not while the carried invoice was settled.
+  if original["source_type"] == "year_end":
+    carry = await find_kontantmetod_carry(session, company_id, entry_id)
+    if carry is not None:
+      carry_reversal_date = reversal_date if reversal_date is not None else original["entry_date"]
+      if carry_reversal_date != original["entry_date"]:
+        raise CutoffCarryReversalDateError(original["entry_date"], carry_reversal_date)
+      if await kontantmetod_carry_has_settlements(session, company_id, carry, original["entry_date"]):
+        raise KontantmetodCarryHasSettlementsError(carry.invoice_id or carry.supplier_invoice_id)  # type: ignore[arg-type]
+
   if not allow_deep_chain:
     chain = await correction_chain_depth(session, company_id, original)
     if chain.depth >= CORRECTION_CHAIN_GUARD_DEPTH:
       raise CorrectionChainTooDeepError(chain.depth, chain.root_voucher)
 
+  # The registry is read at call time (as engine.ts reads REVERSAL_HOOKS), so a swapped registry is the one that runs.
+  registry = composition_reversal_hooks.REVERSAL_HOOKS
+  reversal_hooks = (
+    select_correction_reversal_hooks(registry, corrected_original["source_type"])
+    if corrected_original
+    else select_reversal_hooks(registry, original["source_type"])
+  )
+  hook_context = ReversalHookContext(
+    session=session,
+    company_id=company,
+    user_id=str(user_id),
+    entry=original,
+    leave_collected_payment_rows=holds_rebook,
+    salary_run_correction=salary_run_correction,
+    expense_claim_removal=expense_claim_removal,
+    corrected_original=corrected_original,
+  )
+  for hook in reversal_hooks:
+    if hook.before_reversal is not None:
+      await hook.before_reversal(hook_context)
+
   # Swap sides on each line's NET, so a legacy negative-side line reverses to a well-formed line.
   reversed_lines: list[LineInput] = [
     {
       "account_number": line["account_number"],
-      **credit_natural(to_double(line["debit_amount"] or 0) - to_double(line["credit_amount"] or 0)),
+      "debit_amount": storno["debit_amount"],
+      "credit_amount": storno["credit_amount"],
       "line_description": f"Reversal: {line.get('line_description') or ''}",
       "currency": line.get("currency"),
-      "amount_in_currency": -line["amount_in_currency"] if line.get("amount_in_currency") else None,
+      "amount_in_currency": storno["amount_in_currency"],
       "exchange_rate": line.get("exchange_rate") or None,
       "tax_code": line.get("tax_code") or None,
       "dimensions": line.get("dimensions") or None,
       "cost_center": line.get("cost_center") or None,
       "project": line.get("project") or None,
     }
-    for line in original["lines"]
+    for storno in build_storno_lines(original["lines"] or [])
+    for line in [storno["line"]]
   ]
-  entry_date = reversal_date if reversal_date is not None else original["entry_date"]
+
+  target = await assert_storno_target(session, company_id, original, reversal_date)
+  entry_date = target.date
   series = original.get("voucher_series") or "A"
 
-  voucher_number = await get_next_voucher_number(session, company_id, original["fiscal_period_id"], series)
-  unused = UnusedVoucherAllocation(fiscalPeriodId=original["fiscal_period_id"], voucherSeries=series, voucherNumber=voucher_number)
-
   # Inactive accounts included: they were active when the original was committed (BFL 5 kap 5§).
-  try:
-    account_ids = await _resolve_account_ids(session, company_id, reversed_lines, include_inactive=True)
-  except BookkeepingDatabaseError as resolve_error:
-    raise with_unused_voucher_allocation(resolve_error, unused) from resolve_error
+  account_ids = await _resolve_account_ids(session, company_id, reversed_lines, include_inactive=True)
   missing = [n for n in dict.fromkeys(line["account_number"] for line in reversed_lines) if n not in account_ids]
   if missing:
-    raise with_unused_voucher_allocation(AccountsNotInChartError(missing), unused)
+    raise AccountsNotInChartError(missing)
 
   try:
     async with session.begin_nested():
@@ -664,7 +1051,7 @@ async def reverse_entry(
           text("""
             INSERT INTO journal_entries (company_id, user_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
                                          source_type, source_id, reverses_id, status)
-            VALUES (:c, :u, CAST(:fp AS uuid), :n, :series, CAST(:d AS text)::date, :description, 'storno', CAST(:source_id AS uuid),
+            VALUES (:c, :u, CAST(:fp AS uuid), 0, :series, CAST(:d AS text)::date, :description, 'storno', CAST(:source_id AS uuid),
                     CAST(:reverses AS uuid), 'draft')
             RETURNING id::text
           """),
@@ -672,7 +1059,6 @@ async def reverse_entry(
             "c": company,
             "u": str(user_id),
             "fp": original["fiscal_period_id"],
-            "n": voucher_number,
             "series": series,
             "d": entry_date,
             "description": f"Makulering: {original['description']}",
@@ -682,24 +1068,28 @@ async def reverse_entry(
         )
       ).scalar_one()
   except DBAPIError as e:
-    # Postgres refused the insert, so the allocated number is confirmed unused.
-    raise with_unused_voucher_allocation(_database_error("create_reversal_entry", e), unused) from e
+    raise _database_error("create_reversal_entry", e) from e
+
+  if options.get("businessEvent"):
+    await _link_draft_to_business_event(session, company_id, reversal_id, options["businessEvent"])
 
   try:
     await _insert_lines(session, reversal_id, _build_line_values(reversed_lines, account_ids))
   except DBAPIError as e:
-    # The reversal header stays as cancelled evidence: it occupies its number, so no gap opens.
+    # The draft has no number yet: cancelled, its lines removed.
     await _set_status(session, reversal_id, "cancelled")
     await _best_effort(
       session, "reversal line cleanup failed", text("DELETE FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid)"), {"id": reversal_id}
     )
     raise _database_error("create_reversal_lines", e) from e
 
-  post_error = await _set_status(session, reversal_id, "posted")
+  # The number is drawn, the status set and the commit stamp written in one transaction: a failure burns no number.
+  post_error = (await commit_storno_or_correction_draft(session, company_id, reversal_id))["error"]
   if post_error is not None:
-    # The post may still have landed (ambiguous): the gated cleanup door cancels a draft or a fresh posted orphan.
     await cancel_orphaned_entry(session, company_id, user_id, reversal_id)
-    raise _database_error("post_reversal_entry", post_error)
+    if isinstance(post_error, UnattendedCommitLimitExceededError):
+      raise post_error
+    raise _database_error("post_reversal_entry", post_error)  # type: ignore[arg-type]
 
   # The original → reversed, CAS on 'posted'.
   try:
@@ -720,7 +1110,7 @@ async def reverse_entry(
     await cancel_orphaned_entry(session, company_id, user_id, reversal_id)
     raise EntryAlreadyReversedError()
 
-  await _release_bank_rows(session, company, entry_id)
+  await release_bank_rows_of_reversed_entry(session, company, entry_id)
 
   if original["source_type"] == "opening_balance":
     # Two statements around enforce_opening_balance_immutability: the flag falls first.
@@ -750,11 +1140,20 @@ async def reverse_entry(
       entryId=entry_id,
     )
 
-  if payment_sync.is_payment_source_type(original["source_type"]):
-    await payment_sync.sync_invoice_status_from_payment_entry(session, company_id, original)
+  if original["source_type"] in ("tax_account", "system"):
+    # The skattekonto rows the verifikat booked go back to Att bokföra.
+    await _best_effort(
+      session,
+      "failed to release tax account rows from reversed entry",
+      text("UPDATE skattekonto_transactions SET journal_entry_id = NULL WHERE company_id = :c AND journal_entry_id = CAST(:id AS uuid)"),
+      {"c": company, "id": entry_id},
+      entryId=entry_id,
+    )
 
-  if original["source_type"] == "rot_rut_reclaim":
-    await invoicing.sync_rot_rut_reclaim_after_reversal(session, company_id, original["id"])
+  after_context = dataclasses.replace(hook_context, storno={"id": reversal_id, "entry_date": entry_date})
+  for hook in reversal_hooks:
+    if hook.after_reversal is not None:
+      await hook.after_reversal(after_context)
 
   result = await _entry_with_lines(session, reversal_id)
   await event_bus.emit(event(JournalEntryCommitted(entry=result, user_id=str(user_id), company_id=company)), session=session)
@@ -780,7 +1179,7 @@ async def resolve_active_account_ids(session: AsyncSession, company_id: UUID | s
   return await _resolve_account_ids(session, company_id, [{"account_number": n} for n in account_numbers])
 
 
-async def _release_bank_rows(session: AsyncSession, company: str, entry_id: str) -> None:
+async def release_bank_rows_of_reversed_entry(session: AsyncSession, company: UUID | str, entry_id: str) -> None:
   """Bank rows booked by the reversed entry go back to Att bokföra: the pointer rows through
   release_reversed_entry_transactions, the junction-linked rows (bulk-booked, residual, 1:N splits) here."""
   try:
@@ -948,21 +1347,21 @@ def build_line_values(lines: list[LineInput], account_ids: dict[str, str]) -> li
 
 
 def storno_line_values(original_lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  """correctEntry's reversal lines: each original line with debit and credit swapped (öre-rounded), its account_id,
-  currency facts (amount_in_currency negated), tax code and dimensions bag kept, text prefixed 'Storno: '."""
+  """correctEntry's reversal lines: the storno of each original line (build_storno_lines: the opposite side, swapped on
+  the net, so a legacy negative-side line reverses to a well-formed one), its account_id, currency, rate, tax code and
+  dimensions bag kept, text prefixed 'Storno: '."""
   out = []
-  for index, line in enumerate(original_lines):
-    amount_in_currency = line.get("amount_in_currency")
+  for index, storno in enumerate(build_storno_lines(original_lines)):
+    line, amount_in_currency = storno["line"], storno["amount_in_currency"]
     out.append(
       {
         "account_number": line["account_number"],
         "account_id": line.get("account_id") or None,
-        "debit_amount": js_round2(to_double(line.get("credit_amount")) if line.get("credit_amount") else 0),
-        "credit_amount": js_round2(to_double(line.get("debit_amount")) if line.get("debit_amount") else 0),
+        "debit_amount": storno["debit_amount"],
+        "credit_amount": storno["credit_amount"],
         "currency": line.get("currency") or "SEK",
-        # A Decimal end to end (PLAN 4.3): the lines arrive as PostgREST JSON (pg_row: a numeric as a double), and
-        # the TS wrote String(-x) of that double, which is from_double's digits.
-        "amount_in_currency": -from_double(to_double(amount_in_currency)) if amount_in_currency else None,
+        # A Decimal end to end (PLAN 4.3): from_double gives the digits the TS's String(-x) wrote.
+        "amount_in_currency": None if amount_in_currency is None else from_double(amount_in_currency),
         "exchange_rate": line.get("exchange_rate") or None,
         "line_description": f"Storno: {line.get('line_description') or ''}",
         "tax_code": line.get("tax_code") or None,
@@ -981,12 +1380,12 @@ async def insert_correction_entry_header(session: AsyncSession, values: dict[str
       await session.execute(
         text("""
           INSERT INTO journal_entries (company_id, user_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
-                                       source_type, reverses_id, correction_of_id, status)
+                                       source_type, reverses_id, correction_of_id, notes, status)
           VALUES (:company_id, :user_id, CAST(:fiscal_period_id AS uuid), :voucher_number, :voucher_series, CAST(:entry_date AS text)::date,
-                  :description, :source_type, CAST(:reverses_id AS uuid), CAST(:correction_of_id AS uuid), 'draft')
+                  :description, :source_type, CAST(:reverses_id AS uuid), CAST(:correction_of_id AS uuid), :notes, 'draft')
           RETURNING id::text
         """),
-        {"reverses_id": None, "correction_of_id": None, **values},
+        {"reverses_id": None, "correction_of_id": None, "notes": None, **values},
       )
     ).scalar_one()
 
@@ -998,11 +1397,6 @@ async def insert_entry_lines(session: AsyncSession, entry_id: str, values: list[
   except DBAPIError as e:
     return e
   return None
-
-
-async def post_entry(session: AsyncSession, entry_id: str) -> DBAPIError | None:
-  """`.update({ status: 'posted' }).eq('id', id)`: the error, if any."""
-  return await _set_status(session, entry_id, "posted")
 
 
 async def mark_entry_reversed(session: AsyncSession, entry_id: str, reversal_id: str) -> bool:
@@ -1035,11 +1429,16 @@ def _rpc_failure(e: journal_rpc.RpcError | DBAPIError) -> tuple[str, str | None]
 
 async def commit_sie_import_chunk(session: AsyncSession, job: dict[str, Any], chunk: int, phase: Literal["vouchers", "finalize"]) -> dict[str, Any]:
   """commitSIEImportChunk: the only application entry point for a durable SIE voucher commit (import_sie_chunk under
-  the job's execution lease). Returns its completion receipt (SIEChunkResult)."""
+  the job's execution lease). Returns its completion receipt (SIEChunkResult). Emits no journal_entry.committed: an
+  import brings in history posted elsewhere, often thousands of vouchers; the undo below is as silent."""
   try:
     data = await sie.import_sie_chunk(session, job["company_id"], job["id"], job["worker_id"], job["job_attempt"], phase, chunk)
   except (journal_rpc.RpcError, DBAPIError) as e:
-    raise BookkeepingDatabaseError("import_sie_chunk", _rpc_failure(e)[0]) from None  # no cause, as in the TS
+    message, code = _rpc_failure(e)
+    # A voucher whose source series and number the year already holds is refused on every try: its own error, so the
+    # worker stops the job.
+    taken = sie_source_voucher_taken({"code": code, "message": message, "details": pg_error_detail(e)})
+    raise taken or BookkeepingDatabaseError("import_sie_chunk", message) from None  # no cause, as in the TS
   if not data:
     raise BookkeepingDatabaseError("import_sie_chunk", "Missing completion receipt")
   return data
@@ -1187,9 +1586,17 @@ async def commit_asset_disposal(
   transaction (commit_asset_disposal delegates numbering to commit_journal_entry), so a disposal never leaves a posted
   voucher without its immutable register state. Without a draft only the register is updated and None is returned.
   `input_` is CommitAssetDisposalInput."""
+  # The caller cancels its draft on a raise, as on any refusal below.
+  over_ceiling = await entry_unattended_ceiling_refusal(session, entry_id, get_actor()) if entry_id else None
+  if over_ceiling is not None:
+    raise over_ceiling
   try:
     await journal_rpc.commit_asset_disposal(session, company_id, entry_id, input_)
   except journal_rpc.RpcError as e:
+    if e.code == "PT409" and e.message == "ASSET_OPENING_CHANGED":
+      raise AssetOpeningChangedError() from None
+    if e.code == "PT409" and e.message == "ASSET_COMPONENTS_CHANGED":
+      raise AssetComponentsChangedError() from None
     log.error(
       "commit_asset_disposal RPC failed",
       error=e.message,
@@ -1237,6 +1644,21 @@ async def create_asset_depreciation_entry(
   AssetOpeningChangedError when the opening snapshot moved; no voucher is posted then, and the draft is cancelled
   (CAS on draft) on every RPC failure. `link` is AssetDepreciationLink."""
   draft = await create_draft_entry(session, company_id, user_id, input_)
+  return await commit_asset_depreciation(session, company_id, user_id, draft, link)
+
+
+async def commit_asset_depreciation(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], link: dict[str, Any]
+) -> dict[str, Any]:
+  """commitAssetDepreciation: commit an existing year_end draft as the asset's planenlig avskrivning (the second half of
+  create_asset_depreciation_entry, also used by the closing flow's own drafts). A draft above the acting key's
+  unattended ceiling is cancelled and refused before the RPC."""
+  over_ceiling = await entry_unattended_ceiling_refusal(session, draft["id"], get_actor())
+  if over_ceiling is not None:
+    await _set_status(session, draft["id"], "cancelled", " AND status = 'draft'")
+    raise over_ceiling
+  # p_components (the component split, ASSET_COMPONENTS_CHANGED) is the assets module's function at f55bc8614.
+  _unported_door_params("commitAssetDepreciation", link, "components")
 
   try:
     data = await assets.commit_asset_depreciation(
@@ -1271,6 +1693,8 @@ async def create_asset_depreciation_entry(
       raise AssetDepreciationRefusedError("asset_not_found") from None
     if pg_code == "PT409" and message == "ASSET_OPENING_CHANGED":
       raise AssetOpeningChangedError() from None
+    if pg_code == "PT409" and message == "ASSET_COMPONENTS_CHANGED":
+      raise AssetComponentsChangedError() from None
     log.error(
       "commit_asset_depreciation RPC failed",
       error=message,
@@ -1329,13 +1753,19 @@ async def _entries_by_ids(session: AsyncSession, company_id: UUID | str, ids: li
 
 
 async def replace_opening_balance_entry(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, expected_old_entry_id: str, input_: dict[str, Any]
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  expected_old_entry_id: str,
+  input_: dict[str, Any],
+  options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """replaceOpeningBalanceEntry: atomically replace a period's posted opening balance with a new engine voucher and a
   storno of the old one (commit_opening_balance_replacement owns the period row lock, authorization, the
   compare-and-swap, the voucher commits, the status transition and the pointer swap). Returns
   {newEntryId, stornoEntryId, newVoucherNumber, stornoVoucherNumber}; the committed/reversed events follow for the
-  entries the refresh finds."""
+  entries the refresh finds. options.businessEvents (SqlBusinessEventLink): the posting port's two events by position
+  (the new IB's ledger.opening_balance, the storno's ledger.storno), linked to the two drafts before a number is drawn."""
   if input_["source_type"] != "opening_balance":
     raise BookkeepingDatabaseError("replace_opening_balance", "Replacement entry must use source_type opening_balance")
 
@@ -1362,6 +1792,8 @@ async def replace_opening_balance_entry(
   if voucher_series is None:
     voucher_series = await _resolve_series_from_settings(session, company_id, "opening_balance")
   prepared_lines = prepared_line_values(input_["lines"], account_ids)
+  events: SqlBusinessEventLink | None = (options or {}).get("businessEvents")
+  event_params: dict[str, Any] = {"event_ids": events["ids"], "event_mode": events["mode"]} if events else {}
 
   try:
     data = await sie.commit_opening_balance_replacement(
@@ -1374,6 +1806,7 @@ async def replace_opening_balance_entry(
       input_["description"],
       voucher_series,
       prepared_lines,
+      **event_params,
     )
   except (journal_rpc.RpcError, DBAPIError) as e:
     message, pg_code = _rpc_failure(e)
@@ -1439,3 +1872,313 @@ async def replace_opening_balance_entry(
       event(JournalEntryReversed(original_entry=original_entry, reversal_entry=storno_entry, user_id=str(user_id), company_id=company)), session=session
     )
   return result
+
+
+# ── The doors to the functions that post a prepared draft with their own rows ───────────────────────────────────────
+
+
+async def _cancel_refused_sql_draft(session: AsyncSession, company_id: UUID | str, draft_id: str, operation: str) -> None:
+  """cancelRefusedSqlDraft: cancel a draft whose SQL posting function refused it (CAS on 'draft'), so it is never
+  stranded; a failed cleanup is logged."""
+  cancel_error = await _set_status(session, draft_id, "cancelled", " AND status = 'draft'")
+  if cancel_error is not None:
+    log.error(
+      "orphan posting draft cleanup failed (phantom draft remains)",
+      error=pg_error_message(cancel_error),
+      operation=f"{operation}.cleanup",
+      companyId=str(company_id),
+      entityType="journal_entry",
+      entityId=draft_id,
+    )
+
+
+async def _reload_committed_sql_entry(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  entry_id: str,
+  *,
+  operation: str,
+  fetch_operation: str,
+  what: str,
+  asset_id: str | None = None,
+) -> Entry:
+  """reloadCommittedSqlEntry: the voucher a posting function has committed, announced with journal_entry.committed. A
+  failed reload is reported as what it is, never as a failed posting."""
+  entry, last_error = await _reload_twice(session, company_id, entry_id)
+  if entry is None:
+    log.error(
+      f"{what} committed but posted entry reload failed",
+      error=last_error,
+      operation=operation,
+      companyId=str(company_id),
+      userId=str(user_id),
+      **({"entityType": "asset", "entityId": asset_id} if asset_id else {}),
+      journalEntryId=entry_id,
+    )
+    raise BookkeepingDatabaseError(fetch_operation, f"{what} voucher is committed but could not be reloaded: {last_error or 'posted entry not found'}")
+  await event_bus.emit(event(JournalEntryCommitted(entry=entry, user_id=str(user_id), company_id=str(company_id))), session=session)
+  return entry
+
+
+async def _commit_sql_draft[T](
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  draft_id: str,
+  commit: Awaitable[T],
+  *,
+  operation: str,
+  fetch_operation: str,
+  what: str,
+  refusal: Callable[[str, str], Exception | None],
+  asset_id: str | None = None,
+) -> tuple[Entry, T]:
+  """What the year-end doors share: the function posts the draft with its own rows in one transaction. On any refusal
+  the draft is cancelled, never stranded, and `refusal(message, SQLSTATE)` names the typed error a caller can act on;
+  a posted voucher is reloaded and announced."""
+  try:
+    answer = await commit
+  except journal_rpc.RpcError as e:
+    await _cancel_refused_sql_draft(session, company_id, draft_id, operation)
+    # Raised without a cause, as in the TS: a chained RpcError would be read as the error itself by get_structured_error.
+    typed = refusal(e.message, e.code)
+    if typed is not None:
+      raise typed from None
+    log.error(
+      f"{operation} RPC failed",
+      error=e.message,
+      operation=operation,
+      companyId=str(company_id),
+      userId=str(user_id),
+      **({"entityType": "asset", "entityId": asset_id} if asset_id else {}),
+      journalEntryId=draft_id,
+      pgCode=e.code,
+    )
+    raise BookkeepingDatabaseError(operation, e.message, e.code) from None
+  entry = await _reload_committed_sql_entry(
+    session, company_id, user_id, draft_id, operation=operation, fetch_operation=fetch_operation, what=what, asset_id=asset_id
+  )
+  return entry, answer
+
+
+async def commit_asset_component_replacement(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], input_: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitAssetComponentReplacement (K3 17.5, 17.21A): commit a component replacement draft with the register change
+  (derecognised, the replacing component registered). `input_` is AssetComponentReplacementInput. Returns {entry,
+  newComponentId}; a refusal the caller can act on raises AssetComponentRefusedError."""
+
+  def refusal(message: str, code: str) -> Exception | None:
+    if code == "PT409" and message in ("ASSET_COMPONENT_NOT_ACTIVE", "ASSET_LAST_COMPONENT", "ASSET_COMPONENT_STATE_CHANGED", "ASSET_COMPONENT_IMPAIRED"):
+      return AssetComponentRefusedError(message)
+    return AssetComponentRefusedError("ASSET_COMPONENT_NOT_FOUND") if code == "P0002" else None
+
+  entry, row = await _commit_sql_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    posting_rpc.commit_asset_component_replacement(session, company_id, draft["id"], draft["fiscal_period_id"], input_),
+    operation="commit_asset_component_replacement",
+    fetch_operation="fetch_asset_component_replacement_entry",
+    what="asset component replacement",
+    refusal=refusal,
+    asset_id=str(input_["asset_id"]),
+  )
+  return {"entry": entry, "newComponentId": str(row["new_component_id"]) if row["new_component_id"] is not None else None}
+
+
+async def commit_asset_value_adjustment(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], input_: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitAssetValueAdjustment (ÅRL 4:5, K3 27): commit a nedskrivning or its reversal with its asset_value_adjustments
+  rows. `input_` is AssetValueAdjustmentInput. Returns {entry}; a refusal the caller can act on raises
+  AssetValueAdjustmentBlockedError."""
+
+  def refusal(message: str, code: str) -> Exception | None:
+    block = value_adjustment_block_from_rpc(message) if code == "PT409" else None
+    return AssetValueAdjustmentBlockedError(block) if block else None
+
+  entry, _ = await _commit_sql_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    posting_rpc.commit_asset_value_adjustment(session, company_id, draft["id"], draft["fiscal_period_id"], input_),
+    operation="commit_asset_value_adjustment",
+    fetch_operation="fetch_asset_value_adjustment_entry",
+    what="asset write-down",
+    refusal=refusal,
+    asset_id=str(input_["asset_id"]),
+  )
+  return {"entry": entry}
+
+
+async def commit_deferred_tax(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], input_: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitDeferredTax (K3 kap. 29): commit the year_end voucher on 8940/2240/1370 with its deferred_tax_items. `input_`
+  is DeferredTaxPostingInput {closing, change, items}. Returns {entry}; a second posting for a year whose first one
+  stands raises DeferredTaxAlreadyPostedError."""
+
+  def refusal(message: str, code: str) -> Exception | None:
+    return DeferredTaxAlreadyPostedError() if code == "PT409" and message == "DEFERRED_TAX_ALREADY_POSTED" else None
+
+  entry, _ = await _commit_sql_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    posting_rpc.commit_deferred_tax(session, company_id, draft["id"], draft["fiscal_period_id"], input_),
+    operation="commit_deferred_tax",
+    fetch_operation="fetch_deferred_tax_entry",
+    what="deferred tax",
+    refusal=refusal,
+  )
+  return {"entry": entry}
+
+
+async def commit_contract_revenue(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], booking: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitContractRevenue (K3 kapitel 23): commit a pågående-arbeten draft with what it was computed from. `booking` is
+  ContractRevenueBookingInput {method, accounts, contracts, positions, targets}. Returns {entry}; a year not under K3,
+  a register that changed since, or a later year's booking raises ContractRevenueRefusedError."""
+
+  def refusal(message: str, code: str) -> Exception | None:
+    reason = contract_revenue_refusal_from_rpc(message) if code == "PT409" else None
+    return ContractRevenueRefusedError(reason) if reason else None
+
+  entry, _ = await _commit_sql_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    contract_revenue.commit_contract_revenue(session, company_id, draft["id"], draft["fiscal_period_id"], booking),
+    operation="commit_contract_revenue",
+    fetch_operation="fetch_contract_revenue_entry",
+    what="contract revenue",
+    refusal=refusal,
+  )
+  return {"entry": entry}
+
+
+async def commit_k3_transition(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], input_: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitK3Transition (BFNAR 2012:1 35.11): commit the transition voucher and mark the transition committed. `input_`
+  is K3TransitionPostingInput {equityAccount, openingDeferredTax, deferredTaxChange, items}. Returns {entry}; a refusal
+  with a reason raises K3TransitionBlockedError."""
+
+  def refusal(message: str, code: str) -> Exception | None:
+    reason = k3_transition_block_from_rpc(message) if code == "PT409" else None
+    return K3TransitionBlockedError(reason) if reason else None
+
+  entry, _ = await _commit_sql_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    posting_rpc.commit_k3_transition(
+      session, company_id, draft["id"], input_["equityAccount"], input_["openingDeferredTax"], input_["deferredTaxChange"], input_["items"]
+    ),
+    operation="commit_k3_transition",
+    fetch_operation="fetch_k3_transition_entry",
+    what="K3 transition",
+    refusal=refusal,
+  )
+  return {"entry": entry}
+
+
+async def _commit_accrual_draft(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  draft_id: str,
+  fn: Literal["commit_accrual_installment", "commit_accrual_dissolution"],
+  entity: tuple[str, str],
+  commit: Callable[[], Awaitable[dict[str, Any]]],
+) -> dict[str, Any]:
+  """commitAccrualDraft: the one function's answer. On a refusal, and when nothing was waiting for the draft any more,
+  the draft (which has no voucher number) is cancelled; a posted verifikat is announced."""
+
+  async def cancel_draft() -> None:
+    await _cancel_refused_sql_draft(session, company_id, draft_id, fn)
+
+  # The same unattended ceiling as every commit door: before the number is drawn, the draft cancelled.
+  over_ceiling = await entry_unattended_ceiling_refusal(session, draft_id)
+  if over_ceiling is not None:
+    await cancel_draft()
+    raise over_ceiling
+
+  try:
+    answer = await commit()
+  except journal_rpc.RpcError as e:
+    # One transaction, so on any error the draft is still a draft.
+    await cancel_draft()
+    log.error(
+      f"{fn} RPC failed",
+      error=e.message,
+      operation=fn,
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType=entity[0],
+      entityId=entity[1],
+      journalEntryId=draft_id,
+      pgCode=e.code,
+    )
+    raise BookkeepingDatabaseError(fn, e.message, e.code) from None  # no cause, as in the TS
+  if answer["outcome"] == "not_pending":
+    await cancel_draft()
+    return {"outcome": "not_pending"}
+
+  installment = fn == "commit_accrual_installment"
+  entry = await _reload_committed_sql_entry(
+    session,
+    company_id,
+    user_id,
+    draft_id,
+    operation=fn,
+    fetch_operation="fetch_accrual_installment_entry" if installment else "fetch_accrual_dissolution_entry",
+    what="accrual installment" if installment else "accrual dissolution",
+  )
+  return {"outcome": "posted", "entry": entry}
+
+
+async def commit_accrual_installment(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], installment_id: str
+) -> dict[str, Any]:
+  """commitAccrualInstallment: commit a periodisering month's draft, the verifikat AND the month's row (pending to
+  posted) in one transaction. {"outcome": "posted", "entry"}, or {"outcome": "not_pending"} for a month that is no
+  longer waiting (another run posted it, a credit cancelled it, a re-plan removed it): the draft, which has no voucher
+  number, is cancelled and nothing is posted. Any other refusal cancels the draft too and raises."""
+  return await _commit_accrual_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    "commit_accrual_installment",
+    ("accrual_schedule_installment", installment_id),
+    lambda: journal_rpc.commit_accrual_installment(session, company_id, installment_id, draft["id"], default_commit_method(get_actor())),
+  )
+
+
+async def commit_accrual_dissolution(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], link: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitAccrualDissolution: commit the one verifikat that dissolves the rest of a periodisering, with every pending
+  month of the schedule and its completion, in one transaction. `link` is {"scheduleId", "installmentIds"}: the months
+  the draft's amount was added up from. When the pending months are no longer exactly those the answer is not_pending,
+  as commit_accrual_installment's."""
+  return await _commit_accrual_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    "commit_accrual_dissolution",
+    ("accrual_schedule", link["scheduleId"]),
+    lambda: journal_rpc.commit_accrual_dissolution(
+      session, company_id, link["scheduleId"], draft["id"], list(link["installmentIds"]), default_commit_method(get_actor())
+    ),
+  )

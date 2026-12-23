@@ -1,11 +1,12 @@
 """What a purchase was for, as the Inkorg's one click asks it (lib/categories/purchase-categories.ts,
 purchasing.api.07).
 
-Typed stub: only the codes lib/api/schemas.ts reads at the f55bc8614 pin, ported early by platform.delta.03
-(stubs/platform.csv).
+Typed stub: the codes lib/api/schemas.ts reads at the f55bc8614 pin, ported early by platform.delta.03
+(stubs/platform.csv), and the two readers of a code the posting port's categories need (bookkeeping.api.18,
+stubs/bookkeeping.csv).
 """
 
-from typing import Literal, get_args
+from typing import Any, Literal, TypeGuard, get_args
 
 type PurchaseCategoryCode = Literal[
   "expense.software.saas",
@@ -89,3 +90,14 @@ type PurchaseCategoryCode = Literal[
   "expense.fees.patents_trademarks",
 ]
 PURCHASE_CATEGORY_CODES: tuple[PurchaseCategoryCode, ...] = get_args(PurchaseCategoryCode.__value__)
+
+
+def port_category_for(code: PurchaseCategoryCode) -> str:
+  """portCategoryFor: the port key a code is a child of, its first two segments (expense.software.saas ->
+  expense.software)."""
+  return code[: code.rindex(".")]
+
+
+def is_purchase_category_code(value: Any) -> TypeGuard[PurchaseCategoryCode]:
+  """isPurchaseCategoryCode: a code of the current version."""
+  return isinstance(value, str) and value in PURCHASE_CATEGORY_CODES

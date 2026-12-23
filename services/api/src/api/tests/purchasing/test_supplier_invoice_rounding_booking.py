@@ -13,6 +13,7 @@ bookkeeping tests' recorder (make_captured).
 from typing import Any
 
 import pytest
+from api.bookkeeping import chart_vat_treatments
 from api.bookkeeping.supplier_invoice_entries import create_supplier_invoice_cash_entry, create_supplier_invoice_registration_entry
 from api.money import round_ore_double, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, make_captured
@@ -40,6 +41,11 @@ PAYLOAD_ITEMS = {
 def captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
   state = make_captured(monkeypatch)
   fake_supplier_owner_stubs(monkeypatch)
+
+  async def no_momskoder(_session: Any, _company_id: Any) -> dict[str, Any]:
+    return {}
+
+  monkeypatch.setattr(chart_vat_treatments, "fetch_chart_vat_treatments", no_momskoder)
   return state
 
 
@@ -82,7 +88,7 @@ async def test_saves_the_previewed_payable_and_keeps_vat_unchanged(captured: Cap
     vat_treatment="reverse_charge" if reverse_charge else "standard_25",
   )
   await create_supplier_invoice_registration_entry(None, "company-1", "user-1", invoice, items, "swedish_business")  # type: ignore[arg-type]
-  await create_supplier_invoice_cash_entry(None, "company-1", "user-1", invoice, items, "2026-09-21", "swedish_business")  # type: ignore[arg-type]
+  await create_supplier_invoice_cash_entry(None, "company-1", "user-1", invoice, items, "2026-09-21", "swedish_business", None, "1930")  # type: ignore[arg-type]
   for i, anchor in enumerate(["2440", "1930"]):
     lines = captured.inputs[i]["lines"]
     assert to_double(find(lines, anchor)["credit_amount"]) == (100 if reverse_charge else 20056)

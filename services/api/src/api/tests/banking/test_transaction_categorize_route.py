@@ -22,7 +22,6 @@ from api.tests.banking.categorize_fakes import DEFAULT_MAPPING, Fakes, fakes, ge
 from api.tests.banking.conftest import busy_link, fetch_row, insert_bank_connection, insert_cash_account, insert_document, insert_inbox_item, refuse, replica
 from api.tests.fixtures.accounted_rows import make_categorization_template
 from api.tests.ledger.conftest import anonymous, insert_dimension, insert_period
-from api.tests.port_manifest import behind_pin
 from api.transactions import filed_vat_categorize
 from api.transactions.category_suggestions import build_counterparty_suggestion
 from fastapi import FastAPI
@@ -199,6 +198,16 @@ class TestBooking:
     assert (res.json()["success"], res.json()["journal_entry_created"]) == (True, True)
     mapping = fakes.created[0]["mapping"]
     assert (mapping["debit_account"], mapping["credit_account"]) == ("6570", "1920")
+
+  @pytest.mark.parametrize(("template_id", "accounts"), [("goods_purchase_eu", ["2614", "2645"]), ("it_saas_non_eu", ["2614", "2645", "4531", "4598"])])
+  async def test_a_reverse_charge_standardmall_reports_the_purchase_in_its_ruta_once(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, template_id: str, accounts: list[str]
+  ) -> None:
+    t = await tx(session, company, user, merchant_name="Lieferant")
+    await enskild(session, company)
+    res = await categorize(client, t, {"is_business": True, "template_id": template_id})
+    assert res.status_code == 200, res.text
+    assert sorted(line["account_number"] for line in fakes.created[0]["mapping"]["vat_lines"]) == accounts
 
   async def test_books_a_transaction_dated_before_the_first_fiscal_year_without_minting_a_period(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
@@ -611,7 +620,6 @@ class TestFailsClosed:
     assert await tx_row(session, t) == before
     assert (fakes.saved_rules, fakes.reversed) == ([], [])
 
-  @behind_pin("files", "src/lib/bookkeeping/errors.ts", "BookkeepingDatabaseError names a lock refusal PERIOD_LOCKED")
   async def test_names_the_lock_in_both_languages_and_in_the_cause(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
   ) -> None:

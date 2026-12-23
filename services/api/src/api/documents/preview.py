@@ -113,7 +113,7 @@ def documents_bucket() -> DocumentsBucket:
 async def _download_original(bucket: DocumentsBucket, storage_path: str, company_id: str) -> bytes | None:
   """storage-key.ts downloadDocumentObject over this bucket (the TS ran it on the same storage client): the object at
   the stored pointer, else at its company-scoped copy; nothing for a key outside the company, which is never read."""
-  for candidate in bookkeeping.document_storage_path_candidates_of_company(storage_path, company_id):
+  for candidate in bookkeeping.document_storage_path_candidates(storage_path, company_id):
     stored = await bucket.download(candidate)
     if stored.error is None and stored.data is not None:
       return stored.data

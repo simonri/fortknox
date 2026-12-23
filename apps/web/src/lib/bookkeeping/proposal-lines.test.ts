@@ -1,233 +1,283 @@
+// Port of Accounted's src/lib/bookkeeping/__tests__/proposal-lines.test.ts and proposal-line-descriptions.test.ts.
 /**
- * The browser copy of proposal-lines.ts staticTemplateToFormLines (bookkeeping.web.01), pinned to the cases of
- * Accounted's src/lib/bookkeeping/__tests__/proposal-lines.test.ts that run its path (the describe
- * 'staticTemplateToFormLines' and the static-template reverse-charge and 12 % cases, as form lines). The whole test
- * file is ported against the API (services/api tests/bookkeeping/test_proposal_lines.py). The templates are the
- * catalogue rows the source test looks up with getTemplateById, spelled inline (the catalogue is the API's).
- * currency-utils is ledger's stub here; with no currency the real buildCurrencyMetadata returns {}.
+ * The client half of the proposal preview: resolving a template's accounts
+ * for the legal form, and handing proposal lines to the manual form. The
+ * lines themselves are the server's (proposal-preview.test.ts).
  */
-import { describe, expect, it, vi } from "vitest";
-import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
-import { staticTemplateToFormLines } from "@/lib/bookkeeping/proposal-lines";
+import { describe, expect, it } from "vitest";
+import {
+  type ProposalLine,
+  proposalLinesToFormLines,
+  resolveTemplateAccountsForEntity,
+} from "@/lib/bookkeeping/proposal-lines";
 import { roundOre } from "@/lib/money";
 
-vi.mock("@/lib/bookkeeping/currency-utils", () => ({
-  buildCurrencyMetadata: (currency: string | null | undefined) =>
-    !currency || currency === "SEK" ? {} : { currency },
-}));
-
-function template(
-  fields: Pick<
-    BookingTemplate,
-    | "id"
-    | "direction"
-    | "debit_account"
-    | "credit_account"
-    | "vat_treatment"
-    | "vat_rate"
-  > &
-    Partial<BookingTemplate>,
-): BookingTemplate {
-  return {
-    name_sv: fields.id,
-    name_en: fields.id,
-    group: "travel",
-    entity_applicability: "all",
-    deductibility: "full",
-    mcc_codes: [],
-    keywords: [],
-    risk_level: "LOW",
-    requires_review: false,
-    impact_score: 0,
-    auto_match_confidence: 0,
-    default_private: false,
-    fallback_category: "uncategorized",
-    description_sv: "",
-    common: false,
-    ...fields,
+describe("resolveTemplateAccountsForEntity", () => {
+  const template = {
+    debit_account: "2013",
+    credit_account: "1930",
+    debit_account_ab: "2893",
   };
-}
 
-const TRAVEL_TRANSPORT = template({
-  id: "travel_transport",
-  direction: "expense",
-  debit_account: "5810",
-  credit_account: "1930",
-  vat_treatment: "reduced_6",
-  vat_rate: 0.06,
-});
-const REVENUE_STANDARD_25 = template({
-  id: "revenue_standard_25",
-  direction: "income",
-  debit_account: "1930",
-  credit_account: "3001",
-  vat_treatment: "standard_25",
-  vat_rate: 0.25,
-});
-const FINANCIAL_TAX_ACCOUNT = template({
-  id: "financial_tax_account",
-  direction: "transfer",
-  debit_account: "1630",
-  credit_account: "1930",
-  vat_treatment: null,
-  vat_rate: 0,
-});
-
-const sum = (
-  lines: { debit_amount: string; credit_amount: string }[],
-  side: "debit_amount" | "credit_amount",
-) =>
-  roundOre(
-    lines.reduce((acc, l) => acc + (Number.parseFloat(l[side]) || 0), 0),
-  );
-
-const triples = (
-  lines: {
-    account_number: string;
-    debit_amount: string;
-    credit_amount: string;
-  }[],
-) => lines.map((l) => [l.account_number, l.debit_amount, l.credit_amount]);
-
-describe("staticTemplateToFormLines", () => {
-  it("books an expense template with its VAT out of the total, balanced", () => {
-    const lines = staticTemplateToFormLines(
-      TRAVEL_TRANSPORT,
-      376,
-      "aktiebolag",
-    );
-    expect(triples(lines)).toEqual([
-      ["5810", "354.72", ""],
-      ["2641", "21.28", ""],
-      ["1930", "", "376.00"],
-    ]);
-    expect(sum(lines, "debit_amount")).toBe(sum(lines, "credit_amount"));
-  });
-
-  it("books an income template as money in", () => {
-    const lines = staticTemplateToFormLines(
-      REVENUE_STANDARD_25,
-      1250,
-      "aktiebolag",
-    );
-    expect(lines.find((l) => l.account_number === "1930")?.debit_amount).toBe(
-      "1250.00",
-    );
-    expect(lines.find((l) => l.account_number === "3001")?.credit_amount).toBe(
-      "1000.00",
-    );
-    expect(lines.find((l) => l.account_number === "2611")?.credit_amount).toBe(
-      "250.00",
-    );
-  });
-
-  it("books a transfer template as its two legs, no VAT", () => {
-    expect(
-      staticTemplateToFormLines(FINANCIAL_TAX_ACCOUNT, 5000, "aktiebolag"),
-    ).toEqual([
+  it("keeps EF accounts for enskild firma", () => {
+    expect(resolveTemplateAccountsForEntity(template, "enskild_firma")).toEqual(
       {
-        account_number: "1630",
-        debit_amount: "5000.00",
+        debitAccount: "2013",
+        creditAccount: "1930",
+      },
+    );
+  });
+
+  it("translates the owner account to 2890 for an ideell förening", () => {
+    expect(
+      resolveTemplateAccountsForEntity(template, "ideell_forening"),
+    ).toEqual({
+      debitAccount: "2890",
+      creditAccount: "1930",
+    });
+  });
+
+  it("substitutes AB accounts for aktiebolag, falling back per side", () => {
+    expect(resolveTemplateAccountsForEntity(template, "aktiebolag")).toEqual({
+      debitAccount: "2893",
+      creditAccount: "1930",
+    });
+  });
+
+  it("books the skattekonto on 2012 for an enskild firma that runs it there, and moves nothing else (PH 175)", () => {
+    const deposit = { debit_account: "1630", credit_account: "1930" };
+    expect(
+      resolveTemplateAccountsForEntity(deposit, "enskild_firma", "2012"),
+    ).toEqual({
+      debitAccount: "2012",
+      creditAccount: "1930",
+    });
+    expect(
+      resolveTemplateAccountsForEntity(template, "enskild_firma", "2012"),
+    ).toEqual(resolveTemplateAccountsForEntity(template, "enskild_firma"));
+  });
+});
+
+describe("proposalLinesToFormLines", () => {
+  const lines: ProposalLine[] = [
+    { side: "debet", account: "5420", amount: 98.76 },
+    { side: "debet", account: "2641", amount: 24.69 },
+    { side: "kredit", account: "1930", amount: 123.45, settlement: true },
+  ];
+
+  it("maps sides to debit/credit strings with two-decimal formatting", () => {
+    const formLines = proposalLinesToFormLines(lines);
+    expect(formLines).toEqual([
+      {
+        account_number: "5420",
+        debit_amount: "98.76",
+        credit_amount: "",
+        line_description: "",
+      },
+      {
+        account_number: "2641",
+        debit_amount: "24.69",
         credit_amount: "",
         line_description: "",
       },
       {
         account_number: "1930",
         debit_amount: "",
-        credit_amount: "5000.00",
+        credit_amount: "123.45",
         line_description: "",
       },
     ]);
   });
 
-  it("returns nothing for a non-positive total", () => {
-    expect(staticTemplateToFormLines(TRAVEL_TRANSPORT, 0)).toEqual([]);
-  });
-
-  it("builds the full reverse-charge verifikation incl. fiktiv moms and basbelopp pairs", () => {
-    const lines = staticTemplateToFormLines(
-      template({
-        id: "rc",
-        direction: "expense",
-        debit_account: "6540",
-        credit_account: "1930",
-        vat_treatment: "reverse_charge",
-        vat_rate: 0,
-        reverse_charge_supplier_type: "eu_business",
-      }),
-      1000,
-    );
-    expect(triples(lines)).toEqual([
-      ["6540", "1000.00", ""],
-      ["1930", "", "1000.00"],
-      ["2645", "250.00", ""],
-      ["2614", "", "250.00"],
-      ["4535", "1000.00", ""],
-      ["4598", "", "1000.00"],
-    ]);
-    expect(sum(lines, "debit_amount")).toBe(sum(lines, "credit_amount"));
-  });
-
-  it("skips the basbelopp pair when the debit account is already a basis account", () => {
-    const lines = staticTemplateToFormLines(
-      template({
-        id: "rc_basis",
-        direction: "expense",
-        debit_account: "4535",
-        credit_account: "1930",
-        vat_treatment: "reverse_charge",
-        vat_rate: 0,
-        reverse_charge_supplier_type: "eu_business",
-      }),
-      1000,
-    );
-    expect(lines.map((l) => l.account_number)).toEqual([
-      "4535",
-      "1930",
-      "2645",
-      "2614",
+  it("writes the radtext on the business and moms lines and the bank text on the bank leg", () => {
+    const formLines = proposalLinesToFormLines(lines, {
+      lineDescription: "Anthropic",
+      settlementLineDescription: "Företagskonto",
+    });
+    expect(formLines.map((l) => l.line_description)).toEqual([
+      "Anthropic",
+      "Anthropic",
+      "Företagskonto",
     ]);
   });
 
-  it("rounds a half öre of fiktiv moms with roundOre, as vat-entries.ts does at f55bc8614", () => {
-    // 8.62 * 0.25 = 2.155 stored as 2.1549999...: at b0b481b9d
-    // Math.round(x*100)/100 gave 2.15; netVat rounds it to 2.16.
-    const lines = staticTemplateToFormLines(
-      template({
-        id: "rc_rounding",
-        direction: "expense",
-        debit_account: "6540",
-        credit_account: "1930",
-        vat_treatment: "reverse_charge",
-        vat_rate: 0,
-        reverse_charge_supplier_type: "eu_business",
-      }),
-      8.62,
+  it("writes the radtext on the reverse-charge moms and basis legs too", () => {
+    const formLines = proposalLinesToFormLines(
+      [
+        { side: "debet", account: "5420", amount: 2053.6 },
+        { side: "debet", account: "4535", amount: 2053.6 },
+        { side: "kredit", account: "4598", amount: 2053.6 },
+        { side: "debet", account: "2645", amount: 513.4 },
+        { side: "kredit", account: "2614", amount: 513.4 },
+        { side: "kredit", account: "1930", amount: 2053.6, settlement: true },
+      ],
+      {
+        lineDescription: "Anthropic",
+        settlementLineDescription: "Företagskonto",
+      },
     );
-    expect(lines.find((l) => l.account_number === "2645")?.debit_amount).toBe(
-      "2.16",
-    );
-    expect(lines.find((l) => l.account_number === "2614")?.credit_amount).toBe(
-      "2.16",
-    );
+    expect(formLines.map((l) => l.line_description)).toEqual([
+      "Anthropic",
+      "Anthropic",
+      "Anthropic",
+      "Anthropic",
+      "Anthropic",
+      "Företagskonto",
+    ]);
   });
 
-  it("balances 12% template amounts via net-by-subtraction", () => {
-    const lines = staticTemplateToFormLines(
-      template({
-        id: "twelve",
-        direction: "expense",
-        debit_account: "5831",
-        credit_account: "1930",
-        vat_treatment: "reduced_12",
-        vat_rate: 0.12,
-      }),
-      100.94,
+  it("puts no bank text on a learned non-cash money leg, only the radtext", () => {
+    const formLines = proposalLinesToFormLines(
+      [
+        { side: "debet", account: "2440", amount: 500 },
+        { side: "kredit", account: "1510", amount: 500, settlement: true },
+      ],
+      {
+        settlementAccount: "1930",
+        lineDescription: "Kund AB",
+        settlementLineDescription: "Företagskonto",
+      },
     );
-    expect(triples(lines)).toEqual([
-      ["5831", "90.12", ""],
-      ["2641", "10.82", ""],
-      ["1930", "", "100.94"],
+    expect(formLines[1]).toMatchObject({
+      account_number: "1510",
+      line_description: "Kund AB",
+    });
+  });
+
+  it("formats whole amounts with trailing zeros", () => {
+    const formLines = proposalLinesToFormLines([
+      { side: "debet", account: "6212", amount: 100 },
     ]);
+    expect(formLines[0].debit_amount).toBe("100.00");
+  });
+
+  it("swaps a literal-1930 settlement leg to the resolved cash account", () => {
+    const formLines = proposalLinesToFormLines(lines, {
+      settlementAccount: "1932",
+    });
+    expect(formLines[2].account_number).toBe("1932");
+    // Non-settlement legs are never swapped
+    expect(formLines[0].account_number).toBe("5420");
+  });
+
+  it("swaps a learned 19xx settlement leg to the resolved cash account (applySettlementAccount parity, crm#1046)", () => {
+    // A counterparty template learned on another of the company's cash
+    // accounts: the engine books the bank leg on the transaction's own ledger.
+    const learned: ProposalLine[] = [
+      { side: "debet", account: "6570", amount: 5.48 },
+      { side: "kredit", account: "1934", amount: 5.48, settlement: true },
+    ];
+    const formLines = proposalLinesToFormLines(learned, {
+      settlementAccount: "1932",
+    });
+    expect(formLines[1].account_number).toBe("1932");
+    expect(formLines[0].account_number).toBe("6570");
+  });
+
+  it("never rewrites a learned non-cash settlement leg (applySettlementAccount parity)", () => {
+    // A legacy counterparty template can settle against 2440 (payables):
+    // the engine's applySettlementAccount moves only a cash-ledger bank leg,
+    // so the prefill must keep the learned account too.
+    const learned: ProposalLine[] = [
+      { side: "debet", account: "6212", amount: 100 },
+      { side: "kredit", account: "2440", amount: 100, settlement: true },
+    ];
+    const formLines = proposalLinesToFormLines(learned, {
+      settlementAccount: "1932",
+    });
+    expect(formLines[1].account_number).toBe("2440");
+  });
+
+  it("stamps currency metadata on the settlement leg only", () => {
+    const formLines = proposalLinesToFormLines(lines, {
+      settlementAccount: "1930",
+      currency: "EUR",
+      foreignAmount: 10.5,
+      exchangeRate: 11.7571,
+    });
+    expect(formLines[2]).toMatchObject({
+      account_number: "1930",
+      currency: "EUR",
+      amount_in_currency: 10.5,
+      exchange_rate: 11.7571,
+    });
+    expect(formLines[0]).not.toHaveProperty("currency");
+    expect(formLines[1]).not.toHaveProperty("currency");
+  });
+
+  it("adds no currency metadata for SEK transactions", () => {
+    const formLines = proposalLinesToFormLines(lines, {
+      settlementAccount: "1930",
+      currency: "SEK",
+    });
+    expect(formLines[2]).not.toHaveProperty("currency");
+    expect(formLines[2]).not.toHaveProperty("amount_in_currency");
+  });
+
+  it("round-trips proposal lines into balanced form lines", () => {
+    const formLines = proposalLinesToFormLines(lines, {
+      settlementAccount: "1932",
+    });
+    const debits = formLines.reduce(
+      (s, l) => s + (l.debit_amount ? Number(l.debit_amount) : 0),
+      0,
+    );
+    const credits = formLines.reduce(
+      (s, l) => s + (l.credit_amount ? Number(l.credit_amount) : 0),
+      0,
+    );
+    expect(roundOre(debits)).toBe(roundOre(credits));
+  });
+});
+
+/**
+ * "Ändra rader" and Använd open the manual form on the lines the review
+ * showed. Every line carries the review's own words for what the money was
+ * for, the moms and reverse-charge basis legs too; the bank leg carries the
+ * bank's text.
+ */
+describe("proposalLinesToFormLines: every line says what it was for", () => {
+  // Intern representation at 12 %, as the preview answers it.
+  const lines: ProposalLine[] = [
+    { side: "debet", account: "2641", amount: 4.82 },
+    { side: "debet", account: "7631", amount: 40.18 },
+    { side: "kredit", account: "1930", amount: 45, settlement: true },
+  ];
+
+  it("fills the business and moms lines, and the bank leg with the bank text", () => {
+    const form = proposalLinesToFormLines(lines, {
+      lineDescription: "Intern representation",
+      settlementLineDescription: "Företagskonto",
+    });
+    const byAccount = Object.fromEntries(
+      form.map((l) => [l.account_number, l.line_description]),
+    );
+    expect(byAccount["7631"]).toBe("Intern representation");
+    expect(byAccount["2641"]).toBe("Intern representation");
+    expect(byAccount["1930"]).toBe("Företagskonto");
+  });
+
+  it("leaves every line empty when the caller has no words for it", () => {
+    expect(
+      proposalLinesToFormLines(lines).every((l) => l.line_description === ""),
+    ).toBe(true);
+  });
+
+  it("fills the reverse-charge moms and basis legs too", () => {
+    const rc: ProposalLine[] = [
+      { side: "debet", account: "2645", amount: 25 },
+      { side: "kredit", account: "2614", amount: 25 },
+      { side: "debet", account: "4535", amount: 100 },
+      { side: "kredit", account: "4598", amount: 100 },
+      { side: "debet", account: "6570", amount: 100 },
+      { side: "kredit", account: "1930", amount: 100, settlement: true },
+    ];
+    const form = proposalLinesToFormLines(rc, {
+      lineDescription: "Stripe-avgifter",
+    });
+    const described = form
+      .filter((l) => l.line_description === "Stripe-avgifter")
+      .map((l) => l.account_number);
+    expect(described).toEqual(["2645", "2614", "4535", "4598", "6570"]);
   });
 });

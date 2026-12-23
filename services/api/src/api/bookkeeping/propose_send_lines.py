@@ -4,7 +4,7 @@ bookkeeping.api.06).
 The lines are the server's own: build_invoice_registration_lines (what the invoice verifikat books) or
 build_credit_note_lines (what a credit note books), only converted to form rows (`FormLine` of JournalEntryForm:
 amounts as the strings the form holds, '' for zero). No DB: all inputs are plain data. The input keeps the TS's
-camelCase keys ({invoice, entityType}).
+camelCase keys ({invoice, entityType, deductionBookedSek?}).
 """
 
 from collections.abc import Mapping
@@ -43,6 +43,10 @@ def propose_send_lines(input_: Mapping[str, Any]) -> list[dict[str, Any]]:
   Debit  1513 Skatteverket   [ROT/RUT per item]
   Credit 30xx Försäljning    [subtotal per rate and account]
   Credit 26xx Utgående moms  [VAT per rate]
+
+  deductionBookedSek: for a credit note of a kontantmetod ROT/RUT invoice on the two steps, the kronor of
+  Skatteverket's share its payout booked, 0 before any (getDeductionShareBookedByPayout). The credit reverses the
+  customer's share and that part, as issueCreditNote books it.
   """
   invoice = input_["invoice"]
   entity_type = input_["entityType"]
@@ -54,7 +58,11 @@ def propose_send_lines(input_: Mapping[str, Any]) -> list[dict[str, Any]]:
     return []
 
   try:
-    lines = build_credit_note_lines(invoice, entity_type) if invoice.get("credited_invoice_id") else build_invoice_registration_lines(invoice, entity_type)
+    lines = (
+      build_credit_note_lines(invoice, entity_type, None, {"deductionBookedSek": input_.get("deductionBookedSek")})
+      if invoice.get("credited_invoice_id")
+      else build_invoice_registration_lines(invoice, entity_type)
+    )
   except InvoiceFxRateMissingError:
     # A foreign invoice with no SEK source: no proposal, the dialog hides the preview (the send is refused).
     return []

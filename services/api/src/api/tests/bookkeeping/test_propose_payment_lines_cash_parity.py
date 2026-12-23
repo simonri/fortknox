@@ -1,13 +1,16 @@
 """lib/bookkeeping/__tests__/propose-payment-lines-cash-parity.test.ts: the kontantmetoden payment dialog submits its
 proposed lines verbatim, so the proposal is the entry createInvoiceCashEntry books (buildInvoiceCashLines)."""
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines
 from api.bookkeeping.propose_payment_lines import propose_payment_lines
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
+
+# What a kontantmetod door books at head: buildInvoiceCashLines with overpaymentAccount and { deferDeductionShare }.
+cash_lines = cast(Any, build_invoice_cash_lines)
 
 
 @pytest.fixture(autouse=True)
@@ -70,11 +73,12 @@ def signature(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def propose(inv: dict[str, Any], **extra: Any) -> list[dict[str, Any]]:
-  return propose_payment_lines({"invoice": inv, "accountingMethod": "cash", "entityType": "aktiebolag", **extra})
+  return propose_payment_lines({"invoice": inv, "accountingMethod": "cash", "entityType": "aktiebolag", "paymentAccount": "1930", **extra})
 
 
 def booked(inv: dict[str, Any]) -> list[dict[str, Any]]:
-  return build_invoice_cash_lines(inv, "aktiebolag")["lines"]
+  # What a kontantmetod door books (settleInvoicePayment, the bank match).
+  return cash_lines(inv, "aktiebolag", None, "1930", None, None, {"deferDeductionShare": True})["lines"]
 
 
 def accounts(lines: list[dict[str, Any]]) -> list[str]:
@@ -118,11 +122,12 @@ def test_items_tagged_differently_keep_their_own_revenue_lines_and_bags() -> Non
   assert [line.get("dimensions") for line in proposed if line["account_number"] == "3001"] == [{"6": "P1", "1": "K1"}, {"6": "P1", "1": "K2"}]
 
 
-def test_rot_1513_per_item_bank_gets_the_customer_share() -> None:
-  # 1 000 labour + 25 % = 1 250; ROT 30 % = 375.
+def test_rot_bank_gets_the_customer_share_revenue_and_moms_on_that_share_only_no_1513() -> None:
+  # 1 000 labour + 25 % = 1 250; ROT 30 % = 375 (300 + 75 moms) waits for the payout.
   inv = invoice(deduction_total=375, items=[item(deduction_type="rot")])
   assert signature(propose(inv)) == signature(booked(inv))
   assert next(line for line in propose(inv) if line["account_number"] == "1930")["debit_amount"] == "875"
+  assert not any(line["account_number"] == "1513" for line in propose(inv))
 
 
 def test_ore_rounding_is_the_one_addition() -> None:

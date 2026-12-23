@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/bookkeeping/voucher-line-view.ts (bookkeeping, bookkeeping.api.16) at the pin, TS body unchanged (isLedgerCurrency from lib/bookkeeping/currency-utils); the owner's port replaces it.
+// Port of Accounted's src/lib/bookkeeping/voucher-line-view.ts (bookkeeping.api.16); web only: every reader is a page or component.
 /**
  * The one shape a posting line takes on its way to the screen.
  *

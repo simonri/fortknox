@@ -13,7 +13,12 @@ from uuid import UUID
 import pytest
 from api.bookkeeping import engine, result_appropriation
 from api.bookkeeping.prior_result import carry_after_dispositions
-from api.bookkeeping.result_appropriation import generate_result_appropriation, preview_result_appropriation
+from api.bookkeeping.result_appropriation import (
+  generate_result_appropriation,
+  plan_result_appropriation,
+  post_result_appropriation,
+  preview_result_appropriation,
+)
 from api.reports import service as reports
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
@@ -105,7 +110,9 @@ class TestGenerateResultAppropriation:
     opening(ib, "2099", 0, 100000)
     assert await generate(session, s) == FAKE_ENTRY
     input_ = posts.inputs[0]
-    assert (input_["source_type"], input_["entry_date"], input_["voucher_series"]) == ("result_appropriation", "2025-01-01", "A")
+    assert (input_["source_type"], input_["entry_date"]) == ("result_appropriation", "2025-01-01")
+    # No series: the engine takes the company's result_appropriation series, not a hardcoded A (accounted#58).
+    assert "voucher_series" not in input_
     assert lines_of(posts) == [("2099", 100000, 0), ("2098", 0, 100000)]
 
   async def test_posts_dr_2098_cr_2099_for_a_loss(self, session: AsyncSession, posts: Posts, ib: OpeningBalance) -> None:
@@ -166,6 +173,38 @@ class TestGenerateResultAppropriation:
     opening(ib, "2099", 0, 80000)
     await generate(session, s)
     assert lines_of(posts) == [("2099", 80000, 0), ("2098", 0, 80000)]
+
+
+class TestPlanOntoBalanseratResultat:
+  """An SIE file's #IB can carry last year's result on 2091 already (sie-result-transfer.ts)."""
+
+  async def test_moves_the_same_amount_off_2099_onto_2091_instead_of_2098_and_posts_it_as_the_close_does(
+    self, session: AsyncSession, posts: Posts, ib: OpeningBalance
+  ) -> None:
+    s = await fy2025(session)
+    opening(ib, "2099", 0, 48211.37)
+    plan = await plan_result_appropriation(session, s.company_id, str(s.fiscal_period_id), to="retained")
+    assert plan is not None
+    assert (plan.result_account, plan.prior_result_account, plan.net, plan.amount) == ("2099", "2091", 48211.37, 48211.37)
+
+    await post_result_appropriation(session, s.company_id, s.user_id, plan)
+    assert lines_of(posts) == [("2099", 48211.37, 0), ("2091", 0, 48211.37)]
+    input_ = posts.inputs[0]
+    assert {k: input_[k] for k in ("description", "entry_date", "source_type", "fiscal_period_id")} == {
+      "description": "Omföring av föregående års resultat (2099 → 2091)",
+      "entry_date": "2025-01-01",
+      "source_type": "result_appropriation",
+      "fiscal_period_id": str(s.fiscal_period_id),
+    }
+
+  async def test_moves_a_loss_onto_2091_the_other_way_round(self, session: AsyncSession, posts: Posts, ib: OpeningBalance) -> None:
+    s = await fy2025(session)
+    opening(ib, "2099", 1204.5, 0)
+    plan = await plan_result_appropriation(session, s.company_id, str(s.fiscal_period_id), to="retained")
+    assert plan is not None
+    assert (plan.prior_result_account, plan.net, plan.amount, plan.direction) == ("2091", -1204.5, 1204.5, "loss")
+    assert [(l["account_number"], l["debit_amount"], l["credit_amount"]) for l in plan.lines] == [("2091", 1204.5, 0), ("2099", 0, 1204.5)]
+    assert posts.inputs == []
 
 
 class TestWithADispositionBookedByHand:

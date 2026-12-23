@@ -107,7 +107,7 @@ describe("owner-value stubs", () => {
     expect(STANDARD_VOUCHER_SERIES_MAP.webshop_order).toBe("L");
     expect(STANDARD_VOUCHER_SERIES_MAP.vat_settlement).toBe("M");
     expect(STANDARD_VOUCHER_SERIES_MAP.manual).toBe("A");
-    expect(Object.keys(STANDARD_VOUCHER_SERIES_MAP)).toHaveLength(30);
+    expect(Object.keys(STANDARD_VOUCHER_SERIES_MAP)).toHaveLength(36);
   });
 
   it("calculation-policy: options, keys and the schema's defaults", () => {

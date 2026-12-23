@@ -1,10 +1,7 @@
 """Journal entries for a bank transaction (port of lib/bookkeeping/transaction-entries.ts).
 
-buildTransactionEntryLines was ported early by bookkeeping.api.04 (the category-mapping and counterparty-template
-tests book their MappingResults through it); createTransactionJournalEntry (with the pre-FY clamp and its
-findEarliestFiscalPeriod) and buildDomesticExpenseLines by bookkeeping.api.08. banking.delta.17 brings the line builder
-(refunds, the missing SEK value and the balance refusals) and the doors' options to f55bc8614 with port/bookkeeping's
-text (bookkeeping.delta.22); transactionBusinessEvent waits for that chunk.
+The entry goes through the posting port, which hands the engine the input unchanged and, while POSTING_EVENTS is on,
+records transaction_business_event first, built from the doors' `businessEvent` option.
 
 Amounts compute in the TS's doubles (to_double in, js_math_round / round_ore_double for its rounding) and leave as
 Decimal (from_double), as the engine's CreateJournalEntryLineInput carries them. A line whose TS `dimensions` was
@@ -23,14 +20,13 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
-from api.bookkeeping import engine
+from api.bookkeeping import engine, posting_port
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.line_balance import line_balance
+from api.bookkeeping.posting_categories import category_for_transaction_category
 from api.bookkeeping.service import InvalidMappingResultError, TransactionLinesNotBalancedError, TransactionMissingSekValueError
-from api.bookkeeping.vat_entries import extract_net_amount, extract_vat_amount
 from api.common.js_error import js_slice
-from api.common.js_json import js_number
 from api.common.shared_types import TransactionCategory
 from api.common.zod import js_trim
 from api.currency.currency_utils import resolve_sek_amount_or_null
@@ -65,10 +61,16 @@ def _vat_beside_business_line(vat_lines: list[Mapping[str, Any]], business_side:
 def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result: Mapping[str, Any]) -> list[dict[str, Any]]:
   """Build the journal entry lines for a bank transaction from a mapping engine result. Single source of truth for the
   gross->net split: the expense account gets the amount net of deductible input VAT while the bank line stays gross.
+  Used by the commit and by the staged categorization preview, so the lines a user approves are the lines posted.
+  Lines that do not balance are never returned: TransactionLinesNotBalancedError.
 
   Standard expense (domestic purchase with 25% VAT): D 5xxx/6xxx net, D 2641 VAT, K 1930 total. Without VAT
   deduction: D expense total, K 1930 total. Private: D 2013 total, K 1930 total. EU reverse charge: D expense total,
   D 2645 / K 2614 fiktiv VAT, K 1930 total. Income: D 1930 total, K 3xxx (net) and the output VAT.
+
+  Refunds (a row against its category's direction) use the same accounts on the opposite sides, the bank line still on
+  the side the money moved. To a customer: D 3xxx net, D 26x1 VAT, K 1930 total. From a supplier: D 1930 total,
+  K 5xxx/6xxx net, K 2641 VAT.
   """
   debit_account = mapping_result.get("debit_account")
   credit_account = mapping_result.get("credit_account")
@@ -89,8 +91,7 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
   # customer, and the money-in branches a refund from a supplier.
   is_expense = amount < 0
   is_foreign = tx_currency != "SEK"
-  rate = transaction.get("exchange_rate")
-  currency_meta = currency.build_currency_metadata(tx_currency, _d(abs(amount)) if is_foreign else None, None if rate is None else _d(rate))
+  currency_meta = currency.build_currency_metadata(tx_currency, _d(abs(amount)) if is_foreign else None, transaction.get("exchange_rate"))
   description = transaction.get("description")
   lines: list[dict[str, Any]] = []
   # Dimensions PR7: the bag tags the business (expense/revenue) lines only: bank/settlement and VAT lines stay
@@ -136,10 +137,10 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
       lines.append(settlement({"account_number": settlement_account, "debit_amount": total, "credit_amount": 0, "line_description": description}))
       lines.extend(pattern_line(line) for line in vat_lines)
   elif is_expense:
-    # Business expense (legacy single debit/credit path).
+    # Money out: a business expense, or a refund to a customer (legacy single debit/credit path).
     bank = credit_account or "1930"
     if vat_lines:
-      # Has VAT handling (reverse charge or input VAT).
+      # Has VAT handling (reverse charge, input VAT, or output VAT taken back).
       for vat_line in vat_lines:
         lines.append(
           {
@@ -158,7 +159,7 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
       lines.append(business_line({"account_number": debit_account, "debit_amount": total, "credit_amount": 0, "line_description": description}))
     lines.append(settlement({"account_number": bank, "debit_amount": 0, "credit_amount": total, "line_description": description}))
   else:
-    # Income (legacy single debit/credit path).
+    # Money in: income, or a refund from a supplier (legacy single debit/credit path).
     bank = debit_account or "1930"
     if vat_lines:
       # Net the credits against any debit VAT legs: a mirrored reverse-charge refund carries a credit 2645 + debit 2614
@@ -221,6 +222,56 @@ class TransactionEntryOptions(TypedDict, total=False):
   businessEvent: TransactionBusinessEventContext
 
 
+def transaction_business_event(
+  transaction: Mapping[str, Any],
+  mapping_result: Mapping[str, Any],
+  context: TransactionBusinessEventContext | None = None,
+  rubric_version: str | None = None,
+) -> dict[str, Any]:
+  """transactionBusinessEvent: the business event of a bank-line booking (kind bank.categorized). Pure: reads only the
+  row, the mapping result and what the door passed."""
+  ctx: TransactionBusinessEventContext = context or {}
+  tx_currency = transaction.get("currency")
+  sek_amount = resolve_sek_amount_or_null(transaction["amount"], transaction.get("amount_sek"), tx_currency, transaction.get("exchange_rate"))
+  direction = "out" if to_double(transaction["amount"]) < 0 else "in"
+  rule_id = (mapping_result.get("rule") or {}).get("id")
+  template_id = mapping_result.get("template_id")
+  source = ctx.get("source") or ("mappingRule" if rule_id else "bookingTemplate" if template_id else "mappingEngine")
+  # The moms beside the business line, on the single-pair path only: there every vat_line is a moms line. A pattern's
+  # vat_lines carry its business and tax lines too, and a private booking has none.
+  vat_lines: list[Mapping[str, Any]] = list(mapping_result.get("vat_lines") or [])
+  single_pair = not mapping_result.get("default_private") and not mapping_result.get("all_lines_complete")
+  vat = _vat_beside_business_line(vat_lines, "debit" if direction == "out" else "credit") if single_pair and vat_lines else None
+  link_basis = ctx.get("linkBasis") or {}
+  link_evidence = link_basis.get("link_evidence")
+  context_template_id = ctx.get("templateId")
+  evidence = {
+    "direction": direction,
+    "document_id": transaction.get("document_id"),
+    "inbox_item_id": ctx.get("inboxItemId"),
+    "proposal_id": ctx.get("proposalId"),
+    "template_id": context_template_id if context_template_id is not None else template_id,
+    "counterparty_template_id": ctx.get("counterpartyTemplateId"),
+    "rule_id": rule_id,
+    "link_basis": link_basis.get("link_basis"),
+    "link_evidence": link_evidence,
+  }
+  return {
+    "kind": "bank.categorized",
+    "category": category_for_transaction_category(ctx.get("category")),
+    "occurredOn": _iso_date(transaction["date"]),
+    "subject": {"type": "transaction", "id": transaction["id"]},
+    "currency": tx_currency if tx_currency is not None else "SEK",
+    "amount": _d(abs(to_double(transaction["amount"]))),
+    "amountSek": None if sek_amount is None else _d(abs(to_double(sek_amount))),
+    "taxAmounts": [{"tax": "vat", "treatment": ctx.get("vatTreatment"), "amount_sek": _d(vat)}] if vat is not None and vat >= 0 else [],
+    "evidence": {key: value for key, value in evidence.items() if value is not None},
+    "pendingOperationId": (link_evidence or {}).get("pending_operation_id"),
+    "mappingVersion": posting_port.mapping_version(source, rubric_version),
+    "jurisdiction": "SE",
+  }
+
+
 async def _find_earliest_fiscal_period(session: AsyncSession, company_id: UUID | str) -> dict[str, Any] | None:
   """findEarliestFiscalPeriod: the company's earliest fiscal period (closed or not), {id, period_start, is_closed,
   locked_at} with period_start as its ISO date; None when it has none or the read fails (the TS ignored the error)."""
@@ -263,7 +314,7 @@ async def create_transaction_journal_entry(
   company's first räkenskapsår (the aktiekapital deposit paid in before registration) books on that year's first day,
   when it is open and unlocked, with the real date in the text (BFL 5 kap 7 §); any other date without an open period
   gives None. The transaction's cash account may carry its own verifikationsserie. `options.rubricVersion` is stamped on
-  the verifikat; `options.businessEvent` waits for the posting port.
+  the verifikat; `options.businessEvent` is what the door knows about the posting, for its business event.
   """
   # Lines first: a broken mapping raises InvalidMappingResultError before any period lookup.
   lines = build_transaction_entry_lines(transaction, mapping_result)
@@ -307,29 +358,12 @@ async def create_transaction_journal_entry(
   }
   if voucher_series:
     input_["voucher_series"] = voucher_series
-  return await engine.create_journal_entry(session, company_id, user_id, input_, None, (options or {}).get("rubricVersion"))
-
-
-def build_domestic_expense_lines(
-  amount: Any, expense_account: str, description: str, vat_rate: float = 0.25, bank_account: str = "1930"
-) -> list[dict[str, Any]]:
-  """buildDomesticExpenseLines: a domestic expense with input VAT deduction (D expense net / D 2641 VAT / K bank
-  gross); two lines at rate 0."""
-  abs_amount = abs(to_double(amount))
-  if vat_rate > 0:
-    vat_amount = extract_vat_amount(abs_amount, vat_rate)
-    net_amount = extract_net_amount(abs_amount, vat_rate)
-    return [
-      {"account_number": expense_account, "debit_amount": _d(net_amount), "credit_amount": Decimal(0), "line_description": description},
-      {
-        "account_number": "2641",
-        "debit_amount": _d(vat_amount),
-        "credit_amount": Decimal(0),
-        "line_description": f"Ingående moms {js_number(vat_rate * 100)}%",
-      },
-      {"account_number": bank_account, "debit_amount": Decimal(0), "credit_amount": _d(abs_amount), "line_description": description},
-    ]
-  return [
-    {"account_number": expense_account, "debit_amount": _d(abs_amount), "credit_amount": Decimal(0), "line_description": description},
-    {"account_number": bank_account, "debit_amount": Decimal(0), "credit_amount": _d(abs_amount), "line_description": description},
-  ]
+  rubric_version = (options or {}).get("rubricVersion")
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: transaction_business_event(transaction, mapping_result, (options or {}).get("businessEvent"), rubric_version),
+    input_=input_,
+    rubric_version=rubric_version,
+  )

@@ -22,20 +22,23 @@ from starlette.responses import Response
 from api.agent import service as operations
 from api.agent.service import duplicate_check, passed
 from api.agent.suggestion_log import record as suggestion_log
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
+from api.bookkeeping.bank_line_business_events import bank_line_booking_business_event, bank_line_storno_business_event
 from api.bookkeeping.cancel_orphaned_entry import reverse_orphaned_journal_entry
 from api.bookkeeping.cash_account_busy import is_cash_account_busy, retry_while_cash_account_busy
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.import_vat_base import refuse_import_vat_without_base
 from api.bookkeeping.invoice_entries import bank_booking_context, books_bank_line_in_bank_direction, books_foreign_amount_as_kronor
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
-from api.bookkeeping.service import AccountsNotInChartError, accounts_not_in_chart_response, bookkeeping_error_response, link_basis_columns
+from api.bookkeeping.service import AccountsNotInChartError, accounts_not_in_chart_response, bookkeeping_error_response
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.voucher_warnings_guard import record_voucher_warnings_acknowledged, run_voucher_warnings_guard
 from api.cash_accounts import service as cash_accounts
 from api.cash_accounts.manage import CashAccountOperationContext
 from api.common.api_schemas.banking import BookTransactionSchema, DashboardCategorizeSchema, MoveTransactionCashAccountSchema
 from api.common.api_schemas.salary import AttachDocumentSchema
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.format import format_currency
@@ -274,10 +277,23 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
   }
   if voucher_series:
     entry_input["voucher_series"] = voucher_series
+
+  def storno_event() -> dict[str, Any]:
+    # A verifikat that never got its bank row is reversed by the door, dated the day it does so.
+    return bank_line_storno_business_event(transaction_id, today_iso_stockholm(), link_basis_columns("system_derived"))
+
   try:
     # No commit method: the engine derives it from the actor in scope. The voucher carries the rules its decision was made
-    # under. The business events of the booking and its storno wait for the posting port (bookkeeping.api.18).
-    journal_entry = await engine.create_journal_entry(session, company_id, user_id, entry_input, None, suggestion_snapshot.get("ruleVersion"))
+    # under.
+    journal_entry = await posting_port.post_journal_entry(
+      session,
+      company_id,
+      user_id,
+      # The person booked this verifikat from the bank line, on their own rows.
+      event=lambda: bank_line_booking_business_event(transaction, {"link_basis": link_basis_columns("user_created")}),
+      input_=entry_input,
+      rubric_version=suggestion_snapshot.get("ruleVersion"),
+    )
   except Exception as err:
     typed = bookkeeping_error_response(err)
     if typed is not None:
@@ -311,11 +327,11 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
     lambda: _link_transaction(ctx, transaction_id, values, transaction.get("journal_entry_id")), lambda outcome: is_cash_account_busy(outcome[1])
   )
   if update_error is not None:
-    await reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, _ORPHAN_BOOK)
+    await reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, _ORPHAN_BOOK, storno_event)
     return error_response(update_error, log, request_id=ctx.request_id)
   if not updated:
     # Another request linked this transaction after our read: storno the posted orphan.
-    await reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, _ORPHAN_BOOK)
+    await reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, _ORPHAN_BOOK, storno_event)
     return error_response_from_code("TX_CATEGORIZE_RACE", log, request_id=ctx.request_id)
 
   booked_lines = [
