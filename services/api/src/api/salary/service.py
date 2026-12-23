@@ -9,7 +9,6 @@ from api.salary.agi.xml_generator import generate_agi_xml
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
 from api.salary.expense_claim_lines import find_payslip_line_for_claim
 from api.salary.jamkning_rules import JamkningIssue, validate_jamkning
-from api.salary.ku10_generator import generate_ku10_xml
 from api.salary.mark_paid import mark_salary_run_paid
 from api.salary.medelantal import compute_medelantal_anstallda, has_medelantal_override, resolve_medelantal_anstallda
 from api.salary.payment.bank_account import (
@@ -52,7 +51,6 @@ __all__ = [
   "extract_last4",
   "find_payslip_line_for_claim",
   "generate_agi_xml",
-  "generate_ku10_xml",
   "get_line_item_account",
   "has_medelantal_override",
   "is_svea_bank_iban",

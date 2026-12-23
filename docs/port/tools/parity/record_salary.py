@@ -27,7 +27,6 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | effective_net_payout.expected.json.gz         | src/lib/salary/payment/effective-net.ts#effectiveNetPayout   | api.salary.payment.effective_net.effective_net_payout_double |
 | resolve_taxable_benefits.expected.json.gz     | src/lib/salary/benefit-payments.ts#resolveTaxableBenefits    | api.salary.benefit_payments.resolve_taxable_benefits    |
 | salary_run_entry_lines.expected.json.gz       | parity:salary_entries_oracle.ts#salaryRunEntryLines          | api.salary.salary_entries.build_salary_run_entry_lines  |
-| ku10_xml.expected.json.gz                     | parity:salary_ku10_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | agi_xml.expected.json.gz                      | parity:salary_declarations_oracle.ts#agiXmlAt (generateAGIXml) | api.salary.agi.xml_generator.generate_agi_xml         |
 | individuppgifter_snapshot.expected.json.gz    | parity:salary_declarations_oracle.ts#individuppgifterSnapshot | api.salary.agi.xml_generator.build_individuppgifter_snapshot |
 | declared_avgifter_*.expected.json.gz          | src/lib/salary/declared-avgifter.ts (each export)            | api.salary.declared_avgifter                            |
@@ -366,15 +365,28 @@ def pain001_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
   nows = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z", "2027-01-01T00:00:00.000Z"]
   while len(out) < n:
-    company = {
+    company: dict[str, object] = {
       "name": rng.choice(["Testbolaget AB", "Åkeri & Söner <AB>", "Bolag \"citat\" AB", "😀 AB"]),
       "orgNumber": rng.choice(["556000-0000", "5560000000", "", "16 556000-0000", "abc"]),
       "iban": rng.choice(["SE4550000000058398257466", "SE45 5000 0000 0583 9825 7466"]),
-      "bic": rng.choice(["HANDSESS", "NDEASESS", "ESSE<SESS"]),
+      "bic": rng.choice(["HANDSESS", "NDEASESS", "ESSE<SESS", "dabasesx xxx", "SWEDSESS"]),
     }
+    if rng.random() < 0.5:
+      company["city"] = rng.choice(["Uppsala", " Malmö ", "  ", "", None, "S:t Olof & Co"])
+    if company["bic"] == "SWEDSESS" and rng.random() < 0.8:
+      company["swedbank"] = {"signerId": "260637712ORI0003", "corporatePayId": "260637712CPO0001"}
+    elif rng.random() < 0.2:
+      company["swedbank"] = None
+    if company["bic"] == "NDEASESS" and rng.random() < 0.6:
+      company["nordeaSignerId"] = "NB10000123456"
+      if rng.random() < 0.7:
+        company["nordeaAgreementId"] = "NB123456"
     msg = rng.choice(["ACCOUNTED-5560000000-2026-04", "GNUBOK-5560000000-2026-04", "X" * 40, "A&B-2026", "ACCOUNTED-undefined-2026-12"])
     emps = [employee(rng, i, False) for i in range(rng.randint(0, 8))]
-    out.append([rng.choice(nows), company, emps, {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-12-23"]), "periodLabel": "2026-04"}])
+    for emp in emps:
+      if rng.random() < 0.4:
+        emp["city"] = rng.choice(["Arboga", "Åre", None, "  ", "Łódź"])
+    out.append([rng.choice(nows), company, emps, {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-04-27", "2026-04-07", "2026-12-28", "2027-01-04"]), "periodLabel": "2026-04"}])
   return out
 
 
@@ -406,46 +418,6 @@ def tax_payment_cases(rng: random.Random, n: int) -> list[list[object]]:
     if rng.random() < 0.5:
       payment["receiverName"] = rng.choice(["Skatteverket", "Ett väldigt långt mottagarnamn", "😀"])
     out.append(["2026-04-24T08:15:30.123Z", company, payment, {"paymentDate": "2026-04-12", "periodLabel": "2026-04"}])
-  return out
-
-
-KU_ORGS = ["556123-4567", "5561234567", "165561234567", "16 556123-4567", "556123 4567", "1234567890", "", "abc", "16556123456", "005561234567"]
-KU_AMOUNTS: list[object] = [0, 0.4, 0.5, 1.5, 2.5, -0.5, -3, 48000, 96000.49, 96000.5, 13328, 1234.565, {"$num": "-0"}]
-
-
-def ku_amount(rng: random.Random) -> object:
-  return rng.choice(KU_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
-
-
-def ku10_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = []
-  while len(out) < n:
-    company = {
-      "orgNumber": rng.choice(KU_ORGS) if rng.random() < 0.3 else rng.choice(KU_ORGS[:3]),
-      "companyName": rng.choice(NAMES[:6]),
-      "year": rng.choice([2025, 2026]),
-      "contactName": rng.choice(NAMES),
-      "contactPhone": rng.choice(["0701234567", "", "+46 70-123 45 67"]),
-      "contactEmail": rng.choice(["ku@test.se", "", "a&b@test.se"]),
-    }
-    emps = []
-    for i in range(rng.randint(0, 5)):
-      emp: dict[str, object] = {
-        "personnummer": rng.choice(["199001011234", "200012319876", "raw:not-a-ciphertext"]),
-        "specificationNumber": rng.choice([i + 1, 570, 0]),
-        "totalGross": ku_amount(rng),
-        "totalTax": ku_amount(rng),
-        "totalAvgifterBasis": ku_amount(rng),
-      }
-      for key in ("benefitCar", "benefitHousing", "benefitMeals", "benefitOther"):
-        if rng.random() < 0.3:
-          emp[key] = ku_amount(rng)
-      if rng.random() < 0.6:
-        emp["employmentStart"] = rng.choice(["2024-01-01", "2026-03-15"])
-      if rng.random() < 0.2:
-        emp["employmentEnd"] = "2026-10-31"
-      emps.append(emp)
-    out.append([company, emps])
   return out
 
 
@@ -666,7 +638,7 @@ def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
 def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-  # The KU10/AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
+  # The AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
   # A localhost Supabase URL lets the personnummer helpers use their dev key (required since f55bc8614).
   env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox", "NEXT_PUBLIC_SUPABASE_URL": "http://localhost:54321"}
   subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=env)
@@ -711,7 +683,7 @@ def main() -> None:
       t,
     )
     oracle = "parity:salary_payment_oracle.ts"
-    record(oracle, "pain001At", pain001_cases(rng, 400), SALARY / "pain001.expected.json.gz", t)
+    record_pain001(t)
     record(oracle, "bgLbAt", bg_lb_cases(rng, 600), SALARY / "bg_lb.expected.json.gz", t)
     record(oracle, "bankgiroPaymentBgLbAt", tax_payment_cases(rng, 200), SALARY / "bg_lb_tax_payment.expected.json.gz", t)
     payee_numbers: list[list[object]] = [[v] for v in (1, 7, 18, 99999, 100000, 0, -1, 1.5, 12345, {"$num": "NaN"}, 5e-324)]
@@ -732,7 +704,6 @@ def main() -> None:
     record(
       "src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t
     )
-    record("parity:salary_ku10_oracle.ts", "ku10Xml", ku10_cases(rng, 400), SALARY / "ku10_xml.expected.json.gz", t)
     employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
     record(
       "src/lib/salary/account-mapping.ts",
@@ -744,6 +715,13 @@ def main() -> None:
     # Fixtures added after the first recording draw from their own seeded stream, so adding one never reshuffles
     # the inputs (and so the bytes) of the fixtures above.
     record_booking(t)
+
+
+def record_pain001(t: Path) -> None:
+  """The salary pain.001 (re-recorded at f55bc8614 by salary.delta.07): the common form, Swedbank's MIG 2.0, Nordea's ids
+  and Danske Bank's full BBAN."""
+  cases = pain001_cases(random.Random(f"{SEED}:pain001"), 600)
+  record("parity:salary_payment_oracle.ts", "pain001At", cases, SALARY / "pain001.expected.json.gz", t)
 
 
 def record_agi(t: Path) -> None:

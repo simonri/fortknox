@@ -19,7 +19,6 @@ from api.salary import (
   benefit_payments,
   benefits,
   declared_avgifter,
-  ku10_generator,
   one_off_tax,
   personnummer,
   salary_entries,
@@ -160,7 +159,15 @@ def _frozen_now(now_iso: str) -> Callable[[], str]:
 
 def test_pain001(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], options: dict[str, Any]) -> str:
-    return pain001_generator.generate_pain001(company, employees, options, now=_frozen_now(now_iso))  # type: ignore[arg-type]
+    # The bank-assigned ids carry api.transactions.payments.initiating_party's keys here.
+    swedbank = company.get("swedbank")
+    debtor = {
+      **company,
+      "swedbank": swedbank and {"signer_id": swedbank["signerId"], "corporate_pay_id": swedbank["corporatePayId"]},
+      "nordea_signer_id": company.get("nordeaSignerId"),
+      "nordea_agreement_id": company.get("nordeaAgreementId"),
+    }
+    return pain001_generator.generate_pain001(debtor, employees, options, now=_frozen_now(now_iso))  # type: ignore[arg-type]
 
   fixture = parity_fixture("salary/pain001.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 300
@@ -209,12 +216,6 @@ def _encrypted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
       row = {**row, "personnummer": pnr[4:] if pnr.startswith("raw:") else personnummer.encrypt_personnummer(pnr)}
     out.append(row)
   return out
-
-
-def test_ku10_xml(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/ku10_xml.expected.json.gz")
-  assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 300
-  assert_parity(lambda company, employees: ku10_generator.generate_ku10_xml(company, _encrypted(employees)), fixture, args=_plain_args)
 
 
 def _resolution(result: Any) -> dict[str, Any]:

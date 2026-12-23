@@ -4351,17 +4351,17 @@ src/lib/salary/__tests__/late-days.test.ts,test,salary,21,285,todo,
 src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,todo,
 src/lib/salary/__tests__/line-item-roles.test.ts,test,salary,16,444,todo,
 src/lib/salary/__tests__/list-runs.test.ts,test,salary,9,131,done,cases 9/9 (test_list_runs.py)
-src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,delta,delta b0b481b9d..f55bc8614: +5/-83; cases 8/8 (test_lonevaxling.py)
+src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,done,cases 2/2 (test_lonevaxling.py); at f55bc8614 by salary.delta.07
 src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,salary,44,537,done,cases 44/44 (vitest; SalaryLineItemTypeSchema is checked in test_web_salary_contract.py); ported early by salary.delta.03
-src/lib/salary/__tests__/mark-paid.test.ts,test,salary,11,150,delta,"delta b0b481b9d..f55bc8614: +49/-1; cases 6/6 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update); salary.delta.02 updated the cases its early port changed and added some of the new ones, the rest is open"
+src/lib/salary/__tests__/mark-paid.test.ts,test,salary,11,150,done,"cases 11/11 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update); at f55bc8614 by salary.delta.07"
 src/lib/salary/__tests__/medelantal.test.ts,test,salary,16,190,done,cases 16/16 (test_medelantal.py; +2 numeric-type cases; parity test_parity_salary_api05.py)
 src/lib/salary/__tests__/next-run-period.test.ts,test,salary,26,212,done,"cases 26/26 (test_next_run_period.py and, for the 9 runPeriodChoices cases, apps/web/src/lib/salary/next-run-period.test.ts); at f55bc8614, ported early by salary.delta.03"
-src/lib/salary/__tests__/one-off-benefit-line.test.ts,test,salary,4,178,todo,
+src/lib/salary/__tests__/one-off-benefit-line.test.ts,test,salary,4,178,done,cases 4/4 (test_one_off_benefit_line.py on the real 2026 config row; the rows the form builds in apps/web/src/lib/salary/one-off-benefit-line.test.ts)
 src/lib/salary/__tests__/opening-balances-lock.test.ts,test,salary,1,20,done,cases 1/1 (test_opening_balances_lock.py)
-src/lib/salary/__tests__/pain001.test.ts,test,salary,36,434,delta,delta b0b481b9d..f55bc8614: +258/-1; cases 17/17 (test_pain001.py)
+src/lib/salary/__tests__/pain001.test.ts,test,salary,36,434,done,cases 36/36 (test_pain001.py); at f55bc8614 by salary.delta.07
 src/lib/salary/__tests__/payout-date.test.ts,test,salary,12,82,todo,
 src/lib/salary/__tests__/payroll-config.test.ts,test,salary,4,62,done,"cases 4/4 (test_payroll_config.py; the year row is a real salary_payroll_config row, a failed read a renamed table)"
-src/lib/salary/__tests__/payroll-fake-db.ts,test,salary,0,446,todo,
+src/lib/salary/__tests__/payroll-fake-db.ts,test,salary,0,446,replaced,"cases 0/0: a test helper, real Postgres instead"
 src/lib/salary/__tests__/payroll-fixtures.ts,test,salary,0,223,todo,
 src/lib/salary/__tests__/payslip-calendar.test.ts,test,salary,11,131,done,cases 11/11 (vitest; the engine-window agreement also against api.salary.deviation_period in test_web_salary_contract.py)
 src/lib/salary/__tests__/payslip-line-flags.test.ts,test,salary,4,168,todo,
@@ -5775,7 +5775,7 @@ src/lib/reports/__tests__/trial-balance-dimensions.test.ts,test,reports,5,186,dr
 src/lib/reports/__tests__/trial-balance.test.ts,test,reports,21,836,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,reports,14,130,dropped,deleted upstream at f55bc8614
 src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,deleted upstream at f55bc8614 with the module (removed by salary.delta.06)
-src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_ku10_generator.py)
+src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,dropped,deleted upstream at f55bc8614 without a successor: test_ku10_generator.py removed with the generator by salary.delta.07
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
 src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,dropped,deleted upstream at f55bc8614

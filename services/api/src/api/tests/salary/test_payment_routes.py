@@ -48,7 +48,6 @@ NORDEA_IDS = {"nordea_signer_id": "NB10000123456", "nordea_agreement_id": "NB123
 NOTHING_TO_PAY = "Rättelsen ger ingen skillnad att betala ut jämfört med den tidigare körningen."
 
 PAYING_ACCOUNT = "api.cash_accounts.paying_account.resolve_paying_account"
-FILE_IDS = "api.cash_accounts.initiating_party.resolve_bank_file_ids"
 
 
 async def two_accounts(session: AsyncSession, company: UUID, savings_iban: str) -> UUID:
@@ -241,7 +240,7 @@ class TestDebtorRefusals:
   def paying(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     answers: dict[str, Any] = {
       "paying": {"ok": True, "account": {**self.ACCOUNT, "iban": "SE4550000000058398257466", "bic": "NDEASESS", "bic_derived": True}},
-      "ids": {"ok": True, "ids": {"swedbank": None, "nordeaSignerId": "NB1", "nordeaAgreementId": "NB2"}},
+      "ids": {"ok": True, "ids": {"swedbank": None, "nordea_signer_id": "NB1", "nordea_agreement_id": "NB2"}},
     }
 
     async def resolve(*_args: Any, **kwargs: Any) -> Any:
@@ -347,7 +346,6 @@ class TestPain001:
     assert "96123456789" not in res.text
     assert await archived(session, run_id) == 0
 
-  @pytest.mark.needs_stub(FILE_IDS)
   async def test_asks_for_the_swedbank_ids_when_a_swedbank_company_has_not_entered_them(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -360,7 +358,6 @@ class TestPain001:
     assert "Inställningar → Fakturor" in error
     assert await archived(session, run_id) == 0
 
-  @pytest.mark.needs_stub(FILE_IDS)
   async def test_asks_for_the_nordea_signer_id_when_a_nordea_company_has_not_entered_it(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -373,7 +370,6 @@ class TestPain001:
     assert "Inställningar → Fakturor" in error
     assert await archived(session, run_id) == 0
 
-  @pytest.mark.needs_stub(FILE_IDS)
   async def test_asks_for_the_nordea_agreement_id_when_only_the_signer_id_is_entered(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -408,7 +404,8 @@ class TestPain001:
     res = await client.get(self.URL.format(run_id))
     assert res.status_code == 200
     assert "<MmbId>8327</MmbId>" in res.text
-    assert "<Id>99612345678</Id>" in res.text
+    # Nordea reads the full number, the clearing included (crm#1218).
+    assert "<Id>832799612345678</Id>" in res.text
 
   async def test_generates_a_pain001_file_for_an_approved_run(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await set_company(session, company, org_number="5560000000", bic="NDEASESS", **NORDEA_IDS)
@@ -421,7 +418,6 @@ class TestPain001:
     assert await archived(session, run_id) == 1
     assert await stamped(session, run_id) == "pain001"
 
-  @pytest.mark.needs_stub(FILE_IDS)
   async def test_a_nordea_company_s_file_names_the_sender_by_its_signer_id(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

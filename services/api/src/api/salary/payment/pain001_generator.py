@@ -1,31 +1,59 @@
 """pain.001.001.03 (ISO 20022) for a Swedish domestic salary batch (port of
-src/lib/salary/payment/pain001-generator.ts, ported early by salary.api.01). Byte-for-byte the TS's output, pinned
-by tests/parity/salary/pain001.expected.json.gz.
+src/lib/salary/payment/pain001-generator.ts). Byte-for-byte the TS's output, pinned by
+tests/parity/salary/pain001.expected.json.gz.
 
 Dialect: Swedish DOMESTIC salary credit transfers per the Swedish Common Interpretation of ISO 20022 (Svenska
-Bankföreningen, Appendix 1, Example 4: Salaries), cross-checked against Nordea's pain.001 examples. Salary batches are
-marked only with CtgyPurp SALA (no SvcLvl); no remittance information; the employee account is addressed
-domestically (clearing in CdtrAgt under SESBA, account without clearing in CdtrAcct/Othr with SchmeNm BBAN). MsgId,
-PmtInfId, InstrId and EndToEndId are Max35Text: bases are truncated so suffixes always fit.
+Bankföreningen, Appendix 1, Example 4: Salaries), cross-checked against Nordea's pain.001 examples v2.6. Target banks:
+SEB, Handelsbanken, Nordea and every bank without its own guide here. Wire-format constraints (do not "improve" without
+a bank implementation guide in hand):
+
+ - Salary batches are marked only with CtgyPurp SALA. SvcLvl SEPA is EUR-only; the domestic default (NURG) applies when
+   SvcLvl is omitted.
+ - No remittance information: the employee's statement text comes from the Dataclearing LÖN code derived from SALA.
+ - The employee account is addressed domestically: the clearing in CdtrAgt under SESBA, and CdtrAcct/Othr with SchmeNm
+   BBAN in the form the company's bank reads (api.transactions.payments.creditor_account): without the clearing for most
+   banks, with it for Danske Bank and Nordea.
+ - MsgId, PmtInfId, InstrId and EndToEndId are Max35Text: bases are truncated so suffixes always fit.
+
+Swedbank (debtor BIC SWEDSESS, the savings banks included) validates an upload against its own guide, MIG 2.0, and
+refuses the form above (crm#1117). With the company's Swedbank ids the file follows MIG 2.0: InitgPty the SignerID and
+Dbtr the Corporate Pay agreement id (SchmeNm BANK), SvcLvl NURG before CtgyPurp SALA, ReqdExctnDt the banking day before
+payday (Swedbank's debit day; the run keeps payday as its payment date), PstlAdr on Dbtr and Cdtr, DbtrAgt SWEDSESS with
+country SE, a clearing starting with 8 as MmbId 8CCCC with a 15-digit BBAN, and names without apostrophes.
+
+Nordea (crm#1530): InitgPty carries the Signer ID with SchmeNm CUST. With the CCM agreement id Dbtr carries it with
+SchmeNm BANK plus PstlAdr with country SE, and PmtTpInf SvcLvl NURG; the rest keeps the common form. Which ids InitgPty
+and Dbtr carry is decided for every bank in api.transactions.payments.initiating_party.
 
 Per BFL the file is räkenskapsinformation (underlag) linked to the salary journal entry, subject to 7-year retention.
 """
 
-import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
+from api.cash_accounts.swedbank import SWEDBANK_BIC
 from api.common.xml import escape_xml
-from api.money import js_math_round, to_double
-from api.salary.payment.bank_account import payee_account_parts
+from api.common.zod import js_trim
+from api.transactions.payments.bank_days import previous_bank_day_iso
+from api.transactions.payments.creditor_account import creditor_account_form, domestic_creditor_account
+from api.transactions.payments.initiating_party import debtor_party_id, initiating_party_id
+from api.transactions.payments.mig_text import sanitize_mig_text
+from api.transactions.payments.pain001_format import format_pain_amount, max35, pain_control_sum, suffix_id
 
 
 class Pain001CompanyData(TypedDict):
+  """`city` is the Dbtr town of Swedbank's and Nordea's forms. The bank-assigned ids are resolve_bank_file_ids's: set
+  only for a debtor at that bank, and the file then takes its form."""
+
   name: str
   orgNumber: str
   iban: str
   bic: str
+  city: NotRequired[str | None]
+  swedbank: NotRequired[Mapping[str, str] | None]
+  nordea_signer_id: NotRequired[str | None]
+  nordea_agreement_id: NotRequired[str | None]
 
 
 class Pain001Options(TypedDict):
@@ -56,38 +84,52 @@ def js_to_fixed2(value: float) -> str:
   return f"{sign}{ore // 100}.{ore % 100:02d}"
 
 
-def format_decimal(amount: Any) -> str:
-  """`(Math.round(amount * 100) / 100).toFixed(2)`: ISO 20022 wants a dot separator and two decimals."""
-  return js_to_fixed2(js_math_round(to_double(amount) * 100) / 100)
-
-
-def max35(value: str) -> str:
-  return value[:35]
-
-
-def suffix_id(base: str, suffix: str) -> str:
-  """The base truncated so base + suffix stays Max35Text: the suffix (a per-transaction counter) survives intact."""
-  return base[: max(1, 35 - len(suffix))] + suffix
-
-
 def pain001_transaction_id(message_id: str, index: int) -> str:
   """InstrId / EndToEndId of the credit transfer at `index` (0-based): the message id plus a counter, Max35Text."""
   return suffix_id(max35(message_id), f"-TX{index + 1:04d}")
 
 
-_NON_DIGIT = re.compile(r"[^0-9]")  # JS \D: ASCII digits only
+def _party_id(indent: str, party: Mapping[str, Any] | None) -> list[str]:
+  """Id/OrgId/Othr of a party: a bank-assigned id with its SchmeNm/Cd, the org number without, nothing when there is
+  neither."""
+  if party is None:
+    return []
+  scheme = f"<SchmeNm><Cd>{party['scheme']}</Cd></SchmeNm>" if party["scheme"] else ""
+  return [
+    f"{indent}<Id>",
+    f"{indent}  <OrgId>",
+    f"{indent}    <Othr><Id>{escape_xml(party['id'])}</Id>{scheme}</Othr>",
+    f"{indent}  </OrgId>",
+    f"{indent}</Id>",
+  ]
+
+
+def _postal_address(indent: str, town: str | None, text: Callable[[str], str]) -> list[str]:
+  """PstlAdr with the town when known and country SE (XSD order: TwnNm before Ctry)."""
+  trimmed = js_trim(town or "")
+  return [
+    f"{indent}<PstlAdr>",
+    *([f"{indent}  <TwnNm>{text(trimmed)}</TwnNm>"] if trimmed else []),
+    f"{indent}  <Ctry>SE</Ctry>",
+    f"{indent}</PstlAdr>",
+  ]
 
 
 def generate_pain001(company: Pain001CompanyData, employees: Sequence[dict[str, Any]], options: Pain001Options, *, now: Callable[[], str] = _now_iso) -> str:
   """pain.001.001.03 XML: Document > CstmrCdtTrfInitn > GrpHdr + one PmtInf, a CdtTrfTxInf per employee (who carry
-  name, clearingNumber, bankAccountNumber and netSalary)."""
+  name, clearingNumber, bankAccountNumber, netSalary and, for Swedbank's form, city)."""
   created = now()
-  total = 0.0
-  for e in employees:
-    total += to_double(e["netSalary"])
-  formatted_total = format_decimal(total)
+  # The amounts as rendered, so CtrlSum equals the sum of the InstdAmt values.
+  formatted_total = format_pain_amount(pain_control_sum(e["netSalary"] for e in employees))
   msg_id = max35(options["messageId"])
-  org_digits = _NON_DIGIT.sub("", company["orgNumber"])
+  swedbank = company.get("swedbank")
+  # Nordea's form, chosen by the presence of the CCM agreement id.
+  nordea = not swedbank and bool(company.get("nordea_agreement_id"))
+  debtor = {**company, "org_number": company["orgNumber"]}
+
+  def text(value: str) -> str:
+    """Free text: as given for the other banks, the MIG 2.0 character set for Swedbank."""
+    return escape_xml(sanitize_mig_text(value, apostrophe=False) if swedbank else value)
 
   lines: list[str] = []
   lines.append('<?xml version="1.0" encoding="UTF-8"?>')
@@ -101,13 +143,8 @@ def generate_pain001(company: Pain001CompanyData, employees: Sequence[dict[str, 
   lines.append(f"      <NbOfTxs>{len(employees)}</NbOfTxs>")
   lines.append(f"      <CtrlSum>{formatted_total}</CtrlSum>")
   lines.append("      <InitgPty>")
-  lines.append(f"        <Nm>{escape_xml(company['name'])}</Nm>")
-  if org_digits:
-    lines.append("        <Id>")
-    lines.append("          <OrgId>")
-    lines.append(f"            <Othr><Id>{escape_xml(org_digits)}</Id></Othr>")
-    lines.append("          </OrgId>")
-    lines.append("        </Id>")
+  lines.append(f"        <Nm>{text(company['name'])}</Nm>")
+  lines.extend(_party_id("        ", initiating_party_id(debtor)))
   lines.append("      </InitgPty>")
   lines.append("    </GrpHdr>")
 
@@ -118,18 +155,21 @@ def generate_pain001(company: Pain001CompanyData, employees: Sequence[dict[str, 
   lines.append(f"      <NbOfTxs>{len(employees)}</NbOfTxs>")
   lines.append(f"      <CtrlSum>{formatted_total}</CtrlSum>")
   lines.append("      <PmtTpInf>")
+  # XSD order: SvcLvl before CtgyPurp. Swedbank requires NURG and Nordea's example writes it; the others default to it.
+  if swedbank or nordea:
+    lines.append("        <SvcLvl><Cd>NURG</Cd></SvcLvl>")
   lines.append("        <CtgyPurp><Cd>SALA</Cd></CtgyPurp>")
   lines.append("      </PmtTpInf>")
-  lines.append(f"      <ReqdExctnDt>{options['paymentDate']}</ReqdExctnDt>")
+  # Swedbank's requested date is its debit day: the banking day before payday.
+  execution_date = previous_bank_day_iso(options["paymentDate"]) if swedbank else options["paymentDate"]
+  lines.append(f"      <ReqdExctnDt>{execution_date}</ReqdExctnDt>")
 
   lines.append("      <Dbtr>")
-  lines.append(f"        <Nm>{escape_xml(company['name'])}</Nm>")
-  if org_digits:
-    lines.append("        <Id>")
-    lines.append("          <OrgId>")
-    lines.append(f"            <Othr><Id>{escape_xml(org_digits)}</Id></Othr>")
-    lines.append("          </OrgId>")
-    lines.append("        </Id>")
+  lines.append(f"        <Nm>{text(company['name'])}</Nm>")
+  # XSD order: PstlAdr before Id. Swedbank's MIG 2.0 and Nordea's guide require the debtor's country.
+  if swedbank or nordea:
+    lines.extend(_postal_address("        ", company.get("city"), text))
+  lines.extend(_party_id("        ", debtor_party_id(debtor)))
   lines.append("      </Dbtr>")
   lines.append("      <DbtrAcct>")
   lines.append("        <Id>")
@@ -139,36 +179,45 @@ def generate_pain001(company: Pain001CompanyData, employees: Sequence[dict[str, 
   lines.append("      </DbtrAcct>")
   lines.append("      <DbtrAgt>")
   lines.append("        <FinInstnId>")
-  lines.append(f"          <BIC>{escape_xml(company['bic'])}</BIC>")
+  if swedbank:
+    # MIG 2.0 allows SWEDSESS (or NOTPROVIDED) only, never a BIC11 variant.
+    lines.append(f"          <BIC>{SWEDBANK_BIC}</BIC>")
+    lines.append("          <PstlAdr><Ctry>SE</Ctry></PstlAdr>")
+  else:
+    lines.append(f"          <BIC>{escape_xml(company['bic'])}</BIC>")
   lines.append("        </FinInstnId>")
   lines.append("      </DbtrAgt>")
 
+  # The account form is the debtor bank's: it is the bank that reads the file.
+  account_form = creditor_account_form(company["bic"], swedbank)
   for i, emp in enumerate(employees):
     tx_id = pain001_transaction_id(msg_id, i)
-    parts = payee_account_parts(emp["name"], emp["clearingNumber"], emp["bankAccountNumber"])
+    account = domestic_creditor_account(emp["name"], emp["clearingNumber"], emp["bankAccountNumber"], account_form)
     lines.append("      <CdtTrfTxInf>")
     lines.append("        <PmtId>")
     lines.append(f"          <InstrId>{escape_xml(tx_id)}</InstrId>")
     lines.append(f"          <EndToEndId>{escape_xml(tx_id)}</EndToEndId>")
     lines.append("        </PmtId>")
     lines.append("        <Amt>")
-    lines.append(f'          <InstdAmt Ccy="SEK">{format_decimal(emp["netSalary"])}</InstdAmt>')
+    lines.append(f'          <InstdAmt Ccy="SEK">{format_pain_amount(emp["netSalary"])}</InstdAmt>')
     lines.append("        </Amt>")
     lines.append("        <CdtrAgt>")
     lines.append("          <FinInstnId>")
     lines.append("            <ClrSysMmbId>")
     lines.append("              <ClrSysId><Cd>SESBA</Cd></ClrSysId>")
-    lines.append(f"              <MmbId>{parts['clearing4']}</MmbId>")
+    lines.append(f"              <MmbId>{account['member_id']}</MmbId>")
     lines.append("            </ClrSysMmbId>")
     lines.append("          </FinInstnId>")
     lines.append("        </CdtrAgt>")
     lines.append("        <Cdtr>")
-    lines.append(f"          <Nm>{escape_xml(emp['name'])}</Nm>")
+    lines.append(f"          <Nm>{text(emp['name'])}</Nm>")
+    if swedbank:
+      lines.extend(_postal_address("          ", emp.get("city"), text))
     lines.append("        </Cdtr>")
     lines.append("        <CdtrAcct>")
     lines.append("          <Id>")
     lines.append("            <Othr>")
-    lines.append(f"              <Id>{parts['account_digits']}</Id>")
+    lines.append(f"              <Id>{account['account_id']}</Id>")
     lines.append("              <SchmeNm><Cd>BBAN</Cd></SchmeNm>")
     lines.append("            </Othr>")
     lines.append("          </Id>")

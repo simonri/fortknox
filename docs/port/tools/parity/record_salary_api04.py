@@ -10,8 +10,7 @@
 The day value grid covers both vacation rules, monthly and
 hourly pay, part-time degrees, a kollektivavtal semesterlön rate above and below the statutory one, and the
 semestertillägg rate set, null and absent, short weeks, and the vacation_day_value convention absent and either value.
-The inputs are seeded, so a re-record reproduces the file. calculate_lone_vaxling.expected.json.gz keeps its recording at
-b0b481b9d: calculateLoneVaxling is gone at f55bc8614.
+The inputs are seeded, so a re-record reproduces the file.
 """
 
 import json

@@ -44,7 +44,6 @@ from typing import Any, Literal
 from uuid import uuid4
 
 import structlog
-from api.cash_accounts.initiating_party import resolve_bank_file_ids
 from api.cash_accounts.nordea import NORDEA_AGREEMENT_ID_MISSING_SV, NORDEA_SIGNER_ID_MISSING_SV
 from api.cash_accounts.paying_account import (
   derived_bic_warning_sv,
@@ -76,6 +75,7 @@ from api.salary.payment.pain001_generator import generate_pain001, pain001_trans
 from api.salary.payment.payable import CORRECTION_DIFFERENCE_ONLY_SV, load_correction_paid_before, overpaid_employees, overpaid_sentence_sv, payable_amount
 from api.salary.posted_run_entries import booked_net_pay_account
 from api.salary.rows import attempt, insert_returning, json_row, json_rows, update_returning
+from api.transactions.payments.initiating_party import resolve_bank_file_ids
 from sqlalchemy.ext.asyncio import AsyncSession
 
 log = structlog.get_logger("salary/payment/build-payment-file")
@@ -239,11 +239,15 @@ async def _pain001_debtor(session: AsyncSession, company_id: Any, run: dict[str,
   if account["bic_derived"]:
     warnings.append(derived_bic_warning_sv(account))
 
-  file_ids = resolve_bank_file_ids(account["bic"], settings)
+  return _with_file_ids(account["iban"], account["bic"], paying_account_summary(account), settings)
+
+
+def _with_file_ids(iban: str, bic: str, cash_account: Any, settings: dict[str, Any]) -> dict[str, Any]:
+  file_ids = resolve_bank_file_ids(bic, settings)
   if not file_ids["ok"]:
     code, message = _FILE_ID_REFUSALS[file_ids["missing"]]
-    return _fail(code, fmt, {"fields": file_ids["fields"], "message": message})
-  return {"ok": True, "iban": account["iban"], "bic": account["bic"], "cashAccount": paying_account_summary(account), "ids": file_ids["ids"]}
+    return _fail(code, "pain001", {"fields": file_ids["fields"], "message": message})
+  return {"ok": True, "iban": iban, "bic": bic, "cashAccount": cash_account, "ids": file_ids["ids"]}
 
 
 def _settings_debtor(settings: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
@@ -261,7 +265,7 @@ def _settings_debtor(settings: dict[str, Any], warnings: list[str]) -> dict[str,
     return _fail("BIC_MISSING", fmt, {"field": "bic", "message": message})
   if not saved_bic:
     warnings.append(f"BIC ({bic}) härleddes från företagets clearingnummer eller banknamn. Spara BIC under Inställningar → Fakturor om banken avvisar filen.")
-  return {"ok": True, "iban": iban, "bic": bic, "cashAccount": None, "ids": {"swedbank": None, "nordeaSignerId": None, "nordeaAgreementId": None}}
+  return _with_file_ids(iban, bic, None, settings)
 
 
 async def build_salary_payment_file(
