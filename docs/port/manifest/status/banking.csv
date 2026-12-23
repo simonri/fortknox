@@ -889,7 +889,7 @@ files,src/lib/payments/bg-lb.ts,done,"ported early by banking.delta.10: services
 files,src/lib/payments/paying-account.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/paying_account.py
 files,src/lib/payments/payee-change.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/payee_change.py; also web: apps/web/src/lib/payments/payee-change.ts
 files,src/lib/payments/orders/status.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/order_status.py
-files,src/lib/payments/nordea-agreement-read.ts,done,"ported early by banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
+files,src/lib/payments/nordea-agreement-read.ts,dropped,"banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
 files,src/lib/payments/payee-alerts.ts,todo,"banking.delta.10 ported loadPaidSuppliers, loadPayeeHolds and holdFor early (services/api/src/api/transactions/payments/payee_alerts.py); banking.api.17 ports the lists, the view and the decision"
 files,src/lib/payments/orders/debtor.ts,todo,banking.delta.10 ported bicFromSwedishIban and connectionBic early (services/api/src/api/transactions/payments/order_debtor.py); banking.api.14 ports the rest
 files,src/lib/payments/__tests__/bg-lb-supplier.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_bg_lb_supplier.py

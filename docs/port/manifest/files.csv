@@ -9080,7 +9080,7 @@ src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,test,api,95,
 src/lib/payments/initiation/connect.ts,lib,api,396,banking,banking.api.14,todo,
 src/lib/payments/initiation/provider.ts,lib,api,344,banking,banking.api.14,todo,
 src/lib/payments/mig-text.ts,lib,api,44,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/mig_text.py
-src/lib/payments/nordea-agreement-read.ts,lib,api,30,banking,banking.api.14,done,"ported early by banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
+src/lib/payments/nordea-agreement-read.ts,lib,api,30,banking,banking.api.14,dropped,"banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
 src/lib/payments/nordea.ts,lib,api,103,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/nordea.py
 src/lib/payments/orders/__tests__/apply-state.test.ts,test,api,71,banking,banking.api.14,todo,
 src/lib/payments/orders/__tests__/auto-settle.test.ts,test,api,570,banking,banking.api.14,todo,
