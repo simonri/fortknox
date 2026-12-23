@@ -16605,8 +16605,15 @@ export const updateRecurringScheduleMutation = (
 /**
  * Generate an invoice from a recurring schedule now
  *
- * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is
- * clicking the button themselves; next_run_date is left alone so the cadence runs independently.
+ * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused: the user is clicking
+ * the button themselves. It makes the run the hourly job makes (run_recurring_schedule): the same claim, so a second click
+ * from another tab, or the job reaching the schedule meanwhile, gets 409 RECURRING_RUN_IN_PROGRESS instead of a second
+ * invoice (accounted#58); the same record on the schedule before the send, and the same hold for a run that did not finish
+ * (accounted#213).
+ *
+ * next_run_date moves only when this run is the one that was due: on or after the schedule's run date. It moves one
+ * interval past the date this run replaces, the job's own rule, and no further: a later date that has passed too is the
+ * stale roll's to report. A click ahead of the date is out of band and leaves the cadence alone.
  */
 export const runRecurringScheduleNowMutation = (
   options?: Partial<Options<RunRecurringScheduleNowData>>,

@@ -512,8 +512,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,done,POST /invoices/preview-email
 /api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,done,POST /invoices/preview-pdf
 /api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,,354,done,delta b0b481b9d..f55bc8614: +16/-3; GET/PATCH/DELETE /invoices/recurring/{schedule_id}; ported early by invoicing.delta.03
-/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,,126,delta,delta b0b481b9d..f55bc8614: +67/-46; POST /invoices/recurring/{schedule_id}/run
-/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,,327,delta,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
+/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,,126,done,delta b0b481b9d..f55bc8614: +67/-46; POST /invoices/recurring/{schedule_id}/run
+/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,,327,done,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
 /api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,,196,done,delta b0b481b9d..f55bc8614: +21/-7; GET/POST /invoices/recurring; ported early by invoicing.delta.03
 /api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,done,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action; brought to head early by invoicing.delta.02
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,delta,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)

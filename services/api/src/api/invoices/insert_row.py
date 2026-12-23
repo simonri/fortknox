@@ -3,6 +3,7 @@ whose parameters are bound as text and cast to each column's own type, so a row 
 dates, uuid strings, jsonb dicts, JS-double amounts) inserts the way PostgREST coerced it."""
 
 import json
+from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -79,12 +80,15 @@ async def insert_rows(session: AsyncSession, table: str, rows: list[dict[str, An
   await session.execute(text(f"INSERT INTO {table} ({', '.join(columns)}) VALUES {', '.join(tuples)}"), params)
 
 
-async def update_returning(session: AsyncSession, table: str, values: dict[str, Any], where: dict[str, Any], returning: str = "*") -> list[dict[str, Any]]:
-  """`.from(table).update(values).eq(...).select(returning)`: the updated rows as PostgREST's JSON. The `where` values
-  are cast to their columns' types the same way. A database error propagates."""
+async def update_returning(
+  session: AsyncSession, table: str, values: dict[str, Any], where: dict[str, Any], returning: str = "*", *, where_null: Sequence[str] = ()
+) -> list[dict[str, Any]]:
+  """`.from(table).update(values).eq(...).is(..., null).select(returning)`: the updated rows as PostgREST's JSON. The
+  `where` values are cast to their columns' types the same way; `where_null` names the `.is(column, null)` filters. A
+  database error propagates."""
   types = await _column_types(session, table)
   params = {f"v_{c}": _as_text(v) for c, v in values.items()} | {f"w_{c}": _as_text(v) for c, v in where.items()}
   assignments = ", ".join(f"{c} = CAST(CAST(:v_{c} AS text) AS {types[c]})" for c in values)
-  conditions = " AND ".join(f"{c} = CAST(CAST(:w_{c} AS text) AS {types[c]})" for c in where)
+  conditions = " AND ".join(f"{c} = CAST(CAST(:w_{c} AS text) AS {types[c]})" for c in where) + "".join(f" AND {c} IS NULL" for c in where_null)
   rows = (await session.execute(text(f"UPDATE {table} SET {assignments} WHERE {conditions} RETURNING {returning}"), params)).mappings().all()
   return [pg_row(r) for r in rows]

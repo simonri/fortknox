@@ -1,4 +1,5 @@
-"""Port of src/lib/invoices/__tests__/recurring-schedule-service.test.ts (54 cases): the pure date helpers, and
+"""Port of src/lib/invoices/__tests__/recurring-schedule-service.test.ts (at head by invoicing.delta.04 for the cases
+the previous pin had; the new ones are invoicing.delta.11): the pure date helpers, and
 execute_recurring_schedule over real schedule, invoice and delivery rows.
 
 Accounted queued a Supabase answer per query and mocked the modules around the send (react-pdf, the payment link,
@@ -32,7 +33,7 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.invoicing.conftest import FakeEmailService, RenderSpy, insert_customer, upsert_settings
-from api.tests.invoicing.test_recurring_routes import insert_schedule
+from api.tests.invoicing.test_recurring_routes import insert_article, insert_schedule
 from api.tests.invoicing.test_recurring_run_and_cron import load_schedule
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -140,19 +141,19 @@ class TestRollNextRunDateForward:
 
 class TestComputeInitialRunDate:
   def test_picks_this_month_when_day_of_month_is_in_the_future(self) -> None:
-    assert compute_initial_run_date(date(2026, 5, 5), 15) == "2026-05-15"
+    assert compute_initial_run_date(datetime(2026, 5, 5, tzinfo=UTC), 15) == "2026-05-15"
 
   def test_picks_today_when_day_of_month_is_today(self) -> None:
-    assert compute_initial_run_date(date(2026, 5, 15), 15) == "2026-05-15"
+    assert compute_initial_run_date(datetime(2026, 5, 15, tzinfo=UTC), 15) == "2026-05-15"
 
   def test_picks_next_month_when_day_of_month_is_in_the_past(self) -> None:
-    assert compute_initial_run_date(date(2026, 5, 20), 15) == "2026-06-15"
+    assert compute_initial_run_date(datetime(2026, 5, 20, tzinfo=UTC), 15) == "2026-06-15"
 
   def test_honours_start_date_override(self) -> None:
-    assert compute_initial_run_date(date(2026, 5, 20), 15, "2027-01-01") == "2027-01-01"
+    assert compute_initial_run_date(datetime(2026, 5, 20, tzinfo=UTC), 15, "2027-01-01") == "2027-01-01"
 
   def test_clamps_day_31_in_february_when_picking_this_month(self) -> None:
-    assert compute_initial_run_date(date(2027, 2, 10), 31) == "2027-02-28"
+    assert compute_initial_run_date(datetime(2027, 2, 10, tzinfo=UTC), 31) == "2027-02-28"
 
 
 # ── getStockholmDateHour ─────────────────────────────────────────────────────────────────────────────────────────
@@ -184,6 +185,9 @@ COMPANY: dict[str, Any] = {
   "vat_registered": True,
   "vat_number": "SE556016068001",
   "invoice_prefix": "F-",
+  "address_line1": "Testgatan 1",
+  "postal_code": "111 22",
+  "city": "Stockholm",
   "invoice_email_cc_addresses": ["fixed-copy@test.se"],
   "invoice_email_bcc_addresses": ["fixed-archive@test.se"],
 }
@@ -308,7 +312,18 @@ def send(monkeypatch: pytest.MonkeyPatch, render_spy: RenderSpy, email_service: 
 
 async def auto_send_schedule(session: AsyncSession, company: UUID, user: User, *, email: str = "kund@test.se", **settings: Any) -> UUID:
   await seed_company(session, company, user, **settings)
-  customer = await insert_customer(session, company, user.id, "Kund ÅÄÖ AB", email=email, customer_type="swedish_business", country="SE")
+  customer = await insert_customer(
+    session,
+    company,
+    user.id,
+    "Kund ÅÄÖ AB",
+    email=email,
+    customer_type="swedish_business",
+    country="SE",
+    address_line1="Kundgatan 2",
+    postal_code="222 33",
+    city="Lund",
+  )
   return await make_schedule(session, company, user, customer, auto_send=True, name="Monthly retainer")
 
 
@@ -377,7 +392,7 @@ class TestExecuteRecurringScheduleAutoSend:
     assert render_spy.calls == []
     assert email_service.sent == []
 
-  async def test_never_auto_sends_from_a_sandbox_company_invoice_stays_a_numbered_draft(
+  async def test_never_auto_sends_from_a_sandbox_company_invoice_stays_an_unnumbered_draft(
     self, session: AsyncSession, company: UUID, user: User, send: Send, email_service: FakeEmailService
   ) -> None:
     s = await auto_send_schedule(session, company, user, is_sandbox=True)
@@ -389,7 +404,7 @@ class TestExecuteRecurringScheduleAutoSend:
     assert send.link_calls == []
     assert send.book_calls == 0
     invoice = await invoice_of(session, result.invoice_id)
-    assert (invoice["status"], invoice["invoice_number"]) == ("draft", result.invoice_number)
+    assert (invoice["status"], invoice["invoice_number"], result.invoice_number) == ("draft", None, None)
 
   async def test_books_the_invoice_before_the_email_leaves(self, session: AsyncSession, company: UUID, user: User, send: Send) -> None:
     s = await auto_send_schedule(session, company, user)
@@ -525,9 +540,8 @@ class TestExecuteRecurringScheduleAutoSend:
 
 @pytest.mark.asyncio
 class TestExecuteRecurringScheduleVatRateGate:
-  """A validated EU business: the picker default is a single locked 0 % (huvudregeln, ML 6 kap. 34 §), while the ML
-  6 kap. supplies taxed where they are performed carry Swedish VAT to that same customer. The cron-time gate reads
-  the wider permitted set, exactly like build_invoice_write_data."""
+  """A validated EU business: a stored domestic rate is a prefill, so the line follows the customer's own treatment
+  (huvudregeln, ML 6 kap. 33 §, crm#1285); a stored rate that is no Swedish rate still refuses the run."""
 
   async def _schedule(self, session: AsyncSession, company: UUID, user: User, vat_rate: int) -> UUID:
     await seed_company(session, company, user)
@@ -543,11 +557,14 @@ class TestExecuteRecurringScheduleVatRateGate:
       name="Monthly hotel retainer",
     )
 
-  async def test_generates_the_invoice_for_a_12_percent_schedule_to_a_validated_eu_business(self, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_bills_a_stored_12_percent_line_to_a_validated_eu_business_at_0_under_reverse_charge(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     s = await self._schedule(session, company, user, 12)
     result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY, suppress_auto_send=True)
     assert result.invoice_id
-    assert (await invoice_of(session, result.invoice_id))["vat_rate"] == Decimal(12)
+    invoice = await invoice_of(session, result.invoice_id)
+    assert (invoice["vat_rate"], invoice["vat_amount"], invoice["vat_treatment"], invoice["moms_ruta"]) == (0, 0, "reverse_charge", "39")
 
   async def test_still_throws_for_a_rate_that_is_not_a_swedish_vat_rate(self, session: AsyncSession, company: UUID, user: User) -> None:
     s = await self._schedule(session, company, user, 10)
@@ -776,3 +793,30 @@ class TestExecuteRecurringScheduleTextRowsAndPlaceholders:
     with pytest.raises(RuntimeError, match="no billable items"):
       await execute_recurring_schedule(session, await load_schedule(session, s), self.today)
     assert await company_invoices(session, company) == []
+
+
+# ── executeRecurringSchedule article links (accounted#52) ────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+class TestExecuteRecurringScheduleArticleLinks:
+  async def test_writes_the_article_its_number_and_revenue_account_and_its_rate_on_a_line_without_one(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await seed_company(session, company, user)
+    customer = await insert_customer(session, company, user.id, customer_type="swedish_business", country="SE")
+    article = await insert_article(session, company, user)
+    await session.execute(text("UPDATE articles SET revenue_account = '3041', vat_rate = 12 WHERE id = :a"), {"a": article})
+    await session.execute(
+      text("""
+        INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance, is_active)
+        VALUES (:u, :c, '3041', 'Tjänster', 3, '30', 'revenue', 'credit', true)
+        ON CONFLICT (company_id, account_number) DO UPDATE SET is_active = true
+      """),
+      {"u": user.id, "c": company},
+    )
+    line = {"description": "Hosting", "quantity": 1, "unit": "st", "unit_price": 100, "vat_rate": None, "article_id": article}
+    s = await make_schedule(session, company, user, customer, items=[line])
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY)
+    [item] = await items_of(session, result.invoice_id)
+    assert (item["article_id"], item["article_number"], item["revenue_account"], item["vat_rate"], item["vat_amount"]) == (article, "A-1", "3041", 12, 12)

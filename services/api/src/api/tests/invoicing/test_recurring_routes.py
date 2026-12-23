@@ -1,4 +1,5 @@
-"""Ports of src/app/api/invoices/recurring/__tests__/route.test.ts (GET/POST /invoices/recurring, 12 cases) and
+"""Ports of src/app/api/invoices/recurring/__tests__/route.test.ts (GET/POST /invoices/recurring, 16 of 17 cases:
+the retry without article_id on an unmigrated database has no counterpart, code and schema ship together) and
 recurring/[id]/__tests__/route.test.ts (PATCH /invoices/recurring/{id}, 30 cases) over real schedule rows. A queued
 row is a row the test inserts; what the TS read off the captured .insert/.update payloads is read back from the
 table. The clock is pinned through recurring_endpoints.now_utc, as vi.setSystemTime did."""
@@ -155,19 +156,26 @@ class TestCreate:
     assert (await schedule_row(session, schedule_id))["default_dimensions"] == {"1": "KS1", "6": "P001"}
     assert [r["dimensions"] for r in await item_rows(session, schedule_id)] == [{"6": "P002"}, {}]
 
-  async def test_keeps_the_article_link_and_refuses_another_companys_article(
+  async def test_stores_the_article_on_the_product_line_and_never_on_a_text_row(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    customer = await insert_customer(session, company, user.id)
-    own = await insert_article(session, company, user)
+    """accounted#52."""
+    article = await insert_article(session, company, user)
+    text_row = {"line_type": "text", "description": "Avser drift", "quantity": 0, "unit": "", "unit_price": 0, "article_id": str(article)}
+    body = await self._body(await insert_customer(session, company, user.id), items=[{**ITEM, "article_id": str(article)}, text_row])
+    res = await client.post("/invoices/recurring", json=body)
+    assert res.status_code == 201
+    rows = await item_rows(session, UUID(res.json()["data"]["id"]))
+    assert [(r["line_type"], r["article_id"]) for r in rows] == [("product", article), ("text", None)]
+
+  async def test_returns_400_for_an_article_that_is_not_this_companys_before_any_write(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     foreign = await insert_article(session, await make_company(session, user, name="Other AB", active=False), user)
-    body = {"customer_id": str(customer), "name": "Hosting", "day_of_month": 25}
-    res = await client.post("/invoices/recurring", json={**body, "items": [{**ITEM, "article_id": str(foreign)}]})
+    body = await self._body(await insert_customer(session, company, user.id), items=[{**ITEM, "article_id": str(foreign)}])
+    res = await client.post("/invoices/recurring", json=body)
     assert (res.status_code, res.json()["type"]) == (400, "validation_error")
     assert await session.scalar(text("SELECT count(*) FROM recurring_invoice_schedules WHERE company_id = :c"), {"c": company}) == 0
-    res = await client.post("/invoices/recurring", json={**body, "items": [{**ITEM, "article_id": str(own)}]})
-    assert res.status_code == 201
-    assert [i["article_id"] for i in res.json()["data"]["items"]] == [str(own)]
 
   async def test_rejects_a_start_date_that_is_not_on_the_day_of_month_grid(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User

@@ -18007,7 +18007,7 @@
           "invoices"
         ],
         "summary": "Generate an invoice from a recurring schedule now",
-        "description": "Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is\nclicking the button themselves; next_run_date is left alone so the cadence runs independently.",
+        "description": "Generate (and with auto_send, email) an invoice from the schedule right now, active or paused: the user is clicking\nthe button themselves. It makes the run the hourly job makes (run_recurring_schedule): the same claim, so a second click\nfrom another tab, or the job reaching the schedule meanwhile, gets 409 RECURRING_RUN_IN_PROGRESS instead of a second\ninvoice (accounted#58); the same record on the schedule before the send, and the same hold for a run that did not finish\n(accounted#213).\n\nnext_run_date moves only when this run is the one that was due: on or after the schedule's run date. It moves one\ninterval past the date this run replaces, the job's own rule, and no further: a later date that has passed too is the\nstale roll's to report. A click ahead of the date is out of band and leaves the cadence alone.",
         "operationId": "run_recurring_schedule_now",
         "security": [
           {

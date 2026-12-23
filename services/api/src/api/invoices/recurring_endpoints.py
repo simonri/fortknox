@@ -12,7 +12,7 @@ the invoices router and mounted minus /api:
 The cron route is the invoices.recurring actor (api.invoices.jobs).
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from typing import Any
 
 from fastapi import Request
@@ -31,14 +31,16 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.zod import ZodValidationError, parse, zod_output
 from api.invoices.apply_recurring_schedule_update import apply_recurring_schedule_update, error_code
 from api.invoices.endpoints import router
-from api.invoices.insert_row import insert_returning, insert_rows, update_returning
-from api.invoices.recurring_placeholders import advance_period_start, period_placeholder_problem
+from api.invoices.insert_row import insert_returning, insert_rows
+from api.invoices.recurring_placeholders import period_placeholder_problem
 from api.invoices.recurring_run_date import run_date_matches_day_of_month
 from api.invoices.recurring_schedule_items import RECURRING_ARTICLE_INVALID_MESSAGE, find_foreign_recurring_article_ids, to_recurring_schedule_item_row
+from api.invoices.recurring_schedule_run import run_recurring_schedule, sessions_beside
 from api.invoices.recurring_schedule_service import (
+  RecurringInvoiceKeptError,
+  RecurringRecordNotLandedError,
   compute_initial_run_date,
   compute_next_run_date,
-  execute_recurring_schedule,
   get_stockholm_date_hour,
   roll_next_run_date_forward,
 )
@@ -160,7 +162,7 @@ async def create_recurring_schedule(request: Request, ctx: RouteContext) -> Resp
     if input_["start_date"] < today_stockholm:
       return JSONResponse({"error": "start_date cannot be in the past", "type": "validation_error"}, status_code=400)
 
-  next_run_date = compute_initial_run_date(now_utc().date(), input_["day_of_month"], input_.get("start_date"))
+  next_run_date = compute_initial_run_date(now_utc(), input_["day_of_month"], input_.get("start_date"))
 
   try:
     async with ctx.session.begin_nested():
@@ -281,7 +283,7 @@ async def update_recurring_schedule(request: Request, ctx: RouteContext, schedul
     stale_on_reactivate = reactivating and existing["next_run_date"] <= today_stockholm
     if "next_run_date" not in input_ and (stale_on_reactivate or day_changed):
       if effective_interval == 1:
-        rolled = compute_initial_run_date(stockholm_today, effective_day)
+        rolled = compute_initial_run_date(datetime.combine(stockholm_today, time(), UTC), effective_day)
         update_row["next_run_date"] = compute_next_run_date(stockholm_today, effective_day) if rolled == today_stockholm else rolled
       else:
         # Interval schedules roll on their own month grid, keeping a quarterly schedule's phase.
@@ -372,8 +374,15 @@ async def delete_recurring_schedule(ctx: RouteContext, schedule_id: str) -> Resp
 @router.post("/invoices/recurring/{schedule_id}/run", summary="Generate an invoice from a recurring schedule now", response_model=None)
 @with_route_context("recurring_invoice.run_now", require_write=True)
 async def run_recurring_schedule_now(ctx: RouteContext, schedule_id: str) -> Response:
-  """Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is
-  clicking the button themselves; next_run_date is left alone so the cadence runs independently."""
+  """Generate (and with auto_send, email) an invoice from the schedule right now, active or paused: the user is clicking
+  the button themselves. It makes the run the hourly job makes (run_recurring_schedule): the same claim, so a second click
+  from another tab, or the job reaching the schedule meanwhile, gets 409 RECURRING_RUN_IN_PROGRESS instead of a second
+  invoice (accounted#58); the same record on the schedule before the send, and the same hold for a run that did not finish
+  (accounted#213).
+
+  next_run_date moves only when this run is the one that was due: on or after the schedule's run date. It moves one
+  interval past the date this run replaces, the job's own rule, and no further: a later date that has passed too is the
+  stale roll's to report. A click ahead of the date is out of band and leaves the cadence alone."""
   schedule = await _maybe(
     ctx.session, f"SELECT s.*, {_ITEMS_JSON} AS items FROM recurring_invoice_schedules s WHERE {_BY_ID}", {"id": schedule_id, "c": str(ctx.company_id)}
   )
@@ -384,27 +393,37 @@ async def run_recurring_schedule_now(ctx: RouteContext, schedule_id: str) -> Res
   # Defence in depth (ASVS V2.3): mirror the cron. The service's email chokepoint enforces the sandbox rule too.
   suppress_auto_send = await onboarding_service.is_sandbox_company(ctx.session, ctx.company_id) if schedule["auto_send"] else False
 
+  now = now_utc()
+  today, _ = get_stockholm_date_hour(now)
+  due = schedule["next_run_date"]
   try:
-    result = await execute_recurring_schedule(ctx.session, schedule, now_utc(), suppress_auto_send=suppress_auto_send)
+    outcome = await run_recurring_schedule(
+      sessions_beside(ctx.session),
+      schedule,
+      now=now,
+      suppress_auto_send=suppress_auto_send,
+      # The run that was due is this one: the next is one interval past it, as the job's own record moves it.
+      next_run_date=compute_next_run_date(date.fromisoformat(due), schedule["day_of_month"], schedule.get("interval_months") or 1) if due <= today else None,
+      # Given back, the schedule says what it said before the click.
+      given_back_warning=lambda _reason: schedule.get("last_run_warning"),
+      log=ctx.log,
+    )
+  except RecurringInvoiceKeptError:
+    # The invoice is in place, or may be: a second click could make another for the same period. The schedule says what to
+    # check, and the run has logged the failure with the invoice id.
+    return error_response_from_code("RECURRING_RUN_INVOICE_KEPT", ctx.log, request_id=ctx.request_id)
   except Exception as err:
+    if isinstance(err, RecurringRecordNotLandedError) and err.held_at is None:
+      # Another run claimed the schedule while this one created its invoice, and this run's draft is confirmed gone: the
+      # other run bills the period. "Try again" would bill the next one early (accounted#213).
+      ctx.log.info("run-now lost its claim to a concurrent run while creating its invoice", scheduleId=schedule_id)
+      return error_response_from_code("RECURRING_RUN_IN_PROGRESS", ctx.log, request_id=ctx.request_id)
     ctx.log.error("run-now failed to generate invoice", error=repr(err), scheduleId=schedule_id)
     return error_response(err, ctx.log, request_id=ctx.request_id)
-
-  # Record the run for the list view; next_run_date stays. The period DOES advance: the invoice covers it.
-  fields: dict[str, Any] = {
-    "last_run_at": now_utc(),
-    "last_invoice_id": result.invoice_id,
-    "last_run_warning": result.warning,
-    "generated_count": schedule["generated_count"] + 1,
-  }
-  if schedule.get("period_start"):
-    fields["period_start"] = advance_period_start(schedule["period_start"], schedule.get("interval_months") or 1)
-  try:
-    async with ctx.session.begin_nested():
-      await update_returning(ctx.session, "recurring_invoice_schedules", fields, {"id": schedule_id, "company_id": ctx.company_id}, "id")
-  except DBAPIError as update_error:
-    # The invoice exists; the tracking update failing is non-fatal.
-    ctx.log.error("invoice created but failed to update schedule after run-now", error=repr(update_error), scheduleId=schedule_id, invoiceId=result.invoice_id)
+  result = outcome.result
+  if not outcome.claimed or result is None:
+    ctx.log.info("run-now lost the claim to a concurrent run", scheduleId=schedule_id)
+    return error_response_from_code("RECURRING_RUN_IN_PROGRESS", ctx.log, request_id=ctx.request_id)
 
   return JSONResponse(
     {"data": {"invoiceId": result.invoice_id, "invoiceNumber": result.invoice_number, "autoSent": result.auto_sent, "warning": result.warning}}
