@@ -26,7 +26,7 @@ from api.bookkeeping import ledger_coverage
 from api.bookkeeping.ledger_coverage import LedgerCoverage
 from api.common.composition import open_invoices
 from api.reconciliation import voucher_bank_link
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, race, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, mute_propagation, race, set_settings, tx
 from api.tests.banking.conftest import fetch_row, insert_document, insert_inbox_item, replica
 from api.tests.banking.ingest_world import failing_statement
 from api.tests.banking.match_fakes import insert_supplier
@@ -36,7 +36,7 @@ from api.tests.ledger.conftest import insert_account, insert_entry, insert_perio
 from api.transactions import categorize_core as core_module
 from sqlalchemy import text
 
-pytestmark = [pytest.mark.asyncio, behind_categorize_core("categorizeTransaction, the service behind every categorize door")]
+pytestmark = [pytest.mark.asyncio]
 __all__ = ["core"]
 
 BUSINESS = {"is_business": True, "category": "expense_office"}

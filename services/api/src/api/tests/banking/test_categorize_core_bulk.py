@@ -23,7 +23,7 @@ import pytest
 from api.common.api_schemas.banking import BulkBookInboxSchema
 from api.common.zod import safe_parse, zod_output
 from api.models.user import User
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, missing_sek_value_error, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, missing_sek_value_error, set_settings, tx
 from api.tests.banking.conftest import insert_cash_account, insert_document, insert_inbox_item, replica
 from api.tests.banking.match_fakes import insert_supplier
 from api.tests.ledger.conftest import insert_period
@@ -187,7 +187,6 @@ async def test_skips_an_item_without_a_matched_transaction(world: Core) -> None:
 
 
 @pytest.mark.asyncio
-@behind_categorize_core("refuseWhenPairBooked")
 async def test_skips_an_item_whose_other_half_of_the_purchase_is_booked_already_naming_that_verifikat(world: Core, monkeypatch: pytest.MonkeyPatch) -> None:
   asked: list[tuple[str, str]] = []
 
@@ -218,7 +217,6 @@ async def test_skips_an_item_whose_other_half_of_the_purchase_is_booked_already_
 
 
 @pytest.mark.asyncio
-@behind_categorize_core("the item's own seller gives the reverse-charge box")
 async def test_books_a_matched_unbooked_item_against_its_transaction(world: Core) -> None:
   item_id, tx_id = await bookable(world, extracted_data={"supplier": {"vatNumber": "DE123456789"}})
 
@@ -286,7 +284,6 @@ async def test_books_the_matched_item_and_skips_the_unmatched_one_in_a_mixed_bat
 
 SE_ABROAD = {"vatNumber": "SE502012345601", "address": "38 Example Avenue, L-1855 Luxembourg"}
 US_SELLER = {"vatNumber": None, "address": "1 Example Ave, Austin, TX 78701"}
-box_per_item = behind_categorize_core("reverseChargeBoxFor per underlag")
 
 
 async def rc_item(c: Core, supplier: dict[str, Any] | None, **columns: Any) -> tuple[str, str]:
@@ -312,7 +309,6 @@ def left_out(result: Any, item_id: str, reason: str = "reverse_charge_box_unknow
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_books_a_service_from_a_us_seller_in_ruta_22(world: Core) -> None:
   item_id, _ = await rc_item(world, US_SELLER)
   result = await reverse_charge(world, item_id)
@@ -322,7 +318,6 @@ async def test_books_a_service_from_a_us_seller_in_ruta_22(world: Core) -> None:
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_books_goods_from_an_eu_seller_in_ruta_20(world: Core) -> None:
   item_id, _ = await rc_item(world, {"vatNumber": "DE123456789"})
   result = await reverse_charge(world, item_id, category="expense_equipment")
@@ -331,7 +326,6 @@ async def test_books_goods_from_an_eu_seller_in_ruta_20(world: Core) -> None:
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_skips_an_item_whose_seller_country_cannot_be_read_and_books_nothing(world: Core) -> None:
   item_id, _ = await rc_item(world, {"vatNumber": None, "address": None})
   assert "land går inte att läsa" in left_out(await reverse_charge(world, item_id), item_id)
@@ -340,7 +334,6 @@ async def test_skips_an_item_whose_seller_country_cannot_be_read_and_books_nothi
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_reads_a_matched_supplier_cards_foreign_type_when_the_reading_names_no_country(world: Core) -> None:
   supplier = await insert_supplier(world.session, world.company, world.user.id, supplier_type="non_eu_business")
   item_id, _ = await rc_item(world, {"vatNumber": None}, matched_supplier_id=supplier)
@@ -350,7 +343,6 @@ async def test_reads_a_matched_supplier_cards_foreign_type_when_the_reading_name
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_leaves_out_goods_sold_under_a_swedish_vat_number_with_an_address_abroad_whatever_the_card_says(world: Core) -> None:
   supplier = await insert_supplier(world.session, world.company, world.user.id, supplier_type="eu_business")
   item_id, _ = await rc_item(world, SE_ABROAD, matched_supplier_id=supplier)
@@ -359,7 +351,6 @@ async def test_leaves_out_goods_sold_under_a_swedish_vat_number_with_an_address_
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_leaves_out_goods_when_another_item_matched_to_the_row_shows_a_swedish_vat_number_abroad(world: Core) -> None:
   item_id, tx_id = await rc_item(world, {"vatNumber": "DE123456789"})
   await item(world.session, world.company, world.user, matched_transaction_id=UUID(tx_id), extracted_data={"supplier": SE_ABROAD})
@@ -378,7 +369,6 @@ async def row_document(c: Core, tx_id: str, supplier: dict[str, Any]) -> None:
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_leaves_out_goods_boxed_by_an_eu_card_when_the_rows_own_document_shows_a_swedish_vat_number_abroad(world: Core) -> None:
   supplier = await insert_supplier(world.session, world.company, world.user.id, supplier_type="eu_business")
   item_id, tx_id = await rc_item(world, None, matched_supplier_id=supplier)
@@ -388,7 +378,6 @@ async def test_leaves_out_goods_boxed_by_an_eu_card_when_the_rows_own_document_s
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_leaves_out_goods_whose_rows_underlag_could_not_be_read_and_books_nothing(world: Core) -> None:
   item_id, tx_id = await rc_item(world, {"vatNumber": "DE123456789"})
   await row_document(world, tx_id, {"vatNumber": "DE123456789"})
@@ -400,7 +389,6 @@ async def test_leaves_out_goods_whose_rows_underlag_could_not_be_read_and_books_
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_books_each_item_of_a_mixed_run_in_its_own_box_and_leaves_out_the_one_it_cannot_place(world: Core) -> None:
   eu, _ = await rc_item(world, {"vatNumber": "IE1234567T"})
   us, _ = await rc_item(world, {**US_SELLER, "iban": None})
@@ -416,7 +404,6 @@ async def test_books_each_item_of_a_mixed_run_in_its_own_box_and_leaves_out_the_
 
 
 @pytest.mark.asyncio
-@behind_categorize_core("sellerChargedVat")
 async def test_skips_an_item_whose_reading_shows_the_seller_charged_vat_naming_the_charge(world: Core) -> None:
   # #94: omvänd skattskyldighet only covers a purchase the seller charged no VAT on.
   total, _ = await bookable(world, extracted_data={"supplier": {"vatNumber": "IE1234567T"}, "totals": {"vatAmount": 23}, "invoice": {"currency": "EUR"}})
@@ -580,7 +567,6 @@ async def test_books_both_distinct_transactions_that_share_date_and_amount_in_on
 
 
 @pytest.mark.asyncio
-@behind_categorize_core("recordInboxDecision per booked underlag")
 async def test_records_a_decision_for_each_booked_underlag_beside_its_bank_lines(world: Core, monkeypatch: pytest.MonkeyPatch) -> None:
   """The pin's addition to the case above: each booked underlag gets its own decision row, in batch order."""
   recorded: list[tuple[Any, ...]] = []
@@ -746,7 +732,6 @@ async def test_asks_about_a_later_underlag_with_the_batchs_earlier_bookings_left
 
 
 @pytest.mark.asyncio
-@box_per_item
 async def test_asks_about_a_reverse_charge_in_the_box_the_underlags_own_seller_gives(world: Core) -> None:
   door = FiledVat(WARNING)
   item_id, tx_id = await bookable(world, extracted_data={"supplier": {"vatNumber": "DE123456789"}})

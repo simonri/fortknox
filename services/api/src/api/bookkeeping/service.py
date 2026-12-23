@@ -473,14 +473,37 @@ class ReversalHookMissingError(_BookkeepingErrorStub):
   FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
 
 
-class TransactionMissingSekValueError(_BookkeepingErrorStub):
+class TransactionMissingSekValueError(_BookkeepingError):
+  """A foreign-currency bank transaction has neither amount_sek nor an exchange_rate, so its SEK value is unknown:
+  booking refuses (journal lines are always kronor, BFL 4 kap 6 §); the next step is refresh-exchange-rate."""
+
   code = "TX_MISSING_SEK_VALUE"
   FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "currency", "date")
 
+  def __init__(self, transaction_id: str, currency: str, date: str) -> None:
+    self._init(
+      f"Transaction {_js(transaction_id)} is in {_js(currency)} but has neither amount_sek nor exchange_rate; it cannot be booked until its SEK value is known",
+      transactionId=transaction_id,
+      currency=currency,
+      date=date,
+    )
 
-class TransactionLinesNotBalancedError(_BookkeepingErrorStub):
+
+class TransactionLinesNotBalancedError(_BookkeepingError):
+  """The lines a kontering builds for a bank row do not balance, so the booking is refused where the lines are built,
+  before any draft. `fromLinePattern`: the lines came from a learned line pattern, not a single pair."""
+
   code = "TX_LINES_NOT_BALANCED"
   FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "totalDebit", "totalCredit", "fromLinePattern")
+
+  def __init__(self, transaction_id: str, total_debit: Any, total_credit: Any, from_line_pattern: bool) -> None:
+    self._init(
+      f"The booking built for transaction {_js(transaction_id)} does not balance: debits ({_js(total_debit)}) != credits ({_js(total_credit)})",
+      transactionId=transaction_id,
+      totalDebit=total_debit,
+      totalCredit=total_credit,
+      fromLinePattern=from_line_pattern,
+    )
 
 
 class UnattendedCommitLimitExceededError(_BookkeepingError):
@@ -502,14 +525,26 @@ class AccrualDraftPostedByScheduleError(_BookkeepingErrorStub):
   FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
 
 
-class BookingReviewRequiredError(_BookkeepingErrorStub):
+class BookingReviewRequiredError(_BookkeepingError):
   code = "BOOKING_REVIEW_REQUIRED"
   FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
 
+  def __init__(self, journal_entry_id: str | None = None) -> None:
+    self._init("A booking review rule matches this booking, so a person books it from its review", journalEntryId=journal_entry_id)
 
-class BookingReviewLimitError(_BookkeepingErrorStub):
+
+class BookingReviewLimitError(_BookkeepingError):
   code = "BOOKING_REVIEW_LIMIT"
   FIELDS: ClassVar[tuple[str, ...]] = ("amountSek", "limitSek")
+
+  def __init__(self, amount_sek: Any, limit_sek: Any) -> None:
+    self._init(
+      "Booking review limit: the reviewer has no booking_review limit, and the company has set them"
+      if limit_sek is None
+      else f"Booking review limit: {_js(amount_sek)} SEK is above the reviewer's limit of {_js(limit_sek)} SEK",
+      amountSek=amount_sek,
+      limitSek=limit_sek,
+    )
 
 
 IMPORT_VAT_WITHOUT_BASE = "IMPORT_VAT_WITHOUT_BASE"
@@ -613,6 +648,10 @@ def is_bookkeeping_error(err: Any) -> bool:
     | EntryAlreadyReversedError
     | CurrencyRevaluationAlreadyExistsError
     | InvalidMappingResultError
+    | TransactionMissingSekValueError
+    | TransactionLinesNotBalancedError
+    | BookingReviewRequiredError
+    | BookingReviewLimitError
     | BookkeepingDatabaseError
     | MeaninglessCorrectionError
     | UnattendedCommitLimitExceededError

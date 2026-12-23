@@ -19,7 +19,7 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping import engine
 from api.bookkeeping.transaction_entries import create_transaction_journal_entry
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, mute_propagation, set_settings, tx
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import fetch_row
 from api.tests.ledger.conftest import insert_period
@@ -61,14 +61,12 @@ async def test_performs_no_insert_when_the_date_predates_the_first_period_non_ov
   assert await periods(world) == [("2026-05-12", "2026-12-31")]
 
 
-@behind_categorize_core("ensureFiscalPeriod inserts the next year with insertFiscalYearAfter")
 async def test_still_creates_the_next_period_for_a_date_after_the_latest_period(world: Core) -> None:
   ok = await ensure_fiscal_period(world.session, world.user.id, world.company, "2027-03-10", 1)
   assert ok is True
   assert await periods(world) == [("2026-05-12", "2026-12-31"), ("2027-01-01", "2027-12-31")]
 
 
-@behind_categorize_core("ensureFiscalPeriod inserts the first year with insertFiscalYearAfter")
 async def test_still_creates_the_first_period_when_the_company_has_none_at_all(core: Core) -> None:
   ok = await ensure_fiscal_period(core.session, core.user.id, core.company, "2026-03-10", 1)
   assert ok is True

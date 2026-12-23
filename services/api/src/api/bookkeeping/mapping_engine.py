@@ -11,7 +11,7 @@ inserts) needs a savepoint here: a failed statement would otherwise abort the ca
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
 from api.bookkeeping import booking_templates, counterparty_templates
+from api.bookkeeping.bank_leg import bank_side_of, settle_bank_leg
 from api.bookkeeping.own_account_detector import detect_own_account_transfer
 from api.bookkeeping.vat_entries import (
   DEFAULT_REVERSE_CHARGE_KIND,
@@ -355,9 +356,18 @@ def _build_own_account_transfer_result(transaction: Mapping[str, Any], bank_acco
   }
 
 
-def apply_settlement_account(result: MappingResult, bank_account: str) -> MappingResult:
-  """Replace any default 1930 references in a mapping result with the actual settlement account, so mapping rules and
-  templates that don't explicitly set a bank account work with secondary bank accounts (e.g. 1931)."""
+def apply_settlement_account(result: MappingResult, bank_account: str, transaction_amount: Any = None, money_ledgers: Sequence[str] = ()) -> MappingResult:
+  """applySettlementAccount: book a mapping result's bank leg on the transaction's actual settlement account. The bank
+  leg is the side build_transaction_entry_lines settles the full amount on (credit for an outflow, debit for an inflow);
+  when it names any cash ledger (the 1930 placeholder of the catalog and categories, or the ledger a counterparty
+  template or mapping rule was learned on) it moves to the settlement account. The counter leg is never rewritten, so a
+  transfer to another own account keeps its other end (settle_bank_leg). `money_ledgers` are the company's card ledgers
+  (load_card_ledgers): a bank leg on one moves too.
+
+  A caller that does not say which way the money moved keeps the reading before f55bc8614 (only the 1930 placeholder
+  moves, on either leg) until bookkeeping.delta.21 brings evaluate_mapping_rules to the pin (stubs/banking.csv)."""
+  if transaction_amount is not None:
+    return settle_bank_leg(result, bank_side_of(transaction_amount), bank_account, money_ledgers)
   if bank_account == "1930":
     return result
   return {

@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.js_dates import civil_from_days, days_from_civil
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row, pg_value
+from api.bookkeeping.suggest_fiscal_period import FiscalYearRange, fiscal_year_name
 from api.bookkeeping.validate_period_duration import validate_period_duration
 from api.common.dates import add_days_iso, today_iso_utc
 from api.events.bus import event_bus
@@ -484,6 +485,103 @@ async def create_next_period(session: AsyncSession, company_id: UUID | str, user
         await session.execute(
           text("SELECT id FROM fiscal_periods WHERE company_id = :c AND previous_period_id = CAST(:p AS text)::uuid AND period_start = CAST(:s AS text)::date"),
           {"c": str(company_id), "p": str(current_period_id), "s": add_days_iso(next_end, 1)},
+        )
+      ).all()
+  except DBAPIError:
+    mischained = []
+  if mischained:
+    successor_ids = [str(row[0]) for row in mischained]
+    try:
+      async with session.begin_nested():
+        await session.execute(
+          text("UPDATE fiscal_periods SET previous_period_id = CAST(:n AS text)::uuid WHERE id = ANY(CAST(:ids AS uuid[])) AND company_id = :c"),
+          {"n": new_period["id"], "ids": successor_ids, "c": str(company_id)},
+        )
+    except DBAPIError as e:
+      log.error(
+        "failed to relink successor onto the newly created period",
+        error=pg_error_message(e),
+        companyId=str(company_id),
+        newPeriodId=new_period["id"],
+        successorIds=successor_ids,
+      )
+
+  return new_period
+
+
+async def fiscal_year_in_the_way(session: AsyncSession, company_id: UUID | str, year: FiscalYearRange) -> str | None:
+  """fiscalYearInTheWay: the first day of the earliest recorded year overlapping a range, which stops a year from being
+  created there. Raises on a failed read."""
+  try:
+    async with session.begin_nested():
+      start = (
+        await session.execute(
+          text("""
+            SELECT period_start FROM fiscal_periods
+             WHERE company_id = :c AND period_start <= CAST(:e AS text)::date AND period_end >= CAST(:s AS text)::date
+             ORDER BY period_start LIMIT 1
+          """),
+          {"c": str(company_id), "s": year["start"], "e": year["end"]},
+        )
+      ).scalar_one_or_none()
+  except DBAPIError as e:
+    raise PeriodServiceError(f"Failed to read fiscal periods: {pg_error_message(e)}") from e
+  return start.isoformat() if start is not None else None
+
+
+async def insert_fiscal_year_after(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, previous_period_id: UUID | str | None, year: FiscalYearRange
+) -> PeriodRow:
+  """insertFiscalYearAfter: a räkenskapsår chained to the year before it (None for a company's only year), shared by the
+  doors that create a year on their own account: the year-end's next year and the bank door's missing ones. The
+  fiscal_periods triggers keep the law (BFL 3 kap.), also for a form bound to the calendar year. Raises when the year
+  cannot be created."""
+  next_start, next_end = year["start"], year["end"]
+  duration_error = validate_period_duration(next_start, next_end, is_first_period=False)
+  if duration_error:
+    raise PeriodServiceError(duration_error)
+
+  if await fiscal_year_in_the_way(session, company_id, year) is not None:
+    raise PeriodServiceError("Next fiscal period already exists or overlaps with an existing period")
+
+  # The Swedish name of every other door that creates a year: it prints in the årsredovisning.
+  name = fiscal_year_name(next_start, next_end)
+
+  try:
+    async with session.begin_nested():
+      inserted = (
+        (
+          await session.execute(
+            text("""
+              INSERT INTO fiscal_periods (company_id, user_id, name, period_start, period_end, previous_period_id)
+              VALUES (:c, CAST(:u AS text)::uuid, :n, CAST(:s AS text)::date, CAST(:e AS text)::date, CAST(:p AS text)::uuid)
+              RETURNING *
+            """),
+            {
+              "c": str(company_id),
+              "u": str(user_id),
+              "n": name,
+              "s": next_start,
+              "e": next_end,
+              "p": str(previous_period_id) if previous_period_id is not None else None,
+            },
+          )
+        )
+        .mappings()
+        .one()
+      )
+  except DBAPIError as e:
+    raise PeriodServiceError(f"Failed to create next period: {pg_error_message(e)}") from e
+  new_period = pg_row(inserted)
+
+  # Heal the chain across the gap this period fills: the year starting the day after it now follows it, whatever it was
+  # linked to before. Best-effort.
+  try:
+    async with session.begin_nested():
+      mischained = (
+        await session.execute(
+          text("SELECT id FROM fiscal_periods WHERE company_id = :c AND period_start = CAST(:s AS text)::date"),
+          {"c": str(company_id), "s": add_days_iso(next_end, 1)},
         )
       ).all()
   except DBAPIError:

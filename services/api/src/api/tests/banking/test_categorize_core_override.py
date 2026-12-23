@@ -15,7 +15,7 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, race, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, mute_propagation, race, set_settings, tx
 from api.tests.banking.conftest import fetch_row, refuse
 from api.tests.ledger.conftest import insert_account, insert_period
 from api.transactions.categorize_core import categorize_matched_transaction
@@ -82,7 +82,6 @@ async def test_posts_the_entry_with_the_override_on_the_business_side(world: Cor
   assert (mapping["debit_account"], mapping["credit_account"]) == ("4020", "1930")
 
 
-@behind_categorize_core("the booking is recorded in the suggestion log with its proposal")
 async def test_records_the_decision_with_the_proposal_the_agent_booked_from(world: Core, monkeypatch: pytest.MonkeyPatch) -> None:
   from api.transactions import categorize_core as core_module
 
@@ -143,7 +142,6 @@ async def test_posts_the_reverse_charge_basis_on_the_approved_kind_and_none_on_a
   assert await post("4531") == ["2645", "2614"]
 
 
-@behind_categorize_core("reconcileRcBasisWithChart reads the company's momskoder")
 async def test_posts_no_reverse_charge_basis_on_a_cost_account_whose_momskod_reports_the_ruta_itself(world: Core) -> None:
   """crm#1096: the second half of the TS's reverse-charge basis case."""
   await insert_account(world.session, world.company, world.user.id, "5420", default_vat_treatment="reverse_charge_non_eu_services")
@@ -160,7 +158,6 @@ async def test_posts_no_reverse_charge_basis_on_a_cost_account_whose_momskod_rep
   assert await post(accountOverride="4056") == ["2645", "2614"]
 
 
-@behind_categorize_core("the bulk driver shares one chart loader")
 async def test_reads_the_momskoder_through_a_loader_the_caller_shares_not_once_per_booking(world: Core) -> None:
   loads: list[None] = []
 

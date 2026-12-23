@@ -20,7 +20,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
-from api.accounts.account_override import reconcile_rc_basis_with_cost_account
 from api.accounts.account_validation import collect_mapping_result_accounts, find_unresolvable_accounts
 from api.agent import service as operations
 from api.bookkeeping import engine
@@ -28,6 +27,7 @@ from api.bookkeeping.booking_templates import build_mapping_result_from_template
 from api.bookkeeping.cancel_orphaned_entry import reverse_orphaned_journal_entry
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.category_mapping import build_mapping_result_from_category
+from api.bookkeeping.chart_vat_treatments import chart_vat_treatments_loader
 from api.bookkeeping.counterparty_templates import (
   build_mapping_result_from_counterparty_template,
   load_counterparty_template_match,
@@ -36,6 +36,7 @@ from api.bookkeeping.counterparty_templates import (
 from api.bookkeeping.invoice_entries import bank_booking_context, books_bank_line_in_bank_direction
 from api.bookkeeping.mapping_engine import apply_settlement_account, save_user_mapping_rule
 from api.bookkeeping.period_service import get_earliest_fiscal_period_start
+from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_chart
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import AccountsNotInChartError, accounts_not_in_chart_response, bookkeeping_error_response
 from api.bookkeeping.settlement_account import resolve_settlement_account
@@ -507,7 +508,7 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
           (
             await session.execute(
               text(
-                """SELECT account_number, account_class, default_vat_treatment FROM chart_of_accounts
+                """SELECT account_number, account_class FROM chart_of_accounts
                    WHERE company_id = :c AND account_number = :a AND is_active = true"""
               ),
               {"c": company_id, "a": account_override},
@@ -528,7 +529,7 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
     if account["account_class"] == 2:
       mapping_result["vat_lines"] = []
     # A reverse-charge cost line moved onto an account that reports ruta 20-24 itself keeps no basis pair (#2919).
-    mapping_result = reconcile_rc_basis_with_cost_account(mapping_result, transaction["amount"], account_override, account["default_vat_treatment"])
+    mapping_result = await reconcile_rc_basis_with_chart(mapping_result, chart_vat_treatments_loader(session, company_id))
 
   dimensions = body.get("dimensions")
   if dimensions:

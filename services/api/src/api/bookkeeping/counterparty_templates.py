@@ -32,17 +32,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
 from api.bookkeeping.booking_templates import strip_bank_noise as strip_bank_method_phrases
+from api.bookkeeping.gross_split import treatment_for_rate
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.bookkeeping.vat_entries import (
   DEFAULT_REVERSE_CHARGE_KIND,
+  ReverseChargeKind,
   cost_account_reports_rc_basis,
   generate_input_vat_line,
   generate_reverse_charge_purchase_lines,
   get_vat_rate,
   is_reverse_charge_vat_account,
+  reverse_charge_kind_for_basis_account,
 )
-from api.bookkeeping.vat_registration import is_not_vat_registered, vat_treatment_for_registration
+from api.bookkeeping.vat_registration import is_not_vat_registered, is_rate_bearing, vat_treatment_for_registration
 from api.common.js_error import js_str
 from api.common.js_json import js_stringify
 from api.common.js_regex import js_re
@@ -1089,14 +1092,177 @@ def _detect_vat_treatment(result: Mapping[str, Any]) -> str | None:
   return "standard_25"
 
 
+# What a template stores for moms its bookings carried that is no one Swedish rate of the net: part of the purchase
+# without moms or at another rate (a mixed invoice). Never stored as none: the deductible moms would be dropped on every
+# replay. See has_unknown_vat.
+UNKNOWN_VAT: Literal["unknown"] = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class PatternReverseChargePair:
+  """A reverse-charge basis pair inside a learned line pattern: the basis leg (4531, 4535, 4515 and so on; ruta
+  20-24) and its offset (4598, or a company's own 4599) on opposite sides with the same ratio, beside the cost lines.
+  A replay books them apart (pattern_reverse_charge_lines) instead of sharing the payment over them."""
+
+  basis: Mapping[str, Any]
+  offset: Mapping[str, Any]
+  kind: ReverseChargeKind
+  rate: float
+
+
+@dataclass(frozen=True, slots=True)
+class PatternReplayPlan:
+  """What a replay shares the payment over (`entries`: the pattern without the basis pair), the scale that makes the
+  remaining business/tax ratios net to one again (`ratio_scale`), the basis pair it books apart (`rc_pair`), and the
+  side the business and tax lines net on when they sit on both sides (`net_side`, None for a one-sided pattern)."""
+
+  entries: list[Mapping[str, Any]]
+  ratio_scale: float
+  rc_pair: PatternReverseChargePair | None
+  net_side: Literal["debit", "credit"] | None
+
+
+def _ratio(entry: Mapping[str, Any]) -> float | None:
+  """`entry.ratio` (undefined when the key is absent)."""
+  return None if entry.get("ratio") is None else _num(entry["ratio"])
+
+
+def _two_sided_net(entries: Sequence[Mapping[str, Any]]) -> tuple[float, Literal["debit", "credit"]] | None:
+  """The net of a pattern's business and tax ratios when they sit on both sides (crm#1746): the payment is what the
+  larger side covers beyond the other. None for a one-sided pattern, which replays exactly as before."""
+  debit = 0.0
+  credit = 0.0
+  for e in entries:
+    ratio = _ratio(e)
+    if e.get("type") not in ("business", "tax") or ratio is None:
+      continue
+    if e.get("side") == "debit":
+      debit += ratio
+    else:
+      credit += ratio
+  if debit == 0 or credit == 0:
+    return None
+  return (debit - credit, "debit") if debit >= credit else (credit - debit, "credit")
+
+
+_OFFSET_ACCOUNT = js_re(r"^4[45]9\d$")
+
+
+def pattern_replay_plan(pattern: Sequence[Mapping[str, Any]]) -> PatternReplayPlan:
+  """patternReplayPlan: the entries a replay shares the payment over and the reverse-charge basis pair it books
+  apart. A pattern with an offsetting pair on both sides scales by the net of its sides."""
+  for basis in pattern:
+    basis_ratio = _ratio(basis)
+    if basis.get("type") != "business" or basis_ratio is None:
+      continue
+    kind_and_rate = reverse_charge_kind_for_basis_account(basis["account"])
+    if not kind_and_rate:
+      continue
+    offset = next(
+      (
+        e
+        for e in pattern
+        if e is not basis
+        and e.get("type") == "business"
+        and e.get("side") != basis.get("side")
+        and _ratio(e) is not None
+        and abs(_num(e["ratio"]) - basis_ratio) <= 0.0002
+        # 4598 (BAS) or a company's own 4599; no basis account ends in 9x.
+        and _OFFSET_ACCOUNT.search(e["account"]) is not None
+      ),
+      None,
+    )
+    if offset is None:
+      continue
+    entries = [e for e in pattern if e is not basis and e is not offset]
+    two_sided = _two_sided_net(entries)
+    shared = two_sided[0] if two_sided else sum((_ratio(e) or 0) for e in entries if e.get("type") in ("business", "tax"))
+    # A pair with no cost line beside it has nothing to book the payment on.
+    if shared <= 0:
+      break
+    pair = PatternReverseChargePair(basis, offset, kind_and_rate["kind"], kind_and_rate["rate"])
+    return PatternReplayPlan(entries, 1 / shared, pair, two_sided[1] if two_sided else None)
+  two_sided = _two_sided_net(pattern)
+  # Lines that cancel out entirely book nothing for the payment: left as stored.
+  if two_sided and two_sided[0] > 0:
+    return PatternReplayPlan(list(pattern), 1 / two_sided[0], None, two_sided[1])
+  return PatternReplayPlan(list(pattern), 1, None, None)
+
+
+type MomsKind = Literal["none", "rated", "reverse_charge"]
+
+
+def moms_kind_of_treatment(treatment: Any) -> MomsKind:
+  """momsKindOfTreatment: the kind of moms a treatment books, the rate aside."""
+  if treatment in ("reverse_charge", "reverse_charge_domestic"):
+    return "reverse_charge"
+  return "rated" if is_rate_bearing(treatment) or treatment == UNKNOWN_VAT else "none"
+
+
+def moms_kind_of_template(template: Mapping[str, Any]) -> MomsKind:
+  """momsKindOfTemplate: the kind of moms a counterparty template replays. A single pair replays its field; a pattern
+  replays its own lines (a moms line at a rate), and only a basis pair books a reverse charge."""
+  pattern = template.get("line_pattern")
+  if not pattern:
+    return moms_kind_of_treatment(template.get("vat_treatment"))
+  if any(e.get("type") == "vat" and e.get("vat_rate") for e in pattern):
+    return "rated"
+  return "reverse_charge" if pattern_replay_plan(pattern).rc_pair else "none"
+
+
+def _js_number_text(value: Any) -> str:
+  """`${n}` of a JSON number."""
+  return js_str(to_double(value)) if not isinstance(value, str) else value
+
+
+def learned_moms(template: Mapping[str, Any]) -> str:
+  """learnedMoms: the moms a template replays, or a booking teaches, as one value: none, a rate (standard_25,
+  reduced_12, reduced_6), reverse_charge, 'unknown', or for a pattern with several moms lines their accounts and
+  rates. Export and exempt book no moms line, so they are none."""
+  pattern = template.get("line_pattern")
+  if not pattern:
+    treatment = template.get("vat_treatment")
+    if treatment in ("reverse_charge", "reverse_charge_domestic"):
+      return "reverse_charge"
+    if treatment == UNKNOWN_VAT or is_rate_bearing(treatment):
+      return treatment
+    return "none"
+  vat_entries = [e for e in pattern if e.get("type") == "vat"]
+  if not vat_entries:
+    return "reverse_charge" if pattern_replay_plan(pattern).rc_pair else "none"
+  if any(not e.get("vat_rate") for e in vat_entries):
+    return UNKNOWN_VAT
+  if len(vat_entries) == 1:
+    return treatment_for_rate(_num(vat_entries[0]["vat_rate"])) or UNKNOWN_VAT
+  return "+".join(sorted(f"{e['account']}@{_js_number_text(e['vat_rate'])}" for e in vat_entries))
+
+
+def has_unknown_vat(template: Mapping[str, Any]) -> bool:
+  """hasUnknownVat: whether a template's moms is unknown: its bookings carried moms that is no one Swedish rate of the
+  net. It books no moms of its own, and never without a review (13 kap. 6 § ML 2023:200)."""
+  return learned_moms(template) == UNKNOWN_VAT
+
+
+def reviews_unknown_vat(template: Mapping[str, Any], vat_registered: bool | None) -> bool:
+  """reviewsUnknownVat: whether a template's unknown moms must be stated before it books: for every company that books
+  moms (one known not to be VAT-registered books the gross without a moms line)."""
+  return has_unknown_vat(template) and not is_not_vat_registered(vat_registered)
+
+
 async def upsert_counterparty_template(
   session: AsyncSession,
   company_id: UUID | str,
   transaction: Mapping[str, Any],
   mapping_result: Mapping[str, Any],
   source: CategorizationTemplateSource,
+  *,
+  booked_on_template_id: str | None = None,
+  vat_registered: bool | None = None,
 ) -> None:
-  """Upsert a counterparty template from a categorization result (insert_or_update_template for one transaction)."""
+  """Upsert a counterparty template from a categorization result (insert_or_update_template for one transaction).
+
+  `booked_on_template_id` (the template the row was booked on) and `vat_registered` are what the f55bc8614 doors pass;
+  they are read once bookkeeping.delta.19 ports the learning that uses them (stubs/banking.csv)."""
   # Mirrored refund/repayment bookings are never learned: they would flip the template's accounts.
   if mapping_result.get("direction_mismatch"):
     return

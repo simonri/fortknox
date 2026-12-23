@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.account_classifier import js_parse_int
 from api.accounts.ops import db_message
-from api.bookkeeping import service as bookkeeping
 
 
 class UnusableOverrideError(Exception):
@@ -32,26 +31,6 @@ class SameAccountOverrideError(Exception):
 
   js_name = "Error"
   code = "TX_CATEGORIZE_INVALID_MAPPING"
-
-
-def reconcile_rc_basis_with_cost_account(
-  mapping_result: dict[str, Any], transaction_amount: Any, account: str, account_vat_treatment: str | None
-) -> dict[str, Any]:
-  """Reconcile a reverse-charge purchase's basis pair with the account its cost line was moved to. The category path
-  adds the 45xx/4598 pair for its own default cost account; when an override puts the cost line on an account that
-  reports ruta 20-24 by itself, the pair would count the purchase twice. The fiktiv moms (2645/2614) stays either
-  way. Only the money-out side can carry a reverse-charge purchase, so an income override is left alone.
-
-  Removed from account-override.ts at f55bc8614, where every caller settles the pair with reconcileRcBasisWithChart
-  (rc-basis-reconcile.ts, bookkeeping.api.15). Kept until that lands: the banking callers still at the old pin call
-  it after the override."""
-  if transaction_amount >= 0:
-    return mapping_result
-  if not bookkeeping.cost_account_reports_rc_basis(account, account_vat_treatment):
-    return mapping_result
-  if not any(bookkeeping.is_reverse_charge_basis_leg(line["account_number"]) for line in mapping_result["vat_lines"]):
-    return mapping_result
-  return {**mapping_result, "vat_lines": [line for line in mapping_result["vat_lines"] if not bookkeeping.is_reverse_charge_basis_leg(line["account_number"])]}
 
 
 async def apply_account_override(

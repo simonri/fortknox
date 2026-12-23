@@ -30,6 +30,5 @@ async def match_booking_of_rows(
 
 
 def is_person_review(actor: CommitActor | None) -> bool:
-  """isPersonReview: whether the commit actor is a person booking from the review (the TS's withoutReview flag comes with
-  bookkeeping's actor context)."""
-  return actor is not None and actor.type == "user"
+  """isPersonReview: whether the commit actor is a person booking from the review: what a matched booking needs."""
+  return actor is not None and actor.type == "user" and not actor.without_review

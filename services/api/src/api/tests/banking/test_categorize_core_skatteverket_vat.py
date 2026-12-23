@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, mute_propagation, set_settings, tx
 from api.tests.ledger.conftest import insert_account, insert_period
 from api.transactions.categorize_core import categorize_matched_transaction
 
@@ -42,7 +42,6 @@ async def run(c: Core, opts: Any, *, description: str = SKV_TEXT, amount: int = 
   return dict(await categorize_matched_transaction(c.session, c.user.id, c.company, tx_id, opts))
 
 
-@behind_categorize_core("buildCategorizeMapping refuses moms on a payment to Skatteverket")
 async def test_refuses_the_travel_category_with_25_percent_moms_on_a_skatteverket_payment(world: Core) -> None:
   result = await run(world, {"category": "expense_travel", "vatTreatment": "standard_25"})
   assert result["status"] == 400

@@ -31,6 +31,9 @@ class CommitActor:
   type: CommitActorType
   label: str | None = None
   unattended_commit_limit: Decimal | None = None
+  # The person booked without seeing the booking's review (a row's one click, a bulk booking), so the commit is never
+  # stamped as reviewed and a booking a review rule matches is refused.
+  without_review: bool = False
 
 
 _actor: ContextVar[CommitActor | None] = ContextVar("commit_actor", default=None)

@@ -14,6 +14,9 @@ import unicodedata
 from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, Literal, NotRequired, TypedDict
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
 from api.bookkeeping.vat_entries import (
@@ -30,6 +33,7 @@ from api.common.shared_types import EntityType, MappingResult, RiskLevel, Transa
 from api.common.zod import compile_js_regex, js_trim
 from api.companies.entity_type import template_account_for_form
 from api.money import from_double, js_math_round, to_double
+from api.skatteverket.service import resolve_skattekonto_account, template_skattekonto_account, template_touches_skattekonto
 
 D = Decimal
 
@@ -2949,9 +2953,14 @@ def build_mapping_result_from_template(
   transaction: Mapping[str, Any],
   entity_type: EntityType,
   vat_registered: bool | None = None,
+  skattekonto_account: str | None = None,
 ) -> MappingResult:
   """Convert a booking template into a MappingResult (the same pattern as the category mapping's
-  buildMappingResultFromCategory)."""
+  buildMappingResultFromCategory).
+
+  `skattekonto_account` is the company's skattekonto account (template_skattekonto_account_for): the template's 1630
+  books on it, 2012 for an enskild firma that runs the skattekonto there (PH 175). Callers pass it for a template that
+  names 1630."""
   is_expense = transaction["amount"] < 0
   is_business = not template["default_private"]
   # The template's treatment resolved for the company's VAT registration: a non-registered company books a
@@ -2963,6 +2972,8 @@ def build_mapping_result_from_template(
   debit_account = template_account_for_form(entity_type, template["debit_account"], template.get("debit_account_ab"))
   credit_account = template_account_for_form(entity_type, template["credit_account"], template.get("credit_account_ab"))
   assert debit_account is not None and credit_account is not None
+  debit_account = template_skattekonto_account(debit_account, skattekonto_account)
+  credit_account = template_skattekonto_account(credit_account, skattekonto_account)
 
   # Always work in SEK. For non-SEK transactions, resolve the SEK-equivalent (via amount_sek or amount *
   # exchange_rate); for SEK rows this is a no-op. Without this, VAT and reverse-charge lines would be emitted in the
@@ -3013,3 +3024,11 @@ def build_mapping_result_from_template(
     "vat_lines": vat_lines,
     "description": f"{template['name_sv']}: {js_str(transaction.get('description', UNDEFINED))}",
   }
+
+
+async def template_skattekonto_account_for(session: AsyncSession, company_id: UUID | str, template: Mapping[str, Any]) -> str | None:
+  """The skattekonto account build_mapping_result_from_template takes for this company: read (resolve_skattekonto_account,
+  which raises when it cannot be read) only when the template names the skattekonto (1630) on either form's accounts;
+  None, without a read, otherwise."""
+  accounts = [template.get(key) for key in ("debit_account", "credit_account", "debit_account_ab", "credit_account_ab")]
+  return await resolve_skattekonto_account(session, company_id) if template_touches_skattekonto(accounts) else None

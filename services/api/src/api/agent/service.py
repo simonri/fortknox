@@ -5,9 +5,15 @@ from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 from uuid import UUID
 
+import structlog
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.money import round_ore_double, to_double
+
+log = structlog.get_logger("agent")
 
 # src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
 # missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
@@ -551,6 +557,12 @@ def passed(id: str, detail: str | None = None) -> dict[str, Any]:  # noqa: A002 
   return {"id": id, "result": "pass", "detail": detail}
 
 
+def warned(id: str, detail: str) -> dict[str, Any]:  # noqa: A002 - the TS parameter name
+  """src/lib/suggestion-log/checks.ts warned: a guard the door ran, which was bypassed. A value stub with its TS body
+  (RULINGS ruling 1), needed by banking.delta.17; agent.api.26 replaces it."""
+  return {"id": id, "result": "warn", "detail": detail}
+
+
 def duplicate_check(verdict: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/suggestion-log/checks.ts duplicateCheck: the booking-time duplicate guard's outcome (DuplicateVerdict) as a
   check; a bypassed candidate is a warning that names it. A value stub with its TS body (RULINGS ruling 1), needed by
@@ -597,3 +609,49 @@ async def record_inbox_decision(
   deletion keeps the item's row as it was, so it can be put back). Behaving PortStub (PLAN 4.10), needed by
   documents.delta.01 (deleteInboxItem): records nothing and never raises, as the TS never throws; agent.api.26 ports
   it."""
+
+
+async def load_entry_lines(session: AsyncSession, company_id: Any, journal_entry_id: Any) -> list[dict[str, Any]]:
+  """src/lib/suggestion-log/inbox.ts loadEntryLines: the posted lines ({account, debit, credit}) of a verifikat, for doors
+  that do not have them at hand; [] when they cannot be read. Its TS body, needed by banking.delta.17 (the bulk inbox
+  booking); agent.api.26 replaces it."""
+  if not journal_entry_id:
+    return []
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text("""
+            SELECT l.account_number, l.debit_amount, l.credit_amount
+              FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+             WHERE e.id = CAST(:id AS uuid) AND e.company_id = :c
+          """),
+          {"id": str(journal_entry_id), "c": company_id},
+        )
+      ).all()
+  except DBAPIError as err:
+    log.warning("could not read the booked lines for the decision", companyId=str(company_id), journalEntryId=str(journal_entry_id), error=str(err))
+    return []
+  return [{"account": account, "debit": to_double(debit or 0), "credit": to_double(credit or 0)} for account, debit, credit in rows]
+
+
+def booked_totals(lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+  """src/lib/suggestion-log/inbox-classify.ts bookedTotals: the total and VAT a verifikat books, for doors that post
+  lines rather than an invoice: the larger side once VAT is set aside, and the net of the 26xx lines (a reverse charge's
+  self-assessed pair counts for neither). Its TS body, needed by banking.delta.17; agent.api.26 replaces it."""
+  debit = credit = vat = 0.0
+  for line in lines:
+    if line["account"].startswith("26"):
+      vat = vat + line["debit"] - line["credit"]
+    else:
+      debit += line["debit"]
+      credit += line["credit"]
+  return {"total": round_ore_double(max(debit, credit)), "vat_amount": round_ore_double(abs(vat))}
+
+
+async def refuse_when_pair_booked(session: AsyncSession, company_id: Any, item_id: Any) -> dict[str, Any] | None:
+  """src/lib/operations/inbox-pair-guard.ts refuseWhenPairBooked: the refusal ({ok: False, code, details, message_sv,
+  message_en}) when the other half of an inbox item's purchase, the invoice or the receipt it came with, is booked
+  already. Behaving PortStub (PLAN 4.10), needed by banking.delta.17 (the bulk inbox booking): refuses nothing, the TS's
+  answer when the pairing cannot be read; agent.api.20 ports it."""
+  return None

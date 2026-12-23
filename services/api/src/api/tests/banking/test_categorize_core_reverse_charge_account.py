@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, mute_propagation, set_settings, tx
 from api.tests.bookkeeping.counterparty_db import insert_template
 from api.tests.ledger.conftest import insert_account, insert_period
 from api.transactions.categorize_core import categorize_matched_transaction, categorize_transaction
@@ -26,10 +26,6 @@ pytestmark = pytest.mark.asyncio
 __all__ = ["core"]
 
 CODE = "TX_CATEGORIZE_REVERSE_CHARGE_ACCOUNT"
-
-account_refusal = behind_categorize_core("reverseChargeAccountConflict refuses the cost account")
-service = behind_categorize_core("categorizeTransaction, the service behind the API and agent doors")
-template_box = behind_categorize_core("templateBoxRefusal holds a named box against the template's own")
 
 
 @pytest_asyncio.fixture
@@ -106,7 +102,6 @@ def assert_refused(outcome: dict[str, Any], code: str, **details: Any) -> dict[s
 
 
 class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
-  @account_refusal
   async def test_refuses_an_override_onto_the_import_basis_instead_of_booking_a_ruta_22_basis_beside_it(self, world: Core) -> None:
     await chart(world, "4545")
     error = await refused_at_approval(world, "4545", "non_eu_services")
@@ -114,7 +109,6 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     assert "Konto 4545 är beskattningsunderlaget vid import (ruta 50)" in error
     assert "Bokför importen utan omvänd betalningsskyldighet, med importmomsen" in error
 
-  @account_refusal
   async def test_refuses_trepartshandel_and_the_4598_offset_as_the_cost_account(self, world: Core) -> None:
     await chart(world, "4512", "4598")
     triangulation = await refused_at_approval(world, "4512", "eu_services")
@@ -122,19 +116,16 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     assert "ingen omvänd betalningsskyldighet: bokför det utan den" in triangulation.split("ruta 37", 1)[1]
     assert "Konto 4598 är motkontot till underlaget" in await refused_at_approval(world, "4598", "eu_services")
 
-  @account_refusal
   async def test_refuses_a_momskod_of_import_or_trepartshandel_or_reverse_charge_without_a_swedish_rate(self, world: Core) -> None:
     await chart(world, k6550=("import_goods", 0.25), k6551=("triangulation_eu_goods", 0), k6552=("reverse_charge_eu_services", 0))
     errors = {account: await refused_at_approval(world, account, "eu_services") for account in ("6550", "6551", "6552")}
     # Only the momskod without a sats is answered with the kontoplan.
     assert [account for account, error in errors.items() if "Rätta kontots momssats i kontoplanen" in error] == ["6552"]
 
-  @account_refusal
   async def test_refuses_the_categorys_own_account_too_when_its_momskod_declares_another_box(self, world: Core) -> None:
     await chart(world, k5420=("import_goods", 0.25))
     await refused_at_approval(world, None, "eu_services")
 
-  @service
   async def test_refuses_where_the_caller_names_the_box_an_account_that_reports_its_own_ruta_for_another_purchase(self, world: Core) -> None:
     await chart(world, "4531", k6541=("reverse_charge_eu_services", 0.25))
     # 4531 is ruta 22: a named EU service (ruta 21) cannot land there.
@@ -145,7 +136,6 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     # The box it reports itself is accepted.
     assert (await via_api(world, "4531", "non_eu_services"))["ok"] is True
 
-  @account_refusal
   async def test_holds_a_box_named_at_staging_against_the_account_at_approval(self, world: Core) -> None:
     # Staged on 6541 as a service from outside the EU (ruta 22, booked by the pair); the company then set 6541 to
     # report ruta 21 itself.
@@ -159,7 +149,6 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     # The box the underlag gave is no statement: the account's own box decides, as at staging.
     assert (await approve(world, "6541", "non_eu_services"))[1] == ["6541", "2645", "2614"]
 
-  @service
   async def test_tells_a_caller_only_no_box_on_an_account_that_reports_ruta_23_or_24_which_no_door_can_name(self, world: Core) -> None:
     await chart(world, "4415", "4425", "4531")
     for account, box in (("4415", "ruta23"), ("4425", "ruta24")):
@@ -173,7 +162,6 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     named = assert_refused(await via_api(world, "4531", "eu_services"), CODE)
     assert "Stämmer kontot, ange ruta 22 eller ingen ruta" in named["sv"]
 
-  @service
   async def test_refuses_a_catalog_template_whose_cost_account_the_company_set_to_the_import_basis(self, world: Core) -> None:
     # it_saas_eu books reverse charge on 5420, which this company reports in ruta 50.
     await chart(world, k5420=("import_goods", 0.25))
@@ -189,7 +177,6 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     )
     assert_refused(outcome, CODE, reason="other_box", account_number="5420", account_box="ruta50")
 
-  @service
   async def test_refuses_a_learned_template_on_the_import_basis_on_a_purchase_and_on_its_refund(self, world: Core) -> None:
     async def learned(amount: int, account: str) -> dict[str, Any]:
       """A learned pair on `account` with reverse charge, booked on a row of `amount`."""
@@ -294,7 +281,6 @@ def booked(outcome: dict[str, Any]) -> tuple[str, list[str], str | None]:
   return mapping["debit_account"], [line["account_number"] for line in mapping["vat_lines"]], preview.get("reverse_charge_kind")
 
 
-@template_box
 class TestCategorizeABoxNamedBesideATemplate:
   """A template books its own reverse-charge box: the basis pair it was built with, or the box its cost account reports
   itself. A caller that names another box beside it (reverse_charge_kind at the v1 doors) would get the template's box

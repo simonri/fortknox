@@ -79,7 +79,6 @@ class TestOpenInvoices:
     assert OPEN_INVOICES.suggest_split_parts(entry) is suggestions
     suggest.assert_called_once_with(entry)
 
-  @pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
   async def test_answers_the_categorize_intercept_with_find_invoice_match_suggestion(self, monkeypatch: pytest.MonkeyPatch) -> None:
     from api.transactions import invoice_match_suggestion
 

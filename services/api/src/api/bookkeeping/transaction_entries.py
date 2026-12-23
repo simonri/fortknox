@@ -2,7 +2,9 @@
 
 buildTransactionEntryLines was ported early by bookkeeping.api.04 (the category-mapping and counterparty-template
 tests book their MappingResults through it); createTransactionJournalEntry (with the pre-FY clamp and its
-findEarliestFiscalPeriod) and buildDomesticExpenseLines by bookkeeping.api.08.
+findEarliestFiscalPeriod) and buildDomesticExpenseLines by bookkeeping.api.08. banking.delta.17 brings the line builder
+(refunds, the missing SEK value and the balance refusals) and the doors' options to f55bc8614 with port/bookkeeping's
+text (bookkeeping.delta.22); transactionBusinessEvent waits for that chunk.
 
 Amounts compute in the TS's doubles (to_double in, js_math_round / round_ore_double for its rounding) and leave as
 Decimal (from_double), as the engine's CreateJournalEntryLineInput carries them. A line whose TS `dimensions` was
@@ -12,7 +14,7 @@ undefined has no `dimensions` key.
 import datetime as dt
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal, TypedDict
 from uuid import UUID
 
 import structlog
@@ -24,11 +26,14 @@ from api.accounts import service as currency
 from api.bookkeeping import engine
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.invoice_entries import bank_booking_context
-from api.bookkeeping.service import InvalidMappingResultError
+from api.bookkeeping.line_balance import line_balance
+from api.bookkeeping.service import InvalidMappingResultError, TransactionLinesNotBalancedError, TransactionMissingSekValueError
 from api.bookkeeping.vat_entries import extract_net_amount, extract_vat_amount
 from api.common.js_error import js_slice
 from api.common.js_json import js_number
+from api.common.shared_types import TransactionCategory
 from api.common.zod import js_trim
+from api.currency.currency_utils import resolve_sek_amount_or_null
 from api.dimensions import service as dimensions
 from api.money import from_double, js_math_round, round_ore_double, to_double
 
@@ -43,6 +48,18 @@ def _with_dimensions(line: dict[str, Any], bag: dict[str, str] | None) -> dict[s
 
 def _d(x: float) -> Decimal:
   return from_double(float(x))
+
+
+def _vat_beside_business_line(vat_lines: list[Mapping[str, Any]], business_side: Literal["debit", "credit"]) -> float:
+  """What the moms lines take out of the business line: their net on the business line's own side. Ingående moms on a
+  purchase and utgående moms taken back on a refund to a customer are debits beside a debited business line; utgående
+  moms on a sale and ingående moms taken back on a refund from a supplier are credits beside a credited one. A
+  reverse-charge set has legs on both sides and nets to zero, so the business line keeps the gross."""
+  total = 0.0
+  for line in vat_lines:
+    debit, credit = to_double(line["debit_amount"]), to_double(line["credit_amount"])
+    total = total + (debit - credit if business_side == "debit" else credit - debit)
+  return round_ore_double(total)
 
 
 def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -60,7 +77,16 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
 
   amount = to_double(transaction["amount"])
   tx_currency = transaction.get("currency")
-  abs_amount = abs(to_double(currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), tx_currency, transaction.get("exchange_rate"))))
+  # Strict ladder: a foreign row with neither amount_sek nor exchange_rate has no SEK value, and the lenient resolver
+  # would book the foreign number as kronor (100 CAD as 100 kr). Every categorize preview and commit builds its lines
+  # here, so refusing here refuses them all.
+  sek_amount = resolve_sek_amount_or_null(transaction["amount"], transaction.get("amount_sek"), tx_currency, transaction.get("exchange_rate"))
+  if sek_amount is None:
+    raise TransactionMissingSekValueError(transaction["id"], tx_currency, _iso_date(transaction["date"]))  # type: ignore[arg-type]
+  abs_amount = abs(to_double(sek_amount))
+  # Money out. The name is historical: the sign decides only which side the bank line sits on (credit for money out),
+  # and the mapping's other account takes the opposite side. So the money-out branches below also book a refund to a
+  # customer, and the money-in branches a refund from a supplier.
   is_expense = amount < 0
   is_foreign = tx_currency != "SEK"
   currency_meta = currency.build_currency_metadata(tx_currency, _d(abs(amount)) if is_foreign else None, transaction.get("exchange_rate"))
@@ -122,12 +148,9 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
             "line_description": vat_line.get("description"),
           }
         )
-      # Expense account gets the net amount (total minus VAT if applicable).
-      vat_debit = 0.0
-      for line in vat_lines:
-        debit = to_double(line["debit_amount"])
-        if debit > 0 and line["account_number"] == "2641":
-          vat_debit += debit
+      # The business account gets the net amount (total minus the moms beside it): ingående moms on 2641 for a purchase,
+      # utgående moms taken back on 26x1 for a refund to a customer.
+      vat_debit = _vat_beside_business_line(vat_lines, "debit")
       net_amount = js_math_round((abs_amount - vat_debit) * 100) / 100
       lines.append(business_line({"account_number": debit_account, "debit_amount": _d(net_amount), "credit_amount": 0, "line_description": description}))
     else:
@@ -139,10 +162,7 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
     if vat_lines:
       # Net the credits against any debit VAT legs: a mirrored reverse-charge refund carries a credit 2645 + debit 2614
       # pair that nets to zero, so the business line keeps the gross amount.
-      vat_sum = 0.0
-      for line in vat_lines:
-        vat_sum = vat_sum + to_double(line["credit_amount"]) - to_double(line["debit_amount"])
-      vat_credit = round_ore_double(vat_sum)
+      vat_credit = _vat_beside_business_line(vat_lines, "credit")
       net_amount = js_math_round((abs_amount - vat_credit) * 100) / 100
       lines.append(settlement({"account_number": bank, "debit_amount": total, "credit_amount": 0, "line_description": description}))
       lines.append(business_line({"account_number": credit_account, "debit_amount": 0, "credit_amount": _d(net_amount), "line_description": description}))
@@ -160,7 +180,44 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
       lines.append(settlement({"account_number": bank, "debit_amount": total, "credit_amount": 0, "line_description": description}))
       lines.append(business_line({"account_number": credit_account, "debit_amount": 0, "credit_amount": total, "line_description": description}))
 
+  # The lines must balance before anyone previews or posts them, by the engine's own check (on the amounts as stored),
+  # so only what the engine would refuse later is refused here. A single pair balances by construction; a learned line
+  # pattern does not have to, since its lines keep their learned sides beside the full bank amount. An all-zero entry
+  # has no difference and is left to the engine, which refuses it by its own rule.
+  balance = line_balance(lines)
+  if balance.difference != 0:
+    raise TransactionLinesNotBalancedError(
+      transaction["id"],
+      balance.total_debit,
+      balance.total_credit,
+      mapping_result.get("all_lines_complete") is True and not mapping_result.get("default_private"),
+    )
   return lines
+
+
+class TransactionBusinessEventContext(TypedDict, total=False):
+  """What a door knows about a bank-line booking decision beyond the mapping result, for the business event the posting
+  port records (nothing is read from it while the port is off)."""
+
+  # The category the row is stored with (a template's fallback, the category, or 'private').
+  category: TransactionCategory | None
+  # Where the kontering came from (a MAPPING_SOURCES key); derived from the mapping result when absent.
+  source: str
+  # The VAT treatment the booking was made under, when the door knows it.
+  vatTreatment: str | None
+  # The link basis the door stamps on the row: who decided, the rule, the operation.
+  linkBasis: Mapping[str, Any] | None
+  inboxItemId: str | None
+  proposalId: str | None
+  templateId: str | None
+  counterpartyTemplateId: str | None
+
+
+class TransactionEntryOptions(TypedDict, total=False):
+  # The rules a recorded decision was made under (suggestion_log.rule_version), stamped on the verifikat at commit.
+  rubricVersion: str | None
+  # The door's side of the business event (posting port).
+  businessEvent: TransactionBusinessEventContext
 
 
 async def _find_earliest_fiscal_period(session: AsyncSession, company_id: UUID | str) -> dict[str, Any] | None:
@@ -196,6 +253,7 @@ async def create_transaction_journal_entry(
   transaction: Mapping[str, Any],
   mapping_result: Mapping[str, Any],
   notes: str | None = None,
+  options: TransactionEntryOptions | None = None,
 ) -> dict[str, Any] | None:
   """createTransactionJournalEntry: the verifikat of a bank transaction from a mapping-engine result
   (source_type bank_transaction), lines from build_transaction_entry_lines.
@@ -203,7 +261,8 @@ async def create_transaction_journal_entry(
   `notes` is audit text appended to the verifikationstext (representation deltagare and syfte). A date before the
   company's first räkenskapsår (the aktiekapital deposit paid in before registration) books on that year's first day,
   when it is open and unlocked, with the real date in the text (BFL 5 kap 7 §); any other date without an open period
-  gives None. The transaction's cash account may carry its own verifikationsserie.
+  gives None. The transaction's cash account may carry its own verifikationsserie. `options.rubricVersion` is stamped on
+  the verifikat; `options.businessEvent` waits for the posting port.
   """
   # Lines first: a broken mapping raises InvalidMappingResultError before any period lookup.
   lines = build_transaction_entry_lines(transaction, mapping_result)
@@ -247,7 +306,7 @@ async def create_transaction_journal_entry(
   }
   if voucher_series:
     input_["voucher_series"] = voucher_series
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await engine.create_journal_entry(session, company_id, user_id, input_, None, (options or {}).get("rubricVersion"))
 
 
 def build_domestic_expense_lines(

@@ -11,6 +11,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.vat.country_codes import get_country_name as get_country_name
+from api.vat.country_codes import is_assigned_country_code as is_assigned_country_code
+from api.vat.country_codes import normalize_country_code as normalize_country_code
+from api.vat.country_codes import vat_number_country_prefix as vat_number_country_prefix
+from api.vat.seller_country import swedish_vat_number_abroad as swedish_vat_number_abroad
 
 # src/lib/vat/account-vat-treatment.ts:ACCOUNT_VAT_TREATMENTS (stub: value copied verbatim). The alias is the one
 # spelling; the tuple and the request schemas are derived from it.
@@ -106,20 +111,6 @@ def normalize_vat_rate_to_fraction(rate: Any) -> float:
 
 def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat")
-
-
-def is_assigned_country_code(code: str | None) -> bool:
-  raise PortStub("src/lib/vat/country-codes.ts:isAssignedCountryCode")
-
-
-def normalize_country_code(raw: str | None) -> str | None:
-  raise PortStub("src/lib/vat/country-codes.ts:normalizeCountryCode")
-
-
-def get_country_name(code: str | None, locale: str = "sv") -> str:
-  """The country's name in `locale` ('' for no code; the normalised code, else the raw value, when unknown). Stub
-  (PLAN 4.10), needed by invoicing.api.01 (lib/invoices/pdf-template.tsx)."""
-  raise PortStub("src/lib/vat/country-codes.ts:getCountryName")
 
 
 def default_country_for_party(party_type: str, vat_number: str | None = None) -> str | None:
@@ -235,12 +226,6 @@ def is_eu_trade_vat_prefix(prefix: str | None) -> bool:
   raise PortStub("src/lib/vat/country-codes.ts:isEuTradeVatPrefix")
 
 
-def vat_number_country_prefix(vat_number: str | None) -> str | None:
-  """src/lib/vat/country-codes.ts vatNumberCountryPrefix: the two-letter prefix a VAT number starts with (whitespace,
-  dots and dashes ignored), else None. Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
-  raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")
-
-
 def current_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
   raise PortStub("src/lib/vat/period-defaults.ts:currentVatPeriod")
 
@@ -280,10 +265,3 @@ async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dr
   OperationOutcome of {accounts, updated, unchanged}. Stub added by ledger.api.09 for POST
   /bookkeeping/accounts/oss-countries."""
   raise PortStub("src/lib/vat/oss-account-countries.ts:setOssAccountCountries")
-
-
-def swedish_vat_number_abroad(identity: dict[str, Any] | None) -> str | None:
-  """src/lib/vat/seller-country.ts swedishVatNumberAbroad: the country the address names when the VAT number is
-  Swedish and the address ends abroad (`identity` is `{vatNumber, address}`, the extraction's supplier block), else
-  None. Stub (PLAN 4.10) for documents.api.05 (reading/assemble.ts projectExtraction's seller country)."""
-  raise PortStub("src/lib/vat/seller-country.ts:swedishVatNumberAbroad")

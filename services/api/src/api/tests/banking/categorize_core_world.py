@@ -21,18 +21,12 @@ from api.public_v1 import service as public_v1
 from api.tests.banking.categorize_fakes import install_invoicing_fakes, posted_entry, set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.tests.port_manifest import behind_pin
 from api.transactions import booking_duplicate
 from api.transactions import categorize_core as core_module
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-__all__ = ["Core", "behind_categorize_core", "core", "missing_sek_value_error", "race", "set_settings", "tx"]
-
-
-def behind_categorize_core(reason: str) -> pytest.MarkDecorator:
-  """A case of the pin whose subject lands with the rest of categorize-core.ts (banking.delta.17)."""
-  return behind_pin("files", "src/lib/transactions/categorize-core.ts", reason)
+__all__ = ["Core", "core", "missing_sek_value_error", "race", "set_settings", "tx"]
 
 
 def missing_sek_value_error() -> TransactionMissingSekValueError:
