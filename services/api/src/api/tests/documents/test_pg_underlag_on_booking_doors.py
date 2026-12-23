@@ -49,7 +49,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 THE_STEP = "the door propagates the row's underlag"
-BATCH = behind_pin("files", "src/lib/transactions/match-batch.ts", THE_STEP)
 EXPENSE_PAYOUT = behind_pin("files", "src/lib/expenses/expense-claim-actions.ts", THE_STEP)
 BOOK_DIRECT = pytest.mark.needs_stub("api.agent.service.book_inbox_item_directly")
 V1_CUSTOMER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-invoice")
@@ -400,7 +399,6 @@ class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
 
 
 class TestABatchMatchCarriesTheRowsUnderlagOntoItsSamlingsverifikat:
-  @BATCH
   async def test_one_row_two_invoices_one_verifikat(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await expect_underlag_landed(session, await batch_match(client, session, await make_seed(session, user)))
 

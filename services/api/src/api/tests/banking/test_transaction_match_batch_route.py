@@ -303,7 +303,6 @@ class TestMatchBatch:
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "BATCH_RPC_FAILED"
 
-  @AT_PIN
   async def test_refuses_a_foreign_bank_row_with_400_batch_foreign_currency_before_the_rpc_runs(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:

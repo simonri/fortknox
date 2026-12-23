@@ -333,6 +333,9 @@ class OperationOutcome:
   details: Any = None
   error: BaseException | None = None
   message_sv: str | None = None
+  warnings: list[dict[str, str]] | None = None
+  # A failure after immutable verifikat were posted first (a batch's registrations and sales), by what each books.
+  partial_posted_ids: dict[str, str] | None = None
 
 
 def peppol_access_request_schema() -> Any:

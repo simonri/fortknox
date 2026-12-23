@@ -28,8 +28,7 @@ What runs now: the bulk-book, match-batch, voucher-link and payout doors are por
 bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split halves: their
 verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written. Left out of the half's comparison but
 still run: the bulk link to a posted verifikat (the previous pin refuses rows dated apart from it,
-BULK_BOOK_DATE_MISMATCH), the three match-batch flows (match_transaction_batch calls match_batch_allocate without the
-user and the service door refuses, FOLLOWUPS), the voucher links' outcomes (no voucherRemaining before the pin) and the
+BULK_BOOK_DATE_MISMATCH), the voucher links' outcomes (no voucherRemaining before the pin) and the
 bulk calls' bodies (no commit method before the pin, 'bulk_accept' at it). The IB correction flow waits for
 import_export's opening balance services (import_export.api.08) and its replacement function; shadow and strict wait
 for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
@@ -131,6 +130,11 @@ class Calls:
     return taken
 
 
+# Parameters the port names otherwise than the SQL function.
+SQL_PARAMETER_NAMES = {("match_batch_allocate", "transaction_id"): "tx_id"}
+OPTIONAL_PARAMETERS = ("p_event_ids", "p_event_mode", "p_fee_lines", "p_cash_lines", "p_debt_lines")
+
+
 @pytest.fixture
 def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> Calls:
   import inspect
@@ -143,9 +147,9 @@ def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> Calls:
     def wrap(*args: Any, _fn: str = fn, _original: Any = original, _signature: Any = signature, **kwargs: Any) -> Any:
       bound = _signature.bind(*args, **kwargs)
       bound.apply_defaults()
-      body = {f"p_{name}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
-      # Accounted's doors name the event parameters only when they send events.
-      body = {k: v for k, v in body.items() if v is not None or k not in ("p_event_ids", "p_event_mode")}
+      body = {f"p_{SQL_PARAMETER_NAMES.get((_fn, name), name)}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
+      # Accounted's doors name the event and extra row parameters only when they send them.
+      body = {k: v for k, v in body.items() if v is not None or k not in OPTIONAL_PARAMETERS}
       actor = get_actor()
       body["p_actor_type"] = actor.type if actor else None
       body["p_actor_label"] = actor.label if actor else None
@@ -561,7 +565,9 @@ async def bulk(seed: Seed, body: dict[str, Any]) -> Any:
 
 async def match(seed: Seed, tx_id: str, allocations: list[dict[str, Any]]) -> Any:
   return outcome_of(
-    await as_owner(lambda: match_batch.match_transaction_batch(seed.session, seed.company_id, seed.user_id, LOG, tx_id, {"allocations": allocations}))
+    await owner_session(
+      seed, lambda: match_batch.match_transaction_batch(seed.session, seed.company_id, seed.user_id, LOG, tx_id, {"allocations": allocations})
+    )
   )
 
 
@@ -819,13 +825,9 @@ FLOWS: list[Flow] = [
 PORTED_FLOWS = FLOWS[:-1]
 # Flows the doors at the previous pin answer differently; they still run in the halves, so the voucher numbers after
 # them hold, and their dumps are compared by the whole cases. bulk_book refuses rows dated apart from the posted
-# verifikat they link to (BULK_BOOK_DATE_MISMATCH), which the pin allows; match_transaction_batch calls
-# match_batch_allocate without the user, which the service door refuses (BATCH_UNAUTHORIZED, FOLLOWUPS).
+# verifikat they link to (BULK_BOOK_DATE_MISMATCH), which the pin allows.
 AHEAD_OF_THE_PORT = {
   "bulk book: two rows linked to a posted verifikat (no new verifikat)",
-  "match batch: one deposit against two customer invoices",
-  "match batch: one deposit against a EUR invoice (kursdifferens inside)",
-  "match batch: one payment against two supplier invoices",
 }
 # Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
 # voucherRemaining before invoicing's voucher-matching deltas.
