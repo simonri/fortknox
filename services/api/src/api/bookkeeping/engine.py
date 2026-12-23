@@ -1657,8 +1657,8 @@ async def commit_asset_depreciation(
   if over_ceiling is not None:
     await _set_status(session, draft["id"], "cancelled", " AND status = 'draft'")
     raise over_ceiling
-  # p_components (the component split, ASSET_COMPONENTS_CHANGED) is the assets module's function at f55bc8614.
-  _unported_door_params("commitAssetDepreciation", link, "components")
+  # K3 components: the per-component split, required for a component asset and not sent for any other.
+  components = link.get("components")
 
   try:
     data = await assets.commit_asset_depreciation(
@@ -1670,6 +1670,7 @@ async def commit_asset_depreciation(
       link["planned_depreciation"],
       link["opening_accumulated_depreciation"],
       link.get("opening_depreciation_date"),
+      **({"components": components} if components is not None else {}),
     )
   except (journal_rpc.RpcError, DBAPIError) as e:
     message, pg_code = _rpc_failure(e)

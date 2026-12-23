@@ -25,3 +25,35 @@ api.closing.service.update_asset,closing,assets.api.01,src/lib/bokslut/assets/as
 api.closing.service.delete_never_posted_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:deleteNeverPostedAsset
 api.closing.service.dispose_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:disposeAsset
 web:apps/web/src/lib/bokslut/assets/jamkning.ts,closing,assets.web.01,"src/lib/bokslut/assets/jamkning.ts:assessJamkning,assessJamkningEligibility (verbatim web copy for the dispose page, pinned by apps/web/src/lib/bokslut/assets/jamkning.test.ts with the 8 cases of closing's jamkning.test.ts)"
+api.closing.service.ASSET_ACQUISITION_TYPES,closing,assets.delta.01,"src/lib/bokslut/assets/acquisition-type.ts:ASSET_ACQUISITION_TYPES (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.AssetComponentsInvalidError,closing,assets.delta.01,"src/lib/bokslut/assets/asset-service.ts:AssetComponentsInvalidError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.AssetOwnDevelopmentAccountError,closing,assets.delta.01,"src/lib/bokslut/assets/asset-service.ts:AssetOwnDevelopmentAccountError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.land_row_valid,closing,assets.delta.01,"src/lib/bokslut/assets/asset-service.ts:landRowValid (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.plan_component_patch,closing,assets.delta.01,src/lib/bokslut/assets/asset-service.ts:planComponentPatch (closing_fakes holds only its validation of an asset without stored components)
+api.closing.service.AddComponentSchema,closing,assets.api.02,"src/lib/bokslut/assets/asset-api.ts:AddComponentSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.UpdateComponentSchema,closing,assets.api.02,"src/lib/bokslut/assets/asset-api.ts:UpdateComponentSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.ReplaceComponentSchema,closing,assets.api.02,"src/lib/bokslut/assets/asset-api.ts:ReplaceComponentSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.ValueAdjustmentSchema,closing,assets.api.02,"src/lib/bokslut/assets/asset-api.ts:ValueAdjustmentSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.replacement_preview_view,closing,assets.api.02,"src/lib/bokslut/assets/asset-api.ts:replacementPreviewView (pure view; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.value_adjustment_preview_view,closing,assets.api.02,"src/lib/bokslut/assets/asset-api.ts:valueAdjustmentPreviewView (pure view; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_components.AssetComponentNotFoundError,closing,assets.api.02,"src/lib/bokslut/assets/component-service.ts:AssetComponentNotFoundError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_components.AssetComponentReplacementBlockedError,closing,assets.api.02,"src/lib/bokslut/assets/component-service.ts:AssetComponentReplacementBlockedError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_components.add_asset_component,closing,assets.api.02,src/lib/bokslut/assets/component-service.ts:addAssetComponent
+api.closing.asset_components.update_asset_component,closing,assets.api.02,src/lib/bokslut/assets/component-service.ts:updateAssetComponent
+api.closing.asset_components.delete_asset_component,closing,assets.api.02,src/lib/bokslut/assets/component-service.ts:deleteAssetComponent
+api.closing.asset_components.preview_component_replacement,closing,assets.api.02,src/lib/bokslut/assets/component-service.ts:previewComponentReplacement
+api.closing.asset_components.replace_asset_component,closing,assets.api.02,src/lib/bokslut/assets/component-service.ts:replaceAssetComponent
+api.closing.asset_value_adjustments.preview_value_adjustment,closing,assets.api.02,src/lib/bokslut/assets/value-adjustment-service.ts:previewValueAdjustment
+api.closing.asset_value_adjustments.post_value_adjustment,closing,assets.api.02,src/lib/bokslut/assets/value-adjustment-service.ts:postValueAdjustment
+api.closing.asset_building_tax.TaxPlanSchema,closing,assets.api.02,"src/lib/bokslut/assets/building-tax-service.ts:TaxPlanSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_building_tax.AssetTaxPlanInvalidError,closing,assets.api.02,"src/lib/bokslut/assets/building-tax-service.ts:AssetTaxPlanInvalidError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_building_tax.AssetTaxPlanLockedError,closing,assets.api.02,"src/lib/bokslut/assets/building-tax-service.ts:AssetTaxPlanLockedError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_building_tax.set_asset_tax_plan,closing,assets.api.02,src/lib/bokslut/assets/building-tax-service.ts:setAssetTaxPlan
+api.closing.asset_transition_split.TransitionSplitSchema,closing,assets.api.02,"src/lib/bokslut/assets/transition-split-service.ts:TransitionSplitSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_transition_split.split_asset_at_transition,closing,assets.api.02,src/lib/bokslut/assets/transition-split-service.ts:splitAssetAtTransition
+api.closing.asset_identification.AssetIdentificationSchema,closing,assets.api.02,"src/lib/bokslut/assets/identification.ts:AssetIdentificationSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.asset_identification.update_asset_identification,closing,assets.api.02,src/lib/bokslut/assets/identification.ts:updateAssetIdentification
+api.closing.asset_identification.list_car_benefits,closing,assets.api.02,src/lib/bokslut/assets/identification.ts:listCarBenefits
+api.reports.vat_settlement_booking.book_vat_settlement,reports,assets.tests.02,src/lib/reports/vat-settlement-booking.ts:bookVatSettlement
+api.skatteverket.skattekonto_booking.bokfor_skattekonto_transaction,skatteverket,assets.tests.02,src/extensions/general/skatteverket/lib/skattekonto-booking.ts:bokforSkattekontoTransaction
+api.skatteverket.skattekonto_booking.bokfor_skattekonto_transactions_batch,skatteverket,assets.tests.02,src/extensions/general/skatteverket/lib/skattekonto-booking.ts:bokforSkattekontoTransactionsBatch

@@ -53,10 +53,6 @@ import {
   useAssetIdentification,
 } from "./AssetIdentificationFields";
 
-// The web AssetCategory is held at b0b481b9d (no 'land') until assets.delta.01 brings the assets page's
-// Record<AssetCategory> labels to the pin; this file is at f55bc8614 and offers Mark, so it widens the type here.
-type AssetCategoryAtPin = AssetCategory | "land";
-
 interface CreateAssetDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -68,7 +64,7 @@ interface CreateAssetDialogProps {
 // kap may allow longer (50 yr) or shorter (10 yr) depending on byggnadstyp.
 // Mark (land) is never depreciated: no years, its label from the messages.
 const CATEGORY_OPTIONS: {
-  value: AssetCategoryAtPin;
+  value: AssetCategory;
   label: string;
   defaultYears: number;
 }[] = [
@@ -107,7 +103,7 @@ export function CreateAssetDialog({
   const isK3 = companyCtx?.company?.accounting_framework === "k3";
 
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<AssetCategoryAtPin>("equipment");
+  const [category, setCategory] = useState<AssetCategory>("equipment");
   const [acquisitionDate, setAcquisitionDate] = useState(todayIsoStockholm());
   const [acquisitionCost, setAcquisitionCost] = useState("");
   const [acquisitionType, setAcquisitionType] =
@@ -147,13 +143,13 @@ export function CreateAssetDialog({
     identificationFrom(),
   );
 
-  const handleCategoryChange = (next: AssetCategoryAtPin) => {
+  const handleCategoryChange = (next: AssetCategory) => {
     setCategory(next);
     const option = CATEGORY_OPTIONS.find((o) => o.value === next);
     if (option) setUsefulLifeYears(option.defaultYears.toString());
   };
   const isLand = category === "land";
-  const optionLabel = (option: { value: AssetCategoryAtPin; label: string }) =>
+  const optionLabel = (option: { value: AssetCategory; label: string }) =>
     option.value === "land" ? t("category_land") : option.label;
 
   const parsedAcquisitionCost = Number.parseFloat(acquisitionCost);
@@ -339,9 +335,7 @@ export function CreateAssetDialog({
             <Label htmlFor="asset-category">Kategori</Label>
             <Select
               value={category}
-              onValueChange={(v) =>
-                handleCategoryChange(v as AssetCategoryAtPin)
-              }
+              onValueChange={(v) => handleCategoryChange(v as AssetCategory)}
             >
               <SelectTrigger id="asset-category">
                 <SelectValue />

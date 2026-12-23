@@ -215,7 +215,7 @@ class TestEveryLockRefusalAPostingFunctionRaisesIsReadAsALock:
     # commit_deferred_tax, commit_contract_revenue, commit_k3_transition, commit_opening_balance_replacement,
     # split_asset_at_k3_transition) arrive in Python with their owners' ports; the ones ported so far are read here.
     names = {key.split(":")[1] for key in _posting_functions()}
-    assert "commit_asset_disposal" in names
+    assert {"commit_asset_disposal", "split_asset_at_k3_transition"} <= names
 
   def test_each_sentence_reads_as_a_period_lock(self) -> None:
     for where, sentences in _posting_functions().items():

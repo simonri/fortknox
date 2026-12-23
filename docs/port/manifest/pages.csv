@@ -18,8 +18,8 @@ url,file,module,lines,status,notes
 /arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,todo,
 /articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,done,apps/web/src/routes/_app/articles/$id.tsx
 /articles,src/app/(dashboard)/articles/page.tsx,parties,421,done,apps/web/src/routes/_app/articles/index.tsx
-/assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,delta,delta b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx
-/assets,src/app/(dashboard)/assets/page.tsx,assets,296,delta,delta b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx
+/assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,done,assets.delta.01 b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx
+/assets,src/app/(dashboard)/assets/page.tsx,assets,296,done,assets.delta.01 b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx
 /att-bokfora,src/app/(dashboard)/att-bokfora/page.tsx,bookkeeping,18,done,"apps/web/src/routes/_app/att-bokfora.tsx (both rollouts from the dashboard context; redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS)"
 /bokfor,src/app/(dashboard)/bokfor/page.tsx,bookkeeping,79,done,"apps/web/src/routes/_app/bokfor.tsx; its transaction and found-document reads are GET /bookkeeping/booking-screen (services/api/src/api/bookkeeping/booking_screen_endpoints.py; tests/bookkeeping/test_booking_screen_route.py); redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS"
 /bolaget/agarskatt,src/app/(dashboard)/bolaget/agarskatt/page.tsx,corporate,13,todo,
