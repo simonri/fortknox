@@ -33,7 +33,7 @@ from api.tests.banking.bank_feed_service_world import (
   stored,
   valid,
 )
-from api.tests.banking.conftest import insert_cash_account, insert_transaction
+from api.tests.banking.conftest import insert_cash_account, insert_transaction, refuse
 from api.tests.banking.pg_world import subset
 from api.transactions import bank_feed_service as service
 from api.transactions import service as transactions_service
@@ -708,6 +708,15 @@ class TestDisconnect:
     assert row["status"] == "revoked"
     assert subset(row["consent_attempt"], {"method": "qr", "unended_consent_id": "consent-1"})
     assert (await service.disconnect_bank_feed_connection(world.ctx, str(uuid4()))).code == "NOT_FOUND"
+
+  async def test_names_nothing_on_the_removed_row_when_recording_the_end_of_the_consent_fails(self, world: World) -> None:
+    connect = world.use()
+    connection = await world.add(status="active")
+    async with refuse(world.session, "bank_session_revocations"):
+      assert (await service.disconnect_bank_feed_connection(world.ctx, connection)).ok
+    assert connect.revoked == ["consent-1"]
+    assert world.revocations[-1] == ("openpayments", "consent-1", True)
+    assert "unended_consent_id" not in (await world.row())["consent_attempt"]
 
   @pytest.mark.parametrize(
     "answer",

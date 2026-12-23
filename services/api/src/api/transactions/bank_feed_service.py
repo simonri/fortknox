@@ -1360,9 +1360,13 @@ async def _end_removed_consent(ctx: OperationContext, connect: Any, row: Mapping
         outcome = "ended"
       except Exception as error:
         outcome = "already_ended" if _consent_already_gone(error) else "failed"
-    async with ctx.session.begin_nested():
-      await bank_session_revocation.finish_bank_session_revocation(ctx.session, namespace, consent_id, claim["token"], outcome != "failed")
-    await _settle(ctx.session)
+    # The bank's answer stands even when recording it fails; the claim's lease then runs out.
+    try:
+      async with ctx.session.begin_nested():
+        await bank_session_revocation.finish_bank_session_revocation(ctx.session, namespace, consent_id, claim["token"], outcome != "failed")
+      await _settle(ctx.session)
+    except DBAPIError as error:
+      ctx.log.warning("bank consent revocation outcome not recorded", connectionId=row["id"], message=pg_error_message(error))
   except Exception as error:
     ctx.log.warning("bank consent not ended at the bank", connectionId=row["id"], message=str(error))
     return "failed"

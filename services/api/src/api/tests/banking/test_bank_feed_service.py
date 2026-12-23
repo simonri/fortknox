@@ -151,6 +151,16 @@ class TestStart:
     assert (await world.row(removed))["consent_attempt"] == {"unended_consent_id": "consent-gone"}
     assert len(connect.of("create_consent")) == 1
 
+  async def test_a_consent_the_bank_ended_counts_as_ended_when_its_outcome_cannot_be_recorded(self, world: World) -> None:
+    connect = world.use(create_consent=[quota(), CREATED])
+    removed = await world.add(str(uuid4()), status="revoked", session_id=None, consent_attempt={"unended_consent_id": "consent-gone"})
+    async with refuse(world.session, "bank_session_revocations"):
+      assert (await service.start_bank_feed_consent(world.ctx, ask())).ok
+    assert world.revocations[-1] == ("openpayments", "consent-gone", True)
+    assert connect.revoked == ["consent-gone"]
+    assert (await world.row(removed))["consent_attempt"] == {}
+    assert len(connect.of("create_consent")) == 2
+
   async def test_frees_nothing_for_any_other_refusal(self, world: World) -> None:
     connect = world.use(create_consent=BankFeedRefusedError("refused", code="CONNECTOR_AIS_REFUSED", status=422))
     await world.add(str(uuid4()), status="revoked", session_id=None, consent_attempt={"unended_consent_id": "consent-gone"})
