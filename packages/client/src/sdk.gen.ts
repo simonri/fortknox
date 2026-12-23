@@ -53,6 +53,9 @@ import type {
   ApproveSupplierInvoiceData,
   ApproveSupplierInvoiceErrors,
   ApproveSupplierInvoiceResponses,
+  ArchiveBlockData,
+  ArchiveBlockErrors,
+  ArchiveBlockResponses,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetErrors,
   ArsredovisningComplianceGetResponses,
@@ -285,6 +288,8 @@ import type {
   CreateBenefitData,
   CreateBenefitErrors,
   CreateBenefitResponses,
+  CreateBlockData,
+  CreateBlockResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateByraTaskRulesData,
@@ -760,6 +765,9 @@ import type {
   GetSupplierInvoiceErrors,
   GetSupplierInvoiceResponses,
   GetSupplierResponses,
+  GetTaxLossCarryforwardData,
+  GetTaxLossCarryforwardErrors,
+  GetTaxLossCarryforwardResponses,
   HealthData,
   HealthResponses,
   HealthzData,
@@ -843,6 +851,8 @@ import type {
   ListBenefitsData,
   ListBenefitsErrors,
   ListBenefitsResponses,
+  ListBlocksData,
+  ListBlocksResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
   ListCashAccountsData,
@@ -944,6 +954,8 @@ import type {
   ListSupplierInvoicesResponses,
   ListSuppliersData,
   ListSuppliersResponses,
+  ListTaxLossCarryforwardsData,
+  ListTaxLossCarryforwardsResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
   ListTransactionsData,
@@ -1102,6 +1114,8 @@ import type {
   PreviewNextInvoiceNumberResponses,
   PreviewPaymentBatchData,
   PreviewPaymentBatchResponses,
+  PreviewProposalData,
+  PreviewProposalResponses,
   PreviewReopenData,
   PreviewReopenErrors,
   PreviewReopenResponses,
@@ -1119,6 +1133,8 @@ import type {
   ProposeInvoicePaymentResponses,
   ProposeInvoiceSendData,
   ProposeInvoiceSendResponses,
+  ProposeTaxLossCarryforwardData,
+  ProposeTaxLossCarryforwardResponses,
   PruneAccountsData,
   PruneAccountsResponses,
   PutAnalyticsConsentData,
@@ -1277,6 +1293,8 @@ import type {
   SaveDeferredTaxData,
   SaveDeferredTaxErrors,
   SaveDeferredTaxResponses,
+  SaveTaxLossCarryforwardData,
+  SaveTaxLossCarryforwardResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
   SelectCompanyData,
@@ -6782,6 +6800,24 @@ export const yearEndExecute = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The verifikat lines a booking proposal posts
+ *
+ * Built by the code that posts them. Read-only: a POST only because the proposal travels as a body.
+ */
+export const previewProposal = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewProposalData, ThrowOnError>,
+): RequestResult<PreviewProposalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewProposalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/proposal-preview",
+    ...options,
+  });
+
+/**
  * The company's rules, most used first
  *
  * Every rule of the active company, most used first, with its ladder mode and counters, and the company's one-click
@@ -6793,6 +6829,58 @@ export const listRules = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<ListRulesResponses, unknown, ThrowOnError>({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rules",
+    ...options,
+  });
+
+/**
+ * The company's hard blocks, every version
+ *
+ * booking_review_rules (accounted#130): active and archived, newest first, and whether the caller may add or archive one
+ * (owner or admin). Feeds the Spärrar section of /rules.
+ */
+export const listBlocks = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBlocksData, ThrowOnError>,
+): RequestResult<ListBlocksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListBlocksResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rules/blocks",
+    ...options,
+  });
+
+/**
+ * Add a hard block
+ *
+ * A booking it matches is never booked with one click, in bulk, by a rule for automatic booking or by an agent; a
+ * person books it from its review. Owner or admin. Body: { accounts?, counterparty?, amount_from_sek?, vat_treatment?,
+ * note? }, at least one of the first four.
+ */
+export const createBlock = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateBlockData, ThrowOnError>,
+): RequestResult<CreateBlockResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateBlockResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/rules/blocks",
+      ...options,
+    },
+  );
+
+/**
+ * Archive a hard block
+ *
+ * It stops matching now and its dated history stays in /rules and behandlingshistorik. A rule is never deleted. Owner
+ * or admin.
+ */
+export const archiveBlock = <ThrowOnError extends boolean = false>(
+  options: Options<ArchiveBlockData, ThrowOnError>,
+): RequestResult<ArchiveBlockResponses, ArchiveBlockErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    ArchiveBlockResponses,
+    ArchiveBlockErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rules/blocks/{rule_id}",
     ...options,
   });
 
@@ -7004,6 +7092,84 @@ export const stockCountPdf = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/inventory-counts/{count_id}/pdf",
+    ...options,
+  });
+
+/**
+ * The underskottsregister, every fiscal year oldest first
+ *
+ * IL 40 kap.: each year checked against the year before it.
+ */
+export const listTaxLossCarryforwards = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTaxLossCarryforwardsData, ThrowOnError>,
+): RequestResult<ListTaxLossCarryforwardsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListTaxLossCarryforwardsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards",
+    ...options,
+  });
+
+/**
+ * Save one fiscal year of the underskottsregister
+ *
+ * Insert or replace by fiscal_period_id, its spärrar and carried-forward deficit computed. ?dry_run=true answers what
+ * would be stored and writes nothing.
+ */
+export const saveTaxLossCarryforward = <ThrowOnError extends boolean = false>(
+  options?: Options<SaveTaxLossCarryforwardData, ThrowOnError>,
+): RequestResult<SaveTaxLossCarryforwardResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SaveTaxLossCarryforwardResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards",
+    ...options,
+  });
+
+/**
+ * What the app already knows about a year's deficit
+ *
+ * The previous year in the register, its INK2 underskott, its slutskattebesked, and the year's result before the
+ * deduction. Nothing is written: the user confirms a figure and saves it.
+ */
+export const proposeTaxLossCarryforward = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ProposeTaxLossCarryforwardData, ThrowOnError>,
+): RequestResult<ProposeTaxLossCarryforwardResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ProposeTaxLossCarryforwardResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards/proposal",
+    ...options,
+  });
+
+/**
+ * One fiscal year of the underskottsregister
+ */
+export const getTaxLossCarryforward = <ThrowOnError extends boolean = false>(
+  options: Options<GetTaxLossCarryforwardData, ThrowOnError>,
+): RequestResult<
+  GetTaxLossCarryforwardResponses,
+  GetTaxLossCarryforwardErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTaxLossCarryforwardResponses,
+    GetTaxLossCarryforwardErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards/{carryforward_id}",
     ...options,
   });
 

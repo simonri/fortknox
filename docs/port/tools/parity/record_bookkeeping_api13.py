@@ -5,7 +5,8 @@
 
 Covers, through bookkeeping_api13_oracle.ts: safeParse of the closing and agent request schemas the chunk's routes read
 (every key at one value of each JSON type, seeded near-miss bodies, and a valid body per schema with every one-leaf
-mutation of it), replanChangesSomething, rosterFromRoles, and the constants and refusals beside the schemas. The inputs
+mutation of it), replanChangesSomething, rosterFromRoles, and the constants and refusals beside the schemas; and the chunk's
+own booking review matching (vatClassesFromLines, factsFromLines with matchBookingReviewRules, proposalFacts). The inputs
 are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -27,6 +28,11 @@ BASES: dict[str, list[object]] = {
   "BankIdStockCountSchema": [{"signer_name": " Anna ", "email": "a@b.se"}, {"signer_name": "Anna"}],
   "BookContractRevenueSchema": [{"fiscal_period_id": UUID}],
   "BookFinanceLeaseYearSchema": [{"fiscal_period_id": UUID}],
+  "BookingReviewRuleInputSchema": [
+    {"accounts": ["6250", "5410"], "counterparty": " Google Cloud ", "amount_from_sek": 5000.5, "vat_treatment": "reverse_charge", "note": " x "},
+    {"vat_treatment": "none"},
+    {"accounts": []},
+  ],
   "ContractRevenueSettingsSchema": [{"method": "successiv", "revenue_account": "3010"}, {"method": "fardigstallande", "revenue_account": "3800"}],
   "ContractSchema": [
     {"name": "Bro", "kind": "fast_pris", "figures_as_of": "2026-12-31", "contract_value": 100.5, "expected_total_cost": 80},
@@ -80,6 +86,22 @@ BASES: dict[str, list[object]] = {
     {},
   ],
   "ReplanAccrualFields": [{"period_end": "2026-12-31", "release_day": 15}, {"release_day": None}, {}],
+  "SaveLossCarryforwardSchema": [
+    {
+      "fiscal_period_id": UUID, "brought_forward": 100000.5, "source": "tax_assessment", "result_before_deficit": -60000,
+      "group_contributions_received": 1, "amount_block_reduction": 2, "group_block_reduction": 3,
+      "ownership_change": {
+        "date": "2026-06-01", "amount_block": True, "acquisition_cost": 4, "capital_contributions": 5, "group_block": True,
+        "group_block_last_year": 2031,
+      },
+      "note": " x ", "document_id": UUID, "tax_assessment_notice_id": UUID,
+    },
+    {
+      "fiscal_period_id": UUID, "brought_forward": 0, "source": "manual",
+      "ownership_change": {"date": "2026-06-01", "amount_block": False, "group_block": False},
+    },
+    {"fiscal_period_id": UUID, "brought_forward": 0, "source": "computed", "ownership_change": None, "note": None},
+  ],
   "SaveStockCountSchema": [
     {
       "fiscal_period_id": UUID, "count_date": "2026-12-31", "roll_forward_note": "x", "note": "y",
@@ -137,7 +159,86 @@ def roster_cases() -> list[list[object]]:
   return out
 
 
+ACCOUNTS = ["1510", "1930", "2440", "2611", "2614", "2621", "2624", "2631", "2640", "2641", "2645", "2647", "2650", "3001", "5410", "5615", "6540"]
+MERCHANTS = ["Spotify AB", "Telia Sverige AB", "PAYPAL *SPOTIFY", "PAYPAL", "INTERNET BET 4", "Google Cloud", "KORTKÖP 1234", "", None]
+KEYS = ["spotify", "telia sverige", "telia", "google cloud"]
+VAT_CLASSES = ["standard_25", "reduced_12", "reduced_6", "reverse_charge", "none"]
+
+
+def review_lines(rng: random.Random) -> list[dict[str, object]]:
+  """A purchase or sale with VAT at (or near) a rate, or lines at random."""
+  if rng.random() < 0.6:
+    net = rng.randrange(100, 2_000_000) / 100
+    vat = round(net * rng.choice([0.25, 0.12, 0.06, 0.125, 0.18, 0.1, 0]), 2)
+    lines = [(rng.choice(["5410", "6540", "5615"]), net, 0), (rng.choice(["2640", "2641", "2645"]), vat, 0), ("1930", 0, round(net + vat, 2))]
+    if rng.random() < 0.3:
+      lines = [(account, credit, debit) for account, debit, credit in lines]
+  else:
+    lines = [(rng.choice(ACCOUNTS), *rng.choice([(rng.randrange(100000) / 100, 0), (0, rng.randrange(100000) / 100)])) for _ in range(rng.randrange(6))]
+  return [{"account_number": a, "debit_amount": d, "credit_amount": c} for a, d, c in lines]
+
+
+def review_row(rng: random.Random) -> dict[str, object]:
+  return {
+    "merchant_name": rng.choice(MERCHANTS),
+    "description": rng.choice(MERCHANTS) or "Betalning",
+    "original_description": rng.choice(MERCHANTS),
+    "amount": rng.randrange(-200000, 200000) / 100,
+    "amount_sek": rng.choice([None, rng.randrange(-200000, 200000) / 100]),
+  }
+
+
+def review_rule(rng: random.Random, n: int) -> dict[str, object]:
+  return {
+    "id": f"r-{n}",
+    "rule_id": f"rule-{n}",
+    "version": rng.randrange(1, 4),
+    "accounts": rng.choice([None, None, rng.sample(ACCOUNTS, 2)]),
+    "counterparty_key": rng.choice([None, None, *KEYS]),
+    "amount_from_sek": rng.choice([None, None, rng.randrange(1, 200000) / 100]),
+    "vat_treatment": rng.choice([None, None, *VAT_CLASSES]),
+    "revoked_at": rng.choice([None, None, None, "2026-10-29T00:00:00Z"]),
+  }
+
+
+def review_match_cases() -> list[list[object]]:
+  rng = random.Random(SEED)
+  return [
+    [[review_rule(rng, n) for n in range(rng.randrange(5))], review_lines(rng), [review_row(rng) for _ in range(rng.randrange(3))]] for _ in range(1500)
+  ]
+
+
+def review_proposal_cases() -> list[list[object]]:
+  rng = random.Random(SEED)
+  treatments = [None, None, "standard_25", "reduced_12", "reduced_6", "reverse_charge", "reverse_charge_domestic", "export", "exempt", "okänd"]
+  out: list[list[object]] = []
+  for _ in range(1500):
+    booking = rng.choice(
+      [
+        {"kind": "account", "account": rng.choice(ACCOUNTS), "vat_treatment": rng.choice(treatments), "category": "expense_software"},
+        {"kind": "counterparty", "counterparty_template_id": "cp-1"},
+        {"kind": "template", "template_id": "saas"},
+      ]
+    )
+    proposal: dict[str, object] = {"booking": booking, "debit_account": rng.choice(ACCOUNTS), "credit_account": rng.choice(ACCOUNTS)}
+    if rng.random() < 0.8:
+      proposal["vat_treatment"] = rng.choice(treatments)
+    if rng.random() < 0.7:
+      pattern: list[dict[str, object]] = []
+      for _ in range(rng.randrange(4)):
+        line: dict[str, object] = {"account": rng.choice(ACCOUNTS), "type": rng.choice(["business", "vat", "vat", "settlement"]), "side": "debit"}
+        if rng.random() < 0.85:
+          line["vat_rate"] = rng.choice([0.25, 0.185, 0.12, 0.09, 0.06, 0, -0.25])
+        pattern.append(line)
+      proposal["line_pattern"] = pattern
+    out.append([proposal, review_row(rng)])
+  return out
+
+
 def main() -> None:
+  record("reviewVatClasses", [[c[1]] for c in review_match_cases()], "api13_review_vat_classes.expected.json.gz", ORACLE)
+  record("reviewMatches", review_match_cases(), "api13_review_matches.expected.json.gz", ORACLE)
+  record("reviewProposalFacts", review_proposal_cases(), "api13_review_proposal_facts.expected.json.gz", ORACLE)
   record("parse", schema_cases(), "api13_schemas.expected.json.gz", ORACLE)
   replans = ({}, {"period_end": "2026-12-31"}, {"release_day": None}, {"release_day": 5}, {"other": 1})
   record("replanChanges", [[json.dumps(b)] for b in replans], "api13_replan_changes_something.expected.json.gz", ORACLE)

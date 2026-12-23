@@ -182,7 +182,7 @@ class TestTheEnginesReviewedCommit:
     with pytest.raises(BookingReviewLimitError) as raised:
       await commit_as_reviewed(session, **self.BASE, actor=CommitActor(type="user"), commit_method="user_accept")
     assert get_structured_error(raised.value).code == "BOOKING_REVIEW_LIMIT"
-    assert extract_bookkeeping_details(raised.value) == {"code": "BOOKING_REVIEW_LIMIT", "details": {"amount_sek": 1250, "limit_sek": 1000}}
+    assert extract_bookkeeping_details(raised.value) == ("BOOKING_REVIEW_LIMIT", {"amount_sek": 1250, "limit_sek": 1000})
 
 
 class TestTheDoorsQuestion:

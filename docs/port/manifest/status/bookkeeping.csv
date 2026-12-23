@@ -1496,3 +1496,45 @@ files,src/lib/core/bookkeeping/__tests__/fiscal-year-reopen.test.ts,done,service
 tests,src/lib/core/bookkeeping/__tests__/fiscal-year-reopen.test.ts,done,services/api/src/api/tests/bookkeeping/test_fiscal_year_reopen.py; cases 15/15; ported early by bookkeeping.api.13
 files,src/lib/core/bookkeeping/fiscal-year-reopen.ts,done,ported early by bookkeeping.api.13: services/api/src/api/bookkeeping/fiscal_year_reopen.py
 files,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.engine-input.json,done,services/api/src/api/tests/bookkeeping/fixtures/reopen_route.engine-input.json
+files,src/app/api/bookkeeping/proposal-preview/route.ts,done,services/api/src/api/bookkeeping/proposal_preview_endpoints.py (POST /bookkeeping/proposal-preview); the preview is the same-module stub proposal_preview.preview_proposal_lines (bookkeeping.api.15)
+routes,src/app/api/bookkeeping/proposal-preview/route.ts,done,services/api/src/api/bookkeeping/proposal_preview_endpoints.py (POST /bookkeeping/proposal-preview); the preview is the same-module stub proposal_preview.preview_proposal_lines (bookkeeping.api.15)
+files,src/app/api/bookkeeping/tax-loss-carryforwards/route.ts,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET and POST /bookkeeping/tax-loss-carryforwards); the register is a closing stub (api.closing.loss_carryforward)
+routes,src/app/api/bookkeeping/tax-loss-carryforwards/route.ts,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET and POST /bookkeeping/tax-loss-carryforwards); the register is a closing stub (api.closing.loss_carryforward)
+files,src/app/api/bookkeeping/tax-loss-carryforwards/[id]/route.ts,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET /bookkeeping/tax-loss-carryforwards/{id}); the register is a closing stub (api.closing.loss_carryforward)
+routes,src/app/api/bookkeeping/tax-loss-carryforwards/[id]/route.ts,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET /bookkeeping/tax-loss-carryforwards/{id}); the register is a closing stub (api.closing.loss_carryforward)
+files,src/app/api/bookkeeping/tax-loss-carryforwards/proposal/route.ts,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET /bookkeeping/tax-loss-carryforwards/proposal); the register is a closing stub (api.closing.loss_carryforward)
+routes,src/app/api/bookkeeping/tax-loss-carryforwards/proposal/route.ts,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET /bookkeeping/tax-loss-carryforwards/proposal); the register is a closing stub (api.closing.loss_carryforward)
+files,src/app/api/rules/blocks/route.ts,done,services/api/src/api/bookkeeping/rules_endpoints.py (GET and POST /rules/blocks)
+routes,src/app/api/rules/blocks/route.ts,done,services/api/src/api/bookkeeping/rules_endpoints.py (GET and POST /rules/blocks)
+files,src/app/api/rules/blocks/[ruleId]/route.ts,done,services/api/src/api/bookkeeping/rules_endpoints.py (DELETE /rules/blocks/{rule_id})
+routes,src/app/api/rules/blocks/[ruleId]/route.ts,done,services/api/src/api/bookkeeping/rules_endpoints.py (DELETE /rules/blocks/{rule_id})
+files,src/lib/booking-review/match.ts,done,services/api/src/api/bookkeeping/booking_review.py; tests/parity/bookkeeping/test_parity_bookkeeping_api13.py pins it
+files,src/lib/booking-review/check.ts,done,services/api/src/api/bookkeeping/booking_review_check.py
+files,src/lib/booking-review/operation-gate.ts,done,services/api/src/api/bookkeeping/booking_review_operation_gate.py
+files,src/lib/booking-review/proposals.ts,done,services/api/src/api/bookkeeping/booking_review_proposals.py; tests/parity/bookkeeping/test_parity_bookkeeping_api13.py pins it
+files,src/lib/booking-review/rules.ts,done,services/api/src/api/bookkeeping/booking_review_rules.py
+files,src/lib/booking-review/respond.ts,done,services/api/src/api/bookkeeping/booking_review_rules.py (booking_review_rule_refusal_response)
+files,src/lib/booking-review/stage-categorization.ts,done,services/api/src/api/bookkeeping/booking_review_stage.py; over the categorize_transaction (banking) and insert_staged_operation (agent) stubs
+files,src/lib/bookkeeping/accruals/business-events.ts,done,services/api/src/api/bookkeeping/accruals_business_events.py; tests/bookkeeping/test_accruals_business_events.py; no caller until the posting port (bookkeeping.api.17/.18)
+files,src/app/api/bookkeeping/proposal-preview/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_proposal_preview_route.py; cases 6/6
+tests,src/app/api/bookkeeping/proposal-preview/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_proposal_preview_route.py; cases 6/6
+files,src/app/api/bookkeeping/tax-loss-carryforwards/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_tax_loss_routes.py; cases 16/16
+tests,src/app/api/bookkeeping/tax-loss-carryforwards/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_tax_loss_routes.py; cases 16/16
+files,src/app/api/rules/blocks/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_rule_blocks_routes.py; cases 15/15
+tests,src/app/api/rules/blocks/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_rule_blocks_routes.py; cases 15/15
+files,src/lib/booking-review/__tests__/match.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
+tests,src/lib/booking-review/__tests__/match.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
+files,src/lib/booking-review/__tests__/enforcement.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
+tests,src/lib/booking-review/__tests__/enforcement.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
+files,src/lib/booking-review/__tests__/stage-categorization.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_stage.py; cases 2/2
+tests,src/lib/booking-review/__tests__/stage-categorization.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_stage.py; cases 2/2
+files,src/lib/booking-review/__tests__/supplier-invoices.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_supplier_invoices.py; cases 6/6 (1 runs; 5 needs_stub on api.agent.service.staged_booking_review and commit_pending_operation)
+tests,src/lib/booking-review/__tests__/supplier-invoices.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_supplier_invoices.py; cases 6/6 (1 runs; 5 needs_stub on api.agent.service.staged_booking_review and commit_pending_operation)
+files,src/lib/booking-review/__tests__/approval-gate.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
+tests,src/lib/booking-review/__tests__/approval-gate.test.ts,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
+stubs,api.bookkeeping.booking_review.save_booking_review_rule,done,ported: services/api/src/api/bookkeeping/booking_review_rpc.py (tests/integrity/test_pg_booking_review_rules.py)
+stubs,api.bookkeeping.booking_review.archive_booking_review_rule,done,ported: services/api/src/api/bookkeeping/booking_review_rpc.py (tests/integrity/test_pg_booking_review_rules.py)
+stubs,api.bookkeeping.booking_review.commit_reviewed_journal_entry,done,ported: services/api/src/api/bookkeeping/booking_review_rpc.py (tests/integrity/test_pg_booking_review_rules.py)
+stubs,route:POST /api/bookkeeping/proposal-preview,done,ported: POST /bookkeeping/proposal-preview in services/api/src/api/bookkeeping/proposal_preview_endpoints.py; answers once bookkeeping.api.15 ports the preview
+db_objects,function:commit_reviewed_journal_entry,done,services/api/src/api/bookkeeping/booking_review_rpc.py; tests/integrity/test_pg_booking_review_rules.py
+chunks,bookkeeping.api.13,done,"all rows closed in 2 parts; the needs_stub cases wait on agent (approval and grant doors, staged_booking_review)"

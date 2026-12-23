@@ -216,8 +216,8 @@ src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/__tests__/route.test.
 src/app/api/bookkeeping/k3-transition/__tests__/route.test.ts,test,bookkeeping,5,142,done,services/api/src/api/tests/bookkeeping/test_k3_transition_routes.py; cases 5/5
 src/app/api/bookkeeping/no-doc-required/batch/__tests__/route.test.ts,test,bookkeeping,6,84,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 6/6
 src/app/api/bookkeeping/no-doc-required/bulk-missing/__tests__/route.test.ts,test,bookkeeping,9,138,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 9/9 (+3 extras)
-src/app/api/bookkeeping/proposal-preview/__tests__/route.test.ts,test,bookkeeping,6,118,todo,
-src/app/api/bookkeeping/tax-loss-carryforwards/__tests__/route.test.ts,test,bookkeeping,16,174,todo,
+src/app/api/bookkeeping/proposal-preview/__tests__/route.test.ts,test,bookkeeping,6,118,done,services/api/src/api/tests/bookkeeping/test_proposal_preview_route.py; cases 6/6
+src/app/api/bookkeeping/tax-loss-carryforwards/__tests__/route.test.ts,test,bookkeeping,16,174,done,services/api/src/api/tests/bookkeeping/test_tax_loss_routes.py; cases 16/16
 src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,bookkeeping,15,382,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 15/15 (+1 extra)
 src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,bookkeeping,14,340,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
 src/app/api/budgets/__tests__/budgets.test.ts,test,reports,13,236,todo,
@@ -604,7 +604,7 @@ src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,invoicing,4,129,done,"ca
 src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,invoicing,10,166,delta,delta b0b481b9d..f55bc8614: +13/-3; cases 9/9 (test_rot_rut_beslut_and_link_routes.py TestLinkVoucherPost/TestLinkVoucherGet; the mocked link outcomes are reached through the real RPC port)
 src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,done,cases 6/6 (test_rot_rut_reclaim_route.py; the mocked reclaim outcomes are reached through the real service and engine)
 src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,16,208,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 16/16 (at head by bookkeeping.delta.05)
-src/app/api/rules/blocks/__tests__/route.test.ts,test,bookkeeping,15,194,todo,
+src/app/api/rules/blocks/__tests__/route.test.ts,test,bookkeeping,15,194,done,services/api/src/api/tests/bookkeeping/test_rule_blocks_routes.py; cases 15/15
 src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,183,delta,delta b0b481b9d..f55bc8614: +11/-7; cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
 src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,49,903,delta,delta b0b481b9d..f55bc8614: +297/-10; cases 30/30 (test_employee_route.py)
 src/app/api/salary/employees/[id]/__tests__/sammaloneregeln.test.ts,test,salary,7,177,todo,
@@ -2397,11 +2397,11 @@ src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,corporate,3,43,todo,
 src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,corporate,8,86,todo,
 src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,corporate,6,67,todo,
 src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,corporate,16,289,todo,
-src/lib/booking-review/__tests__/approval-gate.test.ts,test,bookkeeping,2,63,todo,
-src/lib/booking-review/__tests__/enforcement.test.ts,test,bookkeeping,12,168,todo,
-src/lib/booking-review/__tests__/match.test.ts,test,bookkeeping,18,250,todo,
-src/lib/booking-review/__tests__/stage-categorization.test.ts,test,bookkeeping,2,61,todo,
-src/lib/booking-review/__tests__/supplier-invoices.test.ts,test,bookkeeping,6,204,todo,
+src/lib/booking-review/__tests__/approval-gate.test.ts,test,bookkeeping,2,63,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
+src/lib/booking-review/__tests__/enforcement.test.ts,test,bookkeeping,12,168,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
+src/lib/booking-review/__tests__/match.test.ts,test,bookkeeping,18,250,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
+src/lib/booking-review/__tests__/stage-categorization.test.ts,test,bookkeeping,2,61,done,services/api/src/api/tests/bookkeeping/test_booking_review_stage.py; cases 2/2
+src/lib/booking-review/__tests__/supplier-invoices.test.ts,test,bookkeeping,6,204,done,services/api/src/api/tests/bookkeeping/test_booking_review_supplier_invoices.py; cases 6/6 (1 runs; 5 needs_stub on api.agent.service.staged_booking_review and commit_pending_operation)
 src/lib/bookkeeping/__tests__/account-backfill.test.ts,test,bookkeeping,6,132,todo,"blocked by open stub api.accounts.account_backfill.backfill_standard_bas_accounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/account-balance.test.ts,test,bookkeeping,4,70,done,services/api/src/api/tests/ledger/test_account_balance.py; cases 4/4 (real rows instead of queued answers)
 src/lib/bookkeeping/__tests__/account-classifier.test.ts,test,bookkeeping,2,38,done,services/api/src/api/tests/ledger/test_account_classifier.py; cases 2/2 (it.each as 9 + 13 parametrizations); ported with its subject by the ledger module gate
@@ -5075,7 +5075,7 @@ tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
 tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,todo,
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
 tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,"services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13, 11 needs_stub (banking.api.18); grants case dropped (PLAN 4.1 step 4)"
-tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22, 3 run today, the rest needs_stub (bookkeeping.api.13); grant/direct-write halves dropped (PLAN 4.1 step 4)"
+tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22 (23 its; the manifest counts 22), all run since bookkeeping.api.13; grant/direct-write halves dropped (PLAN 4.1 step 4)"
 tests/pg/booking-review-supplier-invoices.pg.test.ts,pg_test,purchasing,12,477,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,187,done,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope); at f55bc8614 by bookkeeping.delta.29: unchanged, the pin only moves setActiveCompany into the fixtures"
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,done,services/api/src/api/tests/bookkeeping/test_pg_booking_template_pack_slug.py; cases 6/6

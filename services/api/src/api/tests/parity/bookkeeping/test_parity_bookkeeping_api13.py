@@ -1,6 +1,6 @@
 """The owner-module values bookkeeping.api.13 copied as stubs (RULINGS 1), pinned to the TS: the closing and agent request
 schemas its routes read (success, the parsed data as JSON text and every issue in order), replanChangesSomething, the
-constants and refusals beside them, and corporate's rosterFromRoles. Recorded by
+constants and refusals beside them, and corporate's rosterFromRoles; with the chunk's own booking review matching. Recorded by
 docs/port/tools/parity/record_bookkeeping_api13.py."""
 
 import json
@@ -8,6 +8,9 @@ from decimal import Decimal
 from typing import Any
 
 from api.agent.service import REPLAN_NEEDS_A_CHANGE, ReplanAccrualFields, replan_changes_something
+from api.bookkeeping.booking_review import bank_row_facts, facts_from_lines, match_booking_review_rules, vat_classes_from_lines
+from api.bookkeeping.booking_review_proposals import proposal_facts
+from api.bookkeeping.booking_review_rules import BookingReviewRuleInputSchema
 from api.closing.contract_revenue import BookContractRevenueSchema, ContractRevenueSettingsSchema, ContractSchema, contract_input
 from api.closing.deferred_tax import DeferredTaxAssessmentSchema, DeferredTaxNotApplicableError
 from api.closing.finance_lease import FINANCE_LEASE_DEFAULT_ACCOUNTS, BookFinanceLeaseYearSchema, CreateFinanceLeaseSchema, finance_lease_input
@@ -19,6 +22,7 @@ from api.closing.k3_transition import (
   UpdateK3TransitionSchema,
   k3_transition_posting_input,
 )
+from api.closing.loss_carryforward import SaveLossCarryforwardSchema
 from api.closing.ne_declaration_inputs import EfDeclarationNotApplicableError, NeDeclarationInputsSchema
 from api.closing.stock_count import (
   STOCK_CATEGORIES,
@@ -39,6 +43,7 @@ SCHEMAS: dict[str, Any] = {
     BankIdStockCountSchema,
     BookContractRevenueSchema,
     BookFinanceLeaseYearSchema,
+    BookingReviewRuleInputSchema,
     ContractRevenueSettingsSchema,
     ContractSchema,
     CreateFinanceLeaseSchema,
@@ -47,6 +52,7 @@ SCHEMAS: dict[str, Any] = {
     K3TransitionPostingSchema,
     NeDeclarationInputsSchema,
     ReplanAccrualFields,
+    SaveLossCarryforwardSchema,
     SaveStockCountSchema,
     SignStockCountSchema,
     StartK3TransitionSchema,
@@ -113,3 +119,27 @@ def test_owner_values(parity_fixture) -> None:
     "deferredTaxNotApplicable": [deferred_tax.code, str(deferred_tax)],
     "efDeclarationNotApplicable": [ef_declaration.code, str(ef_declaration)],
   }
+
+
+def _facts(facts: Any) -> dict[str, Any]:
+  return {
+    "accounts": facts.accounts,
+    "bankRows": [{"counterpartyKey": r.counterparty_key, "amountSek": r.amount_sek} for r in facts.bank_rows],
+    "vatClasses": facts.vat_classes,
+  }
+
+
+def test_booking_review_vat_classes(parity_fixture, assert_parity) -> None:
+  assert_parity(vat_classes_from_lines, parity_fixture("bookkeeping/api13_review_vat_classes.expected.json.gz"))
+
+
+def test_booking_review_matches(parity_fixture, assert_parity) -> None:
+  def matches(rules: Any, lines: Any, rows: Any) -> dict[str, Any]:
+    facts = facts_from_lines(lines, [bank_row_facts(r) for r in rows])
+    return {"facts": _facts(facts), "matched": match_booking_review_rules(rules, facts)}
+
+  assert_parity(matches, parity_fixture("bookkeeping/api13_review_matches.expected.json.gz"))
+
+
+def test_booking_review_proposal_facts(parity_fixture, assert_parity) -> None:
+  assert_parity(lambda p, tx: _facts(proposal_facts(p, tx)), parity_fixture("bookkeeping/api13_review_proposal_facts.expected.json.gz"))

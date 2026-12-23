@@ -18,6 +18,7 @@ import {
   CreateFinanceLeaseSchema,
   FINANCE_LEASE_DEFAULT_ACCOUNTS,
 } from "@/lib/bokslut/leasing/schemas";
+import { SaveLossCarryforwardSchema } from "@/lib/bokslut/loss-carryforward/schemas";
 import {
   BookContractRevenueSchema,
   ContractRevenueSettingsSchema,
@@ -31,6 +32,9 @@ import {
   DeferredTaxNotApplicableError,
 } from "@/lib/bokslut/tax-provision/deferred-tax-service";
 import { rosterFromRoles } from "@/lib/bolaget/roster";
+import * as review from "@/lib/booking-review/match";
+import { proposalFacts } from "@/lib/booking-review/proposals";
+import { BookingReviewRuleInputSchema } from "@/lib/booking-review/rules";
 import {
   REPLAN_NEEDS_A_CHANGE,
   ReplanAccrualFields,
@@ -51,6 +55,7 @@ const SCHEMAS: Record<string, AnySchema> = {
   BankIdStockCountSchema: stockCount.BankIdStockCountSchema,
   BookContractRevenueSchema,
   BookFinanceLeaseYearSchema,
+  BookingReviewRuleInputSchema,
   ContractRevenueSettingsSchema,
   ContractSchema,
   CreateFinanceLeaseSchema,
@@ -59,6 +64,7 @@ const SCHEMAS: Record<string, AnySchema> = {
   K3TransitionPostingSchema,
   NeDeclarationInputsSchema,
   ReplanAccrualFields,
+  SaveLossCarryforwardSchema,
   SaveStockCountSchema: stockCount.SaveStockCountSchema,
   SignStockCountSchema: stockCount.SignStockCountSchema,
   StartK3TransitionSchema,
@@ -87,6 +93,39 @@ export function roster(roles: unknown, existing: unknown): unknown {
   return rosterFromRoles(
     roles as Parameters<typeof rosterFromRoles>[0],
     existing as Parameters<typeof rosterFromRoles>[1],
+  );
+}
+
+export function reviewVatClasses(lines: unknown): unknown {
+  return review.vatClassesFromLines(
+    lines as Parameters<typeof review.vatClassesFromLines>[0],
+  );
+}
+
+export function reviewMatches(
+  rules: unknown,
+  lines: unknown,
+  rows: unknown,
+): unknown {
+  const facts = review.factsFromLines(
+    lines as Parameters<typeof review.factsFromLines>[0],
+    (rows as Parameters<typeof review.bankRowFacts>[0][]).map(
+      review.bankRowFacts,
+    ),
+  );
+  return {
+    facts,
+    matched: review.matchBookingReviewRules(
+      rules as Parameters<typeof review.matchBookingReviewRules>[0],
+      facts,
+    ),
+  };
+}
+
+export function reviewProposalFacts(proposal: unknown, tx: unknown): unknown {
+  return proposalFacts(
+    proposal as Parameters<typeof proposalFacts>[0],
+    tx as Parameters<typeof proposalFacts>[1],
   );
 }
 

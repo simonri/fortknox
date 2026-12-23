@@ -9284,6 +9284,31 @@
         }
       }
     },
+    "/bookkeeping/proposal-preview": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The verifikat lines a booking proposal posts",
+        "description": "Built by the code that posts them. Read-only: a POST only because the proposal travels as a body.",
+        "operationId": "preview_proposal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/rules": {
       "get": {
         "tags": [
@@ -9307,6 +9332,100 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/rules/blocks": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The company's hard blocks, every version",
+        "description": "booking_review_rules (accounted#130): active and archived, newest first, and whether the caller may add or archive one\n(owner or admin). Feeds the Sp\u00e4rrar section of /rules.",
+        "operationId": "list_blocks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Add a hard block",
+        "description": "A booking it matches is never booked with one click, in bulk, by a rule for automatic booking or by an agent; a\nperson books it from its review. Owner or admin. Body: { accounts?, counterparty?, amount_from_sek?, vat_treatment?,\nnote? }, at least one of the first four.",
+        "operationId": "create_block",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rules/blocks/{rule_id}": {
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Archive a hard block",
+        "description": "It stops matching now and its dated history stays in /rules and behandlingshistorik. A rule is never deleted. Owner\nor admin.",
+        "operationId": "archive_block",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/rules/{rule_id}": {
@@ -9737,6 +9856,124 @@
             "schema": {
               "type": "string",
               "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/tax-loss-carryforwards": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The underskottsregister, every fiscal year oldest first",
+        "description": "IL 40 kap.: each year checked against the year before it.",
+        "operationId": "list_tax_loss_carryforwards",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save one fiscal year of the underskottsregister",
+        "description": "Insert or replace by fiscal_period_id, its sp\u00e4rrar and carried-forward deficit computed. ?dry_run=true answers what\nwould be stored and writes nothing.",
+        "operationId": "save_tax_loss_carryforward",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/tax-loss-carryforwards/proposal": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "What the app already knows about a year's deficit",
+        "description": "The previous year in the register, its INK2 underskott, its slutskattebesked, and the year's result before the\ndeduction. Nothing is written: the user confirms a figure and saves it.",
+        "operationId": "propose_tax_loss_carryforward",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/tax-loss-carryforwards/{carryforward_id}": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "One fiscal year of the underskottsregister",
+        "operationId": "get_tax_loss_carryforward",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "carryforward_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Carryforward Id"
             }
           }
         ],

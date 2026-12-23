@@ -5950,6 +5950,20 @@ export type YearEndExecuteResponses = {
   200: unknown;
 };
 
+export type PreviewProposalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/proposal-preview";
+};
+
+export type PreviewProposalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListRulesData = {
   body?: never;
   path?: never;
@@ -5958,6 +5972,62 @@ export type ListRulesData = {
 };
 
 export type ListRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListBlocksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/rules/blocks";
+};
+
+export type ListBlocksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateBlockData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/rules/blocks";
+};
+
+export type CreateBlockResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ArchiveBlockData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/rules/blocks/{rule_id}";
+};
+
+export type ArchiveBlockErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ArchiveBlockError = ArchiveBlockErrors[keyof ArchiveBlockErrors];
+
+export type ArchiveBlockResponses = {
   /**
    * Successful Response
    */
@@ -6243,6 +6313,77 @@ export type StockCountPdfErrors = {
 export type StockCountPdfError = StockCountPdfErrors[keyof StockCountPdfErrors];
 
 export type StockCountPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListTaxLossCarryforwardsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/tax-loss-carryforwards";
+};
+
+export type ListTaxLossCarryforwardsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SaveTaxLossCarryforwardData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/tax-loss-carryforwards";
+};
+
+export type SaveTaxLossCarryforwardResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ProposeTaxLossCarryforwardData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/tax-loss-carryforwards/proposal";
+};
+
+export type ProposeTaxLossCarryforwardResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetTaxLossCarryforwardData = {
+  body?: never;
+  path: {
+    /**
+     * Carryforward Id
+     */
+    carryforward_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/tax-loss-carryforwards/{carryforward_id}";
+};
+
+export type GetTaxLossCarryforwardErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetTaxLossCarryforwardError =
+  GetTaxLossCarryforwardErrors[keyof GetTaxLossCarryforwardErrors];
+
+export type GetTaxLossCarryforwardResponses = {
   /**
    * Successful Response
    */

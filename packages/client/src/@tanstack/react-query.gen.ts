@@ -25,6 +25,7 @@ import {
   aliases,
   approveRun,
   approveSupplierInvoice,
+  archiveBlock,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
   arsredovisningData,
@@ -116,6 +117,7 @@ import {
   createAsset,
   createAttachment,
   createBenefit,
+  createBlock,
   createBookingTemplate,
   createByraTaskRules,
   createCashAccount,
@@ -300,6 +302,7 @@ import {
   getStockCount,
   getSupplier,
   getSupplierInvoice,
+  getTaxLossCarryforward,
   health,
   healthz,
   hideBookingTemplate,
@@ -334,6 +337,7 @@ import {
   listAttachments,
   listBankConnections,
   listBenefits,
+  listBlocks,
   listBookingTemplates,
   listCashAccounts,
   listChartAccounts,
@@ -379,6 +383,7 @@ import {
   listStockCounts,
   listSupplierInvoices,
   listSuppliers,
+  listTaxLossCarryforwards,
   listTeamMembers,
   listTransactions,
   listTrips,
@@ -446,6 +451,7 @@ import {
   previewK3Transition,
   previewNextInvoiceNumber,
   previewPaymentBatch,
+  previewProposal,
   previewReopen,
   previewRun,
   previewSupplierInvoicePayment,
@@ -453,6 +459,7 @@ import {
   promoteUndo,
   proposeInvoicePayment,
   proposeInvoiceSend,
+  proposeTaxLossCarryforward,
   pruneAccounts,
   putAnalyticsConsent,
   putClientNumber,
@@ -514,6 +521,7 @@ import {
   runRecurringScheduleNow,
   salaryPush,
   saveDeferredTax,
+  saveTaxLossCarryforward,
   searchCompanies,
   selectCompany,
   sendInvoice,
@@ -654,6 +662,8 @@ import type {
   ApproveRunError,
   ApproveSupplierInvoiceData,
   ApproveSupplierInvoiceError,
+  ArchiveBlockData,
+  ArchiveBlockError,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetError,
   ArsredovisningCompliancePatchData,
@@ -795,6 +805,7 @@ import type {
   CreateAttachmentError,
   CreateBenefitData,
   CreateBenefitError,
+  CreateBlockData,
   CreateBookingTemplateData,
   CreateByraTaskRulesData,
   CreateCashAccountData,
@@ -1088,6 +1099,8 @@ import type {
   GetSupplierError,
   GetSupplierInvoiceData,
   GetSupplierInvoiceError,
+  GetTaxLossCarryforwardData,
+  GetTaxLossCarryforwardError,
   HealthData,
   HealthzData,
   HideBookingTemplateData,
@@ -1138,6 +1151,7 @@ import type {
   ListBankConnectionsData,
   ListBenefitsData,
   ListBenefitsError,
+  ListBlocksData,
   ListBookingTemplatesData,
   ListCashAccountsData,
   ListChartAccountsData,
@@ -1194,6 +1208,7 @@ import type {
   ListStockCountsData,
   ListSupplierInvoicesData,
   ListSuppliersData,
+  ListTaxLossCarryforwardsData,
   ListTeamMembersData,
   ListTransactionsData,
   ListTripsData,
@@ -1286,6 +1301,7 @@ import type {
   PreviewK3TransitionData,
   PreviewNextInvoiceNumberData,
   PreviewPaymentBatchData,
+  PreviewProposalData,
   PreviewReopenData,
   PreviewReopenError,
   PreviewRunData,
@@ -1296,6 +1312,7 @@ import type {
   PromoteUndoData,
   ProposeInvoicePaymentData,
   ProposeInvoiceSendData,
+  ProposeTaxLossCarryforwardData,
   PruneAccountsData,
   PutAnalyticsConsentData,
   PutClientNumberData,
@@ -1393,6 +1410,7 @@ import type {
   SalaryPushData,
   SaveDeferredTaxData,
   SaveDeferredTaxError,
+  SaveTaxLossCarryforwardData,
   SearchCompaniesData,
   SelectCompanyData,
   SendInvoiceData,
@@ -9671,6 +9689,31 @@ export const yearEndExecuteMutation = (
   return mutationOptions;
 };
 
+/**
+ * The verifikat lines a booking proposal posts
+ *
+ * Built by the code that posts them. Read-only: a POST only because the proposal travels as a body.
+ */
+export const previewProposalMutation = (
+  options?: Partial<Options<PreviewProposalData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PreviewProposalData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewProposalData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewProposal({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listRulesQueryKey = (options?: Options<ListRulesData>) =>
   createQueryKey("listRules", options);
 
@@ -9698,6 +9741,91 @@ export const listRulesOptions = (options?: Options<ListRulesData>) =>
     },
     queryKey: listRulesQueryKey(options),
   });
+
+export const listBlocksQueryKey = (options?: Options<ListBlocksData>) =>
+  createQueryKey("listBlocks", options);
+
+/**
+ * The company's hard blocks, every version
+ *
+ * booking_review_rules (accounted#130): active and archived, newest first, and whether the caller may add or archive one
+ * (owner or admin). Feeds the Spärrar section of /rules.
+ */
+export const listBlocksOptions = (options?: Options<ListBlocksData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBlocksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBlocks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBlocksQueryKey(options),
+  });
+
+/**
+ * Add a hard block
+ *
+ * A booking it matches is never booked with one click, in bulk, by a rule for automatic booking or by an agent; a
+ * person books it from its review. Owner or admin. Body: { accounts?, counterparty?, amount_from_sek?, vat_treatment?,
+ * note? }, at least one of the first four.
+ */
+export const createBlockMutation = (
+  options?: Partial<Options<CreateBlockData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateBlockData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateBlockData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createBlock({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Archive a hard block
+ *
+ * It stops matching now and its dated history stays in /rules and behandlingshistorik. A rule is never deleted. Owner
+ * or admin.
+ */
+export const archiveBlockMutation = (
+  options?: Partial<Options<ArchiveBlockData>>,
+): UseMutationOptions<
+  unknown,
+  ArchiveBlockError,
+  Options<ArchiveBlockData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArchiveBlockError,
+    Options<ArchiveBlockData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await archiveBlock({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getRuleQueryKey = (options: Options<GetRuleData>) =>
   createQueryKey("getRule", options);
@@ -10006,6 +10134,125 @@ export const stockCountPdfOptions = (options: Options<StockCountPdfData>) =>
       return data;
     },
     queryKey: stockCountPdfQueryKey(options),
+  });
+
+export const listTaxLossCarryforwardsQueryKey = (
+  options?: Options<ListTaxLossCarryforwardsData>,
+) => createQueryKey("listTaxLossCarryforwards", options);
+
+/**
+ * The underskottsregister, every fiscal year oldest first
+ *
+ * IL 40 kap.: each year checked against the year before it.
+ */
+export const listTaxLossCarryforwardsOptions = (
+  options?: Options<ListTaxLossCarryforwardsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listTaxLossCarryforwardsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTaxLossCarryforwards({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTaxLossCarryforwardsQueryKey(options),
+  });
+
+/**
+ * Save one fiscal year of the underskottsregister
+ *
+ * Insert or replace by fiscal_period_id, its spärrar and carried-forward deficit computed. ?dry_run=true answers what
+ * would be stored and writes nothing.
+ */
+export const saveTaxLossCarryforwardMutation = (
+  options?: Partial<Options<SaveTaxLossCarryforwardData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SaveTaxLossCarryforwardData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SaveTaxLossCarryforwardData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await saveTaxLossCarryforward({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const proposeTaxLossCarryforwardQueryKey = (
+  options?: Options<ProposeTaxLossCarryforwardData>,
+) => createQueryKey("proposeTaxLossCarryforward", options);
+
+/**
+ * What the app already knows about a year's deficit
+ *
+ * The previous year in the register, its INK2 underskott, its slutskattebesked, and the year's result before the
+ * deduction. Nothing is written: the user confirms a figure and saves it.
+ */
+export const proposeTaxLossCarryforwardOptions = (
+  options?: Options<ProposeTaxLossCarryforwardData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof proposeTaxLossCarryforwardQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await proposeTaxLossCarryforward({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: proposeTaxLossCarryforwardQueryKey(options),
+  });
+
+export const getTaxLossCarryforwardQueryKey = (
+  options: Options<GetTaxLossCarryforwardData>,
+) => createQueryKey("getTaxLossCarryforward", options);
+
+/**
+ * One fiscal year of the underskottsregister
+ */
+export const getTaxLossCarryforwardOptions = (
+  options: Options<GetTaxLossCarryforwardData>,
+) =>
+  queryOptions<
+    unknown,
+    GetTaxLossCarryforwardError,
+    unknown,
+    ReturnType<typeof getTaxLossCarryforwardQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getTaxLossCarryforward({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getTaxLossCarryforwardQueryKey(options),
   });
 
 export const arsredovisningDataQueryKey = (
