@@ -21,7 +21,7 @@ The services are shared with the v1 operations and the MCP tools. The status cro
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -34,6 +34,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import js_trim, safe_parse
 from api.invoices.service import OperationOutcome
+from api.transactions.endpoints import router
 from api.transactions.operation_context import OperationContext
 from api.transactions.payments import (
   allowance,
@@ -61,8 +62,6 @@ from api.transactions.payments.schemas import (
   ResolvePaymentOrderSchema,
   UnapprovePaymentOrdersSchema,
 )
-
-router = APIRouter(tags=["payments"])
 
 
 def _op(ctx: RouteContext) -> OperationContext:

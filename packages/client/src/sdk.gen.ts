@@ -8158,6 +8158,430 @@ export const categorizeTransaction = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List the banks to connect
+ *
+ * Pages ask this on load to choose which bank entry points to show, so a closed door is an answer (200, available:
+ * false with the reason), not a refusal.
+ */
+export const listBanks = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBanksData, ThrowOnError>,
+): RequestResult<ListBanksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListBanksResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/banks",
+    ...options,
+  });
+
+/**
+ * Get a bank to connect
+ */
+export const getBank = <ThrowOnError extends boolean = false>(
+  options: Options<GetBankData, ThrowOnError>,
+): RequestResult<GetBankResponses, GetBankErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetBankResponses, GetBankErrors, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/bank/open-payments/banks/{bic}",
+      ...options,
+    },
+  );
+
+/**
+ * List the Open Payments bank connections
+ */
+export const listConnections = <ThrowOnError extends boolean = false>(
+  options?: Options<ListConnectionsData, ThrowOnError>,
+): RequestResult<ListConnectionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections",
+    ...options,
+  });
+
+/**
+ * Start a bank consent
+ *
+ * Create the consent at the bank and start its signing: BankID in our screen (same_device, qr) or on the bank's own
+ * page (redirect). With replace_connection_id the new connection takes over from that one at account selection.
+ */
+export const startConnection = <ThrowOnError extends boolean = false>(
+  options?: Options<StartConnectionData, ThrowOnError>,
+): RequestResult<StartConnectionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    StartConnectionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections",
+    ...options,
+  });
+
+/**
+ * Disconnect an Open Payments bank connection
+ */
+export const disconnectConnection = <ThrowOnError extends boolean = false>(
+  options: Options<DisconnectConnectionData, ThrowOnError>,
+): RequestResult<
+  DisconnectConnectionResponses,
+  DisconnectConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DisconnectConnectionResponses,
+    DisconnectConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections/{connection_id}",
+    ...options,
+  });
+
+/**
+ * Get an Open Payments bank connection
+ */
+export const getConnection = <ThrowOnError extends boolean = false>(
+  options: Options<GetConnectionData, ThrowOnError>,
+): RequestResult<GetConnectionResponses, GetConnectionErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetConnectionResponses,
+    GetConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections/{connection_id}",
+    ...options,
+  });
+
+/**
+ * Poll the signing of a bank consent
+ *
+ * The body is optional and a malformed one is read as none. A refusal from the bank is a 4xx, so the poll ends; a bank
+ * that does not answer is a 5xx, and the poll asks again.
+ */
+export const pollConnection = <ThrowOnError extends boolean = false>(
+  options: Options<PollConnectionData, ThrowOnError>,
+): RequestResult<PollConnectionResponses, PollConnectionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    PollConnectionResponses,
+    PollConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections/{connection_id}/poll",
+    ...options,
+  });
+
+/**
+ * Restart the signing of a bank consent
+ *
+ * The body is optional and a malformed one is read as none.
+ */
+export const restartConnection = <ThrowOnError extends boolean = false>(
+  options: Options<RestartConnectionData, ThrowOnError>,
+): RequestResult<
+  RestartConnectionResponses,
+  RestartConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RestartConnectionResponses,
+    RestartConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections/{connection_id}/restart",
+    ...options,
+  });
+
+/**
+ * Choose the accounts of a bank connection
+ *
+ * The first import starts inside this request (the extended history the bank serves right after the consent); the
+ * answer comes after a short wait and the import finishes after the response.
+ */
+export const selectAccounts = <ThrowOnError extends boolean = false>(
+  options: Options<SelectAccountsData, ThrowOnError>,
+): RequestResult<SelectAccountsResponses, SelectAccountsErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SelectAccountsResponses,
+    SelectAccountsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections/{connection_id}/select",
+    ...options,
+  });
+
+/**
+ * Fetch bank transactions now
+ */
+export const syncConnection = <ThrowOnError extends boolean = false>(
+  options: Options<SyncConnectionData, ThrowOnError>,
+): RequestResult<SyncConnectionResponses, SyncConnectionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SyncConnectionResponses,
+    SyncConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/connections/{connection_id}/sync",
+    ...options,
+  });
+
+/**
+ * Create a signatory link for a bank consent
+ *
+ * A signed link, valid 7 days, that lets the firmatecknare run the consent without a login; mailed when
+ * recipient_email is given. The URL is answered once and never stored. Owner/admin only.
+ */
+export const createInvite = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateInviteData, ThrowOnError>,
+): RequestResult<CreateInviteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateInviteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/invites",
+    ...options,
+  });
+
+/**
+ * Get the bank switch campaign's progress
+ *
+ * The campaign and where this company stands; owners and admins also get the totals across companies.
+ */
+export const switchProgress = <ThrowOnError extends boolean = false>(
+  options?: Options<SwitchProgressData, ThrowOnError>,
+): RequestResult<SwitchProgressResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SwitchProgressResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/open-payments/switch-progress",
+    ...options,
+  });
+
+/**
+ * Change the ledger accounts of a bank connection
+ *
+ * The bank ledger (19xx) each named synced account books on from now on, for a connection of either aggregator.
+ * ?dry_run=true answers the moves without writing.
+ */
+export const changeLedgers = <ThrowOnError extends boolean = false>(
+  options: Options<ChangeLedgersData, ThrowOnError>,
+): RequestResult<ChangeLedgersResponses, ChangeLedgersErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    ChangeLedgersResponses,
+    ChangeLedgersErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank/connections/{connection_id}/ledgers",
+    ...options,
+  });
+
+/**
+ * Forward a bank's redirect return
+ *
+ * The hop bank_return_bounce names: a person who signed on the bank's own page comes to the canonical origin, and goes
+ * on to the page the signing started from with the bank's parameters. No session is read (the browser may have none on
+ * this origin): a target that is no trusted origin or no signing page answers the canonical home.
+ */
+export const bankReturn = <ThrowOnError extends boolean = false>(
+  options?: Options<BankReturnData, ThrowOnError>,
+): RequestResult<BankReturnResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<BankReturnResponses, unknown, ThrowOnError>({
+    url: "/bank/return",
+    ...options,
+  });
+
+/**
+ * List the banks to connect from a signatory link
+ */
+export const listLinkBanks = <ThrowOnError extends boolean = false>(
+  options: Options<ListLinkBanksData, ThrowOnError>,
+): RequestResult<ListLinkBanksResponses, ListLinkBanksErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListLinkBanksResponses,
+    ListLinkBanksErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/banks", ...options });
+
+/**
+ * Get a bank to connect from a signatory link
+ */
+export const getLinkBank = <ThrowOnError extends boolean = false>(
+  options: Options<GetLinkBankData, ThrowOnError>,
+): RequestResult<GetLinkBankResponses, GetLinkBankErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetLinkBankResponses,
+    GetLinkBankErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/banks/{bic}", ...options });
+
+/**
+ * Start a bank consent from a signatory link
+ *
+ * As the session route, with the link's own replaced connection; a link that names a bank starts at that bank only.
+ */
+export const startLinkConnection = <ThrowOnError extends boolean = false>(
+  options: Options<StartLinkConnectionData, ThrowOnError>,
+): RequestResult<
+  StartLinkConnectionResponses,
+  StartLinkConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    StartLinkConnectionResponses,
+    StartLinkConnectionErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections", ...options });
+
+/**
+ * Abandon a bank consent from a signatory link
+ *
+ * Only an attempt that never became a connection: a link must not disconnect a bank the company uses.
+ */
+export const abandonLinkConnection = <ThrowOnError extends boolean = false>(
+  options: Options<AbandonLinkConnectionData, ThrowOnError>,
+): RequestResult<
+  AbandonLinkConnectionResponses,
+  AbandonLinkConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    AbandonLinkConnectionResponses,
+    AbandonLinkConnectionErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections/{connection_id}", ...options });
+
+/**
+ * Get the bank connection of a signatory link
+ */
+export const getLinkConnection = <ThrowOnError extends boolean = false>(
+  options: Options<GetLinkConnectionData, ThrowOnError>,
+): RequestResult<
+  GetLinkConnectionResponses,
+  GetLinkConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetLinkConnectionResponses,
+    GetLinkConnectionErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections/{connection_id}", ...options });
+
+/**
+ * Poll the signing from a signatory link
+ */
+export const pollLinkConnection = <ThrowOnError extends boolean = false>(
+  options: Options<PollLinkConnectionData, ThrowOnError>,
+): RequestResult<
+  PollLinkConnectionResponses,
+  PollLinkConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PollLinkConnectionResponses,
+    PollLinkConnectionErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections/{connection_id}/poll", ...options });
+
+/**
+ * Restart the signing from a signatory link
+ */
+export const restartLinkConnection = <ThrowOnError extends boolean = false>(
+  options: Options<RestartLinkConnectionData, ThrowOnError>,
+): RequestResult<
+  RestartLinkConnectionResponses,
+  RestartLinkConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RestartLinkConnectionResponses,
+    RestartLinkConnectionErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections/{connection_id}/restart", ...options });
+
+/**
+ * Choose the accounts from a signatory link
+ *
+ * The first import starts inside this request and finishes after the response, as on the session route. The link is
+ * consumed: it has made its connection.
+ */
+export const selectLinkAccounts = <ThrowOnError extends boolean = false>(
+  options: Options<SelectLinkAccountsData, ThrowOnError>,
+): RequestResult<
+  SelectLinkAccountsResponses,
+  SelectLinkAccountsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SelectLinkAccountsResponses,
+    SelectLinkAccountsErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections/{connection_id}/select", ...options });
+
+/**
+ * Fetch bank transactions from a signatory link
+ */
+export const syncLinkConnection = <ThrowOnError extends boolean = false>(
+  options: Options<SyncLinkConnectionData, ThrowOnError>,
+): RequestResult<
+  SyncLinkConnectionResponses,
+  SyncLinkConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SyncLinkConnectionResponses,
+    SyncLinkConnectionErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/connections/{connection_id}/sync", ...options });
+
+/**
+ * Get the payments verification from a signatory link
+ *
+ * Only when the sender offered payments. ?refresh=1 asks the provider again.
+ */
+export const getLinkVerification = <ThrowOnError extends boolean = false>(
+  options: Options<GetLinkVerificationData, ThrowOnError>,
+): RequestResult<
+  GetLinkVerificationResponses,
+  GetLinkVerificationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetLinkVerificationResponses,
+    GetLinkVerificationErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/verification", ...options });
+
+/**
+ * Start the payments verification from a signatory link
+ */
+export const startLinkVerification = <ThrowOnError extends boolean = false>(
+  options: Options<StartLinkVerificationData, ThrowOnError>,
+): RequestResult<
+  StartLinkVerificationResponses,
+  StartLinkVerificationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    StartLinkVerificationResponses,
+    StartLinkVerificationErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/verification/start", ...options });
+
+/**
  * Suggest booking proposals for transactions
  *
  * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
@@ -9089,430 +9513,6 @@ export const matchSupplierInvoice = <ThrowOnError extends boolean = false>(
     url: "/transactions/{transaction_id}/match-supplier-invoice",
     ...options,
   });
-
-/**
- * List the banks to connect
- *
- * Pages ask this on load to choose which bank entry points to show, so a closed door is an answer (200, available:
- * false with the reason), not a refusal.
- */
-export const listBanks = <ThrowOnError extends boolean = false>(
-  options?: Options<ListBanksData, ThrowOnError>,
-): RequestResult<ListBanksResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<ListBanksResponses, unknown, ThrowOnError>({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/banks",
-    ...options,
-  });
-
-/**
- * Get a bank to connect
- */
-export const getBank = <ThrowOnError extends boolean = false>(
-  options: Options<GetBankData, ThrowOnError>,
-): RequestResult<GetBankResponses, GetBankErrors, ThrowOnError> =>
-  (options.client ?? client).get<GetBankResponses, GetBankErrors, ThrowOnError>(
-    {
-      security: [{ scheme: "bearer", type: "http" }],
-      url: "/bank/open-payments/banks/{bic}",
-      ...options,
-    },
-  );
-
-/**
- * List the Open Payments bank connections
- */
-export const listConnections = <ThrowOnError extends boolean = false>(
-  options?: Options<ListConnectionsData, ThrowOnError>,
-): RequestResult<ListConnectionsResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListConnectionsResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections",
-    ...options,
-  });
-
-/**
- * Start a bank consent
- *
- * Create the consent at the bank and start its signing: BankID in our screen (same_device, qr) or on the bank's own
- * page (redirect). With replace_connection_id the new connection takes over from that one at account selection.
- */
-export const startConnection = <ThrowOnError extends boolean = false>(
-  options?: Options<StartConnectionData, ThrowOnError>,
-): RequestResult<StartConnectionResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    StartConnectionResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections",
-    ...options,
-  });
-
-/**
- * Disconnect an Open Payments bank connection
- */
-export const disconnectConnection = <ThrowOnError extends boolean = false>(
-  options: Options<DisconnectConnectionData, ThrowOnError>,
-): RequestResult<
-  DisconnectConnectionResponses,
-  DisconnectConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DisconnectConnectionResponses,
-    DisconnectConnectionErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections/{connection_id}",
-    ...options,
-  });
-
-/**
- * Get an Open Payments bank connection
- */
-export const getConnection = <ThrowOnError extends boolean = false>(
-  options: Options<GetConnectionData, ThrowOnError>,
-): RequestResult<GetConnectionResponses, GetConnectionErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    GetConnectionResponses,
-    GetConnectionErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections/{connection_id}",
-    ...options,
-  });
-
-/**
- * Poll the signing of a bank consent
- *
- * The body is optional and a malformed one is read as none. A refusal from the bank is a 4xx, so the poll ends; a bank
- * that does not answer is a 5xx, and the poll asks again.
- */
-export const pollConnection = <ThrowOnError extends boolean = false>(
-  options: Options<PollConnectionData, ThrowOnError>,
-): RequestResult<PollConnectionResponses, PollConnectionErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    PollConnectionResponses,
-    PollConnectionErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections/{connection_id}/poll",
-    ...options,
-  });
-
-/**
- * Restart the signing of a bank consent
- *
- * The body is optional and a malformed one is read as none.
- */
-export const restartConnection = <ThrowOnError extends boolean = false>(
-  options: Options<RestartConnectionData, ThrowOnError>,
-): RequestResult<
-  RestartConnectionResponses,
-  RestartConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    RestartConnectionResponses,
-    RestartConnectionErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections/{connection_id}/restart",
-    ...options,
-  });
-
-/**
- * Choose the accounts of a bank connection
- *
- * The first import starts inside this request (the extended history the bank serves right after the consent); the
- * answer comes after a short wait and the import finishes after the response.
- */
-export const selectAccounts = <ThrowOnError extends boolean = false>(
-  options: Options<SelectAccountsData, ThrowOnError>,
-): RequestResult<SelectAccountsResponses, SelectAccountsErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    SelectAccountsResponses,
-    SelectAccountsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections/{connection_id}/select",
-    ...options,
-  });
-
-/**
- * Fetch bank transactions now
- */
-export const syncConnection = <ThrowOnError extends boolean = false>(
-  options: Options<SyncConnectionData, ThrowOnError>,
-): RequestResult<SyncConnectionResponses, SyncConnectionErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    SyncConnectionResponses,
-    SyncConnectionErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/connections/{connection_id}/sync",
-    ...options,
-  });
-
-/**
- * Create a signatory link for a bank consent
- *
- * A signed link, valid 7 days, that lets the firmatecknare run the consent without a login; mailed when
- * recipient_email is given. The URL is answered once and never stored. Owner/admin only.
- */
-export const createInvite = <ThrowOnError extends boolean = false>(
-  options?: Options<CreateInviteData, ThrowOnError>,
-): RequestResult<CreateInviteResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    CreateInviteResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/invites",
-    ...options,
-  });
-
-/**
- * Get the bank switch campaign's progress
- *
- * The campaign and where this company stands; owners and admins also get the totals across companies.
- */
-export const switchProgress = <ThrowOnError extends boolean = false>(
-  options?: Options<SwitchProgressData, ThrowOnError>,
-): RequestResult<SwitchProgressResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    SwitchProgressResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/open-payments/switch-progress",
-    ...options,
-  });
-
-/**
- * Change the ledger accounts of a bank connection
- *
- * The bank ledger (19xx) each named synced account books on from now on, for a connection of either aggregator.
- * ?dry_run=true answers the moves without writing.
- */
-export const changeLedgers = <ThrowOnError extends boolean = false>(
-  options: Options<ChangeLedgersData, ThrowOnError>,
-): RequestResult<ChangeLedgersResponses, ChangeLedgersErrors, ThrowOnError> =>
-  (options.client ?? client).patch<
-    ChangeLedgersResponses,
-    ChangeLedgersErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bank/connections/{connection_id}/ledgers",
-    ...options,
-  });
-
-/**
- * Forward a bank's redirect return
- *
- * The hop bank_return_bounce names: a person who signed on the bank's own page comes to the canonical origin, and goes
- * on to the page the signing started from with the bank's parameters. No session is read (the browser may have none on
- * this origin): a target that is no trusted origin or no signing page answers the canonical home.
- */
-export const bankReturn = <ThrowOnError extends boolean = false>(
-  options?: Options<BankReturnData, ThrowOnError>,
-): RequestResult<BankReturnResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<BankReturnResponses, unknown, ThrowOnError>({
-    url: "/bank/return",
-    ...options,
-  });
-
-/**
- * List the banks to connect from a signatory link
- */
-export const listLinkBanks = <ThrowOnError extends boolean = false>(
-  options: Options<ListLinkBanksData, ThrowOnError>,
-): RequestResult<ListLinkBanksResponses, ListLinkBanksErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListLinkBanksResponses,
-    ListLinkBanksErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/banks", ...options });
-
-/**
- * Get a bank to connect from a signatory link
- */
-export const getLinkBank = <ThrowOnError extends boolean = false>(
-  options: Options<GetLinkBankData, ThrowOnError>,
-): RequestResult<GetLinkBankResponses, GetLinkBankErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    GetLinkBankResponses,
-    GetLinkBankErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/banks/{bic}", ...options });
-
-/**
- * Start a bank consent from a signatory link
- *
- * As the session route, with the link's own replaced connection; a link that names a bank starts at that bank only.
- */
-export const startLinkConnection = <ThrowOnError extends boolean = false>(
-  options: Options<StartLinkConnectionData, ThrowOnError>,
-): RequestResult<
-  StartLinkConnectionResponses,
-  StartLinkConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    StartLinkConnectionResponses,
-    StartLinkConnectionErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections", ...options });
-
-/**
- * Abandon a bank consent from a signatory link
- *
- * Only an attempt that never became a connection: a link must not disconnect a bank the company uses.
- */
-export const abandonLinkConnection = <ThrowOnError extends boolean = false>(
-  options: Options<AbandonLinkConnectionData, ThrowOnError>,
-): RequestResult<
-  AbandonLinkConnectionResponses,
-  AbandonLinkConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    AbandonLinkConnectionResponses,
-    AbandonLinkConnectionErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections/{connection_id}", ...options });
-
-/**
- * Get the bank connection of a signatory link
- */
-export const getLinkConnection = <ThrowOnError extends boolean = false>(
-  options: Options<GetLinkConnectionData, ThrowOnError>,
-): RequestResult<
-  GetLinkConnectionResponses,
-  GetLinkConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetLinkConnectionResponses,
-    GetLinkConnectionErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections/{connection_id}", ...options });
-
-/**
- * Poll the signing from a signatory link
- */
-export const pollLinkConnection = <ThrowOnError extends boolean = false>(
-  options: Options<PollLinkConnectionData, ThrowOnError>,
-): RequestResult<
-  PollLinkConnectionResponses,
-  PollLinkConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    PollLinkConnectionResponses,
-    PollLinkConnectionErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections/{connection_id}/poll", ...options });
-
-/**
- * Restart the signing from a signatory link
- */
-export const restartLinkConnection = <ThrowOnError extends boolean = false>(
-  options: Options<RestartLinkConnectionData, ThrowOnError>,
-): RequestResult<
-  RestartLinkConnectionResponses,
-  RestartLinkConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    RestartLinkConnectionResponses,
-    RestartLinkConnectionErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections/{connection_id}/restart", ...options });
-
-/**
- * Choose the accounts from a signatory link
- *
- * The first import starts inside this request and finishes after the response, as on the session route. The link is
- * consumed: it has made its connection.
- */
-export const selectLinkAccounts = <ThrowOnError extends boolean = false>(
-  options: Options<SelectLinkAccountsData, ThrowOnError>,
-): RequestResult<
-  SelectLinkAccountsResponses,
-  SelectLinkAccountsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    SelectLinkAccountsResponses,
-    SelectLinkAccountsErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections/{connection_id}/select", ...options });
-
-/**
- * Fetch bank transactions from a signatory link
- */
-export const syncLinkConnection = <ThrowOnError extends boolean = false>(
-  options: Options<SyncLinkConnectionData, ThrowOnError>,
-): RequestResult<
-  SyncLinkConnectionResponses,
-  SyncLinkConnectionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    SyncLinkConnectionResponses,
-    SyncLinkConnectionErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/connections/{connection_id}/sync", ...options });
-
-/**
- * Get the payments verification from a signatory link
- *
- * Only when the sender offered payments. ?refresh=1 asks the provider again.
- */
-export const getLinkVerification = <ThrowOnError extends boolean = false>(
-  options: Options<GetLinkVerificationData, ThrowOnError>,
-): RequestResult<
-  GetLinkVerificationResponses,
-  GetLinkVerificationErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetLinkVerificationResponses,
-    GetLinkVerificationErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/verification", ...options });
-
-/**
- * Start the payments verification from a signatory link
- */
-export const startLinkVerification = <ThrowOnError extends boolean = false>(
-  options: Options<StartLinkVerificationData, ThrowOnError>,
-): RequestResult<
-  StartLinkVerificationResponses,
-  StartLinkVerificationErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    StartLinkVerificationResponses,
-    StartLinkVerificationErrors,
-    ThrowOnError
-  >({ url: "/koppla/{token}/verification/start", ...options });
 
 /**
  * Ask for more bank payments a month

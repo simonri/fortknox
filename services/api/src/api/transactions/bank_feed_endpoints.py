@@ -24,7 +24,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import parse_qsl, urlencode
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.background import BackgroundTasks
@@ -55,10 +55,9 @@ from api.transactions.bank_feed_schemas import (
   selected_accounts,
 )
 from api.transactions.bank_return_bounce import RETURN_BOUNCE_TARGET_PARAM, is_return_bounce_target
+from api.transactions.endpoints import router
 from api.transactions.operation_context import OperationContext
 from api.transactions.payments.order_request_signer import signer_from_request
-
-router = APIRouter(tags=["bank-feed"])
 
 _BIC = compile_js_regex(BIC_PATTERN)
 

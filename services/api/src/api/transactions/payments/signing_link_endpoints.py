@@ -13,7 +13,6 @@ functions.
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from fastapi import APIRouter
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -24,6 +23,7 @@ from api.common.validate import ValidationFailed, validate_body
 from api.companies import trusted_origin
 from api.invoices.service import OperationOutcome
 from api.transactions.bank_feed_invite_route import typed_personal_number
+from api.transactions.endpoints import router
 from api.transactions.payments import order_signing
 from api.transactions.payments.order_signing_link_route import SigningLinkRouteContext, with_signing_link_token
 from api.transactions.payments.order_signing_links import (
@@ -35,8 +35,6 @@ from api.transactions.payments.order_signing_links import (
   signing_link_done,
 )
 from api.transactions.payments.schemas import LinkSigningPollSchema, LinkSigningStartSchema
-
-router = APIRouter(tags=["payments"])
 
 
 def _answer(outcome: OperationOutcome, ctx: SigningLinkRouteContext) -> Response:

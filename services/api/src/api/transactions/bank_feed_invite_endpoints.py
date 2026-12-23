@@ -16,7 +16,6 @@ bank from a link, without a Fortknox login.
 The token is the authentication (bank_feed_invite_route); the bank calls are the session routes' own service functions.
 """
 
-from fastapi import APIRouter
 from sqlalchemy import text
 from starlette.responses import Response
 
@@ -39,9 +38,8 @@ from api.transactions.bank_feed_schemas import (
   read_optional_body,
   selected_accounts,
 )
+from api.transactions.endpoints import router
 from api.transactions.payments import order_availability
-
-router = APIRouter(tags=["bank-feed"])
 
 
 def _answer(outcome: OperationOutcome, ctx: InviteRouteContext) -> Response:

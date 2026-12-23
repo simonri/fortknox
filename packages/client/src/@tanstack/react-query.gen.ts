@@ -11542,6 +11542,697 @@ export const categorizeTransactionMutation = (
   return mutationOptions;
 };
 
+export const listBanksQueryKey = (options?: Options<ListBanksData>) =>
+  createQueryKey("listBanks", options);
+
+/**
+ * List the banks to connect
+ *
+ * Pages ask this on load to choose which bank entry points to show, so a closed door is an answer (200, available:
+ * false with the reason), not a refusal.
+ */
+export const listBanksOptions = (options?: Options<ListBanksData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBanksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBanks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBanksQueryKey(options),
+  });
+
+export const getBankQueryKey = (options: Options<GetBankData>) =>
+  createQueryKey("getBank", options);
+
+/**
+ * Get a bank to connect
+ */
+export const getBankOptions = (options: Options<GetBankData>) =>
+  queryOptions<
+    unknown,
+    GetBankError,
+    unknown,
+    ReturnType<typeof getBankQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBank({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBankQueryKey(options),
+  });
+
+export const listConnectionsQueryKey = (
+  options?: Options<ListConnectionsData>,
+) => createQueryKey("listConnections", options);
+
+/**
+ * List the Open Payments bank connections
+ */
+export const listConnectionsOptions = (
+  options?: Options<ListConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listConnectionsQueryKey(options),
+  });
+
+/**
+ * Start a bank consent
+ *
+ * Create the consent at the bank and start its signing: BankID in our screen (same_device, qr) or on the bank's own
+ * page (redirect). With replace_connection_id the new connection takes over from that one at account selection.
+ */
+export const startConnectionMutation = (
+  options?: Partial<Options<StartConnectionData>>,
+): UseMutationOptions<unknown, DefaultError, Options<StartConnectionData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<StartConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Disconnect an Open Payments bank connection
+ */
+export const disconnectConnectionMutation = (
+  options?: Partial<Options<DisconnectConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  DisconnectConnectionError,
+  Options<DisconnectConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DisconnectConnectionError,
+    Options<DisconnectConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await disconnectConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getConnectionQueryKey = (options: Options<GetConnectionData>) =>
+  createQueryKey("getConnection", options);
+
+/**
+ * Get an Open Payments bank connection
+ */
+export const getConnectionOptions = (options: Options<GetConnectionData>) =>
+  queryOptions<
+    unknown,
+    GetConnectionError,
+    unknown,
+    ReturnType<typeof getConnectionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getConnection({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getConnectionQueryKey(options),
+  });
+
+/**
+ * Poll the signing of a bank consent
+ *
+ * The body is optional and a malformed one is read as none. A refusal from the bank is a 4xx, so the poll ends; a bank
+ * that does not answer is a 5xx, and the poll asks again.
+ */
+export const pollConnectionMutation = (
+  options?: Partial<Options<PollConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  PollConnectionError,
+  Options<PollConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PollConnectionError,
+    Options<PollConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await pollConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Restart the signing of a bank consent
+ *
+ * The body is optional and a malformed one is read as none.
+ */
+export const restartConnectionMutation = (
+  options?: Partial<Options<RestartConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  RestartConnectionError,
+  Options<RestartConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RestartConnectionError,
+    Options<RestartConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restartConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Choose the accounts of a bank connection
+ *
+ * The first import starts inside this request (the extended history the bank serves right after the consent); the
+ * answer comes after a short wait and the import finishes after the response.
+ */
+export const selectAccountsMutation = (
+  options?: Partial<Options<SelectAccountsData>>,
+): UseMutationOptions<
+  unknown,
+  SelectAccountsError,
+  Options<SelectAccountsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SelectAccountsError,
+    Options<SelectAccountsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await selectAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fetch bank transactions now
+ */
+export const syncConnectionMutation = (
+  options?: Partial<Options<SyncConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  SyncConnectionError,
+  Options<SyncConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SyncConnectionError,
+    Options<SyncConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await syncConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a signatory link for a bank consent
+ *
+ * A signed link, valid 7 days, that lets the firmatecknare run the consent without a login; mailed when
+ * recipient_email is given. The URL is answered once and never stored. Owner/admin only.
+ */
+export const createInviteMutation = (
+  options?: Partial<Options<CreateInviteData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateInviteData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateInviteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const switchProgressQueryKey = (options?: Options<SwitchProgressData>) =>
+  createQueryKey("switchProgress", options);
+
+/**
+ * Get the bank switch campaign's progress
+ *
+ * The campaign and where this company stands; owners and admins also get the totals across companies.
+ */
+export const switchProgressOptions = (options?: Options<SwitchProgressData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof switchProgressQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await switchProgress({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: switchProgressQueryKey(options),
+  });
+
+/**
+ * Change the ledger accounts of a bank connection
+ *
+ * The bank ledger (19xx) each named synced account books on from now on, for a connection of either aggregator.
+ * ?dry_run=true answers the moves without writing.
+ */
+export const changeLedgersMutation = (
+  options?: Partial<Options<ChangeLedgersData>>,
+): UseMutationOptions<
+  unknown,
+  ChangeLedgersError,
+  Options<ChangeLedgersData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ChangeLedgersError,
+    Options<ChangeLedgersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await changeLedgers({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const bankReturnQueryKey = (options?: Options<BankReturnData>) =>
+  createQueryKey("bankReturn", options);
+
+/**
+ * Forward a bank's redirect return
+ *
+ * The hop bank_return_bounce names: a person who signed on the bank's own page comes to the canonical origin, and goes
+ * on to the page the signing started from with the bank's parameters. No session is read (the browser may have none on
+ * this origin): a target that is no trusted origin or no signing page answers the canonical home.
+ */
+export const bankReturnOptions = (options?: Options<BankReturnData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankReturnQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankReturn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankReturnQueryKey(options),
+  });
+
+export const listLinkBanksQueryKey = (options: Options<ListLinkBanksData>) =>
+  createQueryKey("listLinkBanks", options);
+
+/**
+ * List the banks to connect from a signatory link
+ */
+export const listLinkBanksOptions = (options: Options<ListLinkBanksData>) =>
+  queryOptions<
+    unknown,
+    ListLinkBanksError,
+    unknown,
+    ReturnType<typeof listLinkBanksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listLinkBanks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listLinkBanksQueryKey(options),
+  });
+
+export const getLinkBankQueryKey = (options: Options<GetLinkBankData>) =>
+  createQueryKey("getLinkBank", options);
+
+/**
+ * Get a bank to connect from a signatory link
+ */
+export const getLinkBankOptions = (options: Options<GetLinkBankData>) =>
+  queryOptions<
+    unknown,
+    GetLinkBankError,
+    unknown,
+    ReturnType<typeof getLinkBankQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLinkBank({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLinkBankQueryKey(options),
+  });
+
+/**
+ * Start a bank consent from a signatory link
+ *
+ * As the session route, with the link's own replaced connection; a link that names a bank starts at that bank only.
+ */
+export const startLinkConnectionMutation = (
+  options?: Partial<Options<StartLinkConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  StartLinkConnectionError,
+  Options<StartLinkConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    StartLinkConnectionError,
+    Options<StartLinkConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startLinkConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Abandon a bank consent from a signatory link
+ *
+ * Only an attempt that never became a connection: a link must not disconnect a bank the company uses.
+ */
+export const abandonLinkConnectionMutation = (
+  options?: Partial<Options<AbandonLinkConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  AbandonLinkConnectionError,
+  Options<AbandonLinkConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AbandonLinkConnectionError,
+    Options<AbandonLinkConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await abandonLinkConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getLinkConnectionQueryKey = (
+  options: Options<GetLinkConnectionData>,
+) => createQueryKey("getLinkConnection", options);
+
+/**
+ * Get the bank connection of a signatory link
+ */
+export const getLinkConnectionOptions = (
+  options: Options<GetLinkConnectionData>,
+) =>
+  queryOptions<
+    unknown,
+    GetLinkConnectionError,
+    unknown,
+    ReturnType<typeof getLinkConnectionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLinkConnection({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLinkConnectionQueryKey(options),
+  });
+
+/**
+ * Poll the signing from a signatory link
+ */
+export const pollLinkConnectionMutation = (
+  options?: Partial<Options<PollLinkConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  PollLinkConnectionError,
+  Options<PollLinkConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PollLinkConnectionError,
+    Options<PollLinkConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await pollLinkConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Restart the signing from a signatory link
+ */
+export const restartLinkConnectionMutation = (
+  options?: Partial<Options<RestartLinkConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  RestartLinkConnectionError,
+  Options<RestartLinkConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RestartLinkConnectionError,
+    Options<RestartLinkConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restartLinkConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Choose the accounts from a signatory link
+ *
+ * The first import starts inside this request and finishes after the response, as on the session route. The link is
+ * consumed: it has made its connection.
+ */
+export const selectLinkAccountsMutation = (
+  options?: Partial<Options<SelectLinkAccountsData>>,
+): UseMutationOptions<
+  unknown,
+  SelectLinkAccountsError,
+  Options<SelectLinkAccountsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SelectLinkAccountsError,
+    Options<SelectLinkAccountsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await selectLinkAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fetch bank transactions from a signatory link
+ */
+export const syncLinkConnectionMutation = (
+  options?: Partial<Options<SyncLinkConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  SyncLinkConnectionError,
+  Options<SyncLinkConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SyncLinkConnectionError,
+    Options<SyncLinkConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await syncLinkConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getLinkVerificationQueryKey = (
+  options: Options<GetLinkVerificationData>,
+) => createQueryKey("getLinkVerification", options);
+
+/**
+ * Get the payments verification from a signatory link
+ *
+ * Only when the sender offered payments. ?refresh=1 asks the provider again.
+ */
+export const getLinkVerificationOptions = (
+  options: Options<GetLinkVerificationData>,
+) =>
+  queryOptions<
+    unknown,
+    GetLinkVerificationError,
+    unknown,
+    ReturnType<typeof getLinkVerificationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLinkVerification({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLinkVerificationQueryKey(options),
+  });
+
+/**
+ * Start the payments verification from a signatory link
+ */
+export const startLinkVerificationMutation = (
+  options?: Partial<Options<StartLinkVerificationData>>,
+): UseMutationOptions<
+  unknown,
+  StartLinkVerificationError,
+  Options<StartLinkVerificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    StartLinkVerificationError,
+    Options<StartLinkVerificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startLinkVerification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Suggest booking proposals for transactions
  *
@@ -12873,697 +13564,6 @@ export const matchSupplierInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await matchSupplierInvoice({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const listBanksQueryKey = (options?: Options<ListBanksData>) =>
-  createQueryKey("listBanks", options);
-
-/**
- * List the banks to connect
- *
- * Pages ask this on load to choose which bank entry points to show, so a closed door is an answer (200, available:
- * false with the reason), not a refusal.
- */
-export const listBanksOptions = (options?: Options<ListBanksData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listBanksQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listBanks({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listBanksQueryKey(options),
-  });
-
-export const getBankQueryKey = (options: Options<GetBankData>) =>
-  createQueryKey("getBank", options);
-
-/**
- * Get a bank to connect
- */
-export const getBankOptions = (options: Options<GetBankData>) =>
-  queryOptions<
-    unknown,
-    GetBankError,
-    unknown,
-    ReturnType<typeof getBankQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getBank({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getBankQueryKey(options),
-  });
-
-export const listConnectionsQueryKey = (
-  options?: Options<ListConnectionsData>,
-) => createQueryKey("listConnections", options);
-
-/**
- * List the Open Payments bank connections
- */
-export const listConnectionsOptions = (
-  options?: Options<ListConnectionsData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listConnectionsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listConnections({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listConnectionsQueryKey(options),
-  });
-
-/**
- * Start a bank consent
- *
- * Create the consent at the bank and start its signing: BankID in our screen (same_device, qr) or on the bank's own
- * page (redirect). With replace_connection_id the new connection takes over from that one at account selection.
- */
-export const startConnectionMutation = (
-  options?: Partial<Options<StartConnectionData>>,
-): UseMutationOptions<unknown, DefaultError, Options<StartConnectionData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<StartConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await startConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Disconnect an Open Payments bank connection
- */
-export const disconnectConnectionMutation = (
-  options?: Partial<Options<DisconnectConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  DisconnectConnectionError,
-  Options<DisconnectConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DisconnectConnectionError,
-    Options<DisconnectConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await disconnectConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const getConnectionQueryKey = (options: Options<GetConnectionData>) =>
-  createQueryKey("getConnection", options);
-
-/**
- * Get an Open Payments bank connection
- */
-export const getConnectionOptions = (options: Options<GetConnectionData>) =>
-  queryOptions<
-    unknown,
-    GetConnectionError,
-    unknown,
-    ReturnType<typeof getConnectionQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getConnection({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getConnectionQueryKey(options),
-  });
-
-/**
- * Poll the signing of a bank consent
- *
- * The body is optional and a malformed one is read as none. A refusal from the bank is a 4xx, so the poll ends; a bank
- * that does not answer is a 5xx, and the poll asks again.
- */
-export const pollConnectionMutation = (
-  options?: Partial<Options<PollConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  PollConnectionError,
-  Options<PollConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    PollConnectionError,
-    Options<PollConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await pollConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Restart the signing of a bank consent
- *
- * The body is optional and a malformed one is read as none.
- */
-export const restartConnectionMutation = (
-  options?: Partial<Options<RestartConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  RestartConnectionError,
-  Options<RestartConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    RestartConnectionError,
-    Options<RestartConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await restartConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Choose the accounts of a bank connection
- *
- * The first import starts inside this request (the extended history the bank serves right after the consent); the
- * answer comes after a short wait and the import finishes after the response.
- */
-export const selectAccountsMutation = (
-  options?: Partial<Options<SelectAccountsData>>,
-): UseMutationOptions<
-  unknown,
-  SelectAccountsError,
-  Options<SelectAccountsData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    SelectAccountsError,
-    Options<SelectAccountsData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await selectAccounts({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Fetch bank transactions now
- */
-export const syncConnectionMutation = (
-  options?: Partial<Options<SyncConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  SyncConnectionError,
-  Options<SyncConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    SyncConnectionError,
-    Options<SyncConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await syncConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Create a signatory link for a bank consent
- *
- * A signed link, valid 7 days, that lets the firmatecknare run the consent without a login; mailed when
- * recipient_email is given. The URL is answered once and never stored. Owner/admin only.
- */
-export const createInviteMutation = (
-  options?: Partial<Options<CreateInviteData>>,
-): UseMutationOptions<unknown, DefaultError, Options<CreateInviteData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<CreateInviteData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await createInvite({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const switchProgressQueryKey = (options?: Options<SwitchProgressData>) =>
-  createQueryKey("switchProgress", options);
-
-/**
- * Get the bank switch campaign's progress
- *
- * The campaign and where this company stands; owners and admins also get the totals across companies.
- */
-export const switchProgressOptions = (options?: Options<SwitchProgressData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof switchProgressQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await switchProgress({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: switchProgressQueryKey(options),
-  });
-
-/**
- * Change the ledger accounts of a bank connection
- *
- * The bank ledger (19xx) each named synced account books on from now on, for a connection of either aggregator.
- * ?dry_run=true answers the moves without writing.
- */
-export const changeLedgersMutation = (
-  options?: Partial<Options<ChangeLedgersData>>,
-): UseMutationOptions<
-  unknown,
-  ChangeLedgersError,
-  Options<ChangeLedgersData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    ChangeLedgersError,
-    Options<ChangeLedgersData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await changeLedgers({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const bankReturnQueryKey = (options?: Options<BankReturnData>) =>
-  createQueryKey("bankReturn", options);
-
-/**
- * Forward a bank's redirect return
- *
- * The hop bank_return_bounce names: a person who signed on the bank's own page comes to the canonical origin, and goes
- * on to the page the signing started from with the bank's parameters. No session is read (the browser may have none on
- * this origin): a target that is no trusted origin or no signing page answers the canonical home.
- */
-export const bankReturnOptions = (options?: Options<BankReturnData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof bankReturnQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await bankReturn({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: bankReturnQueryKey(options),
-  });
-
-export const listLinkBanksQueryKey = (options: Options<ListLinkBanksData>) =>
-  createQueryKey("listLinkBanks", options);
-
-/**
- * List the banks to connect from a signatory link
- */
-export const listLinkBanksOptions = (options: Options<ListLinkBanksData>) =>
-  queryOptions<
-    unknown,
-    ListLinkBanksError,
-    unknown,
-    ReturnType<typeof listLinkBanksQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listLinkBanks({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listLinkBanksQueryKey(options),
-  });
-
-export const getLinkBankQueryKey = (options: Options<GetLinkBankData>) =>
-  createQueryKey("getLinkBank", options);
-
-/**
- * Get a bank to connect from a signatory link
- */
-export const getLinkBankOptions = (options: Options<GetLinkBankData>) =>
-  queryOptions<
-    unknown,
-    GetLinkBankError,
-    unknown,
-    ReturnType<typeof getLinkBankQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getLinkBank({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getLinkBankQueryKey(options),
-  });
-
-/**
- * Start a bank consent from a signatory link
- *
- * As the session route, with the link's own replaced connection; a link that names a bank starts at that bank only.
- */
-export const startLinkConnectionMutation = (
-  options?: Partial<Options<StartLinkConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  StartLinkConnectionError,
-  Options<StartLinkConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    StartLinkConnectionError,
-    Options<StartLinkConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await startLinkConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Abandon a bank consent from a signatory link
- *
- * Only an attempt that never became a connection: a link must not disconnect a bank the company uses.
- */
-export const abandonLinkConnectionMutation = (
-  options?: Partial<Options<AbandonLinkConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  AbandonLinkConnectionError,
-  Options<AbandonLinkConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    AbandonLinkConnectionError,
-    Options<AbandonLinkConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await abandonLinkConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const getLinkConnectionQueryKey = (
-  options: Options<GetLinkConnectionData>,
-) => createQueryKey("getLinkConnection", options);
-
-/**
- * Get the bank connection of a signatory link
- */
-export const getLinkConnectionOptions = (
-  options: Options<GetLinkConnectionData>,
-) =>
-  queryOptions<
-    unknown,
-    GetLinkConnectionError,
-    unknown,
-    ReturnType<typeof getLinkConnectionQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getLinkConnection({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getLinkConnectionQueryKey(options),
-  });
-
-/**
- * Poll the signing from a signatory link
- */
-export const pollLinkConnectionMutation = (
-  options?: Partial<Options<PollLinkConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  PollLinkConnectionError,
-  Options<PollLinkConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    PollLinkConnectionError,
-    Options<PollLinkConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await pollLinkConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Restart the signing from a signatory link
- */
-export const restartLinkConnectionMutation = (
-  options?: Partial<Options<RestartLinkConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  RestartLinkConnectionError,
-  Options<RestartLinkConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    RestartLinkConnectionError,
-    Options<RestartLinkConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await restartLinkConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Choose the accounts from a signatory link
- *
- * The first import starts inside this request and finishes after the response, as on the session route. The link is
- * consumed: it has made its connection.
- */
-export const selectLinkAccountsMutation = (
-  options?: Partial<Options<SelectLinkAccountsData>>,
-): UseMutationOptions<
-  unknown,
-  SelectLinkAccountsError,
-  Options<SelectLinkAccountsData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    SelectLinkAccountsError,
-    Options<SelectLinkAccountsData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await selectLinkAccounts({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Fetch bank transactions from a signatory link
- */
-export const syncLinkConnectionMutation = (
-  options?: Partial<Options<SyncLinkConnectionData>>,
-): UseMutationOptions<
-  unknown,
-  SyncLinkConnectionError,
-  Options<SyncLinkConnectionData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    SyncLinkConnectionError,
-    Options<SyncLinkConnectionData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await syncLinkConnection({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const getLinkVerificationQueryKey = (
-  options: Options<GetLinkVerificationData>,
-) => createQueryKey("getLinkVerification", options);
-
-/**
- * Get the payments verification from a signatory link
- *
- * Only when the sender offered payments. ?refresh=1 asks the provider again.
- */
-export const getLinkVerificationOptions = (
-  options: Options<GetLinkVerificationData>,
-) =>
-  queryOptions<
-    unknown,
-    GetLinkVerificationError,
-    unknown,
-    ReturnType<typeof getLinkVerificationQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getLinkVerification({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getLinkVerificationQueryKey(options),
-  });
-
-/**
- * Start the payments verification from a signatory link
- */
-export const startLinkVerificationMutation = (
-  options?: Partial<Options<StartLinkVerificationData>>,
-): UseMutationOptions<
-  unknown,
-  StartLinkVerificationError,
-  Options<StartLinkVerificationData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    StartLinkVerificationError,
-    Options<StartLinkVerificationData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await startLinkVerification({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -7466,6 +7466,664 @@ export type CategorizeTransactionResponses = {
   200: unknown;
 };
 
+export type ListBanksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank/open-payments/banks";
+};
+
+export type ListBanksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetBankData = {
+  body?: never;
+  path: {
+    /**
+     * Bic
+     */
+    bic: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/banks/{bic}";
+};
+
+export type GetBankErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetBankError = GetBankErrors[keyof GetBankErrors];
+
+export type GetBankResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListConnectionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank/open-payments/connections";
+};
+
+export type ListConnectionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartConnectionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank/open-payments/connections";
+};
+
+export type StartConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DisconnectConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/connections/{connection_id}";
+};
+
+export type DisconnectConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DisconnectConnectionError =
+  DisconnectConnectionErrors[keyof DisconnectConnectionErrors];
+
+export type DisconnectConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/connections/{connection_id}";
+};
+
+export type GetConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetConnectionError = GetConnectionErrors[keyof GetConnectionErrors];
+
+export type GetConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PollConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/connections/{connection_id}/poll";
+};
+
+export type PollConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PollConnectionError =
+  PollConnectionErrors[keyof PollConnectionErrors];
+
+export type PollConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RestartConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/connections/{connection_id}/restart";
+};
+
+export type RestartConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RestartConnectionError =
+  RestartConnectionErrors[keyof RestartConnectionErrors];
+
+export type RestartConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SelectAccountsData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/connections/{connection_id}/select";
+};
+
+export type SelectAccountsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SelectAccountsError =
+  SelectAccountsErrors[keyof SelectAccountsErrors];
+
+export type SelectAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SyncConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/open-payments/connections/{connection_id}/sync";
+};
+
+export type SyncConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SyncConnectionError =
+  SyncConnectionErrors[keyof SyncConnectionErrors];
+
+export type SyncConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateInviteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank/open-payments/invites";
+};
+
+export type CreateInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SwitchProgressData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank/open-payments/switch-progress";
+};
+
+export type SwitchProgressResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ChangeLedgersData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank/connections/{connection_id}/ledgers";
+};
+
+export type ChangeLedgersErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ChangeLedgersError = ChangeLedgersErrors[keyof ChangeLedgersErrors];
+
+export type ChangeLedgersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankReturnData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank/return";
+};
+
+export type BankReturnResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListLinkBanksData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/banks";
+};
+
+export type ListLinkBanksErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListLinkBanksError = ListLinkBanksErrors[keyof ListLinkBanksErrors];
+
+export type ListLinkBanksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetLinkBankData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Bic
+     */
+    bic: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/banks/{bic}";
+};
+
+export type GetLinkBankErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetLinkBankError = GetLinkBankErrors[keyof GetLinkBankErrors];
+
+export type GetLinkBankResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartLinkConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections";
+};
+
+export type StartLinkConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StartLinkConnectionError =
+  StartLinkConnectionErrors[keyof StartLinkConnectionErrors];
+
+export type StartLinkConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AbandonLinkConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections/{connection_id}";
+};
+
+export type AbandonLinkConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AbandonLinkConnectionError =
+  AbandonLinkConnectionErrors[keyof AbandonLinkConnectionErrors];
+
+export type AbandonLinkConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetLinkConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections/{connection_id}";
+};
+
+export type GetLinkConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetLinkConnectionError =
+  GetLinkConnectionErrors[keyof GetLinkConnectionErrors];
+
+export type GetLinkConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PollLinkConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections/{connection_id}/poll";
+};
+
+export type PollLinkConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PollLinkConnectionError =
+  PollLinkConnectionErrors[keyof PollLinkConnectionErrors];
+
+export type PollLinkConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RestartLinkConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections/{connection_id}/restart";
+};
+
+export type RestartLinkConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RestartLinkConnectionError =
+  RestartLinkConnectionErrors[keyof RestartLinkConnectionErrors];
+
+export type RestartLinkConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SelectLinkAccountsData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections/{connection_id}/select";
+};
+
+export type SelectLinkAccountsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SelectLinkAccountsError =
+  SelectLinkAccountsErrors[keyof SelectLinkAccountsErrors];
+
+export type SelectLinkAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SyncLinkConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/connections/{connection_id}/sync";
+};
+
+export type SyncLinkConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SyncLinkConnectionError =
+  SyncLinkConnectionErrors[keyof SyncLinkConnectionErrors];
+
+export type SyncLinkConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetLinkVerificationData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/verification";
+};
+
+export type GetLinkVerificationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetLinkVerificationError =
+  GetLinkVerificationErrors[keyof GetLinkVerificationErrors];
+
+export type GetLinkVerificationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartLinkVerificationData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/verification/start";
+};
+
+export type StartLinkVerificationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StartLinkVerificationError =
+  StartLinkVerificationErrors[keyof StartLinkVerificationErrors];
+
+export type StartLinkVerificationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SuggestCategoriesData = {
   body?: never;
   path?: never;
@@ -8316,664 +8974,6 @@ export type MatchSupplierInvoiceError =
   MatchSupplierInvoiceErrors[keyof MatchSupplierInvoiceErrors];
 
 export type MatchSupplierInvoiceResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ListBanksData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank/open-payments/banks";
-};
-
-export type ListBanksResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type GetBankData = {
-  body?: never;
-  path: {
-    /**
-     * Bic
-     */
-    bic: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/banks/{bic}";
-};
-
-export type GetBankErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetBankError = GetBankErrors[keyof GetBankErrors];
-
-export type GetBankResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ListConnectionsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank/open-payments/connections";
-};
-
-export type ListConnectionsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type StartConnectionData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank/open-payments/connections";
-};
-
-export type StartConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type DisconnectConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/connections/{connection_id}";
-};
-
-export type DisconnectConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type DisconnectConnectionError =
-  DisconnectConnectionErrors[keyof DisconnectConnectionErrors];
-
-export type DisconnectConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type GetConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/connections/{connection_id}";
-};
-
-export type GetConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetConnectionError = GetConnectionErrors[keyof GetConnectionErrors];
-
-export type GetConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type PollConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/connections/{connection_id}/poll";
-};
-
-export type PollConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type PollConnectionError =
-  PollConnectionErrors[keyof PollConnectionErrors];
-
-export type PollConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type RestartConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/connections/{connection_id}/restart";
-};
-
-export type RestartConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type RestartConnectionError =
-  RestartConnectionErrors[keyof RestartConnectionErrors];
-
-export type RestartConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type SelectAccountsData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/connections/{connection_id}/select";
-};
-
-export type SelectAccountsErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type SelectAccountsError =
-  SelectAccountsErrors[keyof SelectAccountsErrors];
-
-export type SelectAccountsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type SyncConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/open-payments/connections/{connection_id}/sync";
-};
-
-export type SyncConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type SyncConnectionError =
-  SyncConnectionErrors[keyof SyncConnectionErrors];
-
-export type SyncConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type CreateInviteData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank/open-payments/invites";
-};
-
-export type CreateInviteResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type SwitchProgressData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank/open-payments/switch-progress";
-};
-
-export type SwitchProgressResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ChangeLedgersData = {
-  body?: never;
-  path: {
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/bank/connections/{connection_id}/ledgers";
-};
-
-export type ChangeLedgersErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type ChangeLedgersError = ChangeLedgersErrors[keyof ChangeLedgersErrors];
-
-export type ChangeLedgersResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type BankReturnData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank/return";
-};
-
-export type BankReturnResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ListLinkBanksData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/banks";
-};
-
-export type ListLinkBanksErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type ListLinkBanksError = ListLinkBanksErrors[keyof ListLinkBanksErrors];
-
-export type ListLinkBanksResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type GetLinkBankData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Bic
-     */
-    bic: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/banks/{bic}";
-};
-
-export type GetLinkBankErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetLinkBankError = GetLinkBankErrors[keyof GetLinkBankErrors];
-
-export type GetLinkBankResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type StartLinkConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections";
-};
-
-export type StartLinkConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type StartLinkConnectionError =
-  StartLinkConnectionErrors[keyof StartLinkConnectionErrors];
-
-export type StartLinkConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type AbandonLinkConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections/{connection_id}";
-};
-
-export type AbandonLinkConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type AbandonLinkConnectionError =
-  AbandonLinkConnectionErrors[keyof AbandonLinkConnectionErrors];
-
-export type AbandonLinkConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type GetLinkConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections/{connection_id}";
-};
-
-export type GetLinkConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetLinkConnectionError =
-  GetLinkConnectionErrors[keyof GetLinkConnectionErrors];
-
-export type GetLinkConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type PollLinkConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections/{connection_id}/poll";
-};
-
-export type PollLinkConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type PollLinkConnectionError =
-  PollLinkConnectionErrors[keyof PollLinkConnectionErrors];
-
-export type PollLinkConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type RestartLinkConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections/{connection_id}/restart";
-};
-
-export type RestartLinkConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type RestartLinkConnectionError =
-  RestartLinkConnectionErrors[keyof RestartLinkConnectionErrors];
-
-export type RestartLinkConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type SelectLinkAccountsData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections/{connection_id}/select";
-};
-
-export type SelectLinkAccountsErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type SelectLinkAccountsError =
-  SelectLinkAccountsErrors[keyof SelectLinkAccountsErrors];
-
-export type SelectLinkAccountsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type SyncLinkConnectionData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Connection Id
-     */
-    connection_id: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/connections/{connection_id}/sync";
-};
-
-export type SyncLinkConnectionErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type SyncLinkConnectionError =
-  SyncLinkConnectionErrors[keyof SyncLinkConnectionErrors];
-
-export type SyncLinkConnectionResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type GetLinkVerificationData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/verification";
-};
-
-export type GetLinkVerificationErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetLinkVerificationError =
-  GetLinkVerificationErrors[keyof GetLinkVerificationErrors];
-
-export type GetLinkVerificationResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type StartLinkVerificationData = {
-  body?: never;
-  path: {
-    /**
-     * Token
-     */
-    token: string;
-  };
-  query?: never;
-  url: "/koppla/{token}/verification/start";
-};
-
-export type StartLinkVerificationErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type StartLinkVerificationError =
-  StartLinkVerificationErrors[keyof StartLinkVerificationErrors];
-
-export type StartLinkVerificationResponses = {
   /**
    * Successful Response
    */
