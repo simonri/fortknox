@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from api.common.switches import _env
 from api.common.composition.ingest_matchers import INGEST_MATCHERS
+from api.common.switches import _env
 from api.companies.modules import packages_off
 from api.settings import Settings, settings
 from api.transactions.ingest_matcher import INGEST_POOL_OWNERS
