@@ -1,4 +1,4 @@
-"""Port of src/lib/bookkeeping/__tests__/voucher-line-vat-code.test.ts (47 cases): the server's half, what a momskod may
+"""Port of src/lib/bookkeeping/__tests__/voucher-line-vat-code.test.ts (46 cases): the server's half, what a momskod may
 be on an account and the lines a code generates on a voucher line.
 
 The other half is the manual verifikat form's: the groups of lines as the form edits them, an account's own code

@@ -1,4 +1,4 @@
-"""Port of src/lib/bookkeeping/__tests__/voucher-line-vat-code-expand.test.ts (24 cases): the momskod of a voucher line
+"""Port of src/lib/bookkeeping/__tests__/voucher-line-vat-code-expand.test.ts (23 cases): the momskod of a voucher line
 on the v1 voucher routes and the MCP tool create_voucher (crm#1096).
 
 Pinned here: nothing is generated without an explicit code, and a code that cannot post as asked is refused per line
