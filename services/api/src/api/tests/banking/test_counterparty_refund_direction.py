@@ -4,8 +4,8 @@ company has booked as a cost (crm#1598), a supplier's refund or credit. The book
 could book with one click. One decision (contradicts_learned_direction) drives them all.
 
 The decision is bookkeeping's (counterparty-templates.ts), the proposal and its flags are category-suggestions.ts' and
-propose.ts' (banking.delta.17 and .19), its why is proposal.ts' and the assistant's slate is agent's: each case is
-strict behind_pin on the file it waits for, the slate needs_stub.
+propose.ts' (banking.delta.19), its why is proposal.ts' and the assistant's slate is agent's: a case whose file is not at
+the f55bc8614 pin yet is strict behind_pin on it, the slate needs_stub.
 """
 
 from typing import Any
@@ -26,7 +26,6 @@ from api.transactions.direct_booking import DIRECT_BOOKING_ON, books_without_rev
 from sqlalchemy.ext.asyncio import AsyncSession
 
 decision = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "contradictsLearnedDirection, the one decision")
-mirrored = behind_pin("files", "src/lib/transactions/category-suggestions.ts", "a counterpart matched against its learned direction is proposed mirrored")
 
 # A software subscription learned as a reverse-charge cost, booked often enough to be a habit.
 SOFTWARE = make_categorization_template(
@@ -83,7 +82,6 @@ class TestContradictsLearnedDirection:
 
 
 class TestBuildCounterpartySuggestionOnARefund:
-  @mirrored
   def test_shows_the_legs_the_booking_posts_the_bank_debited_the_cost_account_reduced(self) -> None:
     booked = counterparty_templates.build_mapping_result_from_counterparty_template(
       CounterpartyTemplateMatch(template=SOFTWARE, match_method="exact_normalized", confidence=0.95),
@@ -93,7 +91,6 @@ class TestBuildCounterpartySuggestionOnARefund:
     assert booked["direction_mismatch"] is True
     assert legs(refund_suggestion()) == legs(booked) == ("1930", "5420")
 
-  @mirrored
   def test_is_marked_a_likely_refund_still_books_through_the_learned_counterpart_and_never_without_a_review(self) -> None:
     refund = refund_suggestion()
     assert (refund["direction_mismatch"], refund["requires_review"]) == (True, True)

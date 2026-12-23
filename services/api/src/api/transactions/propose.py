@@ -33,7 +33,7 @@ from api.common.composition import clearing_proposals as clearing_composition
 from api.common.zod import compile_js_regex
 from api.transactions.category_suggestions import build_counterparty_suggestion, get_suggested_templates, row_proposal
 from api.transactions.clearing_proposals import propose_clearings
-from api.transactions.direct_booking import ASSISTANT_LIKELY, COUNTERPART_SEEN_FOR_DIRECT, DirectBookingSettings, rule_review_flags
+from api.transactions.direct_booking import ASSISTANT_LIKELY, COUNTERPART_SEEN_FOR_DIRECT, DirectBookingSettings
 from api.transactions.direct_booking_settings import read_direct_booking_settings
 from api.transactions.managed_payments import is_managed_payments_row
 
@@ -142,8 +142,7 @@ async def propose_for_transactions(session: AsyncSession, company_id: Any, trans
     template = await guard_learned_template(match.template, tx)
     if not template:
       continue
-    # The rule's own say goes along: the page books in one click what these flags and the evidence allow.
-    suggestion = {**build_counterparty_suggestion(template, match.confidence), **rule_review_flags(template)}
+    suggestion = build_counterparty_suggestion(template, match.confidence)
     proposals[str(tx["id"])] = [suggestion, *(proposals.get(str(tx["id"])) or [])]
 
   # The assistant's stored reads: a fresh one with an account joins the row's proposals, and the read itself goes

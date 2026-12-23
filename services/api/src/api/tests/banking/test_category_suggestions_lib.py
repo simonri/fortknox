@@ -5,8 +5,7 @@ conftest's autouse owner fakes).
 Suggestions must carry signal tied to THIS transaction: history is counterparty-keyed with provenance, and when no
 source matches, the honest answer is an empty list.
 
-The cases of the f55bc8614 pin whose rule is not ported yet are strict behind_pin on category-suggestions.ts
-(banking.delta.17, over bookkeeping's bank-leg.ts, counterparty-templates.ts and skatteverket-payment.ts).
+The two 6212 cases are strict behind_pin on bookkeeping's booking-templates.ts.
 """
 
 from typing import Any
@@ -23,13 +22,6 @@ from api.transactions.category_suggestions import (
   row_proposal,
 )
 
-
-def behind(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/transactions/category-suggestions.ts", reason)
-
-
-names_no_one = behind("a bank text that names no one has no history and no rule")
-counter_leg = behind("a mapping rule is read by its counter leg")
 
 
 def tx(**overrides: Any) -> dict[str, Any]:
@@ -170,7 +162,6 @@ class TestHistoryFollowsTheLearnedCounterpartGuards:
   def generic(text: str, category: str) -> dict[str, Any]:
     return {"merchant_name": None, "description": text, "original_description": text, "category": category}
 
-  @names_no_one
   def test_gathers_nothing_under_a_bank_text_that_names_no_one(self) -> None:
     history = build_merchant_history(
       [self.generic("INTERNET BET 1", "expense_other"), self.generic("INTERNET BET 1", "expense_other"), self.generic("INSÄTTNING", "income_other")]
@@ -178,14 +169,12 @@ class TestHistoryFollowsTheLearnedCounterpartGuards:
     assert history == {}
     assert merchant_history_for(history, None, "INTERNET BET 1") == {}
 
-  @names_no_one
   def test_reads_nothing_for_a_row_whose_text_names_no_one_whatever_the_map_holds(self) -> None:
     # Before the guard both rows keyed on the bank's own words.
     history = {"internet bet 1": {"expense_other": 2}, "internet bet": {"expense_other": 2}}
     assert merchant_history_for(history, None, "INTERNET BET 1") == {}
     assert merchant_history_for(history, "INTERNET BET 4") == {}
 
-  @behind("a tag on a row no live verifikat books is not counted")
   def test_counts_no_tag_on_a_row_no_live_verifikat_books_any_more(self) -> None:
     history = build_merchant_history(
       [
@@ -199,12 +188,10 @@ class TestHistoryFollowsTheLearnedCounterpartGuards:
     history = build_merchant_history([self.generic("INTERNET BET 1 ZQXW FÖRSÄKRING", "expense_other")])
     assert merchant_history_for(history, None, "INTERNET BET 1 ZQXW FÖRSÄKRING") == {"expense_other": 1}
 
-  @behind("a key shorter than two characters has no history")
   def test_gives_a_key_shorter_than_two_characters_no_history(self) -> None:
     history = build_merchant_history([{"merchant_name": "X", "category": "expense_office"}])
     assert merchant_history_for(history, "X") == {}
 
-  @behind("a payment to Skatteverket books on the skattekonto by rule, never by history")
   def test_offers_no_history_for_a_payment_to_skatteverket_the_skattekonto_rule_books_it(self) -> None:
     # The catalog template that books these rows tags them expense_other.
     payment = tx(merchant_name="Skatteverket", description="SKATTEVERKET", amount=-5000)
@@ -295,7 +282,6 @@ def learned_rule(merchant_pattern: str, **over: Any) -> dict[str, Any]:
 class TestMappingRulesLearnedFromAGenericBankText:
   """crm#1707."""
 
-  @names_no_one
   @pytest.mark.parametrize("text", ["INSÄTTNING", "KORTKÖP", "ÖVERFÖRING", "BG-BETALNING"])
   def test_a_rule_on_a_generic_text_matches_no_row(self, text: str) -> None:
     assert mapping_rule_matches(learned_rule(text), tx(merchant_name=text, description=f"{text} 4455", amount=14000)) is False
@@ -305,7 +291,6 @@ class TestMappingRulesLearnedFromAGenericBankText:
     assert mapping_rule_matches(learned_rule("KORTKÖP ICA MAXI"), tx(merchant_name="KORTKÖP ICA MAXI")) is True
     assert mapping_rule_matches(learned_rule(r"Test \(Pty\) Ltd\."), tx(merchant_name="Test (Pty) Ltd.")) is True
 
-  @names_no_one
   @pytest.mark.asyncio
   async def test_the_generic_rule_is_offered_neither_as_the_row_proposal_nor_as_a_suggested_category(self) -> None:
     deposit = tx(merchant_name="INSÄTTNING", description="STRIPE Shopi", amount=14000)
@@ -331,7 +316,6 @@ FORMS = ("aktiebolag", "enskild_firma")
 class TestARuleLearnedOnAnIncomingRowIsReadByItsCounterLeg:
   PAYOUT = tx(merchant_name="Shop payout", description="Shop payout", amount=8180.1)
 
-  @counter_leg
   async def test_proposes_a_template_that_credits_the_rule_account_never_one_that_pays_money_out_of_the_bank(self) -> None:
     out = await get_suggested_templates(self.PAYOUT, "aktiebolag", [incoming_rule()])
     (from_rule,) = [s for s in out if s["source"] == "rule"]
@@ -339,7 +323,6 @@ class TestARuleLearnedOnAnIncomingRowIsReadByItsCounterLeg:
     assert from_rule["template_id"] != "financial_loan_repayment"
     assert not any(s["debit_account"] == "2350" for s in out)
 
-  @counter_leg
   async def test_suggests_the_rule_account_as_the_category_account_not_the_bank(self) -> None:
     (suggestion,) = get_suggested_categories(self.PAYOUT, [incoming_rule()], {})
     assert (suggestion["account"], suggestion["source"]) == ("3001", "mapping_rule")
@@ -355,7 +338,6 @@ class TestARuleLearnedOnAnIncomingRowIsReadByItsCounterLeg:
     # A row of 0 kr is read the same way.
     assert get_suggested_categories(tx(merchant_name="Telia", amount=0), [purchase_rule], {})[0]["account"] == "6212"
 
-  @counter_leg
   async def test_an_income_rule_on_money_out_reads_the_income_account_never_the_bank(self) -> None:
     back = tx(merchant_name="Shop payout", description="Shop payout", amount=-500)
     for form in FORMS:
@@ -364,7 +346,6 @@ class TestARuleLearnedOnAnIncomingRowIsReadByItsCounterLeg:
     first = get_suggested_categories(back, [incoming_rule()], {})[0]
     assert (first["account"], first["source"]) == ("3001", "mapping_rule")
 
-  @counter_leg
   async def test_a_rule_between_two_own_bank_ledgers_proposes_no_catalog_template_either_way(self) -> None:
     for debit, credit in (("1940", "1930"), ("1930", "1940")):
       transfer = incoming_rule(merchant_pattern="Sparkonto", debit_account=debit, credit_account=credit)

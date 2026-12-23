@@ -103,6 +103,26 @@ def account_proposal(input_: Mapping[str, Any]) -> dict[str, Any]:
   return proposal
 
 
+UNKNOWN_VAT_REVIEW_TREATMENT = "standard_25"
+"""The rate a proposal whose moms is unknown (vat_unknown) opens its review with. Not a reading of the moms: a rate-based
+moms line is what the review replaces with the underlag's moms, and the person states the moms before it books."""
+
+
+def with_unknown_vat(p: Mapping[str, Any]) -> dict[str, Any]:
+  """An account proposal whose moms is unknown: booked through a review with the underlag's moms, never with none and
+  never without a person."""
+  if p["booking"]["kind"] != "account":
+    return dict(p)
+  booking = {k: v for k, v in p["booking"].items() if k != "reverse_charge_kind"}
+  return {
+    **p,
+    "booking": {**booking, "vat_treatment": UNKNOWN_VAT_REVIEW_TREATMENT},
+    "vat_treatment": UNKNOWN_VAT_REVIEW_TREATMENT,
+    "requires_review": True,
+    "vat_unknown": True,
+  }
+
+
 def _category_fallback(amount: Any) -> str:
   return "expense_other" if amount < 0 else "income_other"
 

@@ -260,3 +260,22 @@ describe("the row after the review closes (PostHog 170)", () => {
     expect(resolve(choices, row({ document_id: "doc-2" }))).toBe(assistantPick);
   });
 });
+
+describe("rowProposal", () => {
+  const usedLately: BookingProposal = { ...assistantPick, source: "recent" };
+  const counterpart: BookingProposal = {
+    ...assistantPick,
+    source: "counterparty",
+  };
+
+  it("skips a template merely used lately", () => {
+    expect(rowProposal([usedLately, counterpart])).toBe(counterpart);
+    expect(rowProposal([usedLately])).toBeUndefined();
+    expect(rowProposal(undefined)).toBeUndefined();
+  });
+
+  it("recommends nothing when the assistant's read contests the counterpart, and moves nothing up in its place", () => {
+    const contested: BookingProposal = { ...counterpart, contested: true };
+    expect(rowProposal([contested, assistantPick])).toBeUndefined();
+  });
+});

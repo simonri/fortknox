@@ -674,7 +674,7 @@ banking.delta.13,banking,delta,2,8,2565,src/lib/transactions/__tests__/ignore.te
 banking.delta.14,banking,delta,2,9,3446,src/lib/transactions/__tests__/ingest.test.ts,src/lib/transactions/__tests__/match-batch-sale-first.test.ts,done,9 of 9 file rows closed in two parts
 banking.delta.15,banking,delta,2,19,3306,src/lib/transactions/__tests__/match-batch-single-supplier.test.ts,src/lib/transactions/booking-duplicate-detection.ts,done,19 of 19 file rows closed in two parts
 banking.delta.16,banking,delta,2,2,1251,src/lib/transactions/booking-duplicate-guard.ts,src/lib/transactions/bulk-book.ts,done,all file rows closed
-banking.delta.17,banking,delta,2,4,3261,src/lib/transactions/categorize-core.ts,src/lib/transactions/direct-booking.ts,todo,
+banking.delta.17,banking,delta,2,4,3261,src/lib/transactions/categorize-core.ts,src/lib/transactions/direct-booking.ts,done,
 banking.delta.18,banking,delta,2,6,3321,src/lib/transactions/document-attach.ts,src/lib/transactions/ingest.ts,todo,
 banking.delta.19,banking,delta,2,30,3483,src/lib/transactions/is-booked.ts,function:plan_cash_account_twins,todo,
 banking.delta.20,banking,delta,2,7,155,function:promote_psd2_cash_account,function:supersede_bank_connections,todo,

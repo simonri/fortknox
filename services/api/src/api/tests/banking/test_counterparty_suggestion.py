@@ -5,8 +5,7 @@
 The "Tidigare motparter" suggestion is the only input the review dialog has about a learned counterparty: there is
 no catalog template to look up by id. Anything missing here surfaces as an undefined field in the dialog.
 
-The cases of the f55bc8614 pin are strict behind_pin: on category-suggestions.ts (banking.delta.17, whose options are
-assumed as the keywords amount, entity_type, vat_registered and direction_mismatch) and on bookkeeping's proposal.ts.
+The case that names the proposal it books is strict behind_pin on bookkeeping's proposal.ts.
 """
 
 from typing import Any
@@ -16,7 +15,6 @@ from api.bookkeeping.proposal import categorize_body_for
 from api.tests.port_manifest import behind_pin
 from api.transactions.category_suggestions import build_counterparty_suggestion
 
-suggestions_head = behind_pin("files", "src/lib/transactions/category-suggestions.ts", "the row and the template's moms and version")
 proposal_head = behind_pin("files", "src/lib/bookkeeping/proposal.ts", "categorizeBodyFor names the proposal it books")
 
 
@@ -94,7 +92,6 @@ def test_previews_and_books_as_the_learned_counterpart_never_as_a_bare_category(
   }
 
 
-@suggestions_head
 def test_names_the_version_of_the_rule_that_proposes_it_and_nothing_before_the_column_exists() -> None:
   assert build_counterparty_suggestion(make_template(version=3), 0.9)["template_version"] == 3
   assert "template_version" not in build_counterparty_suggestion(make_template(), 0.9)
@@ -102,13 +99,11 @@ def test_names_the_version_of_the_rule_that_proposes_it_and_nothing_before_the_c
   assert on_row["template_version"] == 2
 
 
-@suggestions_head
 def test_a_template_whose_moms_is_unknown_is_never_offered_as_momsfri_no_treatment_flagged_reviewed() -> None:
   s = build_counterparty_suggestion(unknown_moms(occurrence_count=7), 0.75)
   assert (s["vat_treatment"], s["vat_unknown"], s["requires_review"]) == (None, True, True)
 
 
-@suggestions_head
 def test_on_a_row_a_template_whose_moms_is_unknown_is_proposed_on_its_account_so_the_review_books_the_underlags_moms() -> None:
   s = build_counterparty_suggestion(unknown_moms(occurrence_count=7, mode="auto"), 0.9, amount=-725, entity_type="aktiebolag", vat_registered=True)
   # An account booking: the dialog shows the moms and offers the document's; the template's own replay has no moms line
@@ -121,14 +116,12 @@ def test_on_a_row_a_template_whose_moms_is_unknown_is_proposed_on_its_account_so
   assert categorize_body_for(s, {"vatAmount": 125})["vat_amount"] == 125
 
 
-@suggestions_head
 def test_an_unknown_moms_counterpart_on_a_refund_keeps_saying_it_is_a_refund() -> None:
   s = build_counterparty_suggestion(unknown_moms(occurrence_count=3), 0.9, amount=725, vat_registered=True, direction_mismatch=True)
   assert (s["direction_mismatch"], s["vat_unknown"], s["credit_account"]) == (True, True, "5010")
   assert "trolig återbetalning" in s["description_sv"]
 
 
-@suggestions_head
 def test_a_company_known_not_to_be_vat_registered_books_no_moms_its_unknown_moms_template_stays_the_template_unflagged() -> None:
   s = build_counterparty_suggestion(unknown_moms(), 0.9, amount=-725, vat_registered=False)
   assert s["booking"]["kind"] == "counterparty"

@@ -50,7 +50,7 @@ from api.common.js_error import js_str
 from api.common.js_json import js_stringify
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
-from api.common.shared_types import EntityType, MappingResult, VatJournalLine
+from api.common.shared_types import TRANSACTION_FALLBACK_DESCRIPTION, EntityType, MappingResult, VatJournalLine
 from api.common.zod import js_trim
 from api.dimensions import service as dimensions
 from api.documents import service as documents
@@ -185,8 +185,27 @@ def _has_letter(s: str) -> bool:
 def names_counterparty(raw: str) -> bool:
   """Whether a bank descriptor names a counterparty at all. Some lines carry only the bank's payment-method wording
   and a number (Handelsbanken's "INTERNET BET 4"); such a line is neither learned nor matched. The phrases are the
-  catalog matcher's list (booking_templates.strip_bank_noise)."""
+  catalog matcher's list (booking_templates.strip_bank_noise). Nor does the title a row is stored with when the bank
+  sent no text at all (TRANSACTION_FALLBACK_DESCRIPTION, "Okänd transaktion"): every such row carries it, whoever
+  was paid."""
+  if js_trim(raw).lower() == TRANSACTION_FALLBACK_DESCRIPTION.lower():
+    return False
   return _has_letter(strip_bank_method_phrases(raw.lower()))
+
+
+def mapping_pattern_names_counterparty(pattern: str) -> bool:
+  """Whether a mapping rule's merchant pattern names a counterparty (names_counterparty). A learned rule stores the
+  row's merchant text as an escaped regex literal, so the pattern is read back as text first. A rule learned from a
+  text that only says how the money moved ("INSÄTTNING", "KORTKÖP") is about no one (crm#1707)."""
+  return names_counterparty(mapping_pattern_text(pattern))
+
+
+_ESCAPED = js_re(r"\\(.)", "g")
+
+
+def mapping_pattern_text(pattern: str) -> str:
+  """A learned rule's merchant pattern (an escaped regex literal) read back as the text it was learned from."""
+  return _ESCAPED.sub(lambda m: m.group(1), pattern)
 
 
 def counterparty_token_set(raw: str) -> set[str]:
