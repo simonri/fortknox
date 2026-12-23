@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.models.user import User
-from api.salary.posted_run_entries import PostedSalaryEntriesReadError, booked_net_pay_account, posted_net_pay_account
+from api.salary.posted_run_entries import PostedSalaryEntriesReadError, booked_net_pay_account, load_posted_salary_run_entries, posted_net_pay_account
 from api.tests.salary.conftest import insert_run, rename_table, salary_entry
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,3 +54,13 @@ class TestBookedNetPayAccount:
     await rename_table(session, "journal_entries")
     with pytest.raises(PostedSalaryEntriesReadError):
       await booked_net_pay_account(session, company, {"id": str(uuid4()), "status": "booked", "salary_entry_id": str(uuid4())})
+
+
+@pytest.mark.parametrize(("series", "number", "label"), [("L", 8, "L8"), ("l", 8, "L8"), ("", 8, "A8"), ("L", 0, None)])
+async def test_labels_the_voucher_through_format_voucher(session: AsyncSession, user: User, company: UUID, series: str, number: int, label: str | None) -> None:
+  """Not in the TS test: no label without a voucher number, the series in uppercase and 'A' without one."""
+  run_id = await insert_run(session, company, user.id)
+  entry_id = await salary_entry(session, company, user.id, run_id, [("7210", 100, 0), ("1930", 0, 100)], voucher_series=series, voucher_number=number)
+  posted = await load_posted_salary_run_entries(session, company, {"id": str(run_id), "salary_entry_id": str(entry_id)})
+  assert posted["salaryEntry"] is not None
+  assert posted["salaryEntry"]["voucher"] == label

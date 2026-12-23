@@ -136,7 +136,7 @@ class TestBuildSalaryRunUnderlag:
     assert data["totals"]["vacationAccrual"] == 8400
 
     assert len(data["entries"]) == 2
-    assert data["entries"][0]["voucher"] == "L-8"
+    assert data["entries"][0]["voucher"] == "L8"
     assert data["entries"][0]["lines"][0] == {
       "account_number": "7210",
       "account_name": "Löner till tjänstemän",
@@ -160,7 +160,7 @@ class TestBuildSalaryRunUnderlag:
 
     assert corrected["ok"] is True
     assert corrected["data"]["corrected"] is True
-    assert [e["voucher"] for e in corrected["data"]["entries"]] == ["L-8", "L-9"]
+    assert [e["voucher"] for e in corrected["data"]["entries"]] == ["L8", "L9"]
 
   async def test_marks_a_correction_run_and_skips_the_account_name_lookup_when_nothing_was_posted(
     self, session: AsyncSession, user: User, company: UUID

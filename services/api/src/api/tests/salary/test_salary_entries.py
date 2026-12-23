@@ -28,6 +28,7 @@ from api.bookkeeping import engine
 from api.dimensions.errors import MandatoryDimensionMissingError
 from api.models.user import User
 from api.money import to_double
+from api.salary import salary_entries
 from api.salary.salary_entries import (
   SalaryEntriesError,
   SalaryRunPartiallyBookedError,
@@ -1027,3 +1028,58 @@ class TestAllVouchersOrNone:
 
     assert booking.drafted == []
     assert booking.commits == 0
+
+
+REMEASURE_LINES = [
+  {"account_number": "7290", "debit_amount": Decimal(2500), "credit_amount": Decimal(0), "line_description": "Semesterlöneskuld, förändring"},
+  {"account_number": "2920", "debit_amount": Decimal(0), "credit_amount": Decimal(2500), "line_description": "Semesterlöneskuld, förändring"},
+]
+
+
+class TestRemeasureMethod:
+  """The booking under 'remeasure', with the plan (salary.api.13) faked. The stored underlag
+  (upsertRunRemeasurement, linkRunRemeasurement) and its cases are salary.delta.15's."""
+
+  def remeasure_run(self, booking: Booking) -> dict[str, Any]:
+    run = booking.run([make_employee(vacation_accrual=1200, vacation_accrual_avgifter=377.04)])
+    return {**run, "calculation_params": {"slpRate": 0.2426, "salary_vacation_liability_method": "remeasure"}}
+
+  def fake_plan(self, monkeypatch: pytest.MonkeyPatch, answer: dict[str, Any]) -> list[tuple[str, str | None]]:
+    asked: list[tuple[str, str | None]] = []
+
+    async def plan(_session: Any, _company: Any, as_of: str, *, in_flight_run_id: str | None = None) -> dict[str, Any]:
+      asked.append((as_of, in_flight_run_id))
+      return answer
+
+    monkeypatch.setattr(salary_entries, "plan_vacation_liability_remeasure", plan)
+    return asked
+
+  @pytest.mark.asyncio
+  async def test_posts_the_difference_instead_of_the_accrual(self, booking: Booking, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = self.fake_plan(monkeypatch, {"ok": True, "data": {"lines": REMEASURE_LINES}})
+    result = await booking.book(self.remeasure_run(booking))
+    assert asked == [("2026-06-25", str(booking.run_id))]
+    assert booking.entry("Lön 2026-06: Semesterlöneskuld")["lines"] == REMEASURE_LINES
+    assert result["vacationEntry"] is not None
+    assert not any("Semesteravsättning" in description for description in await booking.posted_descriptions())
+
+  @pytest.mark.asyncio
+  async def test_books_no_vacation_voucher_when_nothing_moves(self, booking: Booking, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.fake_plan(monkeypatch, {"ok": True, "data": {"lines": []}})
+    assert (await booking.book(self.remeasure_run(booking)))["vacationEntry"] is None
+
+  @pytest.mark.asyncio
+  async def test_a_remeasurement_that_cannot_be_computed_refuses_the_booking_before_anything_posts(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    self.fake_plan(monkeypatch, {"ok": False, "code": "VALIDATION_ERROR"})
+    with pytest.raises(salary_entries.SalaryEntriesError, match="Ingen räkenskapsperiod täcker 2026-06-25"):
+      await booking.book(self.remeasure_run(booking))
+    assert await booking.posted_descriptions() == []
+
+  @pytest.mark.asyncio
+  async def test_an_accrual_run_never_reads_the_remeasurement(self, booking: Booking, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = self.fake_plan(monkeypatch, {"ok": True, "data": {"lines": REMEASURE_LINES}})
+    await booking.book(booking.run([make_employee(vacation_accrual=1200, vacation_accrual_avgifter=377.04)]))
+    assert asked == []
+    assert amount(lines_on(booking.entry("Semesteravsättning"), "2920")[0]["credit_amount"]) == 1200

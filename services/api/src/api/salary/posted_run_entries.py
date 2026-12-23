@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.correction_bank_leg import is_bank_ledger_account
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.money import to_double
 from api.salary.rows import attempt, json_rows
 
@@ -72,12 +73,10 @@ async def load_posted_salary_run_entries(session: AsyncSession, company_id: Any,
     entry = by_id.get(str(entry_id)) if entry_id else None
     if not entry or not entry_id:
       return None
-    series = entry.get("voucher_series")
-    voucher = f"{series or ''}{'-' if series else ''}{entry['voucher_number']}" if entry.get("voucher_number") is not None else None
     return {
       "description": entry["description"],
       "journal_entry_id": str(entry_id),
-      "voucher": voucher,
+      "voucher": format_voucher(entry) if entry["voucher_number"] else None,
       "lines": [
         {
           "account_number": li["account_number"],

@@ -28,6 +28,7 @@ from api.salary.declared_avgifter import compute_declared_avgifter_with_override
 from api.salary.lonevaxling import calculate_lone_vaxling_pension_provision
 from api.salary.rows import attempt, db_message, insert_many_returning, json_rows
 from api.salary.text_rows import is_text_row
+from api.salary.vacation_liability_method import run_remeasures_vacation_liability
 from api.salary.vacation_liability_remeasure import plan_vacation_liability_remeasure
 
 BENEFIT_TYPES = ("benefit_car", "benefit_housing", "benefit_meals", "benefit_wellness", "benefit_bike", "benefit_other")
@@ -457,15 +458,19 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   desc = salary_run_description(run)
   # The company's primary cash account, the resolver the preview calls (#3097).
   bank_account = await resolve_primary_bank_account(session, company_id, log)
+  # Under 'remeasure' the vacation voucher is the remeasurement as of the payment date, the run's own posted vouchers
+  # left out of the starting balance, so a resumed booking computes the same.
+  remeasure = run_remeasures_vacation_liability(run.get("calculation_params"))
+  remeasure_lines = (await plan_run_vacation_remeasure(session, company_id, run))["lines"] if remeasure else None
   await _ensure_salary_accounts_exist(session, company_id, user_id, posting_run, bank_account)
 
   # The line sets come from the builder the preview renders, so what the user approved on screen is what posts.
-  built = build_salary_run_entry_lines(posting_run, desc, bank_account)
+  built = build_salary_run_entry_lines(posting_run, desc, bank_account, remeasure_lines)
   vouchers: list[dict[str, Any]] = [{"slot": "salary", "description": desc, "lines": built["salaryLines"]}]
   if built["avgifterLines"]:
     vouchers.append({"slot": "avgifter", "description": f"{desc}: Arbetsgivaravgifter", "lines": built["avgifterLines"]})
   if built["vacationLines"]:
-    vouchers.append({"slot": "vacation", "description": f"{desc}: Semesteravsättning", "lines": built["vacationLines"]})
+    vouchers.append({"slot": "vacation", "description": vacation_voucher_description(desc, remeasure), "lines": built["vacationLines"]})
   if built["pensionLines"]:
     vouchers.append({"slot": "pension", "description": f"{desc}: Pensionsavsättning", "lines": built["pensionLines"]})
 

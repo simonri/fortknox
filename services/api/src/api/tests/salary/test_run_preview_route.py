@@ -121,10 +121,10 @@ async def test_returns_the_actual_posted_verifikat_for_a_booked_run(client: http
   assert res.status_code == 200
   data = res.json()["data"]
   assert data["booked"] is True
-  assert (data["salaryEntry"]["description"], data["salaryEntry"]["voucher"], data["salaryEntry"]["journal_entry_id"]) == ("Lön 2026-07", "A-214", str(salary))
+  assert (data["salaryEntry"]["description"], data["salaryEntry"]["voucher"], data["salaryEntry"]["journal_entry_id"]) == ("Lön 2026-07", "A214", str(salary))
   assert (data["avgifterEntry"]["description"], data["avgifterEntry"]["voucher"], data["avgifterEntry"]["journal_entry_id"]) == (
     "Lön 2026-07: Arbetsgivaravgifter",
-    "A-215",
+    "A215",
     str(avgifter),
   )
   assert find(data["avgifterEntry"]["lines"], "2731")["credit_amount"] == 16073.84
