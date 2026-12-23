@@ -18,6 +18,7 @@ from api.bookkeeping.category_mapping import (
   get_default_vat_treatment_for_category,
   get_expense_account_for_category,
 )
+from api.bookkeeping.counterparty_template_format import format_counterparty_name
 from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.parity.conftest import UNDEFINED
@@ -69,7 +70,7 @@ def test_charset_repair_detectors_and_reversals(parity_fixture, assert_parity, e
     ("counterparty_names_counterparty", ct.names_counterparty),
     ("counterparty_token_set", ct.counterparty_token_set),
     ("counterparty_strip_trailing_noise", ct.strip_trailing_noise_tokens),
-    ("counterparty_format_name", ct.format_counterparty_name),
+    ("counterparty_format_name", format_counterparty_name),
     ("counterparty_calculate_confidence", ct.calculate_confidence),
     ("counterparty_resolve_source", ct.resolve_source),
     ("counterparty_legacy_direction", ct.legacy_template_direction),
