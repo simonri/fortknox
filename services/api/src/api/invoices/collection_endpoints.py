@@ -31,13 +31,19 @@ from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.invoices import build_invoice_write, payee
 from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
+from api.invoices.credit_invoice import credit_note_refusal
 from api.invoices.drafts import insert_invoice_items
 from api.invoices.endpoints import router
 from api.invoices.insert_row import insert_returning
-from api.invoices.numbering import ensure_invoice_number, generate_delivery_note_number, generate_quote_number
+from api.invoices.numbering import (
+  InvoiceNumberSeriesBehindError,
+  ensure_invoice_number,
+  generate_delivery_note_number,
+  generate_quote_number,
+  invoice_numbering_failure,
+)
 from api.invoices.register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_invoice_with_customer_and_items, select_one
-from api.money import to_double
 from api.parties.rpc import RpcError
 
 _SALES_ORDER_ID = js_re(r"^[0-9a-f-]{36}$", "i")
@@ -192,8 +198,9 @@ async def create_invoice(request: Request, ctx: RouteContext) -> Response:
   if document_type == "delivery_note":
     try:
       invoice_number = await generate_delivery_note_number(ctx.session, ctx.company_id)
-    except RpcError:
-      invoice_number = None
+    except RpcError as e:
+      ctx.log.error("delivery note number allocation failed", error=repr(e))
+      return error_response_from_code("INVOICE_CREATE_NUMBER_ASSIGN_FAILED", ctx.log, request_id=ctx.request_id)
   elif document_type == "quote":
     try:
       invoice_number = await generate_quote_number(ctx.session, ctx.company_id)
@@ -243,6 +250,21 @@ async def create_invoice(request: Request, ctx: RouteContext) -> Response:
   if not invoice_input.get("save_as_draft") and document_type in ("invoice", "proforma"):
     try:
       await ensure_invoice_number(ctx.session, ctx.company_id, invoice)
+    except InvoiceNumberSeriesBehindError as err:
+      # The series refusal uses up nothing (generate_invoice_number rolls back before any write), so the unnumbered row
+      # can go: no number, no gap. The create after the company set where its series continues starts clean.
+      try:
+        async with ctx.session.begin_nested():
+          await ctx.session.execute(
+            text("""
+              DELETE FROM invoices
+              WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND status = 'draft' AND invoice_number IS NULL
+            """),
+            {"id": invoice_id, "c": str(ctx.company_id)},
+          )
+      except DBAPIError as delete_err:
+        ctx.log.error("invoice series refusal: unnumbered draft could not be removed", error=repr(delete_err), invoiceId=invoice_id)
+      return invoice_numbering_failure(err, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED").response(ctx.log, ctx.request_id)
     except Exception as err:
       # Soft-cancel rather than hard-delete: a number the sequence already spent stays on a retained row (ML 17 kap
       # 24§). Only a draft may be cancelled, as in the DELETE handler.
@@ -304,28 +326,11 @@ async def _create_credit_note(ctx: RouteContext, input_: dict[str, Any]) -> Resp
   if original is None:
     return error_response_from_code("INVOICE_CREDIT_ORIGINAL_NOT_FOUND", ctx.log, request_id=ctx.request_id)
 
-  if original.get("document_type") and original["document_type"] != "invoice":
-    return error_response_from_code("INVOICE_CREDIT_NOT_INVOICE", ctx.log, request_id=ctx.request_id, details={"documentType": original["document_type"]})
-
-  if original["status"] == "credited":
-    return error_response_from_code("INVOICE_CREDIT_ALREADY_CREDITED", ctx.log, request_id=ctx.request_id)
-
-  # 'partially_paid' is a known gap, not a rule: issue_credit_note flips the original to 'credited' with the same
-  # three-status compare-and-set AFTER the reversing verifikat is posted, so widening only this door would strand an
-  # immutable voucher (DECISIONS.md lists the six sites). 'draft' and 'cancelled' are refused either way.
-  if original["status"] not in ("sent", "paid", "overdue"):
-    return error_response_from_code("INVOICE_CREDIT_NOT_SENT", ctx.log, request_id=ctx.request_id, details={"currentStatus": original["status"]})
-
-  # A refused ROT/RUT share booked onto the customer (rot_rut_reclaim) moved kronor from 1513 to 1510 after issue;
-  # reverse the reclaim voucher first.
-  reclaimed = original.get("deduction_reclaimed_total")
-  if to_double(reclaimed or 0) > 0:
-    return error_response_from_code("INVOICE_CREDIT_ROT_RUT_RECLAIMED", ctx.log, request_id=ctx.request_id, details={"deduction_reclaimed_total": reclaimed})
-
-  # Self-billed originals carry their number in external_invoice_number (#1820); refuse rather than mint 'KR-null'.
-  original_ref = credit_note_original_reference(original)
-  if not original_ref:
-    return error_response_from_code("INVOICE_CREDIT_NO_NUMBER", ctx.log, request_id=ctx.request_id)
+  # The guard list every credit door runs, a credit note as the original included.
+  refusal = credit_note_refusal(original)
+  if refusal is not None:
+    return error_response_from_code(refusal.code, ctx.log, request_id=ctx.request_id, details=refusal.details)
+  original_ref = credit_note_original_reference(original) or ""
 
   existing_sql = (
     f"SELECT i.*, {CUSTOMER_JSON} AS customer, {ITEMS_JSON} AS items FROM invoices i"

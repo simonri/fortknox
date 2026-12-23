@@ -7,8 +7,9 @@
 | --------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | peppol_bis_billing.expected.json.gz     | src/lib/invoices/peppol-bis-billing.ts#generatePeppolBisBillingInvoice     | api.invoices.peppol_bis_billing.generate_peppol_bis_billing_invoice |
 
-Each case is one `{invoice, customer, items, company}` as PostgREST handed it (numbers as JSON numbers). Most cases are
-valid documents, so the recorded value is the XML; the rest break one rule each, so the issue list is recorded. The
+Each case is one `{invoice, customer, items, company, preview?}` as PostgREST handed it (numbers as JSON numbers). Most cases are
+valid documents, so the recorded value is the XML; the rest break one rule each, so the issue list is recorded. Attachments are Buffers, which a JSON fixture cannot hold; the
+ported unit tests pin their bytes. The
 inputs are seeded, so a re-record against the same Accounted commit reproduces the file byte for byte.
 """
 
@@ -302,11 +303,64 @@ def boundary(rng: random.Random, n: int, field: str, delta: float) -> dict[str, 
   return case
 
 
+def head_case(rng: random.Random, n: int) -> dict[str, object]:
+  """What f55bc8614 added: BT-13, article numbers, delivery addresses, deductions as negative quantities, the OCR length
+  digit, an imported credit note by its total, and the draft preview."""
+  case = valid_case(rng, 2000 + n)
+  invoice, company, items = case["invoice"], case["company"], case["items"]
+  assert isinstance(invoice, dict) and isinstance(company, dict) and isinstance(items, list)
+  invoice["your_reference"] = rng.choice([None, "", " Bo & co "])
+  invoice["invoice_marking"] = rng.choice(["PO & 4711", " KST 5 ", "", None])
+  company["invoice_show_article_number"] = rng.choice([True, True, False, None, "yes"])
+  company["invoice_ocr_length_digit"] = rng.choice([True, False, None])
+  for item in items:
+    item["article_number"] = rng.choice([None, "", " A-<100> ", "4711"])
+
+  def part(*values: str) -> str | None:
+    return rng.choice([None, "", "  ", *values])
+
+  invoice["delivery_address"] = rng.choice(
+    [
+      None,
+      {},
+      "Lagergatan 3",
+      {
+        "name": part("Lager & Co", " Mottagaren "),
+        "address_line1": part("Lagergatan 3 <port 2>"),
+        "address_line2": part("Port 2"),
+        "postal_code": part("415 01"),
+        "city": part("Göteborg"),
+        "country": part("se", "NO"),
+      },
+    ]
+  )
+  invoice["delivery_country"] = rng.choice([None, None, "", "dk"])
+  if rng.random() < 0.5:
+    rate = next(i["vat_rate"] for i in items if i["line_type"] != "text")
+    quantity, unit_price = rng.choice([(-1, 100), (-0.25, 99.99), (0, 0), (5713, 0.1), (1, 571.3), (1, -100)])
+    net = ore(quantity * unit_price)
+    vat = ore(float(Decimal(repr(net)) * Decimal(str(rate)) / 100))
+    items.append(
+      {**items[0], "id": "extra", "line_type": "product", "description": "Avdrag", "unit": "st", "quantity": quantity, "unit_price": unit_price}
+      | {"discount_percent": None, "line_total": net, "vat_rate": rate, "vat_amount": vat, "sort_order": 50}
+    )
+    invoice["subtotal"] = ore(float(invoice["subtotal"]) + net)
+    invoice["vat_amount"] = ore(float(invoice["vat_amount"]) + vat)
+    invoice["total"] = ore(float(invoice["subtotal"]) + float(invoice["vat_amount"]))
+  if n % 3 == 0:
+    case["preview"] = True
+    invoice["invoice_number"] = rng.choice([None, "", " ", invoice["invoice_number"]])
+  if n % 20 == 0:
+    invoice["total"] = -500
+  return case
+
+
 def main() -> None:
   rng = random.Random(SEED)
   cases = [[valid_case(rng, n)] for n in range(400)] + [[broken(rng, n)] for n in range(260)]
   pairs = [(f, d) for f in BOUNDARY_FIELDS for d in BOUNDARY_DELTAS]
   cases += [[boundary(rng, i, field, delta)] for i, (field, delta) in enumerate(pairs)]
+  cases += [[head_case(rng, n)] for n in range(400)]
   OUT.mkdir(parents=True, exist_ok=True)
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "peppol.cases.json"

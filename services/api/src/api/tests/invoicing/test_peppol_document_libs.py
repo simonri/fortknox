@@ -65,7 +65,7 @@ def envelope(refusal: PeppolRefusal) -> dict[str, Any]:
 
 class TestGeneratePeppolDocumentOrResponse:
   def test_answers_a_failed_bis_preflight_with_the_first_issue_in_both_locales_and_the_full_issue_list(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(peppol_document, "generate_peppol_bis_billing_invoice", lambda *a: {"ok": False, "issues": ISSUES})
+    monkeypatch.setattr(peppol_document, "generate_peppol_bis_billing_invoice", lambda *a, **_: {"ok": False, "issues": ISSUES})
     result = generate_peppol_document_or_response({"customer": {"name": "Test AB"}, "items": []}, {}, LOG, "req-1")
     assert isinstance(result, PeppolRefusal)
     assert result.code == "VALIDATION_ERROR"
@@ -79,7 +79,7 @@ class TestGeneratePeppolDocumentOrResponse:
 
   def test_answers_a_missing_customer_with_its_own_bilingual_sentence(self, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[Any] = []
-    monkeypatch.setattr(peppol_document, "generate_peppol_bis_billing_invoice", lambda *a: calls.append(a))
+    monkeypatch.setattr(peppol_document, "generate_peppol_bis_billing_invoice", lambda *a, **_: calls.append(a))
     result = generate_peppol_document_or_response({"customer": None, "items": []}, {}, LOG, "req-1")
     assert calls == []
     assert isinstance(result, PeppolRefusal)
@@ -96,5 +96,5 @@ class TestGeneratePeppolDocumentOrResponse:
       "sender": {"scheme": "0007", "identifier": "5560000000"},
       "recipient": {"scheme": "0007", "identifier": "5560000001"},
     }
-    monkeypatch.setattr(peppol_document, "generate_peppol_bis_billing_invoice", lambda *a: document)
+    monkeypatch.setattr(peppol_document, "generate_peppol_bis_billing_invoice", lambda *a, **_: document)
     assert generate_peppol_document_or_response({"customer": {"name": "Test AB"}, "items": []}, {}, LOG, "req-1") == document

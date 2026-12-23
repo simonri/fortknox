@@ -1,6 +1,7 @@
 # ruff: noqa: TRY400 (failures are logged at error with the error attached, as the TS log.error did)
-"""src/lib/invoices/credit-invoice.ts, in part (ported early by invoicing.delta.03): the issue step every credit door
-shares. The rest of the file (creditNoteRefusal, createCreditNoteDraft, creditInvoice) comes with invoicing.api.23."""
+"""src/lib/invoices/credit-invoice.ts, in part (ported early by invoicing.delta.03): the guard list and the
+issue step every credit door shares. The rest of the file (createCreditNoteDraft, creditInvoice) comes with
+invoicing.api.23."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -12,11 +13,48 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.booking_mode import credit_note_needs_journal_entry
+from api.bookkeeping.credit_note_state import is_credit_note_document
+from api.bookkeeping.creditable_statuses import is_creditable_invoice_status
 from api.companies.entity_type import resolve_company_entity_type
+from api.invoices.build_credit_note import credit_note_original_reference
 from api.invoices.collection_forward_hook import schedule_collection_forward_drain
 from api.invoices.issue_and_book import InvoiceDeliverySnapshotError, IssuePartialFailure, archive_issued_invoice_pdf, record_manual_invoice_delivery
 from api.invoices.issue_credit_note import CreditNoteIssueFailure, credit_issue_failure_code, issue_credit_note
 from api.invoices.rows import select_one
+from api.money import to_double
+
+
+@dataclass(frozen=True, slots=True)
+class CreditRefusal:
+  code: str
+  details: dict[str, Any] | None = None
+
+
+def credit_note_refusal(original: Mapping[str, Any]) -> CreditRefusal | None:
+  """Why an invoice cannot be credited, or None when it can: the one guard list every door runs, MCP staging included.
+  `original` must hold its total: that is how a credit note without a link to its original is recognised."""
+  if original.get("document_type") and original["document_type"] != "invoice":
+    return CreditRefusal("INVOICE_CREDIT_NOT_INVOICE", {"document_type": original["document_type"]})
+  # A credit note is document_type 'invoice' too: crediting it would post a second reversal of the same sale. One
+  # imported without a link to its original is recognised by its total below zero, whatever status the import gave it.
+  if is_credit_note_document(original):
+    return CreditRefusal("INVOICE_CREDIT_NOT_INVOICE", {"reason": "credit_note"})
+  if original["status"] == "credited":
+    return CreditRefusal("INVOICE_CREDIT_ALREADY_CREDITED")
+  # 'partially_paid' is a known gap, not a rule: issue_credit_note flips the original to 'credited' with the same
+  # three-status compare-and-set AFTER the reversing verifikat is posted, so widening only this check would strand an
+  # immutable voucher. 'draft' and 'cancelled' are refused either way.
+  if not is_creditable_invoice_status(original["status"]):
+    return CreditRefusal("INVOICE_CREDIT_NOT_SENT", {"current_status": original["status"]})
+  # A refused ROT/RUT share booked onto the customer (rot_rut_reclaim) moved kronor from 1513 to 1510 after issue; the
+  # credit note reverses the issue-time split. Reverse the reclaim voucher first.
+  reclaimed = original.get("deduction_reclaimed_total")
+  if to_double(reclaimed or 0) > 0:
+    return CreditRefusal("INVOICE_CREDIT_ROT_RUT_RECLAIMED", {"deduction_reclaimed_total": reclaimed})
+  # Self-billed originals carry their number in external_invoice_number (#1820).
+  if not credit_note_original_reference(original):
+    return CreditRefusal("INVOICE_CREDIT_NO_NUMBER")
+  return None
 
 
 @dataclass(slots=True)

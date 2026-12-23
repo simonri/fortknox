@@ -16293,7 +16293,9 @@ export const downloadPeppolXmlQueryKey = (
  * Download an invoice as Peppol BIS Billing 3 XML
  *
  * The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers
- * VALIDATION_ERROR with every issue and no partial XML.
+ * VALIDATION_ERROR with every issue and no partial XML. preview=1 downloads a draft that has no invoice number yet
+ * (accounted#44): placeholder number and OCR, a marked preview file that staging refuses. An invoice that has its number
+ * gets its real document either way.
  */
 export const downloadPeppolXmlOptions = (
   options: Options<DownloadPeppolXmlData>,

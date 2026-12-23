@@ -17605,7 +17605,7 @@
           "invoices"
         ],
         "summary": "Download an invoice as Peppol BIS Billing 3 XML",
-        "description": "The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers\nVALIDATION_ERROR with every issue and no partial XML.",
+        "description": "The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers\nVALIDATION_ERROR with every issue and no partial XML. preview=1 downloads a draft that has no invoice number yet\n(accounted#44): placeholder number and OCR, a marked preview file that staging refuses. An invoice that has its number\ngets its real document either way.",
         "operationId": "download_peppol_xml",
         "security": [
           {
@@ -17621,6 +17621,24 @@
               "type": "string",
               "title": "Invoice Id"
             }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "1 downloads a draft without an invoice number as a marked preview; 0 or left out does not",
+              "title": "Preview"
+            },
+            "description": "1 downloads a draft without an invoice number as a marked preview; 0 or left out does not"
           }
         ],
         "responses": {

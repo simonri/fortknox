@@ -6,20 +6,15 @@ invoice, not to one send: every email delivery of the invoice carries them, in t
 only while the invoice is a draft that has never been emailed; after that the database freezes the links and refuses to
 delete their documents, because what the customer received with the invoice is räkenskapsinformation (BFL 7 kap)."""
 
-from typing import Final, Literal
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import service as bookkeeping
+from api.invoices.invoice_attachment_limits import MAX_INVOICE_ATTACHMENTS, MAX_INVOICE_ATTACHMENTS_TOTAL_BYTES
 from api.mailer.service import EmailAttachment
-
-# invoice-attachment-limits.ts: at most this many files ride along with one invoice.
-MAX_INVOICE_ATTACHMENTS: Final = 10
-# invoice-attachment-limits.ts: "Emails can be no larger than 40MB (including attachments after Base64 encoding)" (Resend).
-# Base64 turns 3 bytes into 4, so 25 MB of files is 33.4 MB on the wire, which leaves room for the PDF, body and headers.
-MAX_INVOICE_ATTACHMENTS_TOTAL_BYTES: Final = 25 * 1024 * 1024
 
 type InvoiceAttachmentLoadError = Literal["INVOICE_ATTACHMENTS_TOO_MANY", "INVOICE_ATTACHMENTS_TOO_LARGE", "INVOICE_ATTACHMENT_LOAD_FAILED"]
 

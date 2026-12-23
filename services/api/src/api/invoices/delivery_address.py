@@ -9,7 +9,7 @@ from typing import Annotated, Any, TypedDict
 from pydantic import AfterValidator, ConfigDict
 
 from api.common.zod import ZodModel, ZString, js_trim, max_len, regex, trim, union_branch, zod_issue
-from api.vat.service import is_assigned_country_code, normalize_country_code
+from api.vat import service as vat_service
 
 
 class InvoiceDeliveryAddress(TypedDict):
@@ -34,8 +34,8 @@ def _country(value: str) -> str:
   if value == "":
     return value
   shaped = _COUNTRY_SHAPE(js_trim(value))
-  normalized = normalize_country_code(shaped)
-  if not is_assigned_country_code(normalized):
+  normalized = vat_service.normalize_country_code(shaped)
+  if not vat_service.is_assigned_country_code(normalized):
     raise zod_issue("custom", "delivery_address.country must be an assigned ISO 3166-1 alpha-2 country code")
   return normalized  # type: ignore[return-value]
 

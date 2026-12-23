@@ -1156,12 +1156,12 @@ src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,925,invoici
 src/app/api/invoices/[id]/mark-sent/route.ts,route,api,248,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +81/-143; services/api/src/api/invoices/mark_sent_endpoints.py (POST /invoices/{invoice_id}/mark-sent)
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +4/-4; services/api/src/api/tests/invoicing/test_pdf_route.py
 src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/invoices/pdf_endpoints.py (GET /invoices/{invoice_id}/pdf)
-src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,418,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +121/-0; services/api/src/api/tests/invoicing/test_peppol_route.py
+src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,418,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +121/-0; services/api/src/api/tests/invoicing/test_peppol_route.py
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,api,112,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/invoicing/test_peppol_deliveries_route.py
 src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,41,invoicing,invoicing.api.01,done,"delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/invoices/peppol_endpoints.py (GET /invoices/{invoice_id}/peppol/deliveries); ensureInitialized only, nothing to port"
-src/app/api/invoices/[id]/peppol/route.ts,route,api,109,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +29/-16; services/api/src/api/invoices/peppol_endpoints.py (GET and POST /invoices/{invoice_id}/peppol)
-src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1296,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +102/-3; services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10; the connector-label case landed with invoicing.api.13)
-src/app/api/invoices/[id]/peppol/send/route.ts,route,api,91,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +1/-6; services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
+src/app/api/invoices/[id]/peppol/route.ts,route,api,109,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +29/-16; services/api/src/api/invoices/peppol_endpoints.py (GET and POST /invoices/{invoice_id}/peppol)
+src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1296,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +102/-3; services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10; the connector-label case landed with invoicing.api.13)
+src/app/api/invoices/[id]/peppol/send/route.ts,route,api,91,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +1/-6; services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,api,155,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
 src/app/api/invoices/[id]/quote-status/route.ts,route,api,116,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/quote-status)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,api,403,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_refresh_exchange_rate_route.py
@@ -1182,7 +1182,7 @@ src/app/api/invoices/[id]/underlag/__tests__/route.test.ts,test,api,218,invoicin
 src/app/api/invoices/[id]/underlag/route.ts,route,api,47,invoicing,invoicing.api.15,todo,
 src/app/api/invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,api,108,invoicing,invoicing.delta.03,done,services/api/src/api/tests/invoicing/test_voucher_candidates_route.py
 src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,77,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +31/-7; services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/voucher-candidates); the matcher's voucher and includeShared options are a stub until invoicing.delta.18
-src/app/api/invoices/__tests__/route.test.ts,test,api,1272,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +275/-16; services/api/src/api/tests/invoicing/test_invoices_collection_route.py
+src/app/api/invoices/__tests__/route.test.ts,test,api,1272,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +275/-16; services/api/src/api/tests/invoicing/test_invoices_collection_route.py
 src/app/api/invoices/autogiro/__tests__/routes.test.ts,test,api,363,invoicing,invoicing.api.15,todo,
 src/app/api/invoices/autogiro/debit-files/[id]/withdraw/route.ts,route,api,25,invoicing,invoicing.api.15,todo,
 src/app/api/invoices/autogiro/debit-files/route.ts,route,api,40,invoicing,invoicing.api.15,todo,
@@ -1222,7 +1222,7 @@ src/app/api/invoices/recurring/cron/route.ts,route,api,327,invoicing,invoicing.a
 src/app/api/invoices/recurring/route.ts,route,api,196,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +21/-7; services/api/src/api/invoices/recurring_endpoints.py (GET/POST /invoices/recurring)
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,104,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +67/-126; services/api/src/api/tests/invoicing/test_invoice_reminders.py; brought to head early by invoicing.delta.02
 src/app/api/invoices/reminders/action/route.ts,route,api,68,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +56/-211; services/api/src/api/invoices/reminder_action_endpoints.py (POST /invoices/reminders/action; the GET is Fortknox's read for the page Accounted renders on the server; public: the action token is the credential); brought to head early by invoicing.delta.02
-src/app/api/invoices/route.ts,route,api,385,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +64/-212; services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch)
+src/app/api/invoices/route.ts,route,api,385,invoicing,invoicing.api.02,delta,"delta b0b481b9d..f55bc8614: +64/-212; services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch); invoicing.delta.03 ported the behaviour its tests cover (credit_note_refusal, the series refusal, the delivery-note number failure); left: createCreditNoteDraft of credit-invoice.ts in place of the inline draft, and the coverage read of api.reports"
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,api,363,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +32/-1; services/api/src/api/tests/invoicing/test_self_billed_route.py
 src/app/api/invoices/self-billed/route.ts,route,api,137,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +7/-3; services/api/src/api/invoices/self_billed_endpoints.py (POST /invoices/self-billed)
 src/app/api/koppla/[token]/banks/[bic]/route.ts,route,api,22,banking,banking.api.10,todo,
@@ -8247,10 +8247,10 @@ src/lib/invoices/__tests__/pdf-tree.ts,test,api,79,invoicing,invoicing.api.02,re
 src/lib/invoices/__tests__/peppol-access.test.ts,test,api,221,invoicing,invoicing.api.08,delta,delta b0b481b9d..f55bc8614: +113/-10; services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-arrival.test.ts,test,api,139,invoicing,invoicing.delta.10,todo,
 src/lib/invoices/__tests__/peppol-attention.test.ts,test,api,56,invoicing,invoicing.api.25,todo,
-src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,api,1051,invoicing,invoicing.api.08,delta,delta b0b481b9d..f55bc8614: +380/-11; services/api/src/api/tests/invoicing/test_peppol_bis_billing.py (ported early by invoicing.api.01)
+src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,api,1051,invoicing,invoicing.api.08,done,delta b0b481b9d..f55bc8614: +380/-11; services/api/src/api/tests/invoicing/test_peppol_bis_billing.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-daily-report.test.ts,test,api,242,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,api,209,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +44/-1; services/api/src/api/tests/invoicing/test_peppol_delivery_sync.py
-src/lib/invoices/__tests__/peppol-delivery.test.ts,test,api,101,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +93/-2; services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
+src/lib/invoices/__tests__/peppol-delivery.test.ts,test,api,101,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_libs.py and test_peppol_delivery_preview.py
 src/lib/invoices/__tests__/peppol-document.test.ts,test,api,120,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,api,38,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-health.test.ts,test,api,531,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +113/-8; services/api/src/api/tests/invoicing/test_peppol_health.py
@@ -8258,7 +8258,7 @@ src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,api,38,invoicing,invo
 src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,api,192,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +2/-0; services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
 src/lib/invoices/__tests__/peppol-inbound.test.ts,test,api,1332,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +486/-21; services/api/src/api/tests/invoicing/test_peppol_inbound.py
 src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,api,243,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_inbox_delivery.py
-src/lib/invoices/__tests__/peppol-lines.test.ts,test,api,26,invoicing,invoicing.api.25,todo,
+src/lib/invoices/__tests__/peppol-lines.test.ts,test,api,26,invoicing,invoicing.api.25,done,services/api/src/api/tests/invoicing/test_peppol_bis_billing.py TestPeppolLines
 src/lib/invoices/__tests__/peppol-plan-rule.test.ts,test,api,234,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,api,911,invoicing,invoicing.api.08,delta,delta b0b481b9d..f55bc8614: +98/-2; services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,api,873,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +376/-0; services/api/src/api/tests/invoicing/test_peppol_registration.py
@@ -8406,7 +8406,7 @@ src/lib/invoices/counterparty-setoff/open-items.ts,lib,api,293,invoicing,invoici
 src/lib/invoices/counterparty-setoff/plan.ts,lib,api,276,invoicing,invoicing.api.22,todo,
 src/lib/invoices/counterparty-setoff/reversal.ts,lib,api,103,invoicing,invoicing.api.22,todo,
 src/lib/invoices/counterparty-setoff/state.ts,lib,api,317,invoicing,invoicing.api.23,todo,
-src/lib/invoices/credit-invoice.ts,lib,api,716,invoicing,invoicing.api.23,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/credit_invoice.py issueCreditNoteDraft (left: creditNoteRefusal, createCreditNoteDraft, creditInvoice)"
+src/lib/invoices/credit-invoice.ts,lib,api,716,invoicing,invoicing.api.23,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/credit_invoice.py creditNoteRefusal and issueCreditNoteDraft (left: createCreditNoteDraft, creditInvoice)"
 src/lib/invoices/credit-note-booked-ore.ts,lib,api,50,invoicing,invoicing.api.23,done,services/api/src/api/invoices/credit_note_booked_ore.py; ported early by invoicing.delta.03
 src/lib/invoices/credit-note-refund-plan.ts,lib,api,201,invoicing,invoicing.api.23,done,services/api/src/api/invoices/credit_note_refund_plan.py; ported early by invoicing.delta.03
 src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/credit-note-send-mode.ts (invoicing.web.01)
@@ -8475,7 +8475,7 @@ src/lib/invoices/fine-print.ts,lib,api,50,invoicing,invoicing.api.23,todo,
 src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py detect_invoice_font_file_format / to_invoice_font_data_url (ported early by invoicing.api.01)
 src/lib/invoices/gron-teknik-claim.ts,lib,api,289,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +50/-38; services/api/src/api/invoices/gron_teknik_claim.py (ported early by invoicing.api.02); parity tests/parity/invoicing/gron_teknik_claim.expected.json.gz
 src/lib/invoices/gron-teknik-file.ts,lib,api,204,invoicing,invoicing.api.23,todo,
-src/lib/invoices/invoice-attachment-limits.ts,lib,api,129,invoicing,invoicing.api.23,todo,
+src/lib/invoices/invoice-attachment-limits.ts,lib,api,129,invoicing,invoicing.api.23,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/invoice_attachment_limits.py, the send limits (left: the per-file limit, attachmentsEditable and the picked-file checks)"
 src/lib/invoices/invoice-attachments.ts,lib,api,307,invoicing,invoicing.api.24,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/invoice_attachments.py loadInvoiceEmailAttachments and the two limits (left: listing, linking and unlinking)"
 src/lib/invoices/invoice-customer.ts,lib,api,19,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-deliveries.ts,lib,api,339,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +93/-18; services/api/src/api/invoices/invoice_deliveries.py reserveInvoiceDelivery/sendTrackedInvoiceEmail (ported early by invoicing.api.02) and issue_and_book.py recordManualInvoiceDelivery (invoicing.api.01)
@@ -8547,22 +8547,22 @@ src/lib/invoices/pdf-render-helpers.ts,lib,api,69,invoicing,invoicing.api.07,del
 src/lib/invoices/pdf-template.tsx,lib,api,1128,invoicing,invoicing.api.08,delta,delta b0b481b9d..f55bc8614: +263/-77; services/api/src/api/invoices/pdf_template.py + templates/invoice_pdf.html (WeasyPrint; text parity tests/parity/invoicing/test_parity_invoice_pdf.py) (ported early by invoicing.api.01)
 src/lib/invoices/peppol-access.ts,lib,api,248,invoicing,invoicing.api.08,delta,delta b0b481b9d..f55bc8614: +76/-11; services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-attention.ts,lib,api,56,invoicing,invoicing.api.25,todo,
-src/lib/invoices/peppol-bis-billing.ts,lib,api,924,invoicing,invoicing.api.08,delta,"delta b0b481b9d..f55bc8614: +209/-29; services/api/src/api/invoices/peppol_bis_billing.py (ported early by invoicing.api.01; byte-exact UBL: tests/parity/invoicing peppol_bis_billing, 660 cases)"
+src/lib/invoices/peppol-bis-billing.ts,lib,api,924,invoicing,invoicing.api.08,done,"delta b0b481b9d..f55bc8614: +209/-29; services/api/src/api/invoices/peppol_bis_billing.py (at head by invoicing.delta.03; byte-exact UBL: tests/parity/invoicing peppol_bis_billing, 1,088 cases)"
 src/lib/invoices/peppol-daily-report.ts,lib,api,306,invoicing,invoicing.api.25,todo,
 src/lib/invoices/peppol-delivery-sync.ts,lib,api,202,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +51/-17; services/api/src/api/invoices/peppol_delivery_sync.py
-src/lib/invoices/peppol-delivery.ts,lib,api,244,invoicing,invoicing.api.09,delta,"delta b0b481b9d..f55bc8614: +16/-17; services/api/src/api/invoices/peppol_delivery.py (begun early by invoicing.api.01; invoicing.api.09 added stagePeppolDelivery, findReplaceableSubmission, listPeppolDeliverySummaries, persistVerifiedPeppolEvent, persistPeppolEvidence over the peppol module's lifecycle RPCs)"
-src/lib/invoices/peppol-document.ts,lib,api,196,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +15/-1; services/api/src/api/invoices/peppol_document.py (ported early by invoicing.api.01)
+src/lib/invoices/peppol-delivery.ts,lib,api,244,invoicing,invoicing.api.09,delta,"delta b0b481b9d..f55bc8614: +16/-17; services/api/src/api/invoices/peppol_delivery.py (begun early by invoicing.api.01; invoicing.api.09 added stagePeppolDelivery, findReplaceableSubmission, listPeppolDeliverySummaries, persistVerifiedPeppolEvent, persistPeppolEvidence over the peppol module's lifecycle RPCs); the preview refusal is ported (invoicing.delta.03); left: listPeppolDeliverySummaries was deleted upstream"
+src/lib/invoices/peppol-document.ts,lib,api,196,invoicing,invoicing.api.09,done,delta b0b481b9d..f55bc8614: +15/-1; services/api/src/api/invoices/peppol_document.py (ported early by invoicing.api.01); at head by invoicing.delta.03
 src/lib/invoices/peppol-failed-invoices.ts,lib,api,37,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_failed_invoices.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-health.ts,lib,api,617,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +79/-6; services/api/src/api/invoices/peppol_health.py (resolveMemberEmail is channels' stub api.notifications.service.resolve_member_email)
 src/lib/invoices/peppol-identifiers.ts,lib,api,32,invoicing,invoicing.api.09,delta,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/invoices/peppol_identifiers.py (the connect-contract scheme rule inline, DECISIONS invoicing.api.09)"
 src/lib/invoices/peppol-inbound-ubl.ts,lib,api,395,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +3/-4; services/api/src/api/invoices/peppol_inbound_ubl.py
 src/lib/invoices/peppol-inbound.ts,lib,api,1379,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +483/-42; services/api/src/api/invoices/peppol_inbound.py
 src/lib/invoices/peppol-inbox-delivery.ts,lib,api,368,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +71/-1; services/api/src/api/invoices/peppol_inbox_delivery.py
-src/lib/invoices/peppol-lines.ts,lib,api,19,invoicing,invoicing.api.25,todo,
+src/lib/invoices/peppol-lines.ts,lib,api,19,invoicing,invoicing.api.25,done,services/api/src/api/invoices/peppol_lines.py (ported early by invoicing.delta.03)
 src/lib/invoices/peppol-plan-rule.ts,lib,api,184,invoicing,invoicing.api.25,todo,
 src/lib/invoices/peppol-reading.ts,lib,api,15,invoicing,invoicing.api.25,todo,
 src/lib/invoices/peppol-registration.ts,lib,api,767,invoicing,invoicing.api.09,delta,delta b0b481b9d..f55bc8614: +272/-16; services/api/src/api/invoices/peppol_registration.py (FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS)
-src/lib/invoices/peppol-send-service.ts,lib,api,997,invoicing,invoicing.api.10,delta,"delta b0b481b9d..f55bc8614: +90/-23; services/api/src/api/invoices/peppol_send_service.py (send_invoice_via_peppol, get_invoice_peppol_readiness and the message helpers; listInvoicePeppolDeliveries ported early by invoicing.api.01)"
+src/lib/invoices/peppol-send-service.ts,lib,api,997,invoicing,invoicing.api.10,delta,"delta b0b481b9d..f55bc8614: +90/-23; services/api/src/api/invoices/peppol_send_service.py (send_invoice_via_peppol, get_invoice_peppol_readiness and the message helpers; listInvoicePeppolDeliveries ported early by invoicing.api.01); invoicing.delta.03 ported the attachments and the series refusal; left: the usage gate (lib/usage/gate.ts), the attachment blockers of getInvoicePeppolReadiness"
 src/lib/invoices/peppol-settings-service.ts,lib,api,402,invoicing,invoicing.api.10,delta,delta b0b481b9d..f55bc8614: +117/-63; services/api/src/api/invoices/peppol_settings_service.py (the api.invoices.service names delegate to it; the transport resolves through api.invoices.service.resolve_peppol_transport)
 src/lib/invoices/peppol-transport.ts,lib,api,361,invoicing,invoicing.api.10,delta,delta b0b481b9d..f55bc8614: +60/-3; services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
 src/lib/invoices/postal-address.ts,lib,api,67,invoicing,invoicing.api.25,todo,

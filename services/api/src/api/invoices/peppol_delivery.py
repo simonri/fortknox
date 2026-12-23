@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.common.port_stub import PortStub
-from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_CUSTOMIZATION_ID, PEPPOL_BIS_BILLING_PROFILE_ID
+from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_CUSTOMIZATION_ID, PEPPOL_BIS_BILLING_PROFILE_ID, is_peppol_preview_xml
 from api.invoices.peppol_transport import PeppolDeliveryEvidence, PeppolParticipant, PeppolVerifiedEvent
 from api.peppol import service as peppol_service
 
@@ -48,11 +48,19 @@ def is_fiscal_period_missing_error(err: object) -> bool:
   return code == "P0002" and isinstance(message, str) and _FISCAL_PERIOD_RETENTION.search(message) is not None
 
 
+def _refuse_preview_document(document: Mapping[str, Any]) -> None:
+  """A draft preview (accounted#44) carries a placeholder invoice number and OCR: it is for reading, never for a delivery
+  row, and so never for the network (every send stages first). Checked on the flag and on the XML itself."""
+  if document.get("preview") or is_peppol_preview_xml(document["xml"]):
+    raise RuntimeError("A Peppol draft preview cannot be staged for delivery")
+
+
 async def stage_peppol_delivery_as_actor(
   session: AsyncSession, company_id: UUID | str, invoice_id: str, actor_id: UUID | str | None, document: Mapping[str, Any]
 ) -> dict[str, Any]:
   """Stage the generated document (stage_peppol_delivery_as_actor: the named actor must be a non-viewer member). The
   dashboard's stage_peppol_delivery is the same call with the request's user as the actor (auth.uid())."""
+  _refuse_preview_document(document)
   staged = await peppol_service.stage_peppol_delivery_as_actor(
     session,
     actor_id=actor_id,

@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts (39 cases): POST /invoices/{id}/peppol/send,
+"""Port of src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts (42 cases): POST /invoices/{id}/peppol/send,
 the door over api.invoices.peppol_send_service.send_invoice_via_peppol.
 
 The TS queued the user-client reads (sandbox flag, invoice, company settings, the stage RPC) and the service-role
@@ -11,14 +11,18 @@ echoes the event onto the staged delivery, as the TS's serviceRpcEcho did. A reg
 the access point, as the TS registered makeTransport().
 """
 
+import base64
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, ClassVar
 from uuid import UUID
 
 import httpx
 import pytest
+from api.bookkeeping import document_service
+from api.bookkeeping import service as bookkeeping_service
 from api.bookkeeping.rows import pg_row
 from api.dimensions.errors import MandatoryDimensionMissingError
 from api.invoices import issue_and_book, peppol_send_service, peppol_transport
@@ -996,3 +1000,76 @@ class TestPeppolSendSaysWhatHappenedToTheInvoice:
     assert (error["details"]["invoice_status"], error["details"]["journal_entry_id"]) == ("overdue", str(entry))
     assert issuance.mark_sent == 0
     assert issuance.restored == []
+
+
+async def attach(session: AsyncSession, company: UUID, user: User, name: str, content: bytes, mime: str = "application/pdf") -> str:
+  """Archive a file and link it to the invoice; its storage path."""
+  document = await document_service.upload_document(
+    session, user.id, company, {"name": name, "buffer": content, "type": mime}, {"upload_source": "file_upload"}
+  )
+  await session.execute(
+    text("INSERT INTO invoice_attachments (company_id, invoice_id, document_id) VALUES (:c, :i, CAST(:d AS uuid))"),
+    {"c": company, "i": INVOICE_ID, "d": str(document["id"])},
+  )
+  return str(document["storage_path"])
+
+
+async def staged_xml(session: AsyncSession) -> list[str]:
+  return list((await session.execute(text("SELECT xml_payload FROM peppol_deliveries"))).scalars())
+
+
+@pytest.mark.usefixtures("lifecycle")
+class TestAttachmentsInsideTheEFaktura:
+  """crm#1545. The archive is the test bucket; the draft proves nothing is numbered when a file stops the send."""
+
+  DRAFT: ClassVar[dict[str, Any]] = {"status": "draft", "invoice_number": None}
+
+  async def number(self, session: AsyncSession) -> str | None:
+    return (await session.execute(text("SELECT invoice_number FROM invoices WHERE id = :i"), {"i": INVOICE_ID})).scalar_one()
+
+  async def test_embeds_the_invoices_pdf_in_the_xml_it_stages_and_submits(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, transport: FakeTransport
+  ) -> None:
+    # The archive takes links on a draft only, so the send issues it first.
+    await ready(session, company, user, status="draft")
+    content = b"%PDF-1.7 tidrapport"
+    await attach(session, company, user, "Tidrapport.pdf", content)
+    res = await send(client)
+    assert res.status_code == 201
+    [xml] = await staged_xml(session)
+    encoded = base64.b64encode(content).decode()
+    assert f'<cbc:EmbeddedDocumentBinaryObject mimeCode="application/pdf" filename="Tidrapport.pdf">{encoded}</cbc:EmbeddedDocumentBinaryObject>' in xml
+    [submission] = transport.submissions
+    assert submission.document == xml
+
+  async def test_refuses_a_file_that_is_not_a_pdf_in_swedish_staging_and_sending_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, transport: FakeTransport, issuance: Issuance
+  ) -> None:
+    await ready(session, company, user, **self.DRAFT)
+    await attach(session, company, user, "kvitto.png", b"\x89PNG\r\n\x1a\n" + bytes(16), "image/png")
+    res = await send(client)
+    error = res.json()["error"]
+    assert (res.status_code, error["code"]) == (400, "VALIDATION_ERROR")
+    assert "kvitto.png är ingen PDF" in error["message"]
+    assert error["details"]["issues"][0]["code"] == "PEPPOL_ATTACHMENT_NOT_PDF"
+    assert await staged_xml(session) == []
+    assert (transport.lookups, transport.submissions, issuance.mark_sent) == ([], [], 0)
+    assert await self.number(session) is None
+
+  async def test_answers_the_archives_503_when_an_attachment_cannot_be_read_sending_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, transport: FakeTransport, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await ready(session, company, user, **self.DRAFT)
+    path = await attach(session, company, user, "Tidrapport.pdf", b"%PDF-1.7 tidrapport")
+    asked: list[str] = []
+
+    async def unreadable(storage_path: str, _company_id: Any) -> Any:
+      asked.append(storage_path)
+      return SimpleNamespace(data=None)
+
+    monkeypatch.setattr(bookkeeping_service, "download_document_object", unreadable)
+    res = await send(client)
+    assert (res.status_code, res.json()["error"]["code"]) == (503, "INVOICE_ATTACHMENT_LOAD_FAILED")
+    assert asked == [path]
+    assert transport.submissions == []
+    assert await self.number(session) is None

@@ -54,11 +54,11 @@ def test_effective_quote_status(parity_fixture, assert_parity) -> None:
 
 
 def test_peppol_bis_billing(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
-  """Byte-exact UBL (PLAN 4.6) over 660 seeded invoices (record_invoicing_peppol.py), or the same issue list. The luhn
+  """Byte-exact UBL (PLAN 4.6) over 1,088 seeded invoices (record_invoicing_peppol.py), or the same issue list. The luhn
   and IBAN/BIC validators are purchasing stubs, run as their TS behavior while they are."""
   install_owner_fakes(monkeypatch)
   assert_parity(
-    lambda case: generate_peppol_bis_billing_invoice(case["invoice"], case["customer"], case["items"], case["company"]),
+    lambda case: generate_peppol_bis_billing_invoice(case["invoice"], case["customer"], case["items"], case["company"], preview=case.get("preview") is True),
     parity_fixture("invoicing/peppol_bis_billing.expected.json.gz"),
   )
 

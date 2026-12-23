@@ -38,18 +38,25 @@ from uuid import UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.service import is_bookkeeping_error
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import js_trim
+from api.invoices.invoice_attachments import load_invoice_email_attachments
 from api.invoices.invoice_customer import invoice_lacks_customer
 from api.invoices.issue_and_book import IssueResult, finish_issued_invoice, mark_invoice_sent_and_book, restore_unbooked_draft
-from api.invoices.numbering import ensure_invoice_number
+from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure
 from api.invoices.payee import snapshot_invoice_payee
 from api.invoices.payment_accounts import has_required_invoice_payment_account
 from api.invoices.peppol_access import check_peppol_send_permission, get_peppol_access_summary
-from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID, PEPPOL_BIS_BILLING_PROFILE_ID
+from api.invoices.peppol_bis_billing import (
+  PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID,
+  PEPPOL_BIS_BILLING_PROFILE_ID,
+  attachment_facts,
+  peppol_attachment_issues,
+)
 from api.invoices.peppol_delivery import (
   find_replaceable_submission,
   is_fiscal_period_missing_error,
@@ -223,9 +230,7 @@ def _is_real_invoice(invoice: dict[str, Any]) -> bool:
 
 
 def _is_sendable_invoice(invoice: dict[str, Any]) -> bool:
-  return (
-    _is_real_invoice(invoice) and not invoice.get("credited_invoice_id") and not invoice.get("is_self_billed") and invoice.get("status") in SENDABLE_STATUSES
-  )
+  return _is_real_invoice(invoice) and not is_credit_note_document(invoice) and not invoice.get("is_self_billed") and invoice.get("status") in SENDABLE_STATUSES
 
 
 def _participant(value: dict[str, Any]) -> PeppolParticipant:
@@ -289,6 +294,17 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
     if not has_required_invoice_payment_account(company, invoice):
       return refuse("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING", details={"currency": invoice.get("currency")})
 
+  # The invoice's files ride inside the e-faktura (crm#1545), read from the archive and checked (PDF only, the Peppol size
+  # ceiling) before a number is taken, so a file the message cannot carry stops the send while nothing irreversible has
+  # happened.
+  attachments = await load_invoice_email_attachments(session, company_id, invoice_id)
+  if isinstance(attachments, str):
+    return refuse(attachments)
+  attachment_issues = peppol_attachment_issues(attachment_facts(attachments))
+  if attachment_issues:
+    log_refusal("VALIDATION_ERROR", issues=[i["code"] for i in attachment_issues])
+    return _failure("VALIDATION_ERROR", message_sv=attachment_issues[0]["messageSv"], details={"issues": peppol_issue_details(attachment_issues)})
+
   number_pending = was_draft and not invoice.get("invoice_number")
   if number_pending and not dry_run:
     try:
@@ -297,9 +313,12 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
       raise
     except Exception as err:
       log.error("failed to assign invoice number before Peppol send", error=repr(err))
-      return refuse("INVOICE_CREATE_NUMBER_ASSIGN_FAILED")
+      failure = invoice_numbering_failure(err, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED")
+      return refuse(failure.code, details=failure.details, message_sv=failure.message_sv)
 
-  generated = generate_peppol_document({**invoice, "invoice_number": PLACEHOLDER_INVOICE_NUMBER} if number_pending and dry_run else invoice, company)
+  generated = generate_peppol_document(
+    {**invoice, "invoice_number": PLACEHOLDER_INVOICE_NUMBER} if number_pending and dry_run else invoice, company, attachments
+  )
   if not generated["ok"]:
     if generated["reason"] == "customer_missing":
       return refuse("VALIDATION_ERROR", message_sv=PEPPOL_CUSTOMER_MISSING_MESSAGE_SV, details={"field": "invoice.customer"})
@@ -330,6 +349,7 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
         "transport_provider": transport.provider,
         "remaining_sends": permission["remaining"],
         "will_issue_invoice": was_draft,
+        "attachments": [{"file_name": file.filename, "file_size_bytes": len(file.content)} for file in attachments],
         "network_submitted": False,
         # The SMP lookup and the submission are network calls: commit only.
         "recipient_lookup": "on_commit",

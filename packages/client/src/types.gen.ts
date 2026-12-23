@@ -11096,7 +11096,14 @@ export type DownloadPeppolXmlData = {
      */
     invoice_id: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Preview
+     *
+     * 1 downloads a draft without an invoice number as a marked preview; 0 or left out does not
+     */
+    preview?: string | null;
+  };
   url: "/invoices/{invoice_id}/peppol";
 };
 
