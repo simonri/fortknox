@@ -1858,3 +1858,14 @@ files,tests/pg/commit-journal-entry-event-outbox.pg.test.ts,done,services/api/sr
 tests,tests/pg/commit-journal-entry-event-outbox.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 files,tests/pg/delete-empty-fiscal-period.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_empty_fiscal_period.py; cases 12/13 (the EXECUTE grants case dropped: a Python function has none)
 tests,tests/pg/delete-empty-fiscal-period.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_empty_fiscal_period.py; cases 12/13 (the EXECUTE grants case dropped: a Python function has none)
+files,tests/pg/delete-last-voucher-correction-pointers.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_correction_pointers.py; cases 9/9
+tests,tests/pg/delete-last-voucher-correction-pointers.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_correction_pointers.py; cases 9/9
+files,tests/pg/delete-last-voucher-released-pointers.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_released_pointers.py; cases 16/16
+tests,tests/pg/delete-last-voucher-released-pointers.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_released_pointers.py; cases 16/16
+files,tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
+tests,tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
+files,tests/pg/entry-date-in-fiscal-period.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_entry_date_in_fiscal_period.py; cases 12/12
+tests,tests/pg/entry-date-in-fiscal-period.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_entry_date_in_fiscal_period.py; cases 12/12
+files,tests/pg/event-log-first-use-period-lock.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_event_log_first_use_period_lock.py; cases 1/1 (the lib/init load counting has no counterpart: handlers wired at import; DECISIONS 2026-12-02)
+tests,tests/pg/event-log-first-use-period-lock.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_event_log_first_use_period_lock.py; cases 1/1 (the lib/init load counting has no counterpart: handlers wired at import; DECISIONS 2026-12-02)
+chunks,bookkeeping.tests.04,done,10 of 10 file rows closed (5 by part 1; 5 by part 2); cases 91/93 (part 1: 49/51; part 2: 42/42 run); 1 grants case and 1 duplicate service_role case dropped; one case needs_stub api.reports.service.generate_trial_balance

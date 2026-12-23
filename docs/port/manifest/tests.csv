@@ -5186,10 +5186,10 @@ tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,dropped,"cases 0/6
 tests/pg/deferred-tax.pg.test.ts,pg_test,tax,10,332,todo,
 tests/pg/definer-function-grants.pg.test.ts,pg_test,platform,9,401,done,"delta b0b481b9d..f55bc8614: +30/-0; services/api/src/api/tests/integrity/test_pg_definer_function_grants.py, unchanged: the pin adds 16 functions to SERVICE_ROLE_ONLY, the list of the grant ratchets dropped under PLAN 4.1 step 4; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
 tests/pg/delete-empty-fiscal-period.pg.test.ts,pg_test,bookkeeping,13,248,done,services/api/src/api/tests/bookkeeping/test_pg_delete_empty_fiscal_period.py; cases 12/13 (the EXECUTE grants case dropped: a Python function has none)
-tests/pg/delete-last-voucher-correction-pointers.pg.test.ts,pg_test,bookkeeping,3,293,todo,
+tests/pg/delete-last-voucher-correction-pointers.pg.test.ts,pg_test,bookkeeping,3,293,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_correction_pointers.py; cases 9/9
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_ib.py; cases 2/2 (engine.delete_last_voucher)
-tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13,638,todo,
-tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,todo,
+tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13,638,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_released_pointers.py; cases 16/16
+tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
 tests/pg/delivery-note-number.pg.test.ts,pg_test,invoicing,4,101,todo,
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
 tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
@@ -5228,9 +5228,9 @@ tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,todo,
 tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database)
 tests/pg/entries-with-account-lines.pg.test.ts,pg_test,platform,4,206,done,"services/api/src/api/tests/integrity/test_pg_entries_with_account_lines.py; cases 3/4, 1 dropped (anon EXECUTE grant, PLAN 4.1 step 4)"
-tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,bookkeeping,12,389,todo,
+tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,bookkeeping,12,389,done,services/api/src/api/tests/bookkeeping/test_pg_entry_date_in_fiscal_period.py; cases 12/12
 tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,platform,1,90,done,services/api/src/api/tests/integrity/test_pg_event_log_first_use_invoice_sent.py; cases 1/1
-tests/pg/event-log-first-use-period-lock.pg.test.ts,pg_test,bookkeeping,1,97,todo,
+tests/pg/event-log-first-use-period-lock.pg.test.ts,pg_test,bookkeeping,1,97,done,services/api/src/api/tests/bookkeeping/test_pg_event_log_first_use_period_lock.py; cases 1/1 (the lib/init load counting has no counterpart: handlers wired at import; DECISIONS 2026-12-02)
 tests/pg/event-outbox-async.pg.test.ts,pg_test,events,12,315,done,services/api/src/api/tests/events/test_pg_event_outbox_async.py; cases 10/12
 tests/pg/event-outbox.pg.test.ts,pg_test,events,16,433,done,services/api/src/api/tests/events/test_pg_event_outbox.py; cases 13/16
 tests/pg/event-personal-details.pg.test.ts,pg_test,events,8,318,done,services/api/src/api/tests/events/test_pg_event_personal_details.py; cases 7/8
