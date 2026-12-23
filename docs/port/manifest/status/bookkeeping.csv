@@ -1889,4 +1889,4 @@ files,tests/pg/journal-entries-list-order-indexes.pg.test.ts,done,services/api/s
 tests,tests/pg/journal-entries-list-order-indexes.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_journal_entries_list_order_indexes.py; cases 3/3
 files,tests/pg/journal-entry-followups.pg.test.ts,done,"services/api/src/api/tests/bookkeeping/test_pg_journal_entry_followups.py; cases 10/11 (dropped: a user without membership reads nothing; no RLS, DECISIONS 2026-12-23)"
 tests,tests/pg/journal-entry-followups.pg.test.ts,done,"services/api/src/api/tests/bookkeeping/test_pg_journal_entry_followups.py; cases 10/11 (dropped: a user without membership reads nothing; no RLS, DECISIONS 2026-12-23)"
-chunks,bookkeeping.tests.05,done,10/10 files; part 1 (4) and part 2 (6)
+chunks,bookkeeping.tests.05,done,"10 of 10 file rows closed (4 by part 1; 6 by part 2); cases 88/93 (part 1: 53/54; part 2: 35/39); dropped: 4 cases on SQL signatures and grants, 1 on RLS for a user without membership"
