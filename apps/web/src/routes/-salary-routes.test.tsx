@@ -168,6 +168,125 @@ describe("/salary", () => {
   });
 });
 
+describe("/salary at the f55bc8614 pin", () => {
+  function runRow(year: number, month: number, status = "booked") {
+    return {
+      id: `run-${year}-${month}`,
+      period_year: year,
+      period_month: month,
+      status,
+      payment_date: `${year}-${String(month).padStart(2, "0")}-25`,
+      total_gross: 30000,
+      total_net: 23000,
+    };
+  }
+
+  function respond(
+    routes: Record<string, () => Response>,
+    create?: (body: unknown) => Response,
+  ) {
+    apiFetch.mockImplementation(
+      async (path: string, init?: { method?: string; body?: string }) => {
+        if (path === "/salary/runs" && init?.method === "POST" && create)
+          return create(JSON.parse(init.body ?? "{}"));
+        return routes[path]?.() ?? json({ error: "Not found" }, 404);
+      },
+    );
+  }
+
+  async function renderLanding() {
+    const Page = SalaryRoute.options.component;
+    if (!Page) throw new Error("no component");
+    return renderPage(Page);
+  }
+
+  it("says the run list could not be read and reads it again on Försök igen", async () => {
+    let ok = false;
+    respond({
+      "/salary/runs": () =>
+        ok ? json({ data: [runRow(2026, 9)] }) : json({ error: "x" }, 500),
+      "/salary/employees": () => json({ data: [{ id: "e1" }] }),
+    });
+    await renderLanding();
+    expect(await screen.findByText(sv.salary.runs_load_failed)).toBeTruthy();
+    ok = true;
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    expect(await screen.findByText("2026-09")).toBeTruthy();
+  });
+
+  it("offers no run to start while there is nobody to pay", async () => {
+    respond({
+      "/salary/runs": () => json({ data: [] }),
+      "/salary/employees": () => json({ data: [] }),
+    });
+    await renderLanding();
+    // While the reads are in flight the plain button stands there, disabled.
+    expect(
+      screen.getByRole("button", { name: /Starta lönekörning/ }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /Starta lönekörning/ }),
+      ).toBeNull(),
+    );
+  });
+
+  it("lists a year of runs and the rest behind Visa alla", async () => {
+    const runs = Array.from({ length: 14 }, (_, i) =>
+      runRow(2025 + Math.floor((i + 7) / 12), ((i + 7) % 12) + 1),
+    ).reverse();
+    respond({
+      "/salary/runs": () => json({ data: runs }),
+      "/salary/employees": () => json({ data: [{ id: "e1" }] }),
+    });
+    await renderLanding();
+    expect(await screen.findByText("2026-09")).toBeTruthy();
+    expect(screen.queryByText("2025-08")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Visa alla (14)" }));
+    expect(screen.getByText("2025-08")).toBeTruthy();
+  });
+
+  it("names the pay day and the AGI month in the menu and starts the month that was picked", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-10-10T10:00:00Z"),
+    });
+    try {
+      const create = vi.fn(() => json({ data: { id: "run-new" } }, 201));
+      respond(
+        {
+          "/salary/runs": () => json({ data: [runRow(2026, 9)] }),
+          "/salary/employees": () => json({ data: [{ id: "e1" }] }),
+          "/settings": () => json({ data: { salary_pay_day: 27 } }),
+        },
+        create,
+      );
+      await renderLanding();
+      await screen.findByRole("button", { name: /2026-10/ });
+      fireEvent.click(
+        screen.getByRole("button", { name: sv.common.more_options }),
+      );
+      expect(
+        await screen.findByText(/Utbetalning 2026-08-27 · AGI för 2026-08/),
+      ).toBeTruthy();
+      // September has a run: the menu says so instead of starting a second one.
+      expect(screen.getByText(sv.salary.start_run_choice_exists)).toBeTruthy();
+      fireEvent.click(screen.getByText("Starta lönekörning 2026-08"));
+      await waitFor(() =>
+        expect(create).toHaveBeenCalledWith({
+          period_year: 2026,
+          period_month: 8,
+        }),
+      );
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/salary/runs/run-new"),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("/payslip/$token", () => {
   async function renderPayslip(body: unknown, status = 200) {
     vi.spyOn(PayslipRoute, "useParams").mockReturnValue({

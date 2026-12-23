@@ -176,7 +176,8 @@ describe.each([
     '<div className="contents" {...editProps}>',
   ],
 ])("%s Escape wiring", (_name, path, owner, hold, tracked) => {
-  const source = subjectSource(path);
+  // One space per line break: the formatter breaks a long opening tag over lines.
+  const source = subjectSource(path).replace(/\s+/g, " ");
   const waiting = waitingFor({ [path]: owner });
 
   it.skipIf(waiting.length > 0)(

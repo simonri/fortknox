@@ -324,3 +324,284 @@ describe("/salary/employees", () => {
     );
   });
 });
+
+describe("/salary/employees at the f55bc8614 pin", () => {
+  it("shows the inactive employees only once Visa inaktiva is on", async () => {
+    respondWith({
+      "/salary/employees": {
+        data: [
+          { ...EMPLOYEE, is_active: true },
+          { ...EMPLOYEE, id: "e2", first_name: "Bertil", is_active: false },
+        ],
+      },
+    });
+    await mount(EmployeesRoute.options.component);
+    expect(await screen.findByText("Anna Andersson")).toBeTruthy();
+    expect(apiFetch).toHaveBeenCalledWith("/salary/employees?active=false");
+    expect(screen.queryByText("Bertil Andersson")).toBeNull();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText("Bertil Andersson")).toBeTruthy();
+    expect(screen.getByText(sv.employees.inactive_badge)).toBeTruthy();
+  });
+
+  it("shows a register whose employees are all inactive", async () => {
+    respondWith({
+      "/salary/employees": { data: [{ ...EMPLOYEE, is_active: false }] },
+    });
+    await mount(EmployeesRoute.options.component);
+    expect(await screen.findByText("Anna Andersson")).toBeTruthy();
+  });
+
+  it("says a failed read instead of an empty register", async () => {
+    apiFetch.mockImplementation(async () => json({ error: "x" }, 500));
+    await mount(EmployeesRoute.options.component);
+    expect(
+      await screen.findByText(
+        sv.employees.load_failed_title,
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("/salary/employees/$id at the f55bc8614 pin", () => {
+  const PANELS = {
+    "/salary/employees/e1/benefits": { data: [] },
+    "/salary/employees/e1/recurring-lines": { data: [] },
+    "/salary/employees/e1/opening-balances": { data: null },
+  };
+
+  function mountEmployee(
+    employee: Record<string, unknown>,
+    patch?: (body: Record<string, unknown>) => Response,
+  ) {
+    vi.spyOn(EmployeeRoute, "useParams").mockReturnValue({ id: "e1" } as never);
+    respondWith({ "/salary/employees/e1": { data: employee }, ...PANELS });
+    const reads = apiFetch.getMockImplementation();
+    apiFetch.mockImplementation(
+      async (path: string, init?: { method?: string; body?: string }) =>
+        init?.method === "PATCH" && patch
+          ? patch(JSON.parse(init.body ?? "{}"))
+          : reads?.(path, init),
+    );
+    return mount(EmployeeRoute.options.component);
+  }
+
+  it("tells a missing employee from one that could not be read", async () => {
+    vi.spyOn(EmployeeRoute, "useParams").mockReturnValue({ id: "e1" } as never);
+    apiFetch.mockImplementation(async () => json({ error: "x" }, 404));
+    await mount(EmployeeRoute.options.component);
+    expect(
+      await screen.findByText(sv.salary_employee.detail_not_found),
+    ).toBeTruthy();
+    cleanup();
+    apiFetch.mockImplementation(async () => json({ error: "x" }, 500));
+    await mount(EmployeeRoute.options.component);
+    expect(
+      await screen.findByText(sv.salary_employee.detail_load_failed),
+    ).toBeTruthy();
+  });
+
+  it("brings a deactivated employee back with a PATCH of the flag alone", async () => {
+    const patch = vi.fn((body: Record<string, unknown>) =>
+      json({ data: { ...EMPLOYEE, ...body } }),
+    );
+    await mountEmployee({ ...EMPLOYEE, is_active: false }, patch);
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", {
+          name: sv.salary_employee.detail_reactivate,
+        })
+      )[0],
+    );
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith({ is_active: true }),
+    );
+    expect(
+      (
+        await screen.findAllByRole("button", {
+          name: sv.salary_employee.detail_deactivate,
+        })
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("holds a changed sysselsättningsgrad under sammalöneregeln until the kollektivavtal is confirmed", async () => {
+    const patch = vi.fn((body: Record<string, unknown>) =>
+      json({ data: { ...EMPLOYEE, ...body } }),
+    );
+    await mountEmployee(
+      {
+        ...EMPLOYEE,
+        is_active: true,
+        vacation_rule: "sammaloneregeln",
+        semestertillagg_rate: 0.008,
+      },
+      patch,
+    );
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "Redigera" }))[0],
+    );
+    const degree = await screen.findByLabelText(
+      sv.salary_employee.form_employment_degree,
+    );
+    const form = degree.closest("form") as HTMLFormElement;
+    fireEvent.change(degree, { target: { value: "50" } });
+    const confirm = await screen.findByRole("checkbox", {
+      name: sv.salary_employee.form_sammaloneregeln_kollektivavtal_confirm,
+    });
+    fireEvent.submit(form);
+    expect(patch).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    fireEvent.submit(form);
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][0]).toMatchObject({
+      employment_degree: 50,
+      vacation_rule: "sammaloneregeln",
+      semestertillagg_rate: 0.008,
+      sammaloneregeln_kollektivavtal_confirmed: true,
+    });
+  });
+});
+
+describe("/salary/runs/$id/employees/$employeeId at the f55bc8614 pin", () => {
+  function mountPayslip(
+    sre: Record<string, unknown>,
+    routes: Record<string, unknown> = {},
+  ) {
+    vi.spyOn(RunEmployeeRoute, "useParams").mockReturnValue({
+      id: "run-1",
+      employeeId: "e1",
+    } as never);
+    respondWith({
+      "/salary/runs/run-1": {
+        data: run({ calculation_params: {}, employees: undefined }),
+      },
+      "/salary/runs/run-1/employees/e1": { data: { ...SRE, ...sre } },
+      ...routes,
+    });
+    return mount(RunEmployeeRoute.options.component);
+  }
+
+  function line(overrides: Record<string, unknown>) {
+    return {
+      id: "l1",
+      item_type: "bonus",
+      description: "Bonus",
+      quantity: null,
+      amount: 1000,
+      sort_order: 0,
+      ...overrides,
+    };
+  }
+
+  it("orders the lines as the payslip prints them, with a text row's figures blank", async () => {
+    await mountPayslip({
+      line_items: [
+        line({ id: "l3", description: "Bonus", sort_order: 1 }),
+        line({
+          id: "l2",
+          item_type: "text",
+          description: "Avtal 2026",
+          amount: 0,
+          sort_order: 5,
+        }),
+        line({
+          id: "l1",
+          item_type: "monthly_salary",
+          description: "Månadslön",
+          amount: 30000,
+          sort_order: 9,
+        }),
+      ],
+    });
+    const text = await screen.findByText("Avtal 2026");
+    const rows = Array.from(
+      (text.closest("tbody") as HTMLElement).querySelectorAll("tr"),
+    );
+    expect(rows.map((r) => r.children[1].textContent)).toEqual([
+      "Månadslön",
+      "Avtal 2026",
+      "Bonus",
+    ]);
+    expect(rows[1].children[2].textContent).toBe("");
+    expect(rows[1].children[3].textContent).toBe("");
+  });
+
+  it("leaves a row the calculation derived without a remove button", async () => {
+    await mountPayslip({
+      line_items: [
+        line({ id: "l1", description: "Bonus" }),
+        line({
+          id: "l2",
+          description: "Semestertillägg",
+          calculation_source: "vacation_pay",
+        }),
+      ],
+    });
+    await screen.findByText("Semestertillägg");
+    expect(
+      screen.getAllByRole("button", {
+        name: sv.salary_run_employee.remove_line_aria,
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("ignores an avgifter override on an F-skatt payee, as the booking does", async () => {
+    await mountPayslip({
+      avgifter_amount: 0,
+      avgifter_amount_override: 500,
+      employee: { ...EMPLOYEE, f_skatt_status: "f_skatt" },
+    });
+    await screen.findByText(sv.salary_run_employee.avgifter);
+    expect(
+      screen.queryByText(sv.salary_run_employee.adjusted_badge),
+    ).toBeNull();
+  });
+
+  it("tells a run that is gone from an employee who is not in it", async () => {
+    vi.spyOn(RunEmployeeRoute, "useParams").mockReturnValue({
+      id: "run-1",
+      employeeId: "e1",
+    } as never);
+    respondWith({});
+    await mount(RunEmployeeRoute.options.component);
+    expect(await screen.findByText(sv.salary_run.not_found)).toBeTruthy();
+    cleanup();
+    respondWith({ "/salary/runs/run-1": { data: run() } });
+    await mount(RunEmployeeRoute.options.component);
+    expect(
+      await screen.findByText(sv.salary_run_employee.employee_not_in_run),
+    ).toBeTruthy();
+  });
+
+  it("saves an hourly employee's total hours once the calendar has none", async () => {
+    await mountPayslip(
+      {
+        salary_type: "hourly",
+        hours_worked: 0,
+        employee: { ...EMPLOYEE, salary_type: "hourly", hourly_rate: 200 },
+      },
+      {
+        "/salary/employees/e1/absence": { data: [] },
+        "/salary/employees/e1/worked-hours": { data: [] },
+      },
+    );
+    const input = (await screen.findByLabelText(
+      sv.salary_run_employee.total_hours_label,
+    )) as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    fireEvent.change(input, { target: { value: "120.5" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/salary/runs/run-1/employees/e1",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ hours_worked: 120.5 }),
+        }),
+      ),
+    );
+  });
+});
