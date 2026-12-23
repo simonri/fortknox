@@ -11,6 +11,9 @@ memory. So `-n auto` means FORTKNOX_TEST_WORKERS workers (default 4), not one pe
 that (an agent's `-n 14` once took 10 GB), and at most
 FORTKNOX_TEST_SLOTS runs share the machine. Those caps can't see other work on the machine (another project's tests, a
 browser), so a run also waits, up to MEMORY_WAIT_SECONDS, until FORTKNOX_TEST_MIN_FREE_MB (default 6000) is available.
+
+A run without xdist workers is one process: it takes one of FORTKNOX_TEST_LIGHT_SLOTS (default 4) slots of its own and
+waits for a third of that memory, so a single test file doesn't queue behind other checkouts' whole suites.
 """
 
 import fcntl
@@ -26,6 +29,7 @@ SLOT_ENV = "FORTKNOX_TEST_SLOT"
 REDIS_DATABASES_PER_SLOT = 16
 MAX_SLOTS = 8
 SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_SLOTS", "2"))))
+LIGHT_SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_LIGHT_SLOTS", "4"))))
 AUTO_WORKERS = max(1, int(os.environ.get("FORTKNOX_TEST_WORKERS", "4")))
 MIN_FREE_MB = int(os.environ.get("FORTKNOX_TEST_MIN_FREE_MB", "0" if os.environ.get("CI") else "6000"))
 MEMORY_WAIT_SECONDS = 600
@@ -57,24 +61,43 @@ def _available_mb() -> int | None:
   return next((int(line.split()[1]) // 1024 for line in lines if line.startswith("MemAvailable:")), None)
 
 
-def _wait_for_memory() -> None:
+def _is_light(argv: list[str]) -> bool:
+  """No xdist workers asked for: no -n / --numprocesses, or 0 of them."""
+  for i, arg in enumerate(argv):
+    if arg in ("-n", "--numprocesses"):
+      return argv[i + 1 : i + 2] == ["0"]
+    if arg.startswith("--numprocesses="):
+      return arg == "--numprocesses=0"
+    if arg.startswith("-n") and not arg.startswith("--"):
+      return arg == "-n0"
+  return True
+
+
+def _wait_for_memory(want_mb: int) -> None:
   """Called with the slot held, so waiting runs queue up. Goes ahead after the limit: a slow run beats a stuck one."""
   deadline = time.monotonic() + MEMORY_WAIT_SECONDS
   waiting = False
-  while (free := _available_mb()) is not None and free < MIN_FREE_MB and time.monotonic() < deadline:
+  while (free := _available_mb()) is not None and free < want_mb and time.monotonic() < deadline:
     if not waiting:
-      print(f"Waiting for memory: {free} MB available, a test run wants {MIN_FREE_MB} MB.", file=sys.stderr)
+      print(f"Waiting for memory: {free} MB available, a test run wants {want_mb} MB.", file=sys.stderr)
       waiting = True
     time.sleep(5)
 
 
-def _take_slot() -> int:
+def _slots(light: bool, available: int) -> range:
+  """The light runs' slots follow the others'; without Redis databases for both, all runs share what there is."""
+  if available <= SLOTS:
+    return range(max(1, available))
+  return range(SLOTS, min(available, SLOTS + LIGHT_SLOTS)) if light else range(SLOTS)
+
+
+def _take_slot(light: bool) -> int:
   global _held
-  slots = max(1, min(SLOTS, _redis_databases() // REDIS_DATABASES_PER_SLOT))
+  slots = _slots(light, min(MAX_SLOTS, _redis_databases() // REDIS_DATABASES_PER_SLOT))
   LOCK_DIR.mkdir(parents=True, exist_ok=True)
   waiting = False
   while True:
-    for slot in range(slots):
+    for slot in slots:
       handle = (LOCK_DIR / f"{slot}.lock").open("w")
       try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -86,15 +109,16 @@ def _take_slot() -> int:
       _held = handle
       return slot
     if not waiting:
-      print(f"Waiting for a test slot: other test runs hold all {slots}.", file=sys.stderr)
+      print(f"Waiting for a test slot: other test runs hold all {len(slots)}.", file=sys.stderr)
       waiting = True
     time.sleep(1)
 
 
 # xdist workers inherit the slot their controller took.
 if "PYTEST_XDIST_WORKER" not in os.environ and SLOT_ENV not in os.environ:
-  os.environ[SLOT_ENV] = str(_take_slot())
-  _wait_for_memory()
+  _light = _is_light(sys.argv[1:])
+  os.environ[SLOT_ENV] = str(_take_slot(_light))
+  _wait_for_memory(MIN_FREE_MB // 3 if _light else MIN_FREE_MB)
 
 
 def pytest_xdist_auto_num_workers(config: object) -> int:
