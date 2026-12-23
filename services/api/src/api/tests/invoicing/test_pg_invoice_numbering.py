@@ -3,7 +3,9 @@
 - src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts (8)
 - src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts (5): withUserContext is `as_user`; a direct pool
   query (no JWT) is a session without an acting user, the trusted service path.
-- src/lib/invoices/__tests__/ensure-invoice-number.test.ts (7): the mocked RPC is the real one, a queued `{ error }` is
+- tests/pg/invoice-number-series.pg.test.ts: the generate and status cases (13 of 21; the value trigger, the membership
+  check and the grants are invoicing.tests.03's).
+- src/lib/invoices/__tests__/ensure-invoice-number.test.ts (16): the mocked RPC is the real one, a queued `{ error }` is
   a refusal of the invoices row the RPC locks, and `{ data: null }` is the RPC patched to return nothing.
 - src/lib/invoices/__tests__/peppol-failed-invoices.test.ts (3): the queued RPC answers are deliveries the test inserts.
 
@@ -18,8 +20,18 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.common.dates import today_iso_stockholm
 from api.invoices import numbering, peppol_failed_invoices
-from api.invoices.numbering import ensure_invoice_number, generate_invoice_number, peek_next_invoice_number
+from api.invoices.numbering import (
+  InvoiceNumberSeriesBehindError,
+  NumberingFailure,
+  SeriesBehind,
+  ensure_invoice_number,
+  generate_invoice_number,
+  invoice_number_series_status,
+  invoice_numbering_failure,
+  peek_next_invoice_number,
+)
 from api.invoices.peppol_failed_invoices import PEPPOL_FAILED_INVOICE_LIMIT, list_peppol_failed_invoice_ids
 from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import Seeded, as_user, seed_company
@@ -79,8 +91,11 @@ async def test_assigns_a_number_to_a_draft_and_persists_it_on_the_invoice_row(se
 async def test_produces_a_pf_prefix_when_document_type_is_proforma(session: AsyncSession) -> None:
   c = await seed_company(session)
   await ensure_company_settings(session, c.user_id, c.company_id, "F", 42)
+  await session.execute(text("UPDATE company_settings SET next_proforma_number = 42 WHERE company_id = :c"), {"c": c.company_id})
   invoice_id = await insert_draft_invoice(session, c.user_id, c.company_id, "proforma")
   assert await generate_invoice_number(session, c.company_id, invoice_id, "proforma") == "PF-042"
+  # The invoice series is untouched: a proforma leaves no hole in it.
+  assert await counters(session, c) == (42, 43)
 
 
 async def test_is_idempotent_a_second_call_returns_the_same_number_without_bumping_the_counter(session: AsyncSession) -> None:
@@ -259,9 +274,9 @@ async def test_ensure_calls_the_rpc_with_document_type_invoice_when_the_number_i
 async def test_ensure_passes_document_type_proforma_for_a_pf_prefix(session: AsyncSession, rpc_calls: list[tuple[Any, ...]]) -> None:
   c, invoice_id = await _numbered_draft(session, "F", 5, "proforma")
   invoice: dict[str, Any] = {"id": str(invoice_id), "invoice_number": None, "document_type": "proforma"}
-  assert await ensure_invoice_number(session, c.company_id, invoice) == "PF-005"
+  assert await ensure_invoice_number(session, c.company_id, invoice) == "PF-001"
   assert rpc_calls == [(c.company_id, str(invoice_id), "proforma")]
-  assert invoice["invoice_number"] == "PF-005"
+  assert invoice["invoice_number"] == "PF-001"
 
 
 async def test_ensure_throws_when_the_rpc_fails(session: AsyncSession) -> None:
@@ -292,6 +307,181 @@ async def test_ensure_throws_when_a_self_billed_invoice_is_missing_the_external_
   with pytest.raises(RuntimeError, match="missing external_invoice_number"):
     await ensure_invoice_number(session, uuid4(), invoice)
   assert rpc_calls == []
+
+
+async def test_ensure_turns_the_rpcs_series_refusal_into_its_own_error_with_its_numbers(session: AsyncSession) -> None:
+  c, invoice_id = await _numbered_draft(session, "", 1)
+  await import_numbers(session, c, "1002")
+  invoice: dict[str, Any] = {"id": str(invoice_id), "invoice_number": None}
+  with pytest.raises(InvoiceNumberSeriesBehindError) as behind:
+    await ensure_invoice_number(session, c.company_id, invoice)
+  assert behind.value.code == "INVOICE_NUMBER_SERIES_BEHIND"
+  assert behind.value.details == {"prefix": "", "highest_number": 1002, "first_allowed": 1003}
+  assert "upp till 1002" in behind.value.message
+  assert "1003 eller högre" in behind.value.message
+  assert invoice["invoice_number"] is None
+
+
+async def test_a_series_refusal_answers_with_its_own_code_and_sentence_anything_else_with_the_fallback() -> None:
+  behind = InvoiceNumberSeriesBehindError({"prefix": "F-", "highest_number": 42, "first_allowed": 43})
+  assert invoice_numbering_failure(behind, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED") == NumberingFailure(
+    code="INVOICE_NUMBER_SERIES_BEHIND",
+    message_sv=behind.message,
+    message_en=behind.message_en,
+    details={"prefix": "F-", "highest_number": 42, "first_allowed": 43},
+  )
+  assert invoice_numbering_failure(RuntimeError("boom"), "INVOICE_SEND_NUMBER_ASSIGN_FAILED") == NumberingFailure(code="INVOICE_SEND_NUMBER_ASSIGN_FAILED")
+
+
+class TestEnsureNeverGivesADeliveryNoteOrAQuoteAnInvoiceNumber:
+  """accounted#58: an unnumbered följesedel issued through the invoice series left a permanent hole in it."""
+
+  @staticmethod
+  def fs(number: int) -> str:
+    return f"FS-{today_iso_stockholm()[:4]}{number:03}"
+
+  async def test_draws_the_number_from_the_fs_series(self, session: AsyncSession, rpc_calls: list[tuple[Any, ...]]) -> None:
+    c, note_id = await _numbered_draft(session, "F", 5, "delivery_note")
+    note: dict[str, Any] = {"id": str(note_id), "invoice_number": None, "document_type": "delivery_note"}
+    assert await ensure_invoice_number(session, c.company_id, note) == self.fs(1)
+    assert note["invoice_number"] == await number_of(session, note_id) == self.fs(1)
+    assert rpc_calls == []
+    assert (await counters(session, c))[0] == 5
+
+  async def test_returns_the_number_a_concurrent_issue_wrote_when_it_lost_the_write(self, session: AsyncSession) -> None:
+    c, note_id = await _numbered_draft(session, "F", 5, "delivery_note")
+    await session.execute(text("UPDATE invoices SET invoice_number = 'FS-2026003' WHERE id = :i"), {"i": note_id})
+    note: dict[str, Any] = {"id": str(note_id), "invoice_number": None, "document_type": "delivery_note"}
+    assert await ensure_invoice_number(session, c.company_id, note) == "FS-2026003"
+    assert note["invoice_number"] == "FS-2026003"
+
+  async def test_throws_when_the_fs_number_cannot_be_drawn(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": c.company_id})
+    note: dict[str, Any] = {"id": str(uuid4()), "invoice_number": None, "document_type": "delivery_note"}
+    with pytest.raises(RuntimeError, match="Failed to assign delivery note number"):
+      await ensure_invoice_number(session, c.company_id, note)
+    assert note["invoice_number"] is None
+
+  async def test_throws_when_the_write_fails(self, session: AsyncSession) -> None:
+    c, note_id = await _numbered_draft(session, "F", 5, "delivery_note")
+    note: dict[str, Any] = {"id": str(note_id), "invoice_number": None, "document_type": "delivery_note"}
+    async with refuse(session, "invoices", "UPDATE", "permission denied"):
+      with pytest.raises(RuntimeError, match="permission denied"):
+        await ensure_invoice_number(session, c.company_id, note)
+    assert note["invoice_number"] is None
+
+  async def test_keeps_a_numbered_delivery_note_as_it_is(self, session: AsyncSession) -> None:
+    note = {"id": str(uuid4()), "invoice_number": "FS-2026001", "document_type": "delivery_note"}
+    assert await ensure_invoice_number(session, uuid4(), note) == "FS-2026001"
+
+  async def test_refuses_a_quote_without_its_of_number(self, session: AsyncSession, rpc_calls: list[tuple[Any, ...]]) -> None:
+    quote: dict[str, Any] = {"id": str(uuid4()), "invoice_number": None, "document_type": "quote"}
+    with pytest.raises(RuntimeError, match="Failed to assign invoice number"):
+      await ensure_invoice_number(session, uuid4(), quote)
+    assert rpc_calls == []
+    assert quote["invoice_number"] is None
+
+
+# ── invoice-number-series.pg.test.ts: the invoices decide where the series stands ──────────────────────────────
+
+
+async def import_numbers(session: AsyncSession, c: Seeded, *numbers: str, created_at: str | None = None) -> None:
+  for number in numbers:
+    invoice_id = await insert_draft_invoice(session, c.user_id, c.company_id)
+    await session.execute(
+      text("UPDATE invoices SET invoice_number = :n, created_at = COALESCE(CAST(CAST(:at AS text) AS timestamptz), created_at) WHERE id = :i"),
+      {"n": number, "at": created_at, "i": invoice_id},
+    )
+
+
+async def number_of(session: AsyncSession, invoice_id: UUID) -> str | None:
+  return (await session.execute(text("SELECT invoice_number FROM invoices WHERE id = :i"), {"i": invoice_id})).scalar_one()
+
+
+async def counters(session: AsyncSession, c: Seeded) -> tuple[int, int]:
+  row = (await session.execute(text("SELECT next_invoice_number, next_proforma_number FROM company_settings WHERE company_id = :c"), {"c": c.company_id})).one()
+  return row[0], row[1]
+
+
+@pytest.mark.parametrize(
+  ("prefix", "counter", "imported", "issued"),
+  [
+    (None, 667, ["665", "666", "667", "668"], "669"),
+    (None, 1, ["1"], "002"),
+    ("F", 1003, ["F1001", "F1002"], "F1003"),
+    ("F", 1, ["500", "501", "2025-17"], "F001"),
+  ],
+  ids=[
+    "skips numbers an import already used at the end of the series",
+    "reads numbers by value: an imported 1 is never issued again as 001",
+    "continues the series once the company sets the next number past it",
+    "reads only the company prefix series",
+  ],
+)
+async def test_issues_the_first_unused_number_of_the_series(session: AsyncSession, prefix: str | None, counter: int, imported: list[str], issued: str) -> None:
+  c, draft = await _numbered_draft(session, prefix or "", counter)
+  await import_numbers(session, c, *imported)
+  assert await generate_invoice_number(session, c.company_id, draft) == issued
+  assert (await counters(session, c))[0] == int(issued.removeprefix("F")) + 1
+
+
+@pytest.mark.parametrize(
+  ("imported", "highest"),
+  [(["65024", "65025", "65026"], 65026), (["1", "2", "3", "5"], 5), (["2026001", "2026002"], 2026002)],
+  ids=["to issue under a higher number", "to fill a hole inside the series", "a year-like number imported later counts"],
+)
+async def test_refuses_and_uses_up_nothing(session: AsyncSession, imported: list[str], highest: int) -> None:
+  c, draft = await _numbered_draft(session, "", 1)
+  await import_numbers(session, c, *imported)
+  with pytest.raises(SeriesBehind) as behind:
+    await generate_invoice_number(session, c.company_id, draft)
+  assert (behind.value.code, behind.value.message) == ("PT409", "INVOICE_NUMBER_SERIES_BEHIND")
+  assert behind.value.series["highest_number"] == highest
+  assert behind.value.series["first_allowed"] == highest + 1
+  assert (await counters(session, c))[0] == 1
+  assert await number_of(session, draft) is None
+
+
+async def test_treats_year_style_numbers_from_before_2026_05_11_as_a_finished_series(session: AsyncSession) -> None:
+  c, draft = await _numbered_draft(session, "", 386)
+  await import_numbers(session, c, "2026383", created_at="2026-05-05T07:11:16Z")
+  await import_numbers(session, c, "384", "385")
+  assert await generate_invoice_number(session, c.company_id, draft) == "386"
+
+
+async def test_gives_proformas_their_own_counter_so_the_invoice_series_keeps_no_hole(session: AsyncSession) -> None:
+  c, proforma = await _numbered_draft(session, "F", 10, "proforma")
+  assert await generate_invoice_number(session, c.company_id, proforma, "proforma") == "PF-001"
+  assert await counters(session, c) == (10, 2)
+  invoice = await insert_draft_invoice(session, c.user_id, c.company_id)
+  assert await generate_invoice_number(session, c.company_id, invoice) == "F010"
+  assert await generate_invoice_number(session, c.company_id, invoice) == "F010"
+  assert await counters(session, c) == (11, 2)
+
+
+async def test_status_previews_the_number_generate_would_issue(session: AsyncSession) -> None:
+  c, _ = await _numbered_draft(session, "", 667)
+  await import_numbers(session, c, "667", "668")
+  status = await invoice_number_series_status(session, c.company_id)
+  assert status is not None
+  assert [status[k] for k in ("next_number", "highest_number", "behind", "first_allowed")] == ["669", 668, False, 669]
+  assert await peek_next_invoice_number(session, c.company_id) == "669"
+
+
+async def test_status_says_when_the_series_is_behind_and_judges_a_proposal_instead_of_the_stored_values(session: AsyncSession) -> None:
+  c, _ = await _numbered_draft(session, "", 1)
+  await import_numbers(session, c, "1001", "1002")
+
+  async def judged(**proposal: Any) -> list[Any]:
+    status = await invoice_number_series_status(session, c.company_id, **proposal)
+    assert status is not None
+    return [status[k] for k in ("next_number", "highest_number", "behind", "first_allowed")]
+
+  assert await judged() == [None, 1002, True, 1003]
+  assert await peek_next_invoice_number(session, c.company_id) is None
+  assert await judged(next_number=1003) == ["1003", 1002, False, 1003]
+  assert await judged(prefix="F", next_number=1) == ["F001", None, False, 1]
 
 
 # ── peppol-failed-invoices.test.ts ───────────────────────────────────────────────────────────────────────────────

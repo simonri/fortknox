@@ -468,13 +468,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/collection/forwards,POST,src/app/api/invoices/[id]/collection/forwards/route.ts,invoicing,,route_context,,49,todo,
 /api/invoices/[id]/collection/possible-payments,POST,src/app/api/invoices/[id]/collection/possible-payments/route.ts,invoicing,,route_context,,47,todo,
 /api/invoices/[id]/collection,GET POST,src/app/api/invoices/[id]/collection/route.ts,invoicing,,route_context,,185,todo,
-/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,,74,delta,delta b0b481b9d..f55bc8614: +37/-5; POST /invoices/{invoice_id}/convert (emits invoice.created)
+/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,,74,done,delta b0b481b9d..f55bc8614: +37/-5; POST /invoices/{invoice_id}/convert (emits invoice.created)
 /api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,,20,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/convert-to-order
 /api/invoices/[id]/customer-loss,GET POST,src/app/api/invoices/[id]/customer-loss/route.ts,invoicing,,route_context,,112,todo,
 /api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
 /api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,todo,
 /api/invoices/[id]/digital-mailbox/send,POST,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,invoicing,,route_context,,56,todo,
-/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,114,delta,delta b0b481b9d..f55bc8614: +19/-6; POST /invoices/{invoice_id}/finalize (emits invoice.created)
+/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,114,done,delta b0b481b9d..f55bc8614: +19/-6; POST /invoices/{invoice_id}/finalize (emits invoice.created)
 /api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,,91,delta,delta b0b481b9d..f55bc8614: +13/-4; POST /invoices/{invoice_id}/link-to-voucher
 /api/invoices/[id]/mark-paid,GET POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,,429,delta,delta b0b481b9d..f55bc8614: +189/-56; POST /invoices/{invoice_id}/mark-paid
 /api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,,248,delta,delta b0b481b9d..f55bc8614: +81/-143; POST /invoices/{invoice_id}/mark-sent

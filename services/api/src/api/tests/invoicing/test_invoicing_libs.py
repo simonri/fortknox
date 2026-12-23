@@ -3,7 +3,7 @@
 - src/lib/invoices/__tests__/deduction-personnummer.test.ts (4)
 - src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts (9)
 - src/lib/invoices/__tests__/invoice-customer.test.ts (4)
-- src/lib/invoices/__tests__/quote-status.test.ts (3)
+- src/lib/invoices/__tests__/quote-status.test.ts (7)
 
 ensure-invoice-number.test.ts and peppol-failed-invoices.test.ts touch the database: test_pg_invoice_numbering.py.
 The personnummer cipher is salary's, faked with the TS's AES-256-GCM while it is a stub (conftest), so a ciphertext
@@ -20,7 +20,15 @@ from api.invoices.delivery_recipient_statuses import (
   unmatched_report_recipients,
 )
 from api.invoices.invoice_customer import invoice_lacks_customer
-from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
+from api.invoices.quote_status import (
+  effective_quote_status,
+  format_quote_number,
+  is_quote_expired,
+  is_unsent_quote,
+  quote_awaits_sending,
+  quote_display_status,
+  quote_has_live_follow_up,
+)
 from api.salary import service as salary_service
 from api.tests.invoicing.conftest import encrypt_personnummer
 
@@ -151,3 +159,60 @@ def test_format_quote_number_like_generate_quote_number() -> None:
   assert format_quote_number(1) == "OF-001"
   assert format_quote_number(42) == "OF-042"
   assert format_quote_number(1234) == "OF-1234"
+
+
+def test_quote_has_live_follow_up_once_fully_invoiced_or_while_a_kundorder_lives() -> None:
+  def done(**rows: object) -> bool:
+    return quote_has_live_follow_up({"subtotal": 1000, **rows})
+
+  assert quote_has_live_follow_up({}) is False
+  assert done(conversions=None, orders=None) is False
+  assert done(conversions=[{"status": "draft", "subtotal": 1000}]) is True
+  assert done(conversions=[{"status": "paid", "subtotal": 1000}]) is True
+  assert done(orders=[{"status": "confirmed"}]) is True
+  # A part invoice (crm#1196) leaves the rest to invoice: not done yet.
+  assert done(conversions=[{"status": "sent", "subtotal": 500}]) is False
+  assert done(conversions=[{"status": "sent", "subtotal": 500}, {"status": "draft", "subtotal": 500}]) is True
+  # A cancelled follow-up frees the quote again, as convert_to_invoice does.
+  assert done(conversions=[{"status": "cancelled", "subtotal": 1000}], orders=[{"status": "cancelled"}]) is False
+  assert done(conversions=[{"status": "cancelled", "subtotal": 1000}, {"status": "sent", "subtotal": 1000}]) is True
+
+
+@pytest.mark.parametrize(
+  ("document_type", "status", "quote_status", "unsent", "awaits"),
+  [
+    ("quote", "draft", "open", True, True),
+    ("quote", "draft", "declined", True, True),
+    ("quote", "draft", "accepted", True, False),
+    ("quote", "sent", "open", False, False),
+    ("quote", "cancelled", "open", False, False),
+    ("invoice", "draft", None, False, False),
+    ("proforma", "draft", None, False, False),
+  ],
+)
+def test_a_quote_is_unsent_while_draft_and_awaits_sending_until_the_customer_says_yes(
+  document_type: str, status: str, quote_status: str | None, unsent: bool, awaits: bool
+) -> None:
+  quote = {"document_type": document_type, "status": status, "quote_status": quote_status}
+  assert is_unsent_quote(quote) is unsent
+  assert quote_awaits_sending(quote) is awaits
+
+
+@pytest.mark.parametrize(
+  ("status", "quote_status", "valid_until", "shown"),
+  [
+    ("draft", "open", "2026-06-30", "unsent"),
+    ("sent", "open", "2026-06-30", "open"),
+    ("draft", "accepted", "2026-06-30", "accepted"),
+    ("draft", "declined", "2026-06-30", "declined"),
+    # An expired offer needs a new date before it is worth sending.
+    ("draft", "open", "2026-05-31", "expired"),
+    ("draft", None, None, None),
+  ],
+)
+def test_quote_display_status_shows_an_open_quote_that_never_left_as_unsent(
+  status: str, quote_status: str | None, valid_until: str | None, shown: str | None
+) -> None:
+  document_type = "quote" if quote_status else "invoice"
+  quote = {"document_type": document_type, "status": status, "quote_status": quote_status, "valid_until": valid_until}
+  assert quote_display_status(quote, "2026-06-01") == shown

@@ -33,17 +33,19 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping import period_service
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.api_schemas.banking import LinkInvoiceToVoucherSchema
-from api.common.api_schemas.invoices import SetQuoteStatusSchema, UpdateInvoiceSchema
+from api.common.api_schemas.invoices import ConvertQuotePartSchema, SetQuoteStatusSchema, UpdateInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS, private_no_store
 from api.common.invariants.uuid import is_uuid
+from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
+from api.common.zod import js_trim, safe_parse, zod_output
 from api.common.zod import uuid as zod_uuid
-from api.common.zod import zod_output
 from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
@@ -53,8 +55,9 @@ from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient_statuses
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
 from api.invoices.invoice_customer import invoice_lacks_customer
-from api.invoices.numbering import ensure_invoice_number, peek_next_invoice_number
+from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure, peek_next_invoice_number
 from api.invoices.peppol_failed_invoices import list_peppol_failed_invoice_ids
+from api.invoices.quote_partial_invoice import QuoteInvoicePart
 from api.invoices.quote_status import format_quote_number
 from api.invoices.rows import select_invoice_columns, select_invoice_with_customer_and_items, select_one
 from api.money import from_double, round_ore, to_double
@@ -314,7 +317,10 @@ async def finalize_invoice(ctx: RouteContext, invoice_id: str) -> Response:
   try:
     async with ctx.session.begin_nested():
       invoice = await select_invoice_columns(
-        ctx.session, invoice_id, ctx.company_id, "i.id, i.status, i.invoice_number, i.document_type, i.is_self_billed, i.customer_id"
+        ctx.session,
+        invoice_id,
+        ctx.company_id,
+        "i.id, i.status, i.invoice_number, i.document_type, i.is_self_billed, i.customer_id, i.credited_invoice_id, i.total",
       )
   except DBAPIError:
     invoice = None
@@ -327,6 +333,11 @@ async def finalize_invoice(ctx: RouteContext, invoice_id: str) -> Response:
   if invoice["status"] != "draft" or invoice["invoice_number"] or doc_type != "invoice" or invoice["is_self_billed"]:
     return error_response_from_code("INVOICE_FINALIZE_NOT_DRAFT", ctx.log, request_id=ctx.request_id)
 
+  # An F-number is not a credit note's: one issued in-app has its own number from the start, and one imported without a
+  # link has no original to name (ML 17 kap 22 §), so it would hold a number no door can issue.
+  if is_credit_note_document(invoice):
+    return error_response_from_code("INVOICE_CREDIT_NOTE_NOT_ISSUABLE", ctx.log, request_id=ctx.request_id)
+
   # A number is only spent on an invoice with a buyer: a draft whose customer was deleted (crm#263) stays unnumbered.
   if invoice_lacks_customer(invoice):
     return error_response_from_code("INVOICE_CUSTOMER_MISSING", ctx.log, request_id=ctx.request_id)
@@ -334,8 +345,9 @@ async def finalize_invoice(ctx: RouteContext, invoice_id: str) -> Response:
   try:
     await ensure_invoice_number(ctx.session, ctx.company_id, invoice)
   except Exception as e:
+    # A series refusal used up nothing and leaves the draft unnumbered: the company sets where its series continues.
     ctx.log.error("failed to assign invoice number on finalize", error=repr(e), invoiceId=invoice_id)
-    return error_response_from_code("INVOICE_CREATE_NUMBER_ASSIGN_FAILED", ctx.log, request_id=ctx.request_id)
+    return invoice_numbering_failure(e, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED").response(ctx.log, ctx.request_id)
 
   # The number was already allocated, but without a complete payload invoice.created cannot be emitted: a 500 rather
   # than a 200 with a null body.
@@ -543,15 +555,38 @@ async def refresh_invoice_exchange_rate(ctx: RouteContext, invoice_id: str) -> R
 
 @router.post("/invoices/{invoice_id}/convert", summary="Convert a proforma or an accepted quote to an invoice", response_model=None)
 @with_route_context("invoice.convert", require_write=True)
-async def convert_invoice(ctx: RouteContext, invoice_id: str) -> Response:
+async def convert_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
   """Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
-  invoice links back through converted_from_id."""
-  result = await convert_to_invoice.convert_to_invoice(ctx.session, user_id=ctx.user.id, company_id=ctx.company_id, source_id=invoice_id)
+  invoice links back through converted_from_id. Optional body (quotes only, crm#1196): {percent} or {amount} invoices
+  that part of the quote's net; without a body the invoice bills everything not yet invoiced."""
+  raw_body: Any = {}
+  try:
+    raw_text = (await request.body()).decode("utf-8", errors="replace")
+    if js_trim(raw_text):
+      raw_body = json.loads(raw_text)
+  except ValueError:
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"field": "body", "message": "Body is not valid JSON."})
+  parsed = safe_parse(ConvertQuotePartSchema, raw_body if raw_body is not None else {})
+  if not parsed.success:
+    assert parsed.error is not None
+    issues = [{"field": ".".join(str(p) for p in issue.path), "message": issue.message} for issue in parsed.error.issues]
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"issues": issues})
+  body = zod_output(parsed.data)
+  part = QuoteInvoicePart(percent=body.get("percent"), amount=body.get("amount")) if body else None
+
+  result = await convert_to_invoice.convert_to_invoice(ctx.session, user_id=ctx.user.id, company_id=ctx.company_id, source_id=invoice_id, part=part)
   if not result.ok:
     if result.code == "INVOICE_CONVERT_FAILED":
       ctx.log.error("invoice conversion failed", error=repr(result.cause), sourceId=invoice_id)
       return JSONResponse({"error": get_error_message(result.cause)}, status_code=500)
-    return error_response_from_code(result.code or "INTERNAL_ERROR", ctx.log, request_id=ctx.request_id)
+    return error_response_from_code(
+      result.code or "INTERNAL_ERROR",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv=result.message_sv,
+      message_en=result.message_en,
+      details=result.details if result.details is not None else UNDEFINED,
+    )
   return _json({"data": result.invoice})
 
 

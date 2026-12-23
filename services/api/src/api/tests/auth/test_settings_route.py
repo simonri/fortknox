@@ -788,7 +788,6 @@ class TestInvoiceNumberSeries:
   """ML 17 kap 24 § p. 2: a next number the series already has, or one under its highest number, would fill a hole in
   the series or restart it."""
 
-  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_refuses_a_next_invoice_number_the_series_already_has_naming_the_number_to_use(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

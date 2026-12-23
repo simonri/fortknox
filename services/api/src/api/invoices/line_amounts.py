@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
+from api.bookkeeping.gross_split import net_vat
 from api.money import round_ore_double, to_double
 
 
@@ -50,3 +51,10 @@ def compute_line_amounts(quantity: Any, unit_price: Any, discount_percent: Any =
 def compute_line_net(quantity: Any, unit_price: Any, discount_percent: Any = None) -> float:
   """The net line total (what invoice_items.line_total stores)."""
   return compute_line_amounts(quantity, unit_price, discount_percent).net
+
+
+def compute_line_vat(net: Any, vat_rate_percent: Any) -> float:
+  """The VAT of one invoice line, what invoice_items.vat_amount stores: net_vat for a rate in percent, the unit invoice
+  rows carry. The one per-line VAT rule (computeLineVat of src/lib/bookkeeping/invoice-line-amounts.ts, crm#1343: 571,30
+  kr at 25 % is 142,83, never 142,82)."""
+  return net_vat(to_double(net), to_double(vat_rate_percent) / 100)

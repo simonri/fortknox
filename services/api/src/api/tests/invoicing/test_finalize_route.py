@@ -1,9 +1,10 @@
-"""Port of src/app/api/invoices/[id]/finalize/__tests__/route.test.ts (7): POST /invoices/{id}/finalize.
+"""Port of src/app/api/invoices/[id]/finalize/__tests__/route.test.ts (10): POST /invoices/{id}/finalize.
 
 The draft rows are inserted; generate_invoice_number is ported (api.invoices.numbering) and allocates from the
 company_settings counter the test writes. The failing re-read is a patched read raising a database error.
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -55,6 +56,42 @@ async def test_finalizes_an_unnumbered_draft_allocates_a_number_and_emits_invoic
   assert res.json()["data"]["items"] == []
   assert [e.type for e in emitted] == ["invoice.created"]
   assert (await invoice_row(session, INVOICE_ID))["invoice_number"] == "2026001"
+
+
+async def test_answers_a_series_that_already_has_a_higher_number_with_the_number_that_continues_it_and_keeps_the_draft(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  # An import left 667 and 668 above the counter's hole.
+  await upsert_settings(session, company, user.id, invoice_prefix=None, next_invoice_number=1)
+  await insert_invoice(session, company, user.id, status="sent", invoice_number="667")
+  await insert_invoice(session, company, user.id, status="sent", invoice_number="668")
+  await insert_invoice(session, company, user.id, id=INVOICE_ID, document_type="invoice")
+  emitted = spy_emits(monkeypatch)
+  res = await post(client)
+  assert res.status_code == 409
+  error = res.json()["error"]
+  assert error["code"] == "INVOICE_NUMBER_SERIES_BEHIND"
+  assert "upp till 668" in error["message"]
+  assert "669 eller högre" in error["message"]
+  assert error["details"] == {"prefix": "", "highest_number": 668, "first_allowed": 669}
+  assert emitted == []
+  assert (await invoice_row(session, INVOICE_ID))["invoice_number"] is None
+  assert await counter(session, company) == 1
+
+
+@pytest.mark.parametrize("linked", [False, True], ids=["imported without a link", "linked to its original"])
+async def test_refuses_a_credit_note_and_spends_no_number_on_it(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch, linked: bool
+) -> None:
+  await upsert_settings(session, company, user.id, next_invoice_number=1)
+  original = await insert_invoice(session, company, user.id, status="sent", invoice_number="EXT-1") if linked else None
+  await insert_invoice(session, company, user.id, id=INVOICE_ID, document_type="invoice", total=Decimal(-500), credited_invoice_id=original)
+  emitted = spy_emits(monkeypatch)
+  res = await post(client)
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "INVOICE_CREDIT_NOTE_NOT_ISSUABLE"
+  assert await counter(session, company) == 1
+  assert emitted == []
 
 
 async def test_refuses_a_draft_whose_customer_was_deleted_and_spends_no_number_on_it_crm_263(
