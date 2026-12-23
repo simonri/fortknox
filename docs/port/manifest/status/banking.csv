@@ -356,14 +356,14 @@ files,src/lib/cash-accounts/__tests__/service.test.ts,done,delta b0b481b9d..f55b
 files,src/lib/feed-sync/cursor-window.ts,done,services/api/src/api/transactions/feed_sync.py
 files,src/lib/feed-sync/__tests__/cursor-window.test.ts,done,services/api/src/api/tests/banking/test_feed_sync_cursor_window.py
 files,src/lib/payments/batch-eligibility.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/batch_eligibility.py
-files,src/lib/payments/batch-operations.ts,delta,delta b0b481b9d..f55bc8614: +48/-7; services/api/src/api/transactions/payments/batch_operations.py (no TS test file; tests/banking/test_payments_batch_operations.py pins the statements)
-files,src/lib/payments/batch-service.ts,delta,delta b0b481b9d..f55bc8614: +393/-74; services/api/src/api/transactions/payments/batch_service.py
-files,src/lib/payments/pain001-supplier.ts,delta,delta b0b481b9d..f55bc8614: +241/-88; services/api/src/api/transactions/payments/pain001_supplier.py (byte parity: tests/parity/banking/test_parity_api06.py)
+files,src/lib/payments/batch-operations.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/batch_operations.py (no TS test file; tests/banking/test_payments_batch_operations.py pins the statements)
+files,src/lib/payments/batch-service.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/batch_service.py
+files,src/lib/payments/pain001-supplier.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/pain001_supplier.py (byte parity re-recorded at the pin: tests/parity/banking/test_parity_api06.py)
 files,src/lib/payments/supplier-payee.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/supplier_payee.py
 files,src/lib/payments/swish.ts,done,"services/api/src/api/transactions/payments/swish.py (re-exported by api.transactions.service); also web: apps/web/src/lib/payments/swish.ts (verbatim, replaces the tenancy.web.01 stub)"
 files,src/lib/payments/__tests__/batch-eligibility.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_eligibility.py
 files,src/lib/payments/__tests__/batch-service.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/tests/banking/test_payments_batch_service.py
-files,src/lib/payments/__tests__/pain001-supplier.test.ts,delta,delta b0b481b9d..f55bc8614: +638/-0; services/api/src/api/tests/banking/test_payments_pain001_supplier.py
+files,src/lib/payments/__tests__/pain001-supplier.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/tests/banking/test_payments_pain001_supplier.py
 files,src/lib/payments/__tests__/supplier-payee.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_supplier_payee.py
 files,src/lib/payments/__tests__/swish.test.ts,done,services/api/src/api/tests/banking/test_payments_swish.py (also vitest: apps/web/src/lib/payments/swish.test.ts)
 files,src/lib/transactions/bank-sync-chip-state.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.ts (verbatim; browser-only: BankSyncStatusChip is its importer)
@@ -373,8 +373,8 @@ tests,src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,done,"delta b0b48
 tests,src/lib/cash-accounts/__tests__/service.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 79/79 (test_cash_account_service_lib.py; the onboarding-preview it.each is still needs_stub on import_export)
 tests,src/lib/feed-sync/__tests__/cursor-window.test.ts,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
 tests,src/lib/payments/__tests__/batch-eligibility.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_batch_eligibility.py)
-tests,src/lib/payments/__tests__/batch-service.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.10: cases 55/56 (58 of 59 with the it.each; test_payments_batch_service.py on real rows, the RPC mocked as the TS did; 34 strict behind_pin on batch-service.ts; dropped: the deploy-window read without nordea_agreement_id, DECISIONS 2026-12-23)"
-tests,src/lib/payments/__tests__/pain001-supplier.test.ts,delta,"delta b0b481b9d..f55bc8614: +638/-0; cases 23/23 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 recorded files: test_parity_api06.py)"
+tests,src/lib/payments/__tests__/batch-service.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.10: cases 55/56 (58 of 59 with the it.each; test_payments_batch_service.py on real rows, the RPC mocked as the TS did; dropped: the deploy-window read without nordea_agreement_id, DECISIONS 2026-12-23)"
+tests,src/lib/payments/__tests__/pain001-supplier.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.10: cases 54/54 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 + 400 recorded files: test_parity_api06.py)"
 tests,src/lib/payments/__tests__/supplier-payee.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_supplier_payee.py)
 tests,src/lib/payments/__tests__/swish.test.ts,done,cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)
 tests,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 27/27 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
@@ -853,7 +853,7 @@ tests,src/lib/cash-accounts/__tests__/physical-account-key.test.ts,done,ported b
 files,src/lib/cash-accounts/twins.ts,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/twins.py
 stubs,web:apps/web/src/lib/cash-accounts/primary.ts paymentBankRow,done,ported by banking.delta.09
 files,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_attest.py
-tests,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py; behind_pin on src/lib/payments/batch-service.ts: the attest gate is wired in banking.delta.10)
+tests,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py)
 files,src/lib/payments/bank-days.ts,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
 files,src/lib/payments/__tests__/bank-days.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_payments_bank_days.py
 tests,src/lib/payments/__tests__/bank-days.test.ts,done,ported early by banking.delta.09: cases 10/10 (test_payments_bank_days.py)
@@ -877,3 +877,39 @@ stubs,api.tax.service.is_swedish_holiday_iso,done,implemented ahead by banking.d
 chunks,banking.delta.09,done,33 of 33 file rows closed in two parts
 files,src/lib/payments/__tests__/inbox-payee-parity.test.ts,done,ported by banking.delta.10: services/api/src/api/tests/purchasing/test_inbox_payee_parity.py (beside its doors; imports nothing of banking)
 tests,src/lib/payments/__tests__/inbox-payee-parity.test.ts,done,"ported by banking.delta.10: cases 3/3 (9 with the three doors; test_inbox_payee_parity.py: convert strict xfail until agent.api.20, create behind_pin on purchasing.delta.11, approval needs_stub agent commit_pending_operation)"
+files,src/lib/payments/__tests__/payment-order-row.ts,done,"ported by banking.delta.10: a row builder for the TS fake db of usage.test.ts and allowance.test.ts; Fortknox seeds real payment_orders rows (tests/fixtures/payment_orders.py), so it has no file of its own"
+tests,src/lib/payments/__tests__/payment-order-row.ts,done,"ported by banking.delta.10: a row builder for the TS fake db of usage.test.ts and allowance.test.ts; Fortknox seeds real payment_orders rows (tests/fixtures/payment_orders.py), so it has no file of its own"
+files,src/lib/payments/swedbank.ts,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/swedbank.py
+files,src/lib/payments/nordea.ts,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/nordea.py
+files,src/lib/payments/mig-text.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/mig_text.py
+files,src/lib/payments/pain001-format.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/pain001_format.py
+files,src/lib/payments/creditor-account.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/creditor_account.py
+files,src/lib/payments/initiating-party.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/initiating_party.py
+files,src/lib/payments/bg-lb.ts,done,"ported early by banking.delta.10: services/api/src/api/transactions/payments/bg_lb.py (salary keeps its LB generator until its own delta, FOLLOWUPS)"
+files,src/lib/payments/paying-account.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/paying_account.py
+files,src/lib/payments/payee-change.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/payee_change.py; also web: apps/web/src/lib/payments/payee-change.ts
+files,src/lib/payments/orders/status.ts,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/order_status.py
+files,src/lib/payments/nordea-agreement-read.ts,done,"ported early by banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
+files,src/lib/payments/payee-alerts.ts,todo,"banking.delta.10 ported loadPaidSuppliers, loadPayeeHolds and holdFor early (services/api/src/api/transactions/payments/payee_alerts.py); banking.api.17 ports the lists, the view and the decision"
+files,src/lib/payments/orders/debtor.ts,todo,banking.delta.10 ported bicFromSwedishIban and connectionBic early (services/api/src/api/transactions/payments/order_debtor.py); banking.api.14 ports the rest
+files,src/lib/payments/__tests__/bg-lb-supplier.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_bg_lb_supplier.py
+tests,src/lib/payments/__tests__/bg-lb-supplier.test.ts,done,ported early by banking.delta.10: cases 6/6; byte parity on 301 recorded files: test_parity_api06.py (test_payments_bg_lb_supplier.py)
+files,src/lib/payments/__tests__/creditor-account.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_creditor_account.py
+tests,src/lib/payments/__tests__/creditor-account.test.ts,done,ported early by banking.delta.10: cases 14/14 (test_payments_creditor_account.py)
+files,src/lib/payments/__tests__/initiating-party.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_initiating_party.py
+tests,src/lib/payments/__tests__/initiating-party.test.ts,done,ported early by banking.delta.10: cases 11/11 (test_payments_initiating_party.py)
+files,src/lib/payments/__tests__/pain001-format.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_pain001_format.py
+tests,src/lib/payments/__tests__/pain001-format.test.ts,done,ported early by banking.delta.10: cases 3/3 (test_payments_pain001_format.py)
+files,src/lib/payments/__tests__/swedbank.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_swedbank.py
+tests,src/lib/payments/__tests__/swedbank.test.ts,done,ported early by banking.delta.10: cases 16/16 (test_payments_swedbank.py)
+files,src/lib/payments/__tests__/payee-change.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_payee_change.py
+tests,src/lib/payments/__tests__/payee-change.test.ts,done,ported early by banking.delta.10: cases 11/11; also web: apps/web/src/lib/payments/payee-change.test.ts (test_payments_payee_change.py)
+files,src/lib/payments/__tests__/paying-account.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_paying_account.py
+tests,src/lib/payments/__tests__/paying-account.test.ts,done,ported early by banking.delta.10: cases 14/14 plus a tenancy case (test_payments_paying_account.py)
+files,src/lib/payments/orders/__tests__/status.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_order_status.py
+tests,src/lib/payments/orders/__tests__/status.test.ts,done,"ported early by banking.delta.10: cases 8/8 (test_payments_order_status.py, against the live catalog)"
+files,src/lib/payments/__tests__/payee-alerts.test.ts,todo,cases 4/15 by banking.delta.10 (loadPayeeHolds: test_payments_payee_alerts.py); the rest with banking.api.17
+tests,src/lib/payments/__tests__/payee-alerts.test.ts,todo,cases 4/15 by banking.delta.10 (loadPayeeHolds: test_payments_payee_alerts.py); the rest with banking.api.17
+stubs,api.cash_accounts.swedbank.normalize_swedbank_id,done,ported by banking.delta.10
+stubs,api.cash_accounts.nordea.NORDEA_SIGNER_ID_PATTERN,done,ported by banking.delta.10
+stubs,web:apps/web/src/lib/payments/payee-change.ts,done,ported by banking.delta.10

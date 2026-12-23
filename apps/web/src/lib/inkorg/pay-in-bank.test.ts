@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/inkorg/__tests__/pay-in-bank.test.ts (documents.api.07). The payee-rules case is it.fails (needs_stub banking.api.17: lib/payments/payee-change.ts is a throwing stub).
+// Port of Accounted's src/lib/inkorg/__tests__/pay-in-bank.test.ts (documents.api.07).
 import { describe, expect, it } from "vitest";
 import { classifyPayeeChange } from "@/lib/payments/payee-change";
 import { reading } from "./fixtures";
@@ -189,7 +189,7 @@ describe("payFromDocumentDetails", () => {
     expect(d.amount).toBe(1250);
   });
 
-  it.fails("holds exactly when the payee rules call the document's account a change from the card (needs_stub banking.api.17)", () => {
+  it("holds exactly when the payee rules call the document's account a change from the card", () => {
     const held = (card: Parameters<typeof classifyPayeeChange>[0]["card"]) =>
       classifyPayeeChange({ invoice: statedPayeeOfDocument(DOC), card })
         .kind === "changed";
