@@ -1,4 +1,5 @@
-"""Bookkeeping's worker jobs: the accrual posting cron, the automatic lock, and the document jobs that run after a request commits.
+"""Bookkeeping's worker jobs: the accrual posting cron, the automatic lock, the expiry of kept rättelse names,
+and the document jobs that run after a request commits.
 
 The accrual posting cron (replaces GET/POST /api/bookkeeping/accruals/post-due/cron, PLAN 4.5).
 
@@ -30,6 +31,7 @@ from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent.service import throw_outcome_failure
 from api.bookkeeping import accruals_service, document_service
@@ -271,6 +273,35 @@ async def auto_lock_bookkeeping(ctx: CronContext) -> AutoLockSummary:
 )
 async def bookkeeping_auto_lock() -> None:
   await auto_lock_bookkeeping()
+
+
+# ── pg_cron: delete_expired_rattelse_actor_names ─────────────────────────────────────────────────────────────────
+
+
+async def delete_expired_rattelse_actor_names(session: AsyncSession) -> int:
+  """delete_expired_rattelse_actor_names(): drop the names of erased accounts that corrected a company's entries once the
+  bevarandetid of the latest corrected year has ended (erase_user_personal_data keeps them). Returns how many."""
+  deleted = await session.execute(text("DELETE FROM rattelse_actor_names WHERE retention_expires_at <= stockholm_today() RETURNING 1"))
+  return len(deleted.all())
+
+
+@with_cron_context("cron.rattelse_actor_names_expiry")
+async def expire_rattelse_actor_names(ctx: CronContext) -> int:
+  """The pg_cron job `SELECT public.delete_expired_rattelse_actor_names()` (daily 03:45 UTC), over every company."""
+  async with AsyncSessionMaker() as session:
+    deleted = await delete_expired_rattelse_actor_names(session)
+    await session.commit()
+  ctx.log.info("expired rattelse actor names deleted", deleted=deleted)
+  return deleted
+
+
+@actor(
+  actor_name="bookkeeping.delete_expired_rattelse_actor_names",
+  priority=TaskPriority.LOW,
+  cron_trigger=CronTrigger.from_crontab("45 3 * * *", timezone=UTC),
+)
+async def bookkeeping_delete_expired_rattelse_actor_names() -> None:
+  await expire_rattelse_actor_names()
 
 
 # ── document jobs flushed after the request commits (document_service) ───────────────────────────────────────────────

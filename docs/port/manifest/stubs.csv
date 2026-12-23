@@ -813,7 +813,7 @@ api.worker.cron_placeholders.reports_ledger_account_days_build,reports,events.de
 api.worker.cron_placeholders.supplier_invoices_attest_mail,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.supplier_invoices_attest_mail_follow_up,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.parties_vendor_logos,parties,events.delta.03,src/app/api/vendor-logos/cron/route.ts:GET,done,closed by parties.api.04: actor parties.vendor_logos in services/api/src/api/parties/jobs.py; placeholder row deleted
-api.worker.cron_placeholders.bookkeeping_delete_expired_rattelse_actor_names,bookkeeping,events.delta.03,supabase/migrations/20261123180000_rattelse_actor_names.sql:delete_expired_rattelse_actor_names,todo,
+api.worker.cron_placeholders.bookkeeping_delete_expired_rattelse_actor_names,bookkeeping,events.delta.03,supabase/migrations/20261123180000_rattelse_actor_names.sql:delete_expired_rattelse_actor_names,done,replaced by actor bookkeeping.delete_expired_rattelse_actor_names (services/api/src/api/bookkeeping/jobs.py)
 api.reports.service.realise_forecast_rows,reports,events.api.03,src/lib/forecast/realise.ts:realiseForecastRows,todo,
 api.agent.service.propose_bank_matches_for_arrived_rows,agent,events.api.03,src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows,todo,
 api.agent.service.follow_receipts_of_supplier_invoice,agent,events.api.03,src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice,todo,
