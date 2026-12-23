@@ -3,7 +3,7 @@
  * services/api/src/api/bookkeeping/booking_mode.py), in part: booksInvoicesOnIssue, InvoiceBookingMoment and
  * invoiceBookingMoment, copied by parties.web.03 for SupplierInvoiceReviewContent; CustomerCreditNoteOriginal and
  * creditNoteNeedsJournalEntry, copied by invoicing.web.01 for the invoice detail page; creditBooksOriginalFirst, copied
- * by invoicing.delta.05 for the credit page. The cash-partial guard is
+ * by invoicing.delta.05 for the credit page; issueBooksDocument, copied by invoicing.delta.06 for SendInvoiceDialog. The cash-partial guard is
  * server-side only.
  *
  * #967 "Registrera men bokför inte": whether issuing an invoice (registering
@@ -36,6 +36,23 @@ export function booksInvoicesOnIssue(
     (settings.accounting_method || "accrual") === "accrual" &&
     !settings.defer_invoice_booking
   );
+}
+
+/**
+ * Whether issuing THIS customer document (send or mark sent) posts its own
+ * verifikat. Only a faktura books at issue: a proforma, an offert and a
+ * följesedel are marked sent without one in every accounting method. One rule
+ * for the issue step and the send dialog that describes it beforehand, so the
+ * dialog never promises a booking for a quote (crm#1202). Credit notes have
+ * their own rule (creditNoteNeedsJournalEntry).
+ */
+export function issueBooksDocument(
+  document: { document_type?: string | null },
+  settings: Parameters<typeof booksInvoicesOnIssue>[0],
+): boolean {
+  const isRealInvoice =
+    !document.document_type || document.document_type === "invoice";
+  return isRealInvoice && booksInvoicesOnIssue(settings);
 }
 
 /**

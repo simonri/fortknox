@@ -48,20 +48,23 @@ vi.mock("@/lib/bookkeeping/bas-catalog-client", () => ({
   loadBasCatalog: async () => [],
 }));
 
-vi.mock("@/lib/dashboard/query", () => ({
-  dashboardContextQuery: () => ({
-    queryKey: ["dashboard-context-test"],
-    queryFn: async () => ({ user: { email: "me@foretag.se" } }),
-  }),
-}));
-
-const SETTINGS = vi.hoisted(() => ({
-  entity_type: "aktiebolag",
-  accounting_method: "accrual",
-  email: null as string | null,
-  invoice_email_cc_addresses: null,
-  invoice_email_bcc_addresses: null,
-}));
+const SETTINGS = vi.hoisted(
+  () =>
+    ({
+      entity_type: "aktiebolag",
+      accounting_method: "accrual",
+      email: "me@foretag.se",
+      invoice_email_cc_addresses: null,
+      invoice_email_bcc_addresses: null,
+      bankgiro: "991-2346",
+      company_name: "Testbolaget AB",
+      org_number: "5560360793",
+      address_line1: "Gatan 1",
+      postal_code: "111 22",
+      city: "Stockholm",
+    }) as Record<string, unknown>,
+);
+const CASH_ACCOUNTS = vi.hoisted(() => [] as Record<string, unknown>[]);
 const PERIODS = vi.hoisted(() => [
   {
     id: "p1",
@@ -88,6 +91,7 @@ vi.mock("@/lib/reference-data/hooks", () => ({
     error: null,
   }),
   useAccounts: () => ({ accounts: ACCOUNTS, isLoading: false, error: null }),
+  useCashAccounts: () => ({ cashAccounts: CASH_ACCOUNTS, isLoading: false }),
 }));
 
 vi.mock("@tanstack/react-router", async (importOriginal) => {
@@ -251,14 +255,18 @@ describe("SendInvoiceDialog", () => {
       />,
     );
 
-    await screen.findByText(sv.invoice_send_dialog.journal_edit_intro);
+    // The proposal reads as a table; "Ändra konteringen" turns it into the editor.
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sv.invoice_send_dialog.edit_lines,
+      }),
+    );
     expect(sentBody("/invoices/send-proposal")).toMatchObject({
       entityType: "aktiebolag",
       invoice: { id: DRAFT.id, invoice_number: "F-7", total: 1250 },
     });
-    // The desktop and the mobile grid both hold the proposal.
-    expect(await screen.findAllByDisplayValue("1250")).toHaveLength(2);
-    expect(screen.getAllByDisplayValue("250")).toHaveLength(2);
+    expect(await screen.findAllByDisplayValue("1250,00")).toHaveLength(1);
+    expect(screen.getAllByDisplayValue("250,00")).toHaveLength(1);
 
     const confirm = screen.getByRole("button", {
       name: sv.invoice_send_dialog.mark_as_sent_and_book,
@@ -280,7 +288,7 @@ describe("SendInvoiceDialog", () => {
     );
   });
 
-  it("email: shows the signed-in address as the legacy fixed CC and sends the extra copies", async () => {
+  it("email: null fixed copies mean none, and the extra copies behind Fler alternativ are sent", async () => {
     routes["/invoices/send-proposal"] = () => json({ data: PROPOSED });
     routes[`/invoices/${DRAFT.id}/send`] = () =>
       json({ success: true, message: "Skickad" });
@@ -294,7 +302,14 @@ describe("SendInvoiceDialog", () => {
       />,
     );
 
-    await screen.findByText("me@foretag.se");
+    // Fast CC and Fast BCC: the company's own address is no longer a silent copy.
+    expect(
+      await screen.findAllByText(sv.invoice_send_dialog.recipient_none),
+    ).toHaveLength(2);
+    expect(screen.queryByText("me@foretag.se")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: sv.common.more_options }),
+    );
     fireEvent.change(
       screen.getByLabelText(
         sv.invoice_send_dialog.recipient_additional_cc_label,
@@ -336,7 +351,11 @@ describe("SendInvoiceDialog", () => {
       />,
     );
 
-    await screen.findByText(sv.invoice_send_dialog.journal_preview_intro);
+    // A credit note's rows are shown, never edited.
+    await screen.findByText("1510");
+    expect(
+      screen.queryByRole("button", { name: sv.invoice_send_dialog.edit_lines }),
+    ).toBeNull();
     expect(
       screen.getByRole("button", {
         name: sv.invoice_send_dialog.mark_credit_note_sent_and_book,
@@ -344,13 +363,17 @@ describe("SendInvoiceDialog", () => {
     ).toBeTruthy();
   });
 
-  it("a failed original read toasts and closes the dialog", async () => {
+  it("a failed original read is said in the dialog, and Försök igen loads it", async () => {
     const credit = {
       ...DRAFT,
       credited_invoice_id: "66666666-6666-4666-8666-666666666666",
     } as InvoiceWithRelations;
+    let reads = 0;
     routes[`/invoices/${credit.credited_invoice_id}`] = () =>
-      json({ error: "boom" }, 500);
+      reads++ === 0
+        ? json({ error: "boom" }, 500)
+        : json({ data: { journal_entry_id: "je-1", status: "sent" } });
+    routes["/invoices/send-proposal"] = () => json({ data: PROPOSED });
     const onOpenChange = vi.fn();
     renderSv(
       <SendInvoiceDialog
@@ -361,14 +384,145 @@ describe("SendInvoiceDialog", () => {
         onSuccess={() => {}}
       />,
     );
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: sv.invoice_send_dialog.load_failed_title,
-        description: sv.invoice_send_dialog.original_invoice_failed,
-      }),
-    );
+    await screen.findByText(sv.invoice_send_dialog.original_invoice_failed);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(toastMock).not.toHaveBeenCalled();
     expect(calls("/invoices/send-proposal")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    await screen.findByText("1510");
+  });
+
+  it("a refused send is said in the footer and keeps the dialog open", async () => {
+    routes["/invoices/send-proposal"] = () => json({ data: PROPOSED });
+    routes[`/invoices/${DRAFT.id}/mark-sent`] = () =>
+      json({ error: { code: "INVOICE_NOT_FOUND" } }, 404);
+    const onOpenChange = vi.fn();
+    renderSv(
+      <SendInvoiceDialog
+        open
+        onOpenChange={onOpenChange}
+        invoice={DRAFT}
+        mode="manual"
+        onSuccess={() => {}}
+      />,
+    );
+    const confirm = screen.getByRole("button", {
+      name: sv.invoice_send_dialog.mark_as_sent_and_book,
+    });
+    await waitFor(() =>
+      expect((confirm as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(confirm);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      sv.invoice_send_dialog.send_failed_title,
+    );
+    expect(toastMock).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("an offert is sent as an offert and never shows a verifikat (crm#1202)", async () => {
+    const quote = {
+      ...DRAFT,
+      document_type: "quote",
+    } as InvoiceWithRelations;
+    renderSv(
+      <SendInvoiceDialog
+        open
+        onOpenChange={() => {}}
+        invoice={quote}
+        mode="email"
+        onSuccess={() => {}}
+      />,
+    );
+    await screen.findByText(/En offert bokförs inte/);
+    expect(
+      screen.getByRole("button", { name: sv.invoice_send_dialog.send_quote }),
+    ).toBeTruthy();
+    expect(calls("/invoices/send-proposal")).toHaveLength(0);
+  });
+
+  it("a kontantmetod ROT credit note proposes with the share its original's payout booked", async () => {
+    const original = "66666666-6666-4666-8666-666666666666";
+    const credit = {
+      ...DRAFT,
+      credited_invoice_id: original,
+      items: [{ ...ITEM, deduction_type: "rot" }],
+    } as unknown as InvoiceWithRelations;
+    routes[`/invoices/${original}`] = () =>
+      json({ data: { id: original, status: "paid", paid_amount: 875 } });
+    routes[
+      `/invoices/${original}/deduction-share-booked?credit_date=2026-10-01`
+    ] = () => json({ data: { booked_sek: 0 } });
+    routes["/invoices/send-proposal"] = () => json({ data: PROPOSED });
+    SETTINGS.accounting_method = "cash";
+    try {
+      renderSv(
+        <SendInvoiceDialog
+          open
+          onOpenChange={() => {}}
+          invoice={credit}
+          mode="manual"
+          onSuccess={() => {}}
+        />,
+      );
+      await screen.findByText("1510");
+      expect(sentBody("/invoices/send-proposal").deductionBookedSek).toBe(0);
+    } finally {
+      SETTINGS.accounting_method = "accrual";
+    }
+  });
+
+  it("a currency with no account holds the send until one is chosen for it", async () => {
+    CASH_ACCOUNTS.push({
+      id: "ca-1",
+      ledger_account: "1930",
+      name: "Företagskonto",
+      currency: "SEK",
+      enabled: true,
+      iban: "SE4550000000058398257466",
+      bic: "ESSESESS",
+      bank_connection: null,
+    });
+    routes["/invoices/send-proposal"] = () => json({ data: PROPOSED });
+    routes["/cash-accounts/ca-1"] = () => json({ data: {} });
+    routes["/cash-accounts/payee-defaults"] = () => json({ data: {} });
+    try {
+      renderSv(
+        <SendInvoiceDialog
+          open
+          onOpenChange={() => {}}
+          invoice={
+            {
+              ...DRAFT,
+              currency: "EUR",
+              exchange_rate: 11,
+              total_sek: 13750,
+            } as InvoiceWithRelations
+          }
+          mode="manual"
+          onSuccess={() => {}}
+        />,
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: /Företagskonto/ }),
+      );
+      await waitFor(() =>
+        expect(sentBody("/cash-accounts/payee-defaults")).toEqual({
+          currency: "EUR",
+          cash_account_id: "ca-1",
+        }),
+      );
+      expect(
+        (
+          screen.getByRole("button", {
+            name: sv.invoice_send_dialog.mark_as_sent_and_book,
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    } finally {
+      CASH_ACCOUNTS.length = 0;
+    }
   });
 });
 

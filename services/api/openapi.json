@@ -17203,7 +17203,7 @@
           "invoices"
         ],
         "summary": "The verifikation rows the mark-paid dialog proposes for an invoice's payment",
-        "description": "`{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,\naccountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields\nanswers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init\ncaught that throw and toasted its sentence.",
+        "description": "`{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,\naccountingMethod: 'accrual'|'cash', entityType, paymentAccount, companyOreRounding?}; a body without those fields\nanswers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init\ncaught that throw and toasted its sentence.",
         "operationId": "propose_invoice_payment",
         "responses": {
           "200": {
@@ -17228,7 +17228,7 @@
           "invoices"
         ],
         "summary": "The verifikat rows the send dialog proposes for a saved invoice or credit note",
-        "description": "`{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note\n(credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its\nitems), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the\ndialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.",
+        "description": "`{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note\n(credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its\nitems), entityType, deductionBookedSek?}; a body without the first two answers 400. A foreign invoice with no SEK source proposes [] (the\ndialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.",
         "operationId": "propose_invoice_send",
         "responses": {
           "200": {
@@ -17245,6 +17245,52 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/invoices/{invoice_id}/deduction-share-booked": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "What the ledger holds of Skatteverket's share when a kontantmetod ROT/RUT invoice is credited",
+        "description": "`{data: {booked_sek}}` for a credit note dated `credit_date`: 0 before any payout, the kronor its payout booked\nafter one, null when the credit reverses the whole share or the split cannot be told (issueCreditNote then refuses).\nThe caller knows the company is on kontantmetoden. 404 for an invoice the company does not have.",
+        "operationId": "get_deduction_share_booked",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/invoices/editor/credit-note-voucher-preview": {

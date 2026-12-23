@@ -84,6 +84,7 @@ vi.mock("@/lib/reference-data/hooks", () => ({
   }),
   useAccounts: () => ({ accounts: [], isLoading: false, error: null }),
   useCashAccounts: () => ({ cashAccounts: [], isLoading: false }),
+  usePaymentBankLedger: () => "1940",
   useDimensions: () => ({ dimensions: [] }),
 }));
 
@@ -209,8 +210,10 @@ const PROPOSED = [
 describe("PaymentBookingDialog", () => {
   it("pre-fills the rows POST /invoices/payment-proposal proposes and books them through mark-paid", async () => {
     routes["/invoices/payment-proposal"] = () => json({ data: PROPOSED });
-    routes[`/invoices/${INVOICE.id}/mark-paid`] = () =>
-      json({ data: { ok: true } });
+    routes[`/invoices/${INVOICE.id}/mark-paid`] = (init) =>
+      json({
+        data: init?.method === "POST" ? { ok: true } : { carried_sek: 1251 },
+      });
     const onSuccess = vi.fn();
     renderSv(
       <PaymentBookingDialog
@@ -232,13 +235,20 @@ describe("PaymentBookingDialog", () => {
       accountingMethod: "accrual",
       entityType: "aktiebolag",
       companyOreRounding: true,
-      invoice: { id: INVOICE.id, invoice_number: "F-7", total: 1250 },
+      // The invoice names no account: the company's primary takes the money.
+      paymentAccount: "1940",
+      invoice: {
+        id: INVOICE.id,
+        invoice_number: "F-7",
+        total: 1250,
+        carried_sek: 1251,
+      },
     });
-    expect(screen.getAllByDisplayValue("1250")).toHaveLength(4);
+    expect(screen.getAllByDisplayValue("1250,00")).toHaveLength(2);
 
     fireEvent.click(confirm);
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
-    const booked = sentBody(`/invoices/${INVOICE.id}/mark-paid`);
+    const booked = sentBody(`/invoices/${INVOICE.id}/mark-paid`, 1);
     expect(booked.lines).toEqual([
       {
         account_number: "1930",
@@ -292,31 +302,33 @@ describe("PaymentBookingDialog", () => {
   it("lists the likely duplicates mark-paid answers and books anyway with force", async () => {
     routes["/invoices/payment-proposal"] = () => json({ data: PROPOSED });
     let call = 0;
-    routes[`/invoices/${INVOICE.id}/mark-paid`] = () =>
-      call++ === 0
-        ? json(
-            {
-              error: {
-                code: "INVOICE_PAID_LIKELY_DUPLICATE",
-                details: {
-                  candidates: [
-                    {
-                      id: "tx-1",
-                      date: "2026-11-20",
-                      amount: 1250,
-                      description: "BG 123",
-                      merchant_name: null,
-                      reference: null,
-                      match_reason: "ocr_exact",
-                      match_confidence: 1,
-                    },
-                  ],
+    routes[`/invoices/${INVOICE.id}/mark-paid`] = (init) =>
+      init?.method !== "POST"
+        ? json({ error: "boom" }, 500)
+        : call++ === 0
+          ? json(
+              {
+                error: {
+                  code: "INVOICE_PAID_LIKELY_DUPLICATE",
+                  details: {
+                    candidates: [
+                      {
+                        id: "tx-1",
+                        date: "2026-11-20",
+                        amount: 1250,
+                        description: "BG 123",
+                        merchant_name: null,
+                        reference: null,
+                        match_reason: "ocr_exact",
+                        match_confidence: 1,
+                      },
+                    ],
+                  },
                 },
               },
-            },
-            409,
-          )
-        : json({ data: { ok: true } });
+              409,
+            )
+          : json({ data: { ok: true } });
     renderSv(
       <PaymentBookingDialog
         open
@@ -348,9 +360,17 @@ describe("PaymentBookingDialog", () => {
       }),
     );
     await waitFor(() =>
-      expect(calls(`/invoices/${INVOICE.id}/mark-paid`)).toHaveLength(2),
+      expect(calls(`/invoices/${INVOICE.id}/mark-paid`)).toHaveLength(3),
     );
-    expect(sentBody(`/invoices/${INVOICE.id}/mark-paid`, 1).force).toBe(true);
+    expect(sentBody(`/invoices/${INVOICE.id}/mark-paid`, 2).force).toBe(true);
+    // The ledger read failed: the proposal clears at the invoice's own figure.
+    expect(
+      (
+        sentBody("/invoices/payment-proposal").invoice as {
+          carried_sek: unknown;
+        }
+      ).carried_sek,
+    ).toBeNull();
   });
 });
 
@@ -483,7 +503,8 @@ describe("RotRutLinkVoucherDialog", () => {
                 voucher_number: 3,
                 description: "Utbetalning ROT",
                 bank_amount: 5000,
-                receivable_credit: 5000.4,
+                receivable_credit: 1250.4,
+                share_credit: 3750,
               },
             ],
           });
@@ -497,9 +518,15 @@ describe("RotRutLinkVoucherDialog", () => {
     );
 
     fireEvent.click(await screen.findByRole("radio"));
+    // Covered: 1513 plus the share the two steps book as revenue and moms.
+    expect(screen.getByRole("radio").textContent).toMatch(/5\s000,40/);
     expect(
-      screen.getByText(sv.rot_rut_overview.link_voucher_rounding),
+      screen.getByText(sv.rot_rut_overview.link_voucher_share),
     ).toBeTruthy();
+    expect(
+      screen.getByText(sv.rot_rut_overview.link_voucher_rounding)
+        .nextElementSibling?.textContent,
+    ).toMatch(/^0,40/);
     fireEvent.click(
       screen.getByRole("button", {
         name: sv.rot_rut_overview.link_voucher_confirm,
@@ -511,6 +538,24 @@ describe("RotRutLinkVoucherDialog", () => {
       "POST",
     ]);
     expect(sentBody(path, 1)).toEqual({ journal_entry_id: "je-9" });
+  });
+
+  it("says the candidates could not be read, and reads them again on retry", async () => {
+    const path = "/rot-rut/payout-requests/req-1/link-voucher";
+    let reads = 0;
+    routes[path] = () =>
+      reads++ === 0 ? json({ error: "boom" }, 500) : json({ data: [] });
+    renderSv(
+      <RotRutLinkVoucherDialog
+        request={{ id: "req-1", name: "Begäran 1", expected: 5000 }}
+        onOpenChange={() => {}}
+        onLinked={() => {}}
+      />,
+    );
+    await screen.findByText(sv.rot_rut_overview.link_voucher_load_failed);
+    expect(toastMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    await screen.findByText(sv.rot_rut_overview.link_voucher_empty);
   });
 });
 
@@ -547,6 +592,98 @@ describe("RotRutPayoutDialog", () => {
       deduction_type: "rot",
       invoice_ids: ["inv-1"],
     });
+  });
+
+  function gronTeknik(installationsPerInvoice: number[]) {
+    routes["/rot-rut/eligible?type=gron_teknik"] = () =>
+      json({
+        data: {
+          eligible: installationsPerInvoice.map((count, index) => ({
+            invoice_id: `inv-${index + 1}`,
+            invoice_number: `F-${index + 1}`,
+            customer_name: "Anna",
+            personnummer_last4: "1234",
+            betalnings_datum: "2026-10-01",
+            begart_belopp: 3000,
+            property: { fastighet: "Vasastan 1:2" },
+            installations: Array.from({ length: count }, (_, i) => ({
+              work_type: `type-${i}`,
+              label: "Solceller",
+              antal_timmar: 8,
+              kostnad: 20000,
+              begart_belopp: 3000,
+              betalt_belopp: 17000,
+            })),
+          })),
+          blocked: [],
+          other_type_counts: {},
+        },
+      });
+    routes["/rot-rut/payout-requests?type=gron_teknik"] = () =>
+      json({ data: [] });
+    routes["/rot-rut/payout-file"] = () =>
+      json({ data: { xml: "<x/>", file_name: "gt.xml", warnings: [] } });
+  }
+
+  it("generates the grön teknik file, opened on an invoice that is already selected", async () => {
+    gronTeknik([1, 1]);
+    renderSv(
+      <RotRutPayoutDialog
+        open
+        onOpenChange={() => {}}
+        canWrite
+        initialType="gron_teknik"
+        focusInvoiceId="inv-2"
+      />,
+    );
+    const boxes = await screen.findAllByRole("checkbox");
+    expect(boxes.map((box) => box.getAttribute("aria-checked"))).toEqual([
+      "false",
+      "true",
+    ]);
+    fireEvent.click(
+      screen.getByRole("button", { name: sv.invoices.rot_rut_generate_file }),
+    );
+    await waitFor(() => expect(calls("/rot-rut/payout-file")).toHaveLength(1));
+    expect(sentBody("/rot-rut/payout-file")).toEqual({
+      deduction_type: "gron_teknik",
+      invoice_ids: ["inv-2"],
+    });
+  });
+
+  it("counts a grön teknik invoice as one ärende per installation against the file's 100", async () => {
+    gronTeknik([60, 40, 1]);
+    renderSv(
+      <RotRutPayoutDialog
+        open
+        onOpenChange={() => {}}
+        canWrite
+        initialType="gron_teknik"
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sv.invoices.rot_rut_select_all,
+      }),
+    );
+    const boxes = screen.getAllByRole("checkbox") as HTMLButtonElement[];
+    expect(boxes.map((box) => box.getAttribute("aria-checked"))).toEqual([
+      "true",
+      "true",
+      "false",
+    ]);
+    expect(boxes[2].disabled).toBe(true);
+  });
+
+  it("says the list could not be read, and reads it again on retry", async () => {
+    renderSv(<RotRutPayoutDialog open onOpenChange={() => {}} canWrite />);
+    await screen.findByText(sv.invoices.rot_rut_load_failed_title);
+    expect(toastMock).not.toHaveBeenCalled();
+    routes["/rot-rut/eligible?type=rot"] = () =>
+      json({ data: { eligible: [], blocked: [] } });
+    routes["/rot-rut/payout-requests?type=rot"] = () => json({ data: [] });
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    await screen.findByText(sv.invoices.rot_rut_no_eligible_title);
   });
 });
 

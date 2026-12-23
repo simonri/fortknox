@@ -1,4 +1,5 @@
-// Web copy of Accounted's src/lib/invoices/choose-foreign-payee.ts, for the invoice editor (invoicing.delta.05).
+// Web copy of Accounted's src/lib/invoices/choose-foreign-payee.ts, for the invoice editor (invoicing.delta.05)
+// and the send dialog. Fortknox: fetch('/api/...') goes through apiFetch.
 /**
  * Make a cash account the payee for invoices in a foreign currency, from the
  * browser (crm#1273, PH 181). The two writes the invoice editor's Betalning
@@ -21,6 +22,7 @@ import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { Currency } from "@/types";
 
 export async function chooseForeignInvoicePayee(input: {
@@ -35,7 +37,7 @@ export async function chooseForeignInvoicePayee(input: {
     method: "PATCH" | "PUT",
     body: Record<string, unknown>,
   ) => {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -52,12 +54,12 @@ export async function chooseForeignInvoicePayee(input: {
     }
   };
   if (input.bankIban) {
-    await send(`/api/cash-accounts/${input.cashAccountId}`, "PATCH", {
+    await send(`/cash-accounts/${input.cashAccountId}`, "PATCH", {
       iban: input.bankIban,
       invoice_payee: true,
     });
   }
-  await send("/api/cash-accounts/payee-defaults", "PUT", {
+  await send("/cash-accounts/payee-defaults", "PUT", {
     currency: input.currency,
     cash_account_id: input.cashAccountId,
   });

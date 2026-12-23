@@ -90,6 +90,7 @@ class TestTheInvoicerAllowlist:
       "GET /api/invoices/count": "session",
       "GET /api/invoices/deduction-history": "session",
       "POST /api/invoices/editor/voucher-preview": "session",
+      "POST /api/invoices/send-proposal": "session",
     }
 
   def test_is_exactly_this_list_of_pages_and_scopes(self) -> None:

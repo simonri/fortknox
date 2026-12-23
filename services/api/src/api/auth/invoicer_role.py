@@ -117,6 +117,9 @@ INVOICER_ROUTES: dict[str, InvoicerRouteAccess] = {
   "GET /api/invoices/count": "session",
   "GET /api/invoices/deduction-history": "session",
   "POST /api/invoices/editor/voucher-preview": "session",
+  # Fortknox-only: the send dialog's verifikat, computed in the browser in Accounted. It reads nothing: the rows are the
+  # invoice the caller sends.
+  "POST /api/invoices/send-proposal": "session",
 }
 
 # Where an invoicer lands, and where a page outside INVOICER_PAGES sends them.

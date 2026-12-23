@@ -636,6 +636,9 @@ import type {
   GetDecisionReceiptsData,
   GetDecisionReceiptsErrors,
   GetDecisionReceiptsResponses,
+  GetDeductionShareBookedData,
+  GetDeductionShareBookedErrors,
+  GetDeductionShareBookedResponses,
   GetDeferredTaxData,
   GetDeferredTaxErrors,
   GetDeferredTaxResponses,
@@ -11149,7 +11152,7 @@ export const previewEditorCashVoucher = <ThrowOnError extends boolean = false>(
  * The verifikation rows the mark-paid dialog proposes for an invoice's payment
  *
  * `{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
- * accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+ * accountingMethod: 'accrual'|'cash', entityType, paymentAccount, companyOreRounding?}; a body without those fields
  * answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
  * caught that throw and toasted its sentence.
  */
@@ -11171,7 +11174,7 @@ export const proposeInvoicePayment = <ThrowOnError extends boolean = false>(
  *
  * `{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
  * (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
- * items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+ * items), entityType, deductionBookedSek?}; a body without the first two answers 400. A foreign invoice with no SEK source proposes [] (the
  * dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.
  */
 export const proposeInvoiceSend = <ThrowOnError extends boolean = false>(
@@ -11184,6 +11187,30 @@ export const proposeInvoiceSend = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/send-proposal",
+    ...options,
+  });
+
+/**
+ * What the ledger holds of Skatteverket's share when a kontantmetod ROT/RUT invoice is credited
+ *
+ * `{data: {booked_sek}}` for a credit note dated `credit_date`: 0 before any payout, the kronor its payout booked
+ * after one, null when the credit reverses the whole share or the split cannot be told (issueCreditNote then refuses).
+ * The caller knows the company is on kontantmetoden. 404 for an invoice the company does not have.
+ */
+export const getDeductionShareBooked = <ThrowOnError extends boolean = false>(
+  options: Options<GetDeductionShareBookedData, ThrowOnError>,
+): RequestResult<
+  GetDeductionShareBookedResponses,
+  GetDeductionShareBookedErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetDeductionShareBookedResponses,
+    GetDeductionShareBookedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/deduction-share-booked",
     ...options,
   });
 

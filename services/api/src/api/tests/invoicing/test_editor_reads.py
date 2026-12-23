@@ -12,6 +12,7 @@ import pytest
 from api.invoices import editor_reads
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, set_role
+from api.tests.invoicing.test_rot_rut_payout_recognition import PAYMENT_WITH_1513, Books
 from api.tests.ledger.conftest import anonymous
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
@@ -57,6 +58,7 @@ async def _deduction_invoice(session: AsyncSession, company: UUID, user: User, c
     ("GET", "/invoices/paid-at-issue-accounts"),
     ("POST", "/invoices/payment-proposal"),
     ("POST", "/invoices/send-proposal"),
+    ("GET", "/invoices/44444444-4444-4444-8444-444444444444/deduction-share-booked?credit_date=2026-10-01"),
     ("POST", "/invoices/editor/credit-note-voucher-preview"),
   ],
 )
@@ -278,7 +280,14 @@ class TestPaymentProposal:
   }
 
   def _body(self, **overrides: Any) -> dict[str, Any]:
-    return {"invoice": self._INVOICE, "accountingMethod": "accrual", "entityType": "aktiebolag", "companyOreRounding": True, **overrides}
+    return {
+      "invoice": self._INVOICE,
+      "accountingMethod": "accrual",
+      "entityType": "aktiebolag",
+      "paymentAccount": "1930",
+      "companyOreRounding": True,
+      **overrides,
+    }
 
   async def test_accrual_clears_the_receivable_to_the_chosen_bank_account(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post("/invoices/payment-proposal", json=self._body(paymentAccount="1940"))
@@ -295,7 +304,7 @@ class TestPaymentProposal:
     response = await client.post("/invoices/payment-proposal", json=body)
     assert response.status_code == 200
     lines = response.json()["data"]
-    assert lines == editor_reads.propose_payment_lines({**body, "paymentAccount": "1930"})
+    assert lines == editor_reads.propose_payment_lines(body)
     assert lines[0]["account_number"] == "1930"
     assert sum(float(line["debit_amount"] or 0) for line in lines) == sum(float(line["credit_amount"] or 0) for line in lines) == 1250
     assert "1510" not in {line["account_number"] for line in lines}
@@ -307,10 +316,17 @@ class TestPaymentProposal:
     assert response.json()["error"]["code"] == "INVOICE_FX_RATE_MISSING"
     assert response.json()["error"]["message"].startswith("Fakturan är i utländsk valuta men saknar växelkurs.")
 
+  async def test_clears_what_the_ledger_carries_when_the_dialog_names_it(self, client: httpx.AsyncClient, company: UUID) -> None:
+    invoice = {**self._INVOICE, "currency": "EUR", "exchange_rate": 11.123, "total": 176.7, "subtotal": 141.36, "vat_amount": 35.34, "carried_sek": 1965.44}
+    response = await client.post("/invoices/payment-proposal", json=self._body(invoice=invoice))
+    by_account = {line["account_number"]: line for line in response.json()["data"]}
+    assert by_account["1510"]["credit_amount"] == "1965.44"
+
   async def test_a_body_without_the_input_answers_400(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post("/invoices/payment-proposal", json={"invoice": self._INVOICE})).status_code == 400
     assert (await client.post("/invoices/payment-proposal", json=self._body(accountingMethod="kassa"))).status_code == 400
     assert (await client.post("/invoices/payment-proposal", json=self._body(invoice={"total": 1}))).status_code == 400
+    assert (await client.post("/invoices/payment-proposal", json=self._body(paymentAccount=None))).status_code == 400
     assert (await client.post("/invoices/payment-proposal", content=b"not json")).status_code == 400
 
 
@@ -365,6 +381,11 @@ class TestSendProposal:
     assert by_account["1510"]["credit_amount"] == "1250"
     assert by_account["2611"]["debit_amount"] == "250"
 
+  async def test_answers_the_invoicing_only_role(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await set_role(session, company, user.id, "invoicer")
+    response = await client.post("/invoices/send-proposal", json={"invoice": _SEND_INVOICE, "entityType": "aktiebolag"})
+    assert response.status_code == 200
+
   async def test_a_foreign_invoice_without_a_rate_proposes_nothing(self, client: httpx.AsyncClient, company: UUID) -> None:
     invoice = {**_SEND_INVOICE, "currency": "EUR"}
     response = await client.post("/invoices/send-proposal", json={"invoice": invoice, "entityType": "aktiebolag"})
@@ -375,6 +396,45 @@ class TestSendProposal:
     assert (await client.post("/invoices/send-proposal", json={"invoice": _SEND_INVOICE})).status_code == 400
     assert (await client.post("/invoices/send-proposal", json={"invoice": {"total": 1}, "entityType": "aktiebolag"})).status_code == 400
     assert (await client.post("/invoices/send-proposal", content=b"not json")).status_code == 400
+
+
+class TestDeductionShareBooked:
+  """GET /invoices/{id}/deduction-share-booked: getDeductionShareBookedByPayout for SendInvoiceDialog (invoicing.delta.06)."""
+
+  @staticmethod
+  async def _get(client: httpx.AsyncClient, invoice: UUID, credit_date: str = "2026-10-10") -> httpx.Response:
+    return await client.get(f"/invoices/{invoice}/deduction-share-booked", params={"credit_date": credit_date})
+
+  async def test_0_before_any_payout_and_null_when_the_payment_booked_the_whole_share(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    books = Books(session, company, user)
+    await books.open()
+    two_steps, _ = await books.invoice()
+    one_step, _ = await books.invoice("1043", payment=PAYMENT_WITH_1513)
+    response = await self._get(client, two_steps)
+    assert (response.status_code, response.json()) == (200, {"data": {"booked_sek": 0}})
+    assert (await self._get(client, one_step)).json() == {"data": {"booked_sek": None}}
+
+  async def test_answers_what_the_payout_booked(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    books = Books(session, company, user)
+    await books.open()
+    invoice, _ = await books.invoice()
+    payout = await books.entry([("1930", 3750, 0), ("3001", 0, 3000), ("2611", 0, 750)])
+    await session.execute(
+      text("UPDATE rot_rut_payout_requests SET status = 'paid', decided_total = 3750, settlement_journal_entry_id = :e WHERE company_id = :c"),
+      {"e": payout, "c": company},
+    )
+    assert (await self._get(client, invoice)).json() == {"data": {"booked_sek": 3750}}
+
+  async def test_404_for_another_companys_invoice(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    other = await make_company(session, user, name="Other AB", active=False)
+    response = await self._get(client, await insert_invoice(session, other, user.id))
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "INVOICE_NOT_FOUND"
+
+  async def test_400_without_a_credit_date(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.get(f"/invoices/{uuid4()}/deduction-share-booked")).status_code == 400
 
 
 class TestCreditNoteVoucherPreview:

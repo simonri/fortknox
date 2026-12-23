@@ -49,6 +49,7 @@ vi.mock("@/lib/reference-data/hooks", () => ({
   useCompanySettings: () => ({ settings: null }),
   useAccounts: () => ({ accounts: EMPTY_LIST, isLoading: false, error: null }),
   useCashAccounts: () => ({ cashAccounts: EMPTY_LIST, isLoading: false }),
+  usePaymentBankLedger: () => "1930",
   // SendInvoiceDialog (invoicing.web.06), mounted closed on the detail page.
   useFiscalPeriods: () => ({
     periods: EMPTY_LIST,

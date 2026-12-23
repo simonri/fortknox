@@ -1,6 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { chooseForeignInvoicePayee } from "@/lib/invoices/choose-foreign-payee";
+
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch: fetchMock }));
 
 const IBAN = "SE4550000000058398257466";
 
@@ -9,15 +12,8 @@ function jsonResponse(status: number, body: unknown) {
 }
 
 describe("chooseForeignInvoicePayee (PH 181, crm#1273)", () => {
-  const fetchMock = vi.fn();
-
   beforeEach(() => {
     fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it("an account that prints its IBAN: only chooses it as the default for the currency", async () => {
@@ -32,7 +28,7 @@ describe("chooseForeignInvoicePayee (PH 181, crm#1273)", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("/api/cash-accounts/payee-defaults");
+    expect(url).toBe("/cash-accounts/payee-defaults");
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body)).toEqual({
       currency: "EUR",
@@ -55,8 +51,8 @@ describe("chooseForeignInvoicePayee (PH 181, crm#1273)", () => {
     expect(
       fetchMock.mock.calls.map(([url, init]) => [url, init.method]),
     ).toEqual([
-      ["/api/cash-accounts/ca-1930", "PATCH"],
-      ["/api/cash-accounts/payee-defaults", "PUT"],
+      ["/cash-accounts/ca-1930", "PATCH"],
+      ["/cash-accounts/payee-defaults", "PUT"],
     ]);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       iban: IBAN,

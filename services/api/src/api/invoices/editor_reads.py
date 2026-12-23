@@ -21,6 +21,10 @@ routes (no routes.csv rows), scoped to the active company as the RLS policies sc
   POST /invoices/send-proposal             proposeSendLines (lib/bookkeeping/propose-send-lines.ts), the verifikat
                                            SendInvoiceDialog (invoicing.web.06) previews and lets the user edit for a
                                            saved invoice or credit note: `{data: FormLine[]}`
+  GET /invoices/{id}/deduction-share-booked
+                                           getDeductionShareBookedByPayout (lib/invoices/rot-rut-payout-recognition.ts),
+                                           which SendInvoiceDialog ran in the browser for a kontantmetod ROT/RUT credit
+                                           note, on the invoice it credits: `{data: {booked_sek}}`
   POST /invoices/editor/credit-note-voucher-preview
                                            proposeCreditNoteSendLines (lib/invoices/editor/voucher-preview.ts), the
                                            reversal the credit page's confirm (CreditNoteEditor, invoicing.web.06)
@@ -43,9 +47,9 @@ from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError
 from api.bookkeeping.propose_payment_lines import propose_payment_lines
 from api.bookkeeping.propose_send_lines import propose_send_lines
 from api.bookkeeping.rows import pg_row
-from api.common.api_schemas._shared import Uuid
+from api.common.api_schemas._shared import IsoDate, Uuid
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response
+from api.common.errors import error_response, error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_query
@@ -55,10 +59,16 @@ from api.invoices.editor_voucher_preview import draft_accrual_entry_dates, propo
 # The routes register on the invoices router (api.py imports this module; the OpenAPI checks read endpoints.py).
 from api.invoices.endpoints import router
 from api.invoices.paid_at_issue_accounts import load_paid_at_issue_provider_accounts, paid_at_issue_order_account
+from api.invoices.rot_rut_payout_recognition import get_deduction_share_booked_by_payout
+from api.invoices.rows import select_one
 
 
 class PaidAtIssueAccountsQuerySchema(ZodModel):
   invoice_id: Uuid = OMIT
+
+
+class DeductionShareBookedQuerySchema(ZodModel):
+  credit_date: IsoDate
 
 
 _COUNT_SQL = "SELECT count(*) FROM invoices WHERE company_id = CAST(:c AS uuid)"
@@ -197,7 +207,7 @@ async def preview_editor_cash_voucher(request: Request, ctx: RouteContext) -> Re
 @with_route_context("invoice.payment_proposal")
 async def propose_invoice_payment(request: Request, ctx: RouteContext) -> Response:
   """`{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
-  accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+  accountingMethod: 'accrual'|'cash', entityType, paymentAccount, companyOreRounding?}; a body without those fields
   answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
   caught that throw and toasted its sentence."""
   try:
@@ -211,12 +221,12 @@ async def propose_invoice_payment(request: Request, ctx: RouteContext) -> Respon
     or any(key not in invoice for key in _PAYMENT_PROPOSAL_INVOICE_KEYS)
     or body.get("accountingMethod") not in ("accrual", "cash")
     or not isinstance(body.get("entityType"), str)
+    or not isinstance(body.get("paymentAccount"), str)
+    or not body["paymentAccount"]
   ):
     return _json({"error": "Ogiltig förfrågan"}, 400)
   try:
-    # The dialog leaves the account out when the invoice names none, until invoicing brings it to the pin, where it names
-    # the account itself: its route books that payment on 1930.
-    lines = propose_payment_lines({**body, "paymentAccount": body.get("paymentAccount") or "1930"})
+    lines = propose_payment_lines(body)
   except InvoiceFxRateMissingError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   return _json({"data": lines})
@@ -231,7 +241,7 @@ async def propose_invoice_payment(request: Request, ctx: RouteContext) -> Respon
 async def propose_invoice_send(request: Request, ctx: RouteContext) -> Response:
   """`{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
   (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
-  items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+  items), entityType, deductionBookedSek?}; a body without the first two answers 400. A foreign invoice with no SEK source proposes [] (the
   dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError."""
   try:
     body = await request.json()
@@ -247,6 +257,36 @@ async def propose_invoice_send(request: Request, ctx: RouteContext) -> Response:
   ):
     return _json({"error": "Ogiltig förfrågan"}, 400)
   return _json({"data": propose_send_lines(body)})
+
+
+@router.get(
+  "/invoices/{invoice_id}/deduction-share-booked",
+  summary="What the ledger holds of Skatteverket's share when a kontantmetod ROT/RUT invoice is credited",
+  response_model=None,
+)
+@with_route_context("invoice.deduction_share_booked")
+async def get_deduction_share_booked(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
+  """`{data: {booked_sek}}` for a credit note dated `credit_date`: 0 before any payout, the kronor its payout booked
+  after one, null when the credit reverses the whole share or the split cannot be told (issueCreditNote then refuses).
+  The caller knows the company is on kontantmetoden. 404 for an invoice the company does not have."""
+  try:
+    query = validate_query(request.query_params, DeductionShareBookedQuerySchema, log=ctx.log, operation="invoice.deduction_share_booked")
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    async with ctx.session.begin_nested():
+      invoice = await select_one(
+        ctx.session,
+        "SELECT id, journal_entry_id FROM invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+        {"id": invoice_id, "c": ctx.company_id},
+      )
+      if not invoice:
+        return error_response_from_code("INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+      state = await get_deduction_share_booked_by_payout(ctx.session, ctx.company_id, invoice, zod_output(query)["credit_date"])
+  except DBAPIError as e:
+    ctx.log.exception("deduction share read failed", error=repr(e))
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  return _json({"data": {"booked_sek": state.booked_sek}})
 
 
 @router.post(

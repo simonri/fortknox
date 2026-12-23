@@ -10874,6 +10874,35 @@ export type ProposeInvoiceSendResponses = {
   200: unknown;
 };
 
+export type GetDeductionShareBookedData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/deduction-share-booked";
+};
+
+export type GetDeductionShareBookedErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDeductionShareBookedError =
+  GetDeductionShareBookedErrors[keyof GetDeductionShareBookedErrors];
+
+export type GetDeductionShareBookedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type PreviewCreditNoteVoucherData = {
   body?: never;
   path?: never;
