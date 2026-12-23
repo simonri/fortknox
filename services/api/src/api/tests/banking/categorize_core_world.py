@@ -30,9 +30,7 @@ __all__ = ["Core", "core", "missing_sek_value_error", "race", "set_settings", "t
 
 
 def missing_sek_value_error() -> TransactionMissingSekValueError:
-  """new TransactionMissingSekValueError(...): the class is bookkeeping's stub, whose constructor raises PortStub until
-  bookkeeping.delta.20 lands, so the instance is made past it."""
-  return TransactionMissingSekValueError.__new__(TransactionMissingSekValueError)
+  return TransactionMissingSekValueError("tx-1", "CAD", "2024-11-15")
 
 
 @dataclass
@@ -137,11 +135,11 @@ def core(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, 
   monkeypatch.setattr(public_v1, "check_period_lock", period_lock)
   fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", period_lock)
   monkeypatch.setattr(event_bus, "emit", emit)
-  # The seams banking.delta.17 is assumed to add: the suggestion log, the merchant rule and the chart check.
-  monkeypatch.setattr(core_module, "snapshot_suggestions", snapshot, raising=False)
-  monkeypatch.setattr(core_module, "record_decisions", record, raising=False)
-  monkeypatch.setattr(core_module, "save_user_mapping_rule", save_rule, raising=False)
-  monkeypatch.setattr(core_module, "find_unresolvable_accounts", all_resolvable, raising=False)
+  # The suggestion log, the merchant rule and the chart check.
+  monkeypatch.setattr(core_module, "snapshot_suggestions", snapshot)
+  monkeypatch.setattr(core_module, "record_decisions", record)
+  monkeypatch.setattr(core_module, "save_user_mapping_rule", save_rule)
+  monkeypatch.setattr(core_module, "find_unresolvable_accounts", all_resolvable)
   return c
 
 

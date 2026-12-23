@@ -4,6 +4,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the vat executor replaces them with the real port and closes the stub rows.
 """
 
+import re
 from datetime import date
 from typing import Any, Literal, get_args
 from uuid import UUID
@@ -15,7 +16,6 @@ from api.vat.country_codes import get_country_name as get_country_name
 from api.vat.country_codes import is_assigned_country_code as is_assigned_country_code
 from api.vat.country_codes import normalize_country_code as normalize_country_code
 from api.vat.country_codes import vat_number_country_prefix as vat_number_country_prefix
-from api.vat.seller_country import swedish_vat_number_abroad as swedish_vat_number_abroad
 
 # src/lib/vat/account-vat-treatment.ts:ACCOUNT_VAT_TREATMENTS (stub: value copied verbatim). The alias is the one
 # spelling; the tuple and the request schemas are derived from it.
@@ -166,34 +166,97 @@ async def get_vat_declaration_totals(
   raise PortStub("function:get_vat_declaration_totals")
 
 
+# src/lib/vat/account-vat-treatment.ts and account-vat-box.ts: the five readings below carry their TS bodies, ported ahead
+# by banking.delta.17 (a booking asks them for every cost account with a momskod); vat.api.01 ports the files and tests.
+# Revenue (class 3) treatments and the box they feed; None: a valid treatment kept out of every ruta (OSS).
+_REVENUE_RUTA: dict[str, str | None] = {
+  "standard_25": "ruta05",
+  "reduced_12": "ruta05",
+  "reduced_6": "ruta05",
+  "exempt": "ruta42",
+  "reverse_charge_domestic": "ruta41",
+  "reverse_charge_eu_goods": "ruta35",
+  "reverse_charge_eu_services": "ruta39",
+  "triangulation_eu_goods": "ruta38",
+  "own_use": "ruta06",
+  "export_goods": "ruta36",
+  "export_services": "ruta40",
+  "vmb": "ruta07",
+  "rental_voluntary": "ruta08",
+  "oss": None,
+}
+
+# Class 4-6 treatments with one box each (reverse_charge_domestic depends on the account).
+_PURCHASE_RUTA: dict[str, str] = {
+  "triangulation_eu_goods": "ruta37",
+  "import_goods": "ruta50",
+  "reverse_charge_eu_goods": "ruta20",
+  "reverse_charge_eu_services": "ruta21",
+  "reverse_charge_non_eu_services": "ruta22",
+}
+
+# Treatments whose default rate does not depend on the account class; the reverse charges are left out. Trepartshandel is
+# zero on both sides: the middleman self-assesses no acquisition VAT.
+_FIXED_DEFAULT_RATES: dict[str, float | None] = {
+  "standard_25": 0.25,
+  "reduced_12": 0.12,
+  "reduced_6": 0.06,
+  "exempt": 0.0,
+  "vmb": None,
+  "oss": None,
+  "rental_voluntary": 0.25,
+  "export_goods": 0.0,
+  "export_services": 0.0,
+  "triangulation_eu_goods": 0.0,
+  "own_use": 0.25,
+  "import_goods": 0.25,
+}
+
+
 def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:
   """src/lib/vat/account-vat-treatment.ts isVatTreatmentAllowedForAccountClass: a class 3 account takes the revenue
   treatments (REVENUE_RUTA's keys), any other class the treatments resolveVatTreatmentRuta maps to a box.
   `account_class` is the TS's Number(accountNumber[0]), so NaN (float) for a non-digit."""
-  raise PortStub("src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass")
+  if account_class == 3:
+    return treatment in _REVENUE_RUTA
+  return resolve_vat_treatment_ruta(treatment, account_class) is not None
 
 
 def default_rate_for_vat_treatment(treatment: AccountVatTreatment, account_class: float) -> float | None:
   """src/lib/vat/account-vat-treatment.ts defaultRateForVatTreatment: the booking rate (AccountVatRate: 0, 0.06,
   0.12, 0.25 or None) an omitted default_vat_rate takes for a treatment on an account class."""
-  raise PortStub("src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment")
+  if treatment in _FIXED_DEFAULT_RATES:
+    return _FIXED_DEFAULT_RATES[treatment]
+  # Reverse charge on a class 4 to 6 account carries a real acquisition rate, which drives the rc-basis check.
+  return 0.25 if 4 <= account_class <= 6 else 0.0
 
 
 def is_vat_box_account(account_number: str) -> bool:
   """src/lib/vat/account-vat-box.ts isVatBoxAccount: a 26xx VAT account other than 2650 (a momsruta override may
   only sit there)."""
-  raise PortStub("src/lib/vat/account-vat-box.ts:isVatBoxAccount")
+  return re.fullmatch(r"26[0-9]{2}", account_number) is not None and account_number != "2650"
 
 
 def is_account_vat_treatment(value: Any) -> bool:
   """`typeof value === 'string' && ACCOUNT_VAT_TREATMENTS.includes(value)`."""
-  raise PortStub("src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment")
+  return isinstance(value, str) and value in ACCOUNT_VAT_TREATMENTS
 
 
 def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: int, account_number: str | None = None) -> dict[str, Any] | None:
   """The momsdeklaration mapping (`{box, ...}`) of an account's configured VAT treatment for an account of the class,
   or None."""
-  raise PortStub("src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta")
+  if account_class == 3:
+    box = _REVENUE_RUTA.get(treatment)
+    return {"box": box, "side": "credit"} if box else None
+  if not 4 <= account_class <= 6:
+    return None
+  if treatment == "reverse_charge_domestic":
+    # BAS 2026 splits group 44 by what is bought: 4410 and 4415-4417 are råvaror och material (ruta 23), 4420 and 4425-4427
+    # are tjänster (ruta 24, crm#1754).
+    service = account_number is not None and re.fullmatch(r"442[0567]", account_number) is not None
+    return {"box": "ruta23" if account_class == 4 and not service else "ruta24", "side": "debit"}
+  box = _PURCHASE_RUTA.get(treatment)
+  return {"box": box, "side": "debit"} if box else None
 
 
 async def validate_vat_number(raw_vat_number: str) -> dict[str, Any]:
@@ -265,3 +328,11 @@ async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dr
   OperationOutcome of {accounts, updated, unchanged}. Stub added by ledger.api.09 for POST
   /bookkeeping/accounts/oss-countries."""
   raise PortStub("src/lib/vat/oss-account-countries.ts:setOssAccountCountries")
+
+
+def swedish_vat_number_abroad(identity: dict[str, Any] | None) -> str | None:
+  """src/lib/vat/seller-country.ts swedishVatNumberAbroad (api.vat.seller_country, imported on call: its org-number
+  invariants reach api.common.shared_types, which reads this module)."""
+  from api.vat.seller_country import swedish_vat_number_abroad as answer
+
+  return answer(identity)  # type: ignore[arg-type]

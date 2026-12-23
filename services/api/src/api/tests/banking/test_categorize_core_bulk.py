@@ -353,7 +353,9 @@ async def test_leaves_out_goods_sold_under_a_swedish_vat_number_with_an_address_
 @pytest.mark.asyncio
 async def test_leaves_out_goods_when_another_item_matched_to_the_row_shows_a_swedish_vat_number_abroad(world: Core) -> None:
   item_id, tx_id = await rc_item(world, {"vatNumber": "DE123456789"})
-  await item(world.session, world.company, world.user, matched_transaction_id=UUID(tx_id), extracted_data={"supplier": SE_ABROAD})
+  async with replica(world.session):
+    doc = await insert_document(world.session, world.company, world.user.id)
+  await item(world.session, world.company, world.user, matched_transaction_id=UUID(tx_id), document_id=doc, extracted_data={"supplier": SE_ABROAD})
   assert re.search("svenskt momsnummer.*ruta 23", left_out(await reverse_charge(world, item_id, category="expense_equipment"), item_id))
   assert world.mapping_calls == []
 
@@ -670,6 +672,7 @@ async def test_holds_back_an_underlag_whose_booking_changes_a_filed_declaration_
   ((asked_tx, input_, options),) = door.asked
   assert asked_tx == tx_id
   assert input_ == {"is_business": True, "category": "expense_software", "vat_treatment": "standard_25", "notes": "Batch"}
+  assert callable(options.pop("load_chart"))
   assert options == {
     "on_booked": "refuse",
     "invoice_match_intercept": False,

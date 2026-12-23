@@ -412,16 +412,15 @@ async def ensure_fiscal_period(session: AsyncSession, user_id: UUID | str, compa
 # ── The kontering a booking decision maps to ─────────────────────────────────────────────────────────────────────
 
 
-@dataclass(frozen=True, slots=True)
-class CategorizeContext:
-  """The company a booking decision is read in, and what it decides before any mapping. `vat_registered` as loaded: icke
+class CategorizeContext(TypedDict):
+  """The company a booking decision is read in, and what it decides before any mapping. vatRegistered as loaded: icke
   momsregistrerad verksamhet books no moms line (vat_registration.py)."""
 
-  entity_type: Any
-  vat_registered: bool | None
-  fiscal_year_start_month: int
+  entityType: Any
+  vatRegistered: bool | None
+  fiscalYearStartMonth: int
   template: Mapping[str, Any] | None
-  final_category: str
+  finalCategory: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -435,9 +434,9 @@ class StatedReverseChargeBox:
   parameter: str | None
 
 
-async def resolve_categorize_context(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> CategorizeContext | dict[str, Any]:
-  """resolveCategorizeContext: the company settings a booking is read in and the template it names; a refusal (a dict) when
-  the template is unknown or not for this legal form."""
+async def resolve_categorize_context(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """resolveCategorizeContext: the company settings a booking is read in and the template it names, `{ok: True, context}`; a
+  refusal when the template is unknown or not for this legal form."""
   settings, _ = await _maybe_single(
     session, "SELECT entity_type, fiscal_year_start_month, vat_registered FROM company_settings WHERE company_id = :c", {"c": company_id}
   )
@@ -450,13 +449,14 @@ async def resolve_categorize_context(session: AsyncSession, company_id: UUID | s
     valid = validate_template_for_entity(template, entity_type)
     if not valid["valid"]:
       return _refuse("TX_CATEGORIZE_INVALID_TEMPLATE", {"templateId": template_id, "reason": valid["error"]})
-  return CategorizeContext(
-    entity_type=entity_type,
-    vat_registered=(settings or {}).get("vat_registered"),
-    fiscal_year_start_month=fiscal_year_start_month_for({**(settings or {}), "entity_type": entity_type}),
-    template=template,
-    final_category=_resolve_final_category(input_),
-  )
+  context: CategorizeContext = {
+    "entityType": entity_type,
+    "vatRegistered": (settings or {}).get("vat_registered"),
+    "fiscalYearStartMonth": fiscal_year_start_month_for({**(settings or {}), "entity_type": entity_type}),
+    "template": template,
+    "finalCategory": _resolve_final_category(input_),
+  }
+  return {"ok": True, "context": context}
 
 
 _CONFLICT_CODE = "TX_CATEGORIZE_REVERSE_CHARGE_ACCOUNT"
@@ -601,7 +601,7 @@ async def build_categorize_mapping(
   `preview`, the proposal preview's: an account_override the chart lacks or has inactive is still placed, since the review
   activates the person's pick as it books; the booking itself re-checks it."""
   is_business = input_["is_business"]
-  template = context.template
+  template = context["template"]
   counterparty_template_id = input_.get("counterparty_template_id") if is_business else None
   vat_treatment, vat_amount = input_.get("vat_treatment"), input_.get("vat_amount")
   amount = transaction["amount"]
@@ -615,15 +615,15 @@ async def build_categorize_mapping(
     if not match:
       return _refuse("NOT_FOUND", {"resource": "counterparty_template", "id": counterparty_template_id})
     # Unknown moms has no line of its own in the replay: booked as the template it would go in without moms.
-    if reviews_unknown_vat(match.template, context.vat_registered):
+    if reviews_unknown_vat(match.template, context["vatRegistered"]):
       return _refuse("TX_CATEGORIZE_TEMPLATE_VAT_UNKNOWN", {"counterparty_template_id": counterparty_template_id})
-    mapping_result = dict(build_mapping_result_from_counterparty_template(match, transaction, context.entity_type, context.vat_registered))
+    mapping_result = dict(build_mapping_result_from_counterparty_template(match, transaction, context["entityType"], context["vatRegistered"]))
     booked_by_template = ({"counterparty_template_id": counterparty_template_id}, moms_kind_of_template(match.template))
   elif template:
     # A template that names the skattekonto (1630) books the company's skattekonto account: 2012 for an enskild firma that
     # runs it there.
     skattekonto_account = await template_skattekonto_account_for(session, company_id, template)
-    mapping_result = dict(build_mapping_result_from_template(template, transaction, context.entity_type, context.vat_registered, skattekonto_account))
+    mapping_result = dict(build_mapping_result_from_template(template, transaction, context["entityType"], context["vatRegistered"], skattekonto_account))
     booked_by_template = ({"template_id": template["id"]}, moms_kind_of_treatment(template.get("vat_treatment")))
     if vat_amount is not None:
       # The underlag's moms replaces the template's rate-based line; the helper refuses a treatment it cannot apply to.
@@ -637,13 +637,13 @@ async def build_categorize_mapping(
     try:
       mapping_result = dict(
         build_mapping_result_from_category(
-          context.final_category,
+          context["finalCategory"],
           transaction,
           is_business,
-          context.entity_type,
+          context["entityType"],
           vat_treatment,
           vat_amount,
-          context.vat_registered,
+          context["vatRegistered"],
           input_.get("reverse_charge_kind"),
         )
       )
@@ -1043,10 +1043,11 @@ async def categorize_transaction(
         checks.append(duplicate_check(guard["verdict"]))
       forced_over_bank_candidate = guard["verdict"]["kind"] == "forced"
 
-  context = await resolve_categorize_context(session, company_id, input_)
-  if not isinstance(context, CategorizeContext):
-    return {**context, "transaction": transaction}
-  final_category = context.final_category
+  resolved = await resolve_categorize_context(session, company_id, input_)
+  if not resolved["ok"]:
+    return {**resolved, "transaction": transaction}
+  context: CategorizeContext = resolved["context"]
+  final_category = context["finalCategory"]
   reverse_charge = input_.get("vat_treatment") == "reverse_charge"
 
   # The underlag's own reading: shown on a preview, and the check on a reverse charge asked for on an invoice where the
@@ -1092,7 +1093,7 @@ async def categorize_transaction(
     and reverse_charge
     and not input_.get("reverse_charge_kind")
     and is_business
-    and not context.template
+    and not context["template"]
     and not input_.get("counterparty_template_id")
     and final_category.startswith("expense_")
   ):
@@ -1233,7 +1234,7 @@ async def categorize_transaction(
     # After the lock: a refused booking leaves no year behind, and a date without a year is still judged by the company's
     # lock date.
     if not dry_run:
-      await ensure_fiscal_period(session, user_id, company_id, transaction["date"], context.fiscal_year_start_month)
+      await ensure_fiscal_period(session, user_id, company_id, transaction["date"], context["fiscalYearStartMonth"])
     checks.append(passed("period_lock"))
 
   if dry_run:
@@ -1266,7 +1267,7 @@ async def categorize_transaction(
   # What was on offer, taken before the booking and its learning.
   if suggestion_snapshot is None:
     suggestion_snapshot = await snapshot_suggestions(session, company_id, [tx_id])
-  template = context.template
+  template = context["template"]
   # The voucher carries the rules its decision was made under, and the business event of the posting port.
   options: Any = {
     "rubricVersion": suggestion_snapshot.get("ruleVersion"),
@@ -1443,7 +1444,7 @@ async def categorize_transaction(
       mapping_result,  # type: ignore[arg-type]
       "user_approved",
       booked_on_template_id=input_.get("counterparty_template_id") if is_business else None,
-      vat_registered=context.vat_registered,
+      vat_registered=context["vatRegistered"],
     )
   except Exception as err:
     tx_log.warning("failed to upsert counterparty template (non-critical)", error=repr(err))
@@ -1549,8 +1550,8 @@ def lines_not_balanced_refusal(err: TransactionLinesNotBalancedError, transactio
   return _refuse(
     err.code,
     {
-      "total_debit": err.totalDebit,
-      "total_credit": err.totalCredit,
+      "total_debit": to_double(err.totalDebit),
+      "total_credit": to_double(err.totalCredit),
       "from_line_pattern": err.fromLinePattern,
       **({"counterparty_template_id": counterparty_template_id} if counterparty_template_id else {}),
     },
