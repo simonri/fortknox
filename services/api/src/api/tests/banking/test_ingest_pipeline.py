@@ -29,8 +29,9 @@ from api.tests.banking.ingest_world import (
   spy_plain_insert,
   statements,
 )
-from api.tests.banking.match_fakes import insert_supplier_invoice
+from api.tests.banking.match_fakes import insert_invoice, insert_supplier_invoice
 from api.tests.fixtures.full_raw_transaction import full_raw_transaction
+from api.tests.fixtures.pg import insert_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,8 +83,12 @@ async def test_counts_errors_when_insert_fails(world: IngestWorld) -> None:
 # ── 4. Matching suggestions ──
 
 
+async def _open_invoice(world: IngestWorld) -> Bag:
+  return Bag(id=str(await insert_invoice(world.session, world.company, world.user.id, total=5000)))
+
+
 async def test_auto_matches_invoices_for_income_transactions(world: IngestWorld) -> None:
-  world.invoice_match = {"invoice": {"id": str(uuid4())}, "confidence": 0.95, "matchReason": "OCR reference match"}
+  world.invoice_match = {"invoice": await _open_invoice(world), "confidence": 0.95, "matchReason": "OCR reference match"}
   result = await world.ingest([make_raw(amount=5000, description="Payment received")])
   assert result["auto_matched_invoices"] == 1
 
@@ -91,7 +96,7 @@ async def test_auto_matches_invoices_for_income_transactions(world: IngestWorld)
 @ingest_head("the open invoices are one pool, read once a batch")
 async def test_scores_an_income_row_against_the_batchs_open_invoice_pool(world: IngestWorld) -> None:
   """The pool half of 'auto-matches invoices for income transactions'."""
-  world.invoice_match = {"invoice": Bag(id=str(uuid4())), "confidence": 0.95, "matchReason": "OCR reference match"}
+  world.invoice_match = {"invoice": await _open_invoice(world), "confidence": 0.95, "matchReason": "OCR reference match"}
   result = await world.ingest([make_raw(amount=5000, description="Payment received")])
   assert world.called("load_invoice_match_pool") == [(world.company,)]
   [(tx, pool, min_confidence)] = world.called("best_invoice_match")
@@ -246,7 +251,7 @@ async def test_returns_correct_ingest_result_totals(world: IngestWorld) -> None:
 
 async def test_handles_a_mixed_batch_of_new_transactions_duplicates_and_errors(world: IngestWorld) -> None:
   await world.stored(external_id="ext-dup", tx_date="2023-01-01", amount=-1, original_description="Annat", import_source="test")
-  world.invoice_match = {"invoice": {"id": str(uuid4())}, "confidence": 0.95, "matchReason": "Exact amount match"}
+  world.invoice_match = {"invoice": await _open_invoice(world), "confidence": 0.95, "matchReason": "Exact amount match"}
   world.mapping = make_mapping_result(confidence=0.85)
   world.journal_entry = {"id": str(uuid4())}
   rows = [make_raw(external_id="ext-new", amount=3000), make_raw(external_id="ext-dup", amount=-150), make_raw(external_id="ext-err", amount=-75)]
@@ -414,9 +419,17 @@ async def test_puts_every_raw_transaction_field_in_the_inserted_row(world: Inges
 async def test_refuses_a_bank_row_whose_raw_document_is_another_companys(world: IngestWorld) -> None:
   """No TS case here: insert_bank_transaction's own check, in Python now (bank-ingest-route.pg.test.ts has the rest)."""
   rows, options = _bank_batch(await world.bank_route("1930"), "SEK")
-  result = await world.ingest([{**rows[0], "raw_document_id": str(uuid4())}], options)
+  document = await insert_document(world.session, await insert_company(world.session, world.user.id, name="Annat AB"), world.user.id)
+  result = await world.ingest([{**rows[0], "raw_document_id": str(document)}], options)
   assert result["imported"] == 0
   assert result["first_error"]["message"] == "BANK_INGEST_TRANSACTION_INVALID"
+
+
+async def test_labels_a_bank_row_with_its_connections_aggregator_whatever_the_row_says(world: IngestWorld) -> None:
+  """No TS case here: insert_bank_transaction's import_source, in Python now."""
+  rows, options = _bank_batch(await world.bank_route("1930", aggregator="open_payments"), "SEK")
+  [row] = await world.inserted(await world.ingest(rows, options))
+  assert row["import_source"] == "open_payments"
 
 
 @pytest.mark.parametrize("via_bank_route", [True, False], ids=["the checked bank RPC", "a plain insert"])

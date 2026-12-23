@@ -78,7 +78,7 @@ files,src/lib/transactions/inbox-underlag.ts,done,delta b0b481b9d..f55bc8614 por
 stubs,api.transactions.service.resolve_booked_journal_entry_ids,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 stubs,api.transactions.service.resolve_underlag_anchoring,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 stubs,api.transactions.service.complete_inbox_items_for_booked_transaction,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
-files,src/lib/transactions/is-booked.ts,delta,"delta b0b481b9d..f55bc8614: +428/-84; ported early by banking.api.01: services/api/src/api/transactions/is_booked.py; also web: apps/web/src/lib/transactions/is-booked.ts (the pure readers, banking.web.02); ported early by banking.delta.11: read_named_bank_rows (the rest is banking.delta.19's)"
+files,src/lib/transactions/is-booked.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.14: services/api/src/api/transactions/is_booked.py; web: apps/web/src/lib/transactions/is-booked.ts (the pure readers)
 files,src/lib/transactions/booking-duplicate-detection.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.11: services/api/src/api/transactions/booking_duplicate.py; the web copy keeps the candidate type
 files,src/lib/transactions/booking-duplicate-guard.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.11: services/api/src/api/transactions/booking_duplicate_guard.py (run_booking_duplicate_guard, run_skattekonto_tax_guard)"
 files,src/lib/invoices/invoice-match-suggestion.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/invoice_match_suggestion.py; invoicesNamedByReference is api.invoices.service.invoices_named_by_reference, its length-digit tier left to invoicing.delta.15"
@@ -434,11 +434,11 @@ files,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,delta
 tests,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 16/16 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
 files,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_lib.py
 tests,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 38/38 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
-files,src/lib/transactions/__tests__/ingest.test.ts,delta,"delta b0b481b9d..f55bc8614: +949/-309; services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
-tests,src/lib/transactions/__tests__/ingest.test.ts,delta,"delta b0b481b9d..f55bc8614: +949/-309; cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
+files,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py, services/api/src/api/tests/banking/test_ingest_reread_and_split.py; cases 114/114"
+tests,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 114/114 (test_ingest_lib.py, test_ingest_pipeline.py, test_ingest_reread_and_split.py; the matcher, payment order and Bankgirot split cases are strict behind_pin on ingest.ts, banking.delta.18, and the part suggestion ones needs_stub)"
 files,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
 tests,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_invoice_match_suggestion_lib.py; the length-digit case behind_pin on src/lib/invoices/ocr-keys.ts)
-db_objects,function:insert_bank_transaction,delta,"delta b0b481b9d..f55bc8614: +21/-3; services/api/src/api/open_banking/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py; the same four columns ported early by banking.delta.08"
+db_objects,function:insert_bank_transaction,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.14: services/api/src/api/open_banking/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py"
 db_objects,function:bind_bank_transaction,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/open_banking/ingest_route.py bind_bank_transaction_rpc; tests in test_ingest_pipeline.py
 stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
 chunks,banking.api.08,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"
@@ -448,7 +448,7 @@ files,src/lib/receipt-hunt/purchases-without-underlag.ts,done,delta b0b481b9d..f
 files,src/lib/transactions/period-filter.ts,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
 files,src/lib/transactions/split-match.ts,done,"apps/web/src/lib/transactions/split-match.ts (verbatim, browser-only); at the new pin, ported early by banking.delta.04"
 files,src/lib/transactions/underlag-status.ts,done,apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types
-files,src/lib/transactions/__tests__/is-booked.test.ts,delta,delta b0b481b9d..f55bc8614: +476/-43; services/api/src/api/tests/banking/test_is_booked_lib.py
+files,src/lib/transactions/__tests__/is-booked.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: services/api/src/api/tests/banking/test_is_booked_lib.py; cases 56/56
 files,src/lib/transactions/__tests__/origin.test.ts,done,services/api/src/api/tests/banking/test_origin_lib.py
 files,src/lib/transactions/__tests__/unbooked.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-110; services/api/src/api/tests/banking/test_unbooked_lib.py
 files,src/lib/transactions/__tests__/migration-coverage.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/tests/banking/test_migration_coverage_lib.py
@@ -456,7 +456,7 @@ files,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,dropped,
 files,src/lib/transactions/__tests__/period-filter.test.ts,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
 files,src/lib/transactions/__tests__/split-match.test.ts,done,"apps/web/src/lib/transactions/split-match.test.ts (vitest); cases 13/13; at the new pin, ported early by banking.delta.04"
 files,src/lib/transactions/__tests__/underlag-status.test.ts,done,apps/web/src/lib/transactions/underlag-status.test.ts (vitest)
-tests,src/lib/transactions/__tests__/is-booked.test.ts,delta,delta b0b481b9d..f55bc8614: +476/-43; cases 24/24 (services/api/src/api/tests/banking/test_is_booked_lib.py)
+tests,src/lib/transactions/__tests__/is-booked.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 56/56 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 tests,src/lib/transactions/__tests__/origin.test.ts,done,cases 10/10 (services/api/src/api/tests/banking/test_origin_lib.py; the it.each case parametrized over its 3 sources)
 tests,src/lib/transactions/__tests__/unbooked.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-110; cases 9/9 (services/api/src/api/tests/banking/test_unbooked_lib.py; plus one case on the service entry point)
 tests,src/lib/transactions/__tests__/migration-coverage.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: cases 11/11 (tests/banking/test_migration_coverage_lib.py)
@@ -957,6 +957,7 @@ chunks,banking.delta.12,done,14 of 14 file rows closed in two parts
 files,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json); strict behind_pin on ingest.ts until banking.delta.18"
 tests,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 9/9 (services/api/src/api/tests/banking/test_ingest_characterisation.py; strict behind_pin on ingest.ts until banking.delta.18)
 stubs,api.transactions.service.stamp_inbox_items_for_linked_document,done,ported by banking.delta.13 with inbox-underlag.ts
+stubs,api.transactions.ingest_feed.IngestFeed,done,ported: services/api/src/api/transactions/ingest_feed.py
 files,src/lib/transactions/__tests__/ingest-identical-rows.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_identical_rows.py
 tests,src/lib/transactions/__tests__/ingest-identical-rows.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 27/27 (services/api/src/api/tests/banking/test_ingest_identical_rows.py)
 files,src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_not_booked_stored.py
@@ -964,5 +965,6 @@ tests,src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,done,delta
 files,src/lib/transactions/__tests__/ingest-redated-entry.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_redated_entry.py
 tests,src/lib/transactions/__tests__/ingest-redated-entry.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 3/3 (services/api/src/api/tests/banking/test_ingest_redated_entry.py)
 files,src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_stored_id_slices.py
+files,src/lib/transactions/ingest-feed.ts,done,ported early by banking.delta.14: services/api/src/api/transactions/ingest_feed.py; tests in services/api/src/api/tests/platform/test_composition_bank_side.py
 tests,src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 7/7 (services/api/src/api/tests/banking/test_ingest_stored_id_slices.py; the ids are one bound array here, so the request sizes are not ported)"
 chunks,banking.delta.13,done,"8 test files closed; dedup-preview.ts, ignore.ts, inbox-underlag.ts, inbox-underlag-reconcile.ts and the dedup half of ingest.ts ported early"

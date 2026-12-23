@@ -173,8 +173,8 @@ class IngestWorld:
   async def connection(self) -> str:
     return str(await insert_bank_connection(self.session, self.company, self.user.id))
 
-  async def bank_route(self, ledger_account: str = "1930") -> dict[str, Any]:
-    """A live Enable Banking connection whose account entry is bound to an enabled cash account, and the checked
+  async def bank_route(self, ledger_account: str = "1930", *, aggregator: str = "enable_banking") -> dict[str, Any]:
+    """A live bank connection (Enable Banking unless given) whose account entry is bound to an enabled cash account, and the checked
     route resolve_bank_ingest_route answers for it (the TS's `bankRoute` option)."""
     from api.open_banking.ingest_route import resolve_bank_ingest_route
 
@@ -182,10 +182,17 @@ class IngestWorld:
     accounts = [{"uid": "uid", "currency": "SEK", "enabled": True, "ledger_account": ledger_account}]
     await self.session.execute(
       text(
-        """INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, session_id, accounts_data)
-           VALUES (:id, :u, :c, 'Testbanken', 'active', 'session', CAST(:a AS jsonb))"""
+        """INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, session_id, accounts_data, aggregator, bic)
+           VALUES (:id, :u, :c, 'Testbanken', 'active', 'session', CAST(:a AS jsonb), :agg, :bic)"""
       ),
-      {"id": connection, "u": self.user.id, "c": self.company, "a": json.dumps(accounts)},
+      {
+        "id": connection,
+        "u": self.user.id,
+        "c": self.company,
+        "a": json.dumps(accounts),
+        "agg": aggregator,
+        "bic": "SWEDSESS" if aggregator == "open_payments" else None,
+      },
     )
     await insert_cash_account(
       self.session, self.company, ledger_account=ledger_account, external_uid="uid", bank_connection_id=connection, source="enable_banking"

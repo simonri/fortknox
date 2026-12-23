@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/transactions/is-booked.ts (banking.api.09), the browser half: the pure readers. the gates (assertTransactionBookable, decideBankRowRebooking) are server-only.
+// Port of Accounted's src/lib/transactions/is-booked.ts (banking.api.09), the browser half: the pure readers. The gates (assertTransactionBookable, decideBankRowRebooking) are server-only.
 /**
  * Reading a bank row's anchors. Whether a live verifikat books the row is the
  * database's answer, one view for every door: public.bank_row_anchors, read
@@ -19,7 +19,6 @@
  * verifikat it is: the gates, and the labels a list shows.
  */
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
-
 
 interface TxLike {
   id: string;

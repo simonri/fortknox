@@ -1355,7 +1355,7 @@ api.companies.modules_manifest.MODULE_IDS,tenancy,platform.api.09,src/lib/module
 api.transactions.assistant_reads.AssistantReads,banking,platform.api.09,src/lib/transactions/assistant-reads.ts:AssistantReads (typed stub of the contract),todo,
 api.transactions.open_invoices.OpenInvoices,banking,platform.api.09,src/lib/transactions/open-invoices.ts:OpenInvoices (typed stub of the contract),todo,
 api.transactions.deposit_split_booking.DepositSplitBooking,banking,platform.api.09,src/lib/transactions/deposit-split-booking.ts:DepositSplitBooking (typed stub of the contract),todo,
-api.transactions.ingest_feed.IngestFeed,banking,platform.api.09,src/lib/transactions/ingest-feed.ts:IngestFeed (typed stub of the shape; feedRereadsStoredRows and feedCarriesSplits come with the port),todo,
+api.transactions.ingest_feed.IngestFeed,banking,platform.api.09,src/lib/transactions/ingest-feed.ts:IngestFeed (typed stub of the shape; feedRereadsStoredRows and feedCarriesSplits come with the port),done,ported: services/api/src/api/transactions/ingest_feed.py
 api.transactions.ingest_matcher.IngestMatcher,banking,platform.api.09,src/lib/transactions/ingest-matcher.ts:IngestMatcher (typed stub of the shape; the runner comes with the port),todo,
 api.transactions.clearing_proposals.ClearingProposer,banking,platform.api.09,src/lib/transactions/clearing-proposals.ts:ClearingProposer (typed stub of the shape),todo,
 api.agent.bank_reads.BANK_ASSISTANT_READS,agent,platform.api.09,src/lib/agent/categorize/bank-reads.ts:bankAssistantReads (typed stub object; members raise PortStub),todo,

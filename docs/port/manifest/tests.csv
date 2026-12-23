@@ -2818,11 +2818,11 @@ src/lib/company-lookup/__tests__/normalize-org-number.test.ts,test,company_looku
 src/lib/company-lookup/__tests__/own-firm.test.ts,test,company_lookup,13,145,todo,
 src/lib/company-lookup/__tests__/scb-suggestion.test.ts,test,company_lookup,3,44,todo,
 src/lib/company-lookup/__tests__/signatory.test.ts,test,company_lookup,9,86,todo,
-src/lib/composition/__tests__/assistant-reads.test.ts,test,platform,2,41,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2 (1 needs_stub)
+src/lib/composition/__tests__/assistant-reads.test.ts,test,platform,2,41,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/bank-line-suggestions.test.ts,test,platform,5,91,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 5/5 (3 needs_stub)
 src/lib/composition/__tests__/clearing-proposals.test.ts,test,platform,2,20,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/closing-reconciliation.test.ts,test,platform,6,97,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 6/6
-src/lib/composition/__tests__/ingest-feeds.test.ts,test,platform,2,29,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2 (1 needs_stub)
+src/lib/composition/__tests__/ingest-feeds.test.ts,test,platform,2,29,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/ingest-matchers.test.ts,test,platform,2,41,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/missing-underlag-errands.test.ts,test,platform,4,57,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
 src/lib/composition/__tests__/open-invoices.test.ts,test,platform,4,56,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 4/4 (3 needs_stub)
@@ -4703,11 +4703,11 @@ src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,banking,6,1
 src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,banking,6,95,todo,
 src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,banking,3,136,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 3/3 (services/api/src/api/tests/banking/test_ingest_redated_entry.py)
 src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,banking,7,104,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 7/7 (services/api/src/api/tests/banking/test_ingest_stored_id_slices.py; the ids are one bound array here, so the request sizes are not ported)"
-src/lib/transactions/__tests__/ingest.test.ts,test,banking,114,3599,delta,"delta b0b481b9d..f55bc8614: +949/-309; cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
+src/lib/transactions/__tests__/ingest.test.ts,test,banking,114,3599,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 114/114 (test_ingest_lib.py, test_ingest_pipeline.py, test_ingest_reread_and_split.py; the matcher, payment order and Bankgirot split cases are strict behind_pin on ingest.ts, banking.delta.18, and the part suggestion ones needs_stub)"
 src/lib/transactions/__tests__/invoice-combination.test.ts,test,banking,20,235,todo,
 src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,banking,6,45,todo,
 src/lib/transactions/__tests__/invoice-match-side.test.ts,test,banking,3,21,done,ported early by banking.delta.09: cases 3/3 (test_invoice_match_side_lib.py)
-src/lib/transactions/__tests__/is-booked.test.ts,test,banking,56,659,delta,delta b0b481b9d..f55bc8614: +476/-43; cases 24/24 (services/api/src/api/tests/banking/test_is_booked_lib.py)
+src/lib/transactions/__tests__/is-booked.test.ts,test,banking,56,659,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 56/56 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 src/lib/transactions/__tests__/link-journal-entry-sale-first.test.ts,test,banking,12,364,todo,
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,banking,28,459,delta,delta b0b481b9d..f55bc8614: +332/-3; cases 10/10 (test_link_journal_entry_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/link-learning.test.ts,test,banking,24,509,todo,

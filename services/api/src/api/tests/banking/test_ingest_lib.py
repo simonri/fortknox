@@ -424,7 +424,7 @@ async def test_does_not_hand_entered_dedupe_across_currencies_sek_manual_row_vs_
   result = await world.ingest([raw])
   assert result["imported"] == 1
   assert result["duplicates"] == 0
-  assert world.called("get_best_invoice_match")  # the income path still runs
+  assert world.called("get_best_invoice_match") or world.called("best_invoice_match")  # the income path still runs
 
 
 async def test_respects_the_cash_account_guard_on_the_booked_hand_entered_mirror_path(world: IngestWorld) -> None:

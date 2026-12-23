@@ -2601,14 +2601,14 @@ tests,src/lib/composition/__tests__/bank-line-suggestions.test.ts,done,services/
 files,src/lib/composition/ledger-move-twins.ts,done,services/api/src/api/common/composition/ledger_move_twins.py LEDGER_MOVE_TWINS (prepare_move_twins and apply_twins stubbed in api.transactions.channel_twins; contract api.cash_accounts.move_twins typed stub); no TS test
 files,src/lib/composition/assistant-reads.ts,done,services/api/src/api/common/composition/assistant_reads.py ASSISTANT_READS (api.agent.bank_reads typed stub object; contract api.transactions.assistant_reads typed stub)
 files,src/lib/composition/__tests__/assistant-reads.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2 (1 needs_stub: reads through bankAssistantReads to the read helpers)
-tests,src/lib/composition/__tests__/assistant-reads.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2 (1 needs_stub)
+tests,src/lib/composition/__tests__/assistant-reads.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 files,src/lib/composition/open-invoices.ts,done,services/api/src/api/common/composition/open_invoices.py OPEN_INVOICES (api.invoices.bank_open_invoices typed stub object; contract api.transactions.open_invoices typed stub)
 files,src/lib/composition/__tests__/open-invoices.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 4/4 (3 needs_stub: read through bankOpenInvoices to invoicing's helpers)
 tests,src/lib/composition/__tests__/open-invoices.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 4/4 (3 needs_stub)
 files,src/lib/composition/deposit-split-booking.ts,done,services/api/src/api/common/composition/deposit_split_booking.py DEPOSIT_SPLIT_BOOKING (api.invoices.customer_payment_auto_book typed stub object); no TS test
-files,src/lib/composition/ingest-feeds.ts,done,services/api/src/api/common/composition/ingest_feeds.py INGEST_FEEDS (api.transactions.bank_feed_ingest_feed value stub; contract api.transactions.ingest_feed typed stub)
-files,src/lib/composition/__tests__/ingest-feeds.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2 (1 needs_stub: the contract's feedRereadsStoredRows and feedCarriesSplits)
-tests,src/lib/composition/__tests__/ingest-feeds.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2 (1 needs_stub)
+files,src/lib/composition/ingest-feeds.ts,done,services/api/src/api/common/composition/ingest_feeds.py INGEST_FEEDS (api.transactions.bank_feed_ingest_feed value stub; contract api.transactions.ingest_feed)
+files,src/lib/composition/__tests__/ingest-feeds.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
+tests,src/lib/composition/__tests__/ingest-feeds.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 files,src/lib/composition/ingest-matchers.ts,done,services/api/src/api/common/composition/ingest_matchers.py INGEST_MATCHERS (the six matchers typed stubs with their metadata in api.invoices and api.transactions.payments; contract api.transactions.ingest_matcher typed stub)
 files,src/lib/composition/__tests__/ingest-matchers.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 tests,src/lib/composition/__tests__/ingest-matchers.test.ts,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
