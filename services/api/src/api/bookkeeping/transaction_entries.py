@@ -89,7 +89,8 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
   # customer, and the money-in branches a refund from a supplier.
   is_expense = amount < 0
   is_foreign = tx_currency != "SEK"
-  currency_meta = currency.build_currency_metadata(tx_currency, _d(abs(amount)) if is_foreign else None, transaction.get("exchange_rate"))
+  rate = transaction.get("exchange_rate")
+  currency_meta = currency.build_currency_metadata(tx_currency, _d(abs(amount)) if is_foreign else None, None if rate is None else _d(rate))
   description = transaction.get("description")
   lines: list[dict[str, Any]] = []
   # Dimensions PR7: the bag tags the business (expense/revenue) lines only: bank/settlement and VAT lines stay

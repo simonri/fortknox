@@ -6,10 +6,9 @@ other answer; the inbox items, transactions, settings, cash accounts and the cov
 here (api.tests.banking.categorize_core_world). The mocked engine's `{ id: 'je-1' }` is a real posted verifikat per
 booking, so two bookings carry two distinct ids.
 
-The pair guard, the reverse-charge box per item and the seller-VAT check wait for banking.delta.17 (on agent's
-inbox-pair-guard and vat's reverse-charge-box); those cases read real rows, bar the pair guard, faked on the assumed seam
-categorize_core.refuse_when_pair_booked. The decision per booked underlag (agent's suggestion-log/inbox) waits for the same
-chunk, faked on categorize_core.snapshot_inbox_extraction, load_entry_lines and record_inbox_decision.
+The reverse-charge box and the seller-VAT check per item read real rows. Agent's pair guard (inbox-pair-guard.ts) is faked
+on categorize_core.refuse_when_pair_booked, and the decision per booked underlag (suggestion-log/inbox.ts) on
+categorize_core.snapshot_inbox_extraction, load_entry_lines and record_inbox_decision.
 """
 
 import json

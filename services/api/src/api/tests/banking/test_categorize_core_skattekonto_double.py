@@ -5,8 +5,7 @@ straight to 2650. That clears the moms twice, so the categorize door warns with 
 kontering is known, and books on the skattekonto account without a word.
 
 The skattekonto verifikat is a real one, read by the real skattekonto half; the bank-line halves find nothing (the faked
-detector). The door calls run_skattekonto_tax_guard from banking.delta.17, so the cases where it speaks are strict
-behind_pin.
+detector).
 """
 
 from collections.abc import Mapping

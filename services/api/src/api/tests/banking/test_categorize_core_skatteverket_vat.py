@@ -2,7 +2,7 @@
 
 crm#1275: a payment to Skatteverket was booked under "Resor" (5890 with 25 % moms). Such a payment moves money to the
 skattekonto and carries no moms, so the categorize path refuses any booking that would post moms on one, whatever
-category, template or account produced it. The refusal lands with buildCategorizeMapping (banking.delta.17)."""
+category, template or account produced it."""
 
 from datetime import date
 from typing import Any

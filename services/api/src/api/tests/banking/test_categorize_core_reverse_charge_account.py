@@ -7,9 +7,9 @@ accounts; so must every categorize door.
 
 The row, the settings, the chart with its momskoder and the learned templates are database rows, so the company's chart
 is read by the booking itself where the TS passed `loadChart`. The approval cases run categorize_matched_transaction;
-the API and agent doors run categorize_transaction, asserted in the shape the TS gives its outcomes. The refusals and
-the box rule (reverseChargeAccountRefusal, templateBoxRefusal, over bookkeeping's rc-basis-reconcile.ts and
-voucher-line-vat-code.ts) land with the rest of categorize-core.ts, so their cases are strict behind_pin on it.
+the API and agent doors run categorize_transaction, asserted in the shape the TS gives its outcomes. The cases on
+templates whose basis pair bookkeeping's delta chunks bring (the catalog's and a learned pattern's) are strict behind_pin on
+those files; they pass on port/bookkeeping's versions of them.
 """
 
 from datetime import date
@@ -20,8 +20,11 @@ import pytest_asyncio
 from api.tests.banking.categorize_core_world import Core, core, mute_propagation, set_settings, tx
 from api.tests.bookkeeping.counterparty_db import insert_template
 from api.tests.ledger.conftest import insert_account, insert_period
+from api.tests.port_manifest import behind_pin
 from api.transactions.categorize_core import categorize_matched_transaction, categorize_transaction
 
+catalog_at_pin = behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "every reverse-charge template books its basis pair, it_saas_non_eu is new")
+replay_at_pin = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "a learned pattern replays its own basis pair")
 pytestmark = pytest.mark.asyncio
 __all__ = ["core"]
 
@@ -177,6 +180,7 @@ class TestCategorizeReverseChargeOnACostAccountThatReportsABoxItself:
     )
     assert_refused(outcome, CODE, reason="other_box", account_number="5420", account_box="ruta50")
 
+  @replay_at_pin
   async def test_refuses_a_learned_template_on_the_import_basis_on_a_purchase_and_on_its_refund(self, world: Core) -> None:
     async def learned(amount: int, account: str) -> dict[str, Any]:
       """A learned pair on `account` with reverse charge, booked on a row of `amount`."""
@@ -286,6 +290,7 @@ class TestCategorizeABoxNamedBesideATemplate:
   itself. A caller that names another box beside it (reverse_charge_kind at the v1 doors) would get the template's box
   declared while the preview echoes the named one."""
 
+  @catalog_at_pin
   async def test_refuses_a_box_the_catalog_template_does_not_book_whether_its_account_or_its_pair_declares_the_box(self, world: Core) -> None:
     # goods_purchase_eu books on 4515, which reports ruta 20 itself.
     assert_refused(
@@ -302,6 +307,7 @@ class TestCategorizeABoxNamedBesideATemplate:
     eu = await via_template(world, {"template_id": "it_saas_eu"}, "non_eu_services")
     assert_refused(eu, "VALIDATION_ERROR", template_boxes=["ruta21"], requested_box="ruta22")
 
+  @catalog_at_pin
   async def test_says_which_box_the_template_books_and_what_to_send_instead(self, world: Core) -> None:
     message = assert_refused(await via_template(world, {"template_id": "goods_purchase_eu"}, "non_eu_services"), "VALIDATION_ERROR")
     assert message == {
@@ -311,6 +317,7 @@ class TestCategorizeABoxNamedBesideATemplate:
       + "Otherwise book the transaction by category with the box named.",
     }
 
+  @replay_at_pin
   async def test_refuses_a_box_a_learned_template_does_not_book_and_the_booking_posts_nothing(self, world: Core) -> None:
     learned = await learned_template(world)
     dry = await via_template(world, learned, "non_eu_services")
@@ -328,6 +335,7 @@ class TestCategorizeABoxNamedBesideATemplate:
     assert_refused(refused, "VALIDATION_ERROR", template_boxes=["ruta21"], requested_box="ruta22")
     assert booked(await via_template(world, learned, "eu_services", amount=1000))[2] == "eu_services"
 
+  @replay_at_pin
   async def test_reads_the_box_of_a_basis_pair_that_no_cost_line_stands_beside_which_the_booking_keeps_whole(self, world: Core) -> None:
     # The pattern's cost line is a tax line: the pair keeps the whole purchase in ruta 21.
     fields = pattern(["6540"], "4535")
@@ -339,11 +347,13 @@ class TestCategorizeABoxNamedBesideATemplate:
     refused = await via_template(world, learned, "non_eu_services")
     assert_refused(refused, "VALIDATION_ERROR", template_boxes=["ruta21"], requested_box="ruta22")
 
+  @replay_at_pin
   async def test_offers_no_box_for_a_template_in_ruta_24_which_no_door_can_name(self, world: Core) -> None:
     learned = await learned_template(world, **pattern(["6540"], "4425"))
     message = assert_refused(await via_template(world, learned, "eu_services"), "VALIDATION_ERROR", template_boxes=["ruta24"], requested_box="ruta21")
     assert "Stämmer mallen, ange ingen ruta." in message["sv"]
 
+  @replay_at_pin
   async def test_refuses_a_box_for_part_of_a_purchase_the_template_splits_over_two_boxes(self, world: Core) -> None:
     # 5420 reports ruta 22 itself; 6540 takes the pattern's ruta 21 pair.
     await chart(world, k5420=("reverse_charge_non_eu_services", 0.25))
@@ -372,6 +382,7 @@ class TestCategorizeABoxNamedBesideATemplate:
     assert message["sv"].startswith("Mallen bokför inget köp med omvänd betalningsskyldighet")
     assert (await via_template(world, sale, None, amount=1000))["ok"] is True
 
+  @catalog_at_pin
   async def test_books_the_templates_own_box_when_none_is_named_without_reading_one_off_the_underlag(self, world: Core) -> None:
     assert booked(await via_template(world, {"template_id": "it_saas_non_eu"}, None)) == ("5420", ["2645", "2614", "4531", "4598"], None)
 
@@ -383,6 +394,7 @@ class TestCategorizeABoxNamedBesideATemplate:
     own = await via_template(world, {"template_id": "it_saas_eu"}, "non_eu_services")
     assert booked(own) == ("5420", ["2645", "2614"], "non_eu_services")
 
+  @catalog_at_pin
   async def test_books_the_box_it_names_when_the_template_books_it_and_the_preview_echoes_the_box_booked(self, world: Core) -> None:
     goods = await via_template(world, {"template_id": "goods_purchase_eu"}, "eu_goods")
     assert booked(goods) == ("4515", ["2645", "2614"], "eu_goods")

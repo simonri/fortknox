@@ -26,9 +26,7 @@ ABROAD = {"vatNumber": "SE502012345601", "address": "1 Main St, Austin, Texas 78
 
 
 def basis_account(kind: Any) -> str | None:
-  return next(
-    (ln["account_number"] for ln in generate_reverse_charge_purchase_lines(base=1000, kind=kind) if re.match(r"45[13]", ln["account_number"])), None
-  )
+  return next((ln["account_number"] for ln in generate_reverse_charge_purchase_lines(base=1000, kind=kind) if re.match(r"45[13]", ln["account_number"])), None)
 
 
 class TestReverseChargeBoxFor:

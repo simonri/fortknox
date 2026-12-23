@@ -4,9 +4,8 @@ accountOverride commit path, the atomic unignore and the guarded (CAS) update.
 The account can be deactivated between MCP staging and approval, so the core re-applies and re-validates the
 override. The chart rows, settings and an open 2026 period are database rows; the real category mapping and
 apply_account_override run. A concurrent categorization is a second request linking the row while the faked engine
-posts ours; the refused link is a BEFORE trigger raising the check-constraint error. Three cases wait for
-banking.delta.17 and name the seams they assume there: categorize_core.snapshot_suggestions and record_decisions (the
-suggestion log, agent's), and opts["loadChart"], a chart loader the bulk driver shares.
+posts ours; the refused link is a BEFORE trigger raising the check-constraint error. The
+suggestion log (agent's) is faked on categorize_core.snapshot_suggestions and record_decisions.
 """
 
 from datetime import date

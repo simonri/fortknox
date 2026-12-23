@@ -5,9 +5,8 @@ Each door used to decide these on its own: whether a dry run runs the guards, wh
 whether a stale pointer at a reversed verifikat blocks a new booking, how the inbox item a booking started from is
 completed, and whether a reverse-charge booking may land on an invoice where the seller charged moms.
 
-categorize_transaction is still a typed stub, ported by banking.delta.17, so the whole file is strict behind_pin on
-categorize-core.ts. Rows, documents, inbox items, supplier cards, chart and learned templates are database rows. What the
-TS mocked is faked on the seams that chunk is assumed to call: those of `Core`, and here (`Service`) bookkeeping's
+Rows, documents, inbox items, supplier cards, chart and learned templates are database rows. What the TS mocked is faked
+on the seams of `Core`, and here (`Service`) bookkeeping's
 ledger_coverage and the bank matcher in their own modules and the invoice-match intercept behind composition's
 OPEN_INVOICES. Outcomes keep the TS's shape (`{ok, dryRun, preview | booked}`, or `{ok: False, code, details, message:
 {sv, en}}`).
@@ -33,6 +32,7 @@ from api.tests.banking.match_fakes import insert_supplier
 from api.tests.banking.test_categorize_core_reverse_charge_account import assert_refused
 from api.tests.bookkeeping.counterparty_db import insert_template
 from api.tests.ledger.conftest import insert_account, insert_entry, insert_period
+from api.tests.port_manifest import behind_pin
 from api.transactions import categorize_core as core_module
 from sqlalchemy import text
 
@@ -555,7 +555,11 @@ class TestReverseChargeStatedWithATemplateThatBooksItsOwnMoms:
     "learned",
     [
       pytest.param({"vat_treatment": "reverse_charge", "vat_account": "2645", "line_pattern": None}, id="a learned reverse-charge pair"),
-      pytest.param({**NO_MOMS, "line_pattern": [cost("5420", 1), *BASIS_PAIR]}, id="a learned pattern with a basis pair"),
+      pytest.param(
+        {**NO_MOMS, "line_pattern": [cost("5420", 1), *BASIS_PAIR]},
+        id="a learned pattern with a basis pair",
+        marks=behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "a learned pattern replays its own basis pair"),
+      ),
     ],
   )
   async def test_books_a_counterpart_template_that_is_reverse_charge(self, door: Service, learned: dict[str, Any]) -> None:

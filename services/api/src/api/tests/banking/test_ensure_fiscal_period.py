@@ -4,9 +4,7 @@ fiscal_year_start_month only fills what nothing records (some companies have a s
 recorded year).
 
 Both suites run against real Postgres here: the TS chain cases read a mocked client's writes, these the stored
-fiscal_periods rows, so the triggers that keep the law (BFL 3 kap.) have their say too. Every case that creates a year is
-strict behind_pin on categorize-core.ts (banking.delta.17, on bookkeeping's missing_fiscal_years,
-scheduled_fiscal_year and insert_fiscal_year_after).
+fiscal_periods rows, so the triggers that keep the law (BFL 3 kap.) have their say too.
 """
 
 from datetime import date

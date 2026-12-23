@@ -6,9 +6,7 @@ it through the real create_transaction_journal_entry clamp: the entry lands in t
 the real bank date in the verifikationstext. Only the engine's find_fiscal_period (no covering period) and
 create_journal_entry (a posted verifikat built from the input lines) are faked, as the TS did.
 
-The two "still creates" cases insert the year through insertFiscalYearAfter at the pin (banking.delta.17, on
-bookkeeping's missingFiscalYears and insertFiscalYearAfter). Until then the port keeps the previous pin's upsert, whose
-conflict target no constraint matches (42P10): it answers false and writes no period.
+The two "still creates" cases insert the year through bookkeeping's insert_fiscal_year_after.
 """
 
 from datetime import date

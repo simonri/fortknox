@@ -7,9 +7,7 @@ booked as the transfer a second time. Each booking door now runs the bank matche
 accounts: an exact amount on the same day links, a rival leaves the row for a person.
 
 The doors run as they do in the app (categorize_transaction behind categorize, the chat's approval and v1;
-bulk_book_transactions behind bulk book), in the test's session as the company's owner. Every case is needs_stub:
-categorizeTransaction is api.transactions.categorize_core.categorize_transaction (banking.delta.17), and neither door
-calls linkOtherAccountRows (api.reconciliation.voucher_bank_link, ported) before banking's deltas. The TS's
+bulk_book_transactions behind bulk book), in the test's session as the company's owner. The TS's
 `unsupported == []` checks (requests its PostgREST-over-pg shim could not serve) have no counterpart: no PostgREST layer.
 """
 
@@ -28,10 +26,7 @@ from api.transactions.categorize_core import categorize_transaction
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  pytest.mark.needs_stub("api.transactions.categorize_core.categorize_transaction"),
-]
+pytestmark = pytest.mark.asyncio
 
 DAY = date(2026, 3, 16)
 
