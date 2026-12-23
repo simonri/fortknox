@@ -137,7 +137,7 @@ url,file,module,lines,status,notes
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,
 /skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,todo,
 /skills,src/app/(dashboard)/skills/page.tsx,agent,21,todo,
-/supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1454,delta,delta b0b481b9d..f55bc8614: +842/-983; apps/web/src/routes/_app/supplier-invoices/$id.tsx
+/supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1454,done,apps/web/src/routes/_app/supplier-invoices/$id.tsx at f55bc8614 (purchasing.delta.01); vitest -purchasing-web02-pages.test.tsx
 /supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
 /supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,1185,delta,delta b0b481b9d..f55bc8614: +595/-356; apps/web/src/routes/_app/supplier-invoices/index.tsx
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,589,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx

@@ -1,13 +1,13 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/supplier-invoices/[id]/page.tsx (purchasing.web.02); its loading.tsx is the
-// route's pendingComponent (SupplierInvoiceDetailLoading, purchasing.web.01). Fortknox: Accounted's /api fetches go
-// through apiFetch (the API path minus /api), next/navigation's useParams is the route's params and its router
-// useAppRouter, next/link is HrefLink, next/dynamic is lib/dynamic, next-intl is use-intl, and the lifecycle useSWR is
-// a TanStack query on the same key (SWR's defaults spelled out: revalidate on focus and on mount; mutate is refetch).
-// The page is not keyed by the id: as in Next it stays mounted while the pager steps between invoices, which the
-// latest-request guard in fetchInvoice is for. LinkVoucherPicker is invoicing's: until it lands the "existing
-// voucher" tab renders its stub.
+// Port of Accounted's src/app/(dashboard)/supplier-invoices/[id]/page.tsx at f55bc8614 (purchasing.delta.01); its
+// loading.tsx is the route's pendingComponent (SupplierInvoiceDetailLoading). Fortknox: Accounted's /api fetches go
+// through apiFetch (the API path minus /api), next/navigation's useParams is the route's params, its router
+// useAppRouter and its search params lib/navigation/use-search-params, next/link is HrefLink, next/dynamic is
+// lib/dynamic, next-intl is use-intl, and the lifecycle useSWR is a TanStack query on the same key (SWR's defaults
+// spelled out: revalidate on focus and on mount; mutate is refetch). The page is not keyed by the id: as in Next it
+// stays mounted while the pager steps between invoices, which the latest-request guard in fetchInvoice is for. The
+// självfaktura link opens through openApiFile (bearer-token API on another origin).
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
@@ -18,12 +18,6 @@ import {
 } from "@fortknox/ui/components/destructive-confirm-dialog";
 import { DefRow, DetailSection } from "@fortknox/ui/components/detail-section";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@fortknox/ui/components/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -31,75 +25,100 @@ import {
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { Input } from "@fortknox/ui/components/input";
-import { Label } from "@fortknox/ui/components/label";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@fortknox/ui/components/tabs";
+import { PageHeader } from "@fortknox/ui/components/page-header";
+import { PageHeaderOverflowItems } from "@fortknox/ui/components/page-header-actions";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  CalendarClock,
-  CheckCircle,
-  CreditCard,
-  FileText,
-  Lock,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Trash2,
-  Undo2,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
 import AccountCombobox from "@/components/bookkeeping/AccountCombobox";
-import LinkVoucherPicker from "@/components/invoices/LinkVoucherPicker";
+import {
+  AccrualLineInfo,
+  useInvoiceAccrualSchedules,
+} from "@/components/bookkeeping/AccrualLineInfo";
+import { DocumentViewButton } from "@/components/bookkeeping/DocumentViewButton";
+import { DetailPager } from "@/components/common/DetailPager";
+import { DetailPageSkeleton } from "@/components/common/DetailPageSkeleton";
+import {
+  ArrowPathIcon,
+  ArrowUturnLeftIcon,
+  BuildingLibraryIcon,
+  CalendarDaysIcon,
+  CheckCircleIcon,
+  CreditCardIcon,
+  DocumentTextIcon,
+  EllipsisHorizontalIcon,
+  LockClosedIcon,
+  TrashIcon,
+} from "@/components/icons";
+import {
+  FocusDocumentPreview,
+  useDocumentMeta,
+} from "@/components/inkorg/FocusDocumentPreview";
+import { readBankHeldPaymentSentences } from "@/components/payments/BankHeldPaymentNotes";
+import { fetchPaymentsAvailability } from "@/components/payments/payments-client";
+import { SupplierPayeeAlertLine } from "@/components/payments/SupplierPayeeAlertLine";
+import { useCompanySettings } from "@/components/settings/useSettings";
+import { DueDateDialog } from "@/components/supplier-invoices/DueDateDialog";
+import { PaymentReferenceDialog } from "@/components/supplier-invoices/PaymentReferenceDialog";
+import { StageSteps } from "@/components/supplier-invoices/StageSteps";
+import {
+  SupplierInvoiceAttestPanel,
+  useSupplierInvoiceAttest,
+} from "@/components/supplier-invoices/SupplierInvoiceAttestPanel";
 import SupplierInvoiceDetailLoading from "@/components/supplier-invoices/SupplierInvoiceDetailLoading";
+import { SupplierPaymentDialog } from "@/components/supplier-invoices/SupplierPaymentDialog";
+import { useAttestPolicyOn } from "@/components/supplier-invoices/use-attest-policy-on";
+import { CategoryPopover } from "@/components/transactions/CategoryPopover";
+import TemplatePicker from "@/components/transactions/TemplatePicker";
+import { AccountChip } from "@/components/ui/account-chip";
 import { AccountNumber } from "@/components/ui/account-number";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { HelpPopover } from "@/components/ui/help-popover";
+import { RecordHeader } from "@/components/ui/record-header";
+import {
+  SplitButton,
+  type SplitButtonOption,
+} from "@/components/ui/split-button";
+import { useCompanyOptional } from "@/contexts/CompanyContext";
+import { openApiFile } from "@/lib/bookkeeping/api-file";
+import {
+  supplierCreditBooksOriginalFirst,
+  supplierInvoiceRegistrationDate,
+} from "@/lib/bookkeeping/booking-mode";
+import { isCreditableSupplierInvoiceStatus } from "@/lib/bookkeeping/creditable-statuses";
 import { dynamic } from "@/lib/dynamic";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { useUiState } from "@/lib/hooks/use-ui-state";
 import { useAppRouter } from "@/lib/navigation/app-router";
-import { useAccounts } from "@/lib/reference-data/hooks";
-import { cn, formatDate } from "@/lib/utils";
-
-const PaymentFileDialog = dynamic(
-  () => import("@/components/supplier-invoices/PaymentFileDialog"),
-);
-
-import { DocumentViewButton } from "@/components/bookkeeping/DocumentViewButton";
-import {
-  type LineDimensions,
-  withLineDimensions,
-} from "@/components/bookkeeping/payment-line-dimensions";
-import { DetailPager } from "@/components/common/DetailPager";
-import { DetailPageSkeleton } from "@/components/common/DetailPageSkeleton";
-import { useCompanySettings } from "@/components/settings/useSettings";
-import { StageSteps } from "@/components/supplier-invoices/StagePipeline";
-import { CategoryPopover } from "@/components/transactions/CategoryPopover";
-import TemplatePicker from "@/components/transactions/TemplatePicker";
-import { AccountChip } from "@/components/ui/account-chip";
-import { useCompanyOptional } from "@/contexts/CompanyContext";
 import { listContextKey } from "@/lib/navigation/list-context";
+import { useSearchParams } from "@/lib/navigation/use-search-params";
+import { paymentOrderWaitsFor } from "@/lib/payments/orders/status";
+import { useAccounts } from "@/lib/reference-data/hooks";
+import type { StatusChip } from "@/lib/status-display";
 import { supplierInvoiceDisplayFigures } from "@/lib/supplier-invoices/display-figures";
 import {
   canApproveSupplierInvoice,
   canMarkSupplierInvoiceBankEntered,
+  canMarkSupplierInvoicePaid,
+  companyAttestsSupplierInvoices,
   isUnsettledSupplierInvoiceStatus,
 } from "@/lib/supplier-invoices/lifecycle";
 import {
+  hasOpenBankPaymentOrder,
   type InvoiceLifecycle,
+  openPaymentMarker,
   type SupplierInvoiceLadderStage,
   stagesFor,
 } from "@/lib/supplier-invoices/stages";
-import { formatAmount, formatCurrency } from "@/lib/utils";
+import { supplierInvoiceStatusDisplay } from "@/lib/supplier-invoices/status-display";
+import { resolveInitialMode } from "@/lib/ui-state/client";
+import { cn, formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 import type {
   BASAccount,
   EntityType,
@@ -108,66 +127,17 @@ import type {
   SupplierInvoicePayment,
 } from "@/types";
 
-interface EditableLine {
-  account_number: string;
-  side: "debit" | "credit";
-  amount: string;
-  description: string;
-  /** Kept through every edit of the row and sent with it (payment-line-dimensions). */
-  dimensions?: LineDimensions;
-}
-
-function parseAmount(s: string): number {
-  const n = Number(s.replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-interface PreviewLine {
-  account_number: string;
-  debit_amount: number;
-  credit_amount: number;
-  description: string;
-  /** The bag mark-paid books this line with; absent when untagged. */
-  dimensions?: LineDimensions;
-}
-
-interface MarkPaidPreview {
-  entry_type: "clearing" | "cash";
-  /** Always SEK, whatever the invoice's currency. */
-  lines: PreviewLine[];
-  invoice_already_booked: boolean;
-  accounting_method: "accrual" | "cash";
-  /** SEK credited to the payment account: what an empty "Betalt i SEK" books. */
-  paid_sek?: number;
-  /** The invoice's bag, given to a row the user adds. */
-  document_dimensions?: LineDimensions;
-}
+const PaymentFileDialog = dynamic(
+  () => import("@/components/supplier-invoices/PaymentFileDialog"),
+);
+const PayViaBankDialog = dynamic(
+  () => import("@/components/payments/PayViaBankDialog"),
+);
 
 // A line is periodiserad when both period dates are set: the cost was parked
-// on the 17xx interim account and dissolves monthly via accrual_schedules.
+// on the 17xx/29xx interim account and dissolves monthly via accrual_schedules.
 const itemHasAccrual = (item: SupplierInvoiceItem): boolean =>
   !!(item.accrual_period_start && item.accrual_period_end);
-
-const accrualMonth = (date: string): string => date.slice(0, 7);
-
-// Chips mark exceptions (design.md convention 5): approved and paid render as
-// muted text in the header; these are the states that deviate and get a chip.
-// Same variants as the list page so the two surfaces read the same.
-const EXCEPTION_STATUS_VARIANTS: Record<
-  string,
-  "secondary" | "outline" | "warning" | "destructive"
-> = {
-  registered: "outline",
-  partially_paid: "warning",
-  overdue: "destructive",
-  disputed: "warning",
-  credited: "secondary",
-  reversed: "secondary",
-};
 
 /**
  * The account of one invoice line, editable in place the way a category chip
@@ -211,7 +181,7 @@ function InlineAccountCell({
     <>
       <button
         type="button"
-        className="-mx-1 rounded-full px-1 transition-colors duration-150 hover:bg-secondary/60"
+        className="-mx-1 rounded-md px-1 transition-colors duration-150 hover:bg-secondary/60"
         aria-label={label}
         onClick={(e) => {
           setManual("");
@@ -233,7 +203,7 @@ function InlineAccountCell({
           </div>
           {/* Any account in the company's own chart, by number or name: the
               template search covers the common ones, this covers the rest. */}
-          <div className="border-t border-border bg-background px-3 py-2">
+          <div className="border-t-hairline bg-background px-3 py-2">
             <AccountCombobox
               value={manual}
               accounts={accounts}
@@ -247,6 +217,35 @@ function InlineAccountCell({
   );
 }
 
+/**
+ * The supplier's document in the page, as the file itself (V7 Inköp: an
+ * external document is shown, never redrawn), with the way to open it in
+ * full size under it. The same preview the inbox uses.
+ */
+function SupplierInvoiceDocument({
+  documentId,
+  openLabel,
+}: {
+  documentId: string;
+  openLabel: string;
+}) {
+  const [generation, setGeneration] = useState(0);
+  const { meta, state } = useDocumentMeta(documentId, generation);
+  return (
+    <div className="overflow-hidden rounded-lg bg-control shadow-raised">
+      <FocusDocumentPreview
+        meta={meta}
+        state={state}
+        onRetry={() => setGeneration((n) => n + 1)}
+        className="h-[70vh] min-h-[420px]"
+      />
+      <div className="flex items-center justify-end border-t-hairline px-3 py-2">
+        <DocumentViewButton documentId={documentId} label={openLabel} />
+      </div>
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/_app/supplier-invoices/$id")({
   component: SupplierInvoiceDetailPage,
   pendingComponent: SupplierInvoiceDetailLoading,
@@ -255,89 +254,104 @@ export const Route = createFileRoute("/_app/supplier-invoices/$id")({
 function SupplierInvoiceDetailPage() {
   const { canWrite } = useCanWrite();
   const { settings: companySettings } = useCompanySettings();
+  // Attest is a step only with the company's attest policy on
+  // (companyAttestsSupplierInvoices); without one a registered invoice is
+  // ready to pay as it stands.
+  const attestPolicyOn = useAttestPolicyOn();
   // The invoice's place on the flow (UI v2 PR 6), derived server-side.
   const routeParams = Route.useParams();
   const invoiceIdParam =
     typeof routeParams.id === "string" ? routeParams.id : "";
-  const lifecycleKey = invoiceIdParam
-    ? `/supplier-invoices/lifecycle?ids=${invoiceIdParam}`
-    : null;
   const { data: lifecycle, refetch: mutateLifecycle } =
     useQuery<InvoiceLifecycle | null>({
       queryKey: ["supplier-invoice-lifecycle", invoiceIdParam],
       queryFn: async () => {
-        const res = await apiFetch(lifecycleKey as string);
+        const res = await apiFetch(
+          `/supplier-invoices/lifecycle?ids=${invoiceIdParam}`,
+        );
         if (!res.ok) return null;
         const json = (await res.json()) as {
           data: { stages: Record<string, InvoiceLifecycle> };
         };
         return json.data.stages[invoiceIdParam] ?? null;
       },
-      enabled: lifecycleKey !== null,
+      enabled: invoiceIdParam !== "",
       refetchOnWindowFocus: true,
       staleTime: 0,
     });
+  // Where the attest stands under the company's attest policy: who attested,
+  // who is left, and whether this user may attest at all.
+  const { data: attestState, mutate: mutateAttest } = useSupplierInvoiceAttest(
+    invoiceIdParam || null,
+  );
   const params = Route.useParams();
   const router = useAppRouter();
   const company = useCompanyOptional()?.company ?? null;
   const { toast } = useToast();
   const t = useTranslations("supplier_invoice_detail");
+  const locale = useLocale();
+  const tBankHeld = useTranslations("bank_held_payment");
+  const tAttest = useTranslations("supplier_invoice_attest");
   const tCommon = useTranslations("common");
   // The list page's "Betald {date}" label, so the header reads like the row.
   const tList = useTranslations("supplier_invoices");
   const [invoice, setInvoice] = useState<SupplierInvoice | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPayDialogOpen, setIsPayDialogOpen] = useState(false);
-  const [payTab, setPayTab] = useState<"new" | "existing">("new");
-  const [payAmount, setPayAmount] = useState("");
-  // Foreign-currency invoice: the SEK that left the account. Empty means the
-  // SEK the preview shows (paid_sek), i.e. no kursdifferens.
-  const [paySek, setPaySek] = useState("");
-  const [paymentDate, setPaymentDate] = useState(
-    () => new Date().toISOString().split("T")[0],
+  // What the last read left: nothing wrong, the invoice is gone, or the read
+  // failed. A failure with this invoice not on screen says so in place of it;
+  // the invoice already on screen stays, with one line above it.
+  const [loadError, setLoadError] = useState<
+    { kind: "not_found" } | { kind: "failed"; description: string } | null
+  >(null);
+  // The rows' periodisering schedules, for "Ändra periodisering".
+  const accrualSchedules = useInvoiceAccrualSchedules(
+    { supplierInvoiceId: invoiceIdParam },
+    !!invoice?.items?.some((item) =>
+      itemHasAccrual(item as SupplierInvoiceItem),
+    ),
   );
-  const [paymentAccount, setPaymentAccount] = useState("1930");
-  // Chart of accounts for the payment dialog, from the session cache
+  const [isPayDialogOpen, setIsPayDialogOpen] = useState(false);
+  // Chart of accounts for the row account cells, from the session cache
   // (lib/reference-data): one request per session at most, shared with
   // every other picker, instead of a deferred fetch per detail page.
-  const { accounts, isLoading: areAccountsLoading } = useAccounts();
+  const { accounts } = useAccounts();
   // Which action is in flight, not just whether one is: the acting button
   // shows the spinner while the others only disable. A single boolean put
   // identical pending feedback (none) on every button at once.
   const [processingAction, setProcessingAction] = useState<
     | "approve"
     | "book"
-    | "mark_paid"
     | "bank_entered"
+    | "auto_debit"
     | "credit"
     | "uncredit"
+    | "unlink_voucher"
     | "delete"
     | null
   >(null);
   const isProcessing = processingAction !== null;
-  const [duplicateCandidates, setDuplicateCandidates] = useState<Array<{
-    id: string;
-    date: string;
-    amount: number;
-    description: string | null;
-    merchant_name: string | null;
-    /** `already_booked`: the row is already a verifikat; the remedy is a rättelse, not a link. */
-    match_reason?: string;
-    journal_entry_id?: string | null;
-  }> | null>(null);
   const [isFileDialogOpen, setIsFileDialogOpen] = useState(false);
-  const [markPaidPreview, setMarkPaidPreview] =
-    useState<MarkPaidPreview | null>(null);
-  const [markPaidPreviewFailed, setMarkPaidPreviewFailed] = useState(false);
-  // The refusal the preview returned (its Swedish message and code), shown in
-  // place of the rows: e.g. SI_PAID_SEK_UNRESOLVED or an overpaid foreign
-  // invoice, which the POST would refuse the same way.
-  const [markPaidPreviewError, setMarkPaidPreviewError] = useState<{
-    message: string;
-    code: string | null;
-  } | null>(null);
-  const [isEditingLines, setIsEditingLines] = useState(false);
-  const [editLines, setEditLines] = useState<EditableLine[]>([]);
+  const [isBankDialogOpen, setIsBankDialogOpen] = useState(false);
+  const [isOcrDialogOpen, setIsOcrDialogOpen] = useState(false);
+  const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false);
+  // Betala via banken is offered where bank payments are switched on for the
+  // company (GET /api/payments/availability), beside the payment file.
+  const [bankPaymentsAvailable, setBankPaymentsAvailable] = useState(false);
+  // Seeds the Betala split button with the last-used pay mode.
+  const { uiState, loaded: uiStateLoaded } = useUiState();
+  useEffect(() => {
+    let cancelled = false;
+    fetchPaymentsAvailability()
+      .then((data) => {
+        if (!cancelled) setBankPaymentsAvailable(data.available);
+      })
+      .catch(() => {
+        if (!cancelled) setBankPaymentsAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const { dialogProps: confirmDialogProps, confirm: confirmAction } =
     useDestructiveConfirm();
 
@@ -348,21 +362,17 @@ function SupplierInvoiceDetailPage() {
   // newest request may write state.
   const fetchSeqRef = useRef(0);
 
-  const statusLabels = useMemo<Record<string, string>>(
-    () => ({
-      registered: t("status_registered"),
-      approved: t("status_approved"),
-      paid: t("status_paid"),
-      partially_paid: t("status_partially_paid"),
-      overdue: t("status_overdue"),
-      disputed: t("status_disputed"),
-      credited: t("status_credited"),
-      reversed: t("status_reversed"),
-    }),
-    [t],
-  );
+  // The invoice the page shows now. handleCredit reads the bank's payments
+  // before its confirm opens, and a pager step during that read must not open
+  // the confirm, which names no invoice, over a different one.
+  const shownInvoiceIdRef = useRef(String(params.id));
+  useEffect(() => {
+    shownInvoiceIdRef.current = String(params.id);
+  }, [params.id]);
 
-  async function fetchInvoice() {
+  // Resolves to the invoice it committed, or null when it committed none (an
+  // error, or a newer fetch owns the page), so a caller can act on fresh data.
+  async function fetchInvoice(): Promise<SupplierInvoice | null> {
     const seq = ++fetchSeqRef.current;
     // Blocking skeleton only before the first paint (or when the pager steps
     // to a different invoice). Attest/Bokför/Markera betald/kreditera each
@@ -376,31 +386,35 @@ function SupplierInvoiceDetailPage() {
       const res = await apiFetch(`/supplier-invoices/${params.id}`);
       const body = await res.json().catch(() => null);
       // A newer fetch owns the page now: commit nothing from this one.
-      if (seq !== fetchSeqRef.current) return;
+      if (seq !== fetchSeqRef.current) return null;
       // See the identical fix in suppliers/[id]: `body.error` is the canonical
       // envelope object, and rendering an object as a toast description throws
       // out of the root layout into global-error.
       if (!res.ok || body?.error || !body?.data) {
-        toast({
-          title: t("load_failed_title"),
-          description: getErrorMessage(body, {
-            statusCode: res.status,
-            context: "supplier_invoice",
-          }),
-          variant: "destructive",
-        });
+        setLoadError(
+          res.status === 404
+            ? { kind: "not_found" }
+            : {
+                kind: "failed",
+                description: getErrorMessage(body, {
+                  statusCode: res.status,
+                  context: "supplier_invoice",
+                }),
+              },
+        );
       } else {
         setInvoice(body.data);
-        setPayAmount(String(body.data.remaining_amount));
-        setPaymentDate(new Date().toISOString().split("T")[0]);
+        setLoadError(null);
+        return body.data as SupplierInvoice;
       }
+      return null;
     } catch (err) {
-      if (seq !== fetchSeqRef.current) return;
-      toast({
-        title: t("load_failed_title"),
+      if (seq !== fetchSeqRef.current) return null;
+      setLoadError({
+        kind: "failed",
         description: getErrorMessage(err, { context: "supplier_invoice" }),
-        variant: "destructive",
       });
+      return null;
     } finally {
       // A stale request must not stop the newest one's skeleton early: only
       // the request that still owns the page resolves the loading state.
@@ -411,176 +425,6 @@ function SupplierInvoiceDetailPage() {
   useEffect(() => {
     fetchInvoice();
   }, [params.id]);
-
-  // When the dialog closes, drop any in-progress edits so reopening starts
-  // from the server's default booking again.
-  useEffect(() => {
-    if (!isPayDialogOpen) {
-      setIsEditingLines(false);
-      setEditLines([]);
-      setPaySek("");
-    }
-  }, [isPayDialogOpen]);
-
-  // A SEK figure typed for one amount says nothing about another.
-  useEffect(() => {
-    setPaySek("");
-  }, [payAmount]);
-
-  const isForeignInvoice = !!invoice && invoice.currency !== "SEK";
-  const paySekNum = parseAmount(paySek);
-  const paySekOverride =
-    isForeignInvoice && paySekNum > 0 ? round2(paySekNum) : undefined;
-
-  // Mirror the preview into the editable working copy. Only resets when not
-  // currently editing: otherwise typing in the inputs would clobber on
-  // every keystroke since the preview refetches on input change.
-  useEffect(() => {
-    if (!isEditingLines && markPaidPreview) {
-      setEditLines(
-        markPaidPreview.lines.map((l) => {
-          const isDebit = l.debit_amount > 0;
-          return {
-            account_number: l.account_number,
-            side: isDebit ? "debit" : "credit",
-            amount: String(isDebit ? l.debit_amount : l.credit_amount),
-            description: l.description,
-            ...withLineDimensions(l.dimensions),
-          };
-        }),
-      );
-    }
-  }, [markPaidPreview, isEditingLines]);
-
-  const editValidation = useMemo(() => {
-    if (!isEditingLines)
-      return {
-        isBalanced: true,
-        isValid: true,
-        diff: 0,
-        totalDebit: 0,
-        totalCredit: 0,
-        accountInvalid: false,
-      };
-    const totalDebit = round2(
-      editLines
-        .filter((l) => l.side === "debit")
-        .reduce((s, l) => s + parseAmount(l.amount), 0),
-    );
-    const totalCredit = round2(
-      editLines
-        .filter((l) => l.side === "credit")
-        .reduce((s, l) => s + parseAmount(l.amount), 0),
-    );
-    const isBalanced = totalDebit === totalCredit && totalDebit > 0;
-    const accountInvalid = editLines.some(
-      (l) => !/^\d{4}$/.test(l.account_number.trim()),
-    );
-    return {
-      isBalanced,
-      accountInvalid,
-      isValid: isBalanced && !accountInvalid,
-      diff: round2(totalDebit - totalCredit),
-      totalDebit,
-      totalCredit,
-    };
-  }, [isEditingLines, editLines]);
-
-  const updateEditLine = (i: number, patch: Partial<EditableLine>) =>
-    setEditLines((prev) =>
-      prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)),
-    );
-  const removeEditLine = (i: number) =>
-    setEditLines((prev) => prev.filter((_, idx) => idx !== i));
-  // A row the user adds belongs to the same payment: it starts with the
-  // invoice's bag.
-  const addEditLine = () =>
-    setEditLines((prev) => [
-      ...prev,
-      {
-        account_number: "",
-        side: "debit",
-        amount: "",
-        description: "",
-        ...withLineDimensions(markPaidPreview?.document_dimensions),
-      },
-    ]);
-  const resetEditLines = () => {
-    if (!markPaidPreview) return;
-    setEditLines(
-      markPaidPreview.lines.map((l) => {
-        const isDebit = l.debit_amount > 0;
-        return {
-          account_number: l.account_number,
-          side: isDebit ? "debit" : "credit",
-          amount: String(isDebit ? l.debit_amount : l.credit_amount),
-          description: l.description,
-          ...withLineDimensions(l.dimensions),
-        };
-      }),
-    );
-  };
-
-  // Load a preview of the JE that mark-paid would post. Refetches when the
-  // user changes amount or payment account so the displayed Debet/Kredit
-  // lines always reflect the current dialog inputs.
-  useEffect(() => {
-    if (!isPayDialogOpen || !invoice) {
-      setMarkPaidPreview(null);
-      setMarkPaidPreviewFailed(false);
-      setMarkPaidPreviewError(null);
-      return;
-    }
-    const amountNum = Number(payAmount);
-    if (!Number.isFinite(amountNum) || amountNum <= 0) {
-      setMarkPaidPreview(null);
-      return;
-    }
-    let cancelled = false;
-    const ctrl = new AbortController();
-    (async () => {
-      setMarkPaidPreviewFailed(false);
-      setMarkPaidPreviewError(null);
-      try {
-        const qs = new URLSearchParams({
-          amount: String(amountNum),
-          payment_account: paymentAccount,
-          ...(paySekOverride !== undefined
-            ? { amount_sek: String(paySekOverride) }
-            : {}),
-        });
-        const res = await apiFetch(
-          `/supplier-invoices/${invoice.id}/mark-paid/preview?${qs.toString()}`,
-          { signal: ctrl.signal },
-        );
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => null);
-          if (!cancelled) {
-            setMarkPaidPreviewError({
-              message: getErrorMessage(errBody, {
-                statusCode: res.status,
-                context: "supplier_invoice",
-              }),
-              code:
-                (errBody as { error?: { code?: string } } | null)?.error
-                  ?.code ?? null,
-            });
-            setMarkPaidPreviewFailed(true);
-          }
-          return;
-        }
-        const data = (await res.json()) as MarkPaidPreview;
-        if (!cancelled) setMarkPaidPreview(data);
-      } catch (err) {
-        if ((err as Error)?.name === "AbortError") return;
-        if (!cancelled) setMarkPaidPreviewFailed(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      ctrl.abort();
-    };
-  }, [isPayDialogOpen, invoice, payAmount, paymentAccount, paySekOverride]);
 
   async function handleApprove() {
     setProcessingAction("approve");
@@ -599,13 +443,26 @@ function SupplierInvoiceDetailPage() {
           variant: "destructive",
         });
       } else {
-        toast({
-          title: t("approved_title"),
-          description: t("approved_description"),
-        });
+        // Under the attest policy in mode 'all' an approval can be one of
+        // several: the invoice is attested only when the last one lands.
+        const attest = result?.data?.attest as
+          | { approved?: boolean; remaining?: string[] }
+          | undefined;
+        if (attest && !attest.approved && (attest.remaining?.length ?? 0) > 0) {
+          toast({
+            title: tAttest("approved_waiting", {
+              count: attest.remaining!.length,
+            }),
+          });
+        } else {
+          toast({
+            title: t("approved_title"),
+            description: t("approved_description"),
+          });
+        }
         // Awaited: the Attestera button keeps its spinner until the page shows
         // the approved state (the refetch runs behind the mounted content).
-        await fetchInvoice();
+        await Promise.all([fetchInvoice(), mutateAttest()]);
       }
     } catch (err) {
       toast({
@@ -662,8 +519,62 @@ function SupplierInvoiceDetailPage() {
     }
   }
 
+  // "Dras automatiskt" (crm#1463): the supplier debits this invoice itself,
+  // so it leaves the to-pay lists and payments. Metadata on the invoice, set
+  // through the same update as its dates and reference.
+  async function handleAutoDebit(autoDebit: boolean) {
+    setProcessingAction("auto_debit");
+    try {
+      const res = await apiFetch(`/supplier-invoices/${params.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_debit: autoDebit }),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: t("auto_debit_failed_title"),
+          description: getErrorMessage(result, { context: "supplier_invoice" }),
+          variant: "destructive",
+        });
+      }
+      await fetchInvoice();
+    } catch (err) {
+      toast({
+        title: t("auto_debit_failed_title"),
+        description: getErrorMessage(err, { context: "supplier_invoice" }),
+        variant: "destructive",
+      });
+    } finally {
+      setProcessingAction(null);
+    }
+  }
+
   // #967: deferred booking: create the registration verifikat afterwards.
+  // A posting action confirms up front with the outcome (as Bokför on a
+  // customer invoice does), naming the date the server books it on. The date
+  // comes from the invoice as it is now, not the copy this page loaded:
+  // another session may have changed the invoice date since, and the server
+  // books by its own fresh read.
   async function handleBook() {
+    if (!invoice) return;
+    const current = await fetchInvoice();
+    if (!current || current.registration_journal_entry_id) return;
+    const ok = await confirmAction({
+      title: t("book_confirm_title"),
+      description: t("book_confirm_description", {
+        date: formatDate(
+          supplierInvoiceRegistrationDate(
+            current,
+            current.supplier?.supplier_type,
+          ),
+        ),
+      }),
+      confirmLabel: t("book_action"),
+      cancelLabel: tCommon("cancel"),
+      variant: "warning",
+    });
+    if (!ok) return;
     setProcessingAction("book");
     try {
       const res = await apiFetch(`/supplier-invoices/${params.id}/book`, {
@@ -702,94 +613,43 @@ function SupplierInvoiceDetailPage() {
     }
   }
 
-  async function handleMarkPaid(force = false) {
-    setProcessingAction("mark_paid");
-    // When the user has edited the booking rows in this session, forward
-    // them so the server validates balance and posts via createJournalEntry
-    // directly. Otherwise the server picks the default routing (clearing
-    // or cash) based on the SI's booking state.
-    const linesPayload =
-      isEditingLines && editValidation.isValid
-        ? editLines.map((l) => {
-            const amount = round2(parseAmount(l.amount));
-            return {
-              account_number: l.account_number.trim(),
-              debit_amount: l.side === "debit" ? amount : 0,
-              credit_amount: l.side === "credit" ? amount : 0,
-              line_description: l.description?.trim() || undefined,
-              // What the grid holds is what gets booked, the row's bag included.
-              ...withLineDimensions(l.dimensions),
-            };
-          })
-        : undefined;
-
+  async function handleCredit() {
+    // accounted#58: a deferring company's unbooked invoice is booked first,
+    // on its own date, then reversed by the credit.
+    const booksFirst =
+      !!invoice && supplierCreditBooksOriginalFirst(companySettings, invoice);
+    // A payment the bank holds for the invoice (Betala via banken), said
+    // before the confirm: a signed one still goes out, so the credit is
+    // refused until it is cancelled; an unsigned one is cancelled at the bank.
+    // The read waits up to 2 s: the menu shows it working, and a step to
+    // another invoice meanwhile drops this credit instead of confirming it
+    // over that invoice.
+    const creditFor = String(params.id);
+    let bankPaymentNotes: string[] = [];
+    setProcessingAction("credit");
     try {
-      const res = await apiFetch(`/supplier-invoices/${params.id}/mark-paid`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: Number.parseFloat(payAmount),
-          payment_date: paymentDate,
-          payment_account: paymentAccount,
-          // Edited rows already state every SEK amount.
-          ...(paySekOverride !== undefined && !linesPayload
-            ? { amount_sek: paySekOverride }
-            : {}),
-          ...(force ? { force: true } : {}),
-          ...(linesPayload ? { lines: linesPayload } : {}),
-        }),
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        if (
-          result?.error?.code === "SI_PAID_LIKELY_DUPLICATE" &&
-          Array.isArray(result.error.details?.candidates)
-        ) {
-          setDuplicateCandidates(result.error.details.candidates);
-          setIsPayDialogOpen(false);
-        } else {
-          toast({
-            title: t("payment_failed_title"),
-            description: getErrorMessage(result, {
-              context: "supplier_invoice",
-            }),
-            variant: "destructive",
-          });
-        }
-      } else {
-        toast({
-          title:
-            result.status === "paid"
-              ? t("paid_title")
-              : t("partial_payment_title"),
-          // The paid amount is in the invoice's currency (the dialog's helper
-          // text says so): the toast must not relabel it as kr.
-          description: t("amount_registered_description", {
-            amount: formatCurrency(
-              Number.parseFloat(payAmount),
-              invoice?.currency || "SEK",
-            ),
-          }),
-        });
-        setIsPayDialogOpen(false);
-        setDuplicateCandidates(null);
-        await fetchInvoice();
-      }
-    } catch (err) {
-      toast({
-        title: t("payment_failed_title"),
-        description: getErrorMessage(err, { context: "supplier_invoice" }),
-        variant: "destructive",
-      });
+      bankPaymentNotes = invoiceIdParam
+        ? await readBankHeldPaymentSentences(
+            [invoiceIdParam],
+            "other",
+            locale,
+            tBankHeld("check_failed"),
+          )
+        : [];
     } finally {
       setProcessingAction(null);
     }
-  }
-
-  async function handleCredit() {
+    if (shownInvoiceIdRef.current !== creditFor) return;
     const ok = await confirmAction({
       title: t("credit_confirm_title"),
-      description: t("credit_confirm_description"),
+      description: [
+        t(
+          booksFirst
+            ? "credit_confirm_description_books_first"
+            : "credit_confirm_description",
+        ),
+        ...bankPaymentNotes,
+      ].join("\n\n"),
       confirmLabel: t("credit_confirm_label"),
       variant: "warning",
     });
@@ -867,6 +727,58 @@ function SupplierInvoiceDetailPage() {
     );
   }
 
+  // "Koppla bort": the undo of a link to an existing verifikat (Markera som
+  // betald, Befintlig verifikation). Only the payment row goes; the verifikat
+  // is not touched and the invoice becomes unpaid again by the row's amount.
+  async function handleUnlinkVoucher(payment: SupplierInvoicePayment) {
+    const amount = formatCurrency(payment.amount, payment.currency);
+    const ok = await confirmAction({
+      title: t("unlink_voucher_confirm_title"),
+      description: t("unlink_voucher_confirm_description", { amount }),
+      confirmLabel: t("unlink_voucher_confirm_label"),
+      variant: "warning",
+    });
+    if (!ok) return;
+    setProcessingAction("unlink_voucher");
+    try {
+      const res = await apiFetch(
+        `/supplier-invoices/${params.id}/unlink-voucher`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payment_id: payment.id }),
+        },
+      );
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: t("unlink_voucher_failed_title"),
+          description: getErrorMessage(result, { context: "supplier_invoice" }),
+          variant: "destructive",
+        });
+        // A refusal usually means the row moved since the page was read.
+        await fetchInvoice();
+      } else {
+        const description = t("unlink_voucher_success_description", { amount });
+        toast({
+          title: t("unlink_voucher_success_title"),
+          description: result?.data?.document_on_voucher
+            ? `${description} ${t("unlink_voucher_success_document_note")}`
+            : description,
+        });
+        await Promise.all([fetchInvoice(), mutateLifecycle()]);
+      }
+    } catch (err) {
+      toast({
+        title: t("unlink_voucher_failed_title"),
+        description: getErrorMessage(err, { context: "supplier_invoice" }),
+        variant: "destructive",
+      });
+    } finally {
+      setProcessingAction(null);
+    }
+  }
+
   async function handleUncredit() {
     const ok = await confirmAction({
       title: t("uncredit_confirm_title"),
@@ -905,29 +817,69 @@ function SupplierInvoiceDetailPage() {
     }
   }
 
+  // ?action=credit, from a verifikat this invoice owns (Kreditera fakturan in
+  // OwnedVoucherActionDialog): the Kreditera confirm opens once the invoice
+  // is loaded, when this page offers it, and the parameter is dropped so a
+  // reload does not ask again.
+  const searchParams = useSearchParams();
+  const creditOnArrival = searchParams.get("action") === "credit";
+  const creditOnArrivalHandled = useRef(false);
+  useEffect(() => {
+    if (
+      !creditOnArrival ||
+      creditOnArrivalHandled.current ||
+      !invoice ||
+      invoice.id !== params.id
+    )
+      return;
+    creditOnArrivalHandled.current = true;
+    router.replace(`/supplier-invoices/${invoice.id}`, { scroll: false });
+    if (canWrite && isCreditableSupplierInvoiceStatus(invoice.status))
+      void handleCredit();
+  }, [creditOnArrival, invoice, params.id, canWrite, router, handleCredit]);
+
   if (isLoading) {
     return <DetailPageSkeleton cards={3} />;
   }
 
-  if (!invoice) {
+  // A pager step that failed leaves the previous invoice in state: never show
+  // it under this id.
+  if (!invoice || (loadError && invoice.id !== params.id)) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">{t("not_found")}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => router.push("/supplier-invoices")}
-        >
-          {t("back")}
-        </Button>
+      <div className="space-y-8">
+        <PageHeader title={tList("title")} />
+        {loadError?.kind === "failed" ? (
+          <LoadError
+            title={t("load_failed_title")}
+            description={loadError.description}
+            onRetry={() => void fetchInvoice()}
+          />
+        ) : (
+          <EmptyState
+            title={t("not_found")}
+            actionLabel={t("back")}
+            actionHref="/supplier-invoices"
+          />
+        )}
       </div>
     );
   }
 
+  // Not while the payment dialog is open: its booking rows are the ones in play.
   const lineAccountEditable =
     canWrite &&
     isUnsettledSupplierInvoiceStatus(invoice.status) &&
-    !isEditingLines;
+    !isPayDialogOpen;
+  // The OCR can be added or corrected until the invoice is paid: a payee
+  // under hard OCR control refuses a payment without it.
+  const ocrEditable =
+    canWrite &&
+    isUnsettledSupplierInvoiceStatus(invoice.status) &&
+    !invoice.is_credit_note;
+  // The due date moves on the statuses the header rule takes
+  // (lib/supplier-invoices/update-header.ts): registered, approved, overdue.
+  const dueDateEditable =
+    canWrite && isUnsettledSupplierInvoiceStatus(invoice.status);
   async function changeLineAccount(itemId: string, account: string) {
     try {
       const res = await apiFetch(
@@ -973,7 +925,7 @@ function SupplierInvoiceDetailPage() {
       invoice as SupplierInvoice & {
         credited_original?: {
           id: string;
-          supplier_invoice_number: string;
+          supplier_invoice_number: string | null;
           arrival_number: number;
         } | null;
       }
@@ -993,109 +945,146 @@ function SupplierInvoiceDetailPage() {
   // moves to the meta line and the facts below; an invoice registered without
   // a supplier number keeps the arrival number as its title.
   const docNumber = invoice.supplier_invoice_number;
+  // A självfaktura (crm#1367) is titled as one: the number is the company's.
   const title = !docNumber
     ? t("arrival_header", { number: invoice.arrival_number })
     : invoice.is_credit_note
       ? t("title_credit_note", { number: docNumber })
-      : t("title_invoice", { number: docNumber });
+      : invoice.is_self_billed
+        ? t("title_self_billed", { number: docNumber })
+        : t("title_invoice", { number: docNumber });
 
-  // One status element, same rule as the list page (chips mark exceptions):
-  // approved and paid render as muted text, everything that deviates (waiting
-  // for attest, overdue, partly paid, credited, ...) gets a chip.
-  const status: {
-    label: string;
-    exception: boolean;
-    variant?: "secondary" | "outline" | "warning" | "destructive";
-  } =
-    invoice.status === "paid"
+  // One status element, the same as the list row and the supplier page
+  // (lib/supplier-invoices/status-display.ts): approved and paid render as
+  // muted text, everything that deviates gets a chip.
+  const attests = companyAttestsSupplierInvoices(
+    companySettings?.accounting_method,
+    attestPolicyOn,
+  );
+  const statusDisplay = supplierInvoiceStatusDisplay(invoice.status, {
+    attests,
+  });
+  const status: { label: string; exception: boolean; variant?: StatusChip } =
+    invoice.status === "paid" && invoice.paid_at
       ? {
-          label: invoice.paid_at
-            ? tList("status_paid_date", { date: formatDate(invoice.paid_at) })
-            : statusLabels.paid,
+          label: tList("status_paid_date", {
+            date: formatDate(invoice.paid_at),
+          }),
           exception: false,
         }
-      : invoice.status === "approved"
-        ? { label: statusLabels.approved, exception: false }
+      : !statusDisplay
+        ? { label: invoice.status, exception: true, variant: "secondary" }
         : {
-            label: statusLabels[invoice.status] || invoice.status,
-            exception: true,
-            variant: EXCEPTION_STATUS_VARIANTS[invoice.status] || "secondary",
+            label: tList(statusDisplay.labelKey),
+            exception: statusDisplay.chip !== null,
+            variant: statusDisplay.chip ?? undefined,
           };
 
-  const metaParts = [
-    invoice.supplier?.name ?? null,
-    docNumber ? t("arrival_header", { number: invoice.arrival_number }) : null,
-    t("created_at", { date: formatDate(invoice.created_at) }),
-    // The mellanlage (#2220) reads as a dated fact here, next to the bock.
-    invoice.bank_entered_at
-      ? t("bank_entered_meta", { date: formatDate(invoice.bank_entered_at) })
-      : null,
-  ].filter(Boolean);
+  // The list row's marker, from the same derivation: a payment instruction
+  // already covers the invoice. It links to where that payment is followed.
+  const openPayment = openPaymentMarker({
+    ...invoice,
+    open_payment: lifecycle ?? null,
+  });
 
   // Attest keys off approved_at, not the status: the overdue cron flips
   // unbooked invoices to 'overdue' just by aging, and gating on 'registered'
   // alone left them with no way through attest (#1206).
-  // Kontantmetod companies never attest: the debt is not booked before payment.
+  // Only a company with an attest step is asked to attest
+  // (companyAttestsSupplierInvoices: faktureringsmetoden with the attest
+  // policy on). The same rule keeps the rest out of the Att göra attest count
+  // (crm#1156). With the attest policy governing the invoice, only the people
+  // it lets attest see the button (the server refuses everyone else anyway).
   const canApprove =
     canApproveSupplierInvoice(invoice) &&
     !invoice.is_credit_note &&
-    companySettings?.accounting_method !== "cash";
-  const stripText = (
-    s: SupplierInvoiceLadderStage,
-    state: "done" | "now" | "todo",
-  ): string => {
-    if (state === "todo") return t(`strip_pending_${s}`);
+    attests &&
+    (!attestState?.required || attestState.viewer.may_approve);
+  // A viewer the policy names attests too (crm#1569); everyone else with
+  // read access sees the button locked, as before.
+  const mayAttest =
+    canWrite ||
+    (attestState?.required === true && attestState.viewer.may_approve);
+  // The strip's dates: when each done or current step happened.
+  const stageDate = (s: SupplierInvoiceLadderStage): string | null => {
     switch (s) {
       case "incoming":
-        return t("strip_incoming", { date: formatDate(invoice.created_at) });
       case "registered":
-        return invoice.registration_journal_entry_id
-          ? t("strip_registered", { date: formatDate(invoice.created_at) })
-          : t("strip_registered_unbooked", {
-              date: formatDate(invoice.created_at),
-            });
+        return formatDate(invoice.created_at);
       case "approved":
-        return invoice.approved_at
-          ? t("strip_approved", { date: formatDate(invoice.approved_at) })
-          : t("strip_skipped");
-      case "in_file":
-        return t("strip_in_file", {
-          date: lifecycle?.batch ? formatDate(lifecycle.batch.created_at) : "",
-        });
-      case "paid":
-        return t("strip_paid", {
-          date: invoice.paid_at
-            ? formatDate(invoice.paid_at)
-            : lifecycle?.paid
-              ? formatDate(lifecycle.paid.date)
-              : "",
-        });
+        return invoice.approved_at ? formatDate(invoice.approved_at) : null;
+      case "in_file": {
+        // Same step, two kinds of evidence: a payment file or a bank payment.
+        const opened =
+          lifecycle?.payment_order?.created_at ?? lifecycle?.batch?.created_at;
+        return opened ? formatDate(opened) : null;
+      }
+      case "paid": {
+        const paid = invoice.paid_at ?? lifecycle?.paid?.date;
+        return paid ? formatDate(paid) : null;
+      }
       case "reconciled":
-        return t("strip_reconciled", {
-          date: lifecycle?.reconciled_through
-            ? formatDate(lifecycle.reconciled_through)
-            : "",
-        });
+        return lifecycle?.reconciled_through
+          ? formatDate(lifecycle.reconciled_through)
+          : null;
     }
   };
-  const canMarkPaid = ["approved", "overdue", "partially_paid"].includes(
-    invoice.status,
+  // Markera som betald (and with it Befintlig verifikation): past attest, or
+  // registered where the company has no attest step (kontantmetoden, or no
+  // attest policy on), as Lägg i betalfil below (crm#1141).
+  const canMarkPaid = canMarkSupplierInvoicePaid(
+    invoice,
+    companySettings?.accounting_method,
+    attestPolicyOn,
   );
   // After attest the next step is the betalfil to the bank, so that is the
   // header's one primary while the invoice is attested and in no open file.
   // Markera betald stays for the person who paid by hand, as a secondary.
+  // A company without an attest step (canApprove above) has its registered
+  // invoice ready to pay as it stands, as on the list.
   const canAddToFile =
     !invoice.is_credit_note &&
-    ["approved", "overdue"].includes(invoice.status) &&
-    !!invoice.approved_at &&
-    !lifecycle?.batch;
+    !invoice.auto_debit &&
+    ["registered", "approved", "overdue"].includes(invoice.status) &&
+    (!!invoice.approved_at || !attests) &&
+    !lifecycle?.batch &&
+    !lifecycle?.payment_order;
+  // With bank payments on, Betala via banken comes first and the betalfil
+  // second (same order as the list's bulk bar).
+  const canPayViaBank = canAddToFile && bankPaymentsAvailable;
   // "Inlagd i banken" (#2220) sits on the same rows as Markera som betald:
   // it is the step right before it. Viewers see the bock only when it is set.
   const showBankEntered =
-    canMarkSupplierInvoiceBankEntered(invoice) &&
+    !invoice.auto_debit &&
+    canMarkSupplierInvoiceBankEntered(
+      invoice,
+      companySettings?.accounting_method,
+      attestPolicyOn,
+    ) &&
     (canWrite || !!invoice.bank_entered_at);
-  const canCredit = canMarkPaid && invoice.status !== "partially_paid";
+  // "Dras automatiskt" (crm#1463): changeable while the invoice is unsettled
+  // and no payment file or bank payment covers it; shown when set.
+  const canSetAutoDebit =
+    canWrite &&
+    !invoice.is_credit_note &&
+    isUnsettledSupplierInvoiceStatus(invoice.status) &&
+    !lifecycle?.batch &&
+    !lifecycle?.payment_order;
+  // Kreditera on the statuses the shared rule names (creditable-statuses.ts);
+  // a company without an attest step has its registered invoice creditable
+  // as it stands, as it is payable (payableSupplierInvoiceStatuses).
+  const canCredit =
+    isCreditableSupplierInvoiceStatus(invoice.status) ||
+    (invoice.status === "registered" && !attests);
   const canUncredit = invoice.status === "credited" && !invoice.is_credit_note;
+  // A credited invoice's underlag can be registered again, on the right
+  // supplier: the registration form, filled from the inbox item it came from.
+  const registerAgainItemId =
+    (
+      invoice as SupplierInvoice & {
+        register_again_inbox_item_id?: string | null;
+      }
+    ).register_again_inbox_item_id ?? null;
   // Delete is allowed while nothing would be orphaned: no booking, no
   // payments (server re-checks). 'approved'/'overdue' are included because
   // the overdue cron flips unbooked invoices there and a registered-only gate
@@ -1108,6 +1097,52 @@ function SupplierInvoiceDetailPage() {
   // Secondary actions collapse into one overflow menu (convention 9: one
   // obvious next step in the header, the alternatives behind a caret).
   const hasMenu = canCredit || canDelete;
+  // The ways to pay collapse into one split button (convention 9) whose face
+  // is the last-used mode; each mode keeps its own gate above. Attest gates
+  // payment, so while attest is pending the button steps back to outline and
+  // the header keeps one next step (an aged-but-unattested invoice can be
+  // marked paid). With a bank payment open, paying is never the next step
+  // (crm#1243).
+  const payDisabledTitle = !canWrite ? t("viewer_disabled_tooltip") : undefined;
+  const payOptions: SplitButtonOption[] = [
+    ...(canPayViaBank
+      ? [
+          {
+            key: "bank",
+            label: tList("bulk_pay_via_bank"),
+            icon: canWrite ? BuildingLibraryIcon : LockClosedIcon,
+            onSelect: () => setIsBankDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(canAddToFile
+      ? [
+          {
+            key: "file",
+            label: t("add_to_payment_file"),
+            icon: canWrite ? DocumentTextIcon : LockClosedIcon,
+            onSelect: () => setIsFileDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(canMarkPaid
+      ? [
+          {
+            key: "mark_paid",
+            label: t("mark_paid"),
+            icon: canWrite ? CreditCardIcon : LockClosedIcon,
+            onSelect: () => setIsPayDialogOpen(true),
+          },
+        ]
+      : []),
+  ].map((option) => ({
+    ...option,
+    disabled: isProcessing || !canWrite,
+    disabledTitle: payDisabledTitle,
+  }));
+  const payVariant =
+    canApprove || hasOpenBankPaymentOrder(openPayment) ? "outline" : "default";
+  const singlePayOption = payOptions.length === 1 ? payOptions[0] : null;
   // #967: registered-without-booking (deferred booking). Ekonomi books the
   // registration verifikat from here.
   const canBookAfterwards =
@@ -1117,15 +1152,34 @@ function SupplierInvoiceDetailPage() {
 
   const accrualInfo = (item: SupplierInvoiceItem) =>
     itemHasAccrual(item) ? (
-      <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-        <CalendarClock className="h-3 w-3 shrink-0" />
-        {t("accrual_line_info", {
-          from: accrualMonth(item.accrual_period_start!),
-          to: accrualMonth(item.accrual_period_end!),
-        })}
-        {item.accrual_balance_account && ` · ${item.accrual_balance_account}`}
-      </span>
+      <AccrualLineInfo
+        start={item.accrual_period_start!}
+        end={item.accrual_period_end!}
+        balanceAccount={item.accrual_balance_account}
+        schedule={accrualSchedules.scheduleForItem(item.id)}
+        canWrite={canWrite}
+        onReplan={accrualSchedules.openReplan}
+      />
     ) : null;
+
+  const statusChips = (
+    <>
+      {status.exception ? (
+        <Badge variant={status.variant}>{status.label}</Badge>
+      ) : (
+        <span className="text-sm text-muted-foreground">{status.label}</span>
+      )}
+      {items.some(itemHasAccrual) && (
+        <Badge variant="outline" className="gap-1">
+          <CalendarDaysIcon className="h-3 w-3" />
+          {t("badge_accrued")}
+        </Badge>
+      )}
+      {invoice.is_self_billed && (
+        <Badge variant="outline">{t("badge_self_billed")}</Badge>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-8 stagger-enter">
@@ -1133,171 +1187,213 @@ function SupplierInvoiceDetailPage() {
           the next step on the right. Everything else lives in the ⋯ menu.
           The sidebar says where we are, so there is no back link; the
           prev/next pager sits in the bar. */}
-      <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="page-header-lead min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            {/* data-ph-mask: the title carries the supplier's invoice number */}
-            <h1
-              data-ph-mask=""
-              className="page-header-title font-display text-2xl leading-8 tracking-tight"
-            >
-              {title}
-            </h1>
-            {status.exception ? (
-              <Badge variant={status.variant}>{status.label}</Badge>
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                {status.label}
-              </span>
-            )}
-            {items.some(itemHasAccrual) && (
-              <Badge variant="outline" className="gap-1">
-                <CalendarClock className="h-3 w-3" />
-                {t("badge_accrued")}
-              </Badge>
-            )}
-          </div>
-          <p className="page-header-desc mt-1 text-sm text-muted-foreground">
-            {metaParts.join(" · ")}
-          </p>
-        </div>
-
-        <div className="page-header-action flex shrink-0 flex-wrap items-center gap-2">
-          <DetailPager
-            contextKey={listContextKey("supplier-invoices", company?.id)}
-            basePath="/supplier-invoices"
-            currentId={String(params.id)}
-            className="shrink-0"
-          />
-          {/* The supplier's own document, reviewed in the browser (#1190). */}
-          {invoice.document_id && (
-            <DocumentViewButton
-              documentId={invoice.document_id}
-              label={t("view_document")}
-              className="text-[13px]"
+      <RecordHeader
+        parent={{ label: tList("title"), href: "/supplier-invoices" }}
+        title={title}
+        mask
+        help={
+          <HelpPopover>
+            {attests
+              ? t("help_body")
+              : companySettings?.accounting_method === "cash"
+                ? t("help_body_cash")
+                : t("help_body_no_attest")}
+          </HelpPopover>
+        }
+        status={statusChips}
+        actions={
+          <>
+            <DetailPager
+              contextKey={listContextKey("supplier-invoices", company?.id)}
+              basePath="/supplier-invoices"
+              currentId={String(params.id)}
+              className="shrink-0"
             />
-          )}
-          {canApprove && (
-            <Button
-              size="sm"
-              onClick={handleApprove}
-              disabled={isProcessing || !canWrite}
-              loading={processingAction === "approve"}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {processingAction === "approve" ? null : canWrite ? (
-                <CheckCircle className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("approve")}
-            </Button>
-          )}
-          {canAddToFile && (
-            <Button
-              size="sm"
-              onClick={() => setIsFileDialogOpen(true)}
-              disabled={isProcessing || !canWrite}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {canWrite ? (
-                <FileText className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("add_to_payment_file")}
-            </Button>
-          )}
-          {/* Attest gates payment: while attest is still pending, Markera
-              betald steps back to a secondary so the header keeps one next
-              step (an aged-but-unattested invoice can have both). */}
-          {canMarkPaid && (
-            <Button
-              size="sm"
-              variant={canApprove || canAddToFile ? "outline" : "default"}
-              onClick={() => setIsPayDialogOpen(true)}
-              disabled={isProcessing || !canWrite}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {canWrite ? (
-                <CreditCard className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("mark_paid")}
-            </Button>
-          )}
-          {canUncredit && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleUncredit}
-              disabled={isProcessing || !canWrite}
-              loading={processingAction === "uncredit"}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {processingAction === "uncredit" ? null : canWrite ? (
-                <Undo2 className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("uncredit_button")}
-            </Button>
-          )}
-
-          {hasMenu && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={tCommon("more_options")}
-                  loading={
-                    processingAction === "credit" ||
-                    processingAction === "delete"
+            {/* The supplier's own document, reviewed in the browser (#1190). */}
+            {invoice.document_id && (
+              <DocumentViewButton
+                documentId={invoice.document_id}
+                label={t("view_document")}
+                iconOnly
+              />
+            )}
+            {/* A självfaktura is our document: rendered from the frozen parties (crm#1367). */}
+            {invoice.is_self_billed && (
+              <Button
+                size="toolbar"
+                variant="outline"
+                onClick={async () => {
+                  const result = await openApiFile(
+                    `/supplier-invoices/${invoice.id}/self-billing-pdf?disposition=inline`,
+                    { newTab: true },
+                  );
+                  if (!result.ok) {
+                    toast({
+                      title: getErrorMessage(result.body, {
+                        statusCode: result.status,
+                        context: "supplier_invoice",
+                      }),
+                      variant: "destructive",
+                    });
                   }
+                }}
+              >
+                <DocumentTextIcon className="mr-2 h-4 w-4" />
+                {t("download_self_billing")}
+              </Button>
+            )}
+            {canApprove && (
+              <Button
+                size="toolbar"
+                onClick={handleApprove}
+                disabled={isProcessing || !mayAttest}
+                loading={processingAction === "approve"}
+                title={!mayAttest ? t("viewer_disabled_tooltip") : undefined}
+              >
+                {processingAction === "approve" ? null : mayAttest ? (
+                  <CheckCircleIcon className="h-4 w-4" />
+                ) : (
+                  <LockClosedIcon className="h-4 w-4" />
+                )}
+                {t("approve")}
+              </Button>
+            )}
+            {payOptions.length > 1 ? (
+              <SplitButton
+                key={`${uiStateLoaded ? "loaded" : "initial"}-${payOptions.map((o) => o.key).join("-")}`}
+                persistKey="supplier_invoice_pay"
+                initialModeKey={resolveInitialMode(
+                  uiState,
+                  "supplier_invoice_pay",
+                  payOptions.map((o) => o.key),
+                  payOptions[0].key,
+                )}
+                options={payOptions}
+                variant={payVariant}
+              />
+            ) : singlePayOption ? (
+              <Button
+                size="toolbar"
+                variant={payVariant}
+                onClick={singlePayOption.onSelect}
+                disabled={singlePayOption.disabled}
+                title={singlePayOption.disabledTitle}
+              >
+                {singlePayOption.icon && (
+                  <singlePayOption.icon className="h-4 w-4" />
+                )}
+                {singlePayOption.label}
+              </Button>
+            ) : null}
+            {canUncredit && (
+              <Button
+                size="toolbar"
+                variant="outline"
+                onClick={handleUncredit}
+                disabled={isProcessing || !canWrite}
+                loading={processingAction === "uncredit"}
+                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+              >
+                {processingAction === "uncredit" ? null : canWrite ? (
+                  <ArrowUturnLeftIcon className="h-4 w-4" />
+                ) : (
+                  <LockClosedIcon className="h-4 w-4" />
+                )}
+                {t("uncredit_button")}
+              </Button>
+            )}
+            {registerAgainItemId && canWrite && (
+              <Button size="toolbar" variant="outline" asChild>
+                <Link
+                  href={`/supplier-invoices/new?inbox_item_id=${registerAgainItemId}`}
                 >
-                  {processingAction !== "credit" &&
-                    processingAction !== "delete" && (
-                      <MoreHorizontal className="h-4 w-4" />
-                    )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[240px]">
-                {canCredit && (
-                  <DropdownMenuItem
-                    onSelect={() => void handleCredit()}
-                    disabled={isProcessing || !canWrite}
+                  <ArrowPathIcon className="h-4 w-4" />
+                  {t("register_again_button")}
+                </Link>
+              </Button>
+            )}
+
+            {hasMenu && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-toolbar"
+                    aria-label={tCommon("more_options")}
+                    data-topbar-overflow-host=""
+                    loading={
+                      processingAction === "credit" ||
+                      processingAction === "delete"
+                    }
                   >
-                    <FileText className="h-4 w-4" />
-                    {t("credit_note_button")}
-                  </DropdownMenuItem>
-                )}
-                {canDelete && (
-                  <>
-                    {canCredit && <DropdownMenuSeparator />}
+                    {processingAction !== "credit" &&
+                      processingAction !== "delete" && (
+                        <EllipsisHorizontalIcon className="h-4 w-4" />
+                      )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-[240px]">
+                  {/* On a phone the bar's other actions are listed here first. */}
+                  <PageHeaderOverflowItems />
+                  {canCredit && (
                     <DropdownMenuItem
-                      onSelect={() => void handleDelete()}
+                      onSelect={() => void handleCredit()}
                       disabled={isProcessing || !canWrite}
-                      className="text-destructive focus:text-destructive"
                     >
-                      <Trash2 className="h-4 w-4" />
-                      {t("delete_confirm_label")}
+                      <DocumentTextIcon className="h-4 w-4" />
+                      {t("credit_note_button")}
                     </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </div>
+                  )}
+                  {canDelete && (
+                    <>
+                      {canCredit && <DropdownMenuSeparator />}
+                      <DropdownMenuItem
+                        onSelect={() => void handleDelete()}
+                        disabled={isProcessing || !canWrite}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                        {t("delete_confirm_label")}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </>
+        }
+      />
+
+      {loadError && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchInvoice(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
 
       {lifecycle && (
         <StageSteps
-          stages={stagesFor(companySettings?.accounting_method)}
+          stages={stagesFor(companySettings?.accounting_method, attestPolicyOn)}
           current={lifecycle.stage}
-          detail={stripText}
+          dateOf={stageDate}
         />
+      )}
+
+      {attestState && (
+        <SupplierInvoiceAttestPanel
+          state={attestState}
+          onChanged={async () => {
+            await Promise.all([fetchInvoice(), mutateAttest()]);
+          }}
+        />
+      )}
+      {/* Bank details the invoice states that hold its payment back. */}
+      {!invoice.is_credit_note && (
+        <SupplierPayeeAlertLine supplierInvoiceId={invoice.id} />
       )}
 
       {/* The invoice head is one line of facts. The number is the title, the
@@ -1334,6 +1430,16 @@ function SupplierInvoiceDetailPage() {
           <span className="tabular-nums text-foreground">
             {formatDate(invoice.due_date)}
           </span>
+          {dueDateEditable && (
+            <button
+              type="button"
+              onClick={() => setIsDueDateDialogOpen(true)}
+              aria-label={t("due_date_dialog_title")}
+              className="ml-1.5 text-muted-foreground underline-offset-2 hover:underline"
+            >
+              {t("due_date_edit")}
+            </button>
+          )}
         </span>
         <span>
           {t("arrival_number_label")}{" "}
@@ -1341,12 +1447,34 @@ function SupplierInvoiceDetailPage() {
             #{invoice.arrival_number}
           </span>
         </span>
-        {invoice.payment_reference && (
+        {invoice.fortnox_number && (
+          <span>
+            {t("fortnox_number_label")}{" "}
+            <span className="tabular-nums text-foreground">
+              {invoice.fortnox_number}
+            </span>
+          </span>
+        )}
+        {(invoice.payment_reference || ocrEditable) && (
           <span>
             {t("ocr_reference_label")}{" "}
-            <span className="tabular-nums text-foreground">
-              {invoice.payment_reference}
-            </span>
+            {invoice.payment_reference && (
+              <span className="tabular-nums text-foreground">
+                {invoice.payment_reference}
+              </span>
+            )}
+            {ocrEditable && (
+              <button
+                type="button"
+                onClick={() => setIsOcrDialogOpen(true)}
+                className={cn(
+                  "text-foreground underline-offset-2 hover:underline",
+                  invoice.payment_reference && "ml-1.5 text-muted-foreground",
+                )}
+              >
+                {invoice.payment_reference ? t("ocr_edit") : t("ocr_add")}
+              </button>
+            )}
           </span>
         )}
         {invoice.reverse_charge && <span>{t("reverse_charge_badge")}</span>}
@@ -1373,285 +1501,412 @@ function SupplierInvoiceDetailPage() {
         )}
       </div>
 
-      {/* Invoice lines: the list-page table idiom straight on the panel, with
-          the totals as a right-aligned block and the total in the serif. */}
-      <DetailSection kicker={t("rows_title")}>
-        <table className="hidden w-full border-collapse text-[13px] md:table">
-          <thead>
-            <tr>
-              <th className={cn(TH_CLASS, "pl-0")}>{t("col_description")}</th>
-              <th className={cn(TH_CLASS, "text-right")}>
-                {t("col_quantity")}
-              </th>
-              <th className={TH_CLASS}>{t("col_unit")}</th>
-              <th className={cn(TH_CLASS, "text-right")}>
-                {t("col_unit_price")}
-              </th>
-              <th className={TH_CLASS}>{t("col_account")}</th>
-              <th className={cn(TH_CLASS, "text-right")}>
-                {t("col_vat_rate")}
-              </th>
-              <th className={cn(TH_CLASS, "text-right")}>{t("col_amount")}</th>
-              <th className={cn(TH_CLASS, "pr-0 text-right")}>
-                {t("col_vat")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td className={cn(TD_CLASS, "pl-0")}>
-                  {item.description}
-                  {accrualInfo(item)}
-                </td>
-                <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                  {item.quantity}
-                </td>
-                <td className={cn(TD_CLASS, "text-muted-foreground")}>
-                  {item.unit}
-                </td>
-                <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                  {formatCurrency(item.unit_price, invoice.currency)}
-                </td>
-                <td className={TD_CLASS}>
-                  <InlineAccountCell
-                    item={item}
-                    editable={lineAccountEditable}
-                    entityType={
-                      (company?.entity_type ?? "aktiebolag") as EntityType
-                    }
-                    accounts={accounts}
-                    label={t("line_account_edit")}
-                    onCommit={changeLineAccount}
-                  />
-                </td>
-                <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                  {Math.round(item.vat_rate * 100)}%
-                </td>
-                <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                  {formatCurrency(item.line_total, invoice.currency)}
-                </td>
-                <td className={cn(TD_CLASS, "pr-0 text-right tabular-nums")}>
-                  {formatCurrency(item.vat_amount, invoice.currency)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {/* Narrow screens: one flat row per line, no numeric columns to cram. */}
-        <div className="divide-y divide-border text-sm md:hidden">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-start justify-between gap-4 py-3"
-            >
-              <div className="min-w-0">
-                <p>{item.description}</p>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {item.quantity} {item.unit} ×{" "}
-                  {formatCurrency(item.unit_price, invoice.currency)}
-                </p>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  <AccountNumber number={item.account_number} />
-                  {" · "}
-                  {t("vat_inline", { rate: Math.round(item.vat_rate * 100) })}
-                  {" · "}
-                  {t("vat_amount_inline", {
-                    amount: formatCurrency(item.vat_amount, invoice.currency),
-                  })}
-                </p>
-                {accrualInfo(item)}
-              </div>
-              <span className="shrink-0 tabular-nums">
-                {formatCurrency(item.line_total, invoice.currency)}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm tabular-nums">
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">{t("net_excl_vat")}</span>
-            <span>{formatCurrency(invoice.subtotal, invoice.currency)}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">{t("vat_label")}</span>
-            <span>{formatCurrency(invoice.vat_amount, invoice.currency)}</span>
-          </div>
-          {rounding.applies && (
-            <div className="flex justify-between gap-4">
-              <span className="text-muted-foreground">{t("ore_rounding")}</span>
-              <span>
-                {formatCurrency(rounding.roundingDelta, invoice.currency)}
-              </span>
-            </div>
+      {/* The document and its lines on the left, the facts about payment and
+          booking in a capped column on the right (V7 Inköp: label-value rows
+          do not stretch across the panel). One column below xl. */}
+      <div className="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-8">
+          {/* The supplier's own document, shown as the file itself. */}
+          {invoice.document_id && (
+            <SupplierInvoiceDocument
+              documentId={invoice.document_id}
+              openLabel={t("view_document")}
+            />
           )}
-          <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
-            <span>{t("total_label")}</span>
-            <span className="font-display text-xl">
-              {formatCurrency(rounding.displayed, invoice.currency)}
-            </span>
-          </div>
-        </div>
-      </DetailSection>
 
-      {/* Payment: paid / remaining always, plus the payment events once any
-          exist, so a partly paid invoice exposes what is still open. */}
-      <DetailSection kicker={t("payment_section")}>
-        {lifecycle?.batch && (
-          <DefRow label={t("payment_file_label")}>
-            <Link
-              href="/supplier-invoices/payment-files"
-              className="hover:underline underline-offset-4"
-            >
-              {t("payment_file_created", {
-                date: formatDate(lifecycle.batch.created_at),
-              })}
-            </Link>
-          </DefRow>
-        )}
-        {/* The bock (#2220): "I have entered this payment in the bank". A
-            labelled checkbox rather than a button, because it is a fact the
-            user records, not an action that posts anything. */}
-        {showBankEntered && !lifecycle?.batch && (
-          <DefRow label={t("bank_entered_label")}>
-            <label
-              className={cn(
-                "inline-flex select-none items-center gap-2",
-                canWrite && !isProcessing ? "cursor-pointer" : "cursor-default",
-                processingAction === "bank_entered" && "opacity-50",
-              )}
-            >
-              <Checkbox
-                checked={!!invoice.bank_entered_at}
-                disabled={isProcessing || !canWrite}
-                onCheckedChange={(value) =>
-                  void handleBankEntered(value === true)
-                }
-                aria-label={t("bank_entered_aria")}
-              />
-              <span className="text-muted-foreground">
-                {invoice.bank_entered_at
-                  ? formatDate(invoice.bank_entered_at)
-                  : t("bank_entered_hint")}
-              </span>
-            </label>
-          </DefRow>
-        )}
-        <DefRow label={t("paid_label")}>
-          <span className="tabular-nums">
-            {formatCurrency(invoice.paid_amount, invoice.currency)}
-          </span>
-        </DefRow>
-        <DefRow label={t("remaining_label")}>
-          <span
-            className={cn(
-              "tabular-nums",
-              invoice.status === "partially_paid" && "text-attn",
-            )}
-          >
-            {formatCurrency(invoice.remaining_amount, invoice.currency)}
-          </span>
-        </DefRow>
-        {payments.length > 0 && (
-          <DefRow label={t("payment_history_title")} className="items-baseline">
-            <ul className="divide-y divide-border">
-              {payments.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0"
+          {/* Invoice lines: the list-page table idiom straight on the panel, with
+              the totals as a right-aligned block and the total in the serif. */}
+          <DetailSection kicker={t("rows_title")}>
+            {/* overflow-x-auto: from md the eight columns can outgrow the panel (768 px
+                with the sidebar leaves ~480 px); the row scrolls instead of the page. */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-[13px]">
+                <thead>
+                  <tr>
+                    <th className={cn(TH_CLASS, "pl-0")}>
+                      {t("col_description")}
+                    </th>
+                    <th className={cn(TH_CLASS, "text-right")}>
+                      {t("col_quantity")}
+                    </th>
+                    <th className={TH_CLASS}>{t("col_unit")}</th>
+                    <th className={cn(TH_CLASS, "text-right")}>
+                      {t("col_unit_price")}
+                    </th>
+                    <th className={TH_CLASS}>{t("col_account")}</th>
+                    <th className={cn(TH_CLASS, "text-right")}>
+                      {t("col_vat_rate")}
+                    </th>
+                    <th className={cn(TH_CLASS, "text-right")}>
+                      {t("col_amount")}
+                    </th>
+                    <th className={cn(TH_CLASS, "pr-0 text-right")}>
+                      {t("col_vat")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id}>
+                      <td className={cn(TD_CLASS, "pl-0")}>
+                        {item.description}
+                        {accrualInfo(item)}
+                      </td>
+                      <td className={cn(TD_CLASS, "text-right tabular-nums")}>
+                        {item.quantity}
+                      </td>
+                      <td className={cn(TD_CLASS, "text-muted-foreground")}>
+                        {item.unit}
+                      </td>
+                      <td className={cn(TD_CLASS, "text-right tabular-nums")}>
+                        {formatRowAmount(item.unit_price, invoice.currency)}
+                      </td>
+                      <td className={TD_CLASS}>
+                        <InlineAccountCell
+                          item={item}
+                          editable={lineAccountEditable}
+                          entityType={
+                            (company?.entity_type ?? "aktiebolag") as EntityType
+                          }
+                          accounts={accounts}
+                          label={t("line_account_edit")}
+                          onCommit={changeLineAccount}
+                        />
+                      </td>
+                      <td className={cn(TD_CLASS, "text-right tabular-nums")}>
+                        {Math.round(item.vat_rate * 100)}%
+                      </td>
+                      <td className={cn(TD_CLASS, "text-right tabular-nums")}>
+                        {formatRowAmount(item.line_total, invoice.currency)}
+                      </td>
+                      <td
+                        className={cn(TD_CLASS, "pr-0 text-right tabular-nums")}
+                      >
+                        {formatRowAmount(item.vat_amount, invoice.currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Narrow screens: one flat row per line, no numeric columns to cram. */}
+            <div className="divide-y divide-border text-sm md:hidden">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start justify-between gap-4 py-3"
                 >
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatDate(p.payment_date)}
+                  <div className="min-w-0">
+                    <p>{item.description}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {item.quantity} {item.unit} ×{" "}
+                      {formatCurrency(item.unit_price, invoice.currency)}
+                    </p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      <AccountNumber number={item.account_number} />
+                      {" · "}
+                      {t("vat_inline", {
+                        rate: Math.round(item.vat_rate * 100),
+                      })}
+                      {" · "}
+                      {t("vat_amount_inline", {
+                        amount: formatCurrency(
+                          item.vat_amount,
+                          invoice.currency,
+                        ),
+                      })}
+                    </p>
+                    {accrualInfo(item)}
+                  </div>
+                  <span className="shrink-0 tabular-nums">
+                    {formatCurrency(item.line_total, invoice.currency)}
                   </span>
-                  <span className="tabular-nums">
-                    {formatCurrency(p.amount, p.currency)}
-                  </span>
-                  {p.notes && (
-                    <span className="min-w-0 truncate text-muted-foreground">
-                      {p.notes}
-                    </span>
-                  )}
-                  {p.journal_entry_id && (
-                    <Link
-                      href={`/bookkeeping/${p.journal_entry_id}`}
-                      className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
-                    >
-                      {t("view_voucher")}
-                    </Link>
-                  )}
-                </li>
+                </div>
               ))}
-            </ul>
-          </DefRow>
-        )}
-      </DetailSection>
+            </div>
 
-      {/* Verifikat and underlag (sambandskrav): the booking this invoice
-          produced, and the supplier's document it rests on. */}
-      <DetailSection kicker={t("vouchers_title")}>
-        <DefRow label={t("registration_voucher")}>
-          {invoice.registration_journal_entry_id ? (
-            <Link
-              href={`/bookkeeping/${invoice.registration_journal_entry_id}`}
-              className="hover:underline"
-            >
-              {t("view_voucher")}
-            </Link>
-          ) : canBookAfterwards ? (
-            <span className="flex flex-wrap items-center gap-3">
-              <span className="text-muted-foreground">
-                {t("not_booked_yet")}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                className="-my-1"
-                onClick={handleBook}
-                disabled={isProcessing || !canWrite}
-                loading={processingAction === "book"}
-                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-              >
-                {processingAction !== "book" && !canWrite && (
-                  <Lock className="mr-2 h-4 w-4" />
-                )}
-                {t("book_action")}
-              </Button>
-            </span>
-          ) : (
-            <span className="text-muted-foreground">
-              {t("no_registration_voucher")}
-            </span>
+            <div className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm tabular-nums">
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">
+                  {t("net_excl_vat")}
+                </span>
+                <span>
+                  {formatCurrency(invoice.subtotal, invoice.currency)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">{t("vat_label")}</span>
+                <span>
+                  {formatCurrency(invoice.vat_amount, invoice.currency)}
+                </span>
+              </div>
+              {rounding.applies && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">
+                    {t("ore_rounding")}
+                  </span>
+                  <span>
+                    {formatCurrency(rounding.roundingDelta, invoice.currency)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-4 border-t-hairline pt-2">
+                <span>{t("total_label")}</span>
+                <span className="font-display text-xl">
+                  {formatCurrency(rounding.displayed, invoice.currency)}
+                </span>
+              </div>
+            </div>
+          </DetailSection>
+
+          {invoice.notes && (
+            <DetailSection kicker={t("notes_title")}>
+              <p className="py-2 text-sm text-muted-foreground whitespace-pre-wrap">
+                {invoice.notes}
+              </p>
+            </DetailSection>
           )}
-        </DefRow>
-        {invoice.payment_journal_entry_id && (
-          <DefRow label={t("payment_voucher")}>
-            <Link
-              href={`/bookkeeping/${invoice.payment_journal_entry_id}`}
-              className="hover:underline"
-            >
-              {t("view_voucher")}
-            </Link>
-          </DefRow>
-        )}
-        {invoice.document_id && (
-          <DefRow label={t("document_title")}>
-            <span className="text-muted-foreground">
-              {t("document_attached")}
-            </span>
-          </DefRow>
-        )}
-      </DetailSection>
+        </div>
+        <div className="min-w-0 space-y-8">
+          {/* Payment: paid / remaining always, plus the payment events once any
+              exist, so a partly paid invoice exposes what is still open. */}
+          <DetailSection kicker={t("payment_section")}>
+            {lifecycle?.batch && (
+              <DefRow label={t("payment_file_label")}>
+                <Link
+                  href="/supplier-invoices/payment-files"
+                  className="hover:underline underline-offset-4"
+                >
+                  {t("payment_file_created", {
+                    date: formatDate(lifecycle.batch.created_at),
+                  })}
+                </Link>
+              </DefRow>
+            )}
+            {/* An open bank payment, linked to where it is followed (the header
+                chip that used to carry the link repeated the strip). One that
+                still waits for a person says so: that page is where it is
+                approved and signed. */}
+            {lifecycle?.payment_order && (
+              <DefRow label={t("bank_payment_label")}>
+                <Link
+                  href="/payments"
+                  className="hover:underline underline-offset-4"
+                >
+                  {t(
+                    paymentOrderWaitsFor(lifecycle.payment_order)
+                      ? "bank_payment_created_unsigned"
+                      : "bank_payment_created",
+                    {
+                      date: formatDate(lifecycle.payment_order.created_at),
+                    },
+                  )}
+                </Link>
+              </DefRow>
+            )}
+            {(canSetAutoDebit ||
+              (invoice.auto_debit && !invoice.is_credit_note)) && (
+              <DefRow label={t("payment_method_label")}>
+                {canSetAutoDebit ? (
+                  <label
+                    className={cn(
+                      "inline-flex select-none items-center gap-2",
+                      !isProcessing ? "cursor-pointer" : "cursor-default",
+                      processingAction === "auto_debit" && "opacity-50",
+                    )}
+                  >
+                    <Checkbox
+                      checked={!!invoice.auto_debit}
+                      disabled={isProcessing}
+                      onCheckedChange={(value) =>
+                        void handleAutoDebit(value === true)
+                      }
+                      aria-label={t("auto_debit_aria")}
+                    />
+                    <span className="text-muted-foreground">
+                      {invoice.auto_debit
+                        ? t("auto_debit_on", {
+                            date: formatDate(invoice.due_date),
+                          })
+                        : t("auto_debit_hint")}
+                    </span>
+                  </label>
+                ) : (
+                  <span className="text-muted-foreground">
+                    {t("auto_debit_on", { date: formatDate(invoice.due_date) })}
+                  </span>
+                )}
+              </DefRow>
+            )}
+            {/* The bock (#2220): "I have entered this payment in the bank". A
+                labelled checkbox rather than a button, because it is a fact the
+                user records, not an action that posts anything. */}
+            {showBankEntered &&
+              !lifecycle?.batch &&
+              (!lifecycle?.payment_order || !!invoice.bank_entered_at) && (
+                <DefRow label={t("bank_entered_label")}>
+                  <label
+                    className={cn(
+                      "inline-flex select-none items-center gap-2",
+                      canWrite && !isProcessing
+                        ? "cursor-pointer"
+                        : "cursor-default",
+                      processingAction === "bank_entered" && "opacity-50",
+                    )}
+                  >
+                    <Checkbox
+                      checked={!!invoice.bank_entered_at}
+                      disabled={isProcessing || !canWrite}
+                      onCheckedChange={(value) =>
+                        void handleBankEntered(value === true)
+                      }
+                      aria-label={t("bank_entered_aria")}
+                    />
+                    <span className="text-muted-foreground">
+                      {invoice.bank_entered_at
+                        ? formatDate(invoice.bank_entered_at)
+                        : t("bank_entered_hint")}
+                    </span>
+                  </label>
+                </DefRow>
+              )}
+            <DefRow label={t("paid_label")}>
+              <span className="tabular-nums">
+                {formatCurrency(invoice.paid_amount, invoice.currency)}
+              </span>
+            </DefRow>
+            <DefRow label={t("remaining_label")}>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  invoice.status === "partially_paid" && "text-attn",
+                )}
+              >
+                {formatCurrency(invoice.remaining_amount, invoice.currency)}
+              </span>
+            </DefRow>
+            {payments.length > 0 && (
+              <DefRow
+                label={t("payment_history_title")}
+                className="items-baseline"
+              >
+                <ul className="divide-y divide-border">
+                  {payments.map((p) => (
+                    <li
+                      key={p.id}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0"
+                    >
+                      <span className="tabular-nums text-muted-foreground">
+                        {formatDate(p.payment_date)}
+                      </span>
+                      <span className="tabular-nums">
+                        {formatCurrency(p.amount, p.currency)}
+                      </span>
+                      {p.notes && (
+                        <span className="min-w-0 truncate text-muted-foreground">
+                          {p.notes}
+                        </span>
+                      )}
+                      {p.journal_entry_id && (
+                        <Link
+                          href={`/bookkeeping/${p.journal_entry_id}`}
+                          className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
+                        >
+                          {t("view_voucher")}
+                        </Link>
+                      )}
+                      {/* Only on a plain link to an existing verifikat (the
+                          server marks the row); a booked payment is undone by a
+                          storno of its verifikat instead. */}
+                      {p.can_unlink_voucher && canWrite && (
+                        <button
+                          type="button"
+                          className="text-xs text-muted-foreground hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-50"
+                          onClick={() => void handleUnlinkVoucher(p)}
+                          disabled={isProcessing}
+                        >
+                          {t("unlink_voucher_action")}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </DefRow>
+            )}
+          </DetailSection>
 
-      {invoice.notes && (
-        <DetailSection kicker={t("notes_title")}>
-          <p className="py-2 text-sm text-muted-foreground whitespace-pre-wrap">
-            {invoice.notes}
-          </p>
-        </DetailSection>
+          {/* Verifikat and underlag (sambandskrav): the booking this invoice
+              produced, and the supplier's document it rests on. */}
+          <DetailSection kicker={t("vouchers_title")}>
+            <DefRow label={t("registration_voucher")}>
+              {invoice.registration_journal_entry_id ? (
+                <Link
+                  href={`/bookkeeping/${invoice.registration_journal_entry_id}`}
+                  className="hover:underline"
+                >
+                  {t("view_voucher")}
+                </Link>
+              ) : canBookAfterwards ? (
+                <span className="flex flex-wrap items-center gap-3">
+                  <span className="text-muted-foreground">
+                    {t("not_booked_yet")}
+                  </span>
+                  <Button
+                    variant="outline"
+                    className="-my-1"
+                    onClick={handleBook}
+                    disabled={isProcessing || !canWrite}
+                    loading={processingAction === "book"}
+                    title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+                  >
+                    {processingAction !== "book" && !canWrite && (
+                      <LockClosedIcon className="h-4 w-4" />
+                    )}
+                    {t("book_action")}
+                  </Button>
+                </span>
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("no_registration_voucher")}
+                </span>
+              )}
+            </DefRow>
+            {invoice.payment_journal_entry_id && (
+              <DefRow label={t("payment_voucher")}>
+                <Link
+                  href={`/bookkeeping/${invoice.payment_journal_entry_id}`}
+                  className="hover:underline"
+                >
+                  {t("view_voucher")}
+                </Link>
+              </DefRow>
+            )}
+            {invoice.document_id && (
+              <DefRow label={t("document_title")}>
+                <span className="text-muted-foreground">
+                  {t("document_attached")}
+                </span>
+              </DefRow>
+            )}
+          </DetailSection>
+        </div>
+      </div>
+
+      {isBankDialogOpen && (
+        <PayViaBankDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setIsBankDialogOpen(false);
+          }}
+          invoiceIds={[invoice.id]}
+          invoiceLabelById={new Map([[invoice.id, title]])}
+          onDone={() => {
+            setIsBankDialogOpen(false);
+            void mutateLifecycle();
+          }}
+        />
       )}
-
       {isFileDialogOpen && (
         <PaymentFileDialog
           open
@@ -1666,453 +1921,37 @@ function SupplierInvoiceDetailPage() {
           }}
         />
       )}
+      {isOcrDialogOpen && (
+        <PaymentReferenceDialog
+          invoiceId={invoice.id}
+          current={invoice.payment_reference ?? null}
+          onOpenChange={(open) => {
+            if (!open) setIsOcrDialogOpen(false);
+          }}
+          onSaved={() => void fetchInvoice()}
+        />
+      )}
+      {isDueDateDialogOpen && (
+        <DueDateDialog
+          invoice={invoice}
+          onOpenChange={(open) => {
+            if (!open) setIsDueDateDialogOpen(false);
+          }}
+          onSaved={() => void Promise.all([fetchInvoice(), mutateLifecycle()])}
+        />
+      )}
       <DestructiveConfirmDialog {...confirmDialogProps} />
+      {accrualSchedules.replanDialog}
 
-      {/* Pay Dialog */}
-      <Dialog
+      <SupplierPaymentDialog
+        invoice={invoice}
         open={isPayDialogOpen}
-        onOpenChange={(open) => {
-          setIsPayDialogOpen(open);
-          if (open && companySettings?.last_supplier_payment_account) {
-            setPaymentAccount(companySettings.last_supplier_payment_account);
-          }
-          if (!open) setPayTab("new");
+        onOpenChange={setIsPayDialogOpen}
+        defaultPaymentAccount={companySettings?.last_supplier_payment_account}
+        onPaid={async () => {
+          await fetchInvoice();
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("pay_dialog_title")}</DialogTitle>
-          </DialogHeader>
-          <Tabs
-            value={payTab}
-            onValueChange={(v) => setPayTab(v as "new" | "existing")}
-          >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="new">{t("tab_new_payment")}</TabsTrigger>
-              <TabsTrigger value="existing">
-                {t("tab_existing_voucher")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="new" className="mt-4">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="payment-date">
-                    {t("payment_date_label")}
-                  </Label>
-                  <Input
-                    id="payment-date"
-                    type="date"
-                    value={paymentDate}
-                    max={new Date().toISOString().split("T")[0]}
-                    onChange={(e) => setPaymentDate(e.target.value)}
-                    className="w-full sm:w-48"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="payment-amount">
-                    {t("payment_amount_label")}
-                  </Label>
-                  <Input
-                    id="payment-amount"
-                    type="number"
-                    step="0.01"
-                    value={payAmount}
-                    onChange={(e) => setPayAmount(e.target.value)}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("remaining_to_pay", {
-                      amount: formatAmount(invoice.remaining_amount),
-                      currency: invoice.currency,
-                    })}
-                  </p>
-                </div>
-                {isForeignInvoice && (
-                  <div className="space-y-2">
-                    <Label htmlFor="payment-amount-sek">
-                      {t("paid_sek_label")}
-                    </Label>
-                    <Input
-                      id="payment-amount-sek"
-                      inputMode="decimal"
-                      value={paySek}
-                      onChange={(e) => setPaySek(e.target.value)}
-                      placeholder={
-                        markPaidPreview?.paid_sek != null
-                          ? formatAmount(markPaidPreview.paid_sek)
-                          : undefined
-                      }
-                      disabled={isEditingLines}
-                      className="w-full sm:w-48 text-right tabular-nums"
-                    />
-                    {markPaidPreview?.paid_sek != null && (
-                      <p className="text-xs text-muted-foreground">
-                        {t("paid_sek_help", {
-                          amount: formatCurrency(
-                            markPaidPreview.paid_sek,
-                            "SEK",
-                          ),
-                        })}
-                        {markPaidPreview.entry_type === "clearing" && (
-                          <> {t("paid_sek_difference_note")}</>
-                        )}
-                      </p>
-                    )}
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <Label htmlFor="payment-account">Betalkonto</Label>
-                  {areAccountsLoading ? (
-                    <Skeleton className="h-10 w-full" />
-                  ) : (
-                    <AccountCombobox
-                      value={paymentAccount}
-                      accounts={accounts}
-                      onChange={setPaymentAccount}
-                    />
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    T.ex. 1930 bankkonto, 1940 övrigt bankkonto, 2018 egna uttag
-                    (EF), 2893 ägarlån (AB).
-                  </p>
-                </div>
-
-                {/* Bokföringspreview: visar exakt vad som kommer postas.
-                    Redigerbar via "Redigera"-knappen så användaren kan välja
-                    andra konton eller flytta belopp mellan debet/kredit. */}
-                {(markPaidPreview || markPaidPreviewFailed) && (
-                  <div className="rounded-lg border p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium">Bokföring</p>
-                      {markPaidPreview &&
-                        (!markPaidPreviewFailed || isEditingLines) && (
-                          <div className="flex gap-2">
-                            {isEditingLines && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={resetEditLines}
-                                disabled={isProcessing}
-                              >
-                                Återställ
-                              </Button>
-                            )}
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setIsEditingLines((v) => !v)}
-                              disabled={isProcessing}
-                            >
-                              {isEditingLines ? (
-                                "Klart"
-                              ) : (
-                                <>
-                                  <Pencil className="h-3 w-3 mr-1" />
-                                  Redigera
-                                </>
-                              )}
-                            </Button>
-                          </div>
-                        )}
-                    </div>
-
-                    {/* A failed preview hides rows left over from other inputs
-                        and says why; the user's own edited rows stay. */}
-                    {markPaidPreviewFailed && !isEditingLines && (
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          {markPaidPreviewError?.message ??
-                            "Kunde inte förhandsgranska bokföringen. Fortsätt eller avbryt."}
-                        </p>
-                        {markPaidPreviewError?.code ===
-                          "SI_PAID_SEK_UNRESOLVED" && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setPayTab("existing")}
-                          >
-                            {t("preview_use_existing_voucher")}
-                          </Button>
-                        )}
-                      </div>
-                    )}
-
-                    {markPaidPreview &&
-                      !markPaidPreviewFailed &&
-                      !isEditingLines && (
-                        <div className="grid grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-sm tabular-nums">
-                          <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                            Konto
-                          </div>
-                          <div />
-                          <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground text-right">
-                            Debet
-                          </div>
-                          <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground text-right">
-                            Kredit
-                          </div>
-                          {markPaidPreview.lines.map((line, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys these rows by position
-                            <div key={i} className="contents">
-                              <div className="font-medium">
-                                {line.account_number}
-                              </div>
-                              <div className="text-muted-foreground truncate">
-                                {line.description}
-                              </div>
-                              <div className="text-right">
-                                {line.debit_amount > 0
-                                  ? formatCurrency(line.debit_amount, "SEK")
-                                  : ""}
-                              </div>
-                              <div className="text-right">
-                                {line.credit_amount > 0
-                                  ? formatCurrency(line.credit_amount, "SEK")
-                                  : ""}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                    {markPaidPreview && isEditingLines && (
-                      <div className="space-y-2">
-                        {editLines.map((line, i) => (
-                          <div
-                            // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys these rows by position
-                            key={i}
-                            className="grid grid-cols-[minmax(180px,1.6fr)_minmax(0,1fr)_140px_110px_28px] gap-2 items-center"
-                          >
-                            <AccountCombobox
-                              value={line.account_number}
-                              accounts={accounts}
-                              onChange={(acc) =>
-                                updateEditLine(i, { account_number: acc })
-                              }
-                            />
-                            <Input
-                              value={line.description}
-                              onChange={(e) =>
-                                updateEditLine(i, {
-                                  description: e.target.value,
-                                })
-                              }
-                              placeholder="Beskrivning"
-                            />
-                            <div className="inline-flex rounded-lg border bg-background overflow-hidden h-9">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateEditLine(i, { side: "debit" })
-                                }
-                                className={cn(
-                                  "flex-1 px-2 text-xs font-medium transition-colors",
-                                  line.side === "debit"
-                                    ? "bg-secondary text-foreground"
-                                    : "text-muted-foreground hover:bg-secondary/60",
-                                )}
-                                aria-pressed={line.side === "debit"}
-                              >
-                                Debet
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateEditLine(i, { side: "credit" })
-                                }
-                                className={cn(
-                                  "flex-1 px-2 text-xs font-medium border-l transition-colors",
-                                  line.side === "credit"
-                                    ? "bg-secondary text-foreground"
-                                    : "text-muted-foreground hover:bg-secondary/60",
-                                )}
-                                aria-pressed={line.side === "credit"}
-                              >
-                                Kredit
-                              </button>
-                            </div>
-                            <Input
-                              inputMode="decimal"
-                              value={line.amount}
-                              onChange={(e) =>
-                                updateEditLine(i, { amount: e.target.value })
-                              }
-                              className="text-right tabular-nums"
-                              placeholder="0"
-                            />
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => removeEditLine(i)}
-                              disabled={editLines.length <= 2}
-                              aria-label="Ta bort rad"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ))}
-
-                        <div className="flex items-center justify-between pt-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={addEditLine}
-                          >
-                            <Plus className="h-3 w-3 mr-1" />
-                            Lägg till rad
-                          </Button>
-                          <div className="text-xs tabular-nums text-muted-foreground">
-                            Debet{" "}
-                            {formatCurrency(editValidation.totalDebit, "SEK")}
-                            {" / "}
-                            Kredit{" "}
-                            {formatCurrency(editValidation.totalCredit, "SEK")}
-                          </div>
-                        </div>
-
-                        {!editValidation.isBalanced && (
-                          <p className="text-xs text-destructive">
-                            Debet och kredit måste vara lika och större än noll.
-                            Differens:{" "}
-                            {formatCurrency(
-                              Math.abs(editValidation.diff),
-                              "SEK",
-                            )}
-                          </p>
-                        )}
-                        {editValidation.accountInvalid && (
-                          <p className="text-xs text-destructive">
-                            Kontonummer måste vara 4 siffror.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsPayDialogOpen(false)}
-                  >
-                    {t("cancel")}
-                  </Button>
-                  <Button
-                    onClick={() => handleMarkPaid(false)}
-                    disabled={
-                      isProcessing ||
-                      (isEditingLines && !editValidation.isValid)
-                    }
-                  >
-                    {isProcessing ? t("processing") : t("register_payment")}
-                  </Button>
-                </div>
-              </div>
-            </TabsContent>
-            <TabsContent value="existing" className="mt-4">
-              <LinkVoucherPicker
-                mode="supplier_invoice"
-                invoiceId={invoice.id}
-                invoiceCurrency={invoice.currency}
-                onLinked={() => {
-                  setIsPayDialogOpen(false);
-                  setPayTab("new");
-                  fetchInvoice();
-                }}
-                onCancel={() => setPayTab("new")}
-              />
-            </TabsContent>
-          </Tabs>
-        </DialogContent>
-      </Dialog>
-
-      {/* Duplicate-payment warning dialog */}
-      <Dialog
-        open={duplicateCandidates !== null}
-        onOpenChange={(open) => {
-          if (!open) setDuplicateCandidates(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("duplicate_payment_title")}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {duplicateCandidates?.every(
-                (c) => c.match_reason === "already_booked",
-              )
-                ? t("duplicate_payment_already_booked_description")
-                : duplicateCandidates?.length === 1
-                  ? t("duplicate_payment_description_one")
-                  : t("duplicate_payment_description_many")}
-            </p>
-            <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-              {duplicateCandidates?.map((c) => {
-                // A row that is already a verifikat: "link it" is the wrong
-                // remedy (the money would be booked twice), so point at the
-                // existing voucher instead of the transaction list.
-                const alreadyBooked =
-                  c.match_reason === "already_booked" && !!c.journal_entry_id;
-                return (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between gap-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium tabular-nums">
-                        {formatDate(c.date)}
-                      </div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {c.merchant_name ||
-                          c.description ||
-                          t("bank_transaction_fallback")}
-                      </div>
-                      {alreadyBooked && (
-                        <div className="text-xs text-muted-foreground">
-                          {t("duplicate_payment_already_booked_hint")}
-                        </div>
-                      )}
-                    </div>
-                    <div className="tabular-nums font-medium">
-                      {formatCurrency(Math.abs(c.amount), invoice.currency)}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        router.push(
-                          alreadyBooked
-                            ? `/bookkeeping/${c.journal_entry_id}`
-                            : `/transactions?highlight=${c.id}`,
-                        )
-                      }
-                    >
-                      {alreadyBooked
-                        ? t("duplicate_payment_show_voucher")
-                        : t("go_to")}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button
-                variant="outline"
-                onClick={() => setDuplicateCandidates(null)}
-              >
-                {t("cancel")}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => handleMarkPaid(true)}
-                disabled={isProcessing}
-              >
-                {isProcessing ? t("processing") : t("create_voucher_anyway")}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      />
     </div>
   );
 }

@@ -1,7 +1,11 @@
+// Web copy of Accounted's src/lib/supplier-invoices/stages.ts at f55bc8614 (purchasing.delta.01; the server port's row
+// is purchasing.delta.11). AUTO_STAGES is the previous pin's: StagePipeline and PurchasesFlow read it until
+// purchasing.delta.04 removes them.
+
 /**
  * Supplier-invoice lifecycle stages (UI v2 PR 6).
  *
- * Founder decision 2026-09-07: Inköp shows the invoice as a flow, Inkommen →
+ * Product decision 2026-09-07: Inköp shows the invoice as a flow, Inkommen →
  * Registrerad → Attesterad → I betalfil → Betald → Avstämd. The stage is
  * DERIVED from what already exists (status, approved_at, an open payment
  * batch, the paying bank row and the account's sign-off) instead of adding
@@ -12,7 +16,8 @@
 
 import { todayIsoStockholm } from "@/lib/dates/iso";
 import { paymentOrderWaitsFor } from "@/lib/payments/orders/status";
-import { isOverduePayable } from "./lifecycle";
+import { companyAttestsSupplierInvoices, isOverduePayable } from "./lifecycle";
+import { isSupplierInvoiceAttested } from "./reported-status";
 
 export const SUPPLIER_INVOICE_STAGES = [
   "incoming",
@@ -29,30 +34,44 @@ export type SupplierInvoiceLadderStage =
 /** Credited and reversed invoices leave the ladder. */
 export type SupplierInvoiceStage = SupplierInvoiceLadderStage | "credited";
 
-/** Steps the system takes without the user. */
-export const AUTO_STAGES: ReadonlySet<SupplierInvoiceLadderStage> = new Set([
-  "incoming",
-  "paid",
-  "reconciled",
-]);
-
 export interface StageInput {
   status: string;
   approved_at: string | null;
   is_credit_note: boolean;
-  /** In a payment batch that is neither cancelled nor settled. */
+  /**
+   * Covered by a payment instruction that is still open: a payment file batch
+   * that is neither cancelled nor settled, or a bank payment order that has
+   * not failed, been rejected or cancelled, and whose debit is not yet matched
+   * (isOpenPaymentOrder). Same step on the ladder, two kinds of evidence.
+   */
   in_open_batch: boolean;
   /** Every paying bank row is signed off in a reconciliation through its date. */
   reconciled: boolean;
+  /**
+   * The company's method and whether its attest policy is on, which pick its
+   * ladder (stagesFor): only faktureringsmetoden with the policy on has an
+   * attest step. An omitted method reads as faktureringsmetoden, an omitted
+   * policy as off.
+   */
+  accounting_method?: string | null;
+  attest_policy_on?: boolean | null;
 }
 
+/** The invoice's step, always one on the company's own ladder (stagesFor). */
 export function deriveStage(i: StageInput): SupplierInvoiceStage {
   if (i.is_credit_note || i.status === "credited" || i.status === "reversed")
     return "credited";
   if (i.status === "paid") return i.reconciled ? "reconciled" : "paid";
   if (i.in_open_batch) return "in_file";
-  if (i.approved_at || i.status === "approved") return "approved";
-  // registered, overdue, partially_paid, disputed: still a debt awaiting attest.
+  // An attest where the company has no attest step (kontantmetoden, #93, or
+  // no attest policy; given before a switch, or through the API) has no step
+  // on its ladder: the invoice is still registered and waiting for its payment.
+  if (
+    isSupplierInvoiceAttested(i) &&
+    companyAttestsSupplierInvoices(i.accounting_method, i.attest_policy_on)
+  )
+    return "approved";
+  // registered, overdue, partially_paid, disputed: still a debt awaiting attest or payment.
   return "registered";
 }
 
@@ -62,45 +81,19 @@ export function stageIndex(stage: SupplierInvoiceStage): number {
 }
 
 /**
- * Ladder for a company. Kontantmetod companies do not attest (the debt is
- * never booked before payment), so their ladder skips Attesterad.
+ * Ladder for a company. Only a company with an attest step
+ * (companyAttestsSupplierInvoices: faktureringsmetoden and the attest policy
+ * on) shows Attesterad; every other ladder skips it.
  */
 export function stagesFor(
   accountingMethod: "accrual" | "cash" | null | undefined,
+  attestPolicyOn: boolean | null | undefined,
 ): readonly SupplierInvoiceLadderStage[] {
-  return accountingMethod === "cash"
-    ? SUPPLIER_INVOICE_STAGES.filter((s) => s !== "approved")
-    : SUPPLIER_INVOICE_STAGES;
+  return companyAttestsSupplierInvoices(accountingMethod, attestPolicyOn)
+    ? SUPPLIER_INVOICE_STAGES
+    : SUPPLIER_INVOICE_STAGES.filter((s) => s !== "approved");
 }
 
-export interface InvoiceLifecycle {
-  stage: SupplierInvoiceStage;
-  approved_at: string | null;
-  /** The open payment batch carrying the invoice, if any. */
-  batch: { id: string; created_at: string } | null;
-  /** The bank row that paid it, if matched. */
-  paid: { transaction_id: string; date: string } | null;
-  /** Sign-off date that covers the payment, when reconciled. */
-  reconciled_through: string | null;
-}
-
-export function countByStage(
-  lifecycles: Iterable<InvoiceLifecycle>,
-): Record<SupplierInvoiceStage, number> {
-  const counts = {
-    incoming: 0,
-    registered: 0,
-    approved: 0,
-    in_file: 0,
-    paid: 0,
-    reconciled: 0,
-    credited: 0,
-  } satisfies Record<SupplierInvoiceStage, number>;
-  for (const l of lifecycles) counts[l.stage] += 1;
-  return counts;
-}
-
-// Fortknox: the open payment markers, copied early by parties.delta.01 for the supplier page.
 /**
  * The open payment instructions covering an invoice: the evidence for the
  * in_file step (lifecycle-stages.ts, loadOpenPaymentInstructions). At most one
@@ -249,3 +242,35 @@ export const OPEN_PAYMENT_MARKER_LABEL_KEYS: Record<OpenPaymentMarker, string> =
     bank_entered: "bank_entered_label",
     payment_file: "in_batch_chip",
   };
+
+export interface InvoiceLifecycle extends OpenPaymentInstruction {
+  stage: SupplierInvoiceStage;
+  approved_at: string | null;
+  /** The bank row that paid it, if matched. */
+  paid: { transaction_id: string; date: string } | null;
+  /** Sign-off date that covers the payment, when reconciled. */
+  reconciled_through: string | null;
+}
+
+export function countByStage(
+  lifecycles: Iterable<InvoiceLifecycle>,
+): Record<SupplierInvoiceStage, number> {
+  const counts = {
+    incoming: 0,
+    registered: 0,
+    approved: 0,
+    in_file: 0,
+    paid: 0,
+    reconciled: 0,
+    credited: 0,
+  } satisfies Record<SupplierInvoiceStage, number>;
+  for (const l of lifecycles) counts[l.stage] += 1;
+  return counts;
+}
+
+/** Steps the system takes without the user. */
+export const AUTO_STAGES: ReadonlySet<SupplierInvoiceLadderStage> = new Set([
+  "incoming",
+  "paid",
+  "reconciled",
+]);

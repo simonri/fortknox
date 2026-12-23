@@ -955,7 +955,7 @@ function SupplierInvoicesPage() {
                 const bankEntered = !!inv.bank_entered_at;
                 const showBankEntered =
                   !canApprove &&
-                  canMarkSupplierInvoiceBankEntered(inv) &&
+                  canMarkSupplierInvoiceBankEntered(inv, "accrual", true) &&
                   (canWrite || bankEntered);
                 // Same shape as the customer list: the section header is a
                 // sibling row decided from the previous row's key.
