@@ -34,7 +34,7 @@ from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.documents.js_number import js_parse_int
 from api.mcp import service as connect
-from api.open_banking import api_client, ingest_route
+from api.open_banking import api_client
 from api.open_banking.api_client import (
   AspspUnavailableError,
   ConnectorSyncError,
@@ -45,7 +45,7 @@ from api.open_banking.api_client import (
 )
 from api.open_banking.history_window import history_window_days
 from api.open_banking.psu_headers import psu_headers_of
-from api.transactions import bank_feed_page_arrival, bank_feed_sync
+from api.transactions import bank_feed_page_arrival, bank_feed_sync, ingest_route
 from api.transactions import service as transactions_service
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR, aggregator_of
 from api.transactions.bank_card_hold import is_nordea_card_hold

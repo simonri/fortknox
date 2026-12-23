@@ -19,10 +19,11 @@ import pytest
 from api.bookkeeping import document_service
 from api.common import fetch as fetch_module
 from api.mcp import service as connect
-from api.open_banking import api_client, ingest_route, sync
+from api.open_banking import api_client, sync
 from api.open_banking.api_client import AspspUnavailableError, ConnectorSyncError, SessionExpiredError
 from api.open_banking.sync import sync_account_transactions
 from api.tests.banking.eb_fakes import fake_connect_codes, fake_connect_contract
+from api.transactions import ingest_route
 from api.transactions.external_id import build_stable_external_ids
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs

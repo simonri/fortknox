@@ -31,9 +31,9 @@ from api.common.abort import abort_error
 from api.common.logger import create_logger
 from api.events.bus import event_bus
 from api.events.types import TransactionSynced, event
-from api.open_banking import bank_sync
 from api.open_banking.initial_sync_error import INITIAL_SYNC_TIMEOUT
 from api.open_banking.sync_all import sync_all_accounts
+from api.transactions import bank_sync
 from api.transactions.post_sync_sweep import sweep_after_overlapping_sync
 
 error_log = create_logger("enable-banking/run-connection-sync")

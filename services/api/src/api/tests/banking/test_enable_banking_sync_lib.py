@@ -15,11 +15,11 @@ from typing import Any
 import pytest
 from api.bookkeeping import document_service
 from api.mcp import service as connect
-from api.open_banking import api_client, ingest_route
+from api.open_banking import api_client
 from api.open_banking.sync import booked_date_of, not_booked_reasons, sync_account_transactions
 from api.tests.banking.eb_fakes import fake_connect_codes
 from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.transactions import bank_feed_page_arrival
+from api.transactions import bank_feed_page_arrival, ingest_route
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 

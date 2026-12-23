@@ -468,7 +468,7 @@ async def test_refuses_a_bank_batch_when_the_cash_account_read_fails_instead_of_
   route = await world.bank_route("1930")
   plain = spy_plain_insert(monkeypatch)
   rpc_calls: list = []
-  from api.open_banking import ingest_route
+  from api.transactions import ingest_route
 
   real_rpc = ingest_route.insert_bank_transaction_rpc
 

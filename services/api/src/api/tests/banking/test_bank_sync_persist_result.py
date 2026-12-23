@@ -1,5 +1,5 @@
 """Port of src/lib/bank-sync/__tests__/persist-sync-result.test.ts (12 cases): persistBankSyncResult,
-persistBankSyncFailure and persistBankRouteNeedsConfiguration (api.open_banking.bank_sync, ported early by
+persistBankSyncFailure and persistBankRouteNeedsConfiguration (api.transactions.bank_sync, ported early by
 banking.api.01).
 
 persistBankSyncResult's cases replace the persist_bank_sync_result RPC, as the TS mocked `supabase.rpc`. The
@@ -16,11 +16,11 @@ from uuid import UUID, uuid4
 import pytest
 from api.cash_accounts.manage import CashAccountRpcError
 from api.models.user import User
-from api.open_banking import bank_sync
-from api.open_banking.bank_sync import BankSyncResultObsoleteError, persist_bank_route_needs_configuration, persist_bank_sync_failure, persist_bank_sync_result
-from api.open_banking.ingest_route import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from api.tests.banking.conftest import refuse
 from api.tests.tenancy.conftest import make_company
+from api.transactions import bank_sync
+from api.transactions.bank_sync import BankSyncResultObsoleteError, persist_bank_route_needs_configuration, persist_bank_sync_failure, persist_bank_sync_result
+from api.transactions.ingest_route import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

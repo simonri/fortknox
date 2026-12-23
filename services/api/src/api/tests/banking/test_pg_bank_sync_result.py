@@ -1,5 +1,5 @@
 """Port of tests/pg/bank-sync-result.pg.test.ts (17): the persist_bank_sync_result and persist_bank_sync_failure RPCs
-(api.open_banking.bank_sync), against the kept configuration-writer and bank-booking guards.
+(api.transactions.bank_sync), against the kept configuration-writer and bank-booking guards.
 
 The SQL ran SECURITY INVOKER under RLS. Fortknox drops RLS (PLAN 4.2): the caller's company comes from its request
 context, so the outsider of "enforces authenticated tenant scoping" persists against the outsider's own company (the
@@ -20,11 +20,11 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.cash_accounts.twin_repair import plan_cash_account_twins
-from api.open_banking.bank_sync import persist_bank_sync_failure, persist_bank_sync_result_rpc
-from api.open_banking.ingest_route import resolve_bank_ingest_route_rpc
 from api.tests.banking.pg_world import as_service, as_user, backend_pid, bank_configuration_token, refusal, scalar, scratch_engine_for, subset, wait_blocked
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.fixtures.scratch import scratch_database
+from api.transactions.bank_sync import persist_bank_sync_failure, persist_bank_sync_result_rpc
+from api.transactions.ingest_route import resolve_bank_ingest_route_rpc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 

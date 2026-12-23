@@ -9,7 +9,7 @@ from typing import NotRequired, TypedDict
 
 # Re-exported from the client for the sync, as types.ts did.
 from api.open_banking.api_client import TransactionsFetchStrategy as TransactionsFetchStrategy
-from api.open_banking.bank_sync import BankBalanceReference
+from api.transactions.bank_sync import BankBalanceReference
 
 
 class StoredAccount(TypedDict):

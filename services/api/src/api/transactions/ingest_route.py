@@ -1,7 +1,7 @@
 """The bank ingest route (port of src/lib/bank-sync/ingest-route.ts resolveBankIngestRoute, with the
 resolve_bank_ingest_route RPC, db_objects: banking, python_service; banking.api.05). The routing-failure helpers of the
 same file (isBankRoutingConflict, isBankRouteUnresolved, BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE,
-persistBankRouteNeedsConfiguration) live in api.open_banking.bank_sync (banking.api.01) and are re-exported here.
+persistBankRouteNeedsConfiguration) live in api.transactions.bank_sync (banking.api.01) and are re-exported here.
 
 A sync resolves the route before the provider fetch: the connection, its account entry and the cash account bound to
 it must still agree, and the route's token names exactly that configuration. The later bank-transaction inserts
@@ -22,10 +22,10 @@ from api.common.db.context import current_db_context
 from api.common.db_error import db_error
 from api.common.js_json import js_stringify, to_js_value
 from api.common.shared_types import BankIngestRoute
-from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE as BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
-from api.open_banking.bank_sync import is_bank_route_unresolved as is_bank_route_unresolved
-from api.open_banking.bank_sync import is_bank_routing_conflict as is_bank_routing_conflict
-from api.open_banking.bank_sync import persist_bank_route_needs_configuration as persist_bank_route_needs_configuration
+from api.transactions.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE as BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
+from api.transactions.bank_sync import is_bank_route_unresolved as is_bank_route_unresolved
+from api.transactions.bank_sync import is_bank_routing_conflict as is_bank_routing_conflict
+from api.transactions.bank_sync import persist_bank_route_needs_configuration as persist_bank_route_needs_configuration
 
 
 async def resolve_bank_ingest_route_rpc(

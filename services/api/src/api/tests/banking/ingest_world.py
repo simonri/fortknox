@@ -176,7 +176,7 @@ class IngestWorld:
   async def bank_route(self, ledger_account: str = "1930", *, aggregator: str = "enable_banking") -> dict[str, Any]:
     """A live bank connection (Enable Banking unless given) whose account entry is bound to an enabled cash account, and the checked
     route resolve_bank_ingest_route answers for it (the TS's `bankRoute` option)."""
-    from api.open_banking.ingest_route import resolve_bank_ingest_route
+    from api.transactions.ingest_route import resolve_bank_ingest_route
 
     connection = uuid4()
     accounts = [{"uid": "uid", "currency": "SEK", "enabled": True, "ledger_account": ledger_account}]

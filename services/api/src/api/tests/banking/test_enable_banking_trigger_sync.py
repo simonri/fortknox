@@ -17,7 +17,7 @@ import pytest_asyncio
 from api.cash_accounts.manage import CashAccountRpcError
 from api.mcp import service as connect
 from api.models.user import User
-from api.open_banking import bank_sync, run_connection_sync, sync, trigger_sync
+from api.open_banking import run_connection_sync, sync, trigger_sync
 from api.open_banking.api_client import (
   REAUTH_REQUIRED_MESSAGE,
   SYNC_FAILED_MESSAGE,
@@ -26,13 +26,14 @@ from api.open_banking.api_client import (
   ProviderCredentialError,
   SessionExpiredError,
 )
-from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from api.open_banking.sync_lease import DAILY_QUOTA_COOLDOWN_MS, SYNC_COOLDOWN_MS, iso_ms
 from api.open_banking.trigger_sync import trigger_connection_sync
 from api.settings import settings
 from api.tests.banking.conftest import insert_transaction, set_role
 from api.tests.banking.enable_banking_harness import RecordingLog
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.transactions import bank_sync
+from api.transactions.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

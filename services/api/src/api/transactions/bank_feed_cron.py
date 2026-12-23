@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.rows import pg_row
 from api.cash_accounts.mirror_card_account import is_synced_account
 from api.common.concurrency import map_with_concurrency
+from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
@@ -47,6 +48,9 @@ from api.transactions.bank_feed_connect import AIS_CONNECT_TIMEOUT_MS, AIS_SYNC_
 from api.transactions.bank_feed_door import bank_feed_pilot_admits
 from api.transactions.bank_feed_feed import CONSENT_EXPIRED_MESSAGE
 from api.transactions.bank_feed_lease import SYNC_DUE_AFTER_MS
+
+feed_log = create_logger("bank-feed/feed")
+"""The feed runner's (message, meta) logger; the run's own `log` is structlog's."""
 
 type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
@@ -350,7 +354,7 @@ async def run_open_payments_cron(
             "companyId": connection["company_id"],
             "userId": connection["user_id"],
             "connectionId": connection["id"],
-            "log": log,
+            "log": feed_log,
             "trigger": "cron",
             "unattended": True,
             "connect": connect,

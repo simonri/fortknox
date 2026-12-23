@@ -16,10 +16,10 @@ from api.cash_accounts.manage import CashAccountRpcError
 from api.models.user import User
 from api.open_banking import sync_lease as lease
 from api.open_banking.api_client import CONNECTOR_UNAVAILABLE_MESSAGE, SYNC_FAILED_MESSAGE, ConnectorSyncError
-from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
 from api.tests.banking.enable_banking_harness import gates as gates
 from api.tests.banking.test_enable_banking_accounts_route import Harness, sync_result
+from api.transactions.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

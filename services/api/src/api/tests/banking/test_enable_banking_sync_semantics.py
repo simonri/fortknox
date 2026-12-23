@@ -125,7 +125,7 @@ class TestInitialBackfillRace:
     assert enqueued(job_queue_manager, CONTINUE_INITIAL_BACKFILL_ACTOR) == []
 
   async def test_the_race_does_not_cut_off_the_persist_after_the_syncs(self, h: Harness, monkeypatch: pytest.MonkeyPatch, job_queue_manager: Any) -> None:
-    from api.open_banking import bank_sync
+    from api.transactions import bank_sync
 
     h.sync_result = sync_result(imported=3, returnedMinBookingDate="2026-02-01", returnedMaxBookingDate="2026-05-13")
     fake_persist = bank_sync.persist_bank_sync_result_rpc

@@ -15,12 +15,12 @@ import pytest_asyncio
 from api.bookkeeping import document_service
 from api.mcp import service as connect
 from api.models.user import User
-from api.open_banking import api_client, ingest_route
+from api.open_banking import api_client
 from api.open_banking.api_client import AspspUnavailableError, ConnectorSyncError, SessionExpiredError
 from api.open_banking.sync import sync_account_transactions, to_enable_banking_sync_error
 from api.tests.banking.test_enable_banking_connect_route import insert_connection
 from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.transactions import bank_feed_sync
+from api.transactions import bank_feed_sync, ingest_route
 from api.transactions.bank_feed_errors import ConsentOverError, ProviderUnavailableError, RateLimitedError
 from sqlalchemy.ext.asyncio import AsyncSession
 

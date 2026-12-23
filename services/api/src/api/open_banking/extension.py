@@ -74,13 +74,6 @@ from api.open_banking.api_client import (
   ProviderCredentialError,
   SessionExpiredError,
 )
-from api.open_banking.bank_sync import (
-  BankSyncResultObsoleteError,
-  is_bank_route_unresolved,
-  is_bank_routing_conflict,
-  persist_bank_route_needs_configuration,
-  persist_bank_sync_failure,
-)
 from api.open_banking.claimed_accounts import has_selectable_accounts
 from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_INCOMPLETE
 from api.open_banking.open_payments_sibling import find_open_payments_sibling, open_payments_sibling_message
@@ -100,6 +93,13 @@ from api.transactions.bank_feed_switch_campaign import (
   enable_banking_sunset,
 )
 from api.transactions.bank_feed_switch_link import switch_deep_link
+from api.transactions.bank_sync import (
+  BankSyncResultObsoleteError,
+  is_bank_route_unresolved,
+  is_bank_routing_conflict,
+  persist_bank_route_needs_configuration,
+  persist_bank_sync_failure,
+)
 from api.transactions.payments.order_request_signer import signer_from_request
 
 # error_response logs through structlog; the handlers' own lines go to ctx.log as the TS's did.

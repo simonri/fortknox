@@ -317,6 +317,10 @@ class Settings(BaseSettings):
   # Reading a bank through Open Payments (api.transactions.bank_feed_door), Accounted's OPENPAYMENTS_READING_COMPANY_IDS:
   # unset, nobody; comma-separated company ids, only those whatever their plan; `*`, every company on the paid plan.
   OPENPAYMENTS_READING_COMPANY_IDS: str = ""
+  # Exactly "true": the seeded trial counts as a plan under `*`.
+  OPENPAYMENTS_READING_TRIALS: str = ""
+  # Comma-separated company ids that may connect a bank the coverage list holds back (api.transactions.bank_feed_coverage).
+  OPENPAYMENTS_UNCOVERED_PILOT_COMPANY_IDS: str = ""
   # The Enable Banking to Open Payments switch campaign (api.transactions.bank_feed_switch_campaign): the deadline (an ISO
   # date) switches it on and closes Enable Banking to new connections, and past it the Enable Banking feed is over.
   # Unset means no campaign. SWITCH_MAILS exactly "true" lets it send mail.

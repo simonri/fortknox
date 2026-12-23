@@ -1,6 +1,6 @@
 """Parking a bank connection whose sync failed (the persistBankSyncFailure half of src/lib/bank-sync/persist-sync-result.ts
-with its RPC, ported early by banking.api.01 in api.open_banking.bank_sync). Core, because the Open Payments cron parks its
-connections with it too; api.open_banking.bank_sync hands it on.
+with its RPC, ported early by banking.api.01 in api.transactions.bank_sync). Core, because the Open Payments cron parks its
+connections with it too; api.transactions.bank_sync hands it on.
 """
 
 from collections.abc import Mapping

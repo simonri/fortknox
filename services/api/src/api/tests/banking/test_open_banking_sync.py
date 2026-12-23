@@ -26,10 +26,10 @@ from api.events.bus import event_bus
 from api.mcp import service as connect
 from api.models.user import User
 from api.open_banking import api_client, jobs, run_connection_sync
-from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from api.settings import settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.transactions.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

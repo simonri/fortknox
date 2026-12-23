@@ -1103,7 +1103,7 @@ async def ingest_transactions(
         if route:
           try:
             async with session.begin_nested():
-              from api.open_banking import ingest_route as bank_ingest_route  # the route module imports the cash-account stack
+              from api.transactions import ingest_route as bank_ingest_route  # the route module imports the cash-account stack
 
               adopted_id: str | None = await bank_ingest_route.bind_bank_transaction_rpc(
                 session,
@@ -1198,7 +1198,7 @@ async def ingest_transactions(
     try:
       async with session.begin_nested():
         if route:
-          from api.open_banking import ingest_route as bank_ingest_route
+          from api.transactions import ingest_route as bank_ingest_route
 
           new_transaction = _row(
             await bank_ingest_route.insert_bank_transaction_rpc(

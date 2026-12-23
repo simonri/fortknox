@@ -20,7 +20,7 @@ from api.cash_accounts import configuration
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.manage import CashAccountRpcError
 from api.models.user import User
-from api.open_banking import bank_sync, sync
+from api.open_banking import sync
 from api.open_banking import sync_lease as lease
 from api.reconciliation import service as reconciliation
 from api.reconciliation.unattended_sweep import UnattendedSweepResult
@@ -30,6 +30,7 @@ from api.tests.banking.enable_banking_harness import PERSON_HEADERS, Gates, body
 from api.tests.banking.enable_banking_harness import gates as gates
 from api.tests.banking.test_enable_banking_callback_e2e import build_sie_account_rows
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.transactions import bank_sync
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

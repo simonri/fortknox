@@ -10,13 +10,13 @@ import pytest
 import pytest_asyncio
 from api.events.bus import event_bus
 from api.models.user import User
-from api.open_banking import bank_sync, run_connection_sync
+from api.open_banking import run_connection_sync
 from api.open_banking.initial_sync_error import INITIAL_SYNC_TIMEOUT
 from api.open_banking.run_connection_sync import ConnectionSyncOutcome
 from api.reconciliation import service as reconciliation
 from api.tests.banking.bank_feed_fakes import AsyncSpy
 from api.tests.banking.conftest import insert_transaction, replica
-from api.transactions import post_sync_sweep
+from api.transactions import bank_sync, post_sync_sweep
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

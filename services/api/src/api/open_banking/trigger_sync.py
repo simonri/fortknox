@@ -38,13 +38,6 @@ from api.open_banking.api_client import (
   ProviderCredentialError,
   SessionExpiredError,
 )
-from api.open_banking.bank_sync import (
-  BankSyncResultObsoleteError,
-  is_bank_route_unresolved,
-  is_bank_routing_conflict,
-  persist_bank_route_needs_configuration,
-  persist_bank_sync_failure,
-)
 from api.open_banking.cron_plan import incremental_lookback_days, to_ms
 from api.open_banking.rate_limit_message import retry_after_seconds
 from api.open_banking.run_connection_sync import run_connection_sync
@@ -52,6 +45,13 @@ from api.open_banking.sync_failure_event import emit_bank_sync_failed
 from api.open_banking.sync_lease import SYNC_COOLDOWN_MS
 from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR
 from api.transactions.bank_feed_switch_campaign import enable_banking_sunset
+from api.transactions.bank_sync import (
+  BankSyncResultObsoleteError,
+  is_bank_route_unresolved,
+  is_bank_routing_conflict,
+  persist_bank_route_needs_configuration,
+  persist_bank_sync_failure,
+)
 
 __all__ = ["SYNC_COOLDOWN_MS", "trigger_connection_sync"]
 

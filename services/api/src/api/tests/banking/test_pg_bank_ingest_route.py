@@ -1,5 +1,5 @@
 """Port of tests/pg/bank-ingest-route.pg.test.ts (16): the resolve_bank_ingest_route, insert_bank_transaction and
-bind_bank_transaction RPCs (api.open_banking.ingest_route), with the kept bank-anchor guards behind the adoption.
+bind_bank_transaction RPCs (api.transactions.ingest_route), with the kept bank-anchor guards behind the adoption.
 
 The SQL ran SECURITY INVOKER under RLS. Fortknox drops RLS (PLAN 4.2): the unrelated-company caller of "denies
 anonymous and unrelated-company access" sends its own company (its request context's), where the connection does not
@@ -18,11 +18,11 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.bookkeeping.journal_rpc import commit_journal_entry
-from api.open_banking.ingest_route import bind_bank_transaction_rpc, insert_bank_transaction_rpc, resolve_bank_ingest_route_rpc
 from api.tests.banking.pg_world import as_service, as_user, backend_pid, pending_refusal, refusal, rows, scalar, scratch_engine_for, subset, wait_blocked
 from api.tests.fixtures.full_raw_transaction import full_raw_transaction
 from api.tests.fixtures.pg import Line, Seeded, insert_document, insert_posted_journal_entry, seed_company
 from api.tests.fixtures.scratch import scratch_database
+from api.transactions.ingest_route import bind_bank_transaction_rpc, insert_bank_transaction_rpc, resolve_bank_ingest_route_rpc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 

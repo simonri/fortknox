@@ -42,11 +42,12 @@ from api.companies.entitlement_keys import CAPABILITY
 from api.companies.scoping import clear_scope, scope_session
 from api.events.bus import event_bus
 from api.integrations.context_factory import ExtensionServices
-from api.open_banking import api_client, bank_sync, cron_plan, sync_all, sync_failure_event, sync_lease
+from api.open_banking import api_client, cron_plan, sync_all, sync_failure_event, sync_lease
 from api.open_banking.consent_expiry_notification import send_consent_expiry_notification
 from api.open_banking.provider_circuit import ProviderCircuit, is_credential_rejection_error
 from api.open_banking.run_connection_sync import run_connection_sync
 from api.settings import settings
+from api.transactions import bank_sync
 from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR
 from api.transactions.bank_feed_switch_campaign import enable_banking_sunset
 from api.worker import AsyncSessionMaker, TaskPriority, actor
