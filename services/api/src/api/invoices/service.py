@@ -710,6 +710,25 @@ async def record_explained_override(
   await impl(session, company_id, transaction_id, explaining_set, audit, on_error)
 
 
+async def plan_batch_cash_lines(
+  session: AsyncSession, company_id: Any, transaction_id: Any, allocations: list[dict[str, Any]], unbooked: list[dict[str, Any]]
+) -> dict[str, Any]:
+  """lib/invoices/batch-cash-method-guard.ts planBatchCashLines: kontantmetoden in a samlingsbetalning (crm#1539), each
+  unbooked customer invoice's sale and moms lines for match_batch_allocate's cash_lines: {ok: True, cashLines: {invoice id:
+  [{account_number, debit_amount, credit_amount, line_description?, dimensions?}]}}, {ok: False, unsupported,
+  invoiceId?} for what that entry cannot carry, or {ok: False, error}. The refusals read off the arguments alone answer
+  here; the plan itself waits for invoicing.delta.13."""
+  if any(u["kind"] == "supplier_invoice" for u in unbooked):
+    return {"ok": False, "unsupported": "supplier_invoice"}
+  unbooked_ids = {str(u["id"]) for u in unbooked}
+  for a in allocations:
+    if a["kind"] != "customer_invoice":
+      return {"ok": False, "unsupported": "supplier_invoice"}
+    if not a.get("invoice_id") or str(a["invoice_id"]) not in unbooked_ids:
+      return {"ok": False, "unsupported": "mixed_with_booked", "invoiceId": a.get("invoice_id")}
+  raise PortStub("src/lib/invoices/batch-cash-method-guard.ts:planBatchCashLines")
+
+
 async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
   """src/lib/invoices/batch-cash-method-guard.ts findCashMethodUnbookedAllocations: under kontantmetoden, the
   allocations whose invoice has no booking yet (clearing it off 1510/2440 would never book its revenue/cost and moms):

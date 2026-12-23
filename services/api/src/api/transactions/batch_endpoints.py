@@ -146,16 +146,11 @@ async def match_batch_route(request: Request, ctx: RouteContext, transaction_id:
   except ValidationFailed as failed:
     return failed.response
   dry_run = request.query_params.get("dry_run") == "true"
-  # match_batch does not book these rows until match-batch.ts is ported at f55bc8614 (banking.delta.19): such a batch
-  # answers the refusal it has without them, and is refused where it would otherwise book and drop them.
-  extra_rows = any(body.get(key) for key in ("fees", "supplier_debts", "customer_receivables"))
   outcome = await match_batch.match_transaction_batch(
-    ctx.session, ctx.company_id, ctx.user.id, ctx.log, transaction_id, body, dry_run=dry_run or extra_rows, via="dashboard_force"
+    ctx.session, ctx.company_id, ctx.user.id, ctx.log, transaction_id, body, dry_run=dry_run, via="dashboard_force"
   )
   if not outcome.ok:
     return operations.session_failure_response(outcome, ctx.log.bind(transactionId=transaction_id), ctx.request_id)
-  if extra_rows:
-    return error_response_from_code("NOT_IMPLEMENTED", ctx.log, request_id=ctx.request_id)
   if outcome.dry_run:
     return _json({"data": outcome.preview})
   return _json({"data": outcome.data})

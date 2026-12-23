@@ -7,10 +7,7 @@ here, recorded by `seams`), and answered the match_batch_allocate RPC from the q
 queued envelope and records its calls, whether the port calls the function or the engine door in front of it
 (commit_match_batch_allocation). The rows the route reads (the transaction, the invoices, the payment rows, the chart)
 are database rows. journal_entry.committed is the RPC's own commit_entry announcing the verifikat, so with the RPC
-answered here it is not among the recorded events.
-
-The cases match-batch.ts gained since b0b481b9d are behind_pin on its row (banking.delta.19).
-"""
+answered here it is not among the recorded events."""
 
 from datetime import date
 from decimal import Decimal
@@ -37,7 +34,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 __all__ = ["recorder"]
 
-AT_PIN = behind_pin("files", "src/lib/transactions/match-batch.ts", "matchTransactionBatch at f55bc8614")
 PREVIEW_AT_PIN = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the preview's fee and debt lines")
 
 JE_A = "55555555-5555-4555-8555-555555555555"
@@ -131,7 +127,6 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
     return uuid4()
 
   monkeypatch.setattr(reconciliation_service, "match_batch_allocate", rpc)
-  # raising=False: the doors banking.delta.19 calls, not all of them ported yet.
   monkeypatch.setattr(engine, "commit_match_batch_allocation", door, raising=False)
   monkeypatch.setattr(invoices_service, "plan_batch_cash_lines", plan, raising=False)
   monkeypatch.setattr(account_validation, "find_unresolvable_accounts", unresolvable)
@@ -360,7 +355,6 @@ class TestMatchBatch:
     assert seams.cash_calls == [(str(company), [customer(inv, 1000)])]
     assert seams.rpc_calls == []
 
-  @AT_PIN
   async def test_says_why_the_samlingsverifikat_cannot_book_an_unbooked_kontantmetoden_invoice(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -371,7 +365,6 @@ class TestMatchBatch:
     details = (await post(client, uuid4(), {"allocations": [customer(inv, 1000)]})).json()["error"]["details"]
     assert (details["unsupported"], details["invoice_id"]) == ("partial_payment", str(inv))
 
-  @AT_PIN
   async def test_books_unbooked_kontantmetoden_invoices_paid_in_full_in_the_samlingsverifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -419,7 +412,6 @@ class TestMatchBatch:
     [call] = seams.rpc_calls
     assert (str(call["transaction_id"]), call["allocations"], call["cash_lines"]) == (str(t), allocations, cash_lines)
 
-  @AT_PIN
   async def test_refuses_a_kontantmetoden_line_on_an_account_the_engine_cannot_resolve_before_the_rpc(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -562,7 +554,7 @@ class TestDryRun:
   async def test_answers_the_verifikat_the_request_would_post_and_writes_nothing(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
-    """Fortknox's own case: ?dry_run=true without the extra rows, so the route's flag is held before delta.19."""
+    """Fortknox's own case: ?dry_run=true without the extra rows, so the route's flag is held on its own."""
     ca = await insert_cash_account(session, company, ledger_account="1931")
     t = await tx(session, company, user, 10000, cash_account_id=ca)
     allocations = await two_invoices(session, company, user)
@@ -606,7 +598,6 @@ class TestFeeRows:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "BATCH_TX_NOT_FOUND"
 
-  @AT_PIN
   @PREVIEW_AT_PIN
   async def test_dry_run_the_voucher_with_the_fee_line_on_the_rows_own_bank_account_and_nothing_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
@@ -622,7 +613,6 @@ class TestFeeRows:
     assert lines_of(data) == [("1510", 0, 6000), ("1510", 0, 4000), ("6570", 1500, 0), ("1931", 8500, 0)]
     await assert_nothing_written(session, t, seams, recorder)
 
-  @AT_PIN
   async def test_dry_run_refuses_a_fee_account_the_chart_does_not_have_active(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -633,7 +623,6 @@ class TestFeeRows:
     assert res.json()["error"]["code"] == "BATCH_FEE_ACCOUNT_INVALID"
     assert res.json()["error"]["details"] == {"account": "6040"}
 
-  @AT_PIN
   async def test_200_books_through_the_rpc_with_the_fee_lines_as_the_builder_makes_them_and_answers_total_fees(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -693,7 +682,6 @@ class TestSupplierDebtRows:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "BATCH_TX_NOT_FOUND"
 
-  @AT_PIN
   @PREVIEW_AT_PIN
   async def test_dry_run_both_invoices_and_the_old_debt_debited_the_bank_credited_for_all_of_it_nothing_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
@@ -715,7 +703,6 @@ class TestSupplierDebtRows:
     assert lines_of(data) == [("2440", 6000, 0), ("2440", 4000, 0), ("2440", 18546.5, 0), ("1931", 0, 28546.5)]
     await assert_nothing_written(session, t, seams, recorder)
 
-  @AT_PIN
   async def test_dry_run_refuses_a_debt_account_the_chart_does_not_have_active(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -726,7 +713,6 @@ class TestSupplierDebtRows:
     assert res.json()["error"]["code"] == "BATCH_DEBT_ACCOUNT_INVALID"
     assert res.json()["error"]["details"] == {"account": "2448"}
 
-  @AT_PIN
   async def test_dry_run_a_row_the_invoices_and_the_debt_rows_do_not_meet_is_batch_amount_below_tx_naming_the_debt_rows(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -737,7 +723,6 @@ class TestSupplierDebtRows:
     assert res.json()["error"]["code"] == "BATCH_AMOUNT_BELOW_TX"
     assert res.json()["error"]["details"] == {"total_allocated": 10000, "total_debts": 500, "transaction_amount": 28546.5}
 
-  @AT_PIN
   async def test_200_books_through_the_rpc_with_the_debt_lines_as_the_builder_makes_them_and_answers_total_debts(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -804,7 +789,6 @@ class TestCustomerReceivableRows:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "BATCH_TX_NOT_FOUND"
 
-  @AT_PIN
   @PREVIEW_AT_PIN
   async def test_dry_run_the_invoice_and_the_old_receivable_credited_the_bank_debited_for_the_deposit_nothing_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
@@ -825,7 +809,6 @@ class TestCustomerReceivableRows:
     assert data["expected_lines"][1]["description"] == "Faktura 9001"
     await assert_nothing_written(session, t, seams, recorder)
 
-  @AT_PIN
   async def test_dry_run_refuses_a_receivable_account_the_chart_does_not_have_active(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -835,7 +818,6 @@ class TestCustomerReceivableRows:
     assert res.json()["error"]["code"] == "BATCH_RECEIVABLE_ACCOUNT_INVALID"
     assert res.json()["error"]["details"] == {"account": "1518"}
 
-  @AT_PIN
   async def test_dry_run_a_deposit_the_invoice_and_the_receivable_rows_do_not_meet_is_batch_amount_below_tx_naming_the_rows(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -845,7 +827,6 @@ class TestCustomerReceivableRows:
     assert res.json()["error"]["code"] == "BATCH_AMOUNT_BELOW_TX"
     assert res.json()["error"]["details"] == {"total_allocated": 3000, "total_debts": 500, "transaction_amount": 4250}
 
-  @AT_PIN
   async def test_200_books_through_the_rpc_with_the_receivable_rows_as_debt_lines_and_answers_total_debts(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder
   ) -> None:
@@ -861,24 +842,3 @@ class TestCustomerReceivableRows:
     assert (str(call["transaction_id"]), call["allocations"]) == (str(t), allocations)
     assert call["debt_lines"] == self.RECEIVABLES
     assert not call.get("fee_lines")
-
-
-class TestExtraRowsBeforeTheLibBooksThem:
-  """Not a case of route.test.ts: until match-batch.ts is at f55bc8614 (banking.delta.19, which removes this class with
-  the route's guard) the lib reads the allocations only. Invoices that meet the bank row by themselves would book and
-  silently drop the fee, debt or receivable rows, so the route refuses them."""
-
-  @pytest.mark.parametrize("query", ["", "?dry_run=true"])
-  @pytest.mark.parametrize("side", ["fees", "supplier_debts", "customer_receivables"])
-  async def test_501_when_the_invoices_alone_meet_the_row_and_nothing_is_written(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder, side: str, query: str
-  ) -> None:
-    supplier_side = side == "supplier_debts"
-    t = await tx(session, company, user, -10000 if supplier_side else 10000)
-    allocations = await (two_supplier_invoices if supplier_side else two_invoices)(session, company, user)
-    account = {"fees": "6570", "supplier_debts": "2440", "customer_receivables": "1510"}[side]
-    seams.rpc_answer = envelope(tx_id=str(t), allocations=[], total_allocated=10000)
-    res = await post(client, t, {"allocations": allocations, side: [{"account": account, "amount": 500}]}, query)
-    assert res.status_code == 501
-    assert res.json()["error"]["code"] == "NOT_IMPLEMENTED"
-    await assert_nothing_written(session, t, seams, recorder)

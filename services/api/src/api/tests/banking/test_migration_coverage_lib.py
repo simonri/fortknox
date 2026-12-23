@@ -113,7 +113,14 @@ class TestFetchMigrationCoverageEnd:
     # Armed only by an import in place: not one being undone, not a repair row (the parametrized case below).
     assert "status = 'completed' AND (job_state IS NULL OR (job_state = 'completed' AND job_kind = 'import'))" in reads[0]
     assert "company_id = " in reads[0]
-    for fragment in ("company_id = ", "status = 'posted'", "source_type = 'import'", "NOT (description LIKE ", "ORDER BY entry_date DESC", "LIMIT 1"):
+    for fragment in (
+      "company_id = ",
+      "status = 'posted'",
+      "source_type = 'import'",
+      "description NOT LIKE 'Omföringsverifikation:%'",
+      "ORDER BY entry_date DESC",
+      "LIMIT 1",
+    ):
       assert fragment in reads[1], fragment
     assert "voucher_series" not in reads[1]
 
@@ -134,7 +141,7 @@ class TestFetchMigrationCoverageEnd:
     async with statements(session) as seen:
       assert await fetch_migration_coverage_end(session, company) == "2026-08-15"
     selects = [s.split("FROM")[0].replace("SELECT", "").strip() for s in seen if s.lstrip().startswith("SELECT")]
-    assert selects == ["id", "entry_date"]
+    assert selects == ["1", "entry_date"]
 
 
 class TestPreMigrationScanAccount:

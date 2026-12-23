@@ -1,5 +1,5 @@
 """End of the company's SIE-migration data coverage, and the open bank rows it may explain (port of
-src/lib/transactions/migration-coverage.ts).
+src/lib/transactions/migration-coverage.ts; the date itself is api.bookkeeping.migration_coverage_end).
 
 The latest entry_date among posted imported verifikat is the outer bound of the quiet "från perioden före din
 migrering" marker on inbox rows: only a row dated on or before it can carry the marker, and only when the ledger also
@@ -31,50 +31,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.migration_coverage_end import fetch_migration_coverage_end
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.common.db_error import db_error
 from api.transactions.booking_duplicate import is_bank_range_account
 
-# whereSieImportInPlace (src/lib/bookkeeping/sie-import-in-place.ts): job_state is the durable job's state machine and
-# status the column from before it, which stays 'completed' while an import is being undone and which a stopped
-# duplicate repair writes too. An import is in place when both agree.
-SIE_IMPORT_IN_PLACE_SQL = "status = 'completed' AND (job_state IS NULL OR (job_state = 'completed' AND job_kind = 'import'))"
-
-# The importer's description prefix (PostgREST `.not('description', 'like', ...)`: NOT (description LIKE ...), which
-# also leaves out a NULL description, as the TS query did).
-OMFORING_DESCRIPTION_LIKE = "Omföringsverifikation:%"
-
-
-async def fetch_migration_coverage_end(session: AsyncSession, company_id: UUID | str) -> str | None:
-  """fetchMigrationCoverageEnd: the latest entry_date (YYYY-MM-DD) of the company's posted imported verifikat, None
-  when the company has no completed migration or no such entry (callers render no marker). A failed read answers
-  None, as the TS ignored the query's error."""
-  params = {"c": str(company_id), "omforing": OMFORING_DESCRIPTION_LIKE}
-  try:
-    async with session.begin_nested():
-      completed = (
-        await session.execute(text(f"SELECT id FROM sie_imports WHERE company_id = CAST(:c AS uuid) AND {SIE_IMPORT_IN_PLACE_SQL} LIMIT 1"), params)
-      ).first()
-  except DBAPIError:
-    return None
-  if completed is None:
-    return None
-
-  try:
-    async with session.begin_nested():
-      entry_date = (
-        await session.execute(
-          text("""
-            SELECT entry_date FROM journal_entries
-             WHERE company_id = CAST(:c AS uuid) AND status = 'posted' AND source_type = 'import' AND NOT (description LIKE :omforing)
-             ORDER BY entry_date DESC LIMIT 1
-          """),
-          params,
-        )
-      ).scalar()
-  except DBAPIError:
-    return None
-  return entry_date.isoformat() if entry_date is not None else None
+__all__ = ["PreMigrationRowGroup", "fetch_migration_coverage_end", "fetch_open_pre_migration_rows", "pre_migration_scan_account"]
 
 
 @dataclass(slots=True)

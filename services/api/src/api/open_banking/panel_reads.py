@@ -33,11 +33,11 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping.rows import pg_row, pg_value
+from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.common.error_messages import get_error_message
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.open_banking.endpoints import router
-from api.transactions.migration_coverage import SIE_IMPORT_IN_PLACE_SQL
 
 # bank_connections_select's predicate, user_company_ids() for the request's user.
 _CALLER_COMPANIES = """

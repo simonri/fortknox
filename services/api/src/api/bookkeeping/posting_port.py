@@ -5,8 +5,8 @@ whose business-event builders call these. With POSTING_EVENTS off (the default, 
 the port lands) the port hands the engine its input unchanged and never builds an event, so the revaluation posts
 through the engine directly and these are reached only by a builder called on its own.
 
-record_events_for_sql and commit_sql_posting (src/lib/posting/port.ts) are behaving stubs for banking.delta.16's
-bulk-book door: what the port does with POSTING_EVENTS off.
+record_events_for_sql and commit_sql_posting (src/lib/posting/port.ts) are behaving stubs for banking's bulk-book and
+match-batch doors: what the port does with POSTING_EVENTS off.
 """
 
 from collections.abc import Callable, Sequence
@@ -46,8 +46,16 @@ async def record_events_for_sql(session: AsyncSession, company_id: UUID | str, *
 
 async def commit_sql_posting(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, *, fn: str, args: Sequence[Any]) -> Any:
   """commitSqlPosting: a SQL posting function through its engine door, with the producer's own arguments after the user.
-  bulk_book_transactions is engine.ts:commitBulkBooking (bookkeeping.delta.20), whose journal_entry.committed the port of
-  the function already emits."""
+  bulk_book_transactions and match_batch_allocate are engine.ts:commitBulkBooking and commitMatchBatchAllocation
+  (bookkeeping.delta.20), whose journal_entry.committed the ports of the functions already emit."""
+  if fn == "match_batch_allocate":
+    from api.reconciliation import service as reconciliation
+
+    [batch] = args
+    lines = {key: batch[key] for key in ("fee_lines", "cash_lines", "debt_lines") if key in batch}
+    if "business_events" in batch:
+      lines |= {"event_ids": batch["business_events"]["ids"], "event_mode": batch["business_events"]["mode"]}
+    return await reconciliation.match_batch_allocate(session, batch["transaction_id"], batch["allocations"], str(company_id), user_id, **lines)
   if fn != "bulk_book_transactions":
     raise PortStub("src/lib/posting/port.ts:commitSqlPosting")
   from api.transactions import bulk_book
