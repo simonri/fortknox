@@ -1,14 +1,7 @@
 """Owner values banking copied into later modules' packages (stubs/banking.csv), pinned to the TS (RULINGS
 ruling 1)."""
 
-from api.mcp.service import (
-  AIS_OPERATIONS,
-  CONNECTOR_COMPANY_HEADER,
-  CONNECTOR_UNREACHABLE_CODE,
-  CONTRACT_VERSION,
-  ConnectorCallError,
-  connector_headers,
-)
+from api.mcp.service import AIS_OPERATIONS, CONNECTOR_COMPANY_HEADER, CONNECTOR_UNREACHABLE_CODE, CONTRACT_VERSION, ConnectorCallError, connector_headers
 from api.reconciliation.service import DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD
 
 
