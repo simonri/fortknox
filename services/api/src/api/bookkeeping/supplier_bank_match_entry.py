@@ -68,7 +68,8 @@ async def create_supplier_bank_match_entry(session: AsyncSession, company_id: An
 
 
 def build_supplier_bank_match_lines(invoice: Mapping[str, Any], booking: Mapping[str, Any], payment_account: str) -> dict[str, Any]:
-  """The lines create_supplier_bank_match_entry books for the same plan, without booking them ({lines, oreDiffSek}).
+  """The lines create_supplier_bank_match_entry books for the same plan, without booking them, with the verifikat header
+  text the booking writes ({description, lines, oreDiffSek}).
   Raises SupplierInvoiceFxRateMissingError (SI_FX_RATE_MISSING) for a kontantmetoden foreign invoice with no usable
   rate, as the booking does."""
   if booking["kind"] == "cash":
@@ -78,7 +79,7 @@ def build_supplier_bank_match_lines(invoice: Mapping[str, Any], booking: Mapping
       _supplier_type(invoice),
       {"paymentAccount": payment_account, "settledBankSek": booking["settledBankSek"], "bankFeeSek": booking.get("bankFeeSek")},
     )
-    return {"lines": built["lines"], "oreDiffSek": built["oreDiffSek"]}
+    return {"description": built["description"], "lines": built["lines"], "oreDiffSek": built["oreDiffSek"]}
   built = entries.build_supplier_invoice_payment_lines(
     invoice,
     {
@@ -90,4 +91,4 @@ def build_supplier_bank_match_lines(invoice: Mapping[str, Any], booking: Mapping
       "sekClearingDebt": booking.get("sekClearingDebt"),
     },
   )
-  return {"lines": built["lines"], "oreDiffSek": built["oreDiffSek"]}
+  return {"description": built["description"], "lines": built["lines"], "oreDiffSek": built["oreDiffSek"]}

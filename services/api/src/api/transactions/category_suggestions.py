@@ -289,8 +289,11 @@ async def get_suggested_templates(
 
 
 def row_proposal(suggestions: Sequence[Mapping[str, Any]] | None) -> Mapping[str, Any] | None:
-  """The suggestion a row wears as its chip and books from: the first one that matched the row itself."""
-  return next((s for s in suggestions or () if s["source"] != "recent"), None)
+  """The suggestion a row wears as its chip and books from: the first one that matched the row itself. A template merely
+  used lately is a picker convenience, not a recommendation. Neither is a weak counterpart match the assistant's read booked
+  differently (contested): the row then recommends nothing, and what follows the match is not moved up in its place."""
+  first = next((s for s in suggestions or () if s["source"] != "recent"), None)
+  return None if first is not None and first.get("contested") else first
 
 
 def build_counterparty_suggestion(template: Mapping[str, Any], confidence: Any) -> dict[str, Any]:

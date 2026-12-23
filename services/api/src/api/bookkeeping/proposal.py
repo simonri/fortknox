@@ -22,7 +22,7 @@ from api.bookkeeping.proposal_lines import resolve_template_accounts_for_entity
 from api.bookkeeping.template_group_colors import TemplateHue, account_hue, template_group_hue
 from api.bookkeeping.template_library import is_library_template_id
 
-type ProposalSource = Literal["rule", "recent", "catalog", "counterparty", "assistant", "manual"]
+type ProposalSource = Literal["rule", "recent", "catalog", "counterparty", "assistant", "manual", "clearing", "precedent"]
 
 
 def _nn(value: Any, fallback: Any) -> Any:
@@ -33,6 +33,14 @@ def _nn(value: Any, fallback: Any) -> Any:
 def business_account(p: Mapping[str, Any]) -> str:
   """The leg that is not the bank: what the chip, the assistant and Claude call "the account"."""
   return p["credit_account"] if p["debit_account"].startswith("19") else p["debit_account"]
+
+
+def slate_account(p: Mapping[str, Any]) -> str:
+  """The account a proposal stands for on the assistant's candidate slate: the first business line of a learned pattern,
+  otherwise the leg that is not the bank."""
+  business = next((line for line in (p.get("line_pattern") or []) if line.get("type") == "business"), None)
+  account = business.get("account") if business else None
+  return account if account is not None else business_account(p)
 
 
 def proposal_hue(p: Mapping[str, Any]) -> TemplateHue:

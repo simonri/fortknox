@@ -184,12 +184,6 @@ def assistant_suggestion_from_read(read: dict[str, Any], tx: dict[str, Any], ent
   raise PortStub("src/lib/agent/categorize/read.ts:assistantSuggestionFromRead")
 
 
-def merge_assistant_suggestion(proposals: list[dict[str, Any]], suggestion: dict[str, Any]) -> list[dict[str, Any]]:
-  """mergeAssistantSuggestion: the list without its earlier 'assistant' entry, the suggestion placed before the first
-  catalog proposal when it is at least ASSISTANT_LIKELY, else last."""
-  raise PortStub("src/lib/agent/categorize/read.ts:mergeAssistantSuggestion")
-
-
 def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/agent/categorize/candidates.ts candidateFromProposal: a booking proposal as the account candidate the
   tier-2 selector reasons over, `{account, label, vatTreatment, vatUnknown?, source, confidence, matchReason?}`. Stub

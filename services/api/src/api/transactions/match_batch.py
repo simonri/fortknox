@@ -10,7 +10,8 @@ its tests):
   1c. a foreign row is refused: the verifikat's columns are kronor and neither this door nor the RPC reads its SEK;
   2. already-explained guard: posted vouchers that already book this bank row refuse the batch unless force=true
      names exactly that set;
-  3. kontantmetoden: an invoice with no booking yet cannot be cleared off 1510/2440;
+  3. kontantmetoden: an invoice with no booking yet cannot be cleared off 1510/2440; one supplier invoice paid by the
+     whole row is booked by the single bank match instead (invoices.batch_cash_single_supplier);
   3b. faktureringsmetoden with defer_invoice_booking: a supplier invoice registered without its verifikat is booked first
      by the Bokför step, right before the RPC (supplier_invoices.registration_first); its dry run runs here, so a refusal
      refuses the batch before anything is written;
@@ -24,8 +25,8 @@ A dry run runs 1-3s, then reads the transaction, the invoices and what the ledge
 the verifikat the RPC would post, with the registrations and sales booked before it. It writes nothing: no RPC, no
 events, no behandlingshistorik.
 
-Still at the previous pin (banking.delta.19): the kontantmetoden plan of 3 (cash lines, the single supplier match), the
-fee, supplier debt and customer receivable rows, and the posting port's business events.
+Still at the previous pin (banking.delta.19): the kontantmetoden cash lines of 3, the fee, supplier debt and customer
+receivable rows, and the posting port's business events.
 """
 
 from collections.abc import Mapping, Sequence
@@ -45,7 +46,7 @@ from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common.error_messages import get_error_message
 from api.common.structured_errors import get_error_entry
 from api.currency.currency_utils import is_kronor_currency
-from api.invoices import sale_first
+from api.invoices import batch_cash_single_supplier, sale_first
 from api.invoices import service as invoices
 from api.invoices.already_explained_guard import describe_explaining_set
 from api.invoices.service import OperationOutcome
@@ -112,6 +113,17 @@ def _plain_allocations(allocations: list[Mapping[str, Any]]) -> list[dict[str, A
         item[key] = str(item[key])
     out.append(item)
   return out
+
+
+def single_supplier_allocation(body: Mapping[str, Any]) -> Mapping[str, Any] | None:
+  """singleSupplierAllocation: the one supplier allocation a kontantmetoden batch hands to the single bank match (PH 243),
+  one supplier invoice with no fee or debt rows; None for any other shape."""
+  if len(body["allocations"]) != 1 or body.get("fees") or body.get("supplier_debts"):
+    return None
+  allocation = body["allocations"][0]
+  if allocation.get("kind") != "supplier_invoice" or not allocation.get("supplier_invoice_id"):
+    return None
+  return allocation
 
 
 async def match_transaction_batch(
@@ -189,6 +201,13 @@ async def match_transaction_batch(
     tx_log.error("match-batch: kontantmetoden check failed", error=str(cash_check.get("error")))
     # The lookup's own error (a PostgREST error object in the TS), through errorResponse as thrown.
     return OperationOutcome(ok=False, code="UNKNOWN_ERROR", error=cash_check.get("error"))
+  # One unbooked supplier invoice paid by the whole row is the single bank match (PH 243): its cost and moms are booked at
+  # payment by the dashboard's own function. Not when a force override named vouchers that already explain the row: that
+  # binding is this door's, not the single match's.
+  ctx = OperationContext(session=session, company_id=company_id, user_id=user_id, log=log)
+  single_supplier = single_supplier_allocation({**body, "allocations": allocations}) if cash_check["unbooked"] else None
+  if single_supplier is not None and explained["status"] == "clear":
+    return await batch_cash_single_supplier.settle_single_supplier_payment(ctx, transaction_id, single_supplier, dry_run=dry_run)
   if cash_check["unbooked"]:
     return _refused("BATCH_CASH_METHOD_UNBOOKED_INVOICE", {"invoices": cash_check["unbooked"]})
 
@@ -197,7 +216,6 @@ async def match_transaction_batch(
   async def settlement_date() -> str | None:
     return (await _transaction_columns(session, company_id, transaction_id, "date")).get("date")
 
-  ctx = OperationContext(session=session, company_id=company_id, user_id=user_id, log=log)
   supplier_invoice_ids = [a["supplier_invoice_id"] for a in allocations if a.get("kind") == "supplier_invoice" and a.get("supplier_invoice_id")]
   registrations = await registration_first.plan_registrations_before_batch_settlement(ctx, supplier_invoice_ids, settlement_date)
   if not registrations["ok"]:
