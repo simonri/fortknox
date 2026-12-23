@@ -1,3 +1,5 @@
+import { apiFetch } from "@/lib/extensions/api-fetch";
+
 /**
  * The letters the verifikat list's series filter offers (crm#1680).
  *
@@ -14,10 +16,8 @@
  * accepts is offered rather than none. The active filter always stays an
  * option, so a selection never disappears from its own dropdown.
  *
- * Fortknox: web copy of Accounted's src/lib/bookkeeping/series-filter-letters.ts at the f55bc8614 pin, copied by
- * bookkeeping.delta.06 for use-series-filter-letters.ts. readSeriesInUse (the browser Supabase read of
- * voucher_sequences) is not copied: the hook reads GET /bookkeeping/voucher-sequences instead. The row (and its
- * test) stay with bookkeeping.api.15.
+ * Fortknox: web copy of Accounted's src/lib/bookkeeping/series-filter-letters.ts at the f55bc8614 pin, for
+ * use-series-filter-letters.ts.
  */
 
 const SERIES_LETTER_RE = /^[A-Z]$/;
@@ -40,4 +40,18 @@ export function seriesFilterLetters(
   if (used !== null) for (const value of used) consider(value);
   consider(active);
   return Array.from(letters).sort();
+}
+
+/**
+ * Every series the company has numbered vouchers in. Fortknox reads GET /bookkeeping/voucher-sequences (the active
+ * company's voucher_sequences rows) where Accounted read the table with the browser Supabase client; a failed read
+ * throws, as the Supabase error did.
+ */
+export async function readSeriesInUse(): Promise<Array<string | null>> {
+  const res = await apiFetch("/bookkeeping/voucher-sequences");
+  if (!res.ok) throw new Error(`voucher-sequences ${res.status}`);
+  const { data } = (await res.json()) as {
+    data?: Array<{ voucher_series: string | null }>;
+  };
+  return (data ?? []).map((row) => row.voucher_series);
 }

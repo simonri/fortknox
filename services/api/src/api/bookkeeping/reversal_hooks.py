@@ -1,7 +1,7 @@
 """What a reversal does to the business records outside the ledger (src/lib/bookkeeping/reversal-hooks.ts).
 
-The contract, copied by platform.api.09 because api.common.composition.reversal_hooks implements it before
-bookkeeping.api.15 ports this file; select_reversal_hooks and select_correction_reversal_hooks ported early by
+The contract was copied by platform.api.09 because api.common.composition.reversal_hooks implements it;
+select_reversal_hooks and select_correction_reversal_hooks ported early by
 bookkeeping.delta.20, whose reverse_entry runs REVERSAL_HOOKS through them.
 """
 

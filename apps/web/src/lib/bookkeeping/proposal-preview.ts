@@ -2,10 +2,10 @@ import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
 import type { VatTreatment } from "@/types";
 
 /**
- * Type stub of Accounted's src/lib/bookkeeping/proposal-preview.ts (bookkeeping.api.15): the body of POST
+ * The browser's types of Accounted's src/lib/bookkeeping/proposal-preview.ts: the body of POST
  * /api/bookkeeping/proposal-preview that useProposalPreview sends (web_shell.web.06). The request union is the TS's
  * own; the categorize body (transactions' CategorizeInput) is opaque until its owner ports it. The preview itself is
- * server code and comes with the route.
+ * the API's (api.bookkeeping.proposal_preview).
  */
 
 /** One debit/credit pair booked as money out: an utlägg's cost against its liability. */

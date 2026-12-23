@@ -7925,7 +7925,7 @@
           "bookkeeping"
         ],
         "summary": "The active company's voucher sequences",
-        "description": "Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client\n(`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a\nroute over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's\n`data || []` did.",
+        "description": "Fortknox-only: the voucher_sequences reads Accounted made with the browser Supabase client, VoucherSeriesManager's\n(`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`) and the series\nfilter's readSeriesInUse (lib/bookkeeping/series-filter-letters.ts), as a route over the active company (what RLS scoped\nthem to). A failed read is an error response: the manager's client reads it as [] (the component's `data || []`), the\nfilter's throws, as each did.",
         "operationId": "list_voucher_sequences",
         "responses": {
           "200": {

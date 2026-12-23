@@ -5995,10 +5995,11 @@ export const explainVoucherGap = <ThrowOnError extends boolean = false>(
 /**
  * The active company's voucher sequences
  *
- * Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
- * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
- * route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
- * `data || []` did.
+ * Fortknox-only: the voucher_sequences reads Accounted made with the browser Supabase client, VoucherSeriesManager's
+ * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`) and the series
+ * filter's readSeriesInUse (lib/bookkeeping/series-filter-letters.ts), as a route over the active company (what RLS scoped
+ * them to). A failed read is an error response: the manager's client reads it as [] (the component's `data || []`), the
+ * filter's throws, as each did.
  */
 export const listVoucherSequences = <ThrowOnError extends boolean = false>(
   options?: Options<ListVoucherSequencesData, ThrowOnError>,

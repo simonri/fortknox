@@ -833,8 +833,8 @@ files,src/lib/bookkeeping/__tests__/account-classifier.test.ts,done,services/api
 tests,src/lib/bookkeeping/__tests__/account-classifier.test.ts,done,services/api/src/api/tests/ledger/test_account_classifier.py; cases 2/2 (it.each as 9 + 13 parametrizations); ported with its subject by the ledger module gate
 files,src/lib/bookkeeping/__tests__/account-descriptions.test.ts,done,apps/web/src/lib/bookkeeping/account-descriptions.test.ts (ported early by ledger.delta.01 with accountNameForRow); cases 9/9
 tests,src/lib/bookkeeping/__tests__/account-descriptions.test.ts,done,apps/web/src/lib/bookkeeping/account-descriptions.test.ts (ported early by ledger.delta.01 with accountNameForRow); cases 9/9
-files,src/lib/bookkeeping/__tests__/account-override.test.ts,todo,"its subject applyAccountOverride is ported (ledger, stub closed); all 9 of the first block's cases plus the first reverse-charge case are in services/api/src/api/tests/ledger/test_account_override.py. The other 5 reverse-charge cases call reconcileRcBasisWithCostLines (src/lib/bookkeeping/rc-basis-reconcile.ts, bookkeeping.api.15; ported early by bookkeeping.delta.21 part 2); that chunk closes the row"
-tests,src/lib/bookkeeping/__tests__/account-override.test.ts,todo,"its subject applyAccountOverride is ported (ledger, stub closed); all 9 of the first block's cases plus the first reverse-charge case are in services/api/src/api/tests/ledger/test_account_override.py. The other 5 reverse-charge cases call reconcileRcBasisWithCostLines (src/lib/bookkeeping/rc-basis-reconcile.ts, bookkeeping.api.15; ported early by bookkeeping.delta.21 part 2); that chunk closes the row"
+files,src/lib/bookkeeping/__tests__/account-override.test.ts,done,services/api/src/api/tests/ledger/test_account_override.py; cases 15/15
+tests,src/lib/bookkeeping/__tests__/account-override.test.ts,done,services/api/src/api/tests/ledger/test_account_override.py; cases 15/15
 files,src/lib/bookkeeping/__tests__/account-search.test.ts,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/account-search.ts buildAccountIndex,searchAccounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
 tests,src/lib/bookkeeping/__tests__/account-search.test.ts,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/account-search.ts buildAccountIndex,searchAccounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
 files,src/lib/bookkeeping/__tests__/account-validation.test.ts,todo,"blocked by open stub api.accounts.service.find_unresolvable_accounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
@@ -1040,11 +1040,11 @@ files,src/lib/bookkeeping/booking-answer.ts,done,apps/web/src/lib/bookkeeping/bo
 files,src/lib/bookkeeping/voucher-line-vat-code.ts,todo,also web: apps/web/src/lib/bookkeeping/voucher-line-vat-code.ts (copied by bookkeeping.delta.06 for JournalEntryForm and LineVatCodeMenu); the api row stays with bookkeeping.api.16
 files,src/components/bookkeeping/use-series-filter-letters.ts,done,"apps/web/src/components/bookkeeping/use-series-filter-letters.ts; ported early by bookkeeping.delta.06 (JournalEntryList imports it); TanStack Query with REFERENCE_QUERY_OPTIONS for useSWR, and readSeriesInUse reads GET /bookkeeping/voucher-sequences (live) for the browser Supabase read of voucher_sequences"
 files,src/components/bookkeeping/use-entry-period-status.ts,done,apps/web/src/components/bookkeeping/use-entry-period-status.ts; ported early by bookkeeping.delta.06 (JournalEntryList imports it); apiFetch on GET /bookkeeping/fiscal-periods/period-status (live); PeriodStatusValue from lib/bookkeeping/correction-paths.ts
-files,src/lib/bookkeeping/ledger-probe.ts,todo,"also web: apps/web/src/lib/bookkeeping/ledger-probe.ts (verbatim, copied by bookkeeping.delta.06 for JournalEntryList); the row and its test stay with bookkeeping.api.15"
-files,src/lib/bookkeeping/rattelse-flags.ts,todo,"also web: apps/web/src/lib/bookkeeping/rattelse-flags.ts (copied by bookkeeping.delta.06 for JournalEntryList; the default request is apiFetch, path without /api); the row and its test stay with bookkeeping.api.15"
+files,src/lib/bookkeeping/ledger-probe.ts,done,"apps/web/src/lib/bookkeeping/ledger-probe.ts (web only, verbatim)"
+files,src/lib/bookkeeping/rattelse-flags.ts,done,"apps/web/src/lib/bookkeeping/rattelse-flags.ts (web only; the default request is apiFetch, path without /api)"
 files,src/lib/bookkeeping/verifikat-list-query.ts,todo,"also web: apps/web/src/lib/bookkeeping/verifikat-list-query.ts (verbatim, copied by bookkeeping.delta.06 for JournalEntryList); the row and its test stay with bookkeeping.api.16"
 files,src/lib/bookkeeping/voucher-display-amount.ts,todo,"also web: apps/web/src/lib/bookkeeping/voucher-display-amount.ts (verbatim, copied by bookkeeping.delta.06 for JournalEntryList); the row and its tests stay with bookkeeping.api.16"
-files,src/lib/bookkeeping/series-filter-letters.ts,todo,"also web: apps/web/src/lib/bookkeeping/series-filter-letters.ts (seriesFilterLetters and ALL_SERIES_LETTERS, copied by bookkeeping.delta.06 for use-series-filter-letters.ts; readSeriesInUse is the hook's GET /bookkeeping/voucher-sequences); the row and its test stay with bookkeeping.api.15"
+files,src/lib/bookkeeping/series-filter-letters.ts,done,"apps/web/src/lib/bookkeeping/series-filter-letters.ts (web only); readSeriesInUse reads GET /bookkeeping/voucher-sequences, which now answers a failed read as an error"
 files,src/lib/bookkeeping/bank-leg.ts,done,services/api/src/api/bookkeeping/bank_leg.py (whole file); also web: apps/web/src/lib/bookkeeping/bank-leg.ts (whole file)
 files,src/components/bookkeeping/underlag-pane.ts,done,apps/web/src/components/bookkeeping/underlag-pane.ts; ported early by bookkeeping.delta.06 (NewJournalEntryDialog imports it)
 files,src/components/bookkeeping/__tests__/underlag-pane.test.ts,done,apps/web/src/components/bookkeeping/underlag-pane.test.ts (vitest); cases 12/12; ported early by bookkeeping.delta.06
@@ -1286,10 +1286,10 @@ files,src/lib/bookkeeping/__tests__/payment-fee.test.ts,done,services/api/src/ap
 files,src/lib/bookkeeping/accruals/__tests__/accrued-cost-guard.test.ts,done,services/api/src/api/tests/bookkeeping/test_accrued_cost_guard.py; cases 26/26
 tests,src/lib/bookkeeping/__tests__/payment-fee.test.ts,done,services/api/src/api/tests/bookkeeping/test_payment_fee.py; cases 6/6
 tests,src/lib/bookkeeping/accruals/__tests__/accrued-cost-guard.test.ts,done,services/api/src/api/tests/bookkeeping/test_accrued_cost_guard.py; cases 26/26
-files,src/lib/bookkeeping/rc-basis-reconcile.ts,todo,ported early by bookkeeping.delta.21 part 2 at f55bc8614: reconcileRcBasisWithCostLines and reconcileRcBasisWithChart in services/api/src/api/bookkeeping/rc_basis_reconcile.py; reverseChargeBoxesBooked and reverseChargeCostAccounts are bookkeeping.api.15
+files,src/lib/bookkeeping/rc-basis-reconcile.ts,done,services/api/src/api/bookkeeping/rc_basis_reconcile.py (whole file; the settlement ported early by bookkeeping.delta.21); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api15.py
 files,src/lib/bookkeeping/chart-vat-treatments.ts,done,"services/api/src/api/bookkeeping/chart_vat_treatments.py (whole file; the momskoder readers ported early by bookkeeping.delta.21, chart_account_names_loader by bookkeeping.api.14)"
-files,src/lib/bookkeeping/__tests__/rc-basis-reconcile.test.ts,todo,"services/api/src/api/tests/bookkeeping/test_rc_basis_reconcile.py (bookkeeping.delta.21 part 2): every case but the declaration halves of the first two (rutorFromTotals and the filing gate, reports), needs_stub"
-tests,src/lib/bookkeeping/__tests__/rc-basis-reconcile.test.ts,todo,"services/api/src/api/tests/bookkeeping/test_rc_basis_reconcile.py (bookkeeping.delta.21 part 2): every case but the declaration halves of the first two (rutorFromTotals and the filing gate, reports), needs_stub"
+files,src/lib/bookkeeping/__tests__/rc-basis-reconcile.test.ts,done,"services/api/src/api/tests/bookkeeping/test_rc_basis_reconcile.py; cases 15/15 (the declaration halves of the first two needs_stub api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts, reports.api.08/09)"
+tests,src/lib/bookkeeping/__tests__/rc-basis-reconcile.test.ts,done,"services/api/src/api/tests/bookkeeping/test_rc_basis_reconcile.py; cases 15/15 (the declaration halves of the first two needs_stub api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts, reports.api.08/09)"
 stubs,api.bookkeeping.chart_vat_treatments.fetch_chart_vat_treatments,done,ported: services/api/src/api/bookkeeping/chart_vat_treatments.py
 stubs,api.bookkeeping.vat_entries.chart_vat_treatments_of,done,ported: services/api/src/api/bookkeeping/vat_entries.py
 chunks,bookkeeping.delta.21,done,11 of 11 rows closed in 2 parts
@@ -1599,9 +1599,48 @@ files,src/lib/bookkeeping/ledger-coverage.ts,done,"services/api/src/api/bookkeep
 files,src/lib/bookkeeping/migration-coverage-end.ts,done,"services/api/src/api/bookkeeping/migration_coverage_end.py; whole file, ported early by bookkeeping.api.14 for feed-row-coverage"
 files,src/lib/bookkeeping/sie-import-in-place.ts,done,"services/api/src/api/bookkeeping/sie_import_in_place.py (SIE_IMPORT_IN_PLACE_SQL, the condition as SQL); whole file, ported early by bookkeeping.api.14 for feed-row-coverage"
 files,src/lib/posting/kinds.ts,done,"services/api/src/api/bookkeeping/posting_kinds.py; whole file, ported early by bookkeeping.api.14 for ledger-business-events; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api14.py; its test stays with bookkeeping.api.18"
-files,src/lib/bookkeeping/payout-fee-lines.ts,todo,ported early in part by bookkeeping.api.14: payoutBankAmount in services/api/src/api/bookkeeping/payout_fee_lines.py; the rest stays with bookkeeping.api.15
+files,src/lib/bookkeeping/payout-fee-lines.ts,done,services/api/src/api/bookkeeping/payout_fee_lines.py (whole file); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api15.py
 stubs,api.bookkeeping.customer_receivable_lines.is_customer_receivable_account,done,ported: services/api/src/api/bookkeeping/customer_receivable_lines.py
 stubs,api.bookkeeping.gross_split.net_vat,done,ported: services/api/src/api/bookkeeping/gross_split.py
 stubs,api.bookkeeping.fx_settlement.fx_deviation_too_large,done,ported: services/api/src/api/bookkeeping/fx_settlement.py
 stubs,api.bookkeeping.fx_settlement.FX_SAME_DOCUMENT_LIMIT,done,ported: services/api/src/api/bookkeeping/fx_settlement.py
 chunks,bookkeeping.api.14,done,"all rows closed in 2 parts; mapping_version and link_basis_columns stay stubs of bookkeeping.api.18, get_box_for_account of vat.api.01"
+files,src/lib/bookkeeping/ledger-carried-sek.ts,done,services/api/src/api/bookkeeping/ledger_carried_sek.py (whole file); the SQL function is api.documents.carried_sek; hasOreToRound is the stub api.invoices.rounding.has_ore_to_round; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api15.py
+files,src/lib/bookkeeping/proposal-preview.ts,done,"services/api/src/api/bookkeeping/proposal_preview.py; the types also web: apps/web/src/lib/bookkeeping/proposal-preview.ts; a bank row waits on the stubs categorize_core.resolve_categorize_context, build_categorize_mapping and lines_not_balanced_refusal (banking); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api15.py"
+files,src/lib/bookkeeping/registered-from-books.ts,done,services/api/src/api/bookkeeping/registered_from_books.py
+files,src/lib/bookkeeping/rot-rut-business-events.ts,done,services/api/src/api/bookkeeping/rot_rut_business_events.py; mappingVersion is the stub api.posting mapping_version (bookkeeping.api.18); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api15.py
+files,src/lib/bookkeeping/__tests__/ledger-carried-sek.test.ts,done,services/api/src/api/tests/bookkeeping/test_ledger_carried_sek.py; cases 25/25
+tests,src/lib/bookkeeping/__tests__/ledger-carried-sek.test.ts,done,services/api/src/api/tests/bookkeeping/test_ledger_carried_sek.py; cases 25/25
+files,src/lib/bookkeeping/__tests__/ledger-coverage.test.ts,done,services/api/src/api/tests/bookkeeping/test_ledger_coverage.py; cases 14/14
+tests,src/lib/bookkeeping/__tests__/ledger-coverage.test.ts,done,services/api/src/api/tests/bookkeeping/test_ledger_coverage.py; cases 14/14
+files,src/lib/bookkeeping/__tests__/ledger-probe.test.ts,done,apps/web/src/lib/bookkeeping/ledger-probe.test.ts (vitest); cases 4/4
+tests,src/lib/bookkeeping/__tests__/ledger-probe.test.ts,done,apps/web/src/lib/bookkeeping/ledger-probe.test.ts (vitest); cases 4/4
+files,src/lib/bookkeeping/__tests__/line-balance.test.ts,done,services/api/src/api/tests/bookkeeping/test_line_balance.py; also web: apps/web/src/lib/bookkeeping/line-balance.test.ts; cases 9/9
+tests,src/lib/bookkeeping/__tests__/line-balance.test.ts,done,services/api/src/api/tests/bookkeeping/test_line_balance.py; also web: apps/web/src/lib/bookkeeping/line-balance.test.ts; cases 9/9
+files,src/lib/bookkeeping/__tests__/payout-fee-lines.test.ts,done,"services/api/src/api/tests/bookkeeping/test_payout_fee_lines.py; cases 12/12 (the momsdeklaration ruta case is in the parity file, over the recorded VAT_ACCOUNT_TABLE keys)"
+tests,src/lib/bookkeeping/__tests__/payout-fee-lines.test.ts,done,"services/api/src/api/tests/bookkeeping/test_payout_fee_lines.py; cases 12/12 (the momsdeklaration ruta case is in the parity file, over the recorded VAT_ACCOUNT_TABLE keys)"
+files,src/lib/bookkeeping/__tests__/proposal-preview.test.ts,done,"services/api/src/api/tests/bookkeeping/test_proposal_preview.py; cases 34/34 (the dry-run and bank-row cases of 4 needs_stub api.transactions.categorize_core.categorize_transaction / build_categorize_mapping, banking; 4 extra cases run the preview steps over a stand-in mapping)"
+tests,src/lib/bookkeeping/__tests__/proposal-preview.test.ts,done,"services/api/src/api/tests/bookkeeping/test_proposal_preview.py; cases 34/34 (the dry-run and bank-row cases of 4 needs_stub api.transactions.categorize_core.categorize_transaction / build_categorize_mapping, banking; 4 extra cases run the preview steps over a stand-in mapping)"
+files,src/lib/bookkeeping/__tests__/rattelse-flags.test.ts,done,"apps/web/src/lib/bookkeeping/rattelse-flags.test.ts (vitest); cases 5/5; the route is stood in for with its cap, itself tested in test_journal_entry_routes.py"
+tests,src/lib/bookkeeping/__tests__/rattelse-flags.test.ts,done,"apps/web/src/lib/bookkeeping/rattelse-flags.test.ts (vitest); cases 5/5; the route is stood in for with its cap, itself tested in test_journal_entry_routes.py"
+files,src/lib/bookkeeping/__tests__/registered-from-books.test.ts,done,services/api/src/api/tests/bookkeeping/test_registered_from_books.py; cases 5/5
+tests,src/lib/bookkeeping/__tests__/registered-from-books.test.ts,done,services/api/src/api/tests/bookkeeping/test_registered_from_books.py; cases 5/5
+files,src/lib/bookkeeping/__tests__/reversal-hooks.test.ts,done,services/api/src/api/tests/bookkeeping/test_reversal_hooks.py; cases 6/6
+tests,src/lib/bookkeeping/__tests__/reversal-hooks.test.ts,done,services/api/src/api/tests/bookkeeping/test_reversal_hooks.py; cases 6/6
+files,src/lib/bookkeeping/__tests__/series-filter-letters.test.ts,done,apps/web/src/lib/bookkeeping/series-filter-letters.test.ts (vitest); cases 6/6
+tests,src/lib/bookkeeping/__tests__/series-filter-letters.test.ts,done,apps/web/src/lib/bookkeeping/series-filter-letters.test.ts (vitest); cases 6/6
+files,src/lib/bookkeeping/__tests__/sie-import-in-place.test.ts,done,"services/api/src/api/tests/bookkeeping/test_sie_import_in_place.py; cases 3/3, over real rows in every state"
+tests,src/lib/bookkeeping/__tests__/sie-import-in-place.test.ts,done,"services/api/src/api/tests/bookkeeping/test_sie_import_in_place.py; cases 3/3, over real rows in every state"
+stubs,api.bookkeeping.proposal_preview.to_proposal_lines,done,ported: services/api/src/api/bookkeeping/proposal_preview.py
+stubs,api.bookkeeping.proposal_preview.preview_proposal_lines,done,ported: services/api/src/api/bookkeeping/proposal_preview.py
+stubs,api.bookkeeping.result_account_ranges.RESULTATKONTO_FIRST,done,ported: services/api/src/api/bookkeeping/result_account_ranges.py
+stubs,api.bookkeeping.result_account_ranges.RESULTATKONTO_LAST,done,ported: services/api/src/api/bookkeeping/result_account_ranges.py
+stubs,api.bookkeeping.line_balance.line_balance,done,ported: services/api/src/api/bookkeeping/line_balance.py
+stubs,api.bookkeeping.line_balance.stored_line_amount,done,ported: services/api/src/api/bookkeeping/line_balance.py
+stubs,api.bookkeeping.payout_fee_lines.is_payout_fee_account,done,ported: services/api/src/api/bookkeeping/payout_fee_lines.py
+stubs,api.bookkeeping.reversal_hooks.ReversalHook,done,ported: services/api/src/api/bookkeeping/reversal_hooks.py
+stubs,api.bookkeeping.reversal_hooks.REVERSAL_MIRROR_REQUIRED,done,ported: services/api/src/api/bookkeeping/reversal_hooks.py
+stubs,api.bookkeeping.reversal_hooks.select_correction_reversal_hooks,done,ported: services/api/src/api/bookkeeping/reversal_hooks.py
+stubs,web:apps/web/src/lib/bookkeeping/line-balance.ts,done,ported: apps/web/src/lib/bookkeeping/line-balance.ts
+stubs,web:apps/web/src/lib/bookkeeping/line-balance.ts lineBalance,done,ported: apps/web/src/lib/bookkeeping/line-balance.ts
+stubs,web:apps/web/src/lib/bookkeeping/proposal-preview.ts,done,ported: apps/web/src/lib/bookkeeping/proposal-preview.ts

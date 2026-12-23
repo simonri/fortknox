@@ -20,9 +20,12 @@ from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_chart, re
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.bookkeeping.vat_entries import chart_vat_treatments_of
 from api.money import sum_ore
+from api.reports import vat_declaration_checks, vat_filing_gate, vat_revenue_accounts
+from api.reports.service import rutor_from_totals
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs, fake_vat_treatment_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.fixtures.pg import seed_company
+from api.tests.ledger.conftest import insert_account
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -93,6 +96,31 @@ def pattern() -> dict[str, Any]:
   }
 
 
+DECLARATION = "api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts"
+
+
+async def declare(session: AsyncSession, result: Any, codes: dict[str, str | tuple[str, float]]) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+  """The momsdeklaration and its filing gate over one verifikat, with the chart read by the declaration's own loader: the
+  rutor, the aggregate checks, and the per-rate evidence the per-verifikat finding is tiered by."""
+  totals: dict[str, dict[str, Decimal]] = {}
+  for entry in build_transaction_entry_lines(purchase(), result):
+    total = totals.setdefault(entry["account_number"], {"debit": Decimal(0), "credit": Decimal(0)})
+    total["debit"] += entry["debit_amount"]
+    total["credit"] += entry["credit_amount"]
+  s = await seed_company(session)
+  for account, row in chart_of(codes).items():
+    rate, treatment = row["default_vat_rate"], row["default_vat_treatment"]
+    await insert_account(session, s.company_id, s.user_id, account, default_vat_rate=rate, default_vat_treatment=treatment)
+  dynamic = await vat_revenue_accounts.fetch_dynamic_vat_accounts(session, s.company_id)
+  rutor = rutor_from_totals(totals, dynamic)
+  return rutor, vat_declaration_checks.run_vat_declaration_checks(rutor, totals), vat_filing_gate.rc_basis_totals_by_rate(totals, dynamic)
+
+
+def gated(checks: list[dict[str, Any]], rutor: dict[str, Any], by_rate: dict[str, Any]) -> list[tuple[str, str]]:
+  findings = vat_filing_gate.with_rc_basis_gap_findings(checks, {"status": "scanned", "gapCount": 1}, {"rutor": rutor, "rcBasisByRate": by_rate})
+  return [(finding["code"], finding["status"]) for finding in findings]
+
+
 class TestReconcileRcBasisWithCostLines:
   def test_drops_the_pair_on_a_cost_account_whose_momskod_reports_ruta_20_24(self) -> None:
     before = rc_category("4056")
@@ -104,11 +132,40 @@ class TestReconcileRcBasisWithCostLines:
     assert shape(after) == [("2645", 120, 0), ("2624", 0, 120)]
     assert_balances(after)
 
-  @pytest.mark.needs_stub("api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts")
-  @pytest.mark.parametrize("rate", [None, 0.12])
-  def test_the_declaration_counts_the_purchase_once_at_the_accounts_sats(self, rate: float | None) -> None:
-    """The declaration halves of the two cases above: write them with reports' rutorFromTotals and filing gate."""
-    pytest.fail("reports has not ported the momsdeklaration")
+  @pytest.mark.asyncio
+  @pytest.mark.needs_stub(DECLARATION)
+  async def test_the_declaration_counts_the_purchase_once(self, session: AsyncSession) -> None:
+    codes: dict[str, str | tuple[str, float]] = {"4056": "reverse_charge_eu_goods"}
+    before = rc_category("4056")
+    # Without the settlement the basis lands twice: ruta 20 from 4056 and ruta 21 from 4535, against ruta 30 for one
+    # purchase.
+    rutor, checks, _ = await declare(session, before, codes)
+    assert rutor["ruta20"] + rutor["ruta21"] == 2000
+    assert [check["code"] for check in checks] == ["RC_OUTPUT_MISSING"]
+
+    rutor, checks, by_rate = await declare(session, reconcile_rc_basis_with_cost_lines(before, chart_of(codes)), codes)
+    assert [rutor[box] for box in ("ruta20", "ruta21", "ruta30", "ruta48")] == [1000, 0, 250, 250]
+    assert checks == []
+    assert by_rate == {"r25": 1000, "r12": 0, "r6": 0}
+
+  @pytest.mark.asyncio
+  @pytest.mark.needs_stub(DECLARATION)
+  async def test_the_declaration_buckets_the_basis_at_the_accounts_momssats(self, session: AsyncSession) -> None:
+    codes: dict[str, str | tuple[str, float]] = {"6540": ("reverse_charge_eu_services", 0.12)}
+    rutor, checks, by_rate = await declare(session, reconcile_rc_basis_with_cost_lines(rc_category("6540"), chart_of(codes)), codes)
+    assert [rutor[box] for box in ("ruta21", "ruta30", "ruta31", "ruta48")] == [1000, 0, 120, 120]
+    assert checks == []
+    # The per-rate identity holds (basbelopp = moms / sats at each sats), so even a per-verifikat finding could only be
+    # advisory: nothing blocks.
+    assert by_rate == {"r25": 0, "r12": 1000, "r6": 0}
+    assert gated(checks, rutor, by_rate) == [("RC_BASIS_MISSING", "WARNING")]
+
+    # Settled at 25 % instead, the basis is bucketed at 12 % with no fiktiv moms there: the identity breaks and the
+    # per-verifikat finding blocks.
+    at_25 = reconcile_rc_basis_with_cost_lines(rc_category("6540"), chart_of({"6540": "reverse_charge_eu_services"}))
+    rutor, checks, by_rate = await declare(session, at_25, codes)
+    assert by_rate == {"r25": 0, "r12": 1000, "r6": 0}
+    assert gated(checks, rutor, by_rate) == [("RC_BASIS_MISSING", "ERROR")]
 
   def test_keeps_the_pair_as_the_same_object_on_an_ordinary_cost_account_and_on_one_whose_momssats_is_0(self) -> None:
     before = rc_category("6540")

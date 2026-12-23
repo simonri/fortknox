@@ -22,8 +22,6 @@ from api.bookkeeping.proposal_preview import to_proposal_lines
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 
-TO_PROPOSAL_LINES = "api.bookkeeping.proposal_preview.to_proposal_lines"
-
 with_account = cast(Any, proposal_module.with_account)
 mapping_from_category = cast(Any, build_mapping_result_from_category)
 
@@ -196,7 +194,6 @@ def test_over_the_private_pick_books_a_cost_account_set_by_hand_as_a_cost_with_t
   assert contains(categorize_body_for(p), category="expense_other", account_override="7699", vat_treatment="standard_25")
 
 
-@pytest.mark.needs_stub(TO_PROPOSAL_LINES)
 def test_over_the_private_pick_the_preview_books_the_body_the_override_on_the_business_side() -> None:
   body = categorize_body_for(with_account(private_pick(), "7699", "standard_25", -1000))
   tx = transaction()

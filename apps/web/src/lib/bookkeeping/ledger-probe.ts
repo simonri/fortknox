@@ -1,5 +1,5 @@
 // Fortknox: web copy of Accounted's src/lib/bookkeeping/ledger-probe.ts at the f55bc8614 pin, verbatim, copied by
-// bookkeeping.delta.06 for JournalEntryList; its row (and its test) stay with bookkeeping.api.15.
+// bookkeeping.delta.06 for JournalEntryList.
 /**
  * When the verifikat list comes back empty, does it need the all-years
  * "does this ledger hold any committed entry" probe?

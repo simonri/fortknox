@@ -151,6 +151,7 @@ def main() -> None:
     record(payout_ts, "payoutFeeLines", [[f] for f in fees], out("payout_fee_lines"), t)
     record(payout_ts, "payoutFeeTotal", [[f] for f in fees], out("payout_fee_total"), t)
     record(payout_ts, "isPayoutFeeAccount", [[a] for a in accounts], out("is_payout_fee_account"), t)
+    record(ORACLE, "vatAccountTableKeys", [[]], out("vat_account_table_keys"), t)
     record(payout_ts, "payoutBankAmount", bank, out("payout_bank_amount"), t)
     record(payout_ts, "payoutFeesWithinInvoices", within, out("payout_fees_within_invoices"), t)
     record(events_ts, "rotRutPayoutBusinessEvent", payouts, out("rot_rut_payout_event"), t)

@@ -337,3 +337,10 @@ api.agent.service.insert_staged_operation,agent,bookkeeping.api.13,src/lib/pendi
 api.agent.service.staged_booking_review,agent,bookkeeping.api.13,src/lib/pending-operations/staged-booking-review.ts:stagedBookingReview
 api.agent.service.commit_pending_operation,agent,bookkeeping.api.13,src/lib/pending-operations/commit.ts:commitPendingOperation (the booking review gate before the claim)
 api.agent.service.apply_company_grant,agent,bookkeeping.api.13,src/lib/grants/enforce.ts:applyCompanyGrant (no grant claims a matched booking)
+api.invoices.rounding.has_ore_to_round,invoicing,bookkeeping.api.15,src/lib/bookkeeping/invoice-rounding.ts:hasOreToRound
+api.transactions.categorize_core.resolve_categorize_context,banking,bookkeeping.api.15,src/lib/transactions/categorize-core.ts:resolveCategorizeContext
+api.transactions.categorize_core.build_categorize_mapping,banking,bookkeeping.api.15,src/lib/transactions/categorize-core.ts:buildCategorizeMapping
+api.transactions.categorize_core.lines_not_balanced_refusal,banking,bookkeeping.api.15,src/lib/transactions/categorize-core.ts:linesNotBalancedRefusal
+api.reports.vat_filing_gate.rc_basis_totals_by_rate,reports,bookkeeping.api.15,src/lib/reports/vat-filing-gate.ts:rcBasisTotalsByRate (reports.api.08); test_rc_basis_reconcile.py
+api.reports.vat_filing_gate.with_rc_basis_gap_findings,reports,bookkeeping.api.15,src/lib/reports/vat-filing-gate.ts:withRcBasisGapFindings (reports.api.08); test_rc_basis_reconcile.py
+api.reports.vat_declaration_checks.run_vat_declaration_checks,reports,bookkeeping.api.15,src/lib/reports/vat-declaration-checks.ts:runVatDeclarationChecks; test_rc_basis_reconcile.py

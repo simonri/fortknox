@@ -12,11 +12,7 @@ from api.bookkeeping import booking_templates, chart_vat_treatments, ledger_carr
 from api.bookkeeping.ledger_carried_sek import carried_sek_of, cleared_sek, paid_of_cleared_sek, stated_settlement
 from api.bookkeeping.proposal_preview import preview_proposal_lines, to_proposal_lines
 from api.bookkeeping.rc_basis_reconcile import reverse_charge_boxes_booked, reverse_charge_cost_accounts
-from api.bookkeeping.rot_rut_business_events import (
-  rot_rut_payout_business_event,
-  rot_rut_reclaim_business_event,
-  rot_rut_reclassification_business_event,
-)
+from api.bookkeeping.rot_rut_business_events import rot_rut_payout_business_event, rot_rut_reclaim_business_event, rot_rut_reclassification_business_event
 from api.bookkeeping.vat_entries import chart_vat_treatments_of, generate_reverse_charge_purchase_lines
 from api.money import from_double, to_double
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs, fake_vat_treatment_stubs
@@ -89,6 +85,12 @@ def test_is_payout_fee_account_matches_ts(parity_fixture, assert_parity) -> None
   assert_parity(payout_fee_lines.is_payout_fee_account, parity_fixture(_file("is_payout_fee_account")))
 
 
+def test_no_account_a_momsdeklaration_ruta_reads_can_take_a_fee_the_fee_carries_no_vat(parity_fixture) -> None:
+  [case] = parity_fixture(_file("vat_account_table_keys")).cases
+  assert "2611" in case.result
+  assert [account for account in case.result if payout_fee_lines.is_payout_fee_account(account)] == []
+
+
 def test_payout_bank_amount_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(payout_fee_lines.payout_bank_amount, parity_fixture(_file("payout_bank_amount")))
 
@@ -131,7 +133,13 @@ def _reverse_charge_set(purchase: dict[str, Any], mirrored: bool, cost_lines: li
   """bookkeeping_api15_oracle.ts reverseChargeSetCase."""
 
   def line(account: str, debit: Any, credit: Any, **extra: Any) -> dict[str, Any]:
-    return {"account_number": account, "debit_amount": credit if mirrored else debit, "credit_amount": debit if mirrored else credit, "description": "", **extra}
+    return {
+      "account_number": account,
+      "debit_amount": credit if mirrored else debit,
+      "credit_amount": debit if mirrored else credit,
+      "description": "",
+      **extra,
+    }
 
   base = to_double(purchase["base"])
   built = generate_reverse_charge_purchase_lines(kind=purchase["kind"], rate=to_double(purchase["rate"]), base=base, basis_base=base)

@@ -18,10 +18,14 @@ import {
   chartVatTreatmentsOf,
   generateReverseChargePurchaseLines,
 } from "@/lib/bookkeeping/vat-entries";
-import { mappingVersion } from "@/lib/posting/mapping-version";
+import { VAT_ACCOUNT_TABLE } from "@/lib/vat/moms-box-mapping";
 
 /** carriedSekOf over a client whose document_carried_sek answers `answer`; `reads` counts the questions. */
-export async function carriedSekOfCase(side: never, document: never, answer: unknown) {
+export async function carriedSekOfCase(
+  side: never,
+  document: never,
+  answer: unknown,
+) {
   let reads = 0;
   const client = {
     rpc: async () => {
@@ -103,7 +107,11 @@ export async function previewTotalCase(
     rpc: async () => ({ data: skattekonto, error: null }),
   };
   const outcome = await previewProposalLines(
-    { supabase: client as never, companyId: "company-1", log: console as never },
+    {
+      supabase: client as never,
+      companyId: "company-1",
+      log: console as never,
+    },
     request,
   );
   return outcome.ok
@@ -111,6 +119,7 @@ export async function previewTotalCase(
     : { ok: false, code: outcome.code };
 }
 
-export function rotRutMappingVersion(): string {
-  return mappingVersion("rotRut");
+/** The accounts a momsdeklaration ruta reads. */
+export function vatAccountTableKeys(): string[] {
+  return Object.keys(VAT_ACCOUNT_TABLE);
 }

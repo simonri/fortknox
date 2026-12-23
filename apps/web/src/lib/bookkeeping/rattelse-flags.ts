@@ -1,6 +1,6 @@
 // Fortknox: web copy of Accounted's src/lib/bookkeeping/rattelse-flags.ts at the f55bc8614 pin, copied by
 // bookkeeping.delta.06 for JournalEntryList. The default `request` is apiFetch, so the path is the API's, without
-// Next's /api prefix. The row (and its test) stay with bookkeeping.api.15; the server-side cap is
+// Next's /api prefix. The server-side cap is
 // api.bookkeeping.journal_entry_endpoints.RATTELSE_FLAGS_MAX_IDS.
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { chunk } from "@/lib/utils";
