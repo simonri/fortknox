@@ -1,7 +1,8 @@
 """The bodies of the bank feed and bank payment crons (PLAN 4.5; ports of src/app/api/bank/open-payments/{sync,
 switch-reminders,unended-consents}/cron/route.ts and src/app/api/payments/orders/status/cron/route.ts, banking.api.10).
 
-Each body runs a library function that is still a PortStub, so the schedule keeps its placeholder
+Each body runs a library function that is still a PortStub, or (run_open_payments_cron) is ported but syncs through one
+(bank_feed_feed.run_open_payments_sync and mcp's connector), so the schedule keeps its placeholder
 (api.worker.cron_placeholders) and nothing here is an actor yet. The chunk that ports the library declares the actor on
 the placeholder's name and schedule, deletes the placeholder row and closes the `crons` row:
 

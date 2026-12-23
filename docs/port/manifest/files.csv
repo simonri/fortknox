@@ -1298,7 +1298,7 @@ src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,do
 src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
 src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
 src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,api,130,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup
-src/app/api/payments/__tests__/routes.test.ts,test,api,757,banking,banking.api.10,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
+src/app/api/payments/__tests__/routes.test.ts,test,api,757,banking,banking.api.10,done,"services/api/src/api/tests/banking/test_payments_routes.py, test_payments_signing_routes.py and test_payments_routes_libraries.py"
 src/app/api/payments/__tests__/second-signature-route.test.ts,test,api,85,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestSecondSignature
 src/app/api/payments/__tests__/signing-links-routes.test.ts,test,api,129,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSigningLinks
 src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,test,api,86,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestNordeaLogonId
@@ -4232,12 +4232,12 @@ src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,a
 src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,test,api,144,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_cron_plan.py; cases 9/9 (banking.delta.08)
 src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,test,api,125,banking,banking.api.04,done,apps/web/src/lib/banking/date-suggestions.test.ts
 src/extensions/general/enable-banking/lib/__tests__/empty-sync-text.test.ts,test,api,55,banking,banking.api.10,done,ported early by banking.delta.07: apps/web/src/lib/banking/empty-sync-text.test.ts; cases 9/9
-src/extensions/general/enable-banking/lib/__tests__/open-payments-sibling.test.ts,test,api,63,banking,banking.api.10,todo,
+src/extensions/general/enable-banking/lib/__tests__/open-payments-sibling.test.ts,test,api,63,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
 src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,test,api,94,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_prefill_credentials.py; cases 8/8 (banking.delta.08)
 src/extensions/general/enable-banking/lib/__tests__/provider-circuit.test.ts,test,api,120,banking,banking.api.10,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_provider_circuit.py
-src/extensions/general/enable-banking/lib/__tests__/psu-headers.test.ts,test,api,30,banking,banking.api.10,todo,
+src/extensions/general/enable-banking/lib/__tests__/psu-headers.test.ts,test,api,30,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
 src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,api,25,banking,banking.api.04,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_rate_limit_message.py
-src/extensions/general/enable-banking/lib/__tests__/run-connection-sync.test.ts,test,api,390,banking,banking.api.10,todo,
+src/extensions/general/enable-banking/lib/__tests__/run-connection-sync.test.ts,test,api,390,banking,banking.api.10,done,services/api/src/api/tests/banking/test_run_connection_sync.py
 src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test,api,387,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_session_sharing_lib.py; cases 11/11 (banking.delta.08)
 src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,api,165,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_sync_failure_event.py
 src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,api,148,banking,banking.api.05,done,services/api/src/api/tests/banking/test_enable_banking_sync_lease.py
@@ -5584,11 +5584,11 @@ src/lib/auth/webauthn-browser.ts,lib,web,117,auth,auth.web.03,done,apps/web/src/
 src/lib/auth/webauthn-mfa.ts,lib,api,54,auth,auth.api.05,done,"apps/web/src/lib/auth/webauthn-mfa.ts (isWebauthnMfaEnabled on the FORTKNOX_WEBAUTHN_MFA_ENABLED build variable, the base64url codec webauthn-browser.ts imports, toWebauthnJson); the API side has no counterpart: security keys are Auth0 MFA factors"
 src/lib/auth/webauthn-rp.ts,lib,api,15,auth,auth.api.05,replaced,"replaced: only the webauthn enroll/challenge/verify routes used it, and they are replaced by Auth0 MFA security keys (auth.api.04); Auth0 binds a key to its own domain"
 src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,done,apps/web/src/lib/auth/webmail-search.ts (login/register client helper; ported early by auth.api.01)
-src/lib/bank-feed/__tests__/bank-coverage.test.ts,test,api,67,banking,banking.api.10,todo,
-src/lib/bank-feed/__tests__/bank-match.test.ts,test,api,35,banking,banking.api.10,todo,
-src/lib/bank-feed/__tests__/connect.test.ts,test,api,270,banking,banking.api.10,todo,
+src/lib/bank-feed/__tests__/bank-coverage.test.ts,test,api,67,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
+src/lib/bank-feed/__tests__/bank-match.test.ts,test,api,35,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
+src/lib/bank-feed/__tests__/connect.test.ts,test,api,270,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_feed_connect.py
 src/lib/bank-feed/__tests__/connection-links.test.ts,test,api,17,banking,banking.api.10,done,ported early by banking.delta.03: apps/web/src/lib/bank-feed/connection-links.test.ts (vitest)
-src/lib/bank-feed/__tests__/cron.test.ts,test,api,341,banking,banking.api.10,todo,
+src/lib/bank-feed/__tests__/cron.test.ts,test,api,341,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_feed_cron.py
 src/lib/bank-feed/__tests__/door.test.ts,test,api,102,banking,banking.api.11,todo,
 src/lib/bank-feed/__tests__/failure-text.test.ts,test,api,106,banking,banking.api.11,todo,
 src/lib/bank-feed/__tests__/feed.test.ts,test,api,855,banking,banking.api.11,todo,
@@ -5604,12 +5604,12 @@ src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,api,356,banking,banking
 src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,api,512,banking,banking.api.12,todo,
 src/lib/bank-feed/__tests__/sync.test.ts,test,api,300,banking,banking.api.12,todo,
 src/lib/bank-feed/__tests__/unended-consents.test.ts,test,api,21,banking,banking.api.12,todo,
-src/lib/bank-feed/account-scope.ts,lib,api,13,banking,banking.api.10,todo,
+src/lib/bank-feed/account-scope.ts,lib,api,13,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_account_scope.py
 src/lib/bank-feed/bank-coverage.ts,lib,api,65,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_coverage.py; apps/web/src/lib/bank-feed/bank-coverage.ts
 src/lib/bank-feed/bank-match.ts,lib,api,30,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_match.py
-src/lib/bank-feed/connect.ts,lib,api,303,banking,banking.api.10,todo,
+src/lib/bank-feed/connect.ts,lib,api,303,banking,banking.api.10,done,"banking.api.10: services/api/src/api/transactions/bank_feed_connect.py (the round trip below it is mcp's, stubbed)"
 src/lib/bank-feed/connection-links.ts,lib,api,33,banking,banking.api.10,done,ported early by banking.delta.03: apps/web/src/lib/bank-feed/connection-links.ts
-src/lib/bank-feed/cron.ts,lib,api,367,banking,banking.api.10,todo,
+src/lib/bank-feed/cron.ts,lib,api,367,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_cron.py run_open_payments_cron
 src/lib/bank-feed/door.ts,lib,api,113,banking,banking.api.11,todo,
 src/lib/bank-feed/failure-text.ts,lib,api,229,banking,banking.api.11,todo,
 src/lib/bank-feed/feed.ts,lib,api,747,banking,banking.api.11,todo,

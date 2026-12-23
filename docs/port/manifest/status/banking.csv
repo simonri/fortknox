@@ -1324,8 +1324,8 @@ tests,src/app/api/payments/allowance-requests/__tests__/route.test.ts,done,servi
 files,src/app/api/payments/allowance-requests/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests
 tests,src/app/api/payments/orders/status/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py; cases 3/4; dropped 1: CRON_SECRET (PLAN 4.5)
 files,src/app/api/payments/orders/status/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py
-tests,src/app/api/payments/__tests__/routes.test.ts,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
-files,src/app/api/payments/__tests__/routes.test.ts,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
+tests,src/app/api/payments/__tests__/routes.test.ts,done,"services/api/src/api/tests/banking/test_payments_routes.py, test_payments_signing_routes.py and test_payments_routes_libraries.py; cases 43/43, of which the ones driving unported libraries (33 test functions in test_payments_routes_libraries.py) are needs_stub until banking.api.14-.17 (FOLLOWUPS)"
+files,src/app/api/payments/__tests__/routes.test.ts,done,"services/api/src/api/tests/banking/test_payments_routes.py, test_payments_signing_routes.py and test_payments_routes_libraries.py"
 stubs,api.transactions.payments.signing_link_expiry.format_signing_link_expiry,done,implemented: services/api/src/api/transactions/payments/signing_link_expiry.py
 files,src/app/api/payments/signing/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
 routes,src/app/api/payments/signing/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
@@ -1347,3 +1347,22 @@ tests,src/app/api/payments/__tests__/signing-refusal-route.test.ts,done,services
 files,src/app/api/payments/__tests__/signing-refusal-route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestBankRefusal
 tests,src/app/api/payments/verification/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification; cases 6/6
 files,src/app/api/payments/verification/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification
+files,src/lib/bank-feed/account-scope.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_account_scope.py
+files,src/lib/bank-feed/connect.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_connect.py (the round trip below it is mcp's, stubbed)"
+files,src/lib/bank-feed/cron.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_cron.py run_open_payments_cron
+tests,src/extensions/general/enable-banking/lib/__tests__/open-payments-sibling.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py; cases 7/7
+files,src/extensions/general/enable-banking/lib/__tests__/open-payments-sibling.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
+tests,src/extensions/general/enable-banking/lib/__tests__/psu-headers.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py; cases 4/4
+files,src/extensions/general/enable-banking/lib/__tests__/psu-headers.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
+tests,src/extensions/general/enable-banking/lib/__tests__/run-connection-sync.test.ts,done,services/api/src/api/tests/banking/test_run_connection_sync.py; cases 22/22; one = ANY read replaces the 200-row chunks
+files,src/extensions/general/enable-banking/lib/__tests__/run-connection-sync.test.ts,done,services/api/src/api/tests/banking/test_run_connection_sync.py
+tests,src/lib/bank-feed/__tests__/bank-coverage.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py; cases 9/9
+files,src/lib/bank-feed/__tests__/bank-coverage.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
+tests,src/lib/bank-feed/__tests__/bank-match.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py; cases 4/4
+files,src/lib/bank-feed/__tests__/bank-match.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_small_libs.py
+tests,src/lib/bank-feed/__tests__/connect.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_connect.py; cases 13/13
+files,src/lib/bank-feed/__tests__/connect.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_connect.py
+tests,src/lib/bank-feed/__tests__/cron.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_cron.py; cases 15/15
+files,src/lib/bank-feed/__tests__/cron.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_cron.py
+stubs,api.transactions.bank_feed_cron.run_open_payments_cron,done,ported: services/api/src/api/transactions/bank_feed_cron.py
+chunks,banking.api.10,done,"routes, bank feed adapter and sync cron; the services behind the payment and bank feed routes are stubs owned by banking.api.11-.17"

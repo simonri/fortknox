@@ -255,3 +255,8 @@ api.transactions.payments.order_signing.start_payment_signing,banking,banking.ap
 api.transactions.payments.order_signing.start_second_signature,banking,banking.api.10,src/lib/payments/orders/signing.ts:startSecondSignature
 api.transactions.payments.order_signing.poll_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:pollPaymentSigning
 api.transactions.payments.order_signing.restart_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:restartPaymentSigning
+api.mcp.service.ais_connector_mode,mcp,banking.api.10,src/lib/connect/instance/upstreams.ts:aisConnectorMode (bank_feed_connect.get_bank_feed_connect)
+api.mcp.service.call_connector_operation,mcp,banking.api.10,src/lib/connect/instance/connector-fetch.ts:callConnectorOperation (every bank feed call; faked by tests/banking/connect_fakes.py)
+api.mcp.service.ConnectorCallError,mcp,banking.api.10,"src/lib/connect/instance/connector-error.ts:ConnectorCallError (value stub with CONNECTOR_UNREACHABLE_CODE, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.mcp.service.AIS_OPERATIONS,mcp,banking.api.10,"packages/connect-contract/src/index.ts:AIS_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.transactions.bank_feed_feed.run_open_payments_sync,banking,banking.api.10,"src/lib/bank-feed/feed.ts:runOpenPaymentsSync (the sync cron, faked in tests/banking/test_bank_feed_cron.py)"

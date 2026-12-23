@@ -1,7 +1,14 @@
 """Owner values banking copied into later modules' packages (stubs/banking.csv), pinned to the TS (RULINGS
 ruling 1)."""
 
-from api.mcp.service import CONNECTOR_COMPANY_HEADER, CONTRACT_VERSION, connector_headers
+from api.mcp.service import (
+  AIS_OPERATIONS,
+  CONNECTOR_COMPANY_HEADER,
+  CONNECTOR_UNREACHABLE_CODE,
+  CONTRACT_VERSION,
+  ConnectorCallError,
+  connector_headers,
+)
 from api.reconciliation.service import DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD
 
 
@@ -28,3 +35,27 @@ def test_connector_headers_match_connector_fetch_ts() -> None:
 def test_default_unattended_confidence_threshold_matches_bank_reconciliation_ts() -> None:
   # src/lib/reconciliation/bank-reconciliation.ts: export const DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD = 0.9
   assert DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD == 0.9
+
+
+def test_ais_operations_match_the_connect_contract() -> None:
+  # packages/connect-contract/src/index.ts AIS_OPERATIONS, every one a company operation
+  assert {name: f"{op['method']} {op['path']}" for name, op in AIS_OPERATIONS.items()} == {
+    "banks": "POST /banks",
+    "bank": "POST /bank",
+    "createConsent": "POST /consents",
+    "startConsentSigning": "POST /consents/signings",
+    "pollConsentSigning": "POST /consents/signings/poll",
+    "consentStatus": "POST /consents/status",
+    "accounts": "POST /accounts",
+    "balances": "POST /accounts/balances",
+    "syncTransactions": "POST /sync",
+    "revokeConsent": "POST /consents/revoke",
+  }
+  assert all(op["company"] for op in AIS_OPERATIONS.values())
+
+
+def test_connector_call_error_matches_connector_error_ts() -> None:
+  assert CONNECTOR_UNREACHABLE_CODE == "CONNECTOR_UNREACHABLE"
+  error = ConnectorCallError("down", code="HTTP_502", retryable=True)
+  assert (str(error), error.code, error.retryable) == ("down", "HTTP_502", True)
+  assert (error.detail, error.status, error.provider_code, error.retry_after_seconds) == (None, None, None, None)
