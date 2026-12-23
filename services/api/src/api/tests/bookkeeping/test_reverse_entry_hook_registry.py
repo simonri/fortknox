@@ -10,20 +10,20 @@ there is no hooks parameter a caller could leave empty.
 
 On real Postgres rather than the TS's recorded Supabase calls: "nothing written" is read from journal_entries and the
 next voucher number, and the storno handed to after_reversal carries its real entry_date (the TS mock answered none).
-The engine reads the registry from REVERSAL_HOOKS at call time (f55bc8614, bookkeeping.delta.20). The posting-port case waits for the port (bookkeeping.api.18).
+The engine reads the registry from REVERSAL_HOOKS at call time (f55bc8614, bookkeeping.delta.20).
 """
 
 import asyncio
-import importlib
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from api.bookkeeping import engine
+from api.bookkeeping import engine, posting_port
 from api.bookkeeping.reversal_hooks import REVERSAL_MIRROR_REQUIRED, ReversalHook, ReversalHookContext
 from api.bookkeeping.service import ReversalHookMissingError
 from api.common.composition import reversal_hooks as composition
 from api.events.bus import event_bus
+from api.settings import settings
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
 from api.transactions import service as banking
@@ -31,9 +31,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-# The posting port (bookkeeping.api.18), as test_invoice_cash_installment_event.py names it.
-POSTING_PORT = "api.bookkeeping.posting_mode.posting_events_mode"
 
 
 @pytest.fixture
@@ -248,16 +245,14 @@ STORNO_EVENT: dict[str, Any] = {
 class TestReverseEntryThroughThePostingPort:
   """Step 2i: the registry refuses exactly as before, in every POSTING_EVENTS mode."""
 
-  @pytest.mark.needs_stub(POSTING_PORT)
   @pytest.mark.parametrize("mode", ["off", "shadow", "strict"])
   async def test_a_storno_of_a_source_type_with_no_required_hook_refuses_with_reversal_hook_missing_no_verifikat_written(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook], monkeypatch: pytest.MonkeyPatch, mode: str
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", mode)
-    port = importlib.import_module("api.bookkeeping.posting_port")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", mode)
     s, original = await posted_original(session, trace, "rot_rut_reclaim")
     with pytest.raises(ReversalHookMissingError) as refusal:
-      await port.reverse_journal_entry(
+      await posting_port.reverse_journal_entry(
         session=session,
         company_id=str(s.company_id),
         user_id=str(s.user_id),

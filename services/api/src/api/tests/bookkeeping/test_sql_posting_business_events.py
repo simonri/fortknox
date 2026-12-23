@@ -1,9 +1,8 @@
 """Port of src/lib/bookkeeping/__tests__/sql-posting-business-events.test.ts: the business events of the posting port's SQL
 step, each the same business act as the door that books it one at a time.
 
-The TS reads each event through the port's buildRow (src/lib/posting/port.ts, bookkeeping.api.18), which refuses what is
-outside the closed kinds, subjects and evidence; until it is ported `accepted` checks the kind and answers the event
-itself. mapping_version is that chunk's too, faked with the sources of mapping-version.ts.
+Each event is read as the row the port writes for it (posting_port.build_row), which refuses what is outside the closed
+kinds, subjects and evidence. mapping_version is faked with the sources of mapping-version.ts.
 """
 
 from decimal import Decimal
@@ -13,7 +12,7 @@ import pytest
 from api.bookkeeping import posting_port
 from api.bookkeeping.bank_line_business_events import bank_line_booking_business_event
 from api.bookkeeping.link_basis import LinkBasisColumns
-from api.bookkeeping.posting_kinds import BUSINESS_EVENT_KINDS
+from api.bookkeeping.posting_port import build_row
 from api.bookkeeping.sql_posting_business_events import (
   BatchAllocationFacts,
   VoucherLinkFacts,
@@ -24,10 +23,19 @@ from api.bookkeeping.sql_posting_business_events import (
   voucher_link_kursdifferens_business_event,
 )
 
+COMPANY = "00000000-0000-4000-8000-0000000000c1"
+TX = "00000000-0000-4000-8000-0000000000a1"
+INVOICE = "00000000-0000-4000-8000-0000000000b1"
+PARTY = "00000000-0000-4000-8000-0000000000d1"
+CLAIM = "00000000-0000-4000-8000-0000000000e1"
+EMPLOYEE = "00000000-0000-4000-8000-0000000000f1"
+OP = "00000000-0000-4000-8000-0000000000f3"
+DOCUMENT = "00000000-0000-4000-8000-0000000000f4"
+
 CREATED: LinkBasisColumns = {"link_basis": "user_created", "link_evidence": None}
 CONFIRMED: LinkBasisColumns = {"link_basis": "user_confirmed", "link_evidence": None}
-STAGED: LinkBasisColumns = {"link_basis": "agent_proposed_user_approved", "link_evidence": {"pending_operation_id": "op-1"}}
-ROW = {"id": "tx-1", "date": "2026-03-10", "amount": Decimal(-50), "currency": "SEK", "amount_sek": None, "exchange_rate": None}
+STAGED: LinkBasisColumns = {"link_basis": "agent_proposed_user_approved", "link_evidence": {"pending_operation_id": OP}}
+ROW = {"id": TX, "date": "2026-03-10", "amount": Decimal(-50), "currency": "SEK", "amount_sek": None, "exchange_rate": None}
 SOURCES = {
   "bookingTemplate": "se.booking-template",
   "customerPayment": "se.customer-payment-lines",
@@ -42,8 +50,28 @@ def _mapping_version(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def accepted(event: dict[str, Any], **expected: Any) -> None:
-  assert event["kind"] in BUSINESS_EVENT_KINDS
-  assert {key: event.get(key) for key in expected} == expected
+  """The event as the row the port writes for it (build_row refuses what is outside the closed lists)."""
+  row = build_row(COMPANY, event, lambda: "00000000-0000-4000-8000-000000000001")
+
+  def reference(of: str) -> dict[str, Any] | None:
+    return {"type": row[f"{of}_type"], "id": row[f"{of}_id"]} if row[f"{of}_type"] else None  # type: ignore[literal-required]
+
+  written = {
+    "kind": row["kind"],
+    "category": row["category"],
+    "occurredOn": row["occurred_on"],
+    "subject": reference("subject"),
+    "party": reference("party"),
+    "currency": row["currency"],
+    "amount": row["amount"],
+    "amountSek": row["amount_sek"],
+    "taxAmounts": row["tax_amounts"],
+    "evidence": row["evidence"],
+    "pendingOperationId": row["pending_operation_id"],
+    "mappingVersion": row["mapping_version"],
+    "jurisdiction": row["jurisdiction"],
+  }
+  assert {key: written[key] for key in expected} == expected
 
 
 class TestBulkBookedBankLineBusinessEvent:
@@ -53,7 +81,7 @@ class TestBulkBookedBankLineBusinessEvent:
     accepted(
       event,
       kind="bank.categorized",
-      subject={"type": "transaction", "id": "tx-1"},
+      subject={"type": "transaction", "id": TX},
       amount=50,
       amountSek=50,
       currency="SEK",
@@ -72,8 +100,8 @@ class TestBulkBookedBankLineBusinessEvent:
 def facts(amount: float, currency: str, remaining: float | None, total: float = 1000) -> BatchAllocationFacts:
   return {
     "kind": "customer_invoice",
-    "invoice_id": "inv-1",
-    "party_id": "party-1",
+    "invoice_id": INVOICE,
+    "party_id": PARTY,
     "amount": amount,
     "invoice": {"currency": currency, "remaining_amount": remaining, "total": total},
   }
@@ -102,14 +130,14 @@ class TestBatchAllocationBusinessEvent:
       batch_allocation_business_event(facts(1120, "EUR", 100, 100), {"date": "2026-03-15", "currency": "SEK"}, STAGED),
       kind="sale.payment_received",
       occurredOn="2026-03-15",
-      subject={"type": "invoice", "id": "inv-1"},
-      party={"type": "customer", "id": "party-1"},
+      subject={"type": "invoice", "id": INVOICE},
+      party={"type": "customer", "id": PARTY},
       currency="EUR",
       amount=100,
       amountSek=1120,
       taxAmounts=[],
-      pendingOperationId="op-1",
-      evidence={"direction": "in", "link_basis": "agent_proposed_user_approved", "link_evidence": {"pending_operation_id": "op-1"}},
+      pendingOperationId=OP,
+      evidence={"direction": "in", "link_basis": "agent_proposed_user_approved", "link_evidence": {"pending_operation_id": OP}},
       mappingVersion="se.customer-payment-lines@build",
     )
 
@@ -117,8 +145,8 @@ class TestBatchAllocationBusinessEvent:
     accepted(
       batch_allocation_business_event({**facts(800, "EUR", 800, 800), "kind": "supplier_invoice"}, {"date": "2026-03-16", "currency": "EUR"}, CONFIRMED),
       kind="purchase.paid",
-      subject={"type": "supplier_invoice", "id": "inv-1"},
-      party={"type": "supplier", "id": "party-1"},
+      subject={"type": "supplier_invoice", "id": INVOICE},
+      party={"type": "supplier", "id": PARTY},
       currency="EUR",
       amount=800,
       amountSek=None,
@@ -138,8 +166,8 @@ class TestVoucherLinkKursdifferensBusinessEvent:
   def test_the_payment_the_link_records_dated_the_linked_verifikat_settled_in_full(self, side: Any, kind: str, subject: str, source: str) -> None:
     link: VoucherLinkFacts = {
       "side": side,
-      "invoice_id": "inv-1",
-      "party_id": "party-1",
+      "invoice_id": INVOICE,
+      "party_id": PARTY,
       "currency": "EUR",
       "remaining": 1000,
       "voucher_date": "2026-03-17",
@@ -148,8 +176,8 @@ class TestVoucherLinkKursdifferensBusinessEvent:
       voucher_link_kursdifferens_business_event(link, CONFIRMED),
       kind=kind,
       occurredOn="2026-03-17",
-      subject={"type": subject, "id": "inv-1"},
-      party={"type": side, "id": "party-1"},
+      subject={"type": subject, "id": INVOICE},
+      party={"type": side, "id": PARTY},
       currency="EUR",
       amount=1000,
       amountSek=None,
@@ -162,23 +190,23 @@ class TestExpensePayoutBusinessEvent:
   def test_one_claim_repaid_expense_paid_out_the_kronor_repaid_the_employee_as_party(self) -> None:
     accepted(
       expense_payout_business_event(
-        {"id": "claim-1", "employee_id": "emp-1", "amount_sek": 265, "document_id": "doc-1"}, payout_date="2026-03-21", bank_line=True, link_basis=CREATED
+        {"id": CLAIM, "employee_id": EMPLOYEE, "amount_sek": 265, "document_id": DOCUMENT}, payout_date="2026-03-21", bank_line=True, link_basis=CREATED
       ),
       kind="expense.paid_out",
       occurredOn="2026-03-21",
-      subject={"type": "expense_claim", "id": "claim-1"},
-      party={"type": "employee", "id": "emp-1"},
+      subject={"type": "expense_claim", "id": CLAIM},
+      party={"type": "employee", "id": EMPLOYEE},
       currency=None,
       amount=None,
       amountSek=265,
-      evidence={"direction": "out", "document_id": "doc-1", "link_basis": "user_created"},
+      evidence={"direction": "out", "document_id": DOCUMENT, "link_basis": "user_created"},
       mappingVersion="se.expense-claim@build",
     )
 
   def test_an_owners_claim_names_nobody_a_transfer_not_matched_to_a_bank_line_has_no_direction(self) -> None:
     accepted(
       expense_payout_business_event(
-        {"id": "claim-1", "employee_id": None, "amount_sek": 500, "document_id": None}, payout_date="2026-03-20", bank_line=False, link_basis=CREATED
+        {"id": CLAIM, "employee_id": None, "amount_sek": 500, "document_id": None}, payout_date="2026-03-20", bank_line=False, link_basis=CREATED
       ),
       party=None,
       amountSek=500,
