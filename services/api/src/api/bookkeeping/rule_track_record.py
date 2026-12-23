@@ -21,7 +21,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.counterparty_templates import to_counterparty_template_id
+from api.bookkeeping.counterparty_template_format import to_counterparty_template_id
 
 TRACK_RECORD_WINDOW = 500
 """At most this many of the newest decisions are read."""

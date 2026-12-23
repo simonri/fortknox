@@ -206,7 +206,7 @@ async def create_accrual(request: Request, ctx: RouteContext) -> Response:
   if not _field(outcome, "ok"):
     return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
   if _field(outcome, "dryRun", "dry_run"):
-    return JSONResponse({"data": _field(outcome, "preview")})
+    return JSONResponse({"data": pg_value(_field(outcome, "preview"))})
   data = _field(outcome, "data")
   ctx.log.info("manual accrual schedule created", userId=str(ctx.user.id), companyId=str(ctx.company_id), scheduleId=data.get("accrual_schedule_id"))
   return JSONResponse({"data": data}, status_code=201)

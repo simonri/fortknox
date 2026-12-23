@@ -1,9 +1,15 @@
-"""The bank side of a booking (lib/bookkeeping/bank-leg.ts, bookkeeping.api.14).
+"""The bank leg of a bank-transaction booking (port of src/lib/bookkeeping/bank-leg.ts).
 
-Ported early: isCashLedger, which lib/api/schemas.ts reads at the f55bc8614 pin, by platform.delta.03
-(stubs/platform.csv); isMoneyLedger, bankSideOf and templateBankLeg by bookkeeping.delta.16; BANK_LEG_PLACEHOLDER,
-settleBankLeg and learnableBankPair by bookkeeping.delta.19 for the counterparty templates; pairLearnedOnMoneyIn by
-bookkeeping.delta.21 for the mapping rules. bookkeeping.api.14 brings the rest of the file.
+A verifikat for a bank transaction moves the transaction's own settlement ledger (cash_accounts.ledger_account) on the
+bank side: credit for money out, debit for money in. commit_journal_entry refuses anything else
+(BANK_BOOKING_SETTLEMENT_CHANGED). Every proposal source names that leg with SOME account: the catalog and the
+categories with the 1930 placeholder, a learned counterparty template or mapping rule with the ledger it happened to be
+learned on. Which of the company's cash ledgers the money moved on is a fact of the transaction, never of the proposal,
+so the bank leg is always put on the settlement ledger here, and the counter leg is left as proposed.
+
+A company card (cash_accounts kind 'card') settles on a liability ledger (2890, 2899, ...) instead of 19xx: the helpers
+take the company's card ledgers as `money_ledgers`, so a card ledger on the bank side moves like a stale 19xx one. A
+booking made on a card row is learned with the 1930 placeholder on its bank leg (learnable_bank_pair).
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -37,9 +43,28 @@ def is_money_ledger(account: Any, money_ledgers: Sequence[str] = ()) -> bool:
   return is_cash_ledger(account) or (bool(account) and account in money_ledgers)
 
 
+def bank_net_account_test(settlement_ledgers: Sequence[str]) -> Callable[[str], bool]:
+  """bankNetAccountTest: which lines of a verifikat are the bank side of a batch of bank rows, given the ledgers those
+  rows settle on: the rule bulk_book_transactions measures its bank net with, here for whoever previews it. A line counts
+  when its account is one of those ledgers, or, when any of them is a 19xx cash ledger, anywhere in 1900-1999. So a cash
+  account kept elsewhere, such as a payment provider's balance on 1686, is measured on its own ledger alone: a payout
+  from it debits 1930, which is the other end of the transfer and not that row's bank side."""
+  ledgers = frozenset(settlement_ledgers)
+  any_cash_ledger = any(is_cash_ledger(ledger) for ledger in settlement_ledgers)
+  return lambda account: account in ledgers or (any_cash_ledger and is_cash_ledger(account))
+
+
 def bank_side_of(transaction_amount: Any) -> BankSide:
   """bankSideOf: the side a bank transaction moves its own ledger on, credit for an outflow, debit for an inflow."""
   return "credit" if transaction_amount < 0 else "debit"
+
+
+def mapping_rule_account(rule: Mapping[str, Any]) -> str | None:
+  """mappingRuleAccount: the account a learned mapping rule books a row to, the leg that is not the bank's. A rule keeps
+  the legs it was booked with, so one learned on money out holds its account as the debit and one learned on money in
+  holds the bank as the debit and its account as the credit. It is read the same whichever way a row moves: a refund on a
+  purchase rule is still the purchase account. A rule between two own 19xx ledgers is read as its debit."""
+  return rule.get("credit_account") if pair_learned_on_money_in(rule) else rule.get("debit_account")
 
 
 def pair_learned_on_money_in(pair: Mapping[str, Any]) -> bool:

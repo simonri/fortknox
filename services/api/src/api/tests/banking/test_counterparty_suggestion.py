@@ -8,7 +8,7 @@ no catalog template to look up by id. Anything missing here surfaces as an undef
 
 from typing import Any
 
-from api.bookkeeping.counterparty_templates import is_counterparty_template_id
+from api.bookkeeping.counterparty_template_format import is_counterparty_template_id
 from api.bookkeeping.proposal import categorize_body_for
 from api.transactions.category_suggestions import build_counterparty_suggestion
 

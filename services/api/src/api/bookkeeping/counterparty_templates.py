@@ -308,25 +308,6 @@ def _distinctive_tokens(name: Sequence[str]) -> list[str]:
 # A single shared token is thin evidence: the template must be backed by real booking history before it is trusted.
 MIN_SINGLE_TOKEN_OCCURRENCES = 3
 
-# ── Display ───────────────────────────────────────────────────
-
-# Swedish company suffixes that should be uppercased
-UPPER_SUFFIXES: frozenset[str] = frozenset({"ab", "hb", "kb", "ek", "ef", "uf"})
-
-
-def _capitalize(w: str) -> str:
-  if not w:
-    return w
-  # charAt(0) is one UTF-16 code unit: an astral first character is half a surrogate pair, which toUpperCase leaves.
-  if ord(w[0]) > 0xFFFF:
-    return w
-  return w[0].upper() + w[1:]
-
-
-def format_counterparty_name(name: str) -> str:
-  """Capitalize a normalized counterparty name for display: "telia sverige ab" -> "Telia Sverige AB"."""
-  return " ".join(w.upper() if w in UPPER_SUFFIXES else _capitalize(w) for w in name.split(" "))
-
 
 def _js_log2(x: float) -> float:
   """`Math.log2`: -Infinity at 0, NaN below it (Python's raises)."""
@@ -357,19 +338,6 @@ SOURCE_PRIORITY: dict[str, int] = {
 
 def resolve_source(existing: CategorizationTemplateSource, incoming: CategorizationTemplateSource) -> CategorizationTemplateSource:
   return incoming if SOURCE_PRIORITY[incoming] >= SOURCE_PRIORITY[existing] else existing
-
-
-# ── Counterparty Template ID Convention ──────────────────────
-
-COUNTERPARTY_PREFIX = "counterparty:"
-
-
-def is_counterparty_template_id(id_: str) -> bool:
-  return id_.startswith(COUNTERPARTY_PREFIX)
-
-
-def to_counterparty_template_id(id_: str) -> str:
-  return COUNTERPARTY_PREFIX + id_
 
 
 # ── VAT Account Mapping ──────────────────────────────────────

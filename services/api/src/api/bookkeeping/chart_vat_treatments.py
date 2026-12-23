@@ -1,10 +1,7 @@
-"""The company's momskoder for the reverse-charge basis (port of src/lib/bookkeeping/chart-vat-treatments.ts, ported
-early by bookkeeping.delta.21 for evaluate_mapping_rules, which settles its reverse-charge set with them).
+"""The company's momskoder and account names, as the booking paths read them off the kontoplan (port of
+src/lib/bookkeeping/chart-vat-treatments.ts)."""
 
-NOT YET PORTED (bookkeeping.api.14): chartAccountNamesLoader, whose reader (expandVoucherLineVatCodes) is not here yet.
-"""
-
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 from uuid import UUID
 
@@ -51,5 +48,22 @@ def chart_vat_treatments_loader(session: AsyncSession, company_id: UUID | str) -
     if loaded is None:
       loaded = await fetch_chart_vat_treatments(session, company_id)
     return loaded
+
+  return load
+
+
+def chart_account_names_loader(session: AsyncSession, company_id: UUID | str) -> Callable[[Sequence[str]], Awaitable[dict[str, str]]]:
+  """chartAccountNamesLoader: the kontoplan names of the accounts asked, for expandVoucherLineVatCodes' renamed-basis
+  check (crm#1453). One query, and only when a vat_code would book a basis pair on an account without a momskod."""
+
+  async def load(accounts: Sequence[str]) -> dict[str, str]:
+    if not accounts:
+      return {}
+    async with session.begin_nested():
+      rows = await session.execute(
+        text("SELECT account_number, account_name FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid) AND account_number = ANY(:accounts)"),
+        {"c": str(company_id), "accounts": list(accounts)},
+      )
+      return {row.account_number: row.account_name for row in rows}
 
   return load
