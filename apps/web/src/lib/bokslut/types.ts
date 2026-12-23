@@ -1,9 +1,9 @@
 // Types-only stub of Accounted's src/lib/bokslut/types.ts (closing.api.08): the whole file is types, copied so the
 // year-end wizard (bookkeeping.web.02) can type the dispositions response. Closing replaces it with its port.
 // Row: docs/port/manifest/stubs/bookkeeping.csv. At f55bc8614 (bookkeeping.delta.07): the TaxAdjustment* types
-// Accounted re-exports from src/lib/reports/tax-adjustments.ts are inlined, and DeferredTaxSnapshot (from
-// src/lib/bokslut/tax-provision/deferred-tax-service.ts) is opaque until closing ports it.
+// Accounted re-exports from src/lib/reports/tax-adjustments.ts are inlined.
 
+import type { DeferredTaxSnapshot } from "@/lib/bokslut/tax-provision/deferred-tax-service";
 import type { CreateJournalEntryLineInput, EntityType } from "@/types";
 
 export type DispositionKind =
@@ -113,9 +113,6 @@ export interface TaxAdjustmentLossRegister {
   /** True when a saved manual deficit differs from the register and is used instead. */
   overridden: boolean;
 }
-
-/** Opaque here: src/lib/bokslut/tax-provision/deferred-tax-service.ts's DeferredTaxSnapshot (closing). */
-export type DeferredTaxSnapshot = Record<string, unknown>;
 
 /**
  * What the bolagsskatt preview is computed from (accounted#180): the result
