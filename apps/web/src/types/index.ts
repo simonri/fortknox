@@ -4868,9 +4868,10 @@ export interface YearEndResult {
 
 export type AssetCategory =
   | "immaterial"
-  // Fortknox web copy: held at b0b481b9d until assets.delta.01 (assets/page.tsx) brings its
-  // Record<AssetCategory> labels to the pin: 'land' is left out.
   | "building"
+  /** Mark: never depreciated (unlimited useful life, K2 10.29, K3 17.4);
+   *  useful_life_months is 0. */
+  | "land"
   | "land_improvement"
   | "machinery"
   | "equipment"

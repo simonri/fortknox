@@ -62,9 +62,11 @@ class Rpc:
     self.rows = rows
     self.error = error
     self.calls: list[tuple[Any, ...]] = []
+    self.kwargs: list[dict[str, Any]] = []
 
-  async def __call__(self, session: AsyncSession, company_id: Any, *args: Any) -> list[dict[str, Any]]:
+  async def __call__(self, session: AsyncSession, company_id: Any, *args: Any, **kwargs: Any) -> list[dict[str, Any]]:
     self.calls.append((str(company_id), *args))
+    self.kwargs.append(kwargs)
     if self.error is not None:
       raise journal_rpc.RpcError(self.error[1], self.error[0])
     entry_id = args[1]
@@ -98,6 +100,17 @@ async def test_sends_the_draft_asset_and_amount_to_one_rpc_and_returns_the_poste
   committed = emitted.of("journal_entry.committed")
   assert len(committed) == 1
   assert (committed[0].entry, committed[0].user_id, committed[0].company_id) == (entry, str(s.user_id), str(s.company_id))
+
+
+async def test_sends_the_component_split_of_a_component_asset_and_nothing_for_any_other(
+  session: AsyncSession, monkeypatch: pytest.MonkeyPatch, emitted: Emitted
+) -> None:
+  s = await seeded(session, "7832", "1229")
+  rpc = install(monkeypatch, Rpc())
+  components = [{"component_id": "cccccccc-0000-4000-8000-000000000001", "amount": 20000}]
+  await engine.create_asset_depreciation_entry(session, s.company_id, s.user_id, entry_input(s), LINK)
+  await engine.create_asset_depreciation_entry(session, s.company_id, s.user_id, entry_input(s), {**LINK, "components": components})
+  assert rpc.kwargs == [{}, {"components": components}]
 
 
 async def test_maps_23505_to_already_posted_and_cancels_the_draft(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, emitted: Emitted) -> None:

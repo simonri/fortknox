@@ -1,14 +1,17 @@
-"""Port of src/app/api/assets/__tests__/id.test.ts (23 cases, the it.each one parametrized over its six accounts):
+"""Port of src/app/api/assets/__tests__/id.test.ts (26 cases, the it.each one parametrized over its six accounts):
 GET/PATCH /assets/{id} and POST /assets through the real route context.
 
 The asset service functions that hit Supabase (createAsset, getAsset, updateAsset) are replaced as the TS mocked
 them. The K3 component cross-sum check runs the real validateComponents (closing's TS body while it is a stub), so
 the regression case (a body that changes acquisition_cost and k3_components together must sum to the NEW cost) is
 covered end to end; DEFAULT_ACCOUNTS_BY_CATEGORY and the K2 guard stay real too. Where the TS enqueued a companies
-row the company's accounting_framework (and entity_type) is set on the real row; a TS row without entity_type is the
+row and mocked frameworkOnDate, the company's accounting_framework (and entity_type) is set on the real row, which
+framework_on_date reads for a company without fiscal years, or a fiscal year carries its own; a TS row without entity_type is the
 default aktiebolag here, which none of those cases' assertions depend on.
 """
 
+from datetime import date
+from typing import Any
 from uuid import UUID
 
 import httpx
@@ -17,12 +20,16 @@ from api.closing import service as closing
 from api.models.user import User
 from api.tests.assets.conftest import replace, set_framework
 from api.tests.bookkeeping.conftest import anonymous
+from api.tests.fixtures.pg import insert_fiscal_period
 from fastapi import FastAPI
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-URL = "/assets/asset-1"
+# Route path ids are uuids: the route answers its 404 to anything else before it reads.
+ASSET_1 = "050c55e7-6819-5316-bf30-fea729a331a0"
+URL = f"/assets/{ASSET_1}"
 
 
 class TestGetAsset:
@@ -178,7 +185,7 @@ class TestCreateAsset:
 
 
 def _existing(category: str, asset: str, accumulated: str, expense: str) -> dict[str, str]:
-  return {"id": "asset-1", "category": category, "bas_asset_account": asset, "bas_accumulated_account": accumulated, "bas_expense_account": expense}
+  return {"id": ASSET_1, "category": category, "bas_asset_account": asset, "bas_accumulated_account": accumulated, "bas_expense_account": expense}
 
 
 class TestUpdateAsset:
@@ -202,20 +209,57 @@ class TestUpdateAsset:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await set_framework(session, company, "k2")
-    replace(monkeypatch, closing, "get_asset", returns={"id": "asset-1", "acquisition_cost": 100000})
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000})
     update = replace(monkeypatch, closing, "update_asset")
     response = await client.patch(URL, json={"k3_components": [{"name": "Stomme", "cost": 100000, "useful_life_months": 600}]})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "K3_REQUIRED_FOR_COMPONENTS"
     assert not update.called
 
+  # companies.accounting_framework holds the LATEST year's. With the next year elected K3, an asset acquired in the
+  # current K2 year may not take components (BFNAR 2016:10 10.2): the acquisition year decides.
+  async def test_judges_components_by_the_year_the_asset_was_acquired_in_not_the_companys_latest_framework(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    for year, framework in ((2026, "k2"), (2027, "k3")):
+      period = await insert_fiscal_period(session, user.id, company, name=str(year), period_start=date(year, 1, 1), period_end=date(year, 12, 31))
+      await session.execute(
+        text("UPDATE fiscal_period_frameworks SET framework = :f, source = 'election', decided_at = now() WHERE fiscal_period_id = :id"),
+        {"f": framework, "id": period},
+      )
+    assert await session.scalar(text("SELECT count(*) FROM fiscal_period_frameworks WHERE company_id = :c AND source = 'election'"), {"c": company}) == 2
+    await set_framework(session, company, "k3")
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000, "acquisition_date": date(2026, 3, 1)})
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1})
+    components = [{"name": "Stomme", "cost": 100000, "useful_life_months": 600}]
+    response = await client.patch(URL, json={"k3_components": components})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "K3_REQUIRED_FOR_COMPONENTS"
+    assert not update.called
+
+    create = replace(monkeypatch, closing, "create_asset", returns={"id": "asset-new"})
+    building: dict[str, Any] = {
+      "name": "Kontorshus",
+      "category": "building",
+      "acquisition_date": "2026-03-01",
+      "acquisition_cost": 100_000,
+      "useful_life_months": 600,
+      "k3_components": components,
+    }
+    assert (await client.post("/assets", json=building)).status_code == 422
+    assert not create.called
+
+    # Moved into the K3 year, the same components are lawful.
+    assert (await client.patch(URL, json={"acquisition_date": "2027-03-01", "k3_components": components})).status_code == 200
+    assert (await client.post("/assets", json={**building, "acquisition_date": "2027-03-01"})).status_code == 200
+
   async def test_validates_the_component_sum_against_the_new_acquisition_cost_when_both_change(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     # Regression: stored cost is 100 000 but the PATCH raises it to 120 000; components summing to 120 000 pass.
     await set_framework(session, company, "k3")
-    replace(monkeypatch, closing, "get_asset", returns={"id": "asset-1", "acquisition_cost": 100000})
-    update = replace(monkeypatch, closing, "update_asset", returns={"id": "asset-1", "acquisition_cost": 120000})
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000})
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "acquisition_cost": 120000})
     response = await client.patch(
       URL,
       json={
@@ -230,7 +274,7 @@ class TestUpdateAsset:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await set_framework(session, company, "k3")
-    replace(monkeypatch, closing, "get_asset", returns={"id": "asset-1", "acquisition_cost": 100000})
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000})
     update = replace(monkeypatch, closing, "update_asset")
     response = await client.patch(URL, json={"acquisition_cost": 120000, "k3_components": [{"name": "Stomme", "cost": 100000, "useful_life_months": 600}]})
     assert response.status_code == 400
@@ -291,12 +335,12 @@ class TestUpdateAsset:
   # A K2 aktiebolag recategorizes a bought licence from "Inventarier" to "Immateriell tillgång" with only the changed
   # field: lawful, and the defaults land on the acquired pair.
   async def test_lets_a_k2_company_recategorize_to_immaterial(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await set_framework(session, company, "k2")
     replace(monkeypatch, closing, "get_asset", returns=_existing("equipment", "1220", "1229", "7832"))
     update = replace(
-      monkeypatch, closing, "update_asset", returns={"id": "asset-1", "category": "immaterial", "bas_asset_account": "1090", "bas_accumulated_account": "1099"}
+      monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "category": "immaterial", "bas_asset_account": "1090", "bas_accumulated_account": "1099"}
     )
     response = await client.patch(URL, json={"category": "immaterial"})
     assert response.status_code == 200
@@ -304,14 +348,15 @@ class TestUpdateAsset:
     assert data["bas_asset_account"] == "1090"
     assert data["bas_accumulated_account"] == "1099"
     # The route forwards the bare category patch: updateAsset realigns the triple itself.
-    assert [args[1:] for args in update.args] == [(company, "asset-1", {"category": "immaterial"})]
+    assert [args[1:] for args in update.args] == [(company, ASSET_1, {"category": "immaterial"})]
+    assert update.kwargs == [{"user_id": user.id}]
 
   async def test_allows_a_k2_company_moving_a_legacy_1010_asset_onto_a_purchased_pair(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await set_framework(session, company, "k2")
     replace(monkeypatch, closing, "get_asset", returns=_existing("immaterial", "1010", "1019", "7811"))
-    update = replace(monkeypatch, closing, "update_asset", returns={"id": "asset-1", "bas_asset_account": "1030"})
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "bas_asset_account": "1030"})
     response = await client.patch(URL, json={"bas_asset_account": "1030", "bas_accumulated_account": "1039"})
     assert response.status_code == 200
     assert update.called
@@ -321,7 +366,7 @@ class TestUpdateAsset:
   ) -> None:
     await set_framework(session, company, "k3")
     replace(monkeypatch, closing, "get_asset", returns=_existing("immaterial", "1030", "1039", "7813"))
-    update = replace(monkeypatch, closing, "update_asset", returns={"id": "asset-1", "bas_asset_account": "1010"})
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "bas_asset_account": "1010"})
     response = await client.patch(URL, json={"bas_asset_account": "1010", "bas_accumulated_account": "1019"})
     assert response.status_code == 200
     assert update.called
@@ -332,8 +377,38 @@ class TestUpdateAsset:
     # getAsset unmocked in the TS: if the gate ran it would 404 on the missing asset. Here getAsset records its
     # calls, and the name-only patch must never reach it.
     get_asset = replace(monkeypatch, closing, "get_asset", returns=None)
-    update = replace(monkeypatch, closing, "update_asset", returns={"id": "asset-1", "name": "Nytt namn"})
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "name": "Nytt namn"})
     response = await client.patch(URL, json={"name": "Nytt namn"})
     assert response.status_code == 200
     assert update.called
     assert not get_asset.called
+
+  # An asset already on 1010 is marked as own development from the edit form; the service writes it through the
+  # audited door.
+  async def test_passes_the_own_development_mark_to_the_service_and_400_for_a_non_boolean(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "own_development": True})
+    assert (await client.patch(URL, json={"own_development": True})).status_code == 200
+    assert update.args[0][3] == {"own_development": True}
+    assert (await client.patch(URL, json={"own_development": "ja"})).status_code == 400
+
+  async def test_answers_400_with_the_reason_when_the_asset_is_not_on_1010_1019(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "update_asset", raises=closing.AssetOwnDevelopmentAccountError())
+    response = await client.patch(URL, json={"own_development": True})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "OWN_DEVELOPMENT_ACCOUNT"
+
+
+class TestMalformedAssetId:
+  @pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
+  async def test_answers_404_to_an_id_that_is_not_a_uuid_before_it_reads(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, method: str
+  ) -> None:
+    touched = [replace(monkeypatch, closing, name) for name in ("get_asset", "update_asset", "delete_never_posted_asset")]
+    response = await client.request(method, "/assets/new", json={"name": "x"} if method == "PATCH" else None)
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "ASSET_NOT_FOUND"
+    assert not any(calls.called for calls in touched)

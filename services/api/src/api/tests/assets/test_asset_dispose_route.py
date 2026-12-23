@@ -1,10 +1,11 @@
-"""Port of src/app/api/assets/__tests__/dispose.test.ts (4 cases): POST /assets/{id}/dispose through the real route
-context, disposeAsset replaced as the TS mocked it."""
+"""Port of src/app/api/assets/__tests__/dispose.test.ts (5 cases, the it.each one parametrized over its two locks): POST
+/assets/{id}/dispose through the real route context, disposeAsset replaced as the TS mocked it."""
 
 from uuid import UUID
 
 import httpx
 import pytest
+from api.bookkeeping.service import BookkeepingDatabaseError
 from api.closing import service as closing
 from api.models.user import User
 from api.tests.assets.conftest import replace
@@ -46,6 +47,24 @@ async def test_returns_404_when_the_asset_does_not_exist(client: httpx.AsyncClie
   response = await client.post(URL, json=VALID_BODY)
   assert response.status_code == 404
   assert response.json()["error"]["code"] == "ASSET_NOT_FOUND"
+
+
+@pytest.mark.parametrize(
+  "message",
+  [
+    pytest.param("Cannot dispose asset in a locked or closed fiscal period", id="a locked or closed year"),
+    pytest.param("Bookkeeping is locked through 2026-06-30", id="the company lock date"),
+  ],
+)
+async def test_answers_a_disposal_refused_behind_a_lock_as_400_period_locked_not_a_500(
+  client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, message: str
+) -> None:
+  # The year was locked after the draft was inserted: the function's own lock check refuses the commit (23514), and
+  # the lock holds on a retry.
+  replace(monkeypatch, closing, "dispose_asset", raises=BookkeepingDatabaseError("commit_asset_disposal", message, "23514"))
+  response = await client.post(URL, json=VALID_BODY)
+  assert response.status_code == 400
+  assert response.json()["error"]["code"] == "PERIOD_LOCKED"
 
 
 async def test_returns_the_atomically_posted_disposal(client: httpx.AsyncClient, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:

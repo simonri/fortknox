@@ -100,6 +100,8 @@ SANCTION_FLAGS: dict[str, str] = {
   "gnubok.sandbox_cleanup": "true",
   "accounted.peppol_projection_update": "1",
   "gnubok.asset_component_derecognition": "on",
+  "gnubok.asset_component_split": "on",
+  "gnubok.asset_components_sync": "on",
   "gnubok.k3_transition_commit": "on",
 }
 
