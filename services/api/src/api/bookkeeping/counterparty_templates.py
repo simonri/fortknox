@@ -31,6 +31,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
+from api.bookkeeping.bank_leg import BankSide, bank_side_of, settle_bank_leg
 from api.bookkeeping.booking_templates import strip_bank_noise as strip_bank_method_phrases
 from api.bookkeeping.gross_split import treatment_for_rate
 from api.bookkeeping.rows import pg_error_message, pg_row
@@ -379,12 +380,61 @@ async def find_counterparty_template(session: AsyncSession, company_id: UUID | s
 async def find_counterparty_templates_batch(
   session: AsyncSession, company_id: UUID | str, transactions: Sequence[Mapping[str, Any]]
 ) -> dict[str, CounterpartyTemplateMatch]:
-  """Batch counterparty template matching: one query, all matching in memory. Four tiers: exact alias, exact
-  normalized name (or a renamed template's alias), token subset (every distinctive token agrees), fuzzy Levenshtein
-  (distance <= 2 for names of up to 10 chars, <= 3 above)."""
-  result: dict[str, CounterpartyTemplateMatch] = {}
+  """Batch counterparty template matching: one read, all matching in memory (_match_counterparty_templates), the
+  matched templates' learned bags pruned once."""
+  all_templates = await _select_all(session, _ACTIVE_TEMPLATES_SQL, {"c": company_id}) or []
+  result = _match_counterparty_templates(all_templates, transactions)
+  if not all_templates:
+    return result
 
-  all_templates = await _select_all(session, _ACTIVE_TEMPLATES_SQL, {"c": company_id})
+  # Every consumer of a match applies its learned bags, so the codes the registry no longer accepts are dropped here,
+  # once, for the matched templates only.
+  matched = list({m.template["id"]: m.template for m in result.values()}.values())
+  pruned = {t["id"]: t for t in await prune_learned_template_dimensions(session, company_id, matched)}
+  for tx_id, match in list(result.items()):
+    template = pruned.get(match.template["id"])
+    if template is not None and template is not match.template:
+      result[tx_id] = replace(match, template=template)
+
+  return result
+
+
+async def find_switched_off_counterparty_rules(session: AsyncSession, company_id: UUID | str, transactions: Sequence[Mapping[str, Any]]) -> set[str]:
+  """The bank rows (ids) a counterparty rule the company has switched off (paused, or removed: is_active false) would
+  match, by the tiers an active rule is matched by. A reader that would otherwise propose from the counterparty's
+  history asks here, so a switched-off rule silences that proposal too."""
+  switched_off = await _fetch_all(session, _SWITCHED_OFF_TEMPLATES_SQL, {"c": str(company_id)})
+  return set(_match_counterparty_templates(switched_off, transactions).keys())
+
+
+async def read_switched_off_rules_by_name(session: AsyncSession, company_id: UUID | str) -> dict[str, list[dict[str, Any]]]:
+  """The company's switched-off counterparty rules ({debit_account, credit_account}) by the names they answer to: each
+  one's key and aliases, trimmed and lowercased. Read by mapping_rules_beside_switched_off (mapping_engine). Raises
+  when the read fails."""
+  rows = await _fetch_all(
+    session,
+    (
+      "SELECT id, counterparty_name, counterparty_aliases, debit_account, credit_account FROM categorization_templates "
+      + "WHERE company_id = :c AND is_active = false ORDER BY id"
+    ),
+    {"c": str(company_id)},
+  )
+  by_name: dict[str, list[dict[str, Any]]] = {}
+  for row in rows:
+    rule = {"debit_account": row["debit_account"], "credit_account": row["credit_account"]}
+    names: dict[str | None, None] = {}
+    for name in [row["counterparty_name"], *(row.get("counterparty_aliases") or [])]:
+      names[js_trim(name).lower() if isinstance(name, str) else None] = None
+    for name in names:
+      if name:
+        by_name[name] = [*by_name.get(name, []), rule]
+  return by_name
+
+
+def _match_counterparty_templates(all_templates: Sequence[dict[str, Any]], transactions: Sequence[Mapping[str, Any]]) -> dict[str, CounterpartyTemplateMatch]:
+  """The matcher itself, in memory. Four tiers: exact alias, exact normalized name (or a renamed template's alias), token
+  subset (every distinctive token agrees), fuzzy Levenshtein (distance <= 2 for names of up to 10 chars, <= 3 above)."""
+  result: dict[str, CounterpartyTemplateMatch] = {}
   if not all_templates:
     return result
 
@@ -476,15 +526,6 @@ async def find_counterparty_templates_batch(
       similarity = 1 - best_distance / max(normalized_len, _utf16_len(best_match["counterparty_name"]))
       confidence = js_math_round(_num(best_match["confidence"]) * similarity * 100) / 100
       result[tx["id"]] = CounterpartyTemplateMatch(best_match, "fuzzy", confidence)
-
-  # Every consumer of a match applies its learned bags, so the codes the registry no longer accepts are dropped here,
-  # once, for the matched templates only.
-  matched = list({m.template["id"]: m.template for m in result.values()}.values())
-  pruned = {t["id"]: t for t in await prune_learned_template_dimensions(session, company_id, matched)}
-  for tx_id, match in list(result.items()):
-    template = pruned.get(match.template["id"])
-    if template is not None and template is not match.template:
-      result[tx_id] = replace(match, template=template)
 
   return result
 
@@ -608,16 +649,18 @@ async def prune_learned_template_dimensions(session: AsyncSession, company_id: U
 # ── Build MappingResult ────────────────────────────────────────
 
 
-def is_settlement_account(account: str) -> bool:
-  """Settlement accounts: bank/cash (19xx), receivables (1510), payables (2440), credit card (2890)."""
-  return account.startswith("19") or account in ("1510", "2440", "2890")
+def is_settlement_account(account: str, money_ledgers: Sequence[str] = ()) -> bool:
+  """Settlement accounts: bank/cash (19xx), receivables (1510), payables (2440), credit card (2890), and the company's
+  own card ledgers when the caller knows them (money_ledgers: a card on 2899 or 2480 settles like 2890)."""
+  return account.startswith("19") or account in ("1510", "2440", "2890") or account in money_ledgers
 
 
-def legacy_template_direction(debit_account: str, credit_account: str) -> TemplateDirection:
+def legacy_template_direction(debit_account: str, credit_account: str, money_ledgers: Sequence[str] = ()) -> TemplateDirection:
   """Learned direction of a legacy (single debit/credit) template: expenses settle on the credit side, income on the
-  debit side; 'unknown' when neither or both accounts look like settlement."""
-  debit_settles = is_settlement_account(debit_account)
-  credit_settles = is_settlement_account(credit_account)
+  debit side; 'unknown' when neither or both accounts look like settlement. `money_ledgers`: the company's card
+  ledgers, which settle like 2890 does."""
+  debit_settles = is_settlement_account(debit_account, money_ledgers)
+  credit_settles = is_settlement_account(credit_account, money_ledgers)
   if credit_settles and not debit_settles:
     return "expense"
   if debit_settles and not credit_settles:
@@ -636,6 +679,43 @@ def pattern_direction(pattern: Sequence[Mapping[str, Any]]) -> TemplateDirection
   if debit_count == 0:
     return "income"
   return "unknown"
+
+
+def _learned_direction(tmpl: Mapping[str, Any], money_ledgers: Sequence[str] = ()) -> TemplateDirection:
+  pattern = tmpl.get("line_pattern")
+  if pattern:
+    return pattern_direction(pattern)
+  return legacy_template_direction(tmpl["debit_account"], tmpl["credit_account"], money_ledgers)
+
+
+def _template_bank_side(tmpl: Mapping[str, Any], transaction_amount: Any, money_ledgers: Sequence[str] = ()) -> BankSide:
+  """The side of a learned template that holds its bank leg when it is replayed on a transaction of this sign: an
+  expense-learned template settled on its credit account and an income-learned one on its debit account, also when
+  a refund mirrors it; a template of unknown direction follows the transaction's sign."""
+  learned = _learned_direction(tmpl, money_ledgers)
+  if learned == "expense":
+    return "credit"
+  if learned == "income":
+    return "debit"
+  return bank_side_of(transaction_amount)
+
+
+def bind_template_to_settlement_account(
+  tmpl: Mapping[str, Any], transaction_amount: Any, settlement_account: str, money_ledgers: Sequence[str] = ()
+) -> dict[str, Any]:
+  """bindTemplateToSettlementAccount: a learned template as it books on this transaction, its bank leg on the
+  transaction's own settlement ledger instead of the cash ledger it happened to be learned on (crm#1046)."""
+  return settle_bank_leg(tmpl, _template_bank_side(tmpl, transaction_amount, money_ledgers), settlement_account, money_ledgers)  # type: ignore[return-value]
+
+
+def contradicts_learned_direction(tmpl: Mapping[str, Any], transaction_amount: Any) -> bool:
+  """Whether a transaction of this sign runs against the template's learned direction: money in on an
+  expense-learned template (a supplier's refund) or money out on an income-learned one (a customer refunded). The
+  booking mirrors such a match, and the row's proposal, the review policy and the MCP suggestion tool say so before it
+  is booked (crm#1598)."""
+  learned = _learned_direction(tmpl)
+  is_expense = transaction_amount < 0
+  return (learned == "expense" and not is_expense) or (learned == "income" and is_expense)
 
 
 def _vat_line(account_number: str, debit: float, credit: float, description: str, **extra: Any) -> VatJournalLine:
@@ -891,6 +971,17 @@ class TemplateUpsertParams:
 
 
 _ACTIVE_TEMPLATES_SQL = "SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = true"
+
+
+_SWITCHED_OFF_TEMPLATES_SQL = "SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = false ORDER BY id"
+
+
+async def _fetch_all(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+  """Every row of a read (fetchAllRows: one company holds more than PostgREST's 1,000-row page). A failed read raises,
+  as fetchAllRows throws; it runs in a savepoint, so the caller's transaction stays usable."""
+  async with session.begin_nested():
+    rows = (await session.execute(text(sql), params)).mappings().all()
+  return [pg_row(r) for r in rows]
 
 
 async def _select_all(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]] | None:

@@ -4,8 +4,7 @@ accounted#37: the assistant's read says a software vendor's purchase is a servic
 the company's learned counterpart books it as an EU service (ruta 21, 4535), the default a counterpart learned as one pair
 always books. Settled counterparts (three bookings or more) used to book straight from the row in the EU box.
 
-dispute_reverse_charge_box (propose.ts, banking.delta.19) stands on the reverse-charge helpers of bookkeeping's proposal.ts at
-f55bc8614, so every case is strict behind_pin on propose.ts."""
+What the review and the why make of the mark is bookkeeping's proposal.ts: strict behind_pin on it."""
 
 from typing import Any
 
@@ -18,7 +17,7 @@ from api.transactions import propose
 from api.transactions.category_suggestions import build_counterparty_suggestion, row_proposal
 from api.transactions.direct_booking import books_without_review
 
-pytestmark = behind_pin("files", "src/lib/transactions/propose.ts", "disputeReverseChargeBox")
+REVIEW = behind_pin("files", "src/lib/bookkeeping/proposal.ts", "reverseChargeBoxDispute and inReverseChargeBox, what the review and the why say")
 
 NON_EU = {"vat_treatment": "reverse_charge", "reverse_charge_kind": "non_eu_services"}
 EU = {"vat_treatment": "reverse_charge", "reverse_charge_kind": "eu_services"}
@@ -65,6 +64,7 @@ def catalog(template_id: str, confidence: float = 1, source: Any = "catalog") ->
 
 
 class TestDisputeReverseChargeBox:
+  @REVIEW
   def test_sends_a_settled_counterpart_to_review_when_the_read_names_another_box(self) -> None:
     cp = counterpart()
     assert books_without_review(cp) is True
@@ -112,6 +112,7 @@ class TestDisputeReverseChargeBox:
     assert "read_reverse_charge_kind" not in dispute([non_eu], NON_EU)[0]
     assert dispute([non_eu], EU)[0]["read_reverse_charge_kind"] == "eu_services"
 
+  @behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "the catalog template of a seller outside the EU")
   def test_compares_a_catalog_template_by_the_box_its_supplier_type_books(self) -> None:
     out = dispute([catalog("it_saas_eu", 0.8), catalog("it_saas_non_eu", 0.8)], NON_EU)
     assert [p.get("read_reverse_charge_kind") for p in out] == ["non_eu_services", None]
@@ -141,6 +142,7 @@ class TestSwedishMomsOnAPurchaseTheReadPlacesAbroad:
   def swedish() -> dict[str, Any]:
     return counterpart(counterparty_name="google ads", debit_account="5910", vat_treatment="standard_25", vat_account="2641")
 
+  @REVIEW
   def test_sends_a_settled_counterpart_with_swedish_moms_to_review_on_the_reads_box(self) -> None:
     cp = self.swedish()
     assert books_without_review(cp) is True
@@ -160,6 +162,7 @@ class TestSwedishMomsOnAPurchaseTheReadPlacesAbroad:
     }
     assert box_dispute(opened) is None
 
+  @REVIEW
   def test_reads_swedish_moms_off_a_learned_patterns_2641_line(self) -> None:
     cp = counterpart(
       vat_treatment=None,
@@ -172,6 +175,7 @@ class TestSwedishMomsOnAPurchaseTheReadPlacesAbroad:
     assert box_dispute(out) == {"proposal": "swedish_vat", "read": "non_eu_services"}
     assert books_without_review(out) is False
 
+  @REVIEW
   def test_marks_the_catalogs_swedish_moms_template_too(self) -> None:
     [out] = dispute([catalog("it_saas_subscription", 0.9)], NON_EU)
     assert box_dispute(out) == {"proposal": "swedish_vat", "read": "non_eu_services"}
@@ -187,6 +191,7 @@ class TestSwedishMomsOnAPurchaseTheReadPlacesAbroad:
     refund = counterpart(debit_account="1930", credit_account="5420", vat_treatment="standard_25", vat_account="2641")
     assert dispute([refund], EU)[0] is refund
 
+  @REVIEW
   def test_says_both_in_the_why_for_an_agent(self) -> None:
     [out] = dispute([self.swedish()], NON_EU)
     assert why_text_sv(out) == (
@@ -196,6 +201,7 @@ class TestSwedishMomsOnAPurchaseTheReadPlacesAbroad:
 
 
 class TestInReverseChargeBoxTheReviewOpenedOnTheReadsBox:
+  @REVIEW
   def test_books_a_one_pair_counterpart_on_its_account_in_the_reads_box_keeping_where_it_came_from(self) -> None:
     [cp] = dispute([counterpart(default_dimensions={"1": "KS02"})], NON_EU)
     opened = in_box(cp, "non_eu_services", -200, "aktiebolag")
@@ -218,6 +224,7 @@ class TestInReverseChargeBoxTheReviewOpenedOnTheReadsBox:
     }
     assert {key: body.get(key) for key in expected} == expected
 
+  @REVIEW
   def test_takes_a_learned_patterns_one_cost_line_beside_its_basis_pair_with_its_dimensions(self) -> None:
     [cp] = dispute([counterpart(vat_treatment=None, line_pattern=pattern("4535"))], NON_EU)
     opened = in_box(cp, "non_eu_services", -200)
@@ -226,10 +233,12 @@ class TestInReverseChargeBoxTheReviewOpenedOnTheReadsBox:
     assert opened["line_pattern"] is None
     assert opened["default_dimensions"] == {"1": "KS01"}
 
+  @REVIEW
   def test_opens_a_pattern_with_several_cost_lines_as_it_is(self) -> None:
     cp = counterpart(vat_treatment=None, line_pattern=pattern("4535", ("5420", 0.5), ("6540", 0.5)))
     assert in_box(cp, "non_eu_services", -200) is None
 
+  @REVIEW
   def test_books_a_catalog_template_on_its_own_account_in_the_reads_box(self) -> None:
     opened = in_box(catalog("it_saas_eu"), "non_eu_services", -200, "aktiebolag")
     assert opened["booking"] == {
@@ -242,6 +251,7 @@ class TestInReverseChargeBoxTheReviewOpenedOnTheReadsBox:
 
 
 class TestTheBoxDisputeForAnAgent:
+  @REVIEW
   def test_says_both_boxes_in_the_why(self) -> None:
     [cp] = dispute([counterpart()], NON_EU)
     assert why_text_sv(cp) == (

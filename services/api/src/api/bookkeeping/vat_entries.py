@@ -379,6 +379,28 @@ def generate_reverse_charge_purchase_lines(
   ]
 
 
+type BankRowNature = Literal["expense", "income"]
+"""What a bank row's business line is: a purchase or a sale."""
+
+
+def output_vat_treatment_of_account(account: str) -> Literal["standard_25", "reduced_12", "reduced_6"] | None:
+  """outputVatTreatmentOfAccount: the treatment of an utgående moms account (2611 is 25 %, 2621 12 %, 2631 6 %, and
+  their siblings), read off bookingVatRole; None for any other account, reverse-charge legs included."""
+  role = moms_box_mapping.booking_vat_role(account)
+  return role if role in ("standard_25", "reduced_12", "reduced_6") else None  # type: ignore[return-value]
+
+
+def vat_account_nature(account: str | None) -> BankRowNature | None:
+  """vatAccountNature: which kind of booking a moms account belongs to: utgående moms is a sale's, ingående moms (264x)
+  and the reverse-charge legs a purchase's. None for no account or any other account."""
+  if not account:
+    return None
+  if output_vat_treatment_of_account(account):
+    return "income"
+  role = moms_box_mapping.booking_vat_role(account)
+  return "expense" if role in ("input", "reverse_charge") else None
+
+
 def generate_reverse_charge_basis_lines(base_amount: float, vat_rate: float | None, supplier_type: ReverseChargeSupplierType) -> list[dict[str, Any]]:
   """generateReverseChargeBasisLines (ported early by bookkeeping.api.08 for the supplier credit note): only the
   basis pair (44xx|45xx D / 4598 K) of a reverse-charge purchase, for the supplier type's kind. None is the TS

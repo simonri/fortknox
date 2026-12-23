@@ -12,7 +12,7 @@ reports ruta 20-24), or by the company's posted bookings of the counterparty, ev
 pair books. Anything else asks.
 
 The check (reverse-charge-box-evidence.ts, called by propose.ts) stands on the reverse-charge helpers of bookkeeping's
-vat-entries.ts and proposal.ts at f55bc8614, so the cases it decides are strict behind_pin on propose.ts (banking.delta.19)."""
+vat-entries.ts and proposal.ts."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -36,8 +36,6 @@ from sqlalchemy import text
 
 __all__ = ["world"]
 
-BOX = behind_pin("files", "src/lib/transactions/propose.ts", "markUnconfirmedReverseChargeBoxes")
-HISTORY = behind_pin("files", "src/lib/transactions/propose.ts", "historyConfirmsBox (reverse-charge-box-evidence.ts)")
 LOG = pytest.mark.needs_stub("api.agent.suggestion_log.classify.offered_suggestions")
 
 # resolveVatTreatmentRuta on a class 4-6 account, for the momskoder these cases configure.
@@ -141,14 +139,13 @@ async def momskod(world: ProposeWorld, account: str, treatment: str, rate: float
 
 @pytest.mark.asyncio
 class TestALearnedReverseChargePairBooksFromOneClickOnlyWhenItsBoxIsConfirmed:
-  @BOX
   async def test_asks_when_the_company_books_the_counterparty_in_ruta_22_and_the_pair_books_ruta_21(self, world: ProposeWorld) -> None:
     offer = await propose(world, pair(), [outside_eu(), outside_eu(), outside_eu()])
     assert offer.lead["source"] == "counterparty"
     assert offer.lead["reverse_charge_box_unconfirmed"] is True
     assert offer.reason == "evidence"
 
-  @BOX
+  @behind_pin("files", "src/lib/bookkeeping/proposal.ts", "the why of an unconfirmed box")
   async def test_says_why_to_an_agent(self, world: ProposeWorld) -> None:
     why = why_text_sv((await propose(world, pair(), [outside_eu()])).lead)
     assert "ruta 21" in why
@@ -159,22 +156,18 @@ class TestALearnedReverseChargePairBooksFromOneClickOnlyWhenItsBoxIsConfirmed:
     logged = offered_suggestions((await propose(world, pair(), [outside_eu()])).proposals)["suggestions"]
     assert logged[0]["evidence"]["reverse_charge_box_unconfirmed"] is True
 
-  @BOX
   async def test_asks_when_the_books_mix_the_two_boxes(self, world: ProposeWorld) -> None:
     assert (await propose(world, pair(), [inside_eu(), outside_eu(), inside_eu()])).reason == "evidence"
 
-  @BOX
   @pytest.mark.parametrize("booked", [(), (swedish_moms(),)], ids=["no booking", "Swedish moms"])
   async def test_asks_when_no_posted_reverse_charge_of_the_counterparty_is_in_the_books(self, world: ProposeWorld, booked: Sequence[Booking]) -> None:
     offer = await propose(world, pair(), booked)
     assert offer.lead["reverse_charge_box_unconfirmed"] is True
     assert offer.reason == "evidence"
 
-  @BOX
   async def test_asks_when_the_books_cannot_be_read(self, world: ProposeWorld) -> None:
     assert (await propose(world, pair(), RuntimeError("timeout"))).reason == "evidence"
 
-  @BOX
   async def test_asks_when_the_chart_cannot_be_read_even_with_every_posted_reverse_charge_in_ruta_21(self, world: ProposeWorld) -> None:
     # Without the momskoder the history's accounts read by number alone.
     async with failing_statement(world.session, "FROM chart_of_accounts"):
@@ -182,7 +175,6 @@ class TestALearnedReverseChargePairBooksFromOneClickOnlyWhenItsBoxIsConfirmed:
     assert offer.lead["reverse_charge_box_unconfirmed"] is True
     assert offer.reason == "evidence"
 
-  @BOX
   async def test_books_from_one_click_as_before_when_every_posted_reverse_charge_is_in_ruta_21(self, world: ProposeWorld) -> None:
     offer = await propose(world, pair(), [inside_eu(), inside_eu(), swedish_moms()])
     assert "reverse_charge_box_unconfirmed" not in offer.lead
@@ -231,7 +223,6 @@ def confirms(bookings: Sequence[Booking], kind: str, *momskoder: tuple[str, str,
   return bool(evidence.history_confirms_box(bookings, kind, chart))
 
 
-@HISTORY
 class TestHistoryConfirmsBox:
   def test_confirms_only_a_box_every_posted_reverse_charge_of_the_counterparty_booked(self) -> None:
     assert confirms([inside_eu(), inside_eu()], "eu_services") is True

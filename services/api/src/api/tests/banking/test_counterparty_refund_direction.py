@@ -25,8 +25,6 @@ from api.transactions.category_suggestions import build_counterparty_suggestion
 from api.transactions.direct_booking import DIRECT_BOOKING_ON, books_without_review, review_reason
 from sqlalchemy.ext.asyncio import AsyncSession
 
-decision = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "contradictsLearnedDirection, the one decision")
-
 # A software subscription learned as a reverse-charge cost, booked often enough to be a habit.
 SOFTWARE = make_categorization_template(
   counterparty_name="anthropic",
@@ -42,7 +40,7 @@ PURCHASE_ROW = make_transaction(id="tx-purchase", amount=-766.7, description="AN
 
 
 def contradicts(template: dict[str, Any], amount: float) -> bool:
-  return bool(counterparty_templates.contradicts_learned_direction(template, amount))  # type: ignore[attr-defined]
+  return bool(counterparty_templates.contradicts_learned_direction(template, amount))
 
 
 def refund_suggestion() -> dict[str, Any]:
@@ -53,7 +51,6 @@ def legs(s: Any) -> tuple[str, str]:
   return s["debit_account"], s["credit_account"]
 
 
-@decision
 class TestContradictsLearnedDirection:
   def test_flags_money_in_on_an_expense_learned_template_and_money_out_on_an_income_learned_one(self) -> None:
     assert contradicts(SOFTWARE, 766.7) is True
@@ -133,7 +130,6 @@ async def test_proposes_the_counterpart_the_real_matcher_finds(session: AsyncSes
 
 
 @pytest.mark.asyncio
-@behind_pin("files", "src/lib/transactions/propose.ts", "the row decides against the stored template")
 async def test_mirrors_and_flags_the_counterpart_on_the_refund_row_only(session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
   match = CounterpartyTemplateMatch(template=SOFTWARE, match_method="exact_normalized", confidence=0.95)
 

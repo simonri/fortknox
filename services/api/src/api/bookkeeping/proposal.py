@@ -16,11 +16,19 @@ undefined is left out. Pure data and pure functions over the static catalog.
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
+from api.bookkeeping.bank_leg import is_cash_ledger
 from api.bookkeeping.booking_templates import get_template_by_id
 from api.bookkeeping.category_mapping import get_default_account_for_category, get_default_vat_treatment_for_category
 from api.bookkeeping.proposal_lines import resolve_template_accounts_for_entity
 from api.bookkeeping.template_group_colors import TemplateHue, account_hue, template_group_hue
 from api.bookkeeping.template_library import is_library_template_id
+from api.bookkeeping.vat_entries import (
+  DEFAULT_REVERSE_CHARGE_KIND,
+  ReverseChargeKind,
+  reverse_charge_kind_for_basis_account,
+  reverse_charge_kind_for_supplier_type,
+)
 
 type ProposalSource = Literal["rule", "recent", "catalog", "counterparty", "assistant", "manual", "clearing", "precedent"]
 
@@ -202,6 +210,54 @@ def preview_input_for(p: Mapping[str, Any], ctx: Mapping[str, Any]) -> dict[str,
 def template_behind(p: Mapping[str, Any]) -> Any:
   """The catalog template behind a proposal, when it has one."""
   return get_template_by_id(p["booking"]["template_id"]) if p["booking"]["kind"] == "template" else None
+
+
+def reverse_charge_boxes_of(p: Mapping[str, Any]) -> list[ReverseChargeKind]:
+  """The boxes a proposal reports its reverse-charge basis in (ruta 20-24), as its booking posts them: a learned
+  pattern's basis accounts (4515, 4535, 4531 and so on). Otherwise the cost account itself when it is a basis account,
+  else the box the booking names, else EU services, the engine's default: a counterpart learned as one pair stores no
+  supplier country, so its box was never learned. Empty when the proposal books no reverse charge. A cost account whose
+  own momskod is a reverse-charge purchase settles its box at booking and is not seen here."""
+  booking = p["booking"]
+  if booking["kind"] == "counterparty" and p.get("line_pattern"):
+    found = [reverse_charge_kind_for_basis_account(line["account"]) for line in p["line_pattern"] if line.get("type") == "business"]
+    return list(dict.fromkeys(basis["kind"] for basis in found if basis))
+  if _booked_vat_treatment(p) != "reverse_charge":
+    return []
+  own = reverse_charge_kind_for_basis_account(booking["account"] if booking["kind"] == "account" else business_account(p))
+  if own:
+    return [own["kind"]]
+  if booking["kind"] == "account":
+    return [_nn(booking.get("reverse_charge_kind"), DEFAULT_REVERSE_CHARGE_KIND)]
+  template = template_behind(p)
+  if template and template.get("reverse_charge_supplier_type"):
+    return [reverse_charge_kind_for_supplier_type(template["reverse_charge_supplier_type"])]
+  return [DEFAULT_REVERSE_CHARGE_KIND]
+
+
+_SWEDISH_INPUT_VAT_ACCOUNT = resolve_account_role(PINNED_JURISDICTION, "input_vat")
+
+
+_SWEDISH_RATES = frozenset({"standard_25", "reduced_12", "reduced_6"})
+
+
+def books_swedish_input_vat(p: Mapping[str, Any]) -> bool:
+  """True when the proposal books a purchase with Swedish ingående moms: a learned pattern's debit moms line on 2641,
+  otherwise a Swedish rate as the booking's treatment. Money in (the bank on the debit leg) is never one."""
+  if is_cash_ledger(p["debit_account"]):
+    return False
+  if p["booking"]["kind"] == "counterparty" and p.get("line_pattern"):
+    return any(line.get("type") == "vat" and line.get("side") == "debit" and line.get("account") == _SWEDISH_INPUT_VAT_ACCOUNT for line in p["line_pattern"])
+  return _booked_vat_treatment(p) in _SWEDISH_RATES
+
+
+def _booked_vat_treatment(p: Mapping[str, Any]) -> Any:
+  """The treatment a proposal without a learned pattern books: the account booking's, else the catalog template's, else
+  the proposal's own."""
+  if p["booking"]["kind"] == "account":
+    return p["booking"]["vat_treatment"]
+  template = template_behind(p)
+  return _nn(template["vat_treatment"] if template else None, p.get("vat_treatment"))
 
 
 def why_key_for(p: Mapping[str, Any]) -> dict[str, Any]:

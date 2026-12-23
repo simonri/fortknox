@@ -775,7 +775,7 @@ src/app/api/transactions/__tests__/route.test.ts,test,banking,24,486,done,delta 
 src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,35,1439,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 35/35 (test_transactions_bulk_book_route.py; banking.delta.16 runs the 12 that waited for bulk-book.ts but the booking review case, needs_stub match_booking_of_rows)"
 src/app/api/transactions/migration-coverage/__tests__/route.test.ts,test,banking,5,166,done,ported early by banking.delta.01: cases 5/5 (tests/banking/test_transaction_migration_coverage_route.py)
 src/app/api/transactions/previous-system/__tests__/route.test.ts,test,banking,9,189,done,ported early by banking.delta.01: cases 9/9 (tests/banking/test_transaction_previous_system_route.py)
-src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,15,389,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 15/15 (test_transactions_suggest_categories_route.py; 1 strict behind_pin on lib/transactions/propose.ts, banking.delta.19)"
+src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,15,389,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 15/15 (test_transactions_suggest_categories_route.py)
 src/app/api/user/analytics-consent/__tests__/route.test.ts,test,auth,7,66,done,services/api/src/api/tests/auth/test_analytics_consent_route.py; cases 7/7 (the workspace write replaced by a recorder)
 src/app/api/user/preferences/__tests__/route.test.ts,test,auth,14,178,done,delta b0b481b9d..f55bc8614: +26/-3; services/api/src/api/tests/auth/test_user_routes.py; cases 14/14 (the cleared cookie is the cleared Redis timeout slot)
 src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,46,529,done,"delta b0b481b9d..f55bc8614: +273/-0; services/api/src/api/tests/auth/test_user_routes.py; cases 46/46 (+7 for Zod datetime calendar checks, +4 owner-value pins)"
@@ -4654,7 +4654,7 @@ src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,
 src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,banking,8,144,done,delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 8/8 (services/api/src/api/tests/banking/test_booking_duplicate_guard_skattekonto.py)
 src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,banking,11,252,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 11/11 (services/api/src/api/tests/banking/test_booking_duplicate_guard.py, it.each parametrized, 12 pytest items)"
 src/lib/transactions/__tests__/booking-duplicate-many-candidates.test.ts,test,banking,7,201,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 7/7 (services/api/src/api/tests/banking/test_booking_duplicate_many_candidates.py, slices of 100 ids kept; no 1000-row page here)"
-src/lib/transactions/__tests__/booking-precedent.test.ts,test,banking,25,321,todo,
+src/lib/transactions/__tests__/booking-precedent.test.ts,test,banking,25,321,done,"ported early by banking.delta.19: cases 25/25 (test_booking_precedent_lib.py; the why and the proposal_id strict behind_pin on proposal.ts, the log half needs_stub on agent.api.26)"
 src/lib/transactions/__tests__/booking-screen-fill.test.ts,test,banking,7,67,todo,
 src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,banking,8,145,done,cases 8/8 (test_bulk_book_dimension_policy.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/bulk-book-staging-checks.test.ts,test,banking,22,487,done,delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 22/22 (services/api/src/api/tests/banking/test_bulk_book_staging_checks.py)
@@ -4676,7 +4676,7 @@ src/lib/transactions/__tests__/category-suggestions.test.ts,test,banking,30,420,
 src/lib/transactions/__tests__/channel-twins.test.ts,test,banking,23,283,todo,
 src/lib/transactions/__tests__/clearing-proposals.test.ts,test,banking,9,164,done,ported early by banking.delta.15: cases 8/9 (test_clearing_proposals_lib.py; the paged fallback without the ledger RPC has no counterpart: one statement)
 src/lib/transactions/__tests__/columns-v2.test.ts,test,banking,4,26,done,cases 4/4 (apps/web/src/lib/transactions/columns-v2.test.ts (vitest))
-src/lib/transactions/__tests__/counterparty-refund-direction.test.ts,test,banking,8,144,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 8/8 (services/api/src/api/tests/banking/test_counterparty_refund_direction.py; strict behind_pin on counterparty-templates.ts, category-suggestions.ts, proposal.ts and propose.ts; the assistant slate needs_stub agent candidate_from_proposal)"
+src/lib/transactions/__tests__/counterparty-refund-direction.test.ts,test,banking,8,144,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 8/8 (services/api/src/api/tests/banking/test_counterparty_refund_direction.py; the why strict behind_pin on proposal.ts; the assistant slate needs_stub agent candidate_from_proposal)
 src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,banking,11,154,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 11/11 (services/api/src/api/tests/banking/test_counterparty_suggestion.py; one case strict behind_pin on proposal.ts, the rest pass since banking.delta.17)"
 src/lib/transactions/__tests__/dedup-preview.test.ts,test,banking,10,257,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 10/10 (services/api/src/api/tests/banking/test_dedup_preview.py)
 src/lib/transactions/__tests__/detail-columns.test.ts,test,banking,2,65,todo,
@@ -4726,14 +4726,14 @@ src/lib/transactions/__tests__/parts-read-large-split.test.ts,test,banking,2,99,
 src/lib/transactions/__tests__/parts-read.test.ts,test,banking,6,88,done,cases 6/6 (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
 src/lib/transactions/__tests__/period-filter.test.ts,test,banking,14,114,done,cases 14/14 (apps/web/src/lib/transactions/period-filter.test.ts)
 src/lib/transactions/__tests__/previous-system-rows.test.ts,test,banking,10,232,done,ported early by banking.delta.01: cases 10/10 (tests/banking/test_previous_system_rows_lib.py)
-src/lib/transactions/__tests__/propose-auto-learned.test.ts,test,banking,17,296,done,ported by banking.delta.15: cases 17/17 (test_propose_auto_learned.py; 10 cases strict behind_pin on propose.ts until banking.delta.19; 2 log halves needs_stub on agent.api.26)
-src/lib/transactions/__tests__/propose-box-dispute.test.ts,test,banking,19,238,done,ported by banking.delta.15: cases 19/19 (test_propose_box_dispute.py; all strict behind_pin on propose.ts until banking.delta.19)
+src/lib/transactions/__tests__/propose-auto-learned.test.ts,test,banking,17,296,done,ported by banking.delta.15: cases 17/17 (test_propose_auto_learned.py; 2 log halves needs_stub on agent.api.26)
+src/lib/transactions/__tests__/propose-box-dispute.test.ts,test,banking,19,238,done,"ported by banking.delta.15: cases 19/19 (test_propose_box_dispute.py; 10 strict behind_pin on bookkeeping's proposal.ts, 1 on booking-templates.ts)"
 src/lib/transactions/__tests__/propose-clearing.test.ts,test,banking,3,93,done,ported by banking.delta.15: cases 3/3 (test_propose_clearing.py)
 src/lib/transactions/__tests__/propose-contest.test.ts,test,banking,7,110,done,ported by banking.delta.15: cases 7/7 (test_propose_contest.py)
 src/lib/transactions/__tests__/propose-managed-payments.test.ts,test,banking,1,89,done,ported by banking.delta.15: cases 1/1 (test_propose_managed_payments.py)
-src/lib/transactions/__tests__/propose-precedent.test.ts,test,banking,23,494,done,ported by banking.delta.15: cases 23/23 (test_propose_precedent.py; 11 cases strict behind_pin on propose.ts until banking.delta.19; 2 log halves needs_stub on agent.api.26)
+src/lib/transactions/__tests__/propose-precedent.test.ts,test,banking,23,494,done,ported by banking.delta.15: cases 23/23 (test_propose_precedent.py; 2 log halves needs_stub on agent.api.26)
 src/lib/transactions/__tests__/propose-reads.test.ts,test,banking,7,176,done,ported by banking.delta.15: cases 7/7 (test_propose_reads.py)
-src/lib/transactions/__tests__/propose-reverse-charge-box.test.ts,test,banking,15,239,done,ported by banking.delta.15: cases 15/15 (test_propose_reverse_charge_box.py; 12 cases strict behind_pin on propose.ts until banking.delta.19; 1 log half needs_stub on agent.api.26)
+src/lib/transactions/__tests__/propose-reverse-charge-box.test.ts,test,banking,15,239,done,"ported by banking.delta.15: cases 15/15 (test_propose_reverse_charge_box.py; the why strict behind_pin on proposal.ts, 1 log half needs_stub on agent.api.26)"
 src/lib/transactions/__tests__/propose-skattekonto.test.ts,test,banking,5,70,done,ported by banking.delta.15: cases 5/5 (test_propose_skattekonto.py; 1 case strict behind_pin on booking-templates.ts until bookkeeping.delta.18)
 src/lib/transactions/__tests__/review-choice.test.ts,test,banking,18,198,done,"cases 18/18 (apps/web/src/lib/transactions/review-choice.test.ts, vitest)"
 src/lib/transactions/__tests__/row-category-label.test.ts,test,banking,7,72,done,"cases 7/7 (apps/web/src/lib/transactions/row-category-label.test.ts, vitest)"
@@ -5074,7 +5074,7 @@ tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
 tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,todo,
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
-tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,"services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13, 11 needs_stub (banking.api.18); grants case dropped (PLAN 4.1 step 4)"
+tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13; grants case dropped (PLAN 4.1 step 4)
 tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22, 3 run today, the rest needs_stub (bookkeeping.api.13); grant/direct-write halves dropped (PLAN 4.1 step 4)"
 tests/pg/booking-review-supplier-invoices.pg.test.ts,pg_test,purchasing,12,477,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,187,delta,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"

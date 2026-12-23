@@ -5,15 +5,13 @@ BOOKING_PRECEDENT_COMPANY_IDS. Off: the row proposes and books by one click as b
 person described and a system default still do, and the assistant's read that then stands first on the row never books without a
 review.
 
-The cases whose rule propose.ts gained at f55bc8614 over bookkeeping's mapping-engine.ts and counterparty-templates.ts are
-strict behind_pin on propose.ts (banking.delta.19); what the log records of the offers waits for agent.api.26."""
+What the log records of the offers waits for agent.api.26."""
 
 from typing import Any
 
 import pytest
 from api.agent.suggestion_log.classify import offered_suggestions
 from api.tests.banking.propose_world import DESCRIBED, ProposeWorld, shape, world
-from api.tests.port_manifest import behind_pin
 from api.transactions.category_suggestions import row_proposal
 from api.transactions.direct_booking import DIRECT_BOOKING_ON, review_reason
 
@@ -21,8 +19,6 @@ __all__ = ["world"]
 
 pytestmark = pytest.mark.asyncio
 
-ON = behind_pin("files", "src/lib/transactions/propose.ts", "a company whose auto-learned rows are not read")
-PAUSED = behind_pin("files", "src/lib/transactions/propose.ts", "a paused counterparty rule silences the learned row beside it")
 LOG = pytest.mark.needs_stub("api.agent.suggestion_log.classify.offered_suggestions")
 SYSTEM = {"system": True, "rule_name": "System: Nordverk", "priority": 80, "debit_account": "6110"}
 
@@ -66,12 +62,10 @@ class TestSwitchOnAnAutoLearnedRowProposesNothing:
   def _on(self, world: ProposeWorld) -> None:
     world.precedents_for(world.company)
 
-  @ON
   async def test_the_row_has_no_proposal_from_it(self, world: ProposeWorld) -> None:
     await world.rule()
     assert await world.of(await nordverk(world)) == []
 
-  @ON
   async def test_the_read_that_then_stands_first_never_books_by_one_click(self, world: ProposeWorld) -> None:
     await world.rule()
     tx = await nordverk(world)
@@ -98,7 +92,6 @@ class TestSwitchOnAnAutoLearnedRowProposesNothing:
     assert "replaces_learned_rule" not in proposals[0]
     assert reason(proposals) is None
 
-  @ON
   async def test_a_row_a_person_described_still_leads_and_books_by_one_click(self, world: ProposeWorld) -> None:
     await world.rule()
     await world.rule(**DESCRIBED)
@@ -109,7 +102,6 @@ class TestSwitchOnAnAutoLearnedRowProposesNothing:
     assert (proposals[0]["rule_own"], float(proposals[0]["confidence"])) == (True, 0.98)
     assert reason(proposals) is None
 
-  @ON
   async def test_a_system_default_still_proposes_into_a_review(self, world: ProposeWorld) -> None:
     await world.rule()
     await world.rule(**SYSTEM)
@@ -140,7 +132,6 @@ class TestACounterpartyRuleTheCompanyPausedSilencesTheLearnedRowBesideIt:
   """The booking that learns a counterparty rule writes an auto-learned row beside it; the Regler page shows the rule only, and
   a paused rule matches nothing."""
 
-  @PAUSED
   async def test_the_learned_row_proposes_nothing_for_the_row_and_no_one_click(self, world: ProposeWorld) -> None:
     await world.rule()
     await world.switched_off("nordverk")
@@ -151,7 +142,6 @@ class TestACounterpartyRuleTheCompanyPausedSilencesTheLearnedRowBesideIt:
     await world.switched_off("nordverq")
     assert shape(await world.of(await nordverk(world))) == [("rule", "equipment_small")]
 
-  @PAUSED
   async def test_a_payout_learned_on_money_in_books_by_one_click_until_its_rule_is_paused_then_proposes_nothing(self, world: ProposeWorld) -> None:
     payout = await world.row("Shop payout", 8180.1, description="Shop payout 000123", original_description="Shop payout 000123")
     await world.rule(merchant_pattern="Shop payout", rule_name="Learned: Shop payout", debit_account="1930", credit_account="3001")
@@ -172,7 +162,6 @@ class TestACounterpartyRuleTheCompanyPausedSilencesTheLearnedRowBesideIt:
     await world.switched_off("shop payout", debit_account="1930", credit_account="3001")
     assert "rule" not in [source for source, _ in shape(await world.of(payout))]
 
-  @PAUSED
   async def test_a_row_learned_after_the_pause_proposes_nothing_either_resuming_the_rule_brings_it_back(self, world: ProposeWorld) -> None:
     # The rule's own created_at is now, after the pause.
     await world.rule()
@@ -182,7 +171,6 @@ class TestACounterpartyRuleTheCompanyPausedSilencesTheLearnedRowBesideIt:
     await world.resume_rules()
     assert shape(await world.of(tx)) == [("rule", "equipment_small")]
 
-  @PAUSED
   async def test_a_row_a_person_described_still_leads_and_books_by_one_click(self, world: ProposeWorld) -> None:
     await world.rule()
     await world.rule(**DESCRIBED)
@@ -192,7 +180,6 @@ class TestACounterpartyRuleTheCompanyPausedSilencesTheLearnedRowBesideIt:
     assert proposals[0]["rule_own"] is True
     assert reason(proposals) is None
 
-  @PAUSED
   async def test_a_system_default_still_proposes_into_a_review(self, world: ProposeWorld) -> None:
     await world.rule()
     await world.rule(**SYSTEM)
@@ -212,7 +199,6 @@ class TestACounterpartyRuleTheCompanyPausedSilencesTheLearnedRowBesideIt:
     world.fail_switched_off_reads()
     assert shape(await world.of(await nordverk(world))) == [("rule", "equipment_small")]
 
-  @ON
   async def test_a_company_whose_learned_rows_are_not_read_makes_no_read_of_the_switched_off_rules_by_name(self, world: ProposeWorld) -> None:
     world.precedents_for(world.company)
     by_name = world.count_reads("read_switched_off_rules_by_name")

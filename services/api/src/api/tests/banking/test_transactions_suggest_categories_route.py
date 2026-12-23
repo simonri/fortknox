@@ -23,7 +23,6 @@ from api.models.user import User
 from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
 from api.transactions import salary_run_payouts
 from api.transactions.salary_run_payouts import SalaryRunPayouts
 from fastapi import FastAPI
@@ -37,6 +36,7 @@ class Topology:
 
   def __init__(self, orphaned: list[str], contexts: dict[str, tuple[str | None, list[str]]] | None = None) -> None:
     self.orphaned = set(orphaned)
+    self.card_ledgers: tuple[str, ...] = ()
     self._contexts = contexts or {}
 
   def context_for(self, cash_account_id: Any) -> CounterLegContext:
@@ -210,7 +210,6 @@ class TestSuggestCategories:
     assert res.status_code == 200
     assert any(s["debit_account"] == "5010" and s["credit_account"] == "1931" for s in suggestions(res, t))
 
-  @behind_pin("files", "src/lib/transactions/propose.ts", "bindTemplateToSettlementAccount puts a learned bank leg on the row's own ledger")
   async def test_offers_a_template_learned_on_another_own_currency_account_on_the_transaction_s_own_ledger(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:

@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
 from api.bookkeeping import booking_templates, counterparty_templates
-from api.bookkeeping.bank_leg import bank_side_of, settle_bank_leg
+from api.bookkeeping.bank_leg import bank_side_of, pair_learned_on_money_in, settle_bank_leg
 from api.bookkeeping.own_account_detector import detect_own_account_transfer
 from api.bookkeeping.vat_entries import (
   DEFAULT_REVERSE_CHARGE_KIND,
@@ -34,6 +34,8 @@ from api.common.js_error import error_message
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
 from api.common.shared_types import MappingResult, VatJournalLine
+from api.common.switches.booking_precedent_switch import is_booking_precedent_enabled
+from api.common.zod import js_trim
 from api.companies.entity_type import owner_settlement_account
 from api.dimensions import service as dimensions
 from api.money import from_double, js_math_round, to_double
@@ -51,6 +53,56 @@ LATEST_KNOWN_YEAR = 2027
 
 CAPITALIZATION_THRESHOLD_YEARS: frozenset[int] = frozenset(PRISBASBELOPP_HALVES)
 """The years with a known threshold; a year missing here silently uses LATEST_KNOWN_YEAR."""
+
+
+AUTO_LEARNED_MAPPING_SOURCE = "auto"
+
+
+def is_auto_learned_mapping_rule(rule: Mapping[str, Any]) -> bool:
+  """isAutoLearnedMappingRule: a company's auto-learned mapping row, written by the plain path of
+  save_user_mapping_rule on a booking, never by a person. A system default (company_id null) is never one, whatever its
+  source says; a row a person described (source 'user_description') is not one either."""
+  return rule.get("company_id") is not None and rule.get("source") == AUTO_LEARNED_MAPPING_SOURCE
+
+
+def reads_auto_learned_mapping_rules(company_id: Any) -> bool:
+  """readsAutoLearnedMappingRules: whether the company's auto-learned mapping rows are written and read. They are,
+  except for a company in BOOKING_PRECEDENT_COMPANY_IDS: there no booking writes one and no reader takes one, while the
+  rows already stored stay as they are."""
+  return not is_booking_precedent_enabled(str(company_id))
+
+
+def mapping_rules_read[T: Mapping[str, Any]](company_id: Any, rules: Sequence[T]) -> list[T]:
+  """mappingRulesRead: the mapping rules a reader takes for the company, every row it was handed, or those without the
+  company's auto-learned rows where they are not read. Every reader of mapping_rules passes here (the proposals,
+  evaluate_mapping_rules and the MCP suggestion tool), then reads them beside the company's switched-off counterparty
+  rules (mapping_rules_beside_switched_off)."""
+  if reads_auto_learned_mapping_rules(company_id):
+    return list(rules)
+  return [rule for rule in rules if not is_auto_learned_mapping_rule(rule)]
+
+
+def mapping_rules_beside_switched_off[T: Mapping[str, Any]](rules: list[T], switched_off: Mapping[str, Sequence[Mapping[str, Any]]]) -> list[T]:
+  """mappingRulesBesideSwitchedOff: the rules handed in, less each auto-learned row of a counterparty rule the company
+  switched off (counterparty_templates.read_switched_off_rules_by_name). The booking that learns a counterparty rule
+  writes the auto-learned row from the same merchant text, and the Regler page shows only the counterparty rule, so a
+  pause there silences the row too, and resuming it brings the row back.
+
+  The row is that rule's when both hold: its merchant text, or that text's counterparty key, is the rule's key or an
+  alias; and it books the same way round (money in or money out), since a rule holds one direction. A row a person
+  described and a system default are rules of their own and stand."""
+  if not switched_off:
+    return rules
+  return [rule for rule in rules if not (is_auto_learned_mapping_rule(rule) and _learned_with_switched_off_rule(rule, switched_off))]
+
+
+def _learned_with_switched_off_rule(rule: Mapping[str, Any], switched_off: Mapping[str, Sequence[Mapping[str, Any]]]) -> bool:
+  if not rule.get("merchant_pattern"):
+    return False
+  merchant = counterparty_templates.mapping_pattern_text(rule["merchant_pattern"])
+  money_in = pair_learned_on_money_in(rule)
+  names = (js_trim(merchant).lower(), counterparty_templates.normalize_counterparty_name(merchant))
+  return any(pair_learned_on_money_in(off) == money_in for name in names for off in switched_off.get(name, ()))
 
 
 def _get_capitalization_threshold(year: int) -> int:

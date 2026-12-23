@@ -7,10 +7,12 @@ from datetime import date
 from uuid import UUID
 
 import pytest
+import structlog
 from api.tests.banking.conftest import replica
 from api.tests.banking.ingest_world import failing_statement
-from api.tests.banking.match_batch_world import BatchWorld, customer, world
+from api.tests.banking.match_batch_world import BatchWorld, customer, supplier, world
 from api.tests.ledger.conftest import insert_entry, insert_period
+from api.transactions.match_batch import match_transaction_batch
 from sqlalchemy import text
 
 pytestmark = pytest.mark.asyncio
@@ -89,3 +91,16 @@ class TestMatchTransactionBatch:
     assert (outcome.ok, outcome.code) == (False, "MATCH_INVOICE_CREDIT_NOTE")
     assert outcome.details == {"invoiceId": original, "reason": "active_credit_note"}
     assert_nothing_ran(world)
+
+
+@pytest.mark.parametrize("incoming", [True, False])
+async def test_a_dry_run_refuses_a_row_from_before_on_the_other_side_of_the_batch(world: BatchWorld, incoming: bool) -> None:
+  # Not in the TS suite: the route schema refuses it first; the dry run of the other doors (agent, approvals) reaches this one.
+  tx_id = await world.row(1500 if incoming else -1500)
+  allocation = customer(await world.invoice(1000), 1000) if incoming else supplier(await world.supplier_invoice(1000), 1000)
+  extra = {"supplier_debts": [{"account": "2440", "amount": 500}]} if incoming else {"customer_receivables": [{"account": "1510", "amount": 500}]}
+  outcome = await match_transaction_batch(
+    world.session, world.company, world.user.id, structlog.get_logger(), str(tx_id), {"allocations": [allocation], **extra}, dry_run=True
+  )
+  assert (outcome.ok, outcome.code) == (False, "BATCH_DEBT_SUPPLIER_ONLY" if incoming else "BATCH_RECEIVABLE_CUSTOMER_ONLY")
+  assert_nothing_ran(world)

@@ -172,12 +172,10 @@ class TestBankLineSuggestions:
     # The value the policy version reads (direct-booking.ts at f55bc8614).
     assert BANK_LINE_SUGGESTIONS.policy_version() == "direct-booking.6;assistant_sure=0.8;counterpart_seen=3;calibrator=none"
 
-  @pytest.mark.needs_stub("api.transactions.propose.bank_proposal_rules_revision")
   async def test_rules_revision_and_policy_version_the_constants_the_log_recorded_before(self) -> None:
     assert BANK_LINE_SUGGESTIONS.rules_revision("company-1") == "bank-proposals.7"
     assert BANK_LINE_SUGGESTIONS.policy_version() == direct_booking.DIRECT_BOOKING_POLICY_VERSION
 
-  @pytest.mark.needs_stub("api.transactions.propose.bank_proposal_rules_revision")
   async def test_rules_revision_a_company_proposed_for_by_the_precedent_rules_records_them(self, monkeypatch: pytest.MonkeyPatch) -> None:
     from api.settings import settings
 

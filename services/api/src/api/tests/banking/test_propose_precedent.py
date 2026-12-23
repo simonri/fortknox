@@ -12,8 +12,7 @@ own proposes for it and the books hold an earlier booking that says one account;
 logged. Which stored rows are an earlier booking at all is booking_precedents' answer (tests/pg/booking-precedents.pg.test.ts),
 faked by propose_world as the TS mocked the RPC.
 
-What the port does not hold yet is strict behind_pin on propose.ts (banking.delta.19); what the log records of the offers waits
-for agent.api.26."""
+What the log records of the offers waits for agent.api.26."""
 
 from typing import Any
 
@@ -24,7 +23,6 @@ from api.bookkeeping.mapping_engine import evaluate_mapping_rules
 from api.bookkeeping.proposal import account_proposal
 from api.tests.banking.propose_world import DESCRIBED, ProposeWorld, shape, world
 from api.tests.fixtures.accounted_rows import make_categorization_template
-from api.tests.port_manifest import behind_pin
 from api.transactions.category_suggestions import row_proposal
 from api.transactions.direct_booking import DIRECT_BOOKING_ON, review_reason, review_required
 
@@ -32,7 +30,6 @@ __all__ = ["world"]
 
 pytestmark = pytest.mark.asyncio
 
-PRECEDENT = behind_pin("files", "src/lib/transactions/propose.ts", "a row no rule answers leads with the company's own earlier booking")
 LOG = pytest.mark.needs_stub("api.agent.suggestion_log.classify.offered_suggestions")
 
 type Line = tuple[str, Any, Any]
@@ -110,7 +107,6 @@ class TestSwitchOffNothingChanges:
       ("counterparty_template", "counterparty:tpl-sydkraft", {"seen_count": 5, "rule_mode": "propose"})
     ]
 
-  @behind_pin("files", "src/lib/transactions/propose.ts", "the switched-off rules are read by name beside the learned rows")
   async def test_makes_neither_the_precedent_read_nor_the_read_of_switched_off_rules_by_the_row(self, world: ProposeWorld) -> None:
     rows = await self.scene(world)
     by_row, by_name = world.count_reads("find_switched_off_counterparty_rules"), world.count_reads("read_switched_off_rules_by_name")
@@ -132,7 +128,6 @@ class TestSwitchOnTheEarlierBookingLeadsWhereNoRuleProposes:
   def _on(self, world: ProposeWorld) -> None:
     world.precedents_for(world.company)
 
-  @PRECEDENT
   async def test_is_the_first_proposal_the_account_and_moms_of_the_most_recent_booking_with_the_count_that_agree(self, world: ProposeWorld) -> None:
     world.booked = {"Nordverk": [software(), software(), earlier(("6110", 500, 0), BANK)]}
     [first] = await world.of(await world.row("Nordverk"))
@@ -152,7 +147,6 @@ class TestSwitchOnTheEarlierBookingLeadsWhereNoRuleProposes:
     assert {**first, "confidence": round(float(first["confidence"]), 10)} == {**expected, "requires_review": True, "seen_count": 2}
     assert world.asked == [["Nordverk"]]
 
-  @PRECEDENT
   async def test_never_books_by_one_click_however_many_bookings_agree(self, world: ProposeWorld) -> None:
     world.booked = {"Nordverk": [software() for _ in range(20)]}
     proposals = await world.of(await world.row("Nordverk"))
@@ -172,7 +166,6 @@ class TestSwitchOnTheEarlierBookingLeadsWhereNoRuleProposes:
     logged = offered_suggestions(await world.of(await world.row("Nordverk")))["suggestions"]
     assert [(s["source"], s["source_id"], s["rank"], s["evidence"]) for s in logged] == [("precedent", "precedent:5420", 0, {"seen_count": 20})]
 
-  @PRECEDENT
   async def test_stands_ahead_of_a_system_default_a_sure_read_of_the_receipt_and_the_catalog_so_the_row_opens_a_review(self, world: ProposeWorld) -> None:
     tx = await world.row("Nordverk", document_id=await world.document())
     await world.rule(**SYSTEM)
@@ -184,7 +177,6 @@ class TestSwitchOnTheEarlierBookingLeadsWhereNoRuleProposes:
     # The read is not marked: no auto-learned row stood on this row.
     assert "replaces_learned_rule" not in proposals[2]
 
-  @PRECEDENT
   async def test_stands_where_an_auto_learned_mapping_row_stood_and_the_read_below_it_is_marked(self, world: ProposeWorld) -> None:
     tx = await world.row("Nordverk", document_id=await world.document())
     await world.rule()
@@ -195,19 +187,16 @@ class TestSwitchOnTheEarlierBookingLeadsWhereNoRuleProposes:
     assert proposals[1]["replaces_learned_rule"] is True
     assert [review_reason(p, DIRECT_BOOKING_ON) for p in proposals] == ["evidence", "evidence"]
 
-  @PRECEDENT
   async def test_passes_over_a_payment_that_settled_a_supplier_invoice_and_takes_the_next_older_ordinary_booking(self, world: ProposeWorld) -> None:
     world.booked = {"Nordverk": [earlier(("2440", 500, 0), BANK), software()]}
     proposals = await world.of(await world.row("Nordverk"))
     assert [(p["source"], p["template_id"], p.get("seen_count")) for p in proposals] == [("precedent", "precedent:5420", 1)]
 
-  @PRECEDENT
   async def test_passes_over_a_payment_that_settled_a_customer_invoice_and_takes_the_next_older_ordinary_booking(self, world: ProposeWorld) -> None:
     world.booked = {"Nordverk": [earlier(("1930", 500, 0), ("1510", 0, 500), amount=500), sale()]}
     proposals = await world.of(await world.row("Nordverk", 500))
     assert [(p["source"], p["template_id"], p.get("seen_count")) for p in proposals] == [("precedent", "precedent:3001", 1)]
 
-  @PRECEDENT
   async def test_a_clearing_proposal_still_leads_above_it(self, world: ProposeWorld) -> None:
     # Money in: the rows a clearing proposer is asked about.
     payout = await world.row("Nordverk", 500)
@@ -227,7 +216,6 @@ class TestSwitchOnTheEarlierBookingLeadsWhereNoRuleProposes:
     world.booked = {"Nordverk": [sale()]}
     assert shape(await world.of(payout)) == [("clearing", "clearing:pos:card"), ("precedent", "precedent:3001")]
 
-  @PRECEDENT
   async def test_asks_the_books_once_for_all_the_rows_and_only_about_rows_no_rule_answers(self, world: ProposeWorld) -> None:
     nordverk, sydkraft, vatten, again = [await world.row(name) for name in ("Nordverk", "Sydkraft", "Vattenverket", "Nordverk")]
     world.match(sydkraft, counterparty_rule("sydkraft"))
@@ -261,12 +249,10 @@ class TestSwitchOnNeverOtherwise:
     assert await world.of(await world.row("Nordverk")) == []
     assert world.asked == []
 
-  @PRECEDENT
   async def test_a_switched_off_rule_of_another_counterparty_silences_nothing(self, world: ProposeWorld) -> None:
     await world.switched_off("sydkraft")
     assert sources(await world.of(await world.row("Nordverk"))) == ["precedent"]
 
-  @PRECEDENT
   async def test_the_books_hold_no_earlier_booking_of_the_counterparty(self, world: ProposeWorld) -> None:
     world.booked = {}
     assert await world.of(await world.row("Nordverk")) == []
