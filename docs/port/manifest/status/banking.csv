@@ -1268,3 +1268,62 @@ routes,src/app/api/koppla/[token]/verification/route.ts,done,banking.api.10: ser
 routes,src/app/api/koppla/[token]/verification/start/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
 routes,src/app/api/cash-accounts/[id]/archive/route.ts,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py archive_cash_account
 routes,src/app/api/cash-accounts/ledger-suggestions/route.ts,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py list_ledger_suggestions
+files,src/app/api/payments/allowance-requests/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py request_allowance
+routes,src/app/api/payments/allowance-requests/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py request_allowance
+files,src/app/api/payments/availability/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_availability
+routes,src/app/api/payments/availability/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_availability
+files,src/app/api/payments/creditor-lookup/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py lookup_creditor
+routes,src/app/api/payments/creditor-lookup/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py lookup_creditor
+files,src/app/api/payments/giro-numbers/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_giro_numbers
+routes,src/app/api/payments/giro-numbers/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_giro_numbers
+files,src/app/api/payments/orders/[id]/cancel/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_order
+routes,src/app/api/payments/orders/[id]/cancel/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_order
+files,src/app/api/payments/orders/[id]/resolve/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py resolve_order
+routes,src/app/api/payments/orders/[id]/resolve/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py resolve_order
+files,src/app/api/payments/orders/approve/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py approve_orders
+routes,src/app/api/payments/orders/approve/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py approve_orders
+files,src/app/api/payments/orders/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_orders (order_list.list_payment_orders), prepare_orders"
+routes,src/app/api/payments/orders/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_orders (order_list.list_payment_orders), prepare_orders"
+files,src/app/api/payments/orders/skattekonto/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py prepare_skattekonto
+routes,src/app/api/payments/orders/skattekonto/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py prepare_skattekonto
+files,src/app/api/payments/orders/unapprove/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py unapprove_orders
+routes,src/app/api/payments/orders/unapprove/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py unapprove_orders
+files,src/app/api/payments/signing-links/[id]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
+routes,src/app/api/payments/signing-links/[id]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
+files,src/app/api/payments/signing-links/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
+routes,src/app/api/payments/signing-links/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
+files,src/app/api/payments/orders/status/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+routes,src/app/api/payments/orders/status/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+files,src/app/api/betala/[token]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py get_basket
+routes,src/app/api/betala/[token]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py get_basket
+files,src/app/api/betala/[token]/signing/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
+routes,src/app/api/betala/[token]/signing/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
+files,src/app/api/betala/[token]/signing/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py poll_link_signing
+routes,src/app/api/betala/[token]/signing/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py poll_link_signing
+files,src/app/api/betala/[token]/signing/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py restart_link_signing
+routes,src/app/api/betala/[token]/signing/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py restart_link_signing
+files,src/lib/payments/orders/signing-links.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_links.py
+files,src/lib/payments/orders/signing-link-route.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_link_route.py
+files,src/lib/payments/orders/signing-link-expiry.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/signing_link_expiry.py
+files,src/lib/payments/orders/pilot.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_pilot.py
+files,src/lib/payments/orders/second-signature.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_second_signature.py
+files,src/lib/payments/orders/switched-on.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
+files,src/lib/payments/allowance.ts,todo,banking.api.10 ported requestMoreBankPayments early (services/api/src/api/transactions/payments/allowance.py); banking.api.13 ports the rest
+files,src/lib/payments/orders/skattekonto-sources.ts,todo,"banking.api.10 ported SKATTEKONTO_SOURCE_FIELDS, refineSkattekontoSource and toSkattekontoSource early (services/api/src/api/transactions/payments/order_skattekonto_sources.py); banking.api.16 ports the resolvers"
+tests,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py; cases 20/20
+files,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py
+tests,src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup; cases 8/8
+files,src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup
+tests,src/app/api/payments/__tests__/signing-links-routes.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestSigningLinks; cases 6/6
+files,src/app/api/payments/__tests__/signing-links-routes.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestSigningLinks
+tests,src/app/api/payments/__tests__/skattekonto-route.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto; cases 5/5
+files,src/app/api/payments/__tests__/skattekonto-route.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto
+tests,src/app/api/payments/__tests__/skattekonto-route-source.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto; cases 7/7
+files,src/app/api/payments/__tests__/skattekonto-route-source.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto
+tests,src/app/api/payments/allowance-requests/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests; cases 4/4
+files,src/app/api/payments/allowance-requests/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests
+tests,src/app/api/payments/orders/status/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py; cases 3/4; dropped 1: CRON_SECRET (PLAN 4.5)
+files,src/app/api/payments/orders/status/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py
+tests,src/app/api/payments/__tests__/routes.test.ts,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
+files,src/app/api/payments/__tests__/routes.test.ts,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
+stubs,api.transactions.payments.signing_link_expiry.format_signing_link_expiry,done,implemented: services/api/src/api/transactions/payments/signing_link_expiry.py

@@ -316,6 +316,21 @@ api.transactions.payments.order_sync.sync_payment_order_statuses,banking,banking
 api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments,todo,
 api.transactions.payments.order_verification_sweep.sweep_payment_verifications,banking,banking.api.10,src/lib/payments/orders/verification-sweep.ts:sweepPaymentVerifications,todo,
 api.transactions.bank_return_bounce.is_return_bounce_target,mcp,banking.api.10,src/lib/connect/return-bounce.ts (the whole file as a value copy; core may not import api.mcp: mcp.api.08 closes the row on it),todo,
+api.transactions.payments.initiation_provider.get_payment_initiation_provider,banking,banking.api.10,src/lib/payments/initiation/provider.ts:getPaymentInitiationProvider,todo,
+api.transactions.payments.bankgiro_lookup.bankgiro_lookup_open,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:bankgiroLookupOpen,todo,
+api.transactions.payments.bankgiro_lookup.lookup_creditor_name,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCreditorName,todo,
+api.transactions.payments.bankgiro_lookup.lookup_company_giro_numbers,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCompanyGiroNumbers,todo,
+api.transactions.payments.usage.get_bank_payments_usage,banking,banking.api.10,src/lib/payments/usage.ts:getBankPaymentsUsage,todo,
+api.transactions.payments.order_prepare.prepare_payment_orders,banking,banking.api.10,src/lib/payments/orders/prepare.ts:preparePaymentOrders,todo,
+api.transactions.payments.order_prepare_skattekonto.prepare_skattekonto_payment_order,banking,banking.api.10,src/lib/payments/orders/prepare-skattekonto.ts:prepareSkattekontoPaymentOrder,todo,
+api.transactions.payments.order_lifecycle.approve_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:approvePaymentOrders,todo,
+api.transactions.payments.order_lifecycle.unapprove_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:unapprovePaymentOrders,todo,
+api.transactions.payments.order_lifecycle.cancel_payment_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:cancelPaymentOrder,todo,
+api.transactions.payments.order_lifecycle.resolve_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:resolvePaymentOrder,todo,
+api.transactions.payments.order_signing.start_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:startPaymentSigning,todo,
+api.transactions.payments.order_signing.start_second_signature,banking,banking.api.10,src/lib/payments/orders/signing.ts:startSecondSignature,todo,
+api.transactions.payments.order_signing.poll_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:pollPaymentSigning,todo,
+api.transactions.payments.order_signing.restart_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:restartPaymentSigning,todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -1672,7 +1687,7 @@ api.supplier_invoices.registration_reversal.release_supplier_invoice_registratio
 api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertSalaryRunVerifikatReversible,todo,
 api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertCorrectedSalaryRunVerifikatReversible,todo,
 api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible,purchasing,platform.api.09,src/lib/expenses/claim-verifikat-reversal.ts:assertExpenseClaimVerifikatReversible,todo,
-api.transactions.payments.signing_link_expiry.format_signing_link_expiry,banking,platform.api.09,src/lib/payments/orders/signing-link-expiry.ts:formatSigningLinkExpiry,todo,
+api.transactions.payments.signing_link_expiry.format_signing_link_expiry,banking,platform.api.09,src/lib/payments/orders/signing-link-expiry.ts:formatSigningLinkExpiry,done,implemented: services/api/src/api/transactions/payments/signing_link_expiry.py
 api.sie.service.apply_invoice_reminder_provider_status,import_export,platform.api.09,"function:apply_invoice_reminder_provider_status (RPC, db_objects python_service; src/lib/email/delivery-reports.ts)",todo,
 api.signing.logo.SigningLogo,corporate,platform.api.09,src/lib/signing/logo.ts:SigningLogo (typed stub),todo,
 api.signing.logo.MailLogo,corporate,platform.api.09,src/lib/signing/logo.ts:MailLogo (typed stub),todo,

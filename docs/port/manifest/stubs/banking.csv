@@ -240,3 +240,18 @@ api.transactions.payments.order_sync.sync_payment_order_statuses,banking,banking
 api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments
 api.transactions.payments.order_verification_sweep.sweep_payment_verifications,banking,banking.api.10,src/lib/payments/orders/verification-sweep.ts:sweepPaymentVerifications
 api.transactions.bank_return_bounce.is_return_bounce_target,mcp,banking.api.10,src/lib/connect/return-bounce.ts (the whole file as a value copy; core may not import api.mcp: mcp.api.08 closes the row on it)
+api.transactions.payments.initiation_provider.get_payment_initiation_provider,banking,banking.api.10,src/lib/payments/initiation/provider.ts:getPaymentInitiationProvider
+api.transactions.payments.bankgiro_lookup.bankgiro_lookup_open,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:bankgiroLookupOpen
+api.transactions.payments.bankgiro_lookup.lookup_creditor_name,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCreditorName
+api.transactions.payments.bankgiro_lookup.lookup_company_giro_numbers,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCompanyGiroNumbers
+api.transactions.payments.usage.get_bank_payments_usage,banking,banking.api.10,src/lib/payments/usage.ts:getBankPaymentsUsage
+api.transactions.payments.order_prepare.prepare_payment_orders,banking,banking.api.10,src/lib/payments/orders/prepare.ts:preparePaymentOrders
+api.transactions.payments.order_prepare_skattekonto.prepare_skattekonto_payment_order,banking,banking.api.10,src/lib/payments/orders/prepare-skattekonto.ts:prepareSkattekontoPaymentOrder
+api.transactions.payments.order_lifecycle.approve_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:approvePaymentOrders
+api.transactions.payments.order_lifecycle.unapprove_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:unapprovePaymentOrders
+api.transactions.payments.order_lifecycle.cancel_payment_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:cancelPaymentOrder
+api.transactions.payments.order_lifecycle.resolve_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:resolvePaymentOrder
+api.transactions.payments.order_signing.start_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:startPaymentSigning
+api.transactions.payments.order_signing.start_second_signature,banking,banking.api.10,src/lib/payments/orders/signing.ts:startSecondSignature
+api.transactions.payments.order_signing.poll_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:pollPaymentSigning
+api.transactions.payments.order_signing.restart_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:restartPaymentSigning

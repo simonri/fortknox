@@ -8980,6 +8980,368 @@ export type StartLinkVerificationResponses = {
   200: unknown;
 };
 
+export type RequestAllowanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/allowance-requests";
+};
+
+export type RequestAllowanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAvailabilityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/availability";
+};
+
+export type GetAvailabilityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LookupCreditorData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/creditor-lookup";
+};
+
+export type LookupCreditorResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListGiroNumbersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/giro-numbers";
+};
+
+export type ListGiroNumbersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListOrdersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/orders";
+};
+
+export type ListOrdersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PrepareOrdersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/orders";
+};
+
+export type PrepareOrdersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ApproveOrdersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/orders/approve";
+};
+
+export type ApproveOrdersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnapproveOrdersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/orders/unapprove";
+};
+
+export type UnapproveOrdersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PrepareSkattekontoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/orders/skattekonto";
+};
+
+export type PrepareSkattekontoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/payments/orders/{order_id}/cancel";
+};
+
+export type CancelOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelOrderError = CancelOrderErrors[keyof CancelOrderErrors];
+
+export type CancelOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ResolveOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/payments/orders/{order_id}/resolve";
+};
+
+export type ResolveOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ResolveOrderError = ResolveOrderErrors[keyof ResolveOrderErrors];
+
+export type ResolveOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSigningLinksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/signing-links";
+};
+
+export type ListSigningLinksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type IssueSigningLinkData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/signing-links";
+};
+
+export type IssueSigningLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelSigningLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Link Id
+     */
+    link_id: string;
+  };
+  query?: never;
+  url: "/payments/signing-links/{link_id}";
+};
+
+export type CancelSigningLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelSigningLinkError =
+  CancelSigningLinkErrors[keyof CancelSigningLinkErrors];
+
+export type CancelSigningLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetBasketData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/betala/{token}";
+};
+
+export type GetBasketErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetBasketError = GetBasketErrors[keyof GetBasketErrors];
+
+export type GetBasketResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartLinkSigningData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/betala/{token}/signing";
+};
+
+export type StartLinkSigningErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StartLinkSigningError =
+  StartLinkSigningErrors[keyof StartLinkSigningErrors];
+
+export type StartLinkSigningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PollLinkSigningData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Signing Id
+     */
+    signing_id: string;
+  };
+  query?: never;
+  url: "/betala/{token}/signing/{signing_id}/poll";
+};
+
+export type PollLinkSigningErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PollLinkSigningError =
+  PollLinkSigningErrors[keyof PollLinkSigningErrors];
+
+export type PollLinkSigningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RestartLinkSigningData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Signing Id
+     */
+    signing_id: string;
+  };
+  query?: never;
+  url: "/betala/{token}/signing/{signing_id}/restart";
+};
+
+export type RestartLinkSigningErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RestartLinkSigningError =
+  RestartLinkSigningErrors[keyof RestartLinkSigningErrors];
+
+export type RestartLinkSigningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type EnableBankingCallbackData = {
   body?: never;
   path?: never;

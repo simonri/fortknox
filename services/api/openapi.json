@@ -14111,6 +14111,590 @@
         }
       }
     },
+    "/payments/allowance-requests": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Ask for more bank payments a month",
+        "description": "Beg\u00e4r fler betalningar: stores the request and mails support. One open request per company per day (409).",
+        "operationId": "request_allowance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/availability": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Get whether the company can pay through the bank",
+        "operationId": "get_availability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/creditor-lookup": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Look up who a giro number belongs to",
+        "description": "Without a giro it is a probe: whether the premium lookup is on, asked before a dialog shows it. Advice, never a gate.",
+        "operationId": "lookup_creditor",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/giro-numbers": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List the giro numbers registered to the company",
+        "operationId": "list_giro_numbers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List the payment orders",
+        "description": "The company's orders, newest first (200 at most), narrowed by ?status (comma-separated; an unknown status is\ndropped), ?supplier_invoice_id and ?salary_run_id.",
+        "operationId": "list_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Prepare payment orders from supplier invoices",
+        "operationId": "prepare_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/approve": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Approve payment orders",
+        "operationId": "approve_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/unapprove": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Move approved payment orders back to draft",
+        "operationId": "unapprove_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/skattekonto": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Prepare a payment in to the skattekonto",
+        "description": "Pays a declaration (vat_declaration, agi), every declaration due on a day (due_date) or the next charge.",
+        "operationId": "prepare_skattekonto",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Cancel a payment order",
+        "description": "An order the bank has is cancelled there first. release_unsigned lets go of an unsigned payment the bank will not\ncancel.",
+        "operationId": "cancel_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/orders/{order_id}/resolve": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Resolve a payment order whose outcome is unknown",
+        "description": "A person says what the bank cannot: the payment is not at the bank, or it was paid and booked by a payment row.",
+        "operationId": "resolve_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing-links": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List the open payment signing links",
+        "operationId": "list_signing_links",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Create a payment signing link",
+        "description": "A signed link, valid 72 hours, that lets the firmatecknare sign the named orders without a login; mailed when\nrecipient_email is given. The URL is answered once and never stored.",
+        "operationId": "issue_signing_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/signing-links/{link_id}": {
+      "delete": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Cancel a payment signing link",
+        "operationId": "cancel_signing_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Get the basket of a payment signing link",
+        "description": "Who asked and for which company, the note, each payment, the bank and account paying, the total, where the link's\nsigning stands and the state (ready, in_signing, second_signature, done, changed). Answers for a short while after the\nsigning consumed the link, so the last screen can reload.",
+        "operationId": "get_basket",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/signing": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Start signing from a payment signing link",
+        "description": "Acts as the sender for the company of the link. Refused with PAYMENT_SIGNING_LINK_ORDERS_CHANGED when any order left\n'approved' since the link was made. A link that asks for the second signature starts the other signatory's BankID on its\nsigning instead. A bank that signs on its own page sends the browser back to this link.",
+        "operationId": "start_link_signing",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/signing/{signing_id}/poll": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Poll a signing of a payment signing link",
+        "description": "Once a second while BankID runs; a POST, so the personnummer never rides in a URL. Only the link's own signing answers.\nA finalised signing consumes the link; a failed second signature leaves it open for another try.",
+        "operationId": "poll_link_signing",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "signing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/signing/{signing_id}/restart": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Restart a signing of a payment signing link",
+        "description": "BankID again on a signing of the link whose payments wait unsigned at the bank. The signing may move to a new batch over\nthe same payments: the link follows it.",
+        "operationId": "restart_link_signing",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "signing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/extensions/enable-banking/callback": {
       "get": {
         "summary": "Enable Banking PSD2 authorization callback",

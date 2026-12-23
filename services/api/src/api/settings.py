@@ -377,6 +377,12 @@ class Settings(BaseSettings):
   COUNTERPARTY_RESOLVER_MODE: str = ""
   # The vendor-logo cron fetches vendors' icons from their own websites. On for `1` or `true`; unset, no site is contacted.
   VENDOR_LOGOS_FETCH: str = ""
+  # Bank payments through the bank (api.transactions.payments.order_pilot), Accounted's OPENPAYMENTS_COMPANY_IDS: unset,
+  # every company on a paid plan; comma-separated company ids, only those whatever their plan; `*`, every company.
+  OPENPAYMENTS_COMPANY_IDS: str = ""
+  # The premium Bankgiro lookups (api.transactions.payments.bankgiro_lookup), Accounted's OPENPAYMENTS_BANKGIRO_LOOKUP:
+  # on only for exactly "true".
+  OPENPAYMENTS_BANKGIRO_LOOKUP: str = ""
   # Bank ingest skips the matchers of a switched-off package (api.transactions.ingest_package_gate). On for `1` or `true`.
   INGEST_PACKAGE_GATING: str = ""
 

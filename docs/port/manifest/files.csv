@@ -438,11 +438,11 @@ src/app/api/bank/open-payments/sync/cron/route.ts,route,api,18,banking,banking.a
 src/app/api/bank/open-payments/unended-consents/cron/route.ts,route,api,21,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_unended_consents (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
 src/app/api/bank/return/__tests__/route.test.ts,test,api,62,banking,banking.api.10,done,services/api/src/api/tests/banking/test_bank_return_route.py
 src/app/api/bank/return/route.ts,route,api,31,banking,banking.api.10,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py bank_return (GET /bank/return; the app origin must forward it, FOLLOWUPS)"
-src/app/api/betala/[token]/route.ts,route,api,15,banking,banking.api.10,todo,
-src/app/api/betala/[token]/signing/[id]/poll/route.ts,route,api,45,banking,banking.api.10,todo,
-src/app/api/betala/[token]/signing/[id]/restart/route.ts,route,api,50,banking,banking.api.10,todo,
-src/app/api/betala/[token]/signing/route.ts,route,api,74,banking,banking.api.10,todo,
-src/app/api/betala/__tests__/routes.test.ts,test,api,366,banking,banking.api.10,todo,
+src/app/api/betala/[token]/route.ts,route,api,15,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py get_basket
+src/app/api/betala/[token]/signing/[id]/poll/route.ts,route,api,45,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py poll_link_signing
+src/app/api/betala/[token]/signing/[id]/restart/route.ts,route,api,50,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py restart_link_signing
+src/app/api/betala/[token]/signing/route.ts,route,api,74,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
+src/app/api/betala/__tests__/routes.test.ts,test,api,366,banking,banking.api.10,done,services/api/src/api/tests/banking/test_betala_routes.py
 src/app/api/billing/__tests__/checkout.test.ts,test,api,666,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,api,173,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/payment-packs.test.ts,test,api,250,billing,billing.api.02,todo,
@@ -1297,33 +1297,33 @@ src/app/api/parties/resolver/cron/route.ts,route,api,64,parties,parties.api.01,d
 src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/resolver/run)
 src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
 src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
-src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,api,130,banking,banking.api.10,todo,
-src/app/api/payments/__tests__/routes.test.ts,test,api,757,banking,banking.api.10,todo,
+src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,api,130,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup
+src/app/api/payments/__tests__/routes.test.ts,test,api,757,banking,banking.api.10,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
 src/app/api/payments/__tests__/second-signature-route.test.ts,test,api,85,banking,banking.api.10,todo,
-src/app/api/payments/__tests__/signing-links-routes.test.ts,test,api,129,banking,banking.api.10,todo,
+src/app/api/payments/__tests__/signing-links-routes.test.ts,test,api,129,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSigningLinks
 src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,test,api,86,banking,banking.api.10,todo,
 src/app/api/payments/__tests__/signing-refusal-route.test.ts,test,api,116,banking,banking.api.10,todo,
-src/app/api/payments/__tests__/skattekonto-route-source.test.ts,test,api,117,banking,banking.api.10,todo,
-src/app/api/payments/__tests__/skattekonto-route.test.ts,test,api,81,banking,banking.api.10,todo,
-src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,api,89,banking,banking.api.10,todo,
-src/app/api/payments/allowance-requests/route.ts,route,api,40,banking,banking.api.10,todo,
-src/app/api/payments/availability/route.ts,route,api,13,banking,banking.api.10,todo,
-src/app/api/payments/creditor-lookup/route.ts,route,api,32,banking,banking.api.10,todo,
-src/app/api/payments/giro-numbers/route.ts,route,api,15,banking,banking.api.10,todo,
-src/app/api/payments/orders/[id]/cancel/route.ts,route,api,42,banking,banking.api.10,todo,
-src/app/api/payments/orders/[id]/resolve/route.ts,route,api,42,banking,banking.api.10,todo,
-src/app/api/payments/orders/approve/route.ts,route,api,32,banking,banking.api.10,todo,
-src/app/api/payments/orders/route.ts,route,api,130,banking,banking.api.10,todo,
-src/app/api/payments/orders/skattekonto/route.ts,route,api,61,banking,banking.api.10,todo,
-src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,api,91,banking,banking.api.10,todo,
-src/app/api/payments/orders/status/cron/route.ts,route,api,65,banking,banking.api.10,todo,
-src/app/api/payments/orders/unapprove/route.ts,route,api,22,banking,banking.api.10,todo,
+src/app/api/payments/__tests__/skattekonto-route-source.test.ts,test,api,117,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto
+src/app/api/payments/__tests__/skattekonto-route.test.ts,test,api,81,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto
+src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,api,89,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests
+src/app/api/payments/allowance-requests/route.ts,route,api,40,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py request_allowance
+src/app/api/payments/availability/route.ts,route,api,13,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_availability
+src/app/api/payments/creditor-lookup/route.ts,route,api,32,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py lookup_creditor
+src/app/api/payments/giro-numbers/route.ts,route,api,15,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_giro_numbers
+src/app/api/payments/orders/[id]/cancel/route.ts,route,api,42,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_order
+src/app/api/payments/orders/[id]/resolve/route.ts,route,api,42,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py resolve_order
+src/app/api/payments/orders/approve/route.ts,route,api,32,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py approve_orders
+src/app/api/payments/orders/route.ts,route,api,130,banking,banking.api.10,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_orders (order_list.list_payment_orders), prepare_orders"
+src/app/api/payments/orders/skattekonto/route.ts,route,api,61,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py prepare_skattekonto
+src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,api,91,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py
+src/app/api/payments/orders/status/cron/route.ts,route,api,65,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+src/app/api/payments/orders/unapprove/route.ts,route,api,22,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py unapprove_orders
 src/app/api/payments/signing/[id]/poll/route.ts,route,api,40,banking,banking.api.10,todo,
 src/app/api/payments/signing/[id]/restart/route.ts,route,api,44,banking,banking.api.10,todo,
 src/app/api/payments/signing/[id]/second-signature/route.ts,route,api,48,banking,banking.api.10,todo,
 src/app/api/payments/signing/route.ts,route,api,53,banking,banking.api.10,todo,
-src/app/api/payments/signing-links/[id]/route.ts,route,api,23,banking,banking.api.10,todo,
-src/app/api/payments/signing-links/route.ts,route,api,46,banking,banking.api.10,todo,
+src/app/api/payments/signing-links/[id]/route.ts,route,api,23,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
+src/app/api/payments/signing-links/route.ts,route,api,46,banking,banking.api.10,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
 src/app/api/payments/usage/route.ts,route,api,10,banking,banking.api.10,todo,
 src/app/api/payments/verification/__tests__/route.test.ts,test,api,85,banking,banking.api.10,todo,
 src/app/api/payments/verification/route.ts,route,api,54,banking,banking.api.10,todo,
@@ -9063,7 +9063,7 @@ src/lib/payments/__tests__/swedbank.test.ts,test,api,123,banking,banking.api.17,
 src/lib/payments/__tests__/swish.test.ts,test,api,73,banking,banking.api.06,done,services/api/src/api/tests/banking/test_payments_swish.py (also vitest: apps/web/src/lib/payments/swish.test.ts)
 src/lib/payments/__tests__/usage-packs.test.ts,test,api,72,banking,banking.api.17,todo,
 src/lib/payments/__tests__/usage.test.ts,test,api,203,banking,banking.api.17,todo,
-src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,todo,
+src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,todo,banking.api.10 ported requestMoreBankPayments early (services/api/src/api/transactions/payments/allowance.py); banking.api.13 ports the rest
 src/lib/payments/attest-gate.ts,lib,api,37,banking,banking.api.13,todo,
 src/lib/payments/bank-account.ts,lib,api,361,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +52/-72; renamed upstream from src/lib/salary/payment/bank-account.ts (b0b481b9d..f55bc8614, similarity 80%); ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts)"
 src/lib/payments/bank-days.ts,lib,api,68,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
@@ -9137,24 +9137,24 @@ src/lib/payments/orders/page-path.ts,lib,api,7,banking,banking.api.15,todo,
 src/lib/payments/orders/party.ts,lib,api,87,banking,banking.api.15,todo,
 src/lib/payments/orders/payee.ts,lib,api,96,banking,banking.api.15,todo,
 src/lib/payments/orders/payment-accounts.ts,lib,api,66,banking,banking.api.15,todo,
-src/lib/payments/orders/pilot.ts,lib,api,43,banking,banking.api.15,todo,
+src/lib/payments/orders/pilot.ts,lib,api,43,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_pilot.py
 src/lib/payments/orders/prepare-skattekonto.ts,lib,api,455,banking,banking.api.15,todo,
 src/lib/payments/orders/prepare.ts,lib,api,370,banking,banking.api.15,todo,
 src/lib/payments/orders/readiness.ts,lib,api,113,banking,banking.api.15,todo,
 src/lib/payments/orders/release.ts,lib,api,365,banking,banking.api.15,todo,
 src/lib/payments/orders/request-signer.ts,lib,api,20,banking,banking.api.15,done,ported early by banking.delta.07: services/api/src/api/transactions/payments/order_request_signer.py
 src/lib/payments/orders/return-url.ts,lib,api,68,banking,banking.api.15,todo,
-src/lib/payments/orders/second-signature.ts,lib,api,43,banking,banking.api.15,todo,
+src/lib/payments/orders/second-signature.ts,lib,api,43,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_second_signature.py
 src/lib/payments/orders/signed-payment.ts,lib,api,287,banking,banking.api.15,todo,
-src/lib/payments/orders/signing-link-expiry.ts,lib,api,11,banking,banking.api.15,todo,
-src/lib/payments/orders/signing-link-route.ts,lib,api,107,banking,banking.api.15,todo,
-src/lib/payments/orders/signing-links.ts,lib,api,643,banking,banking.api.16,todo,
+src/lib/payments/orders/signing-link-expiry.ts,lib,api,11,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/signing_link_expiry.py
+src/lib/payments/orders/signing-link-route.ts,lib,api,107,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_link_route.py
+src/lib/payments/orders/signing-links.ts,lib,api,643,banking,banking.api.16,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_links.py
 src/lib/payments/orders/signing.ts,lib,api,1558,banking,banking.api.16,todo,
 src/lib/payments/orders/skattekonto-day.ts,lib,api,206,banking,banking.api.16,todo,
-src/lib/payments/orders/skattekonto-sources.ts,lib,api,541,banking,banking.api.16,todo,
+src/lib/payments/orders/skattekonto-sources.ts,lib,api,541,banking,banking.api.16,todo,"banking.api.10 ported SKATTEKONTO_SOURCE_FIELDS, refineSkattekontoSource and toSkattekontoSource early (services/api/src/api/transactions/payments/order_skattekonto_sources.py); banking.api.16 ports the resolvers"
 src/lib/payments/orders/skattekonto-underway.ts,lib,api,83,banking,banking.api.16,todo,
 src/lib/payments/orders/status.ts,lib,api,226,banking,banking.api.16,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/order_status.py
-src/lib/payments/orders/switched-on.ts,lib,api,52,banking,banking.api.16,todo,
+src/lib/payments/orders/switched-on.ts,lib,api,52,banking,banking.api.16,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
 src/lib/payments/orders/sync.ts,lib,api,1035,banking,banking.api.17,todo,
 src/lib/payments/orders/types.ts,lib,api,205,banking,banking.api.17,todo,
 src/lib/payments/orders/unsigned-payments.ts,lib,api,76,banking,banking.api.17,todo,

@@ -24,6 +24,7 @@ import {
   addSignupAccess,
   admission,
   aliases,
+  approveOrders,
   approveRun,
   approveSupplierInvoice,
   archiveBlock,
@@ -84,7 +85,9 @@ import {
   calculateRun,
   cancel,
   cancelInvoice,
+  cancelOrder,
   cancelPaymentBatch,
+  cancelSigningLink,
   categorizeTransaction,
   changeEmail,
   changeLedgers,
@@ -244,7 +247,9 @@ import {
   getAnpassa,
   getArticle,
   getAsset,
+  getAvailability,
   getBank,
+  getBasket,
   getBookingScreen,
   getByraBrand,
   getCollectionsSettings,
@@ -328,6 +333,7 @@ import {
   invoiceReferences,
   invoicesById,
   invoicesForPaste,
+  issueSigningLink,
   journalEntryChain,
   kivraWebhook,
   kommuner,
@@ -368,6 +374,7 @@ import {
   listExpenseClaims,
   listFinanceLeases,
   listFiscalPeriods,
+  listGiroNumbers,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -381,6 +388,7 @@ import {
   listLinkBanks,
   listLinkVoucherCandidates,
   listMembers,
+  listOrders,
   listPayeeDefaults,
   listPaymentBatches,
   listPayoutRequests,
@@ -393,6 +401,7 @@ import {
   listRules,
   listRuns,
   listSalesOrders,
+  listSigningLinks,
   listSignoffs,
   listStockCounts,
   listSupplierInvoices,
@@ -409,6 +418,7 @@ import {
   lockFiscalPeriod,
   logout,
   lookup,
+  lookupCreditor,
   makePrimary,
   manifest,
   markInvoicePaid,
@@ -456,9 +466,12 @@ import {
   pipeline,
   pollConnection,
   pollLinkConnection,
+  pollLinkSigning,
   postDue,
   postHeartbeat,
   postSessionGate,
+  prepareOrders,
+  prepareSkattekonto,
   previewContractRevenueYear,
   previewCreditNoteVoucher,
   previewEditorVoucher,
@@ -512,6 +525,7 @@ import {
   reopenExternallyClosedFiscalPeriod,
   reopenSignoff,
   replan,
+  requestAllowance,
   requestArsredovisningSignatures,
   requestPeppolAccess,
   requestStockCountBankid,
@@ -520,10 +534,12 @@ import {
   reserveDocumentUpload,
   resetExecute,
   resetPreview,
+  resolveOrder,
   resolverRun,
   respondToReminder,
   restartConnection,
   restartLinkConnection,
+  restartLinkSigning,
   restoreItem,
   retagLine,
   retagLog,
@@ -573,6 +589,7 @@ import {
   startConnection,
   startK3Transition,
   startLinkConnection,
+  startLinkSigning,
   startLinkVerification,
   status,
   stockCountPdf,
@@ -602,6 +619,7 @@ import {
   transactionsRowCount,
   transactionUnderlag,
   transitionOrder,
+  unapproveOrders,
   unapproveRun,
   uncategorizeTransaction,
   uncreditSupplierInvoice,
@@ -691,6 +709,7 @@ import type {
   AdmissionData,
   AdmissionError,
   AliasesData,
+  ApproveOrdersData,
   ApproveRunData,
   ApproveRunError,
   ApproveSupplierInvoiceData,
@@ -790,8 +809,12 @@ import type {
   CancelError,
   CancelInvoiceData,
   CancelInvoiceError,
+  CancelOrderData,
+  CancelOrderError,
   CancelPaymentBatchData,
   CancelPaymentBatchError,
+  CancelSigningLinkData,
+  CancelSigningLinkError,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -1038,8 +1061,11 @@ import type {
   GetArticleError,
   GetAssetData,
   GetAssetError,
+  GetAvailabilityData,
   GetBankData,
   GetBankError,
+  GetBasketData,
+  GetBasketError,
   GetBookingScreenData,
   GetByraBrandData,
   GetCollectionsSettingsData,
@@ -1173,6 +1199,7 @@ import type {
   InvoiceReferencesData,
   InvoicesByIdData,
   InvoicesForPasteData,
+  IssueSigningLinkData,
   JournalEntryChainData,
   JournalEntryChainError,
   KivraWebhookData,
@@ -1223,6 +1250,7 @@ import type {
   ListExpenseClaimsData,
   ListFinanceLeasesData,
   ListFiscalPeriodsData,
+  ListGiroNumbersData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -1244,6 +1272,7 @@ import type {
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesError,
   ListMembersData,
+  ListOrdersData,
   ListPayeeDefaultsData,
   ListPaymentBatchesData,
   ListPayoutRequestsData,
@@ -1258,6 +1287,7 @@ import type {
   ListRulesData,
   ListRunsData,
   ListSalesOrdersData,
+  ListSigningLinksData,
   ListSignoffsData,
   ListSignoffsError,
   ListStockCountsData,
@@ -1277,6 +1307,7 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodError,
   LogoutData,
+  LookupCreditorData,
   LookupData,
   MakePrimaryData,
   MakePrimaryError,
@@ -1348,9 +1379,13 @@ import type {
   PollConnectionError,
   PollLinkConnectionData,
   PollLinkConnectionError,
+  PollLinkSigningData,
+  PollLinkSigningError,
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PrepareOrdersData,
+  PrepareSkattekontoData,
   PreviewContractRevenueYearData,
   PreviewCreditNoteVoucherData,
   PreviewEditorVoucherData,
@@ -1425,6 +1460,7 @@ import type {
   ReopenSignoffError,
   ReplanData,
   ReplanError,
+  RequestAllowanceData,
   RequestArsredovisningSignaturesData,
   RequestArsredovisningSignaturesError,
   RequestPeppolAccessData,
@@ -1439,12 +1475,16 @@ import type {
   ResetExecuteError,
   ResetPreviewData,
   ResetPreviewError,
+  ResolveOrderData,
+  ResolveOrderError,
   ResolverRunData,
   RespondToReminderData,
   RestartConnectionData,
   RestartConnectionError,
   RestartLinkConnectionData,
   RestartLinkConnectionError,
+  RestartLinkSigningData,
+  RestartLinkSigningError,
   RestoreItemData,
   RetagLineData,
   RetagLineError,
@@ -1525,6 +1565,8 @@ import type {
   StartK3TransitionData,
   StartLinkConnectionData,
   StartLinkConnectionError,
+  StartLinkSigningData,
+  StartLinkSigningError,
   StartLinkVerificationData,
   StartLinkVerificationError,
   StatusData,
@@ -1567,6 +1609,7 @@ import type {
   TransactionUnderlagError,
   TransitionOrderData,
   TransitionOrderError,
+  UnapproveOrdersData,
   UnapproveRunData,
   UnapproveRunError,
   UncategorizeTransactionData,
@@ -13521,6 +13564,496 @@ export const startLinkVerificationMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await startLinkVerification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ask for more bank payments a month
+ *
+ * Begär fler betalningar: stores the request and mails support. One open request per company per day (409).
+ */
+export const requestAllowanceMutation = (
+  options?: Partial<Options<RequestAllowanceData>>,
+): UseMutationOptions<unknown, DefaultError, Options<RequestAllowanceData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RequestAllowanceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await requestAllowance({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAvailabilityQueryKey = (
+  options?: Options<GetAvailabilityData>,
+) => createQueryKey("getAvailability", options);
+
+/**
+ * Get whether the company can pay through the bank
+ */
+export const getAvailabilityOptions = (
+  options?: Options<GetAvailabilityData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAvailabilityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAvailability({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAvailabilityQueryKey(options),
+  });
+
+export const lookupCreditorQueryKey = (options?: Options<LookupCreditorData>) =>
+  createQueryKey("lookupCreditor", options);
+
+/**
+ * Look up who a giro number belongs to
+ *
+ * Without a giro it is a probe: whether the premium lookup is on, asked before a dialog shows it. Advice, never a gate.
+ */
+export const lookupCreditorOptions = (options?: Options<LookupCreditorData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof lookupCreditorQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await lookupCreditor({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: lookupCreditorQueryKey(options),
+  });
+
+export const listGiroNumbersQueryKey = (
+  options?: Options<ListGiroNumbersData>,
+) => createQueryKey("listGiroNumbers", options);
+
+/**
+ * List the giro numbers registered to the company
+ */
+export const listGiroNumbersOptions = (
+  options?: Options<ListGiroNumbersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listGiroNumbersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listGiroNumbers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listGiroNumbersQueryKey(options),
+  });
+
+export const listOrdersQueryKey = (options?: Options<ListOrdersData>) =>
+  createQueryKey("listOrders", options);
+
+/**
+ * List the payment orders
+ *
+ * The company's orders, newest first (200 at most), narrowed by ?status (comma-separated; an unknown status is
+ * dropped), ?supplier_invoice_id and ?salary_run_id.
+ */
+export const listOrdersOptions = (options?: Options<ListOrdersData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listOrdersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listOrders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listOrdersQueryKey(options),
+  });
+
+/**
+ * Prepare payment orders from supplier invoices
+ */
+export const prepareOrdersMutation = (
+  options?: Partial<Options<PrepareOrdersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PrepareOrdersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PrepareOrdersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await prepareOrders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Approve payment orders
+ */
+export const approveOrdersMutation = (
+  options?: Partial<Options<ApproveOrdersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ApproveOrdersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ApproveOrdersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approveOrders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move approved payment orders back to draft
+ */
+export const unapproveOrdersMutation = (
+  options?: Partial<Options<UnapproveOrdersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UnapproveOrdersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UnapproveOrdersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unapproveOrders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Prepare a payment in to the skattekonto
+ *
+ * Pays a declaration (vat_declaration, agi), every declaration due on a day (due_date) or the next charge.
+ */
+export const prepareSkattekontoMutation = (
+  options?: Partial<Options<PrepareSkattekontoData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PrepareSkattekontoData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PrepareSkattekontoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await prepareSkattekonto({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel a payment order
+ *
+ * An order the bank has is cancelled there first. release_unsigned lets go of an unsigned payment the bank will not
+ * cancel.
+ */
+export const cancelOrderMutation = (
+  options?: Partial<Options<CancelOrderData>>,
+): UseMutationOptions<unknown, CancelOrderError, Options<CancelOrderData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelOrderError,
+    Options<CancelOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Resolve a payment order whose outcome is unknown
+ *
+ * A person says what the bank cannot: the payment is not at the bank, or it was paid and booked by a payment row.
+ */
+export const resolveOrderMutation = (
+  options?: Partial<Options<ResolveOrderData>>,
+): UseMutationOptions<
+  unknown,
+  ResolveOrderError,
+  Options<ResolveOrderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ResolveOrderError,
+    Options<ResolveOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resolveOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listSigningLinksQueryKey = (
+  options?: Options<ListSigningLinksData>,
+) => createQueryKey("listSigningLinks", options);
+
+/**
+ * List the open payment signing links
+ */
+export const listSigningLinksOptions = (
+  options?: Options<ListSigningLinksData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSigningLinksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSigningLinks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSigningLinksQueryKey(options),
+  });
+
+/**
+ * Create a payment signing link
+ *
+ * A signed link, valid 72 hours, that lets the firmatecknare sign the named orders without a login; mailed when
+ * recipient_email is given. The URL is answered once and never stored.
+ */
+export const issueSigningLinkMutation = (
+  options?: Partial<Options<IssueSigningLinkData>>,
+): UseMutationOptions<unknown, DefaultError, Options<IssueSigningLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<IssueSigningLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await issueSigningLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel a payment signing link
+ */
+export const cancelSigningLinkMutation = (
+  options?: Partial<Options<CancelSigningLinkData>>,
+): UseMutationOptions<
+  unknown,
+  CancelSigningLinkError,
+  Options<CancelSigningLinkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelSigningLinkError,
+    Options<CancelSigningLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelSigningLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getBasketQueryKey = (options: Options<GetBasketData>) =>
+  createQueryKey("getBasket", options);
+
+/**
+ * Get the basket of a payment signing link
+ *
+ * Who asked and for which company, the note, each payment, the bank and account paying, the total, where the link's
+ * signing stands and the state (ready, in_signing, second_signature, done, changed). Answers for a short while after the
+ * signing consumed the link, so the last screen can reload.
+ */
+export const getBasketOptions = (options: Options<GetBasketData>) =>
+  queryOptions<
+    unknown,
+    GetBasketError,
+    unknown,
+    ReturnType<typeof getBasketQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBasket({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBasketQueryKey(options),
+  });
+
+/**
+ * Start signing from a payment signing link
+ *
+ * Acts as the sender for the company of the link. Refused with PAYMENT_SIGNING_LINK_ORDERS_CHANGED when any order left
+ * 'approved' since the link was made. A link that asks for the second signature starts the other signatory's BankID on its
+ * signing instead. A bank that signs on its own page sends the browser back to this link.
+ */
+export const startLinkSigningMutation = (
+  options?: Partial<Options<StartLinkSigningData>>,
+): UseMutationOptions<
+  unknown,
+  StartLinkSigningError,
+  Options<StartLinkSigningData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    StartLinkSigningError,
+    Options<StartLinkSigningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startLinkSigning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Poll a signing of a payment signing link
+ *
+ * Once a second while BankID runs; a POST, so the personnummer never rides in a URL. Only the link's own signing answers.
+ * A finalised signing consumes the link; a failed second signature leaves it open for another try.
+ */
+export const pollLinkSigningMutation = (
+  options?: Partial<Options<PollLinkSigningData>>,
+): UseMutationOptions<
+  unknown,
+  PollLinkSigningError,
+  Options<PollLinkSigningData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PollLinkSigningError,
+    Options<PollLinkSigningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await pollLinkSigning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Restart a signing of a payment signing link
+ *
+ * BankID again on a signing of the link whose payments wait unsigned at the bank. The signing may move to a new batch over
+ * the same payments: the link follows it.
+ */
+export const restartLinkSigningMutation = (
+  options?: Partial<Options<RestartLinkSigningData>>,
+): UseMutationOptions<
+  unknown,
+  RestartLinkSigningError,
+  Options<RestartLinkSigningData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RestartLinkSigningError,
+    Options<RestartLinkSigningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restartLinkSigning({
         ...options,
         ...fnOptions,
         throwOnError: true,

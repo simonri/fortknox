@@ -50,6 +50,8 @@ import type {
   AdmissionResponses,
   AliasesData,
   AliasesResponses,
+  ApproveOrdersData,
+  ApproveOrdersResponses,
   ApproveRunData,
   ApproveRunErrors,
   ApproveRunResponses,
@@ -208,10 +210,16 @@ import type {
   CancelInvoiceData,
   CancelInvoiceErrors,
   CancelInvoiceResponses,
+  CancelOrderData,
+  CancelOrderErrors,
+  CancelOrderResponses,
   CancelPaymentBatchData,
   CancelPaymentBatchErrors,
   CancelPaymentBatchResponses,
   CancelResponses,
+  CancelSigningLinkData,
+  CancelSigningLinkErrors,
+  CancelSigningLinkResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -617,9 +625,14 @@ import type {
   GetAssetData,
   GetAssetErrors,
   GetAssetResponses,
+  GetAvailabilityData,
+  GetAvailabilityResponses,
   GetBankData,
   GetBankErrors,
   GetBankResponses,
+  GetBasketData,
+  GetBasketErrors,
+  GetBasketResponses,
   GetBookingScreenData,
   GetBookingScreenResponses,
   GetByraBrandData,
@@ -833,6 +846,8 @@ import type {
   InvoicesByIdResponses,
   InvoicesForPasteData,
   InvoicesForPasteResponses,
+  IssueSigningLinkData,
+  IssueSigningLinkResponses,
   JournalEntryChainData,
   JournalEntryChainErrors,
   JournalEntryChainResponses,
@@ -923,6 +938,8 @@ import type {
   ListFinanceLeasesResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
+  ListGiroNumbersData,
+  ListGiroNumbersResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -957,6 +974,8 @@ import type {
   ListLinkVoucherCandidatesResponses,
   ListMembersData,
   ListMembersResponses,
+  ListOrdersData,
+  ListOrdersResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
   ListPaymentBatchesData,
@@ -983,6 +1002,8 @@ import type {
   ListRunsResponses,
   ListSalesOrdersData,
   ListSalesOrdersResponses,
+  ListSigningLinksData,
+  ListSigningLinksResponses,
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
@@ -1017,6 +1038,8 @@ import type {
   LockFiscalPeriodResponses,
   LogoutData,
   LogoutResponses,
+  LookupCreditorData,
+  LookupCreditorResponses,
   LookupData,
   LookupResponses,
   MakePrimaryData,
@@ -1135,12 +1158,19 @@ import type {
   PollLinkConnectionData,
   PollLinkConnectionErrors,
   PollLinkConnectionResponses,
+  PollLinkSigningData,
+  PollLinkSigningErrors,
+  PollLinkSigningResponses,
   PostDueData,
   PostDueResponses,
   PostHeartbeatData,
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PrepareOrdersData,
+  PrepareOrdersResponses,
+  PrepareSkattekontoData,
+  PrepareSkattekontoResponses,
   PreviewContractRevenueYearData,
   PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
@@ -1268,6 +1298,8 @@ import type {
   ReplanData,
   ReplanErrors,
   ReplanResponses,
+  RequestAllowanceData,
+  RequestAllowanceResponses,
   RequestArsredovisningSignaturesData,
   RequestArsredovisningSignaturesErrors,
   RequestArsredovisningSignaturesResponses,
@@ -1290,6 +1322,9 @@ import type {
   ResetPreviewData,
   ResetPreviewErrors,
   ResetPreviewResponses,
+  ResolveOrderData,
+  ResolveOrderErrors,
+  ResolveOrderResponses,
   ResolverRunData,
   ResolverRunResponses,
   RespondToReminderData,
@@ -1300,6 +1335,9 @@ import type {
   RestartLinkConnectionData,
   RestartLinkConnectionErrors,
   RestartLinkConnectionResponses,
+  RestartLinkSigningData,
+  RestartLinkSigningErrors,
+  RestartLinkSigningResponses,
   RestoreItemData,
   RestoreItemResponses,
   RetagLineData,
@@ -1429,6 +1467,9 @@ import type {
   StartLinkConnectionData,
   StartLinkConnectionErrors,
   StartLinkConnectionResponses,
+  StartLinkSigningData,
+  StartLinkSigningErrors,
+  StartLinkSigningResponses,
   StartLinkVerificationData,
   StartLinkVerificationErrors,
   StartLinkVerificationResponses,
@@ -1500,6 +1541,8 @@ import type {
   TransitionOrderData,
   TransitionOrderErrors,
   TransitionOrderResponses,
+  UnapproveOrdersData,
+  UnapproveOrdersResponses,
   UnapproveRunData,
   UnapproveRunErrors,
   UnapproveRunResponses,
@@ -9470,6 +9513,321 @@ export const startLinkVerification = <ThrowOnError extends boolean = false>(
     StartLinkVerificationErrors,
     ThrowOnError
   >({ url: "/koppla/{token}/verification/start", ...options });
+
+/**
+ * Ask for more bank payments a month
+ *
+ * Begär fler betalningar: stores the request and mails support. One open request per company per day (409).
+ */
+export const requestAllowance = <ThrowOnError extends boolean = false>(
+  options?: Options<RequestAllowanceData, ThrowOnError>,
+): RequestResult<RequestAllowanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RequestAllowanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/allowance-requests",
+    ...options,
+  });
+
+/**
+ * Get whether the company can pay through the bank
+ */
+export const getAvailability = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAvailabilityData, ThrowOnError>,
+): RequestResult<GetAvailabilityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAvailabilityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/availability",
+    ...options,
+  });
+
+/**
+ * Look up who a giro number belongs to
+ *
+ * Without a giro it is a probe: whether the premium lookup is on, asked before a dialog shows it. Advice, never a gate.
+ */
+export const lookupCreditor = <ThrowOnError extends boolean = false>(
+  options?: Options<LookupCreditorData, ThrowOnError>,
+): RequestResult<LookupCreditorResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    LookupCreditorResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/creditor-lookup",
+    ...options,
+  });
+
+/**
+ * List the giro numbers registered to the company
+ */
+export const listGiroNumbers = <ThrowOnError extends boolean = false>(
+  options?: Options<ListGiroNumbersData, ThrowOnError>,
+): RequestResult<ListGiroNumbersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListGiroNumbersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/giro-numbers",
+    ...options,
+  });
+
+/**
+ * List the payment orders
+ *
+ * The company's orders, newest first (200 at most), narrowed by ?status (comma-separated; an unknown status is
+ * dropped), ?supplier_invoice_id and ?salary_run_id.
+ */
+export const listOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<ListOrdersData, ThrowOnError>,
+): RequestResult<ListOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListOrdersResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders",
+    ...options,
+  });
+
+/**
+ * Prepare payment orders from supplier invoices
+ */
+export const prepareOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<PrepareOrdersData, ThrowOnError>,
+): RequestResult<PrepareOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PrepareOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders",
+    ...options,
+  });
+
+/**
+ * Approve payment orders
+ */
+export const approveOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<ApproveOrdersData, ThrowOnError>,
+): RequestResult<ApproveOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ApproveOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders/approve",
+    ...options,
+  });
+
+/**
+ * Move approved payment orders back to draft
+ */
+export const unapproveOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<UnapproveOrdersData, ThrowOnError>,
+): RequestResult<UnapproveOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    UnapproveOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders/unapprove",
+    ...options,
+  });
+
+/**
+ * Prepare a payment in to the skattekonto
+ *
+ * Pays a declaration (vat_declaration, agi), every declaration due on a day (due_date) or the next charge.
+ */
+export const prepareSkattekonto = <ThrowOnError extends boolean = false>(
+  options?: Options<PrepareSkattekontoData, ThrowOnError>,
+): RequestResult<PrepareSkattekontoResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PrepareSkattekontoResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders/skattekonto",
+    ...options,
+  });
+
+/**
+ * Cancel a payment order
+ *
+ * An order the bank has is cancelled there first. release_unsigned lets go of an unsigned payment the bank will not
+ * cancel.
+ */
+export const cancelOrder = <ThrowOnError extends boolean = false>(
+  options: Options<CancelOrderData, ThrowOnError>,
+): RequestResult<CancelOrderResponses, CancelOrderErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CancelOrderResponses,
+    CancelOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders/{order_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Resolve a payment order whose outcome is unknown
+ *
+ * A person says what the bank cannot: the payment is not at the bank, or it was paid and booked by a payment row.
+ */
+export const resolveOrder = <ThrowOnError extends boolean = false>(
+  options: Options<ResolveOrderData, ThrowOnError>,
+): RequestResult<ResolveOrderResponses, ResolveOrderErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ResolveOrderResponses,
+    ResolveOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/orders/{order_id}/resolve",
+    ...options,
+  });
+
+/**
+ * List the open payment signing links
+ */
+export const listSigningLinks = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSigningLinksData, ThrowOnError>,
+): RequestResult<ListSigningLinksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSigningLinksResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing-links",
+    ...options,
+  });
+
+/**
+ * Create a payment signing link
+ *
+ * A signed link, valid 72 hours, that lets the firmatecknare sign the named orders without a login; mailed when
+ * recipient_email is given. The URL is answered once and never stored.
+ */
+export const issueSigningLink = <ThrowOnError extends boolean = false>(
+  options?: Options<IssueSigningLinkData, ThrowOnError>,
+): RequestResult<IssueSigningLinkResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    IssueSigningLinkResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing-links",
+    ...options,
+  });
+
+/**
+ * Cancel a payment signing link
+ */
+export const cancelSigningLink = <ThrowOnError extends boolean = false>(
+  options: Options<CancelSigningLinkData, ThrowOnError>,
+): RequestResult<
+  CancelSigningLinkResponses,
+  CancelSigningLinkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    CancelSigningLinkResponses,
+    CancelSigningLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing-links/{link_id}",
+    ...options,
+  });
+
+/**
+ * Get the basket of a payment signing link
+ *
+ * Who asked and for which company, the note, each payment, the bank and account paying, the total, where the link's
+ * signing stands and the state (ready, in_signing, second_signature, done, changed). Answers for a short while after the
+ * signing consumed the link, so the last screen can reload.
+ */
+export const getBasket = <ThrowOnError extends boolean = false>(
+  options: Options<GetBasketData, ThrowOnError>,
+): RequestResult<GetBasketResponses, GetBasketErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetBasketResponses,
+    GetBasketErrors,
+    ThrowOnError
+  >({ url: "/betala/{token}", ...options });
+
+/**
+ * Start signing from a payment signing link
+ *
+ * Acts as the sender for the company of the link. Refused with PAYMENT_SIGNING_LINK_ORDERS_CHANGED when any order left
+ * 'approved' since the link was made. A link that asks for the second signature starts the other signatory's BankID on its
+ * signing instead. A bank that signs on its own page sends the browser back to this link.
+ */
+export const startLinkSigning = <ThrowOnError extends boolean = false>(
+  options: Options<StartLinkSigningData, ThrowOnError>,
+): RequestResult<
+  StartLinkSigningResponses,
+  StartLinkSigningErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    StartLinkSigningResponses,
+    StartLinkSigningErrors,
+    ThrowOnError
+  >({ url: "/betala/{token}/signing", ...options });
+
+/**
+ * Poll a signing of a payment signing link
+ *
+ * Once a second while BankID runs; a POST, so the personnummer never rides in a URL. Only the link's own signing answers.
+ * A finalised signing consumes the link; a failed second signature leaves it open for another try.
+ */
+export const pollLinkSigning = <ThrowOnError extends boolean = false>(
+  options: Options<PollLinkSigningData, ThrowOnError>,
+): RequestResult<
+  PollLinkSigningResponses,
+  PollLinkSigningErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PollLinkSigningResponses,
+    PollLinkSigningErrors,
+    ThrowOnError
+  >({ url: "/betala/{token}/signing/{signing_id}/poll", ...options });
+
+/**
+ * Restart a signing of a payment signing link
+ *
+ * BankID again on a signing of the link whose payments wait unsigned at the bank. The signing may move to a new batch over
+ * the same payments: the link follows it.
+ */
+export const restartLinkSigning = <ThrowOnError extends boolean = false>(
+  options: Options<RestartLinkSigningData, ThrowOnError>,
+): RequestResult<
+  RestartLinkSigningResponses,
+  RestartLinkSigningErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RestartLinkSigningResponses,
+    RestartLinkSigningErrors,
+    ThrowOnError
+  >({ url: "/betala/{token}/signing/{signing_id}/restart", ...options });
 
 /**
  * Enable Banking PSD2 authorization callback

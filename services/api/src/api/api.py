@@ -57,6 +57,8 @@ from api.transactions import page_reads as transaction_page_reads  # noqa: F401 
 from api.transactions import records_endpoints as transaction_records_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import supplier_match_endpoints as transaction_supplier_match_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions.endpoints import router as transactions_router
+from api.transactions.payments import endpoints as payment_endpoints
+from api.transactions.payments import signing_link_endpoints as payment_signing_link_endpoints
 from api.users.endpoints import router as users_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
@@ -94,6 +96,8 @@ router.include_router(cash_accounts_router)
 router.include_router(transactions_router)
 router.include_router(bank_feed_endpoints.router)
 router.include_router(bank_feed_invite_endpoints.router)
+router.include_router(payment_endpoints.router)
+router.include_router(payment_signing_link_endpoints.router)
 router.include_router(open_banking_router)
 router.include_router(reconciliation_router)
 router.include_router(customers_router)
