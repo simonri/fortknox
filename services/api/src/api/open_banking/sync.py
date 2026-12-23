@@ -45,7 +45,7 @@ from api.open_banking.api_client import (
 )
 from api.open_banking.history_window import history_window_days
 from api.open_banking.psu_headers import psu_headers_of
-from api.transactions import bank_feed_page_arrival, bank_feed_sync, ingest_route
+from api.transactions import bank_feed_page_arrival, bank_feed_party, bank_feed_sync, ingest_route
 from api.transactions import service as transactions_service
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR, aggregator_of
 from api.transactions.bank_card_hold import is_nordea_card_hold
@@ -620,14 +620,14 @@ async def _sync_open_payments_account(
       connection = dict(row.first() or {})
   except DBAPIError:
     connection = {}
-  party = await bank_feed_sync.build_bank_feed_party(
+  party = await bank_feed_party.build_bank_feed_party(
     session,
     {
       "companyId": company_id,
       "bic": bank_route.get("bic") or "",
       "affiliatedAspspId": connection.get("affiliated_aspsp_id"),
       "psuType": connection.get("psu_type"),
-      "signer": options.get("signer") or bank_feed_sync.UNATTENDED_SIGNER,
+      "signer": options.get("signer") or bank_feed_party.UNATTENDED_SIGNER,
       # The PSU-ID the consent was created with, when one is kept.
       "connectionId": connection_id,
     },

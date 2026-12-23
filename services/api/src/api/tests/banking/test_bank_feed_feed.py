@@ -19,7 +19,7 @@ from api.tests.banking.bank_feed_fakes import AsyncSpy
 from api.tests.banking.conftest import insert_transaction, replica, set_role
 from api.tests.banking.enable_banking_harness import RecordingLog
 from api.tests.banking.test_enable_banking_trigger_sync import Bus
-from api.transactions import announce_synced, bank_feed_feed, bank_feed_lease, bank_feed_sync, bank_sync, bank_sync_failure, ingest_route, post_sync_sweep
+from api.transactions import announce_synced, bank_feed_feed, bank_feed_lease, bank_feed_party, bank_feed_sync, bank_sync, bank_sync_failure, ingest_route, post_sync_sweep
 from api.transactions.bank_feed_errors import BankFeedRefusedError, BankThrottledError, ConsentOverError, ProviderUnavailableError, RateLimitedError
 from api.transactions.bank_feed_feed import (
   CONSENT_EXPIRED_MESSAGE,
@@ -129,7 +129,7 @@ class World:
       return 0
 
     monkeypatch.setattr(bank_feed_sync, "sync_open_payments_account", self._sync_account)
-    monkeypatch.setattr(bank_feed_sync, "build_bank_feed_party", self.party)
+    monkeypatch.setattr(bank_feed_party, "build_bank_feed_party", self.party)
     monkeypatch.setattr(ingest_route, "resolve_bank_ingest_route", self.route)
     monkeypatch.setattr(bank_sync, "persist_bank_sync_result", self.persist_result)
     monkeypatch.setattr(bank_sync, "persist_bank_route_needs_configuration", self.persist_route)

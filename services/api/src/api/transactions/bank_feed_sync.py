@@ -1,6 +1,5 @@
-"""Reading an Open Payments account (src/lib/bank-feed/party.ts and sync.ts, banking.api.10 and .12). Stubs (PLAN 4.10)
-for the Open Payments branch of api.open_banking.sync (banking.delta.07).
-"""
+"""Reading an Open Payments account (src/lib/bank-feed/sync.ts, banking.api.12). Stub (PLAN 4.10) for the Open Payments
+branch of api.open_banking.sync (banking.delta.07) and the sync cron (bank_feed_feed)."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -8,15 +7,6 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
-
-UNATTENDED_SIGNER: dict[str, str | None] = {"personalNumber": None, "ipAddress": None, "userAgent": None}
-"""No person present: the cron and the balance refresh after an unattended read (party.ts UNATTENDED_SIGNER)."""
-
-
-async def build_bank_feed_party(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, Any]:
-  """buildBankFeedParty: who the bank is asked for. `input_`: {companyId, bic, affiliatedAspspId, psuType, signer,
-  userId?, connectionId?}. Answers {ok: True, party, source} or {ok: False, outcome: {ok: False, code, details?}}."""
-  raise PortStub("src/lib/bank-feed/party.ts:buildBankFeedParty")
 
 
 async def sync_open_payments_account(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, Any]:

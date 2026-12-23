@@ -5595,10 +5595,10 @@ src/lib/bank-feed/__tests__/feed.test.ts,test,api,855,banking,banking.api.11,don
 src/lib/bank-feed/__tests__/handover.test.ts,test,api,44,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_handover.py
 src/lib/bank-feed/__tests__/invites.test.ts,test,api,171,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_invites_lib.py
 src/lib/bank-feed/__tests__/lease.test.ts,test,api,28,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_lease.py
-src/lib/bank-feed/__tests__/page-arrival.test.ts,test,api,81,banking,banking.api.11,todo,
-src/lib/bank-feed/__tests__/party.test.ts,test,api,153,banking,banking.api.11,todo,
-src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,api,89,banking,banking.api.11,todo,
-src/lib/bank-feed/__tests__/return-url.test.ts,test,api,17,banking,banking.api.11,todo,
+src/lib/bank-feed/__tests__/page-arrival.test.ts,test,api,81,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_page_arrival.py
+src/lib/bank-feed/__tests__/party.test.ts,test,api,153,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_party.py
+src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,api,89,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_party.py
+src/lib/bank-feed/__tests__/return-url.test.ts,test,api,17,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
 src/lib/bank-feed/__tests__/service.test.ts,test,api,1584,banking,banking.api.12,todo,
 src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,api,356,banking,banking.api.12,todo,
 src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,api,512,banking,banking.api.12,todo,
@@ -5619,8 +5619,8 @@ src/lib/bank-feed/invite-route.ts,lib,api,110,banking,banking.api.11,done,ported
 src/lib/bank-feed/invites.ts,lib,api,345,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_invites.py
 src/lib/bank-feed/lease.ts,lib,api,140,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_lease.py
 src/lib/bank-feed/page-arrival.ts,lib,api,58,banking,banking.api.11,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_page_arrival.py
-src/lib/bank-feed/party.ts,lib,api,155,banking,banking.api.11,todo,
-src/lib/bank-feed/psu-authoriser.ts,lib,api,56,banking,banking.api.11,todo,
+src/lib/bank-feed/party.ts,lib,api,155,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_party.py
+src/lib/bank-feed/psu-authoriser.ts,lib,api,56,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_psu_authoriser.py; the browser half comes with the Koppla banken dialogs (banking.web.08/.09)
 src/lib/bank-feed/request-return.ts,lib,api,14,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_request_return.py
 src/lib/bank-feed/return-url.ts,lib,api,53,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_return_url.py
 src/lib/bank-feed/service.ts,lib,api,1727,banking,banking.api.12,todo,

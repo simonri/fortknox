@@ -396,7 +396,7 @@ documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag
 ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_ledger_api09.py)"
 ledger.web.02,ledger,web,1,1,430,src/components/accounts/AddCardAccountDialog.tsx,src/components/accounts/AddCardAccountDialog.tsx,done,"1/1 file rows closed; 0 original cases, 3 new (AddCardAccountDialog.test.tsx)"
 banking.api.10,banking,api,2,64,3495,src/app/api/bank/connections/[id]/ledgers/route.ts,src/lib/bank-feed/cron.ts,done,"routes, bank feed adapter and sync cron; the services behind the payment and bank feed routes are stubs owned by banking.api.11-.17"
-banking.api.11,banking,api,2,13,2085,src/lib/bank-feed/door.ts,src/lib/bank-feed/return-url.ts,todo,
+banking.api.11,banking,api,2,13,2085,src/lib/bank-feed/door.ts,src/lib/bank-feed/return-url.ts,done,"Open Payments feed, lease, door, invites, party and return; syncOpenPaymentsAccount and the bank feed service stay stubs of banking.api.12"
 banking.api.12,banking,api,2,11,3409,src/lib/bank-feed/service.ts,src/lib/bank-sync/post-sync-sweep.ts,todo,
 banking.api.13,banking,api,2,19,3476,src/lib/bank-sync/sync-hold-message.ts,src/lib/payments/attest-gate.ts,todo,
 banking.api.14,banking,api,2,21,3454,src/lib/payments/bank-days.ts,src/lib/payments/orders/ingest-matcher.ts,todo,

@@ -40,7 +40,7 @@ from api.common.format import parse_iso_epoch_ms
 from api.common.zod import js_trim
 from api.events.bus import event_bus
 from api.events.types import BankConnectionSyncFailed, event
-from api.transactions import announce_synced, bank_feed_connect, bank_feed_lease, bank_feed_sync, bank_sync, bank_sync_failure, ingest_route, post_sync_sweep
+from api.transactions import announce_synced, bank_feed_connect, bank_feed_lease, bank_feed_party, bank_feed_sync, bank_sync, bank_sync_failure, ingest_route, post_sync_sweep
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR
 from api.transactions.bank_feed_account_scope import account_dedup_scope
 from api.transactions.bank_feed_errors import (
@@ -395,14 +395,14 @@ async def run_open_payments_sync(session: AsyncSession, input_: Mapping[str, Any
   # PSU-ID on every read, attended or not: the one the consent was created with (several banks require the same PSU-ID on every
   # later call to it), else the connection owner's number on file. An unattended read sends no IP or user agent: that would
   # claim a person is present.
-  party = await bank_feed_sync.build_bank_feed_party(
+  party = await bank_feed_party.build_bank_feed_party(
     session,
     {
       "companyId": company_id,
       "bic": connection["bic"],
       "affiliatedAspspId": connection["affiliated_aspsp_id"],
       "psuType": connection["psu_type"],
-      "signer": input_.get("signer") or bank_feed_sync.UNATTENDED_SIGNER,
+      "signer": input_.get("signer") or bank_feed_party.UNATTENDED_SIGNER,
       "userId": connection["user_id"],
       "connectionId": connection_id,
     },

@@ -20,7 +20,7 @@ from api.open_banking.api_client import AspspUnavailableError, ConnectorSyncErro
 from api.open_banking.sync import sync_account_transactions, to_enable_banking_sync_error
 from api.tests.banking.test_enable_banking_connect_route import insert_connection
 from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.transactions import bank_feed_sync, ingest_route
+from api.transactions import bank_feed_party, bank_feed_sync, ingest_route
 from api.transactions.bank_feed_errors import ConsentOverError, ProviderUnavailableError, RateLimitedError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -96,7 +96,7 @@ class Mocks:
     monkeypatch.setattr(api_client, "get_all_transactions_with_raw", fetch)
     monkeypatch.setattr(api_client, "get_account_balance", balance)
     monkeypatch.setattr(document_service, "upload_document", upload)
-    monkeypatch.setattr(bank_feed_sync, "build_bank_feed_party", party)
+    monkeypatch.setattr(bank_feed_party, "build_bank_feed_party", party)
     monkeypatch.setattr(bank_feed_sync, "sync_open_payments_account", read)
     fake_if_stubbed(monkeypatch, connect, "bank_connector_mode", lambda company_id=None: None)
 

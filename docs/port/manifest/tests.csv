@@ -2193,10 +2193,10 @@ src/lib/bank-feed/__tests__/feed.test.ts,test,banking,45,855,done,services/api/s
 src/lib/bank-feed/__tests__/handover.test.ts,test,banking,5,44,done,services/api/src/api/tests/banking/test_bank_feed_handover.py; cases 5/5
 src/lib/bank-feed/__tests__/invites.test.ts,test,banking,13,171,done,services/api/src/api/tests/banking/test_bank_feed_invites_lib.py; cases 13/13
 src/lib/bank-feed/__tests__/lease.test.ts,test,banking,3,28,done,services/api/src/api/tests/banking/test_bank_feed_lease.py; cases 3/3
-src/lib/bank-feed/__tests__/page-arrival.test.ts,test,banking,2,81,todo,
-src/lib/bank-feed/__tests__/party.test.ts,test,banking,11,153,todo,
-src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,banking,7,89,todo,
-src/lib/bank-feed/__tests__/return-url.test.ts,test,banking,2,17,todo,
+src/lib/bank-feed/__tests__/page-arrival.test.ts,test,banking,2,81,done,cases 2/2; services/api/src/api/tests/banking/test_bank_feed_page_arrival.py
+src/lib/bank-feed/__tests__/party.test.ts,test,banking,11,153,done,cases 11/11; services/api/src/api/tests/banking/test_bank_feed_party.py
+src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,banking,7,89,done,cases 7/7; services/api/src/api/tests/banking/test_bank_feed_party.py
+src/lib/bank-feed/__tests__/return-url.test.ts,test,banking,2,17,done,cases 2/2; services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
 src/lib/bank-feed/__tests__/service.test.ts,test,banking,78,1584,todo,
 src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,banking,32,356,todo,
 src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,banking,31,512,todo,

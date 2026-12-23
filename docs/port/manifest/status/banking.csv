@@ -1391,3 +1391,15 @@ stubs,api.transactions.bank_feed_feed.run_open_payments_sync,done,ported: servic
 stubs,api.transactions.bank_feed_failure_text.bank_refusal_message,done,ported: services/api/src/api/transactions/bank_feed_failure_text.py
 stubs,api.transactions.bank_feed_ingest_feed.OPEN_PAYMENTS_INGEST_FEED,done,ported: services/api/src/api/transactions/bank_feed_ingest_feed.py
 stubs,web:apps/web/src/lib/bank-feed/failure-text.ts bankRefusalMessage,done,ported: apps/web/src/lib/bank-feed/failure-text.ts
+files,src/lib/bank-feed/party.ts,done,services/api/src/api/transactions/bank_feed_party.py
+files,src/lib/bank-feed/psu-authoriser.ts,done,services/api/src/api/transactions/bank_feed_psu_authoriser.py; the browser half comes with the Koppla banken dialogs (banking.web.08/.09)
+files,src/lib/bank-feed/__tests__/page-arrival.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_page_arrival.py
+tests,src/lib/bank-feed/__tests__/page-arrival.test.ts,done,cases 2/2; services/api/src/api/tests/banking/test_bank_feed_page_arrival.py
+files,src/lib/bank-feed/__tests__/party.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_party.py
+tests,src/lib/bank-feed/__tests__/party.test.ts,done,cases 11/11; services/api/src/api/tests/banking/test_bank_feed_party.py
+files,src/lib/bank-feed/__tests__/psu-authoriser.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_party.py
+tests,src/lib/bank-feed/__tests__/psu-authoriser.test.ts,done,cases 7/7; services/api/src/api/tests/banking/test_bank_feed_party.py
+files,src/lib/bank-feed/__tests__/return-url.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
+tests,src/lib/bank-feed/__tests__/return-url.test.ts,done,cases 2/2; services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
+stubs,api.transactions.bank_feed_sync.build_bank_feed_party,done,ported: services/api/src/api/transactions/bank_feed_party.py
+chunks,banking.api.11,done,"Open Payments feed, lease, door, invites, party and return; syncOpenPaymentsAccount and the bank feed service stay stubs of banking.api.12"
