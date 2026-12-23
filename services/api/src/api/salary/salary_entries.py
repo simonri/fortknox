@@ -26,6 +26,7 @@ from api.salary.account_mapping import SALARY_ACCOUNTS, get_line_item_account, i
 from api.salary.declared_avgifter import compute_declared_avgifter_with_overrides, is_f_skatt_status, resolve_declared_avgifter_params
 from api.salary.lonevaxling import calculate_lone_vaxling_pension_provision
 from api.salary.rows import attempt, db_message, insert_many_returning, json_rows
+from api.salary.text_rows import is_text_row
 
 BENEFIT_TYPES = ("benefit_car", "benefit_housing", "benefit_meals", "benefit_wellness", "benefit_bike", "benefit_other")
 
@@ -176,6 +177,8 @@ def _build_salary_lines(run: dict[str, Any], desc: str, bank_account: str) -> li
     line_item_total = 0.0
     for li in emp["line_items"]:
       item_type = li["item_type"]
+      if is_text_row(li):
+        continue  # words on the payslip, no money
       if item_type == "oresavrundning":
         add_expense(li.get("account_number") or get_line_item_account("oresavrundning", emp["employment_type"]), dimensions, li["amount"])
         continue

@@ -1,4 +1,4 @@
-"""Port of src/app/api/salary/runs/[id]/book/__tests__/route.test.ts (5 cases), plus the posting itself.
+"""Port of src/app/api/salary/runs/[id]/book/__tests__/route.test.ts (7 cases), plus the posting itself.
 
 The TS queued the run, the roster, the claim RPC and the status flip, and mocked createSalaryRunEntries (the call
 args were the contract). Here the run and roster are rows, the claim is the real conditional UPDATE, and the same
@@ -147,12 +147,41 @@ class TestConcurrentBooking:
     assert (await client.post(URL.format(run_id))).status_code == 200
 
 
+class TestPaymentDateAhead:
+  """crm#1216: booking dates the vouchers on a payout that has not happened."""
+
+  async def test_answers_422_in_swedish_without_the_confirmation_and_posts_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, posting: dict[str, Any]
+  ) -> None:
+    run_id = await paid_run(session, user, company, payment_date="2999-12-31", **TOTALS)
+    for body in (None, {"confirm_payment_date_ahead": "yes"}):
+      res = await client.post(URL.format(run_id), json=body)
+      assert res.status_code == 422
+      error = res.json()["error"]
+      assert error["code"] == "SALARY_RUN_PAYMENT_DATE_AHEAD_UNCONFIRMED"
+      assert "utbetalningsdag har inte kommit än" in error["message"]
+      assert error["details"]["payment_date"] == "2999-12-31"
+    assert posting["calls"] == []
+    assert (await row(session, "salary_runs", run_id))["status"] == "paid"
+
+  async def test_books_when_the_request_confirms_the_payment_date(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, posting: dict[str, Any]
+  ) -> None:
+    je1, je2 = await journal_entry_ids(session, user, company, 2)
+    posting["result"] = {"salaryEntry": {"id": je1}, "avgifterEntry": {"id": je2}, "vacationEntry": None, "pensionEntry": None}
+    run_id = await paid_run(session, user, company, payment_date="2999-12-31", **TOTALS)
+    await insert_run_employee(session, company, run_id, await insert_employee(session, company, user.id), **ROSTER)
+    res = await client.post(URL.format(run_id), json={"confirm_payment_date_ahead": True})
+    assert (res.status_code, res.json()["data"]["status"]) == (200, "booked")
+    assert len(posting["calls"]) == 1
+
+
 class TestRefusals:
   async def test_answers_400_for_a_run_that_is_not_paid(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     run_id = await insert_run(session, company, user.id, status="approved")
     res = await client.post(URL.format(run_id))
     assert res.status_code == 400
-    assert (res.json()["error"]["code"], res.json()["error"]["details"]) == ("SALARY_RUN_NOT_CALCULATED", {"reason": "must_be_paid_status"})
+    assert (res.json()["error"]["code"], res.json()["error"]["details"]) == ("SALARY_RUN_BOOK_NOT_PAID", {"current_status": "approved"})
 
 
 async def _booked_lines(session: AsyncSession, company: UUID, run_id: UUID) -> list[list[tuple[str, Decimal, Decimal]]]:
@@ -348,7 +377,7 @@ class TestAdvanceAndBook:
     self, session: AsyncSession, user: User, company: UUID, emitted: list[dict[str, Any]]
   ) -> None:
     await insert_period(session, company, user.id)
-    run_id = await insert_run(session, company, user.id, period_month=4, status="draft", voucher_series="A", **TOTALS)
+    run_id = await insert_run(session, company, user.id, period_month=4, status="draft", voucher_series="A", calculation_params="{}", **TOTALS)
     eid = await insert_employee(session, company, user.id, f_skatt_status="not_verified")
     await insert_run_employee(session, company, run_id, eid, **ROSTER, calculation_breakdown='{"steps": []}')
     result = await book_run.advance_and_book_salary_run(session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=structlog.get_logger())

@@ -61,6 +61,9 @@ class RunSalaryCalculationResult:
   code: str | None = None
   details: Any = None
   status: int | None = None
+  # A refusal that names the employee and the fix in its own words replaces the registry's sentence.
+  message_sv: str | None = None
+  message_en: str | None = None
 
 
 def _fail(code: str, details: Any = None, status: int | None = None) -> RunSalaryCalculationResult:

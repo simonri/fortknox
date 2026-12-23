@@ -1,7 +1,8 @@
 """POST /salary/runs/{id}/calculate (port of src/app/api/salary/runs/[id]/calculate/route.ts over
 api.salary.run_calculation), and src/lib/salary/__tests__/run-calculation-missing-rates.test.ts (2 cases).
 
-The route had no TS test of its own: these cases pin its envelope (`{ data, warnings }`, the structured error with
+TestCalculateRouteEnvelope ports src/app/api/salary/runs/[id]/calculate/__tests__/route.test.ts (4 cases), which mocks
+the calculation. The other route cases pin its envelope (`{ data, warnings }`, the structured error with
 result.status), its write requirement and what the calculation writes. Skatteverket's API is offline in every test
 (tests/salary/conftest.py), so 2026 tables come from the bundled fallback, as during an outage.
 """
@@ -12,10 +13,11 @@ from uuid import UUID
 import httpx
 import pytest
 import structlog
+from api.common.error_messages import get_error_message
 from api.models.user import User
-from api.salary import run_calculation
+from api.salary import run_booking_endpoints, run_calculation
 from api.salary.payroll_config import PayrollConfigMissingError
-from api.salary.run_calculation import run_salary_calculation
+from api.salary.run_calculation import RunSalaryCalculationResult, run_salary_calculation
 from api.salary.tax_tables import _fallback_rates, lookup_tax_amount
 from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, row
 from fastapi import FastAPI
@@ -53,6 +55,56 @@ async def draft(session: AsyncSession, company: UUID, user: User, *, employee: d
 async def line_items(session: AsyncSession, sre: UUID) -> list[dict[str, Any]]:
   rows = await session.execute(text("SELECT * FROM salary_line_items WHERE salary_run_employee_id = :s ORDER BY sort_order, item_type"), {"s": sre})
   return [dict(r) for r in rows.mappings()]
+
+
+class TestCalculateRouteEnvelope:
+  URL = "/salary/runs/11111111-1111-4111-8111-111111111111/calculate"
+
+  @pytest.fixture
+  def result(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    state: dict[str, Any] = {"calls": 0}
+
+    async def fake(*args: Any, **kwargs: Any) -> RunSalaryCalculationResult:
+      state["calls"] += 1
+      return state["value"]
+
+    monkeypatch.setattr(run_booking_endpoints, "run_salary_calculation", fake)
+    return state
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID, result: dict[str, Any]) -> None:
+    assert (await anonymous(app, "POST", self.URL)).status_code == 401
+    assert result["calls"] == 0
+
+  async def test_returns_the_calculated_run_with_its_warnings(self, client: httpx.AsyncClient, company: UUID, result: dict[str, Any]) -> None:
+    result["value"] = RunSalaryCalculationResult(ok=True, run={"id": "run-1", "total_gross": 30000}, warnings=["Kontrollera"])
+    res = await client.post(self.URL)
+    assert res.status_code == 200
+    assert res.json() == {"data": {"id": "run-1", "total_gross": 30000}, "warnings": ["Kontrollera"]}
+
+  async def test_returns_404_for_an_unknown_run(self, client: httpx.AsyncClient, company: UUID, result: dict[str, Any]) -> None:
+    result["value"] = RunSalaryCalculationResult(ok=False, code="SALARY_RUN_NOT_FOUND")
+    res = await client.post(self.URL)
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "SALARY_RUN_NOT_FOUND")
+
+  async def test_answers_a_vacation_pay_refusal_with_its_own_swedish_reason(self, client: httpx.AsyncClient, company: UUID, result: dict[str, Any]) -> None:
+    issues = [{"employee": "Anna Andersson", "message": "sv", "message_en": "en"}]
+    result["value"] = RunSalaryCalculationResult(
+      ok=False,
+      code="SALARY_RUN_VACATION_PAY_UNDETERMINED",
+      details={"reason": "vacation_pay_undetermined", "issues": issues},
+      message_sv="Semesterlönen kan inte beräknas för Anna Andersson.",
+      message_en="The vacation pay cannot be calculated for Anna Andersson.",
+    )
+    res = await client.post(self.URL)
+    assert res.status_code == 400
+    error = res.json()["error"]
+    assert error["code"] == "SALARY_RUN_VACATION_PAY_UNDETERMINED"
+    assert error["message"] == "Semesterlönen kan inte beräknas för Anna Andersson."
+    assert error["message_en"] == "The vacation pay cannot be calculated for Anna Andersson."
+    assert error["details"]["issues"] == issues
+    # What the run page's toast shows (getErrorMessage), in both locales.
+    assert get_error_message(res.json(), context="salary", status_code=400) == error["message"]
+    assert get_error_message(res.json(), context="salary", status_code=400, locale="en") == error["message_en"]
 
 
 class TestCalculateRoute:

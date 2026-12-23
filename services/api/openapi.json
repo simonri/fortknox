@@ -20687,7 +20687,7 @@
           "salary"
         ],
         "summary": "Book a paid salary run (creates its journal entries)",
-        "description": "paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the\nbook_salary_run pending-operation executor (MCP gnubok_book_salary_run).",
+        "description": "paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the v1 :book verb\nand the book_salary_run pending-operation executor (MCP gnubok_book_salary_run). The optional body\n`{ confirm_payment_date_ahead: true }` is the Bokf\u00f6r dialog's confirmation of a payment date still ahead (crm#1216).",
         "operationId": "book_run",
         "security": [
           {
@@ -21242,6 +21242,7 @@
           "salary"
         ],
         "summary": "Mark an approved run as paid",
+        "description": "approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run\npage's answer to \"Har l\u00f6nen redan betalats ut?\" when the payment date has not come yet (crm#1216).",
         "operationId": "mark_run_paid",
         "security": [
           {
@@ -21287,7 +21288,7 @@
           "salary"
         ],
         "summary": "Approve a salary run in review",
-        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own.",
+        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own. The rules and the step\nare api.salary.approve_run, shared with the v1 :approve verb and the MCP book tool.",
         "operationId": "approve_run",
         "security": [
           {
@@ -21485,7 +21486,7 @@
           "salary"
         ],
         "summary": "Edit one employee's salary or overrides in a run",
-        "description": "monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.",
+        "description": "monthly_salary or hours_worked, this month's base pay (draft only), or the tax/avgifter overrides (review only),\nnever both in one request.",
         "operationId": "update_run_employee",
         "security": [
           {

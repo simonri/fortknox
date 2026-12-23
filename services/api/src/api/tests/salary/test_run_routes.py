@@ -268,16 +268,3 @@ class TestReviewRun:
     res = await client.post(f"/salary/runs/{run_id}/review")
     assert res.status_code == 400
     assert "utkaststatus" in res.json()["error"]
-
-
-class TestPaidRun:
-  async def test_marks_an_approved_run_paid_and_refuses_any_other(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
-    approved = await insert_run(session, company, user.id, status="approved")
-    res = await client.post(f"/salary/runs/{approved}/paid")
-    assert res.status_code == 200
-    assert res.json()["data"]["status"] == "paid"
-    assert res.json()["data"]["paid_at"] is not None
-    draft = await insert_run(session, company, user.id, period_month=8)
-    res = await client.post(f"/salary/runs/{draft}/paid")
-    assert res.status_code == 400
-    assert res.json()["error"] == "Lönekörningen måste vara godkänd"

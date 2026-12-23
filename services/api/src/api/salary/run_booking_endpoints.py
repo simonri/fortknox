@@ -4,6 +4,7 @@ messages and status codes; book answers the structured envelope."""
 
 from typing import Any
 
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -16,7 +17,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.money import from_double, round_ore_double, to_double
 from api.salary.book_run import book_paid_salary_run
 from api.salary.correct_run import correct_salary_run
-from api.salary.payment_endpoints import js_json
+from api.salary.payment_endpoints import js_json, payment_date_ahead_confirmed
 from api.salary.posted_run_entries import PostedSalaryEntriesReadError, load_posted_salary_run_entries
 from api.salary.router import router
 from api.salary.rows import attempt, json_row, json_rows
@@ -66,12 +67,16 @@ async def correct_run(ctx: RouteContext, run_id: str) -> Response:
 
 @router.post("/salary/runs/{run_id}/book", summary="Book a paid salary run (creates its journal entries)", response_model=None)
 @with_route_context("salary_run.book", require_write=True)
-async def book_run(ctx: RouteContext, run_id: str) -> Response:
-  """paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
-  book_salary_run pending-operation executor (MCP gnubok_book_salary_run)."""
+async def book_run(request: Request, ctx: RouteContext, run_id: str) -> Response:
+  """paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the v1 :book verb
+  and the book_salary_run pending-operation executor (MCP gnubok_book_salary_run). The optional body
+  `{ confirm_payment_date_ahead: true }` is the Bokför dialog's confirmation of a payment date still ahead (crm#1216)."""
+  confirmed = await payment_date_ahead_confirmed(request)
   op_log = ctx.log.bind(salaryRunId=run_id)
   try:
-    result = await book_paid_salary_run(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, salary_run_id=run_id, log=op_log)
+    result = await book_paid_salary_run(
+      ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, salary_run_id=run_id, log=op_log, confirm_payment_date_ahead=confirmed
+    )
     if not result["ok"]:
       if result.get("dbError") is not None:
         return error_response(result["dbError"], op_log, request_id=ctx.request_id)
@@ -167,5 +172,7 @@ async def calculate_run(ctx: RouteContext, run_id: str) -> Response:
       request_id=ctx.request_id,
       details=UNDEFINED if result.details is None else result.details,
       status=result.status,
+      message_sv=result.message_sv,
+      message_en=result.message_en,
     )
   return js_json({"data": result.run, "warnings": result.warnings})

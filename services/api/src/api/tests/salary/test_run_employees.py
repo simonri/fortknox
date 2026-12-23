@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.models.user import User
 from api.salary.run_employees import add_employee_to_run, remove_employee_from_run, set_run_employee_salary
-from api.tests.salary.conftest import count, insert_employee, insert_line_item, insert_run, insert_run_employee, refuse, row
+from api.tests.salary.conftest import count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, refuse, row
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -96,7 +96,7 @@ class TestAddEmployeeToRun:
       "quantity": None,
       "unit_price": None,
       "amount": Decimal("28000.00"),
-      "account_number": "7210",
+      "account_number": None,
       "sort_order": 0,
     }
 
@@ -388,3 +388,38 @@ class TestSetRunEmployeeSalary:
     assert result["data"]["monthly_salary"] == 45000
     assert (await r.sre_row())["monthly_salary"] == 35000
     assert (await r.line_row())["amount"] == 28000
+
+
+class TestLivePayTypeAndLateDays:
+  async def test_an_hourly_employee_gets_no_monthly_salary_on_the_run(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id, salary_type="hourly", hourly_rate=200, monthly_salary=35000)
+    result = await add_employee_to_run(session, company_id=company, salary_run_id=str(run_id), employee_id=str(eid))
+    assert (await row(session, "salary_run_employees", result["data"]["id"]))["monthly_salary"] == 0
+
+  async def test_accepts_monthly_salary_when_the_employee_moved_to_monthly_pay_after_joining(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id, salary_type="monthly")
+    sre = await insert_run_employee(session, company, run_id, eid, salary_type="hourly", monthly_salary=0, employment_degree=80)
+    await insert_line_item(session, company, sre, item_type="hourly_salary", description="Timlön", amount=0)
+    ids = {"company_id": company, "salary_run_id": str(run_id), "employee_id": str(eid)}
+
+    result = await set_run_employee_salary(session, **ids, monthly_salary=30000, has_monthly=True, has_hours=False)
+
+    assert (result["ok"], result["data"]["salary_type"], result["data"]["monthly_salary"]) == (True, "monthly", 30000)
+    stored = await row(session, "salary_run_employees", sre)
+    assert (stored["salary_type"], stored["monthly_salary"]) == ("monthly", 30000)
+    lines = (await session.execute(text("SELECT item_type, amount, account_number FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": sre})).all()
+    # The old Timlön row is gone, the new one priced at the degree: 30 000 x 80 %.
+    assert [tuple(li) for li in lines] == [("monthly_salary", Decimal("24000.00"), None)]
+
+  @pytest.mark.parametrize("dry_run", [True, False])
+  async def test_refuses_removal_while_late_days_are_carried_to_the_run(self, session: AsyncSession, user: User, company: UUID, dry_run: bool) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id)
+    sre = await insert_run_employee(session, company, run_id, eid)
+    worked = {"company_id": company, "employee_id": eid, "work_date": date(2026, 6, 10), "hours": 8, "carried_to_run_id": run_id}
+    await insert_row(session, "salary_worked_days", worked)
+    result = await remove_employee_from_run(session, company_id=company, salary_run_id=str(run_id), employee_id=str(eid), dry_run=dry_run)
+    assert result == {"ok": False, "code": "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS", "details": {"late_dates": ["2026-06-10"]}}
+    assert (await row(session, "salary_run_employees", sre))["id"] == sre

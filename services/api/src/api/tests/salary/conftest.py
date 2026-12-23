@@ -18,6 +18,7 @@ from api.common.route_context import request_user
 from api.events.bus import event_bus
 from api.models.user import User
 from api.payment_files import service as payment_files_service
+from api.public_v1 import service as public_v1
 from api.reports import service as reports_service
 from api.salary import book_run, tax_tables
 from api.salary.personnummer import encrypt_personnummer
@@ -43,6 +44,12 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   # reports: src/lib/reports/salary-journal.ts toSalaryJournalRow / salaryJournalTotals (the run underlag's rows).
   fake_if_stubbed(monkeypatch, reports_service, "to_salary_journal_row", salary_fakes.to_salary_journal_row)
   fake_if_stubbed(monkeypatch, reports_service, "salary_journal_totals", salary_fakes.salary_journal_totals)
+  # public_api: src/lib/api/v1/check-period-lock.ts, an open period (test_book_run.py sets the locked verdict).
+  fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", _open_period)
+
+
+async def _open_period(session: AsyncSession, company_id: Any, day: str) -> dict[str, Any]:
+  return {"locked": False}
 
 
 @pytest.fixture(autouse=True)

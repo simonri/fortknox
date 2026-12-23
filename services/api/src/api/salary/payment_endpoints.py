@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.common.content_disposition import content_disposition
-from api.common.js_json import js_stringify, to_js_value
+from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_query
 from api.salary.payment.bank_list import (
@@ -32,6 +32,16 @@ SETTINGS_MISSING_MESSAGE = "Företagsinställningar saknas"
 def js_json(body: Any, status_code: int = 200) -> Response:
   """NextResponse.json: the body as JSON.stringify wrote it (a Decimal is a JS number, 20000 not 20000.0)."""
   return Response(js_stringify(to_js_value(body)), status_code=status_code, media_type="application/json")
+
+
+async def payment_date_ahead_confirmed(request: Request) -> bool:
+  """The paid and book routes' optional body `{ confirm_payment_date_ahead: true }`: anything but a literal true, and
+  a body that is not JSON, is no confirmation."""
+  try:
+    body = json_parse(await request.body())
+  except (ValueError, RecursionError):
+    return False
+  return isinstance(body, dict) and body.get("confirm_payment_date_ahead") is True
 
 
 def _error(message: str, status: int) -> JSONResponse:

@@ -10,7 +10,6 @@ POST   /salary/runs/{id}/lines      add a manual payslip line (lines/route.ts)
 PATCH  /salary/runs/{id}/lines/{line_id}, DELETE the same: edit or remove a manual line (lines/[lineId]/route.ts)
 """
 
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -26,7 +25,6 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.js_error import UNDEFINED
 from api.common.js_json import json_parse
-from api.common.observability.redact import iso_string
 from api.common.route_context import RouteContext, with_route_context
 from api.common.sparse_patch import sparse_patch_body
 from api.common.structured_errors import get_error_entry
@@ -36,6 +34,8 @@ from api.companies.org_number import company_redovisare
 from api.money import from_double, to_double
 from api.salary import payslip_lines, run_status_recall
 from api.salary.delete_run import delete_draft_salary_run
+from api.salary.mark_paid import mark_salary_run_paid
+from api.salary.payment_endpoints import payment_date_ahead_confirmed
 from api.salary.personnummer import mask_employee_for_response
 from api.salary.router import router
 from api.salary.rows import attempt, json_row, json_rows, update_returning
@@ -44,6 +44,7 @@ from api.salary.update_run import update_draft_salary_run
 RUN_NOT_FOUND = "Lönekörning hittades inte"
 
 _RUN_ID = {"run_id": "SALARY_RUN_NOT_FOUND"}
+_RUN_LINE = {**_RUN_ID, "line_id": "SALARY_LINE_NOT_FOUND"}
 
 
 def _error(message: Any, status: int) -> JSONResponse:
@@ -253,11 +254,14 @@ async def review_run(ctx: RouteContext, run_id: str) -> Response:
   return JSONResponse(body)
 
 
-def _registry_failure(code: str) -> JSONResponse:
+def _line_failure(result: dict[str, Any]) -> JSONResponse:
+  """A line rule names its own Swedish reason (details.message); the registry text alone only says the request was
+  invalid."""
+  code = result["code"]
   entry = get_error_entry(code)
-  return JSONResponse(
-    {"error": entry.message_sv if entry is not None else "Något gick fel", "code": code}, status_code=entry.http_status if entry is not None else 500
-  )
+  reason = (result.get("details") or {}).get("message")
+  fallback = entry.message_sv if entry is not None else "Något gick fel"
+  return JSONResponse({"error": reason if isinstance(reason, str) else fallback, "code": code}, status_code=entry.http_status if entry is not None else 500)
 
 
 @router.post("/salary/runs/{run_id}/lines", summary="Add a manual payslip line", response_model=None)
@@ -272,12 +276,12 @@ async def create_line(request: Request, ctx: RouteContext, run_id: str) -> Respo
     ctx.session, company_id=ctx.company_id, salary_run_id=run_id, target={"salaryRunEmployeeId": sre_id}, body=body
   )
   if not result["ok"]:
-    return _registry_failure(result["code"])
+    return _line_failure(result)
   return JSONResponse({"data": result["data"]}, status_code=201)
 
 
 @router.patch("/salary/runs/{run_id}/lines/{line_id}", summary="Update a manual payslip line", response_model=None)
-@with_route_context("salary.run.line.update", require_write=True)
+@with_route_context("salary.run.line.update", require_write=True, uuid_params=_RUN_LINE)
 async def update_line(request: Request, ctx: RouteContext, run_id: str, line_id: str) -> Response:
   try:
     patch = await validate_body(request, sparse_patch_body(UpdateSalaryLineItemSchema), log=ctx.log, operation="salary.run.line.update")
@@ -287,16 +291,16 @@ async def update_line(request: Request, ctx: RouteContext, run_id: str, line_id:
     return _error("Inget att uppdatera", 400)
   result = await payslip_lines.update_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, line_id=line_id, patch=patch)
   if not result["ok"]:
-    return _registry_failure(result["code"])
+    return _line_failure(result)
   return JSONResponse({"data": result["data"]})
 
 
 @router.delete("/salary/runs/{run_id}/lines/{line_id}", summary="Delete a manual payslip line", response_model=None)
-@with_route_context("salary.run.line.delete", require_write=True)
+@with_route_context("salary.run.line.delete", require_write=True, uuid_params=_RUN_LINE)
 async def delete_line(ctx: RouteContext, run_id: str, line_id: str) -> Response:
   result = await payslip_lines.delete_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, line_id=line_id)
   if not result["ok"]:
-    return _registry_failure(result["code"])
+    return _line_failure({"code": result["code"]})
   return JSONResponse({"data": {"deleted": True}})
 
 
@@ -328,13 +332,12 @@ async def unapprove_run(ctx: RouteContext, run_id: str) -> Response:
 
 @router.post("/salary/runs/{run_id}/paid", summary="Mark an approved run as paid", response_model=None)
 @with_route_context("salary.run.paid", require_write=True)
-async def mark_run_paid(ctx: RouteContext, run_id: str) -> Response:
-  updated = await update_returning(
-    ctx.session,
-    "salary_runs",
-    {"status": "paid", "paid_at": iso_string(datetime.now(UTC))},
-    {"id": run_id, "company_id": ctx.company_id, "status": "approved"},
+async def mark_run_paid(request: Request, ctx: RouteContext, run_id: str) -> Response:
+  """approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run
+  page's answer to "Har lönen redan betalats ut?" when the payment date has not come yet (crm#1216)."""
+  outcome = await mark_salary_run_paid(
+    ctx.session, company_id=ctx.company_id, salary_run_id=run_id, confirm_payment_date_ahead=await payment_date_ahead_confirmed(request)
   )
-  if updated.error is not None or len(updated.rows) != 1:
-    return _error("Lönekörningen måste vara godkänd", 400)
-  return JSONResponse({"data": json_rows(updated)[0]})
+  if not outcome["ok"]:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return JSONResponse({"data": outcome["data"]})

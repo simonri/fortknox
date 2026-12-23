@@ -18422,8 +18422,9 @@ export const correctRunMutation = (
 /**
  * Book a paid salary run (creates its journal entries)
  *
- * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
- * book_salary_run pending-operation executor (MCP gnubok_book_salary_run).
+ * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the v1 :book verb
+ * and the book_salary_run pending-operation executor (MCP gnubok_book_salary_run). The optional body
+ * `{ confirm_payment_date_ahead: true }` is the Bokför dialog's confirmation of a payment date still ahead (crm#1216).
  */
 export const bookRunMutation = (
   options?: Partial<Options<BookRunData>>,
@@ -18718,6 +18719,9 @@ export const unapproveRunMutation = (
 
 /**
  * Mark an approved run as paid
+ *
+ * approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run
+ * page's answer to "Har lönen redan betalats ut?" when the payment date has not come yet (crm#1216).
  */
 export const markRunPaidMutation = (
   options?: Partial<Options<MarkRunPaidData>>,
@@ -18743,7 +18747,8 @@ export const markRunPaidMutation = (
  * Approve a salary run in review
  *
  * review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable
- * "bank details missing or invalid" guard: the payment-file generators hard-block on their own.
+ * "bank details missing or invalid" guard: the payment-file generators hard-block on their own. The rules and the step
+ * are api.salary.approve_run, shared with the v1 :approve verb and the MCP book tool.
  */
 export const approveRunMutation = (
   options?: Partial<Options<ApproveRunData>>,
@@ -18877,7 +18882,8 @@ export const getRunEmployeeOptions = (options: Options<GetRunEmployeeData>) =>
 /**
  * Edit one employee's salary or overrides in a run
  *
- * monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.
+ * monthly_salary or hours_worked, this month's base pay (draft only), or the tax/avgifter overrides (review only),
+ * never both in one request.
  */
 export const updateRunEmployeeMutation = (
   options?: Partial<Options<UpdateRunEmployeeData>>,

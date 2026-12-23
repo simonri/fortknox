@@ -16,6 +16,8 @@ from api.common.port_stub import PortStub
 from api.expenses import service as expenses
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, sum_ore, to_double
+from api.salary.invalidate_calculation import invalidate_run_calculation
+from api.salary.line_item_roles import payslip_line_flags
 from api.salary.payslip_lines import assert_run_draft, resolve_run_employee
 from api.salary.rows import attempt, db_message, insert_many_returning, json_rows, sqlstate
 
@@ -80,17 +82,16 @@ async def add_open_expense_claims_to_payslip(session: AsyncSession, *, company_i
       "quantity": None,
       "unit_price": None,
       "amount": from_double(claim["amount_sek"]),
-      "is_taxable": False,
-      "is_avgift_basis": False,
-      "is_vacation_basis": False,
-      "is_gross_deduction": False,
-      "is_net_deduction": False,
+      **payslip_line_flags("expense_reimbursement"),
       "account_number": claim["liability_account"],
       "sort_order": EXPENSE_REIMBURSEMENT_SORT_ORDER + index,
       "source_expense_claim_id": claim["id"],
     }
     for index, claim in enumerate(claims)
   ]
+  invalidated = await invalidate_run_calculation(session, company_id, salary_run_employee_id=sre["data"]["id"])
+  if invalidated:
+    return invalidated
   created = await insert_many_returning(session, "salary_line_items", rows, returning=LINE_COLUMNS)
   if created.error is not None:
     if sqlstate(created.error) == "23505":
