@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { type ReactNode, Suspense } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +23,8 @@ import { routeTree } from "@/routeTree.gen";
 /**
  * invoicing.web.01 (no Accounted test renders these pages): the four routes exist with their loading.tsx as the
  * pendingComponent, the detail page renders an invoice read through GET /invoices/{id} and its sibling reads, a failed
- * read sends the user back to the list, and the edit page refuses an invoice that is no longer an editable draft.
+ * read sends the user back to the list, the edit page says in place what it could not load and refuses an invoice that
+ * is no longer an editable draft, and a read-only member gets the invoice instead of the edit and credit pages.
  */
 
 const INVOICE_ID = "33333333-3333-4333-8333-333333333333";
@@ -60,11 +67,18 @@ vi.mock("@/components/invoices/InvoiceEditor", () => ({
     <p>editor {initial.invoice_number}</p>
   ),
 }));
+vi.mock("@/components/invoices/editor/CreditNoteEditor", () => ({
+  CreditNoteEditor: ({ invoiceId }: { invoiceId: string }) => (
+    <p>credit note of {invoiceId}</p>
+  ),
+}));
+const member = vi.hoisted(() => ({ role: "owner" }));
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
+    useRouter: () => ({ history: { replace: router.replace } }),
     Link: ({ to, children }: { to: string; children: ReactNode }) => (
       <a href={to}>{children}</a>
     ),
@@ -78,7 +92,9 @@ vi.mock("@/contexts/CompanyContext", async (importOriginal) => {
       id: "11111111-1111-4111-8111-111111111111",
       name: "Testbolaget AB",
     },
-    role: "owner",
+    get role() {
+      return member.role;
+    },
     companies: [],
     isTeamMember: false,
     team: null,
@@ -177,7 +193,9 @@ function respondWith(invoice: unknown, invoiceStatus = 200) {
   });
 }
 
-async function renderRoute(Route: typeof DetailRoute | typeof EditRoute) {
+async function renderRoute(
+  Route: typeof DetailRoute | typeof EditRoute | typeof CreditRoute,
+) {
   vi.spyOn(Route, "useParams").mockReturnValue({ id: INVOICE_ID } as never);
   const Page = Route.options.component;
   if (!Page) throw new Error("no component");
@@ -199,6 +217,7 @@ async function renderRoute(Route: typeof DetailRoute | typeof EditRoute) {
 }
 
 beforeEach(() => {
+  member.role = "owner";
   router.push.mockReset();
   router.replace.mockReset();
 });
@@ -286,11 +305,60 @@ describe("/invoices/$id/edit", () => {
     expect(screen.queryByText(/^editor/)).toBeNull();
   });
 
-  it("returns to the list when the invoice cannot be read", async () => {
+  it("says in the page that no invoice has this id, with the way back to the list", async () => {
     respondWith(null, 404);
     await renderRoute(EditRoute);
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/invoices"),
+    expect(await screen.findByText("Fakturan hittades inte")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Tillbaka till listan" })
+        .getAttribute("href"),
+    ).toBe("/invoices");
+    expect(screen.queryByRole("button", { name: "Försök igen" })).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("says in the page that the read failed, and Försök igen reads again", async () => {
+    respondWith(null, 500);
+    await renderRoute(EditRoute);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Kunde inte ladda faktura",
     );
+    expect(router.replace).not.toHaveBeenCalled();
+
+    respondWith(invoiceRow({ status: "draft", invoice_number: "F1002" }));
+    fireEvent.click(screen.getByRole("button", { name: "Försök igen" }));
+    expect(await screen.findByText("editor F1002")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("sends a read-only member to the invoice, never its edit form", async () => {
+    member.role = "viewer";
+    respondWith(invoiceRow({ status: "draft" }));
+    const { container } = await renderRoute(EditRoute);
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/invoices/${INVOICE_ID}`),
+    );
+    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
+    expect(container.textContent).toBe("");
+  });
+});
+
+describe("/invoices/$id/credit", () => {
+  it("opens the credit note editor on the invoice", async () => {
+    await renderRoute(CreditRoute);
+    expect(
+      await screen.findByText(`credit note of ${INVOICE_ID}`),
+    ).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("sends a read-only member to the invoice, never the credit note editor", async () => {
+    member.role = "viewer";
+    const { container } = await renderRoute(CreditRoute);
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/invoices/${INVOICE_ID}`),
+    );
+    expect(container.textContent).toBe("");
   });
 });

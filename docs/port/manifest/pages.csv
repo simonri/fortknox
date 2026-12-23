@@ -65,8 +65,8 @@ url,file,module,lines,status,notes
 /help,src/app/(dashboard)/help/page.tsx,public_api,428,todo,
 /import,src/app/(dashboard)/import/page.tsx,import_export,2396,todo,
 /inkorg,src/app/(dashboard)/inkorg/page.tsx,documents,53,done,apps/web/src/routes/_app/inkorg.tsx (GET /inkorg/page decides; InkorgPage renders from documents.web.02)
-/invoices/[id]/credit,src/app/(dashboard)/invoices/[id]/credit/page.tsx,invoicing,17,delta,delta b0b481b9d..f55bc8614: +4/-0; apps/web/src/routes/_app/invoices/$id/credit.tsx
-/invoices/[id]/edit,src/app/(dashboard)/invoices/[id]/edit/page.tsx,invoicing,117,delta,delta b0b481b9d..f55bc8614: +39/-7; apps/web/src/routes/_app/invoices/$id/edit.tsx
+/invoices/[id]/credit,src/app/(dashboard)/invoices/[id]/credit/page.tsx,invoicing,17,done,"delta b0b481b9d..f55bc8614: +4/-0; apps/web/src/routes/_app/invoices/$id/credit.tsx (a read-only member is sent to the invoice); no original tests, 2 cases in routes/_app/invoices/-invoice-routes.test.tsx"
+/invoices/[id]/edit,src/app/(dashboard)/invoices/[id]/edit/page.tsx,invoicing,117,done,"delta b0b481b9d..f55bc8614: +39/-7; apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads, whose 404 is .single()'s PGRST116; not found and load failed are said in the page); no original tests, 5 cases in routes/_app/invoices/-invoice-routes.test.tsx"
 /invoices/[id],src/app/(dashboard)/invoices/[id]/page.tsx,invoicing,4236,delta,delta b0b481b9d..f55bc8614: +2139/-1052; apps/web/src/routes/_app/invoices/$id/index.tsx
 /invoices/autogiro,src/app/(dashboard)/invoices/autogiro/page.tsx,invoicing,245,todo,
 /invoices/late-payment-interest,src/app/(dashboard)/invoices/late-payment-interest/page.tsx,invoicing,241,todo,

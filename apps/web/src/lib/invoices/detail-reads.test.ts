@@ -40,7 +40,7 @@ describe("detail reads resolve supabase-js's { data, error } pair", () => {
     );
     expect(await fetchInvoiceWithRelations("a")).toEqual({
       data: null,
-      error: { message: "Fakturan hittades inte" },
+      error: { message: "Fakturan hittades inte", status: 404 },
     });
   });
 
@@ -74,7 +74,7 @@ describe("cancelInvoice", () => {
   it("posts to the cancel route and reports the database's refusal", async () => {
     apiFetch.mockResolvedValue(json({ error: "row is locked" }, 400));
     expect(await cancelInvoice("a")).toEqual({
-      error: { message: "row is locked" },
+      error: { message: "row is locked", status: 400 },
     });
     expect(apiFetch).toHaveBeenCalledWith("/invoices/a/cancel", {
       method: "POST",

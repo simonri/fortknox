@@ -21,6 +21,8 @@ import type { Invoice } from "@/types";
 
 export interface DetailReadError {
   message: string;
+  /** The HTTP status of a refused read (404: no such row); absent when the request never got an answer. */
+  status?: number;
 }
 
 export interface DetailRead<T> {
@@ -51,7 +53,7 @@ async function dataRead<T>(
     if (!res.ok || !body) {
       return {
         data: null,
-        error: { message: errorMessage(body, res.status) },
+        error: { message: errorMessage(body, res.status), status: res.status },
       };
     }
     return { data: body.data ?? null, error: null };

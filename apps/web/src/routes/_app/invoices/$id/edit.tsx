@@ -2,7 +2,7 @@
 
 // Port of Accounted's src/app/(dashboard)/invoices/[id]/edit/page.tsx (invoicing.web.01); its loading.tsx is the
 // route's pendingComponent (InvoiceEditorShellSkeleton). Fortknox: the supabase-js read is
-// lib/invoices/detail-reads' fetchInvoiceWithRelations (GET /invoices/{id}), next/navigation's router is useAppRouter
+// lib/invoices/detail-reads' fetchInvoiceWithRelations (GET /invoices/{id}; its 404 is .single()'s PGRST116), next/navigation's router is useAppRouter
 // and next-intl is use-intl.
 
 import { useToast } from "@fortknox/ui/hooks/use-toast";
@@ -13,6 +13,8 @@ import { InvoiceEditorShellSkeleton } from "@/components/invoices/editor/Invoice
 import InvoiceEditor, {
   type InvoiceForEdit,
 } from "@/components/invoices/InvoiceEditor";
+import { LoadError, NotFoundState } from "@/components/ui/empty-state";
+import { useViewerRedirect } from "@/components/ui/viewer-lock";
 import { fetchInvoiceWithRelations } from "@/lib/invoices/detail-reads";
 import { isEditableInvoiceDraft } from "@/lib/invoices/is-editable-draft";
 import { useAppRouter } from "@/lib/navigation/app-router";
@@ -40,9 +42,16 @@ function EditInvoicePage({ id }: { id: string }) {
   const router = useAppRouter();
   const { toast } = useToast();
   const t = useTranslations("invoice_detail");
+  const tCommon = useTranslations("common");
+  const canWrite = useViewerRedirect(`/invoices/${id}`);
 
   const [invoice, setInvoice] = useState<InvoiceForEdit | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // The read failed: the page says so with "Försök igen" (bumps reloadKey).
+  const [loadFailed, setLoadFailed] = useState(false);
+  // No invoice under this id: not a failure to retry.
+  const [notFound, setNotFound] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,12 +61,8 @@ function EditInvoicePage({ id }: { id: string }) {
       if (cancelled) return;
 
       if (error || !data) {
-        toast({
-          title: t("load_failed_title"),
-          description: t("load_failed_description"),
-          variant: "destructive",
-        });
-        router.replace("/invoices");
+        if ((!error && !data) || error?.status === 404) setNotFound(true);
+        else setLoadFailed(true);
         return;
       }
 
@@ -88,7 +93,37 @@ function EditInvoicePage({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reloadKey]);
+
+  // A read-only member gets the invoice, never its edit form.
+  if (!canWrite) return null;
+
+  if (notFound) {
+    return (
+      <div className="px-4 pt-4 md:px-6">
+        <NotFoundState
+          title={t("not_found")}
+          backHref="/invoices"
+          backLabel={tCommon("back_to_list")}
+        />
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    // Full-bleed route: the editor owns its padding, so the state brings the gutter.
+    return (
+      <div className="px-4 pt-4 md:px-6">
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setReloadKey((key) => key + 1);
+          }}
+        />
+      </div>
+    );
+  }
 
   if (isLoading || !invoice) {
     return <InvoiceEditorShellSkeleton />;
