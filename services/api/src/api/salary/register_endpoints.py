@@ -50,6 +50,7 @@ EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
 
 _EMPLOYEE_ID = {"employee_id": "EMPLOYEE_NOT_FOUND"}
 _BENEFIT_ID = {**_EMPLOYEE_ID, "benefit_id": "NOT_FOUND"}
+_LINE_ID = {**_EMPLOYEE_ID, "line_id": "NOT_FOUND"}
 
 
 def _error(message: Any, status: int) -> JSONResponse:
@@ -145,7 +146,7 @@ def _recurring_failure(failure: dict[str, Any]) -> JSONResponse:
 
 
 @router.get("/salary/employees/{employee_id}/recurring-lines", summary="List an employee's recurring lines", response_model=None)
-@with_route_context("salary.employees.recurring_lines.list")
+@with_route_context("salary.employees.recurring_lines.list", uuid_params=_EMPLOYEE_ID)
 async def list_recurring_lines(ctx: RouteContext, employee_id: str) -> Response:
   result = await employee_recurring_lines.list_employee_recurring_lines(ctx.session, company_id=ctx.company_id, employee_id=employee_id)
   if not result["ok"]:
@@ -154,7 +155,7 @@ async def list_recurring_lines(ctx: RouteContext, employee_id: str) -> Response:
 
 
 @router.post("/salary/employees/{employee_id}/recurring-lines", summary="Add a recurring line", response_model=None)
-@with_route_context("salary.employees.recurring_lines.create", require_write=True)
+@with_route_context("salary.employees.recurring_lines.create", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def create_recurring_line(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
     body = zod_output(await validate_body(request, CreateEmployeeRecurringLineSchema, log=ctx.log, operation="salary.employees.recurring_lines.create"))
@@ -169,7 +170,7 @@ async def create_recurring_line(request: Request, ctx: RouteContext, employee_id
 
 
 @router.patch("/salary/employees/{employee_id}/recurring-lines/{line_id}", summary="Update a recurring line", response_model=None)
-@with_route_context("salary.employees.recurring_lines.update", require_write=True)
+@with_route_context("salary.employees.recurring_lines.update", require_write=True, uuid_params=_LINE_ID)
 async def update_recurring_line(request: Request, ctx: RouteContext, employee_id: str, line_id: str) -> Response:
   try:
     patch = zod_output(await validate_body(request, UpdateEmployeeRecurringLineSchema, log=ctx.log, operation="salary.employees.recurring_lines.update"))
@@ -184,7 +185,7 @@ async def update_recurring_line(request: Request, ctx: RouteContext, employee_id
 
 
 @router.delete("/salary/employees/{employee_id}/recurring-lines/{line_id}", summary="Delete a recurring line", response_model=None)
-@with_route_context("salary.employees.recurring_lines.delete", require_write=True)
+@with_route_context("salary.employees.recurring_lines.delete", require_write=True, uuid_params=_LINE_ID)
 async def delete_recurring_line(ctx: RouteContext, employee_id: str, line_id: str) -> Response:
   result = await employee_recurring_lines.delete_employee_recurring_line(ctx.session, company_id=ctx.company_id, employee_id=employee_id, line_id=line_id)
   if not result["ok"]:
@@ -202,16 +203,24 @@ def _registry_error(code: str, message: str | None = None) -> JSONResponse:
 
 
 @router.get("/salary/employees/{employee_id}/opening-balances", summary="An employee's cutover opening balances", response_model=None)
-@with_route_context("salary.employees.opening-balances.get")
+@with_route_context("salary.employees.opening-balances.get", uuid_params=_EMPLOYEE_ID)
 async def get_opening_balances(ctx: RouteContext, employee_id: str) -> Response:
   result = await opening_balances.get_opening_balances(ctx.session, company_id=ctx.company_id, employee_id=employee_id)
   if not result["ok"]:
     return _registry_error(result["code"])
-  return JSONResponse({"data": result["data"]})
+  data = result["data"]
+  if data:
+    return JSONResponse({"data": data, "locked": data["locked"], "locked_by_run_id": data["locked_by_run_id"]})
+  # The booked-run lock applies before any row exists: without it the form renders editable for a save PUT answers 409
+  # (crm#1788).
+  locks = await opening_balances.get_locking_runs(ctx.session, ctx.company_id, [employee_id])
+  if not locks["ok"]:
+    return _registry_error(locks["code"])
+  return JSONResponse({"data": None, "locked": employee_id in locks["data"], "locked_by_run_id": locks["data"].get(employee_id)})
 
 
 @router.put("/salary/employees/{employee_id}/opening-balances", summary="Set an employee's cutover opening balances", response_model=None)
-@with_route_context("salary.employees.opening-balances.set", require_write=True)
+@with_route_context("salary.employees.opening-balances.set", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def set_opening_balances(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
     fields = zod_output(await validate_body(request, OpeningBalancesFieldsSchema, log=ctx.log, operation="salary.employees.opening-balances.set"))

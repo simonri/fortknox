@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.money import round_ore_double
+from api.salary.invalidate_calculation import invalidate_run_calculation
 from api.salary.rows import attempt, db_message, json_rows, sqlstate, upsert_many_returning
 
 ROW_COLUMNS = (
@@ -26,13 +27,13 @@ def _round_ore(value: Any) -> Any:
 
 
 async def get_locking_runs(session: AsyncSession, company_id: Any, employee_ids: list[str]) -> dict[str, Any]:
-  """employee_id -> the booked run that locks its opening balances (the first one PostgREST returned)."""
+  """employee_id -> the booked run that locks its opening balances (the first by payslip id)."""
   if not employee_ids:
     return {"ok": True, "data": {}}
   result = await attempt(
     session,
     "SELECT sre.employee_id, sr.id AS run_id FROM salary_run_employees sre JOIN salary_runs sr ON sr.id = sre.salary_run_id "
-    + "WHERE sre.company_id = :c AND sr.status = 'booked' AND sre.employee_id::text = ANY(CAST(:ids AS text[])) ORDER BY sre.created_at, sre.id",
+    + "WHERE sre.company_id = :c AND sr.status = 'booked' AND sre.employee_id::text = ANY(CAST(:ids AS text[])) ORDER BY sre.id",
     {"c": company_id, "ids": list(employee_ids)},
   )
   if result.error is not None:
@@ -180,6 +181,11 @@ async def set_opening_balances_bulk(
   if existing.error is not None:
     return {"ok": False, "code": "INTERNAL_ERROR", "details": {"message": db_message(existing.error)}}
   created_by = {str(r["employee_id"]): (str(r["created_by"]) if r["created_by"] is not None else None) for r in existing.rows}
+
+  # The karens adjustment and the YTD carry-in are inputs of a draft run.
+  invalidated = await invalidate_run_calculation(session, company_id, employee_id=employee_ids)
+  if invalidated is not None:
+    return invalidated
 
   upserted = await upsert_many_returning(
     session,

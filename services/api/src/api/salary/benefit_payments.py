@@ -35,6 +35,14 @@ BENEFIT_LABELS: dict[str, str] = {
   "benefit_other": "övrig förmån",
 }
 
+# employee_benefits.benefit_type, what a payment names as the benefit it is for (crm#1492).
+PAYMENT_BENEFIT_TYPES: tuple[str, ...] = ("bike", "car", "meals", "housing", "wellness", "other")
+
+
+def payment_benefit_label(benefit_type: str) -> str:
+  return BENEFIT_LABELS[f"benefit_{benefit_type}"]
+
+
 # Explicit bruttolöneavdrag rows. Keyed on item type, not on is_gross_deduction: derived sick/VAB/parental rows
 # carry that flag too.
 GROSS_DEDUCTION_ITEM_TYPES: tuple[str, ...] = ("gross_deduction_pension", "gross_deduction_other")

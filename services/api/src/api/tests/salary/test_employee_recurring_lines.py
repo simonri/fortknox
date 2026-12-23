@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/employee-recurring-lines.test.ts (34 cases): the employee recurring-line commands
+"""Port of src/lib/salary/__tests__/employee-recurring-lines.test.ts (51 cases, it.each as parametrized ones): the employee recurring-line commands
 (payroll gap-closure 5). Employee ownership gate, the input rules that mirror the table CHECKs (amount sign per item
 type, merged validity period, account format), öre rounding, dry-run previews that never write, and the
 delete-or-deactivate outcome driven by the salary_line_items FK.
@@ -23,7 +23,9 @@ from api.salary.employee_recurring_lines import (
   list_employee_recurring_lines,
   update_employee_recurring_line,
 )
+from api.salary.line_account_override import RUN_COMPUTED_TAX_ACCOUNT_MESSAGE
 from api.salary.recurring_lines import RECURRING_LINE_AMOUNT_SIGN_MESSAGE
+from api.salary.text_rows import TEXT_ROW_AMOUNT_MESSAGE, TEXT_ROW_BLANK_MESSAGE
 from api.tests.salary.conftest import (
   count,
   insert_employee,
@@ -36,6 +38,7 @@ from api.tests.salary.conftest import (
   row,
   skip_writes,
 )
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 UNKNOWN = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
@@ -170,6 +173,7 @@ class TestCreateEmployeeRecurringLine:
         "description",
         "amount",
         "account_number",
+        "benefit_type",
         "valid_from",
         "valid_to",
         "metadata",
@@ -183,6 +187,7 @@ class TestCreateEmployeeRecurringLine:
       "description": "Förmånscykel bruttolöneavdrag",
       "amount": Decimal("-670.17"),
       "account_number": None,
+      "benefit_type": None,
       "valid_from": date(2026, 1, 1),
       "valid_to": None,
       "metadata": {},
@@ -381,3 +386,229 @@ class TestDeleteEmployeeRecurringLine:
     employee = await insert_employee(session, company, user.id)
     result = await self._delete(session, company, employee, uuid4(), dry_run=True)
     assert result["ok"] is False and result["code"] == "NOT_FOUND"
+
+
+async def _create(session: AsyncSession, company: UUID, user: User, employee: Any, body: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
+  return await create_employee_recurring_line(session, company_id=company, employee_id=str(employee), user_id=user.id, body=body, dry_run=dry_run)
+
+
+async def _patch(session: AsyncSession, company: UUID, employee: Any, line: Any, patch: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
+  return await update_employee_recurring_line(session, company_id=company, employee_id=str(employee), line_id=str(line), patch=patch, dry_run=dry_run)
+
+
+async def _benefit(session: AsyncSession, company: UUID, user: User, employee: UUID, benefit_type: str, valid_to: date | None = None) -> None:
+  await insert_row(
+    session,
+    "employee_benefits",
+    {
+      "employee_id": employee,
+      "company_id": company,
+      "user_id": user.id,
+      "benefit_type": benefit_type,
+      "description": "Förmån",
+      "monthly_value": 1000,
+      "valid_from": date(2026, 1, 1),
+      "valid_to": valid_to,
+    },
+  )
+
+
+@pytest.mark.asyncio
+class TestRecurringTextRows:
+  TEXT: dict[str, Any] = {"item_type": "text", "description": "Text", "valid_from": "2026-01-01"}
+
+  async def test_stores_a_text_row_as_amount_0_no_account_and_normalised_text(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    result = await _create(
+      session,
+      company,
+      user,
+      employee,
+      {**self.TEXT, "description": " Lönen består av grundlön\noch personligt tillägg ", "account_number": "7210"},
+    )
+    assert result["ok"] is True
+    stored = await row(session, "employee_recurring_lines", result["data"]["id"])
+    assert (stored["item_type"], stored["description"], stored["amount"], stored["account_number"]) == (
+      "text",
+      "Lönen består av grundlön och personligt tillägg",
+      0,
+      None,
+    )
+
+  async def test_refuses_an_amount_and_blank_text_before_touching_the_database(self, session: AsyncSession, user: User, company: UUID) -> None:
+    await rename_table(session, "employees")
+    amount = await _create(session, company, user, UNKNOWN, {**self.TEXT, "amount": 500})
+    assert amount == {"ok": False, "code": "VALIDATION_ERROR", "details": {"issues": [{"field": "amount", "message": TEXT_ROW_AMOUNT_MESSAGE}]}}
+    blank = await _create(session, company, user, UNKNOWN, {**self.TEXT, "description": "  \n "})
+    assert blank == {"ok": False, "code": "VALIDATION_ERROR", "details": {"issues": [{"field": "description", "message": TEXT_ROW_BLANK_MESSAGE}]}}
+
+  async def test_a_deduction_still_needs_a_negative_amount(self, session: AsyncSession, user: User, company: UUID) -> None:
+    body = {k: v for k, v in VALID_INPUT.items() if k != "amount"}
+    assert (await _create(session, company, user, UNKNOWN, body))["code"] == "VALIDATION_ERROR"
+
+  async def test_a_patch_keeps_a_text_row_without_an_account_and_refuses_an_amount(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await _stored(session, company, user, item_type="text", description="Lönen består av grundlön", amount=0)
+    assert (await _patch(session, company, employee, line, {"description": "Ny\ntext", "account_number": "7210"}))["ok"] is True
+    stored = await row(session, "employee_recurring_lines", line)
+    assert (stored["description"], stored["account_number"]) == ("Ny text", None)
+    assert (await _patch(session, company, employee, line, {"amount": -100}))["code"] == "VALIDATION_ERROR"
+
+
+@pytest.mark.asyncio
+class TestBenefitPaymentNamesItsBenefit:
+  """crm#1492. The reported shape: a car benefit and a sjukvårdsförmån (benefit_type other)."""
+
+  PAYMENT: dict[str, Any] = {
+    "item_type": "net_deduction_benefit_payment",
+    "description": "Nettolöneavdrag bilförmån",
+    "amount": -13713.75,
+    "valid_from": "2026-10-01",
+  }
+
+  async def _two_benefits(self, session: AsyncSession, company: UUID, user: User, employee: UUID) -> None:
+    await _benefit(session, company, user, employee, "other")
+    await _benefit(session, company, user, employee, "car")
+
+  async def _payment(self, session: AsyncSession, company: UUID, user: User, benefit_type: str | None = None) -> tuple[UUID, UUID]:
+    return await _stored(session, company, user, item_type="net_deduction_benefit_payment", amount=-13713.75, benefit_type=benefit_type)
+
+  async def test_stores_the_named_benefit_when_the_employee_has_it(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    await self._two_benefits(session, company, user, employee)
+    result = await _create(session, company, user, employee, {**self.PAYMENT, "benefit_type": "car"})
+    assert result["ok"] is True
+    assert result["data"] == (await _listed(session, company, employee))[0]
+    assert result["data"]["benefit_type"] == "car"
+
+  async def test_refuses_an_unnamed_payment_next_to_two_benefit_types_naming_them(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    await self._two_benefits(session, company, user, employee)
+    result = await _create(session, company, user, employee, self.PAYMENT)
+    assert result["code"] == "VALIDATION_ERROR"
+    assert result["details"]["issues"] == [
+      {
+        "field": "benefit_type",
+        "message": "Den anställde har flera förmånstyper (bilförmån, övrig förmån): ange vilken förmån avdraget betalar (benefit_type), "
+        + "annars går lönen inte att räkna.",
+      }
+    ]
+    assert await _lines(session, employee) == 0
+
+  async def test_keeps_an_unnamed_payment_with_one_benefit_type_working(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    await _benefit(session, company, user, employee, "car")
+    result = await _create(session, company, user, employee, self.PAYMENT)
+    assert result["ok"] is True and result["data"]["benefit_type"] is None
+
+  async def test_refuses_a_named_benefit_the_employee_lacks_or_that_ended_before_the_line(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    await _benefit(session, company, user, employee, "car", valid_to=date(2026, 9, 30))
+    await _benefit(session, company, user, employee, "meals")
+    result = await _create(session, company, user, employee, {**self.PAYMENT, "benefit_type": "car"})
+    assert result["code"] == "VALIDATION_ERROR"
+    assert result["details"]["issues"] == [
+      {
+        "field": "benefit_type",
+        "message": "Den anställde har ingen registrerad bilförmån som gäller från 2026-10-01. "
+        + "Ange en av den anställdes förmåner (kostförmån), eller lägg upp förmånen först.",
+      }
+    ]
+
+  async def test_never_reads_the_register_for_another_item_type_and_refuses_a_benefit_on_it(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    await rename_table(session, "employee_benefits")
+    body = {"item_type": "net_deduction_union", "description": "Fack", "amount": -300, "valid_from": "2026-10-01", "benefit_type": "car"}
+    result = await _create(session, company, user, employee, body)
+    assert result["code"] == "VALIDATION_ERROR"
+    assert result["details"]["issues"][0]["field"] == "benefit_type"
+
+  async def test_an_update_can_name_the_benefit_but_a_non_payment_line_cannot_take_one(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await self._payment(session, company, user)
+    await self._two_benefits(session, company, user, employee)
+    named = await _patch(session, company, employee, line, {"benefit_type": "car"})
+    assert named["ok"] is True and named["data"]["benefit_type"] == "car"
+    union = await _line(session, company, user, employee)
+    assert (await _patch(session, company, employee, union, {"benefit_type": "car"}))["code"] == "VALIDATION_ERROR"
+
+  async def test_an_unrelated_edit_of_a_stored_unnamed_payment_is_never_blocked(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await self._payment(session, company, user)
+    await rename_table(session, "employee_benefits")
+    assert (await _patch(session, company, employee, line, {"amount": -14000}))["ok"] is True
+
+
+@pytest.mark.asyncio
+class TestAccountsTheRunBooksItself:
+  """2710-2739: every run would credit an account it books itself from the numbers the AGI declares."""
+
+  NET: dict[str, Any] = {"item_type": "net_deduction_other", "description": "Frivilligt extra skatteavdrag", "amount": -500, "valid_from": "2026-01-01"}
+  REFUSAL = {
+    "ok": False,
+    "code": "VALIDATION_ERROR",
+    "details": {"issues": [{"field": "account_number", "message": RUN_COMPUTED_TAX_ACCOUNT_MESSAGE}]},
+  }
+
+  async def _net(self, session: AsyncSession, company: UUID, user: User, account: str) -> tuple[UUID, UUID]:
+    return await _stored(session, company, user, item_type="net_deduction_other", amount=-500, account_number=account)
+
+  @pytest.mark.parametrize("account", ["2710", "2731", "2739"])
+  async def test_refuses_a_net_deduction_before_touching_the_database(self, session: AsyncSession, user: User, company: UUID, account: str) -> None:
+    await rename_table(session, "employees")
+    for dry_run in (False, True):
+      assert await _create(session, company, user, UNKNOWN, {**self.NET, "account_number": account}, dry_run) == self.REFUSAL
+
+  @pytest.mark.parametrize("account", ["2794", "2750", "2799"])
+  async def test_still_stores_a_net_deduction(self, session: AsyncSession, user: User, company: UUID, account: str) -> None:
+    employee = await insert_employee(session, company, user.id)
+    result = await _create(session, company, user, employee, {**self.NET, "account_number": account})
+    assert result["ok"] is True and result["data"]["account_number"] == account
+
+  async def test_ignores_the_account_on_a_text_row(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id)
+    body = {"item_type": "text", "description": "Extra skatt enligt begäran", "account_number": "2710", "valid_from": "2026-01-01"}
+    result = await _create(session, company, user, employee, body)
+    assert result["ok"] is True and result["data"]["account_number"] is None
+
+  async def test_refuses_a_patch_that_moves_a_line_onto_2710(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await self._net(session, company, user, "2794")
+    assert await _patch(session, company, employee, line, {"account_number": "2710"}) == self.REFUSAL
+    assert (await row(session, "employee_recurring_lines", line))["account_number"] == "2794"
+
+  async def test_accepts_a_patch_onto_2750_and_one_that_clears_the_account(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await self._net(session, company, user, "2794")
+    for account in ("2750", None):
+      result = await _patch(session, company, employee, line, {"account_number": account})
+      assert result["ok"] is True and result["data"]["account_number"] == account
+
+  async def test_lets_an_unrelated_patch_through_on_a_line_stored_on_2710(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await self._net(session, company, user, "2710")
+    assert (await _patch(session, company, employee, line, {"amount": -400}, dry_run=True))["ok"] is True
+
+
+@pytest.mark.asyncio
+class TestInvalidatesTheCalculation:
+  """Every write clears the draft run's calculation first (the TS mocks the step; its own suite is salary.api.11's)."""
+
+  async def test_create_update_and_delete_clear_it_and_a_dry_run_does_not(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee, line = await _stored(session, company, user)
+    run = await insert_run(session, company, user.id)
+    sre = await insert_run_employee(session, company, run, employee, calculation_breakdown='{"steps": []}')
+
+    async def calculated() -> bool:
+      return (await row(session, "salary_run_employees", sre))["calculation_breakdown"] is not None
+
+    async def recalculate() -> None:
+      await session.execute(text("UPDATE salary_run_employees SET calculation_breakdown = '{}' WHERE id = :id"), {"id": sre})
+
+    await _create(session, company, user, employee, VALID_INPUT, dry_run=True)
+    await _patch(session, company, employee, line, {"amount": -1}, dry_run=True)
+    await delete_employee_recurring_line(session, company_id=company, employee_id=str(employee), line_id=str(line), dry_run=True)
+    assert await calculated()
+
+    await _create(session, company, user, employee, VALID_INPUT)
+    assert not await calculated()
+    await recalculate()
+    await _patch(session, company, employee, line, {"amount": -1})
+    assert not await calculated()
+    await recalculate()
+    await delete_employee_recurring_line(session, company_id=company, employee_id=str(employee), line_id=str(line))
+    assert not await calculated()
