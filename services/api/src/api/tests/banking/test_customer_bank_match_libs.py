@@ -7,7 +7,7 @@ refusals of a match, and the befarad kundförlust hook. The owners port the rest
 from datetime import date
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import structlog
@@ -22,6 +22,7 @@ from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import fetch_row
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
 from api.tests.banking.test_transaction_match_invoice_route import MI, accrual, mi, tx
+from api.transactions import batch_allocation_events
 from api.transactions.invoice_document_refusal import invoice_document_refusal
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -155,3 +156,23 @@ class TestReleaseDoubtfulReserveAfterChange:
     )
     with pytest.raises(PortStub):
       await customer_loss_doubtful.release_doubtful_reserve_after_change(session, company, user.id, params)
+
+  async def test_a_batch_allocation_releases_the_reserve_of_each_customer_invoice_it_paid(
+    self, session: AsyncSession, company: UUID, user: User, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    released = []
+
+    async def release(_session: Any, company_id: Any, user_id: Any, params: dict[str, Any]) -> None:
+      released.append((company_id, user_id, params))
+
+    monkeypatch.setattr(batch_allocation_events, "release_doubtful_reserve_after_change", release)
+    t = await tx(session, company, user, 1500)
+    inv = await insert_invoice(session, company, user.id, status="partially_paid")
+    row_date = (await fetch_row(session, "transactions", t))["date"]
+    allocations = [
+      {"kind": "customer_invoice", "invoice_id": str(inv), "status": "partially_paid", "amount": 1000},
+      {"kind": "supplier_invoice", "supplier_invoice_id": str(uuid4()), "status": "paid", "amount": 500},
+    ]
+    params = {"companyId": company, "userId": user.id, "transactionId": t, "allocations": allocations}
+    await batch_allocation_events.emit_batch_allocation_events(session, params, structlog.get_logger("test"))
+    assert released == [(company, user.id, {"invoiceId": str(inv), "entryDate": str(row_date), "trigger": "payment"})]

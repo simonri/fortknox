@@ -27,9 +27,11 @@ from api.bookkeeping.vat_entries import chart_vat_treatments_of
 from api.tests.banking.ingest_world import failing_statement
 from api.tests.banking.propose_world import ProposeWorld, world
 from api.tests.fixtures.accounted_rows import make_categorization_template
+from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.port_manifest import behind_pin
 from api.transactions.category_suggestions import row_proposal
 from api.transactions.direct_booking import DIRECT_BOOKING_ON, review_reason
+from api.vat import service as vat
 from sqlalchemy import text
 
 __all__ = ["world"]
@@ -37,6 +39,17 @@ __all__ = ["world"]
 BOX = behind_pin("files", "src/lib/transactions/propose.ts", "markUnconfirmedReverseChargeBoxes")
 HISTORY = behind_pin("files", "src/lib/transactions/propose.ts", "historyConfirmsBox (reverse-charge-box-evidence.ts)")
 LOG = pytest.mark.needs_stub("api.agent.suggestion_log.classify.offered_suggestions")
+
+# resolveVatTreatmentRuta on a class 4-6 account, for the momskoder these cases configure.
+_RUTA = {"reverse_charge_eu_services": "ruta21", "reverse_charge_non_eu_services": "ruta22"}
+
+
+@pytest.fixture(autouse=True)
+def _vat(monkeypatch: pytest.MonkeyPatch) -> None:
+  """vat's reading of a momskod, while it is a stub."""
+  fake_if_stubbed(monkeypatch, vat, "is_account_vat_treatment", lambda value: value in vat.ACCOUNT_VAT_TREATMENTS)
+  fake_if_stubbed(monkeypatch, vat, "resolve_vat_treatment_ruta", lambda treatment, *_: {"box": _RUTA[treatment], "side": "debit"})
+
 
 type Line = tuple[str, float, float]
 type Booking = dict[str, Any]
