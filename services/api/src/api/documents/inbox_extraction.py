@@ -11,18 +11,22 @@ from api.common.js_json import js_stringify, to_js_value
 from api.documents import repository
 
 
-async def extract_and_mirror(session: AsyncSession, document_id: str, *, buffer: bytes, mime_type: str, file_name: str, own_company: Any) -> dict[str, Any]:
+async def extract_and_mirror(
+  session: AsyncSession, document_id: str, *, buffer: bytes, mime_type: str, file_name: str, own_company: Any, email_context: Any = None
+) -> dict[str, Any]:
   """Read a document's invoice fields and stamp the outcome onto its row (document_attachments extracted_data /
   extracted_at / extraction_model), for the doors where nothing else is written in between: the inbox's "Tolka om",
   the MCP document upload and the document-extraction handler.
 
   A raise from the extraction is not stamped: it propagates, and the row keeps whatever reading it had (a "Tolka om"
   that crashes must not wipe the reading the user was looking at). The document-extraction handler stamps its own
-  failed:exception."""
+  failed:exception. `email_context` is the mail the document came with, {subject, receivedAt}."""
   from api.supplier_invoices import service as purchasing
   from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
 
-  extraction = await purchasing.extract_invoice_fields(buffer=buffer, mime_type=mime_type, file_name=file_name, own_company=own_company)
+  extraction = await purchasing.extract_invoice_fields(
+    buffer=buffer, mime_type=mime_type, file_name=file_name, own_company=own_company, email_context=email_context
+  )
   await mirror_extraction_to_document(
     session,
     document_id,

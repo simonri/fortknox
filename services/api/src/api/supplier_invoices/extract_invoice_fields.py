@@ -23,6 +23,8 @@ from api.common.js_error import error_message, js_slice
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
 from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_trim, received_type
+from api.documents.email_date_context import email_context_instruction, settle_dates_by_email
+from api.documents.extraction_failure import classify_extraction_error
 from api.documents.html_markup import replace_blocks, replace_up_to_last_closer
 from api.documents.read.image import fit_image_for_model
 from api.supplier_invoices.extract_prompt import SYSTEM_PROMPT
@@ -585,14 +587,18 @@ def _to_document_input(upload: _Input) -> AiDocumentInput:
   return ImageDocument(data=upload.buffer, media_type=upload.mime_type)  # type: ignore[arg-type]
 
 
-async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any] | None = None) -> dict[str, Any]:
+async def extract_invoice_fields(
+  *, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any] | None = None, email_context: dict[str, Any] | None = None
+) -> dict[str, Any]:
   """The invoice/receipt reading of one file: `{data, rawText, model}`, or `{data, rawText: None, skipped}` when no
   model call was made (unsupported file type, AI not configured, no vision on this backend, PDF rasterizer missing),
   so callers can tell "nothing to read" from "read and found nothing". Never raises on an extraction failure: the
   empty result comes back instead.
 
   `own_company` is {orgNumber, name, companyId}: the receiving company, whose identity is stripped from the supplier
-  block and to which the model call is metered."""
+  block and to which the model call is metered. `email_context` is the mail the document came with, {subject,
+  receivedAt}: it settles numeric dates that read both ways (crm#1749). `failure` on the answer says why a call that was
+  made failed (api.documents.extraction_failure)."""
   upload = await _normalize_image_for_extraction(_Input(bytes(buffer), mime_type, file_name))
 
   if upload.mime_type not in SUPPORTED_MEDIA_TYPES:
@@ -606,11 +612,12 @@ async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: st
   model: str | None = None
   try:
     base_max_tokens = read_ai_config().extraction_max_tokens
+    mail = email_context_instruction(email_context)
     request = ExtractFromDocumentRequest(
       document=_to_document_input(upload),
       meter=AiMeter(feature="inbox_extract", company_id=(own_company or {}).get("companyId")),
       system=SYSTEM_PROMPT,
-      instruction=EXTRACTION_INSTRUCTION,
+      instruction=f"{mail}\n\n{EXTRACTION_INSTRUCTION}" if mail else EXTRACTION_INSTRUCTION,
       json_schema=EXTRACTION_JSON_SCHEMA,
       max_tokens=base_max_tokens,
     )
@@ -649,6 +656,10 @@ async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: st
     )
 
     validated = parse_extraction_schema(json_parse(extract_json_object(raw_text)))
+    invoice, settled = settle_dates_by_email(validated["invoice"], email_context)
+    if settled:
+      log.info("ai_extraction_dates_settled_by_email", {"file_name_hash": file_name_hash, "fields": settled})
+    validated = {**validated, "invoice": invoice}
     # accountSuggestion is already null: the schema parse forces it.
     data = strip_own_company_as_supplier(promote_single_prominent_amount({**validated, "confidence": 1}), own_company)
     return {"data": data, "rawText": raw_text, "model": model}
@@ -656,4 +667,10 @@ async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: st
     log.warn(
       "AI extraction failed", {"file_name_hash": file_name_hash, "mimeType": upload.mime_type, "error": error_message(err), "hasRawText": raw_text is not None}
     )
-    return {"data": empty_result(), "rawText": raw_text, "model": model}
+    # An answer that came back is not the provider's outage, whatever it said.
+    return {
+      "data": empty_result(),
+      "rawText": raw_text,
+      "model": model,
+      "failure": "error" if raw_text is not None else classify_extraction_error(err),
+    }

@@ -1,6 +1,6 @@
 """Upload, extract and file an invoice-inbox item (port of
 src/extensions/general/invoice-inbox/lib/upload-and-extract.ts, ported early by purchasing.api.02 for the upload,
-signed-upload, attach and inbound routes; its test files stay purchasing.api.03's).
+signed-upload and inbound routes; its test files stay purchasing.api.03's).
 
 One pipeline for every channel (upload, e-mail, WhatsApp): archive the bytes (content dedupe, the inbox owns the
 extraction), adopt the existing item for a deduplicated document, record DocumentIngested, apply the page-count gate
@@ -19,12 +19,15 @@ import io
 import os
 import re
 import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 import pypdfium2 as pdfium
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent import service as agent_service
 from api.ai import config as ai_config
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping import document_service
@@ -32,17 +35,23 @@ from api.bookkeeping.rows import pg_row
 from api.common.js_error import error_message, js_slice
 from api.common.js_json import js_stringify, to_js_value
 from api.common.logger import create_logger
+from api.common.observability.redact import iso_string
 from api.common.zod import compile_js_regex, js_trim
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.documents import repository
+from api.documents.extraction_failure import ExtractionFailure
 from api.documents.inbox_item_state import WHERE_INBOX_ITEM_FREE, is_inbox_item_taken, item_stage
+from api.documents.person_corrections import keep_stored_person_choices
+from api.documents.queued_inbox_item import adopt_queued_inbox_item
+from api.documents.reading_correction import mirror_corrected_reading_to_document
 from api.documents.upload_types import INBOX_UPLOAD_TYPES
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
 from api.supplier_invoices.route_from_arkiv import VOUCHER_TYPES, put_in_underlag_by_a_person, route_classified_document
 from api.suppliers.match import match_supplier_id
+from api.transactions.service import stamp_new_inbox_item_if_document_linked
 
 log = create_logger("invoice-inbox")
 
@@ -146,6 +155,14 @@ def _sanitise_caption(raw: str | None) -> str | None:
     return None
   cleaned = js_slice(js_trim(_CONTROL.sub("", raw)), 500)
   return cleaned or None
+
+
+def email_context_of(meta: Mapping[str, Any] | None) -> dict[str, Any]:
+  """What the reading gets from the mail, {subject, receivedAt}: its received day and subject settle numeric dates that
+  read both ways (crm#1749). The inbox row stores the same two as email_received_at and email_subject, which is where a
+  re-reading of the item takes them from."""
+  received = (meta or {}).get("receivedAt")
+  return {"subject": (meta or {}).get("subject"), "receivedAt": iso_string(received) if isinstance(received, datetime) else received}
 
 
 async def _find_filed_delivery(session: AsyncSession, company_id: str, meta: dict[str, Any], insert_error: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -406,6 +423,8 @@ async def _process_archived_document_inner(
   )
 
   channel = opts.get("channelMeta")
+  channel_context = {"channel": "whatsapp", "caption": _sanitise_caption(channel.get("caption"))} if channel else opts.get("channelContext")
+  raw_email_payload = {"messageId": meta["messageId"], "filename": file["name"]} if meta.get("messageId") else None
   row_values: dict[str, Any] = {
     "company_id": company_id,
     "user_id": user_id,
@@ -418,11 +437,11 @@ async def _process_archived_document_inner(
     "resend_email_id": _or_none(meta.get("resendEmailId")),
     "resend_attachment_id": _or_none(meta.get("resendAttachmentId")),
     "kind_hint": meta.get("kindHint"),
-    "raw_email_payload": _jsonb({"messageId": meta["messageId"], "filename": file["name"]}) if meta.get("messageId") else None,
+    "raw_email_payload": _jsonb(raw_email_payload),
     "correlation_id": correlation_id,
     "matched_transaction_id": matched_transaction_id,
     "whatsapp_message_id": (channel or {}).get("whatsappMessageId"),
-    "channel_context": _jsonb({"channel": "whatsapp", "caption": _sanitise_caption(channel.get("caption"))} if channel else opts.get("channelContext")),
+    "channel_context": _jsonb(channel_context),
   }
 
   if opts.get("deferExtraction") and sync_skip is None:
@@ -460,6 +479,7 @@ async def _process_archived_document_inner(
         "pageCount": page_count,
         "gatedByPageCount": gated_by_page_count,
         "maxAutoExtractPages": max_pages,
+        "emailContext": email_context_of(meta),
       },
       file["buffer"],
     )
@@ -478,6 +498,7 @@ async def _process_archived_document_inner(
       mime_type=file["type"],
       file_name=file["name"],
       own_company=await purchasing.fetch_own_company_identity(session, company_id),
+      email_context=email_context_of(meta),
     )
   )
   extracted = extraction["data"]
@@ -487,26 +508,71 @@ async def _process_archived_document_inner(
 
   # Supplier match by org-nr, then VAT number, then case-insensitive name (no AI fuzz).
   matched_supplier_id = await match_supplier_id(session, company_id, extracted.get("supplier") or {})
-  received = await _insert_item(
+  # One document, one inbox item (crm#1413): Arkiv classifies the archived document on its own clock and may have queued
+  # it while the reading above ran. That item is taken over with this delivery's reading and e-mail fields instead of
+  # filing a second one beside it.
+  queued = await adopt_queued_inbox_item(
     session,
+    company_id,
+    doc_id,
     {
-      **row_values,
       "status": "received",
-      "extracted_data": _jsonb(extracted),
+      "source": source,
+      "channel_context": channel_context,
+      "extracted_data": extracted,
       "extraction_skipped": skip_extraction,
       "matched_supplier_id": matched_supplier_id,
+      "kind_hint": meta.get("kindHint"),
+      "matched_transaction_id": matched_transaction_id,
+      "email_from": row_values["email_from"],
+      "email_subject": row_values["email_subject"],
+      "email_received_at": row_values["email_received_at"],
+      "email_body_text": row_values["email_body_text"],
+      "resend_email_id": row_values["resend_email_id"],
+      "resend_attachment_id": row_values["resend_attachment_id"],
+      "raw_email_payload": raw_email_payload,
+      "correlation_id": correlation_id,
+      "whatsapp_message_id": row_values["whatsapp_message_id"],
     },
   )
-  if received.error is not None:
-    filed = await _find_filed_delivery(session, company_id, meta, received.error)
-    if filed is not None:
-      return _filed_delivery_result(doc_id, filed)
-  inbox = _created(received)
+  if queued is not None:
+    inbox: dict[str, Any] = dict(queued)
+  else:
+    received = await _insert_item(
+      session,
+      {
+        **row_values,
+        "status": "received",
+        "extracted_data": _jsonb(extracted),
+        "extraction_skipped": skip_extraction,
+        "matched_supplier_id": matched_supplier_id,
+      },
+    )
+    if received.error is not None:
+      filed = await _find_filed_delivery(session, company_id, meta, received.error)
+      if filed is not None:
+        return _filed_delivery_result(doc_id, filed)
+    inbox = _created(received)
+  if doc.get("deduplicated"):
+    # Filed for a document the company already had (no item on it yet): when a verifikat holds that document, the item is
+    # booked at birth instead of waiting in Behöver dig beside a booked underlag.
+    await stamp_new_inbox_item_if_document_linked(session, company_id, doc_id)
 
   await mirror_extraction_to_document(
-    session, doc_id, {"data": extracted, "rawText": raw_text, "model": extraction.get("model"), "skipped": skip_reason or extraction.get("skipped")}
+    session,
+    doc_id,
+    {
+      "data": extracted,
+      "rawText": raw_text,
+      "model": extraction.get("model"),
+      "skipped": skip_reason or extraction.get("skipped"),
+      "failure": extraction.get("failure"),
+    },
   )
   await _attempted(session, company_id, correlation_id, doc_id, inbox["id"], extracted, raw_text, skip_extraction, skip_reason, page_count)
+  # Match on arrival: a bank row that already paid it becomes a proposal on the item, never a booking. Best effort,
+  # logged inside.
+  await agent_service.propose_bank_match_for_inbox_item(session, company_id, inbox["id"])
 
   return {
     "document_id": doc_id,
@@ -602,6 +668,54 @@ async def schedule_deferred_extraction(session: AsyncSession, job: dict[str, Any
   await run_deferred_extraction(session, job, buffer)
 
 
+@dataclass(slots=True)
+class InboxReading:
+  extracted: dict[str, Any]
+  raw_text: str | None = None
+  model: str | None = None
+  extraction_skipped: bool = False
+  skip_reason: str | None = None
+  # extract_invoice_fields' failure; "error" as well when the reading raised.
+  failure: ExtractionFailure | None = None
+
+
+async def read_for_inbox(session: AsyncSession, job: Mapping[str, Any], buffer: bytes) -> InboxReading:
+  """The inbox's reading of one archived document, off the request: the page gate's slice (first pages plus the last),
+  then extract_invoice_fields. `job` needs companyId, fileName, fileType, pageCount, gatedByPageCount,
+  maxAutoExtractPages and emailContext. Shared by the deferred upload worker and the sweep's provider retry, so a retried
+  document is read exactly as its upload was. Never raises: a failed extraction is the empty skeleton, and an unsliceable
+  long PDF becomes the too_many_pages skip."""
+  reading = InboxReading(extracted=empty_result())
+  try:
+    sliced = slice_pdf_for_extraction(buffer, job["maxAutoExtractPages"]) if job["gatedByPageCount"] else None
+    if job["gatedByPageCount"] and sliced is None:
+      reading.extraction_skipped = True
+      reading.skip_reason = "too_many_pages"
+      return reading
+    result = await purchasing.extract_invoice_fields(
+      buffer=sliced if sliced is not None else bytes(buffer),
+      mime_type=job["fileType"],
+      file_name=job["fileName"],
+      own_company=await purchasing.fetch_own_company_identity(session, job["companyId"]),
+      email_context=job.get("emailContext"),
+    )
+    reading.extracted = result["data"]
+    reading.raw_text = result.get("rawText")
+    reading.model = result.get("model")
+    reading.failure = result.get("failure")
+    if result.get("skipped"):
+      # No model call could be made: the empty skeleton and the hint, as for the other skips.
+      reading.extraction_skipped = True
+      reading.skip_reason = result["skipped"]
+    if sliced is not None and job.get("pageCount") is not None:
+      reading.extracted["pages"] = {"total": job["pageCount"], "analyzed": job["maxAutoExtractPages"]}
+  except Exception as err:
+    # The empty skeleton stands, as on the synchronous path: the manual-edit and retry affordances take over.
+    log.error("[invoice-inbox] Reading failed:", {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
+    reading.failure = "error"
+  return reading
+
+
 async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], buffer: bytes | None = None) -> None:
   """Extract, then CAS-flip the 'processing' row to 'received' (a user retry or the sweep may have claimed it first;
   their result wins). Extraction failures become the empty skeleton, as on the synchronous path. Never raises."""
@@ -612,35 +726,13 @@ async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], bu
         raise RuntimeError(f"Deferred extraction download failed: {stored.error}")
       buffer = stored.data
 
-    extracted: dict[str, Any] = empty_result()
-    raw_text: str | None = None
-    model: str | None = None
-    extraction_skipped = False
-    skip_reason: str | None = None
-    try:
-      sliced = slice_pdf_for_extraction(buffer, job["maxAutoExtractPages"]) if job["gatedByPageCount"] else None
-      if job["gatedByPageCount"] and sliced is None:
-        extraction_skipped = True
-        skip_reason = "too_many_pages"
-      else:
-        result = await purchasing.extract_invoice_fields(
-          buffer=sliced if sliced is not None else bytes(buffer),
-          mime_type=job["fileType"],
-          file_name=job["fileName"],
-          own_company=await purchasing.fetch_own_company_identity(session, job["companyId"]),
-        )
-        extracted = result["data"]
-        raw_text = result.get("rawText")
-        model = result.get("model")
-        if result.get("skipped"):
-          extraction_skipped = True
-          skip_reason = result["skipped"]
-        if sliced is not None and job.get("pageCount") is not None:
-          extracted["pages"] = {"total": job["pageCount"], "analyzed": job["maxAutoExtractPages"]}
-    except Exception as err:
-      log.error("[invoice-inbox] Deferred extraction failed:", {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
+    read = await read_for_inbox(session, job, buffer)
+    extracted = read.extracted
 
     matched_supplier_id = await match_supplier_id(session, job["companyId"], extracted.get("supplier") or {})
+    # A person may have corrected a field and chosen a purchase category while the row waited; what they decided is final
+    # and rides along.
+    reading, carried_fields = await keep_stored_person_choices(session, job["itemId"], job["companyId"], extracted)
     claimed = await repository.fetch(
       session,
       """
@@ -649,7 +741,7 @@ async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], bu
          WHERE id = CAST(:id AS uuid) AND status = 'processing'
         RETURNING id
       """,
-      {"data": _jsonb(extracted), "skipped": extraction_skipped, "s": matched_supplier_id, "id": job["itemId"]},
+      {"data": _jsonb(reading), "skipped": read.extraction_skipped, "s": matched_supplier_id, "id": job["itemId"]},
     )
     if claimed.error is not None:
       log.error("[invoice-inbox] Deferred extraction flip failed:", claimed.error)
@@ -657,7 +749,14 @@ async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], bu
     if not claimed.rows:
       return
 
-    await mirror_extraction_to_document(session, job["documentId"], {"data": extracted, "rawText": raw_text, "model": model, "skipped": skip_reason})
+    await mirror_extraction_to_document(
+      session,
+      job["documentId"],
+      {"data": extracted, "rawText": read.raw_text, "model": read.model, "skipped": read.skip_reason, "failure": read.failure},
+    )
+    # The document holds the model's reading now; a person's carried corrections follow it there, as after an edit.
+    if carried_fields:
+      await mirror_corrected_reading_to_document(session, document_id=job["documentId"], company_id=job["companyId"], reading=reading)
     await _attempted(
       session,
       job["companyId"],
@@ -665,11 +764,13 @@ async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], bu
       job["documentId"],
       job["itemId"],
       extracted,
-      raw_text,
-      extraction_skipped,
-      skip_reason,
+      read.raw_text,
+      read.extraction_skipped,
+      read.skip_reason,
       job.get("pageCount"),
     )
+    # Match on arrival, now that the item has its reading.
+    await agent_service.propose_bank_match_for_inbox_item(session, job["companyId"], job["itemId"])
   except Exception as err:
     log.error("[invoice-inbox] Deferred extraction worker crashed:", {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
     # Best-effort flip so the row does not sit in 'processing' until the sweep.

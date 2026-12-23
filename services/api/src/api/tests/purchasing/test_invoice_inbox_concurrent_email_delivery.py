@@ -87,12 +87,14 @@ class TestOverlappingEmailDelivery:
     document = await insert_document(session, company, user.id)
     key = {"resend_email_id": "em_1", "resend_attachment_id": "att_1"}
     reading = {"supplier": {"name": None}}
-    first = await insert_inbox_item(session, company, user.id, source="email", document_id=document, extracted_data=json.dumps(reading), **key)
+    # On its own archived copy: an item on this very document is taken over before the insert (crm#1413).
+    filed = await insert_document(session, company, user.id)
+    first = await insert_inbox_item(session, company, user.id, source="email", document_id=filed, extracted_data=json.dumps(reading), **key)
 
     result = await delivery.run(document, EMAIL_META)
 
     assert result == {
-      "document_id": str(document),
+      "document_id": str(filed),
       "inbox_item_id": str(first),
       "status": "received",
       "extracted_data": reading,

@@ -19,9 +19,11 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent import service as agent_service
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
 from api.supplier_invoices import inbox_sweep
+from api.supplier_invoices.inbox_common import CHECK_NEVER_CHECKED_ACTOR
 from api.supplier_invoices.upload_and_extract import DEFERRED_EXTRACTION_ACTOR, run_deferred_extraction
 from api.transactions.inbox_underlag_reconcile import reconcile_stranded_inbox_underlag
 from api.worker import AsyncSessionMaker, TaskPriority, actor
@@ -113,4 +115,15 @@ async def supplier_invoices_inbox_deferred_extraction(job: dict[str, Any]) -> No
   with db_context(DBContext(company_id=UUID(company_id) if isinstance(company_id, str) else None, actor_type="system", actor_label="invoice-inbox-extract")):
     async with AsyncSessionMaker() as session:
       await run_deferred_extraction(session, job)
+      await session.commit()
+
+
+@actor(actor_name=CHECK_NEVER_CHECKED_ACTOR, priority=TaskPriority.LOW, max_retries=0)
+async def supplier_invoices_inbox_check_never_checked(job: dict[str, Any]) -> None:
+  """Look in the bank for the inbox items a list read found never checked (the TS's after() on GET /items). Each item is
+  claimed first, so an overlapping read checks none twice; a failure waits for the next list read."""
+  company_id = UUID(str(job["companyId"]))
+  with db_context(DBContext(company_id=company_id, actor_type="system", actor_label="invoice-inbox-bank-check")):
+    async with AsyncSessionMaker() as session:
+      await agent_service.check_never_checked_inbox_items(session, company_id, job["itemIds"])
       await session.commit()

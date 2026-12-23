@@ -3,7 +3,7 @@ src/extensions/general/invoice-inbox/index.ts, purchasing.api.02; the former ext
 module, enabled per deployment through api.integrations, PLAN 4.8).
 
 Served by the /extensions/ext dispatcher at /extensions/ext/invoice-inbox/<path>. The handlers live by group:
-api.supplier_invoices.inbox_upload_routes (manual and signed uploads, attach, retry), inbox_item_routes (the item
+api.supplier_invoices.inbox_upload_routes (manual and signed uploads, retry), inbox_item_routes (the item
 workqueue, booking, purchases, received-mail history), inbox_address_routes (the shared address) and inbox_inbound_route (the inbound mail webhook).
 """
 
@@ -91,8 +91,8 @@ invoice_inbox_extension = Extension(
     ApiRouteDefinition(method="GET", path="/items/:id/credit-target", handler=items.item_credit_target),
     ApiRouteDefinition(method="GET", path="/items/:id", handler=items.get_item),
     ApiRouteDefinition(method="PATCH", path="/items/:id/fields", handler=_writer(items.update_item_fields)),
+    ApiRouteDefinition(method="PUT", path="/items/:id/purchase-category", handler=_writer(items.set_purchase_category)),
     ApiRouteDefinition(method="PUT", path="/items/:id/extracted-data", handler=_writer(items.replace_extracted_data)),
-    ApiRouteDefinition(method="POST", path="/items/:id/attach-document", handler=uploads.attach_document),
     ApiRouteDefinition(method="POST", path="/items/:id/match-supplier", handler=_writer(items.match_supplier)),
     ApiRouteDefinition(method="POST", path="/items/:id/match-transaction", handler=_writer(items.match_transaction)),
     ApiRouteDefinition(method="POST", path="/items/:id/unmatch-transaction", handler=_writer(items.unmatch_transaction)),

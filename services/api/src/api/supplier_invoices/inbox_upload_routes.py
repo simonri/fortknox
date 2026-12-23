@@ -1,6 +1,5 @@
 """The invoice-inbox upload routes (src/extensions/general/invoice-inbox/index.ts, purchasing.api.02): the multipart
-upload, the two-step direct-to-storage upload (signed URL), attaching a document to an existing item, and re-running
-the extraction on a stored document.
+upload, the two-step direct-to-storage upload (signed URL) and re-running the extraction on a stored document.
 
 A hosted function body was capped at 4.5 MB before the route ran, so a scanned PDF above that could never reach
 /upload (#1551): the browser asks /upload/create for a short-lived signed URL, PUTs the bytes straight to storage and
@@ -16,8 +15,10 @@ from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import Response
 
+from api.agent import service as agent_service
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping import document_service
+from api.bookkeeping.storage_key import is_document_key_of_company
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import error_message
 from api.common.structured_errors import has_error_entry
@@ -27,13 +28,15 @@ from api.common.zod import uuid as zuuid
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.documents import repository
+from api.documents.arrivals import record_document_arrival
+from api.documents.inbox_extraction import extract_and_mirror
+from api.documents.person_corrections import carried_person_fields, keep_person_choices
+from api.documents.reading_correction import mirror_corrected_reading_to_document
 from api.integrations.types import ExtensionContext
 from api.rate_limit.inbox import InboxLimitResult
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices import upload_and_extract as pipeline
-from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.inbox_common import check_inbox_quota, error_log, extension_log, mb, path_id, respond, retry_after_header, unauthorized
-from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
 from api.suppliers.match import match_supplier_id
 
 
@@ -176,6 +179,15 @@ async def upload(request: Request, ctx: ExtensionContext | None) -> Response:
       matched_transaction_id,
       {"skipExtraction": skip_extraction, "deferExtraction": True},
     )
+    # How it came in (best effort, never fails the upload).
+    await record_document_arrival(
+      ctx.session,
+      company_id=ctx.company_id,
+      source="upload",
+      document_id=result["document_id"],
+      inbox_item_id=result["inbox_item_id"],
+      fetched_by={"type": "user", "user_id": ctx.user_id},
+    )
     return respond({"data": result})
   except Exception as error:
     extension_log.error("[invoice-inbox/upload] Failed:", {"error": error_message(error)})
@@ -300,12 +312,20 @@ async def upload_complete(request: Request, ctx: ExtensionContext | None) -> Res
       matched_transaction_id,
       {"skipExtraction": skip_extraction, "deferExtraction": True},
     )
+    await record_document_arrival(
+      ctx.session,
+      company_id=ctx.company_id,
+      source="upload",
+      document_id=result["document_id"],
+      inbox_item_id=result["inbox_item_id"],
+      fetched_by={"type": "user", "user_id": ctx.user_id},
+    )
     return respond({"data": result})
   except Exception as error:
     return _signed_upload_failure(error, ctx, "upload/complete")
 
 
-# ── POST /items/:id/attach-document ───────────────────────────────────────────────────────────────────────────────
+# ── POST /items/:id/retry-extraction ──────────────────────────────────────────────────────────────────────────────
 
 
 async def _history(ctx: ExtensionContext, event: AppendEventInput, failure: str) -> None:
@@ -313,144 +333,6 @@ async def _history(ctx: ExtensionContext, event: AppendEventInput, failure: str)
     await append_processing_history_with_session(ctx.session, event)
   except Exception as err:
     extension_log.error(failure, {"error": error_message(err)})
-
-
-async def attach_document(request: Request, ctx: ExtensionContext | None) -> Response:
-  if ctx is None:
-    return unauthorized()
-  item_id = path_id(request)
-  if not item_id:
-    return respond({"error": "Missing id"}, 400)
-
-  form = await request.form()
-  file = _form_file(form)
-  if file is None:
-    return error_response_from_code("INBOX_UPLOAD_NO_FILE", error_log)
-  if (file.size or 0) > pipeline.MAX_FILE_SIZE:
-    return _too_large()
-  if (file.content_type or "") not in pipeline.UPLOAD_ALLOWED_MIME_TYPES:
-    return _unsupported(file.content_type)
-
-  item = (
-    await repository.fetch(
-      ctx.session,
-      "SELECT id, document_id, status, correlation_id, created_supplier_invoice_id FROM invoice_inbox_items "
-      + "WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
-      {"id": item_id, "c": ctx.company_id},
-    )
-  ).first
-  if item is None:
-    return respond({"error": "Inbox item not found"}, 404)
-  if item.get("created_supplier_invoice_id"):
-    return respond({"error": "Redan bokfört, kan inte ersätta bilden."}, 409)
-  if item.get("document_id"):
-    return respond({"error": "Posten har redan en bilaga."}, 409)
-
-  try:
-    buffer = await file.read()
-    # This route extracts below and mirrors onto the document row; the extraction handler must not race it.
-    doc = await document_service.upload_document(
-      ctx.session,
-      ctx.user_id,
-      ctx.company_id,
-      {"name": file.filename or "", "buffer": buffer, "type": file.content_type or ""},
-      {"upload_source": "file_upload", "extractionOwner": "invoice-inbox"},
-    )
-
-    # Same page handling as /upload (#553); a sandbox skips the model unconditionally.
-    mime_type = doc.get("mime_type") or file.content_type or ""
-    max_pages = pipeline.max_pages_for_auto_extract()
-    page_count = pipeline.count_pdf_pages(buffer) if mime_type == "application/pdf" else None
-    gated = page_count is not None and page_count > max_pages
-    sandbox = await pipeline.is_sandbox_company(ctx.session, ctx.company_id)
-    # Paid-tier gate, the same paywall as the shared upload path.
-    has_ai = await capabilities.has_capability(ctx.session, ctx.company_id, CAPABILITY.ai)
-    sliced = pipeline.slice_pdf_for_extraction(buffer, max_pages) if gated and has_ai and not sandbox else None
-    skip_reason = "no_ai_entitlement" if not has_ai else "sandbox" if sandbox else "too_many_pages" if gated and sliced is None else None
-    skip_extraction = skip_reason is not None
-
-    extraction: dict[str, Any] = (
-      {"data": empty_result(), "rawText": None, "model": None, "skipped": None}
-      if skip_extraction
-      else await purchasing.extract_invoice_fields(
-        buffer=sliced if sliced is not None else buffer,
-        mime_type=mime_type,
-        file_name=file.filename or "",
-        own_company=await purchasing.fetch_own_company_identity(ctx.session, ctx.company_id),
-      )
-    )
-    extracted = extraction["data"]
-    if not skip_extraction and sliced is not None and page_count is not None:
-      extracted["pages"] = {"total": page_count, "analyzed": max_pages}
-    doc_id = str(doc["id"])
-    await mirror_extraction_to_document(
-      ctx.session,
-      doc_id,
-      {"data": extracted, "rawText": extraction.get("rawText"), "model": extraction.get("model"), "skipped": skip_reason or extraction.get("skipped")},
-    )
-
-    linked = await repository.fetch(
-      ctx.session,
-      """
-        UPDATE invoice_inbox_items SET document_id = CAST(:d AS uuid), extracted_data = CAST(:data AS jsonb), extraction_skipped = :skipped
-         WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-      """,
-      {"d": doc_id, "data": pipeline._jsonb(extracted), "skipped": skip_extraction, "id": item_id, "c": ctx.company_id},
-    )
-    if linked.error is not None:
-      return respond({"error": linked.error.get("message")}, 500)
-
-    if item.get("correlation_id"):
-      await _history(
-        ctx,
-        AppendEventInput(
-          company_id=ctx.company_id,
-          correlation_id=str(item["correlation_id"]),
-          aggregate_type="Document",
-          aggregate_id=doc_id,
-          event_type="DocumentIngested",
-          payload={
-            "channel": "upload",
-            "document_id": doc_id,
-            "inbox_item_id": item_id,
-            "mime_type": mime_type,
-            "size_bytes": file.size,
-            "attached_to_existing": True,
-          },
-          actor={"type": "user", "id": ctx.user_id},
-          occurred_at=datetime.now(UTC),
-        ),
-        "[invoice-inbox/attach-document] appendProcessingHistory failed:",
-      )
-
-    return respond(
-      {
-        "data": {
-          "document_id": doc_id,
-          "inbox_item_id": item_id,
-          "extracted_data": extracted,
-          "extraction_skipped": skip_extraction,
-          "skip_reason": skip_reason,
-          "page_count": page_count,
-        }
-      }
-    )
-  except Exception as error:
-    extension_log.error("[invoice-inbox/attach-document] Failed:", {"error": error_message(error)})
-    message = _thrown_message(error)
-    return respond(
-      {
-        "error": {
-          "code": "INBOX_ATTACH_FAILED",
-          "message": message or "Bilagan kunde inte kopplas. Försök igen.",
-          "message_en": message or "Failed to attach the document.",
-        }
-      },
-      500,
-    )
-
-
-# ── POST /items/:id/retry-extraction ──────────────────────────────────────────────────────────────────────────────
 
 
 async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Response:
@@ -478,7 +360,7 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
   item = (
     await repository.fetch(
       ctx.session,
-      "SELECT id, document_id, correlation_id, created_supplier_invoice_id FROM invoice_inbox_items "
+      "SELECT id, document_id, correlation_id, created_supplier_invoice_id, extracted_data, email_subject, email_received_at FROM invoice_inbox_items "
       + "WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
       {"id": item_id, "c": ctx.company_id},
     )
@@ -504,7 +386,8 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
       {"id": document_id, "c": ctx.company_id},
     )
   ).first
-  if doc is None:
+  # A row whose key is not inside the company has no file here (api.bookkeeping.storage_key).
+  if doc is None or not is_document_key_of_company(doc["storage_path"], ctx.company_id):
     return respond({"error": "Bilagan kunde inte hittas."}, 404)
 
   # The company-scoped row fetch above is the authorization; the object is read with the service credentials.
@@ -514,18 +397,18 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
     return respond({"error": "Kunde inte ladda ner bilagan."}, 500)
 
   try:
-    extraction = await purchasing.extract_invoice_fields(
+    extraction = await extract_and_mirror(
+      ctx.session,
+      document_id,
       buffer=stored.data,
       mime_type=doc["mime_type"],
       file_name=doc["file_name"],
       own_company=await purchasing.fetch_own_company_identity(ctx.session, ctx.company_id),
+      # Read again with the mail it came with, as on arrival (crm#1749).
+      email_context=pipeline.email_context_of({"subject": item.get("email_subject"), "receivedAt": item.get("email_received_at")}),
     )
-    extracted = extraction["data"]
-    await mirror_extraction_to_document(
-      ctx.session,
-      document_id,
-      {"data": extracted, "rawText": extraction.get("rawText"), "model": extraction.get("model"), "skipped": extraction.get("skipped")},
-    )
+    # What a person decided is final: the new reading carries their corrected fields and their purchase category.
+    extracted = keep_person_choices(item.get("extracted_data"), extraction["data"])
 
     # Re-running the extraction re-runs the match ("Tolka om" must be able to produce a link); only a positive match
     # is written, so a supplier picked by hand survives a retry that finds nothing.
@@ -542,6 +425,11 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
     if updated.error is not None:
       return respond({"error": updated.error.get("message")}, 500)
 
+    # extract_and_mirror wrote the model's fresh reading onto the document; a person's carried corrections follow it
+    # there, as after an edit.
+    if carried_person_fields(item.get("extracted_data")):
+      await mirror_corrected_reading_to_document(ctx.session, document_id=document_id, company_id=ctx.company_id, reading=extracted)
+
     if item.get("correlation_id"):
       await _history(
         ctx,
@@ -557,6 +445,9 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
         ),
         "[invoice-inbox/retry-extraction] history append failed:",
       )
+
+    # The new reading may be paid by another bank row, or by none.
+    await agent_service.propose_bank_match_for_inbox_item(ctx.session, ctx.company_id, item_id, extension_log)
 
     return respond({"data": {"extracted_data": extracted}})
   except Exception as error:

@@ -24,7 +24,6 @@ from api.documents.expectations import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 TODAY = "2026-10-16"
 
 

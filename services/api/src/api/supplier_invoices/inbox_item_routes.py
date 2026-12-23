@@ -17,6 +17,9 @@ from uuid import UUID
 from starlette.requests import Request
 from starlette.responses import Response
 
+from api.agent import service as agent_service
+from api.agent.inbox_bank_match import never_checked, never_checked_to_check
+from api.agent.inbox_pairings import read_inbox_pairings
 from api.arkiv import service as arkiv
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping import engine, voucher_warnings_guard
@@ -29,6 +32,7 @@ from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.common.api_schemas.banking import BookInboxItemDirectlySchema, DashboardBulkBookInboxSchema
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
+from api.common.errors import error_response_from_code
 from api.common.js_error import error_message
 from api.common.js_json import js_stringify, js_to_number, to_js_value
 from api.common.logger import create_logger
@@ -36,6 +40,8 @@ from api.common.zod import ZodValidationError, js_trim, parse, zod_output
 from api.companies.entity_type import resolve_company_entity_type
 from api.currency.currency_utils import resolve_sek_amount_or_null
 from api.documents import inbox_bank_match, repository
+from api.documents.bank_match.fit import document_fit_gate
+from api.documents.bank_match.known_cards import read_card_known, read_card_of, read_known_cards
 from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.documents.inbox_item_actions import (
@@ -48,22 +54,27 @@ from api.documents.inbox_item_actions import (
 from api.documents.inbox_item_state import INBOX_ITEM_DOCUMENT_HOLD, with_document_hold
 from api.documents.inbox_kind import resolve_inbox_kind
 from api.documents.inbox_match import match_inbox_item_supplier, match_inbox_item_transaction
+from api.documents.inbox_purchase_category import SetInboxPurchaseCategorySchema, set_inbox_item_purchase_category
 from api.documents.inkorg_decision import nothing_read
 from api.documents.inkorg_items import inbox_scope
 from api.documents.reading.load import load_document_reading
 from api.documents.reading.resolve import ReadingItemRow
 from api.documents.reading.types import DocumentReading
-from api.expenses.receipt_hunt.portal_directory import lookup_portal
+from api.documents.same_invoice import same_invoice_items
+from api.expenses.receipt_hunt.company_portals import resolve_portal
+from api.expenses.receipt_hunt.company_portals_read import read_company_portals
 from api.integrations.types import ExtensionContext
 from api.invoices.peppol_reading import peppol_reader
 from api.money import round_ore, to_double
 from api.parties.vendor_logos import read as vendor_logos
-from api.supplier_invoices import credit_target
+from api.supplier_invoices import credit_target, upload_and_extract
 from api.supplier_invoices.extract_invoice_fields import parse_extraction_schema
 from api.supplier_invoices.fallback_kontering import build_fallback_kontering_lines
 from api.supplier_invoices.inbox_common import (
+  CHECK_NEVER_CHECKED_ACTOR,
   BodyError,
   check_inbox_quota,
+  error_log,
   extension_log,
   failure_response,
   operation_context,
@@ -73,6 +84,8 @@ from api.supplier_invoices.inbox_common import (
   unauthorized,
   zod_error_message,
 )
+from api.supplier_invoices.inbox_purchase_category import resolve_inbox_purchase_category_choices
+from api.supplier_invoices.invoice_words_account import accounts_moved_by_invoice_words, reading_lines_for_words
 from api.supplier_invoices.provider_retry import reading_retry_of
 from api.suppliers.match import match_supplier_id
 from api.transactions import categorize_core, filed_vat_categorize
@@ -212,7 +225,38 @@ async def list_items(request: Request, ctx: ExtensionContext | None) -> Response
     [{"key": i["id"], "name": _supplier_name(i.get("extracted_data")) or i.get("email_subject") or None, "emails": [i.get("email_from")]} for i in items],
     session=ctx.session,
   )
-  items = [{**i, "logo_url": logos.get(i["id"])} for i in items]
+
+  # An invoice and its receipt from the same arrival are one purchase: each row says which one it came with, read after
+  # the documents' readings stand in. An invoice registered and still unpaid keeps its receipt with it, and an open half
+  # whose other half is booked already is that booking's companion, with its verifikat. A pairing that cannot be read is
+  # none: the rows stand alone.
+  pairings: dict[str, dict[str, Any]] = {}
+  try:
+    pairings = await read_inbox_pairings(ctx.session, ctx.company_id, items)
+  except Exception as err:
+    extension_log.warn("inbox list pairing read failed", {"err": error_message(err)})
+
+  # A card number read off a receipt is a reading, not a fact (crm#1534): each row says whether it is one of the
+  # company's own cards. A check that cannot be read is none known: the number shows as read.
+  known_cards: set[str] = set()
+  try:
+    known_cards = await read_known_cards(ctx.session, ctx.company_id, [read_card_of(i.get("extracted_data")) for i in items])
+  except Exception as err:
+    extension_log.warn("inbox list known cards read failed", {"err": error_message(err)})
+
+  # A multi-page paper invoice photographed a page at a time is one item per page: each open row names the others read as
+  # the same supplier invoice, so it is registered once.
+  same_invoice = same_invoice_items(cast(Any, items))
+  items = [
+    {
+      **i,
+      "logo_url": logos.get(i["id"]),
+      "pairing": pairings.get(i["id"]),
+      "same_invoice": same_invoice.get(i["id"]),
+      "payment_card_known": read_card_known(i.get("extracted_data"), known_cards),
+    }
+    for i in items
+  ]
 
   # arkiv_section: whether the Dokument section is open for this company, so the "routed to the archive" line links
   # there only when the link leads somewhere.
@@ -221,18 +265,34 @@ async def list_items(request: Request, ctx: ExtensionContext | None) -> Response
   # with the doors and the mailbox provider it reads off the rest.
   if request.query_params.get("scope") == "inbox":
     scoped = inbox_scope(items)
-    return respond(
-      {
-        "data": {
-          "items": scoped["items"],
-          "count": len(scoped["items"]),
-          "doors": scoped["doors"],
-          "mail_provider": scoped["mail_provider"],
-          "arkiv_section": arkiv_section,
-        }
-      }
-    )
-  return respond({"data": {"items": items, "count": len(items), "arkiv_section": arkiv_section}})
+    data = {
+      "items": scoped["items"],
+      "count": len(scoped["items"]),
+      "doors": scoped["doors"],
+      "mail_provider": scoped["mail_provider"],
+      "arkiv_section": arkiv_section,
+    }
+  else:
+    data = {"items": items, "count": len(items), "arkiv_section": arkiv_section}
+  answer = respond({"data": data})
+  await _check_never_checked_after_answer(ctx, rows)
+  return answer
+
+
+async def _check_never_checked_after_answer(ctx: ExtensionContext, rows: list[dict[str, Any]]) -> None:
+  """Open items the bank was never checked for are looked up after the answer, a few per list read: a worker job flushed
+  once the request commits (the TS's after()). Outside a JobQueueManager it runs in-process, the answer already built."""
+  item_ids = never_checked_to_check(cast(Any, rows), datetime.now(UTC))
+  if not item_ids:
+    return
+  try:
+    queue = upload_and_extract._after_commit_queue()
+    if queue is not None:
+      queue.enqueue_job(CHECK_NEVER_CHECKED_ACTOR, {"companyId": ctx.company_id, "itemIds": item_ids})
+      return
+    await agent_service.check_never_checked_inbox_items(ctx.session, ctx.company_id, item_ids, extension_log)
+  except Exception as err:
+    extension_log.warn("inbox list never-checked items not scheduled", {"err": error_message(err)})
 
 
 def _supplier_name(reading: Any) -> str | None:
@@ -351,6 +411,24 @@ async def get_item(request: Request, ctx: ExtensionContext | None) -> Response:
       extension_log.warn("inbox item reading failed", {"inboxItemId": item_id, "err": error_message(err)})
       return respond({"error": "Kunde inte läsa underlagets fält"}, 500)
 
+  # An item the bank was never checked for is checked now, before the read below, so the focus view opens with what the
+  # bank says. Once: the check stamps bank_match_checked_at whatever it finds.
+  if never_checked(cast(Any, row)):
+    checked = await agent_service.check_never_checked_inbox_items(ctx.session, ctx.company_id, [item_id], extension_log)
+    if item_id in checked:
+      fresh = (
+        await repository.fetch(
+          ctx.session,
+          """
+            SELECT bank_match_transaction_id, bank_match_basis, bank_match_evidence_level, bank_match_checked_at, bank_match_source_key
+              FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
+          """,
+          {"id": item_id, "c": ctx.company_id},
+        )
+      ).first
+      if fresh is not None:
+        row.update(pg_row(fresh))
+
   # Match on arrival: the bank row it looks already paid by, checked again now. A proposal, never a booking.
   bank_match: inbox_bank_match.BankMatch | None = None
   try:
@@ -371,10 +449,33 @@ async def get_item(request: Request, ctx: ExtensionContext | None) -> Response:
       row["extracted_data"] = reading
       row["extraction_skipped"] = False
 
+  # What the underlag bought, computed at read time (null when ambiguous), and what else the evidence points to for the
+  # picker.
+  category = await resolve_inbox_purchase_category_choices(ctx.session, ctx.company_id, row)
+  # The accounts the invoice's words move (trängselskatt against fordonsskatt): the supplier invoice editor fills its
+  # rows through it.
+  account_by_words = accounts_moved_by_invoice_words(
+    reading_lines_for_words(row.get("extracted_data")), category["proposal"]["code"] if category["proposal"] else None
+  )
+
+  # As the list: whether the card number read off it is one of the company's own cards (crm#1534).
+  payment_card_known: bool | None = None
+  card = read_card_of(row.get("extracted_data"))
+  if card:
+    try:
+      payment_card_known = read_card_known(row["extracted_data"], await read_known_cards(ctx.session, ctx.company_id, [card]))
+    except Exception as err:
+      payment_card_known = False
+      extension_log.warn("inbox item known cards read failed", {"inboxItemId": item_id, "err": error_message(err)})
+
   data: dict[str, Any] = {
     **row,
+    "payment_card_known": payment_card_known,
     "matched_transaction_journal_entry_id": booked_state["journal_entry_id"],
     "underlag_status": booked_state["underlag"],
+    "purchase_category": category["proposal"],
+    "purchase_category_alternatives": category["alternatives"],
+    "account_by_words": account_by_words,
     "bank_match": bank_match,
   }
   if document_reading is not None:
@@ -400,6 +501,34 @@ async def update_item_fields(request: Request, ctx: ExtensionContext | None) -> 
     return respond({"error": e.message}, 400)
 
   outcome = await update_inbox_item_fields(operation_context(ctx), item_id, body)
+  if not outcome["ok"]:
+    return failure_response(outcome, ctx.request_id)
+  if outcome.get("dryRun"):
+    return respond({"data": outcome["preview"]})
+  # A corrected amount, OCR or giro can pair another bank row, or none.
+  await agent_service.propose_bank_match_for_inbox_item(ctx.session, ctx.company_id, item_id, extension_log)
+  return respond({"data": outcome["data"]})
+
+
+# ── PUT /items/:id/purchase-category ──────────────────────────────────────────────────────────────────────────────
+
+
+async def set_purchase_category(request: Request, ctx: ExtensionContext | None) -> Response:
+  """Set or clear the purchase category (a person's choice). Rules in api.documents.inbox_purchase_category, shared with
+  the v1 operation inbox-items.set-purchase-category. every_time makes it the matched supplier's instruction ("varje
+  gång"). Books nothing."""
+  if ctx is None:
+    return unauthorized()
+  item_id = path_id(request)
+  if not item_id:
+    return error_response_from_code("VALIDATION_ERROR", error_log, request_id=ctx.request_id, reason="missing id")
+  try:
+    body = await _parsed(request, SetInboxPurchaseCategorySchema)
+  except BodyError:
+    return error_response_from_code("VALIDATION_ERROR", error_log, request_id=ctx.request_id, reason="invalid purchase category")
+
+  every_time = zod_output(body).get("every_time")
+  outcome = await set_inbox_item_purchase_category(operation_context(ctx), item_id, body.code, via="dashboard", every_time=every_time)
   if not outcome["ok"]:
     return failure_response(outcome, ctx.request_id)
   if outcome.get("dryRun"):
@@ -550,7 +679,11 @@ async def match_transaction(request: Request, ctx: ExtensionContext | None) -> R
   if not transaction_id or not isinstance(transaction_id, str):
     return respond({"error": "transaction_id required"}, 400)
 
-  outcome = await match_inbox_item_transaction(operation_context(ctx), item_id, transaction_id)
+  # check_fit: the Inkorg's drop on a purchase, where the person never sees the document's amount and seller next to the
+  # row (crm#1479); mismatch_reason is their confirmation after DOC_ROW_MISMATCH. The pickers that show both sides call
+  # without it.
+  fit_check = document_fit_gate(ctx.session, ctx.company_id, body.get("mismatch_reason")) if body.get("check_fit") is True else None
+  outcome = await match_inbox_item_transaction(operation_context(ctx), item_id, transaction_id, fit_check=fit_check)
   if not outcome["ok"]:
     return failure_response(outcome, ctx.request_id)
   if outcome.get("dryRun"):
@@ -571,6 +704,8 @@ async def unmatch_transaction(request: Request, ctx: ExtensionContext | None) ->
     return failure_response(outcome, ctx.request_id)
   if outcome.get("dryRun"):
     return respond({"data": outcome["preview"]})
+  # Open again: look in the bank for its payment.
+  await agent_service.propose_bank_match_for_inbox_item(ctx.session, ctx.company_id, item_id, extension_log)
   return respond({"data": {"id": outcome["data"]["id"], "matched_transaction_id": None}})
 
 
@@ -989,10 +1124,15 @@ async def purchases(_request: Request, ctx: ExtensionContext | None) -> Response
     return unauthorized()
   try:
     found = await fetch_purchases_without_underlag(ctx.session, ctx.company_id)
+    portals = await read_company_portals(ctx.session, ctx.company_id)
+    logos = await vendor_logos.vendor_logo_urls(
+      [{"key": p["id"], "name": p.get("merchant_name") or p.get("description"), "texts": [p.get("description")]} for p in found], session=ctx.session
+    )
     out = []
     for p in found:
-      # lookup_portal answers None for salary and tax, which have no invoice to fetch.
-      portal = lookup_portal(p.get("merchant_name") or p.get("description"))
+      # Where the invoice lives, when the supplier does not send one: the company's own portal for the supplier first,
+      # then the directory. None for salary and tax, which have no invoice to fetch.
+      portal = resolve_portal(portals, p.get("merchant_name") or p.get("description"))
       out.append(
         {
           "id": p["id"],
@@ -1002,7 +1142,8 @@ async def purchases(_request: Request, ctx: ExtensionContext | None) -> Response
           "amount": p["amount"],
           "currency": p["currency"],
           "amount_sek": p["amount_sek"],
-          "portal": {"vendor": portal.vendor, "url": portal.url, "note": portal.note} if portal is not None else None,
+          "portal": portal,
+          "logo_url": logos.get(p["id"]),
         }
       )
     return respond({"data": {"count": len(found), "purchases": out}})

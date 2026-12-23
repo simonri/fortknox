@@ -1,5 +1,6 @@
 """Ports of the invoice-inbox item route suites (src/extensions/general/invoice-inbox/__tests__): items-enrichment
-(23 cases at f55bc8614), match-transaction (7), fields-patch-merge (9), purchases-route (7) and inbound-history-route
+(23 cases at f55bc8614), match-transaction (8 at
+f55bc8614), fields-patch-merge (9), purchases-route (8 at f55bc8614) and inbound-history-route
 (6 at f55bc8614, the it.each rows parametrized).
 
 The TS queued Supabase rows; here a queued row is a row the case inserts, and the handlers run on the test session.
@@ -467,7 +468,9 @@ class TestGetItemBankMatch:
 
   async def test_null_for_an_item_with_no_proposal(self, session: AsyncSession, company: UUID, user: User) -> None:
     await self.bank_row(session, company, user)
-    i1 = await item(session, company, user, document_id=await doc(session, company, user), extracted_data=json.dumps(self.READING))
+    # Checked already, nothing found: an item never checked is looked up by the read itself (test_invoice_inbox_never_checked).
+    checked = {"bank_match_checked_at": datetime(2026, 10, 1, tzinfo=UTC)}
+    i1 = await item(session, company, user, document_id=await doc(session, company, user), extracted_data=json.dumps(self.READING), **checked)
     assert (await self.get(session, company, user, i1))["bank_match"] is None
 
   async def test_answers_the_proposal_re_checked_against_the_bank_row(self, session: AsyncSession, company: UUID, user: User) -> None:
@@ -535,6 +538,73 @@ class TestMatchTransaction:
     assert response.status_code == 200
     assert body_of(response)["data"]["matched_transaction_id"] == tx1
     assert str((await fetch_row(session, "transactions", tx1))["document_id"]) == existing
+
+
+class TestMatchTransactionComparesBothSides:
+  """crm#1479: a file dropped on the wrong purchase in the Inkorg became underlag on that purchase's verifikat. The drop
+  asks for the comparison (check_fit); the person's "attach anyway" sends mismatch_reason."""
+
+  MISMATCH = {
+    "document_vendor": "Synthetic AI Ltd",
+    "document_amount": 90,
+    "document_currency": "EUR",
+    "document_amount_sek": 1029.6,
+    "transaction_text": "PODCASTTOOL",
+    "transaction_amount": -202.78,
+    "transaction_currency": "SEK",
+  }
+
+  @pytest.fixture
+  def fit(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    fit: dict[str, Any] = {"gates": [], "checks": [], "refusal": None}
+
+    def gate(_session: Any, company_id: Any, mismatch_reason: object) -> Any:
+      fit["gates"].append((company_id, mismatch_reason))
+
+      async def check(document_id: str, row: Any) -> Any:
+        fit["checks"].append((document_id, str(row["id"])))
+        return fit["refusal"]
+
+      return check
+
+    monkeypatch.setattr(inbox_item_routes, "document_fit_gate", gate)
+    return fit
+
+  async def match(self, session: AsyncSession, company: UUID, user: User, item_id: str, body: dict[str, Any]) -> Any:
+    ctx, _, _ = make_ctx(session, company, user.id)
+    return await route("POST", "/items/:id/match-transaction")(match_req("/items/i/match-transaction", item_id, body), ctx)
+
+  async def test_refuses_with_409_doc_row_mismatch_naming_both_sides_and_writes_nothing(
+    self, session: AsyncSession, company: UUID, user: User, fit: dict[str, Any]
+  ) -> None:
+    fit["refusal"] = {
+      "code": "DOC_ROW_MISMATCH",
+      "details": self.MISMATCH,
+      "messageSv": "Underlaget verkar höra till ett annat köp: det är från Synthetic AI Ltd på 90,00 €",
+    }
+    tx1, doc1 = await tx(session, company, user, amount=Decimal("-202.78"), description="PODCASTTOOL"), await doc(session, company, user)
+    i1 = await item(session, company, user, document_id=doc1)
+    response = await self.match(session, company, user, i1, {"transaction_id": tx1, "check_fit": True})
+    error = body_of(response)["error"]
+    assert (response.status_code, error["code"], error["details"]) == (409, "DOC_ROW_MISMATCH", self.MISMATCH)
+    assert "Synthetic AI Ltd" in error["message"]
+    assert (fit["gates"], fit["checks"]) == ([(str(company), None)], [(doc1, tx1)])
+    assert (await fetch_row(session, "transactions", tx1))["document_id"] is None
+    assert (await fetch_row(session, "invoice_inbox_items", i1))["matched_transaction_id"] is None
+
+  async def test_links_it_when_the_person_confirms(self, session: AsyncSession, company: UUID, user: User, fit: dict[str, Any]) -> None:
+    tx1 = await tx(session, company, user)
+    i1 = await item(session, company, user, document_id=await doc(session, company, user))
+    body = {"transaction_id": tx1, "check_fit": True, "mismatch_reason": "confirmed_in_app"}
+    assert (await self.match(session, company, user, i1, body)).status_code == 200
+    assert fit["gates"] == [(str(company), "confirmed_in_app")]
+    assert str((await fetch_row(session, "invoice_inbox_items", i1))["matched_transaction_id"]) == tx1
+
+  async def test_does_not_compare_for_the_pickers_that_show_both_sides(self, session: AsyncSession, company: UUID, user: User, fit: dict[str, Any]) -> None:
+    tx1 = await tx(session, company, user, document_id=await doc(session, company, user))
+    i1 = await item(session, company, user, document_id=await doc(session, company, user))
+    assert (await self.match(session, company, user, i1, {"transaction_id": tx1})).status_code == 200
+    assert fit["gates"] == []
 
 
 class TestUnmatchTransaction:
@@ -748,6 +818,55 @@ class TestPurchases:
   ) -> None:
     purchases.result = [purchase(description="ALVIKS KOETT OCH FISK K3667", merchant_name="Alviks Kött och Fisk")]
     assert body_of(await self.get(session, company, user))["data"]["purchases"][0]["portal"] is None
+
+  async def test_carries_the_vendors_stored_icon_when_there_is_one_read_from_the_banks_merchant_and_text(
+    self, session: AsyncSession, company: UUID, user: User, purchases: Purchases, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    icon = "https://db.example/storage/v1/object/public/logos/vendor-icons/abc.png"
+    asked: list[dict[str, Any]] = []
+
+    async def urls(refs: list[dict[str, Any]], **_: Any) -> dict[str, str]:
+      asked.extend(refs)
+      return {"tx-1": icon}
+
+    monkeypatch.setattr(inbox_item_routes.vendor_logos, "vendor_logo_urls", urls)
+    purchases.result = [purchase(merchant_name="Loopia AB", description="LOOPIA AB"), purchase(id="tx-2")]
+    data = body_of(await self.get(session, company, user))["data"]
+    assert asked == [
+      {"key": "tx-1", "name": "Loopia AB", "texts": ["LOOPIA AB"]},
+      {"key": "tx-2", "name": "OPENAI  CHATGPT SUBSCR", "texts": ["OPENAI  CHATGPT SUBSCR"]},
+    ]
+    assert [p["logo_url"] for p in data["purchases"]] == [icon, None]
+
+  async def test_answers_the_company_its_own_portal_for_every_purchase_from_that_supplier_before_the_directory(
+    self, session: AsyncSession, company: UUID, user: User, purchases: Purchases
+  ) -> None:
+    ids = {}
+    for key, vendor, url in (
+      ("telia sverige", "Telia", "https://minasidor.telia.se/foretag"),
+      ("openai chatgpt subscr", "OpenAI", "https://openai.example.se/billing"),
+    ):
+      ids[vendor] = str(
+        (
+          await session.execute(
+            text("INSERT INTO company_portals (company_id, counterparty_key, vendor_name, url) VALUES (:c, :k, :v, :u) RETURNING id"),
+            {"c": company, "k": key, "v": vendor, "u": url},
+          )
+        ).scalar_one()
+      )
+    purchases.result = [
+      purchase(id="tx-oct", description="TELIA SVERIGE AB"),
+      purchase(id="tx-sep", description="TELIA SVERIGE AB AUTOGIRO"),
+      purchase(id="tx-ai"),
+      purchase(id="tx-hetz", description="HETZNER ONLINE GMBH K3667"),
+    ]
+    telia = {"vendor": "Telia", "url": "https://minasidor.telia.se/foretag", "note": None, "id": ids["Telia"]}
+    assert [p["portal"] for p in body_of(await self.get(session, company, user))["data"]["purchases"]] == [
+      telia,
+      telia,
+      {"vendor": "OpenAI", "url": "https://openai.example.se/billing", "note": None, "id": ids["OpenAI"]},
+      {"vendor": "Hetzner", "url": "https://accounts.hetzner.com/invoice", "note": None, "id": None},
+    ]
 
   async def test_scopes_the_lookup_to_the_callers_company(self, session: AsyncSession, company: UUID, user: User, purchases: Purchases) -> None:
     await self.get(session, company, user)
