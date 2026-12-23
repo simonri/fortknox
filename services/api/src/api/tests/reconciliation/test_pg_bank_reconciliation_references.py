@@ -3,8 +3,7 @@
 tables) validates it under the company's cash-account lock, and a twin retirement (promote_psd2_cash_account) keeps the
 twin while such a reference exists.
 
-The guard cases run now. Every case that promotes waits on banking's promote_psd2_cash_account (needs_stub, PLAN 4.10):
-the retirement-dependency cases and both races. Accounted's asRole('authenticated') with the owner's JWT is as_user; the
+Accounted's asRole('authenticated') with the owner's JWT is as_user; the
 viewer's 42501 came from RLS there and comes from the guard's lock_cash_account_company here (a viewer may not write
 the company's cash accounts). The races run on a scratch database of this module's own, where transactions commit.
 """
@@ -18,14 +17,13 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.cash_accounts.service import promote_psd2_cash_account
+from api.common.db.postgres import create_async_engine
 from api.tests.fixtures.pg import Seeded, as_user, refused, seed_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-needs_promote = pytest.mark.needs_stub("api.cash_accounts.service.promote_psd2_cash_account")
 
 type Kind = Literal["sign-off", "attachment"]
 KINDS: tuple[Kind, ...] = ("sign-off", "attachment")
@@ -128,7 +126,6 @@ async def world(session: AsyncSession) -> World:
 
 
 class TestBankReconciliationTextReferences:
-  @needs_promote
   @pytest.mark.parametrize("kind", KINDS)
   async def test_retains_a_valid_reference_as_a_retirement_dependency(self, session: AsyncSession, world: World, kind: Kind) -> None:
     async with as_user(session, world.owner.user_id, world.owner.company_id):
@@ -172,7 +169,6 @@ class TestBankReconciliationTextReferences:
       await session.execute(text("UPDATE account_reconciliations SET account_key = :key WHERE id = :id"), {"id": row_id, "key": f"bank:{uuid4()}"})
     assert refusal.sqlstate == "PT409"
 
-  @needs_promote
   @pytest.mark.parametrize("kind", KINDS)
   async def test_allows_the_existing_reopen_or_removal_stamp_without_changing_its_reference(self, session: AsyncSession, world: World, kind: Kind) -> None:
     row_id = await reference(session, world, kind)
@@ -226,7 +222,6 @@ async def wait_blocked(engine: AsyncEngine, pid: int) -> bool:
 
 
 class TestReconciliationReferenceAndRetirementConcurrency:
-  @needs_promote
   @pytest.mark.parametrize("kind", KINDS)
   async def test_rejects_a_new_reference_when_retirement_wins_first(self, scratch_engine: AsyncEngine, kind: Kind) -> None:
     w = await committed_world(scratch_engine)
@@ -244,7 +239,6 @@ class TestReconciliationReferenceAndRetirementConcurrency:
       assert "CASH_ACCOUNT_REFERENCE_CHANGED" in str(raised.value)
       await other.rollback()
 
-  @needs_promote
   @pytest.mark.parametrize("kind", KINDS)
   async def test_retains_the_twin_when_a_reference_wins_first(self, scratch_engine: AsyncEngine, kind: Kind) -> None:
     w = await committed_world(scratch_engine)

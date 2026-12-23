@@ -5050,7 +5050,7 @@ tests/pg/bank-match-lines-booked-ore.pg.test.ts,pg_test,reconciliation,7,266,don
 tests/pg/bank-payment-allowances.pg.test.ts,pg_test,banking,6,229,todo,
 tests/pg/bank-reconciliation-facts.pg.test.ts,pg_test,reconciliation,32,1339,done,"services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_facts.py; cases 32/32 (the previous SQL bodies run as pg_temp twins, accounted_bank_facts.sql); get_unexplained_bank_legs is a stub in api.transactions.unexplained_bank_legs (banking), its cases run Accounted's SQL until it lands"
 tests/pg/bank-reconciliation-floor-and-window.pg.test.ts,pg_test,reconciliation,8,220,done,services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_floor_and_window.py; cases 8/8
-tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,129,done,delta b0b481b9d..f55bc8614: +3/-2; services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_references.py; cases 9/9 (the 8 that promote needs_stub api.cash_accounts.service.promote_psd2_cash_account); the attachment row names the file where attachUnderlag puts it
+tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,129,done,delta b0b481b9d..f55bc8614: +3/-2; services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_references.py; cases 9/9; the attachment row names the file where attachUnderlag puts it
 tests/pg/bank-row-anchors.pg.test.ts,pg_test,banking,10,205,todo,
 tests/pg/bank-row-claim-probes.pg.test.ts,pg_test,banking,7,155,todo,
 tests/pg/bank-row-one-booking.pg.test.ts,pg_test,banking,12,224,todo,
