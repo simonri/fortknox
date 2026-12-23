@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
@@ -16,21 +17,26 @@ import { PayerChoiceSelect } from "./PayerChoiceSelect";
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch }));
 
-const company = vi.hoisted(() => ({ entity_type: "aktiebolag" }));
+const company = vi.hoisted(() => ({
+  id: "company-1",
+  entity_type: "aktiebolag",
+}));
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompanyOptional: () => ({ company }),
 }));
 
 function wrap(node: ReactNode) {
   return render(
-    <IntlProvider
-      locale="sv"
-      messages={sv}
-      onError={() => {}}
-      timeZone="Europe/Stockholm"
-    >
-      {node}
-    </IntlProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <IntlProvider
+        locale="sv"
+        messages={sv}
+        onError={() => {}}
+        timeZone="Europe/Stockholm"
+      >
+        {node}
+      </IntlProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -100,7 +106,10 @@ describe("PayerChoiceSelect", () => {
 });
 
 describe("ExpenseClaimantFields", () => {
-  it("asks the owner's name, with the form's fallback label as placeholder, and reads no employees", () => {
+  it("asks the owner's name, with the form's fallback label as placeholder", () => {
+    apiFetch.mockImplementation(
+      async () => new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    );
     wrap(
       <ExpenseClaimantFields
         payer="owner"
@@ -112,7 +121,6 @@ describe("ExpenseClaimantFields", () => {
     );
     const input = screen.getByLabelText(w.expense_owner_name);
     expect(input.getAttribute("placeholder")).toBe("Ägare");
-    expect(apiFetch).not.toHaveBeenCalled();
   });
 
   it("reads GET /salary/employees for an employee and says when there are none", async () => {

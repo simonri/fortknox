@@ -13791,9 +13791,15 @@ export const supplierInvoiceExistsQueryKey = (
 /**
  * Check whether a supplier invoice number exists
  *
- * Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
- * (company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',
- * 'reversed'). The create route's structured 409 stays the authoritative backstop.
+ * The supplier-invoice editor's advisory warnings, among the supplier's live invoices (not credited, not reversed):
+ *
+ * - number: the invoice that holds it, with the verifikat it is booked on. The create route's structured 409 stays the
+ * authoritative backstop.
+ * - reference: the payment reference on other invoices of the supplier, under another number. Never refused anywhere: the
+ * editor asks for an acknowledgement while it sits on one invoice only, or when one of them is the same document again
+ * (`twin`: the same invoice_date and amount to pay, in the same currency).
+ *
+ * Every invoice named says where its payment stands (`payment`). The rules live in duplicate_lookup.py.
  */
 export const supplierInvoiceExistsOptions = (
   options?: Options<SupplierInvoiceExistsData>,

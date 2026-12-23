@@ -1,4 +1,4 @@
-"""Ports of src/app/api/supplier-invoices/exists/__tests__/route.test.ts (18) and
+"""Ports of src/app/api/supplier-invoices/exists/__tests__/route.test.ts (17) and
 lifecycle/__tests__/route.test.ts (9): GET /supplier-invoices/exists and GET /supplier-invoices/lifecycle.
 
 The TS answered the queries from mock rows; these are real rows. Its assertions on the filters a query named become the rows

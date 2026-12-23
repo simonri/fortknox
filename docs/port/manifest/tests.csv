@@ -722,15 +722,15 @@ src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.ts,test
 src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,11,392,done,cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,test,purchasing,6,140,todo,
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,6,119,done,cases 6/6 services/api/src/api/tests/purchasing/test_voucher_link_routes.py at f55bc8614 (purchasing.delta.03); over a faked matcher
-src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,79,2233,delta,delta b0b481b9d..f55bc8614: +687/-29; cases 56/56 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py
+src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,79,2233,done,cases 81/81 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py at f55bc8614 (purchasing.delta.03); 19 of the port's tests are behind_pin create.ts
 src/app/api/supplier-invoices/attest-mail/__tests__/cron-routes.test.ts,test,purchasing,6,95,todo,
 src/app/api/supplier-invoices/attest-policy/__tests__/route.test.ts,test,purchasing,7,136,todo,
 src/app/api/supplier-invoices/attest-policy/__tests__/substitutes.test.ts,test,purchasing,5,95,todo,
 src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,test,purchasing,5,124,todo,
-src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,17,292,delta,delta b0b481b9d..f55bc8614: +234/-64; cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
-src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,9,212,delta,delta b0b481b9d..f55bc8614: +131/-4; cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,17,292,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
+src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,9,212,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,test,purchasing,2,41,todo,
-src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,22,530,delta,delta b0b481b9d..f55bc8614: +74/-6; cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
+src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,22,530,done,cases 22/22 services/api/src/api/tests/purchasing/test_payment_batch_routes.py at f55bc8614 (purchasing.delta.03); crm#1424 and crm#1483 are behind_pin banking's batch-service.ts (green against port/banking)
 src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,10,201,done,"delta b0b481b9d..f55bc8614: +113/-16; cases 10/10; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestGetSupplier, TestUpdateSupplier)"
 src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
 src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
@@ -1078,8 +1078,8 @@ src/components/dashboard/__tests__/step-items.test.ts,test,reports,8,85,todo,
 src/components/dashboard/__tests__/system-notice.test.ts,test,reports,7,85,todo,
 src/components/dimensions/__tests__/dimension-label.test.ts,test,ledger,3,27,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
 src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,done,apps/web/src/components/dimensions/dimension-order.test.ts; cases 8/8
-src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,purchasing,3,36,todo,
-src/components/expenses/__tests__/learned-account-prefill.test.ts,test,purchasing,3,36,todo,
+src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,purchasing,3,36,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)
+src/components/expenses/__tests__/learned-account-prefill.test.ts,test,purchasing,3,36,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03); the hook's case is it.fails until purchasing.web.05
 src/components/extensions/general/__tests__/arcim-document-follow-up.test.ts,test,integrations_core,22,380,done,"new upstream, ported: apps/web/src/components/extensions/general/arcim-document-follow-up.test.ts; cases 45/45 (use-intl IntlProvider; TanStack Link rendered as an anchor; the outline button is border-input in @fortknox/ui)"
 src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,60,1041,done,"delta b0b481b9d..f55bc8614 ported, early by integrations_core.delta.02: apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 60/60 (1 needs_stub: foldDocumentImportSlice)"
 src/components/extensions/general/__tests__/arcim-document-import-run-id.test.ts,test,integrations_core,4,92,done,"new upstream, ported: apps/web/src/components/extensions/general/arcim-document-import-run-id.test.ts; cases 4/4"
@@ -4565,7 +4565,7 @@ src/lib/supabase/__tests__/server.test.ts,test,auth,7,166,dropped,"cases 0/1; as
 src/lib/supabase/__tests__/service-client.test.ts,test,auth,6,85,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
 src/lib/supabase/__tests__/trace-header.test.ts,test,auth,8,145,done,"services/api/src/api/tests/auth/test_trace_header.py; cases 5/8 (dropped: a fetch's Request input, storage/auth/function URLs and the global fetch of the moment: no fetch between the API and Postgres)"
 src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,test,purchasing,13,205,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_decision_notify_lib.py; cases 13/13
-src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,purchasing,4,79,todo,
+src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,purchasing,4,79,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
 src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,purchasing,13,214,todo,
 src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,purchasing,24,544,todo,
 src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,purchasing,7,150,todo,
@@ -4599,7 +4599,7 @@ src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,purchasing,3
 src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,purchasing,12,160,todo,
 src/lib/supplier-invoices/__tests__/released-underlag.test.ts,test,purchasing,32,396,todo,
 src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,test,purchasing,5,40,todo,
-src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,purchasing,17,137,todo,
+src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,purchasing,17,137,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 src/lib/supplier-invoices/__tests__/reverse-charge-rate.test.ts,test,purchasing,6,48,todo,
 src/lib/supplier-invoices/__tests__/reverse-charge-resolution.test.ts,test,purchasing,3,60,todo,
 src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,purchasing,7,122,delta,delta b0b481b9d..f55bc8614: +53/-7; apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4
@@ -4607,11 +4607,11 @@ src/lib/supplier-invoices/__tests__/review-preview-matches-booking.test.ts,test,
 src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,133,delta,"delta b0b481b9d..f55bc8614: +10/-6; cases 3/3: payload half apps/web/src/lib/supplier-invoices/rounding-booking.test.ts, verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_rounding_booking.py, render half SupplierInvoiceReviewContent.test.tsx"
 src/lib/supplier-invoices/__tests__/self-billing-create.test.ts,test,purchasing,8,226,todo,
 src/lib/supplier-invoices/__tests__/self-billing-credit.test.ts,test,purchasing,3,147,todo,
-src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,22,234,delta,delta b0b481b9d..f55bc8614: +205/-15; services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 5/5
+src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,22,234,done,ported early by purchasing.delta.03: cases 22/22 services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; the chip words case in apps/web/src/lib/supplier-invoices/stages.test.ts
 src/lib/supplier-invoices/__tests__/standing-registration.test.ts,test,purchasing,7,82,todo,
 src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,8,160,delta,delta b0b481b9d..f55bc8614: +12/-0; apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 7/7
 src/lib/supplier-invoices/__tests__/supplier-invoice-rows-db.ts,test,purchasing,0,93,todo,
-src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,purchasing,4,40,todo,
+src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,purchasing,4,40,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)
 src/lib/supplier-invoices/__tests__/total-first.test.ts,test,purchasing,31,295,todo,
 src/lib/supplier-invoices/__tests__/uncredit-credit-note.test.ts,test,purchasing,6,132,todo,
 src/lib/supplier-invoices/__tests__/uncredit-registered-again.test.ts,test,purchasing,3,86,todo,

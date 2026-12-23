@@ -1811,7 +1811,7 @@ src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,test,a
 src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,route,api,59,purchasing,purchasing.api.07,todo,
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,api,119,purchasing,purchasing.api.01,done,cases 6/6 services/api/src/api/tests/purchasing/test_voucher_link_routes.py at f55bc8614 (purchasing.delta.03); over a faked matcher
 src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,route,api,89,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py voucher_candidates at f55bc8614 (purchasing.delta.03); the lookup by number waits for invoicing's matcher (stub)
-src/app/api/supplier-invoices/__tests__/route.test.ts,test,api,2233,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +687/-29; services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py (cases 56/56)
+src/app/api/supplier-invoices/__tests__/route.test.ts,test,api,2233,purchasing,purchasing.api.01,done,cases 81/81 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py at f55bc8614 (purchasing.delta.03); 19 of the port's tests are behind_pin create.ts
 src/app/api/supplier-invoices/attest-mail/__tests__/cron-routes.test.ts,test,api,95,purchasing,purchasing.api.07,todo,
 src/app/api/supplier-invoices/attest-mail/cron/route.ts,route,api,52,purchasing,purchasing.api.07,todo,
 src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,route,api,20,purchasing,purchasing.api.07,todo,
@@ -1823,19 +1823,19 @@ src/app/api/supplier-invoices/attest-policy/substitutes/[id]/route.ts,route,api,
 src/app/api/supplier-invoices/attest-policy/substitutes/route.ts,route,api,25,purchasing,purchasing.api.07,todo,
 src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,test,api,124,purchasing,purchasing.api.07,todo,
 src/app/api/supplier-invoices/bank-held-payments/route.ts,route,api,45,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,api,292,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +234/-64; services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 7/7)
-src/app/api/supplier-invoices/exists/route.ts,route,api,57,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +34/-26; services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists
-src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,api,212,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +131/-4; services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 4/4)
+src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,api,292,purchasing,purchasing.api.01,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
+src/app/api/supplier-invoices/exists/route.ts,route,api,57,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists at f55bc8614 (purchasing.delta.03)
+src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,api,212,purchasing,purchasing.api.01,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/lifecycle/route.ts,route,api,28,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_lifecycle
 src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,test,api,41,purchasing,purchasing.api.07,todo,
 src/app/api/supplier-invoices/payee-alerts/route.ts,route,api,15,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,route,api,25,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py cancel_payment_batch
-src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,route,api,33,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +4/-9; services/api/src/api/supplier_invoices/payment_batch_endpoints.py download_payment_batch_file
-src/app/api/supplier-invoices/payment-batches/[id]/route.ts,route,api,21,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py get_payment_batch
-src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,api,530,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +74/-6; services/api/src/api/tests/purchasing/test_payment_batch_routes.py (cases 20/20)
-src/app/api/supplier-invoices/payment-batches/preview/route.ts,route,api,33,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py preview_payment_batch
-src/app/api/supplier-invoices/payment-batches/route.ts,route,api,99,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +7/-5; services/api/src/api/supplier_invoices/payment_batch_endpoints.py (create_payment_batch / list_payment_batches)
-src/app/api/supplier-invoices/route.ts,route,api,132,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +63/-21; services/api/src/api/supplier_invoices/invoice_endpoints.py (list_supplier_invoices / create_supplier_invoice)
+src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,route,api,25,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py cancel_payment_batch at f55bc8614 (purchasing.delta.03)
+src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,route,api,33,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py download_payment_batch_file at f55bc8614 (purchasing.delta.03); bytes through banking's batch_file_bytes stub
+src/app/api/supplier-invoices/payment-batches/[id]/route.ts,route,api,21,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py get_payment_batch at f55bc8614 (purchasing.delta.03)
+src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,api,530,purchasing,purchasing.api.01,done,cases 22/22 services/api/src/api/tests/purchasing/test_payment_batch_routes.py at f55bc8614 (purchasing.delta.03); crm#1424 and crm#1483 are behind_pin banking's batch-service.ts (green against port/banking)
+src/app/api/supplier-invoices/payment-batches/preview/route.ts,route,api,33,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py preview_payment_batch at f55bc8614 (purchasing.delta.03)
+src/app/api/supplier-invoices/payment-batches/route.ts,route,api,99,purchasing,purchasing.api.01,done,"services/api/src/api/supplier_invoices/payment_batch_endpoints.py (create_payment_batch / list_payment_batches) at f55bc8614 (purchasing.delta.03); the lines come from banking's batch service, whose delta is open"
+src/app/api/supplier-invoices/route.ts,route,api,132,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/invoice_endpoints.py (list_supplier_invoices / create_supplier_invoice) at f55bc8614 (purchasing.delta.03); the registration service itself (create.ts) is purchasing.delta.11
 src/app/api/suppliers/[id]/__tests__/route.test.ts,test,api,201,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +113/-16; cases 10/10; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestGetSupplier, TestUpdateSupplier)"
 src/app/api/suppliers/[id]/route.ts,route,api,146,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id}); at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
 src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,api,148,parties,parties.delta.02,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
@@ -3065,10 +3065,10 @@ src/components/dimensions/dimension-label.ts,component,web,16,ledger,ledger.web.
 src/components/dimensions/dimension-order.ts,component,web,53,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-order.ts
 src/components/dimensions/types.ts,component,web,59,ledger,ledger.web.01,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/dimensions/types.ts (copied verbatim); ported early by ledger.api.08 (reference-data fetchers read DimensionDto); ledger.delta.01: comment-only change
 src/components/docs/DocsLayout.tsx,component,web,111,public_api,public_api.web.01,todo,
-src/components/expenses/ExpenseClaimantFields.tsx,component,web,138,purchasing,purchasing.web.02,delta,delta b0b481b9d..f55bc8614: +39/-22; apps/web/src/components/expenses/ExpenseClaimantFields.tsx (replaces integrations_core's stub; /salary/employees is salary's: until it lands the picker lists no employees)
+src/components/expenses/ExpenseClaimantFields.tsx,component,web,138,purchasing,purchasing.web.02,done,apps/web/src/components/expenses/ExpenseClaimantFields.tsx at f55bc8614 (purchasing.delta.03)
 src/components/expenses/PayerChoiceSelect.tsx,component,web,82,purchasing,purchasing.web.02,done,apps/web/src/components/expenses/PayerChoiceSelect.tsx (replaces integrations_core's stub)
-src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,web,36,purchasing,purchasing.delta.03,todo,
-src/components/expenses/__tests__/learned-account-prefill.test.ts,test,web,36,purchasing,purchasing.delta.03,todo,
+src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,web,36,purchasing,purchasing.delta.03,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)
+src/components/expenses/__tests__/learned-account-prefill.test.ts,test,web,36,purchasing,purchasing.delta.03,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03); the hook's case is it.fails until purchasing.web.05
 src/components/expenses/use-learned-expense-account.ts,component,web,44,purchasing,purchasing.web.05,todo,
 src/components/extensions/CategoryBadge.tsx,component,web,21,integrations_core,integrations_core.web.01,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/components/extensions/CategoryBadge.tsx
 src/components/extensions/ExtensionCard.tsx,component,web,44,integrations_core,integrations_core.web.01,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/components/extensions/ExtensionCard.tsx (CardContent padding is the kit's; web_shell's card delta)
@@ -10513,7 +10513,7 @@ src/lib/supabase/server.ts,lib,api,115,auth,auth.api.03,replaced,"delta b0b481b9
 src/lib/supabase/service-client.ts,lib,api,81,auth,auth.api.03,replaced,"delta b0b481b9d..f55bc8614: +18/-0; createServiceRoleClient's fetch wrappers (actor, trace, page-past-end, gateway error page) are supabase-js client concerns; the API uses SQLAlchemy sessions (api.postgres)"
 src/lib/supabase/trace-header.ts,lib,api,46,auth,auth.api.05,done,"services/api/src/api/auth/trace_header.py apply_trace_id (writes x-accounted-trace into the transaction's request.headers, which the kept request_trace_id() reads for audit_log.trace_id); the doors call it once trace-context lands (platform.api.10, FOLLOWUPS)"
 src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,test,api,205,purchasing,purchasing.api.08,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_decision_notify_lib.py; cases 13/13
-src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,api,79,purchasing,purchasing.api.08,todo,
+src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,api,79,purchasing,purchasing.api.08,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
 src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,api,214,purchasing,purchasing.api.08,todo,
 src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,api,544,purchasing,purchasing.api.08,todo,
 src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,api,150,purchasing,purchasing.api.08,todo,
@@ -10550,7 +10550,7 @@ src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,api,434,purc
 src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,api,160,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/__tests__/released-underlag.test.ts,test,api,396,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,test,api,40,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,api,137,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,api,137,purchasing,purchasing.api.10,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 src/lib/supplier-invoices/__tests__/reverse-charge-rate.test.ts,test,api,48,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/__tests__/reverse-charge-resolution.test.ts,test,api,60,purchasing,purchasing.delta.10,todo,
 src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,api,122,purchasing,purchasing.api.05,delta,"delta b0b481b9d..f55bc8614: +53/-7; apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4 (a web render test, already mirrored there by parties.web.03)"
@@ -10558,11 +10558,11 @@ src/lib/supplier-invoices/__tests__/review-preview-matches-booking.test.ts,test,
 src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,api,133,purchasing,purchasing.api.06,delta,"delta b0b481b9d..f55bc8614: +10/-6; cases 3/3, by language: payload half apps/web/src/lib/supplier-invoices/rounding-booking.test.ts (vitest), verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_rounding_booking.py, render half apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (parties.web.03)"
 src/lib/supplier-invoices/__tests__/self-billing-create.test.ts,test,api,226,purchasing,purchasing.delta.10,todo,
 src/lib/supplier-invoices/__tests__/self-billing-credit.test.ts,test,api,147,purchasing,purchasing.delta.10,todo,
-src/lib/supplier-invoices/__tests__/stages.test.ts,test,api,234,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +205/-15; services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 5/5
+src/lib/supplier-invoices/__tests__/stages.test.ts,test,api,234,purchasing,purchasing.api.06,done,ported early by purchasing.delta.03: cases 22/22 services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; the chip words case in apps/web/src/lib/supplier-invoices/stages.test.ts
 src/lib/supplier-invoices/__tests__/standing-registration.test.ts,test,api,82,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,api,160,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +12/-0; apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 7/7
 src/lib/supplier-invoices/__tests__/supplier-invoice-rows-db.ts,test,api,93,purchasing,purchasing.delta.10,todo,
-src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,api,40,purchasing,purchasing.api.11,todo,
+src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,api,40,purchasing,purchasing.api.11,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)
 src/lib/supplier-invoices/__tests__/total-first.test.ts,test,api,295,purchasing,purchasing.api.11,todo,
 src/lib/supplier-invoices/__tests__/uncredit-credit-note.test.ts,test,api,132,purchasing,purchasing.delta.10,todo,
 src/lib/supplier-invoices/__tests__/uncredit-registered-again.test.ts,test,api,86,purchasing,purchasing.delta.10,todo,
@@ -10573,7 +10573,7 @@ src/lib/supplier-invoices/attest-audience.ts,lib,api,71,purchasing,purchasing.ap
 src/lib/supplier-invoices/attest-batch-route.ts,lib,api,361,purchasing,purchasing.api.08,todo,
 src/lib/supplier-invoices/attest-batches.ts,lib,api,379,purchasing,purchasing.api.08,todo,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/attest_batches.py has requeueAttestRequest only
 src/lib/supplier-invoices/attest-decision-notify.ts,lib,api,251,purchasing,purchasing.api.08,done,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/attest_decision_notify.py
-src/lib/supplier-invoices/attest-hold.ts,lib,api,43,purchasing,purchasing.api.08,todo,
+src/lib/supplier-invoices/attest-hold.ts,lib,api,43,purchasing,purchasing.api.08,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/attest_hold.py
 src/lib/supplier-invoices/attest-link-route.ts,lib,api,245,purchasing,purchasing.api.08,todo,
 src/lib/supplier-invoices/attest-links.ts,lib,api,132,purchasing,purchasing.api.08,todo,
 src/lib/supplier-invoices/attest-mail-plan.ts,lib,api,212,purchasing,purchasing.api.08,todo,
@@ -10591,16 +10591,16 @@ src/lib/supplier-invoices/credit-target.ts,lib,api,306,purchasing,purchasing.api
 src/lib/supplier-invoices/credit.ts,lib,api,867,purchasing,purchasing.api.06,delta,"delta b0b481b9d..f55bc8614: +304/-35; ported early by purchasing.api.01: services/api/src/api/supplier_invoices/credit.py; purchasing.delta.02 ported the payable against the rows (SI_CREDIT_ROWS_MISMATCH) and the posting arguments at head; left for its delta chunk: a deferred original booked first, self-billing, signed payments, afterOriginal"
 src/lib/supplier-invoices/due-date.ts,lib,api,30,purchasing,purchasing.api.09,todo,
 src/lib/supplier-invoices/duplicate-lookup-query.ts,lib,api,73,purchasing,purchasing.api.09,todo,
-src/lib/supplier-invoices/duplicate-lookup.ts,lib,api,413,purchasing,purchasing.api.09,todo,
+src/lib/supplier-invoices/duplicate-lookup.ts,lib,api,413,purchasing,purchasing.api.09,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/duplicate_lookup.py; its own tests are purchasing.api.09
 src/lib/supplier-invoices/duplicate-sentences.ts,lib,api,69,purchasing,purchasing.api.09,todo,
 src/lib/supplier-invoices/editor-amounts.ts,lib,api,64,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +35/-11; web only (its readers are the editor and review components): apps/web/src/lib/supplier-invoices/editor-amounts.ts (copied by parties.web.03)
 src/lib/supplier-invoices/form-payload.ts,lib,api,270,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +94/-13; web only (its readers are the editor components): apps/web/src/lib/supplier-invoices/form-payload.ts
 src/lib/supplier-invoices/item-account.ts,lib,api,409,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +23/-1; ported early by purchasing.api.01: services/api/src/api/supplier_invoices/item_account.py
-src/lib/supplier-invoices/lifecycle-stages.ts,lib,api,238,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +117/-37; ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py compute_supplier_invoice_lifecycle
+src/lib/supplier-invoices/lifecycle-stages.ts,lib,api,238,purchasing,purchasing.api.06,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/lifecycle_stages.py
 src/lib/supplier-invoices/lifecycle.ts,lib,api,213,purchasing,purchasing.api.06,done,"ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/lifecycle.py at f55bc8614 (purchasing.delta.02), whole file (purchasing.delta.11 has nothing left here)"
 src/lib/supplier-invoices/limited-deduction.ts,lib,api,223,purchasing,purchasing.api.09,todo,
 src/lib/supplier-invoices/list-search.ts,lib,api,64,purchasing,purchasing.api.09,done,ported early by purchasing.delta.02: web only (the list page is its one reader): apps/web/src/lib/supplier-invoices/list-search.ts
-src/lib/supplier-invoices/list-tabs.ts,lib,api,110,purchasing,purchasing.api.10,todo,also web: apps/web/src/lib/supplier-invoices/list-tabs.ts (purchasing.delta.02); the server half is left
+src/lib/supplier-invoices/list-tabs.ts,lib,api,110,purchasing,purchasing.api.10,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/list_tabs.py; also web: apps/web/src/lib/supplier-invoices/list-tabs.ts (purchasing.delta.02)
 src/lib/supplier-invoices/manage.ts,lib,api,671,purchasing,purchasing.api.06,delta,"delta b0b481b9d..f55bc8614: +216/-24; ported early by purchasing.api.01: services/api/src/api/supplier_invoices/manage.py; purchasing.delta.02 ported the delete checks (self-billed, payment order, match log) and the attest and signed-payment aware bank-entered mark at head; purchasing.delta.03 ported restoredAfterUncredit and the credit-note refusal of uncredit; left for its delta chunk: uncredit (registered again, the storno through the posting port)"
 src/lib/supplier-invoices/payment-details-backfill.ts,lib,api,83,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +20/-45; services/api/src/api/supplier_invoices/payment_details_backfill.py (re-exported by supplier_invoices.service); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api06.py
 src/lib/supplier-invoices/pending-registration.ts,lib,api,47,purchasing,purchasing.api.10,todo,
@@ -10612,7 +10612,7 @@ src/lib/supplier-invoices/registration-first.ts,lib,api,445,purchasing,purchasin
 src/lib/supplier-invoices/registration-reversal.ts,lib,api,103,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/released-underlag.ts,lib,api,434,purchasing,purchasing.api.10,todo,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/released_underlag.py has releasesItsUnderlag and the read behind register_again_inbox_item_id
 src/lib/supplier-invoices/remembered-kind.ts,lib,api,36,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/reported-status.ts,lib,api,135,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/reported-status.ts,lib,api,135,purchasing,purchasing.api.10,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/reported_status.py
 src/lib/supplier-invoices/reverse-charge-rate.ts,lib,api,40,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,api,101,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,api,157,purchasing,purchasing.api.10,todo,
@@ -10623,11 +10623,11 @@ src/lib/supplier-invoices/self-billing/edit-guard.ts,lib,api,22,purchasing,purch
 src/lib/supplier-invoices/self-billing/pdf-template.tsx,lib,api,296,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/self-billing/render.ts,lib,api,34,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/self-billing/snapshot.ts,lib,api,195,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/stages.ts,lib,api,234,purchasing,purchasing.api.06,delta,"delta b0b481b9d..f55bc8614: +161/-16; ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage); also web: apps/web/src/lib/supplier-invoices/stages.ts (purchasing.web.02, verbatim)"
+src/lib/supplier-invoices/stages.ts,lib,api,234,purchasing,purchasing.api.06,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/lifecycle_stages.py (also web: apps/web/src/lib/supplier-invoices/stages.ts)
 src/lib/supplier-invoices/standing-registration.ts,lib,api,68,purchasing,purchasing.api.10,done,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/standing_registration.py
 src/lib/supplier-invoices/status-display.ts,lib,api,50,purchasing,purchasing.api.11,todo,
 src/lib/supplier-invoices/supplier-invoice-list-sort.ts,lib,api,119,purchasing,purchasing.api.06,delta,delta b0b481b9d..f55bc8614: +1/-1; web only (its one reader is the supplier-invoice list page): apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.ts
-src/lib/supplier-invoices/to-pay.ts,lib,api,54,purchasing,purchasing.api.11,todo,also web: apps/web/src/lib/supplier-invoices/to-pay.ts and to-pay.test.ts (purchasing.delta.02); the server half is left
+src/lib/supplier-invoices/to-pay.ts,lib,api,54,purchasing,purchasing.api.11,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/to_pay.py; also web: apps/web/src/lib/supplier-invoices/to-pay.ts (purchasing.delta.02)
 src/lib/supplier-invoices/total-first.ts,lib,api,179,purchasing,purchasing.api.11,todo,
 src/lib/supplier-invoices/update-header.ts,lib,api,222,purchasing,purchasing.api.11,done,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/update_header.py
 src/lib/suppliers/__tests__/archive-supplier.test.ts,test,api,90,parties,parties.api.04,done,cases 7/7; services/api/src/api/tests/parties/test_supplier_commands.py

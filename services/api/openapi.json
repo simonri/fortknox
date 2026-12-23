@@ -14514,7 +14514,7 @@
           "supplier-invoices"
         ],
         "summary": "Check whether a supplier invoice number exists",
-        "description": "Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:\n(company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',\n'reversed'). The create route's structured 409 stays the authoritative backstop.",
+        "description": "The supplier-invoice editor's advisory warnings, among the supplier's live invoices (not credited, not reversed):\n\n- number: the invoice that holds it, with the verifikat it is booked on. The create route's structured 409 stays the\n  authoritative backstop.\n- reference: the payment reference on other invoices of the supplier, under another number. Never refused anywhere: the\n  editor asks for an acknowledgement while it sits on one invoice only, or when one of them is the same document again\n  (`twin`: the same invoice_date and amount to pay, in the same currency).\n\nEvery invoice named says where its payment stands (`payment`). The rules live in duplicate_lookup.py.",
         "operationId": "supplier_invoice_exists",
         "responses": {
           "200": {
