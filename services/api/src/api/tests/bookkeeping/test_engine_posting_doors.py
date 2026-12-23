@@ -13,8 +13,8 @@ share, the named basis and the event ids, what the posted rows record.
 
 Fortknox's ports of the five functions already commit through engine.commit_entry, which announces the verifikat; the
 cases therefore assert exactly one journal_entry.committed per posted verifikat, so a door must not announce it a
-second time. The doors are engine.ts at f55bc8614 (bookkeeping.delta.20). The actor,
-the share, the basis and the event ids also need the functions' own deltas (banking.delta.19, reconciliation.delta.06,
+second time. The doors are engine.ts at f55bc8614 (bookkeeping.delta.20). The share,
+the basis and the event ids also need the functions' own deltas (banking.delta.19, reconciliation.delta.06,
 invoicing.delta.18, purchasing.delta.11), so those cases are needs_stub on them.
 
 Not ported (19), as in test_accrual_installment_commit.py: "a transport error is returned unchanged" (5) and "a failed
@@ -318,7 +318,7 @@ class TestLinkDoorsWithoutAKursdifferens:
 
 
 class TestDoorsTheActor:
-  @pytest.mark.parametrize(("prepare", "_rpc"), on_the_function_delta(DOORS))
+  @pytest.mark.parametrize(("prepare", "_rpc"), DOORS)
   async def test_hands_the_actor_of_the_current_scope_to_the_function(self, session: AsyncSession, prepare: Prepare, _rpc: str) -> None:
     c = await signed_in(session)
     booking = await prepare(session, c)

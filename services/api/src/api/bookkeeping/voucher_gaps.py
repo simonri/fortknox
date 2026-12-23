@@ -278,7 +278,12 @@ def voucher_gap_explanation_from_params(params: Mapping[str, Any]) -> dict[str, 
     if not isinstance(v, str):
       return v
     digits = js_trim(v)
-    return int(digits) if digits.isascii() and digits.isdigit() else v
+    if not (digits.isascii() and digits.isdigit()):
+      return v
+    try:
+      return int(digits)
+    except ValueError:  # past Python's digit limit; the TS gets Infinity, which the schema refuses too
+      return v
 
   return {
     "fiscal_period_id": params.get("fiscal_period_id"),

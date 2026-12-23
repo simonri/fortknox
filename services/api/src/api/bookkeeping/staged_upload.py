@@ -52,10 +52,17 @@ def _staged(form: Any) -> tuple[str, str, str] | None:
   return upload_id, file_name, mime_type
 
 
+def _file_type(value: str) -> str:
+  """The type a File carries: lower case, '' when a character is outside U+0020-U+007E."""
+  return value.lower() if all(" " <= ch <= "~" for ch in value) else ""
+
+
 async def read_uploaded_file(form: Any, company_id: UUID | str, user_id: UUID | str) -> UploadedFileResult:
   inline = form.get("file")
   if isinstance(inline, UploadFile):
-    return UploadedFileResult(ok=True, file=UploadedFile(inline.filename or "", await inline.read(), inline.content_type or ""))
+    return UploadedFileResult(
+      ok=True, file=UploadedFile(inline.filename or "", await inline.read(), _file_type("text/plain" if inline.content_type is None else inline.content_type))
+    )
 
   staged = _staged(form)
   if staged is None:
@@ -68,4 +75,4 @@ async def read_uploaded_file(form: Any, company_id: UUID | str, user_id: UUID | 
   if error is not None or blob is None:
     return UploadedFileResult(ok=False, code="DOCUMENT_UPLOAD_NOT_FOUND")
   await store.remove([pending_path])
-  return UploadedFileResult(ok=True, file=UploadedFile(file_name, blob.data, mime_type))
+  return UploadedFileResult(ok=True, file=UploadedFile(file_name, blob.data, _file_type(mime_type)))

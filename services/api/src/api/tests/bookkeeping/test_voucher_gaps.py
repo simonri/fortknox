@@ -288,6 +288,13 @@ class TestSaveVoucherGapExplanation:
     assert (result["ok"], result["code"], result["status"]) == (False, "VALIDATION_ERROR", 400)
     assert reads == []
 
+  async def test_measures_the_explanation_in_code_points(self, session: AsyncSession, s: Seeded) -> None:
+    # An emoji is two UTF-16 units; zod 4.6 and the table's CHECK count it as one.
+    over = await save_voucher_gap_explanation(session, s.company_id, s.user_id, {**gap(s), "explanation": "😀" * 501})
+    assert (over["ok"], over["code"]) == (False, "VALIDATION_ERROR")
+    result = await save_voucher_gap_explanation(session, s.company_id, s.user_id, {**gap(s), "explanation": "😀" * 500})
+    assert result["ok"] is True
+
   async def test_404_for_another_companys_year(self, session: AsyncSession, s: Seeded) -> None:
     other = await seed_company(session)
     result = await save_voucher_gap_explanation(session, s.company_id, s.user_id, gap(other))
@@ -331,3 +338,7 @@ class TestVoucherGapExplanationFromParams:
   def test_trims_a_numeric_string_as_js_does(self) -> None:
     result = voucher_gap_explanation_from_params({"gap_start": "\ufeff5", "gap_end": "7\x1f"})
     assert (result["gap_start"], result["gap_end"]) == (5, "7\x1f")
+
+  def test_leaves_a_number_past_the_digit_limit_for_the_schema_to_refuse(self) -> None:
+    digits = "9" * 5000
+    assert voucher_gap_explanation_from_params({"gap_start": digits, "gap_end": digits})["gap_start"] == digits
