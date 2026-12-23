@@ -8,7 +8,8 @@ export type { VerificationState };
  * copied ahead with their TS bodies: the company's registered giro numbers (GET /api/payments/giro-numbers) by
  * tenancy.delta.04 for the payment accounts, and the availability, the company's verification (read and started),
  * the monthly usage and withIncludedPayments by tenancy.web.09 for BankPaymentsSettingsContent, and the creditor
- * lookup by parties.delta.03 for SupplierForm. The rest of the client (payment orders, batches, packs) comes with banking's port of the file.
+ * lookup by parties.delta.03 for SupplierForm, and listPaymentOrders with the order fields the salary run page reads by
+ * salary.delta.01. The rest of the client (payment orders, batches, packs) comes with banking's port of the file.
  * Fortknox: the routes are the API's /payments/... through apiFetch; until banking serves them the reads fail, which
  * the settings treat as no picks (giro numbers) or show as the section's load-failed line (bank payments).
  */
@@ -190,6 +191,47 @@ export function withIncludedPayments(
 export interface PaymentPacksSet {
   included_payments: number;
   scheduled: { packs: number; at: string } | null;
+}
+
+export type PaymentOrderStatus =
+  | "draft"
+  | "approved"
+  | "submitted"
+  | "awaiting_signature"
+  | "awaiting_second_signer"
+  | "accepted"
+  | "executed"
+  | "rejected"
+  | "failed"
+  | "cancelled";
+
+/** A payment_orders row as GET /payments/orders lists it (the fields the salary run page reads; the rest comes with banking's port). */
+export interface PaymentOrder {
+  id: string;
+  /** The salary run and employee a salary payment pays; null for every other payment. */
+  salary_run_id: string | null;
+  employee_id: string | null;
+  status: PaymentOrderStatus;
+  amount: number;
+  currency: string;
+  requested_execution_date: string;
+  payee_name: string;
+}
+
+export function listPaymentOrders(
+  params: {
+    status?: PaymentOrderStatus[];
+    supplierInvoiceId?: string;
+    salaryRunId?: string;
+  } = {},
+): Promise<PaymentOrder[]> {
+  const search = new URLSearchParams();
+  if (params.status?.length) search.set("status", params.status.join(","));
+  if (params.supplierInvoiceId)
+    search.set("supplier_invoice_id", params.supplierInvoiceId);
+  if (params.salaryRunId) search.set("salary_run_id", params.salaryRunId);
+  const query = search.toString();
+  return send<PaymentOrder[]>(`/payments/orders${query ? `?${query}` : ""}`);
 }
 
 export function fetchPaymentsAvailability(): Promise<PaymentsAvailability> {

@@ -15,6 +15,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -253,9 +254,154 @@ describe("/salary/runs/$id", () => {
     expect(
       await screen.findAllByText("Arbetsgivardeklaration (AGI)"),
     ).not.toHaveLength(0);
+    // The underlag is reference: folded until asked for.
     expect(
-      screen.getByText(sv.salary_run.calculation_details_title),
+      screen.queryByText(sv.salary_run.calculation_details_title),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: sv.salary_run.underlag_fold_title }),
+    );
+    expect(
+      await screen.findByText(sv.salary_run.calculation_details_title),
     ).toBeTruthy();
+  });
+});
+
+describe("/salary/runs/$id at the f55bc8614 pin", () => {
+  const posts = () =>
+    apiFetch.mock.calls.filter(([, init]) => init?.method === "POST");
+
+  async function mountRun(
+    data: unknown,
+    routes: Record<string, unknown> = {},
+  ): Promise<void> {
+    vi.spyOn(RunRoute, "useParams").mockReturnValue({ id: "run-1" } as never);
+    respondWith({ "/salary/runs/run-1": { data }, ...routes });
+    await mount(RunRoute.options.component);
+  }
+
+  it("offers Beräkna om, not Till granskning, on a run whose calculation went stale", async () => {
+    await mountRun(
+      run({
+        calculation_params: {},
+        employees: [{ ...SRE, calculation_breakdown: null }],
+      }),
+    );
+    expect(
+      await screen.findByText(sv.salary_run.calculation_stale),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: sv.salary_run.action_recalculate }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: sv.salary_run.action_to_review }),
+    ).toBeNull();
+  });
+
+  it("takes a stale run in review back to draft before it calculates", async () => {
+    await mountRun(
+      run({
+        status: "review",
+        calculation_params: {},
+        employees: [{ ...SRE, calculation_breakdown: null }],
+      }),
+      {
+        "/salary/runs/run-1/revert": { data: {} },
+        "/salary/runs/run-1/calculate": { data: {} },
+      },
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sv.salary_run.action_recalculate,
+      }),
+    );
+    await waitFor(() =>
+      expect(posts().map(([path]) => path)).toEqual([
+        "/salary/runs/run-1/revert",
+        "/salary/runs/run-1/calculate",
+      ]),
+    );
+  });
+
+  it("books a run paid ahead of its day only once the dialog is confirmed, and sends that confirmation", async () => {
+    await mountRun(
+      run({
+        status: "paid",
+        payment_date: "2099-09-25",
+        calculation_params: {},
+      }),
+      { "/salary/runs/run-1/book": { data: {} } },
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: sv.salary_run.action_book }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(posts()).toEqual([]);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: sv.salary_run.action_book }),
+    );
+    await waitFor(() =>
+      expect(posts()).toEqual([
+        [
+          "/salary/runs/run-1/book",
+          expect.objectContaining({
+            body: JSON.stringify({ confirm_payment_date_ahead: true }),
+          }),
+        ],
+      ]),
+    );
+  });
+
+  it("says a run could not be read, with a retry, and does not call it missing", async () => {
+    vi.spyOn(RunRoute, "useParams").mockReturnValue({ id: "run-1" } as never);
+    apiFetch.mockImplementation(async (path: string) =>
+      path === "/salary/runs/run-1"
+        ? json({ error: "Tillfälligt fel" }, 500)
+        : json({ data: [] }),
+    );
+    await mount(RunRoute.options.component);
+    expect(
+      await screen.findByText(sv.salary_run.load_failed_title),
+    ).toBeTruthy();
+    expect(screen.queryByText(sv.salary_run.not_found)).toBeNull();
+  });
+
+  it("offers Betala via banken first where bank payments are on, and keeps the file away while one is live", async () => {
+    const approved = run({ status: "approved", calculation_params: {} });
+    await mountRun(approved, {
+      "/payments/availability": { data: { available: true } },
+      "/payments/orders": { data: [] },
+    });
+    expect(
+      await screen.findByRole("button", {
+        name: sv.salary_bank_payment.pay_button,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: sv.salary_run.action_mark_paid }),
+    ).toBeNull();
+    cleanup();
+    await mountRun(approved, {
+      "/payments/availability": { data: { available: true } },
+      "/payments/orders": {
+        data: [
+          {
+            id: "o1",
+            employee_id: "e1",
+            salary_run_id: "run-1",
+            status: "accepted",
+            amount: 23000,
+            currency: "SEK",
+            requested_execution_date: "2026-09-24",
+            payee_name: "Anna Andersson",
+          },
+        ],
+      },
+    });
+    expect(
+      await screen.findByText(sv.salary_bank_payment.section_title),
+    ).toBeTruthy();
+    expect(screen.queryByText("Betalfil till bank")).toBeNull();
   });
 });
 

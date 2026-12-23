@@ -83,7 +83,7 @@ class TestSoftDeleteEmployee:
 
   async def test_hands_a_refused_update_to_the_caller_as_the_raw_database_error(self, session: AsyncSession, user: User, company: UUID) -> None:
     employee = await insert_employee(session, company, user.id)
-    await refuse(session, "employees", when="BEFORE UPDATE", message='new row violates check constraint "employees_jamkning_dates_check"', errcode="23514")
+    await refuse(session, "employees", when="BEFORE UPDATE", message='new row violates check constraint "employees_tax_column_check"', errcode="23514")
 
     result = await soft_delete_employee(session, company_id=company, employee_id=str(employee))
 

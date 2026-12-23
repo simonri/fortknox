@@ -26,14 +26,17 @@ from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, regex, zod_output
 from api.companies.context import get_company_entity_type
-from api.salary import absence
-from api.salary.employee_update_rules import validate_employee_update
+from api.salary import absence, employee_commands
+from api.salary.employee_command_response import employee_command_error_response
+from api.salary.employee_commands import SealedIdentity, seal_personnummer
+from api.salary.employee_soft_delete import soft_delete_employee
 from api.salary.employment_rules import EF_OWNER_EMPLOYMENT_ERROR, is_employment_type_allowed_for_entity
-from api.salary.jamkning_rules import jamkning_issue_from_db_error
+from api.salary.late_days import run_of_payslip
 from api.salary.payroll_config import load_payroll_config
 from api.salary.personnummer import encrypt_personnummer, extract_last4, mask_employee_for_response, mask_personnummer, validate_personnummer
+from api.salary.register_locks import SALARY_REGISTER_DATES_LOCKED_BY_RUN, SALARY_REGISTER_LATE_DAY_REFUSED, register_refusal_message_sv
 from api.salary.router import router
-from api.salary.rows import attempt, insert_returning, json_rows, select_rows, sqlstate, update_returning
+from api.salary.rows import attempt, insert_returning, json_rows, select_rows, sqlstate
 
 EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
 DUPLICATE_PERSONNUMMER = "En anställd med detta personnummer finns redan"
@@ -169,19 +172,11 @@ _ALWAYS_SENT = frozenset(
 )
 
 
-def _write_error_response(error: Any, merged: dict[str, Any]) -> JSONResponse:
-  """A refused UPDATE of an employee row (shared by PATCH and DELETE, #2697): 409 for a duplicate personnummer, 400
-  with the validator's sentence for employees_jamkning_dates_check (#2256), else 500 with the user-facing text."""
-  if sqlstate(error) == "23505":
-    return _error(DUPLICATE_PERSONNUMMER, 409)
-  issue = jamkning_issue_from_db_error(error, merged)
-  if issue is not None:
-    return _error(issue.message, 400)
-  return _error(get_error_message(error), 500)
+_EMPLOYEE_ID = {"employee_id": "EMPLOYEE_NOT_FOUND"}
 
 
 @router.get("/salary/employees/{employee_id}", summary="Get one employee", response_model=None)
-@with_route_context("salary.employees.get")
+@with_route_context("salary.employees.get", uuid_params=_EMPLOYEE_ID)
 async def get_employee(ctx: RouteContext, employee_id: str) -> Response:
   found = await select_rows(ctx.session, "employees", {"id": employee_id, "company_id": ctx.company_id})
   if found.error is not None or len(found.rows) != 1:
@@ -189,81 +184,42 @@ async def get_employee(ctx: RouteContext, employee_id: str) -> Response:
   return JSONResponse({"data": mask_employee_for_response(json_rows(found)[0])})
 
 
-_MASK_CHAR = re.compile(r"x", re.IGNORECASE)
-
-
 @router.patch("/salary/employees/{employee_id}", summary="Update an employee", response_model=None)
-@with_route_context("salary.employees.update", require_write=True)
+@with_route_context("salary.employees.update", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def update_employee(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
-    body = zod_output(await validate_body(request, UpdateEmployeeSchema, log=ctx.log, operation="salary.employees.update"))
+    patch = zod_output(await validate_body(request, UpdateEmployeeSchema, log=ctx.log, operation="salary.employees.update"))
   except ValidationFailed as failed:
     return failed.response
 
-  found = await select_rows(ctx.session, "employees", {"id": employee_id, "company_id": ctx.company_id})
-  if found.error is not None or len(found.rows) != 1:
-    return _error(EMPLOYEE_NOT_FOUND, 404)
-  existing = json_rows(found)[0]
+  # personnummer is taken out of the patch: the service never sees a plaintext one, and spreading it would let a
+  # falsy-but-present value overwrite the ciphertext. Absent leaves the identity alone; '' / null and a masked display
+  # value are refused; 12 digits are validated and re-sealed, refreshing personnummer_last4. This is the only door that
+  # offers an identity correction (v1 and MCP keep it immutable).
+  identity: SealedIdentity | None = None
+  if "personnummer" in patch:
+    sealed = seal_personnummer(patch.pop("personnummer"))
+    if isinstance(sealed, str):
+      return _error(sealed, 400)
+    identity = sealed
 
-  # Merged-state rules on the row as it would be stored (#3008).
-  merged = {**existing, **body}
-  merged_errors = validate_employee_update(existing, body)
-  if merged_errors:
-    return _error(". ".join(i.message for i in merged_errors), 400)
-
-  # Only when the caller changes employment_type: the EF owner/board rule (#782).
-  if "employment_type" in body:
-    entity_type = await get_company_entity_type(ctx.session, ctx.company_id)
-    if not is_employment_type_allowed_for_entity(entity_type, body["employment_type"]):
-      return _error(EF_OWNER_EMPLOYMENT_ERROR, 400)
-
-  # personnummer is handled explicitly, never spread: absent leaves the identity alone; '' / null is refused (the
-  # column is NOT NULL and AGI/KU need it); a masked value is refused; 12 digits are validated and re-encrypted.
-  updates: dict[str, Any] = {k: v for k, v in body.items() if k != "personnummer"}
-  if "personnummer" in body:
-    raw_pnr = body["personnummer"]
-    if not isinstance(raw_pnr, str) or raw_pnr.strip() == "":
-      return _error("Personnummer kan inte tömmas. Utelämna fältet för att lämna det oförändrat.", 400)
-    if _MASK_CHAR.search(raw_pnr):
-      return _error("Maskerat personnummer kan inte sparas. Skicka hela personnummret (12 siffror) eller utelämna fältet.", 400)
-    pnr_validation = validate_personnummer(raw_pnr)
-    if not pnr_validation["valid"]:
-      return _error(pnr_validation["error"], 400)
-    updates["personnummer"] = encrypt_personnummer(raw_pnr)
-    updates["personnummer_last4"] = extract_last4(raw_pnr)
-
-  updated = await update_returning(ctx.session, "employees", updates, {"id": employee_id, "company_id": ctx.company_id})
-  if updated.error is not None:
-    return _write_error_response(updated.error, merged)
-  if len(updated.rows) != 1:
-    # .single() on no row: PGRST116, which getErrorMessage maps like any other failure.
-    return _error(get_error_message({"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}), 500)
-  return JSONResponse({"data": mask_employee_for_response(json_rows(updated)[0])})
+  result = await employee_commands.update_employee(
+    ctx.session, company_id=ctx.company_id, employee_id=employee_id, patch=patch, identity=identity, columns="*", user_id=ctx.user.id
+  )
+  if not result["ok"]:
+    return employee_command_error_response(result)
+  return JSONResponse({"data": result["data"]["row"]})
 
 
 @router.delete("/salary/employees/{employee_id}", summary="Deactivate an employee", response_model=None)
-@with_route_context("salary.employees.delete", require_write=True)
+@with_route_context("salary.employees.delete", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def delete_employee(ctx: RouteContext, employee_id: str) -> Response:
-  # Read before write: "not found" is decided here and only here (#2697). The jämkning columns come along because a
-  # legacy incomplete row is refused by employees_jamkning_dates_check on any update, this one included.
-  found = await select_rows(
-    ctx.session,
-    "employees",
-    {"id": employee_id, "company_id": ctx.company_id},
-    columns="id, jamkning_percentage, jamkning_valid_from, jamkning_valid_to",
-  )
-  if found.error is not None or len(found.rows) != 1:
-    return _error(EMPLOYEE_NOT_FOUND, 404)
-  existing = json_rows(found)[0]
-
-  # Soft delete only, BFL 7 kap retention
-  updated = await update_returning(ctx.session, "employees", {"is_active": False}, {"id": employee_id, "company_id": ctx.company_id}, returning="id")
-  if updated.error is not None:
-    return _write_error_response(updated.error, existing)
-  if len(updated.rows) != 1:
-    # .single() on no row: PGRST116 comes back as the error, so the TS's `if (!data)` 404 is unreachable.
-    return _write_error_response({"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}, existing)
-  return JSONResponse({"data": {"id": str(updated.rows[0]["id"]), "is_active": False}})
+  # Soft delete only (BFL 7 kap retention), the rule v1 and MCP share. "Not found" is decided by the read, never by a
+  # refused write; a legacy incomplete jämkning beslut answers with what to complete or clear (#2697).
+  result = await soft_delete_employee(ctx.session, company_id=ctx.company_id, employee_id=employee_id)
+  if not result["ok"]:
+    return employee_command_error_response(result)
+  return JSONResponse({"data": {"id": result["data"]["employee"]["id"], "is_active": False}})
 
 
 # ── payroll config ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -289,15 +245,22 @@ async def get_payroll_config(ctx: RouteContext, year: str) -> Response:
 # ── absence ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+# The register refusals whose details name runs and dates, not database text.
+_REGISTER_REFUSALS = (SALARY_REGISTER_DATES_LOCKED_BY_RUN, SALARY_REGISTER_LATE_DAY_REFUSED)
+
+
 def _absence_error(code: str, details: dict[str, Any] | None = None) -> JSONResponse:
-  """The registry's message and status. Only the 24h-cap trigger's Swedish text is user-facing detail; the register
-  lock passes its details (salary_run_id, locked_dates) through so the calendar can point at the run."""
+  """The registry's message and status. Only the 24h-cap trigger's Swedish text is user-facing detail; a register
+  refusal is worded from its details (the run, the dates and the way out) and passes them through so the calendar can
+  point at the run."""
   entry = get_error_entry(code)
   message = (details or {}).get("message") if code == "ABSENCE_HOURS_CONFLICT" else None
   if message is None:
+    message = register_refusal_message_sv(code, details, "dashboard")
+  if message is None:
     message = entry.message_sv if entry is not None else "Något gick fel"
   body: dict[str, Any] = {"error": message, "code": code}
-  if code == "SALARY_REGISTER_DATES_LOCKED_BY_RUN" and details:
+  if code in _REGISTER_REFUSALS and details:
     body["details"] = details
   return JSONResponse(body, status_code=entry.http_status if entry is not None else 500)
 
@@ -329,11 +292,13 @@ async def upsert_absence(request: Request, ctx: RouteContext, employee_id: str) 
     day={
       "absence_date": body["absence_date"],
       "absence_type": body["absence_type"],
-      # Omitted at the f55bc8614 pin means one scheduled day of the employee; 8 (the previous default) until salary ports it.
-      "hours": body.get("hours", 8),
+      "hours": body.get("hours"),
       "notes": body.get("notes"),
       "salary_run_employee_id": body.get("salary_run_employee_id"),
     },
+    # A day registered from a payslip's calendar on a date a paid or declared run already read is a late day: that
+    # payslip's run takes it.
+    carried_to_run_id=await run_of_payslip(ctx.session, ctx.company_id, body.get("salary_run_employee_id")),
   )
   if not result["ok"]:
     return _absence_error(result["code"], result.get("details"))

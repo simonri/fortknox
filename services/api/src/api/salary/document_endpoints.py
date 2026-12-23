@@ -25,6 +25,7 @@ from api.salary.payment_endpoints import js_json
 from api.salary.payslips import links
 from api.salary.payslips.build_payslip_data import build_payslip_data, parse_payslip_audience_param, payslip_file_name
 from api.salary.payslips.links import is_valid_payslip_token_format
+from api.salary.payslips.load_payslip import PayslipLoadFailure, SectionsUnavailable, load_payslip, prepare_payslip
 from api.salary.payslips.payslip_pdf import render_payslip_pdf
 from api.salary.payslips.section_snapshot import issue_payslip_sections
 from api.salary.payslips.send import send_payslips
@@ -233,63 +234,23 @@ async def get_public_payslip_pdf(session: DBSession, token: str) -> Response:
   # The writes below (the section snapshot) run as the link's company, actor `system`.
   await set_session_context(session, DBContext(company_id=UUID(str(link["company_id"])), actor_type="system", actor_label="payslip-link"))
 
-  company_id = str(link["company_id"])
-  run_result = await attempt(
-    session,
-    "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id::text = :c",
-    {"id": str(link["salary_run_id"]), "c": company_id},
-  )
-  run = json_row(run_result.rows[0]) if run_result.error is None and len(run_result.rows) == 1 else None
-  sre_result = await attempt(
-    session,
-    """
-      SELECT to_jsonb(sre) || jsonb_build_object(
-        'employee', (SELECT jsonb_build_object('first_name', e.first_name, 'last_name', e.last_name, 'personnummer', e.personnummer,
-                     'employment_type', e.employment_type, 'tax_table_number', e.tax_table_number, 'tax_column', e.tax_column,
-                     'clearing_number', e.clearing_number, 'bank_account_number', e.bank_account_number)
-                     FROM employees e WHERE e.id = sre.employee_id),
-        'line_items', coalesce((SELECT jsonb_agg(to_jsonb(li) ORDER BY li.ctid) FROM salary_line_items li
-                                WHERE li.salary_run_employee_id = sre.id), '[]'::jsonb)
-      ) AS row
-      FROM salary_run_employees sre
-      WHERE sre.salary_run_id = CAST(CAST(:r AS text) AS uuid) AND sre.employee_id = CAST(CAST(:e AS text) AS uuid)
-    """,
-    {"r": str(link["salary_run_id"]), "e": str(link["employee_id"])},
-  )
-  sre = sre_result.rows[0]["row"] if sre_result.error is None and len(sre_result.rows) == 1 else None
-  company_result = await attempt(session, "SELECT name, org_number FROM companies WHERE id::text = :c", {"c": company_id})
-  company = json_row(company_result.rows[0]) if company_result.error is None and len(company_result.rows) == 1 else None
-  settings_result = await attempt(
-    session,
-    "SELECT company_name, salary_payslip_show_employer_cost, salary_payslip_show_breakdown FROM company_settings WHERE company_id::text = :c",
-    {"c": company_id},
-  )
-  if run is None or sre is None or company is None:
+  # This link is what the employee receives: the employee copy, and the run's sections are fixed here if the send did
+  # not fix them first, so the copy renders what was issued, not today's switches.
+  loaded = await load_payslip(session, company_id=link["company_id"], salary_run_id=link["salary_run_id"], employee_id=link["employee_id"])
+  if isinstance(loaded, PayslipLoadFailure):
+    if loaded.reason == "db_error":
+      return PlainTextResponse("Could not load payslip", status_code=500)
     return PlainTextResponse("Not found", status_code=404)
-  # Fail closed: without the switches this copy would print sections hidden from the employee.
-  if settings_result.error is not None:
+  prepared = await prepare_payslip(session, loaded, company_id=link["company_id"], audience="employee", may_issue=True)
+  # Fail closed: without the company's section switches this copy would print sections hidden from the employee.
+  if isinstance(prepared, SectionsUnavailable):
     return PlainTextResponse("Could not load payslip", status_code=500)
-  settings = dict(settings_result.rows[0]) if len(settings_result.rows) == 1 else None
-
-  # The send fixed the sections on the run; a run issued some other way first is fixed here, before the employee
-  # sees it. Either way the copy renders what was issued.
-  issued = await issue_payslip_sections(session, company_id=link["company_id"], run=run, settings=settings)
-  if not issued.ok:
-    return PlainTextResponse("Could not load payslip", status_code=500)
-  emp = sre["employee"]
-  data = build_payslip_data(
-    run={**run, **issued.snapshot},
-    sre=sre,
-    employee=emp,
-    company={"name": (settings or {}).get("company_name") or company["name"], "org_number": company["org_number"]},
-    audience={"kind": "employee", "settings": settings},
-  )
-  pdf = await render_payslip_pdf(data)
+  pdf = await render_payslip_pdf(prepared.data)
   return Response(
     pdf,
     headers={
       "Content-Type": "application/pdf",
-      "Content-Disposition": content_disposition("attachment", payslip_file_name(run, emp)),
+      "Content-Disposition": content_disposition("attachment", prepared.file_name),
       "Cache-Control": "no-store",
     },
   )

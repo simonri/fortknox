@@ -17,6 +17,7 @@ import { downloadFile } from "@/lib/browser/download-file";
 import { postAction } from "@/lib/browser/post-action";
 import type { ErrorLocale } from "@/lib/errors/get-error-message";
 import { roundOre } from "@/lib/money";
+import type { PaymentFileAccountView } from "@/lib/salary/payment/payment-account";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 
 type PaymentFormat = "bg_lb" | "pain001";
@@ -38,6 +39,25 @@ interface TaxPaymentPanelProps {
    */
   senderBankgiro?: string | null;
   senderIban?: string | null;
+  /**
+   * The pin's props, from the run page (salary.delta.01). Until this panel's own delta (salary.delta.04), fileAccount
+   * only stands in for senderIban, and the others are not read.
+   */
+  fileAccount?: PaymentFileAccountView;
+  paymentDueDate?: string | null;
+  agiPeriod?: string | null;
+  periodConflict?: {
+    code: string;
+    message: string;
+    message_en?: string;
+  } | null;
+  bankPayment?: {
+    status: string;
+    amount: number;
+    requested_execution_date: string;
+    signed: boolean;
+    pays_declaration: boolean;
+  } | null;
   readOnly?: boolean;
   onChange?: () => void;
 }
@@ -56,7 +76,8 @@ export function TaxPaymentPanel({
   taxPaidAt,
   defaultFormat,
   senderBankgiro,
-  senderIban,
+  fileAccount,
+  senderIban = fileAccount?.missing === "iban" ? null : undefined,
   readOnly,
   onChange,
 }: TaxPaymentPanelProps) {

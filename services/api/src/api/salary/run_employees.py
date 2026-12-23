@@ -6,6 +6,7 @@ held and written as their Decimals.
 """
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -241,6 +242,47 @@ async def set_run_employee_salary(
       returning="id",
     )
   return {"ok": True, "data": data}
+
+
+async def follow_employee_salary_in_draft_runs(
+  session: AsyncSession, *, company_id: Any, employee_id: str, previous: Mapping[str, Any], current: Mapping[str, Any]
+) -> dict[str, Any]:
+  """A corrected monthly salary on the card reaches the draft runs that still start from the old one (crm#1337): the
+  payslip's figure where it equals the previous card salary, and its Grundlön line. A salary set for one month only
+  differs from the old card salary and is left alone. `{"ok": True, "data": {"salary_run_employee_ids"}}` or the failure."""
+  none = {"ok": True, "data": {"salary_run_employee_ids": []}}
+  if current.get("salary_type") != "monthly":
+    return none
+  previous_salary = round_ore_double(to_double(previous.get("monthly_salary") or 0))
+  salary = round_ore_double(to_double(current.get("monthly_salary") or 0))
+  if salary == previous_salary or salary <= 0:
+    return none
+
+  drafts = await attempt(session, "SELECT id FROM salary_runs WHERE company_id = :c AND status = 'draft'", {"c": company_id})
+  if drafts.error is not None:
+    return _internal(drafts.error)
+  if not drafts.rows:
+    return none
+  followed = await attempt(
+    session,
+    "UPDATE salary_run_employees SET monthly_salary = :s WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid) "
+    + "AND salary_run_id = ANY(:runs) AND salary_type = 'monthly' AND monthly_salary = :p RETURNING id",
+    {"s": from_double(salary), "p": from_double(previous_salary), "c": company_id, "e": str(employee_id), "runs": [r["id"] for r in drafts.rows]},
+  )
+  if followed.error is not None:
+    return _internal(followed.error)
+  if not followed.rows:
+    return none
+  ids = [r["id"] for r in followed.rows]
+
+  # The Grundlön display line, as the per-run salary edit keeps it. Display only (the calculation prices the row's
+  # monthly salary and rewrites this line), so a failure here does not undo the salary that now follows.
+  await attempt(
+    session,
+    "UPDATE salary_line_items SET amount = :a WHERE salary_run_employee_id = ANY(:ids) AND company_id = :c AND item_type = 'monthly_salary'",
+    {"a": from_double(degree_adjusted_monthly_salary(salary, current.get("employment_degree"))), "ids": ids, "c": company_id},
+  )
+  return {"ok": True, "data": {"salary_run_employee_ids": [str(i) for i in ids]}}
 
 
 async def remove_employee_from_run(session: AsyncSession, *, company_id: Any, salary_run_id: str, employee_id: str, dry_run: bool = False) -> dict[str, Any]:

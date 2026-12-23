@@ -16,6 +16,7 @@ import { apiUrl } from "@/lib/api-base-url";
 import { failureDescription } from "@/lib/browser/action-failure";
 import { downloadFile } from "@/lib/browser/download-file";
 import type { ErrorLocale } from "@/lib/errors/get-error-message";
+import type { PaymentFileAccountView } from "@/lib/salary/payment/payment-account";
 import {
   parseSalaryPaymentFormat,
   type SalaryPaymentFileFormat,
@@ -41,6 +42,14 @@ interface PaymentFilePanelProps {
    */
   senderBankgiro?: string | null;
   senderIban?: string | null;
+  /**
+   * The pin's props, from the run page (salary.delta.01). Until this panel's own delta (salary.delta.04), fileAccount
+   * only stands in for senderIban and defaultBank, and the others are not read.
+   */
+  fileAccount?: PaymentFileAccountView;
+  paymentFileVersion?: number;
+  settled?: boolean;
+  folded?: boolean;
   readOnly?: boolean;
   onDownloaded?: () => void;
 }
@@ -67,9 +76,10 @@ export function PaymentFilePanel({
   paymentFileFormat,
   paymentFileGeneratedAt,
   defaultFormat,
-  defaultBank,
+  fileAccount,
+  defaultBank = fileAccount?.instruction_bank,
   senderBankgiro,
-  senderIban,
+  senderIban = fileAccount?.missing === "iban" ? null : undefined,
   readOnly,
   onDownloaded,
 }: PaymentFilePanelProps) {

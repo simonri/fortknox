@@ -509,7 +509,7 @@ src/app/api/payments/__tests__/skattekonto-route.test.ts,test,banking,5,81,todo,
 src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,banking,4,89,todo,
 src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,banking,4,91,todo,
 src/app/api/payments/verification/__tests__/route.test.ts,test,banking,6,85,todo,
-src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/salary/test_public_payslip_pdf_route.py cases 10/10
+src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,done,cases 10/10 (test_public_payslip_pdf_route.py)
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,test,agent,2,167,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,test,agent,3,176,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,test,agent,2,124,todo,
@@ -605,12 +605,12 @@ src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,te
 src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,done,cases 6/6 (test_rot_rut_reclaim_route.py; the mocked reclaim outcomes are reached through the real service and engine)
 src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,16,208,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 16/16 (at head by bookkeeping.delta.05)
 src/app/api/rules/blocks/__tests__/route.test.ts,test,bookkeeping,15,194,done,services/api/src/api/tests/bookkeeping/test_rule_blocks_routes.py; cases 15/15
-src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,183,delta,delta b0b481b9d..f55bc8614: +11/-7; cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
-src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,49,903,delta,delta b0b481b9d..f55bc8614: +297/-10; cases 30/30 (test_employee_route.py)
-src/app/api/salary/employees/[id]/__tests__/sammaloneregeln.test.ts,test,salary,7,177,todo,
-src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,salary,11,249,delta,delta b0b481b9d..f55bc8614: +94/-5; cases 7/7 (test_absence_route.py)
-src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,salary,22,359,delta,delta b0b481b9d..f55bc8614: +27/-17; cases 22/22 (test_benefits_routes.py)
-src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,225,delta,delta b0b481b9d..f55bc8614: +20/-11; cases 12/12 (test_benefits_routes.py)
+src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,183,done,cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
+src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,49,903,done,cases 49/49 (test_employee_route.py)
+src/app/api/salary/employees/[id]/__tests__/sammaloneregeln.test.ts,test,salary,7,177,done,cases 7/7 (test_employee_sammaloneregeln_route.py)
+src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,salary,11,249,done,cases 11/11 (test_absence_route.py)
+src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,salary,22,359,done,cases 22/22 (test_benefits_routes.py)
+src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,225,done,cases 12/12 (test_benefits_routes.py)
 src/app/api/salary/employees/[id]/opening-balances/__tests__/route.test.ts,test,salary,8,195,todo,
 src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,238,delta,delta b0b481b9d..f55bc8614: +22/-10; cases 13/13 (test_recurring_lines_routes.py)
 src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,20,295,delta,delta b0b481b9d..f55bc8614: +119/-7; cases 13/13 (test_recurring_lines_routes.py)

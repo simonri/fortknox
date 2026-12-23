@@ -48,6 +48,9 @@ from api.salary.rows import attempt, insert_returning, json_rows
 
 EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
 
+_EMPLOYEE_ID = {"employee_id": "EMPLOYEE_NOT_FOUND"}
+_BENEFIT_ID = {**_EMPLOYEE_ID, "benefit_id": "NOT_FOUND"}
+
 
 def _error(message: Any, status: int) -> JSONResponse:
   return JSONResponse({"error": message}, status_code=status)
@@ -74,7 +77,7 @@ def _benefit_failure(failure: dict[str, Any]) -> JSONResponse:
 
 
 @router.get("/salary/employees/{employee_id}/benefits", summary="List an employee's active benefits", response_model=None)
-@with_route_context("salary.employees.benefits.list")
+@with_route_context("salary.employees.benefits.list", uuid_params=_EMPLOYEE_ID)
 async def list_benefits(ctx: RouteContext, employee_id: str) -> Response:
   # Active rows only: the register the panel adds to and removes from (#2695).
   result = await employee_benefits.list_employee_benefits(ctx.session, company_id=ctx.company_id, employee_id=employee_id, active=True)
@@ -84,7 +87,7 @@ async def list_benefits(ctx: RouteContext, employee_id: str) -> Response:
 
 
 @router.post("/salary/employees/{employee_id}/benefits", summary="Add a benefit", response_model=None)
-@with_route_context("salary.employees.benefits.create", require_write=True)
+@with_route_context("salary.employees.benefits.create", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def create_benefit(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
     body = zod_output(await validate_body(request, CreateEmployeeBenefitSchema, log=ctx.log, operation="salary.employees.benefits.create"))
@@ -98,7 +101,7 @@ async def create_benefit(request: Request, ctx: RouteContext, employee_id: str) 
 
 
 @router.patch("/salary/employees/{employee_id}/benefits/{benefit_id}", summary="Update a benefit", response_model=None)
-@with_route_context("salary.employees.benefits.update", require_write=True)
+@with_route_context("salary.employees.benefits.update", require_write=True, uuid_params=_BENEFIT_ID)
 async def update_benefit(request: Request, ctx: RouteContext, employee_id: str, benefit_id: str) -> Response:
   try:
     patch = zod_output(await validate_body(request, UpdateEmployeeBenefitSchema, log=ctx.log, operation="salary.employees.benefits.update"))
@@ -112,7 +115,7 @@ async def update_benefit(request: Request, ctx: RouteContext, employee_id: str, 
 
 
 @router.delete("/salary/employees/{employee_id}/benefits/{benefit_id}", summary="Delete a benefit", response_model=None)
-@with_route_context("salary.employees.benefits.delete", require_write=True)
+@with_route_context("salary.employees.benefits.delete", require_write=True, uuid_params=_BENEFIT_ID)
 async def delete_benefit(ctx: RouteContext, employee_id: str, benefit_id: str) -> Response:
   result = await employee_benefits.delete_employee_benefit(ctx.session, company_id=ctx.company_id, employee_id=employee_id, benefit_id=benefit_id)
   if not result["ok"]:
