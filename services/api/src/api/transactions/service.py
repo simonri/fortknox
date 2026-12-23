@@ -8,7 +8,6 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.transactions import bank_feed_switch_campaign, inbox_underlag, unbooked, underlag_read
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR as OPEN_PAYMENTS_AGGREGATOR
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
@@ -122,11 +121,9 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
   return {"released": int(row.released), "dropped": int(row.dropped)}
 
 
-# src/lib/bank-feed/switch-campaign.ts and switch-notifications.ts: the Enable Banking to Open Payments switch campaign
-# (banking.api.12; the parts the environment decides are api.transactions.bank_feed_switch_campaign, ported early by
-# banking.delta.07). The rest are stubs (PLAN 4.10) for tenancy.delta.01: the byrå client list's Bankkoppling column and POST
-# /clients/bank-switch/remind. A CompanySwitchState is a dict {state ('done' | 'pending' | 'uncovered'), pending,
-# uncovered ([{connection_id, bank_name}]), open_payments, deadline, days_left, passed, urgent}.
+# src/lib/bank-feed/switch-campaign.ts and switch-notifications.ts: the Enable Banking to Open Payments switch campaign for
+# other modules (the byrå client list's Bankkoppling column and POST /clients/bank-switch/remind). A CompanySwitchState is
+# spelled in api.transactions.bank_feed_switch_campaign.
 
 
 def switch_campaign() -> dict[str, Any]:
@@ -148,14 +145,16 @@ def switch_days_left(deadline: str, now: datetime | None = None) -> int:
 async def switch_states_for_companies(session: AsyncSession, company_ids: list[str] | None, *, now: datetime | None = None) -> dict[str, dict[str, Any]]:
   """switchStatesForCompanies: each company's CompanySwitchState (empty while the campaign is off); a company the
   door does not admit is left out, a listed company without live bank rows is 'done' with nothing to switch."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchStatesForCompanies")
+  return await bank_feed_switch_campaign.switch_states_for_companies(session, company_ids, now=now)
 
 
 async def send_byra_nudge(session: AsyncSession, *, company_id: str, state: dict[str, Any] | None, now: datetime | None = None) -> dict[str, Any]:
   """sendByraNudge: a byrå's "Be kunden koppla" for one client, mailed to its owners and admins and logged as
   byra_nudge, refused inside the seven-day cooldown: {outcome ('sent' | 'no_recipient' | 'not_configured' | 'failed' |
   'recently_sent' | 'not_pending'), recipients, last_sent_at}."""
-  raise PortStub("src/lib/bank-feed/switch-notifications.ts:sendByraNudge")
+  from api.transactions import bank_feed_switch_notifications
+
+  return await bank_feed_switch_notifications.send_byra_nudge(session, company_id=company_id, state=state, now=now)
 
 
 async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:

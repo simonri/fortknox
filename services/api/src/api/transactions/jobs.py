@@ -1,14 +1,17 @@
 """The bodies of the bank feed and bank payment crons (PLAN 4.5; ports of src/app/api/bank/open-payments/{sync,
 switch-reminders,unended-consents}/cron/route.ts and src/app/api/payments/orders/status/cron/route.ts, banking.api.10).
 
-Each body runs a library function that is still a PortStub, or (run_open_payments_cron) is ported but syncs through one
-(bank_feed_feed.run_open_payments_sync and mcp's connector), so the schedule keeps its placeholder
-(api.worker.cron_placeholders) and nothing here is an actor yet. The chunk that ports the library declares the actor on
-the placeholder's name and schedule, deletes the placeholder row and closes the `crons` row:
+The first three run a library that is ported but asks bank_feed_connect for the installation's adapter, and mcp's
+ais_connector_mode under it is still a PortStub; the fourth runs libraries that are PortStubs themselves. So each schedule
+keeps its placeholder (api.worker.cron_placeholders) and nothing here is an actor yet. The chunk that ports the last stub
+declares the actor on the placeholder's name and schedule, deletes the placeholder row and closes the `crons` row:
 
-  transactions.open_payments_sync                run_open_payments_sync                bank_feed_cron
-  transactions.open_payments_switch_reminders    run_open_payments_switch_reminders    bank_feed_switch_notifications
-  transactions.open_payments_unended_consents    run_open_payments_unended_consents    bank_feed_cron
+  transactions.open_payments_sync                run_open_payments_sync                mcp: ais_connector_mode,
+                                                                                       call_connector_operation
+  transactions.open_payments_switch_reminders    run_open_payments_switch_reminders    mcp: ais_connector_mode; channels:
+                                                                                       resolve_company_admin_emails
+  transactions.open_payments_unended_consents    run_open_payments_unended_consents    mcp: ais_connector_mode,
+                                                                                       call_connector_operation
   transactions.payment_orders_status             run_payment_orders_status             order_sync, order_outcome_notify,
                                                                                        order_verification_sweep
 
@@ -21,7 +24,7 @@ from typing import Any
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
 from api.common.run_budget import run_budget
-from api.transactions import bank_feed_cron, bank_feed_switch_notifications
+from api.transactions import bank_feed_cron, bank_feed_switch_notifications, bank_feed_unended_consents
 from api.transactions.payments import order_outcome_notify, order_sync, order_verification_sweep
 from api.worker import AsyncSessionMaker
 
@@ -52,7 +55,7 @@ async def run_open_payments_switch_reminders(ctx: CronContext) -> dict[str, Any]
 @with_cron_context("cron.open_payments_unended_consents")
 async def run_open_payments_unended_consents(ctx: CronContext) -> dict[str, Any]:
   with db_context(DBContext(actor_type="cron", actor_label="cron.open_payments_unended_consents")):
-    result = await bank_feed_cron.run_unended_consent_cron(AsyncSessionMaker, ctx.log)
+    result = await bank_feed_unended_consents.run_unended_consent_cron(AsyncSessionMaker, ctx.log)
   if result.get("skipped"):
     ctx.log.info("open payments unended consents skipped: no connector key", **result)
   else:

@@ -1,5 +1,4 @@
-"""The unattended side of connections made through Open Payments (port of src/lib/bank-feed/cron.ts, and the stub of
-src/lib/bank-feed/unended-consents.ts, banking.api.12, the nightly retry of consents a bank did not end).
+"""The unattended side of connections made through Open Payments (port of src/lib/bank-feed/cron.ts).
 
 There are no webhooks, so a cron polls every ten minutes. Each run, in order:
 
@@ -38,7 +37,6 @@ from api.bookkeeping.rows import pg_row
 from api.cash_accounts.mirror_card_account import is_synced_account
 from api.common.concurrency import map_with_concurrency
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.settings import settings
@@ -387,8 +385,3 @@ async def run_open_payments_cron(
 
   await map_with_concurrency(list(by_bank.values()), CRON_CONCURRENCY, sync_bank)
   return result
-
-
-async def run_unended_consent_cron(sessions: SessionFactory, log: Any) -> dict[str, Any]:
-  """`{skipped, reason?, held, attempted, ended, alreadyEnded, kept, busy, errored, deferred}`. Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/bank-feed/unended-consents.ts:runUnendedConsentCron")

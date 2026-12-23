@@ -15,6 +15,14 @@ async def resolve_member_email(session: AsyncSession, company_id: UUID | str, us
   raise PortStub("src/lib/notifications/member-email.ts:resolveMemberEmail")
 
 
+async def resolve_company_admin_emails(session: AsyncSession, company_id: UUID | str) -> list[str]:
+  """src/lib/notifications/member-email.ts resolveCompanyAdminEmails: the emails of a company's owners and admins who are
+  still active members, trimmed, lowercased and without duplicates; deleted accounts and members without an email are left
+  out. Best effort: a failed read logs and answers []. Stub (PLAN 4.10), needed by banking.api.12 (the bank switch
+  campaign's mails)."""
+  raise PortStub("src/lib/notifications/member-email.ts:resolveCompanyAdminEmails")
+
+
 async def join_byra_teams_on_confirmed_email(session: AsyncSession, user_id: UUID) -> None:
   """function:join_byra_teams_on_confirmed_email (Accounted's AFTER INSERT and AFTER UPDATE OF email_confirmed_at, email
   triggers on auth.users, 20261103231023_allowlist_team_role_auto_join.sql): call public.join_byra_teams_for_user when a

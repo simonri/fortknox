@@ -17,7 +17,15 @@ from api.models.user import User
 from api.tests.banking.bank_feed_fakes import CONNECTION, SIGNER_HEADERS, AsyncSpy, ctx_ids, install, ok, refused
 from api.tests.banking.conftest import set_role
 from api.tests.ledger.conftest import anonymous
-from api.transactions import bank_feed_cron, bank_feed_request_return, bank_feed_service, bank_feed_switch_campaign, bank_feed_switch_notifications, jobs
+from api.transactions import (
+  bank_feed_cron,
+  bank_feed_request_return,
+  bank_feed_service,
+  bank_feed_switch_campaign,
+  bank_feed_switch_notifications,
+  bank_feed_unended_consents,
+  jobs,
+)
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -421,10 +429,10 @@ class TestUnendedConsentsCron:
   async def test_runs_the_retry_across_companies_and_answers_the_summary(self, monkeypatch: pytest.MonkeyPatch) -> None:
     summary = {"skipped": False, "held": 5, "attempted": 5, "ended": 1, "alreadyEnded": 3, "kept": 1, "busy": 0, "errored": 0, "deferred": 0}
     run = AsyncSpy(summary)
-    monkeypatch.setattr(bank_feed_cron, "run_unended_consent_cron", run)
+    monkeypatch.setattr(bank_feed_unended_consents, "run_unended_consent_cron", run)
     assert await jobs.run_open_payments_unended_consents() == summary
     assert run.last[0] is jobs.AsyncSessionMaker
 
   async def test_answers_skipped_without_a_connector_key(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(bank_feed_cron, "run_unended_consent_cron", AsyncSpy({"skipped": True, "reason": "no_connector"}))
+    monkeypatch.setattr(bank_feed_unended_consents, "run_unended_consent_cron", AsyncSpy({"skipped": True, "reason": "no_connector"}))
     assert await jobs.run_open_payments_unended_consents() == {"skipped": True, "reason": "no_connector"}

@@ -16,6 +16,9 @@ must stay followable and removable after it leaves the pilot, so those paths tak
 """
 
 from typing import Any, Literal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.zod import js_trim
 from api.companies import capabilities
@@ -46,6 +49,11 @@ def starting_grants_exclude_trial() -> bool:
 async def open_bank_feed_door(ctx: OperationContext) -> dict[str, Any]:
   """openBankFeedDoor: `{ok: True, connect}` with the adapter, or `{ok: False, reason}` ('no_connector' |
   'not_in_pilot' | 'subscription')."""
+  return await open_company_bank_feed_door(ctx.session, ctx.company_id)
+
+
+async def open_company_bank_feed_door(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+  """open_bank_feed_door for a caller without an operation context."""
   connect = bank_feed_connect.get_bank_feed_connect()
   if connect is None:
     return {"ok": False, "reason": "no_connector"}
@@ -53,8 +61,8 @@ async def open_bank_feed_door(ctx: OperationContext) -> dict[str, Any]:
   if not pilot:
     return {"ok": False, "reason": "not_in_pilot"}
   if pilot != "all":
-    return {"ok": True, "connect": connect} if str(ctx.company_id) in pilot else {"ok": False, "reason": "not_in_pilot"}
-  if await capabilities.has_capability(ctx.session, ctx.company_id, CAPABILITY.bank_sync, exclude_trial=starting_grants_exclude_trial()):
+    return {"ok": True, "connect": connect} if str(company_id) in pilot else {"ok": False, "reason": "not_in_pilot"}
+  if await capabilities.has_capability(session, company_id, CAPABILITY.bank_sync, exclude_trial=starting_grants_exclude_trial()):
     return {"ok": True, "connect": connect}
   return {"ok": False, "reason": "subscription"}
 

@@ -25,7 +25,7 @@ from api.transactions.bank_feed_errors import BANK_FEED_NOT_FOUND, BankFeedRefus
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.transactions.bank_feed_cron.run_unended_consent_cron")]
+pytestmark = pytest.mark.asyncio
 
 ENDS = "1a000000-0000-4000-8000-000000000001"
 REFUSED = "1a000000-0000-4000-8000-000000000002"
