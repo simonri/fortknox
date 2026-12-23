@@ -6768,7 +6768,7 @@ src/lib/collections/flags.ts,lib,api,299,invoicing,invoicing.api.18,todo,
 src/lib/collections/forward-hook.ts,lib,api,59,invoicing,invoicing.api.18,todo,
 src/lib/collections/forwarding.ts,lib,api,629,invoicing,invoicing.api.18,todo,
 src/lib/collections/handover-dialog.ts,lib,api,147,invoicing,invoicing.api.18,todo,
-src/lib/collections/ingest-matcher.ts,lib,api,22,invoicing,invoicing.api.18,todo,
+src/lib/collections/ingest-matcher.ts,lib,api,22,invoicing,invoicing.api.18,done,"ported early by banking.delta.18: services/api/src/api/invoices/collections_ingest_matcher.py (over the no-op sweep hook, invoicing.api.20)"
 src/lib/collections/invoice-collection.ts,lib,api,284,invoicing,invoicing.api.18,todo,
 src/lib/collections/invoice-entry.ts,lib,api,67,invoicing,invoicing.api.18,todo,
 src/lib/collections/open-case.ts,lib,api,548,invoicing,invoicing.api.18,todo,
@@ -8116,9 +8116,9 @@ src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,api,77,inv
 src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,api,170,invoicing,invoicing.api.23,todo,
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,api,20,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py TestGetCreditNoteSendMode; cases 2/2
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,api,42,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +4/-4; services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,test,api,142,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,test,api,142,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_customer_invoice_ingest_matcher.py
 src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,api,251,invoicing,invoicing.api.23,todo,
-src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,test,api,288,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,test,api,288,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_customer_payment_auto_book.py
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,api,47,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,test,api,147,invoicing,invoicing.delta.08,todo,
 src/lib/invoices/__tests__/delivery-address.test.ts,test,api,248,invoicing,invoicing.api.23,todo,
@@ -8214,7 +8214,7 @@ src/lib/invoices/__tests__/overdue.test.ts,test,api,294,invoicing,invoicing.api.
 src/lib/invoices/__tests__/paid-at-issue.test.ts,test,api,49,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/paid-at.test.ts,test,api,27,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
 src/lib/invoices/__tests__/paid-events.test.ts,test,api,127,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
-src/lib/invoices/__tests__/part-invoice-suggestions.test.ts,test,api,221,invoicing,invoicing.api.25,todo,
+src/lib/invoices/__tests__/part-invoice-suggestions.test.ts,test,api,221,invoicing,invoicing.api.25,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_part_invoice_suggestions.py
 src/lib/invoices/__tests__/payment-confirmation.test.ts,test,api,36,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
 src/lib/invoices/__tests__/payment-date.test.ts,test,api,21,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/payment-history-gap.test.ts,test,api,148,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/invoicing/test_api07_libs.py
@@ -8369,7 +8369,7 @@ src/lib/invoices/autogiro/rules.ts,lib,api,57,invoicing,invoicing.api.21,todo,
 src/lib/invoices/autogiro/seal.ts,lib,api,110,invoicing,invoicing.api.21,todo,
 src/lib/invoices/autogiro/service.ts,lib,api,647,invoicing,invoicing.api.21,todo,
 src/lib/invoices/autogiro/writer.ts,lib,api,160,invoicing,invoicing.api.21,todo,
-src/lib/invoices/bank-open-invoices.ts,lib,api,17,invoicing,invoicing.api.21,todo,
+src/lib/invoices/bank-open-invoices.ts,lib,api,17,invoicing,invoicing.api.21,done,ported early by banking.delta.18: services/api/src/api/invoices/bank_open_invoices.py
 src/lib/invoices/bank-payment-qr.ts,lib,api,239,invoicing,invoicing.api.03,delta,"delta b0b481b9d..f55bc8614: +68/-32; services/api/src/api/invoices/bank_payment_qr.py over api/invoices/qr_code.py (node-qrcode's create ported; ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/bank-payment-qr.ts (verbatim, invoicing.web.04, with its TS tests as vitest)"
 src/lib/invoices/batch-allocation-preview.ts,lib,api,303,invoicing,invoicing.api.03,delta,delta b0b481b9d..f55bc8614: +115/-35; services/api/src/api/invoices/batch_allocation_preview.py (service.build_batch_allocation_preview delegates)
 src/lib/invoices/batch-cash-method-guard.ts,lib,api,318,invoicing,invoicing.api.03,delta,delta b0b481b9d..f55bc8614: +219/-19; services/api/src/api/invoices/batch_cash_method_guard.py (service.find_cash_method_unbooked_allocations delegates)
@@ -8411,9 +8411,9 @@ src/lib/invoices/credit-note-booked-ore.ts,lib,api,50,invoicing,invoicing.api.23
 src/lib/invoices/credit-note-refund-plan.ts,lib,api,201,invoicing,invoicing.api.23,todo,
 src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/credit-note-send-mode.ts (invoicing.web.01)
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,done,services/api/src/api/invoices/email_recipients.py customer_greeting_name (ported early by invoicing.api.01)
-src/lib/invoices/customer-invoice-ingest-matcher.ts,lib,api,103,invoicing,invoicing.api.23,todo,
+src/lib/invoices/customer-invoice-ingest-matcher.ts,lib,api,103,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_invoice_ingest_matcher.py
 src/lib/invoices/customer-match-expected-lines.ts,lib,api,148,invoicing,invoicing.api.23,todo,
-src/lib/invoices/customer-payment-auto-book.ts,lib,api,263,invoicing,invoicing.api.23,todo,
+src/lib/invoices/customer-payment-auto-book.ts,lib,api,263,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_payment_auto_book.py
 src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
 src/lib/invoices/delete-draft-invoice.ts,lib,api,206,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +29/-1; services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 src/lib/invoices/delivery-address.ts,lib,api,139,invoicing,invoicing.api.23,todo,
@@ -8526,7 +8526,7 @@ src/lib/invoices/paid-at-issue-accounts.ts,lib,api,90,invoicing,invoicing.api.25
 src/lib/invoices/paid-at-issue.ts,lib,api,95,invoicing,invoicing.api.25,todo,
 src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
 src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
-src/lib/invoices/part-invoice-suggestions.ts,lib,api,208,invoicing,invoicing.api.25,todo,
+src/lib/invoices/part-invoice-suggestions.ts,lib,api,208,invoicing,invoicing.api.25,done,ported early by banking.delta.18: services/api/src/api/invoices/part_invoice_suggestions.py
 src/lib/invoices/payment-confirmation.ts,lib,api,22,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +3/-2; services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/payment-confirmation.ts (invoicing.web.01)
 src/lib/invoices/payment-date.ts,lib,api,22,invoicing,invoicing.api.25,todo,
 src/lib/invoices/payment-history-gap.ts,lib,api,101,invoicing,invoicing.api.07,delta,"delta b0b481b9d..f55bc8614: +6/-5; services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS); also web: apps/web/src/lib/invoices/payment-history-gap.ts (classifier; the fetch is GET /invoices/{id}/payment-vouchers, invoicing.web.01)"
@@ -8589,7 +8589,7 @@ src/lib/invoices/resend-invoice.ts,lib,api,198,invoicing,invoicing.api.26,todo,
 src/lib/invoices/rot-rut-beslut-file.ts,lib,api,65,invoicing,invoicing.api.26,todo,
 src/lib/invoices/rot-rut-beslut-import.ts,lib,api,317,invoicing,invoicing.api.11,delta,delta b0b481b9d..f55bc8614: +133/-81; services/api/src/api/invoices/rot_rut_beslut_import.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-file.ts,lib,api,688,invoicing,invoicing.api.11,delta,delta b0b481b9d..f55bc8614: +34/-22; services/api/src/api/invoices/rot_rut_file.py (ported early by invoicing.api.02); parity tests/parity/invoicing/rot_rut_file.expected.json.gz
-src/lib/invoices/rot-rut-ingest-matchers.ts,lib,api,105,invoicing,invoicing.api.26,todo,
+src/lib/invoices/rot-rut-ingest-matchers.ts,lib,api,105,invoicing,invoicing.api.26,done,ported early by banking.delta.18: services/api/src/api/invoices/rot_rut_ingest_matchers.py
 src/lib/invoices/rot-rut-link-voucher.ts,lib,api,296,invoicing,invoicing.api.11,delta,"delta b0b481b9d..f55bc8614: +165/-40; services/api/src/api/invoices/rot_rut_link_voucher.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/rot-rut-link-voucher.ts (in part: the RotRutPayoutVoucherCandidate type, invoicing.web.05)"
 src/lib/invoices/rot-rut-list-status.ts,lib,api,130,invoicing,invoicing.api.11,delta,"delta b0b481b9d..f55bc8614: +6/-20; services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/rot-rut-list-status.ts (verbatim, invoicing.web.02)"
 src/lib/invoices/rot-rut-match-transaction.ts,lib,api,169,invoicing,invoicing.api.11,delta,delta b0b481b9d..f55bc8614: +12/-16; services/api/src/api/invoices/rot_rut_match_transaction.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11) (HEAD's bank-row rebooking gate is the re-pin's delta)
@@ -8616,7 +8616,7 @@ src/lib/invoices/settle-supplier-payment.ts,lib,api,583,invoicing,invoicing.api.
 src/lib/invoices/status-display.ts,lib,api,142,invoicing,invoicing.api.27,todo,
 src/lib/invoices/stored-invoice-pdf.ts,lib,api,145,invoicing,invoicing.api.27,todo,
 src/lib/invoices/supplier-invoice-handler.ts,lib,api,150,bookkeeping,bookkeeping.api.06,delta,"delta b0b481b9d..f55bc8614: +28/-14; renamed upstream from src/lib/bookkeeping/handlers/supplier-invoice-handler.ts (b0b481b9d..f55bc8614, similarity 74%); services/api/src/api/bookkeeping/supplier_invoice_handler.py (registered first in api.events.registry, as lib/init.ts did); the scorer and match log are invoicing stubs"
-src/lib/invoices/supplier-invoice-ingest-matcher.ts,lib,api,64,invoicing,invoicing.api.27,todo,
+src/lib/invoices/supplier-invoice-ingest-matcher.ts,lib,api,64,invoicing,invoicing.api.27,done,ported early by banking.delta.18: services/api/src/api/invoices/supplier_invoice_ingest_matcher.py
 src/lib/invoices/supplier-invoice-matching.ts,lib,api,246,invoicing,invoicing.api.12,delta,delta b0b481b9d..f55bc8614: +21/-48; services/api/src/api/invoices/supplier_invoice_matching.py (service delegate find_supplier_invoice_match); parity services/api/src/api/tests/parity/invoicing/test_parity_invoicing.py (supplier_invoice_match.expected.json.gz)
 src/lib/invoices/supplier-invoice-payment-row.ts,lib,api,91,invoicing,invoicing.api.27,todo,
 src/lib/invoices/supplier-settlement-side.ts,lib,api,246,invoicing,invoicing.api.12,delta,delta b0b481b9d..f55bc8614: +159/-1; ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
@@ -9087,7 +9087,7 @@ src/lib/payments/orders/__tests__/auto-settle.test.ts,test,api,570,banking,banki
 src/lib/payments/orders/__tests__/availability.test.ts,test,api,191,banking,banking.api.14,todo,
 src/lib/payments/orders/__tests__/cancel-answer.test.ts,test,api,526,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/connection-row.test.ts,test,api,45,banking,banking.api.14,todo,
-src/lib/payments/orders/__tests__/debit-match.test.ts,test,api,157,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/debit-match.test.ts,test,api,157,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_payments_order_debit_match.py
 src/lib/payments/orders/__tests__/events.test.ts,test,api,38,banking,banking.api.17,todo,
 src/lib/payments/orders/__tests__/failed-payment-reason.test.ts,test,api,26,banking,banking.api.14,todo,
 src/lib/payments/orders/__tests__/failed-payments.test.ts,test,api,100,banking,banking.api.14,todo,
@@ -9121,15 +9121,15 @@ src/lib/payments/orders/__tests__/verification-record.test.ts,test,api,96,bankin
 src/lib/payments/orders/__tests__/verification-state.test.ts,test,api,122,banking,banking.api.17,todo,
 src/lib/payments/orders/__tests__/verification-sweep.test.ts,test,api,136,banking,banking.api.17,todo,
 src/lib/payments/orders/apply-state.ts,lib,api,72,banking,banking.api.14,todo,
-src/lib/payments/orders/auto-settle.ts,lib,api,552,banking,banking.api.14,todo,
+src/lib/payments/orders/auto-settle.ts,lib,api,552,banking,banking.api.14,done,"ported early by banking.delta.18: services/api/src/api/transactions/payments/order_auto_settle.py (no orderWriter: one session); its suites auto-settle.test.ts and link-by-debit.test.ts stay banking.api.14's, focused cases in tests/banking/test_payments_order_auto_settle.py"
 src/lib/payments/orders/availability.ts,lib,api,303,banking,banking.api.14,todo,
 src/lib/payments/orders/bank-held-codes.ts,lib,api,12,banking,banking.api.14,todo,
 src/lib/payments/orders/connection-row.ts,lib,api,42,banking,banking.api.14,todo,
-src/lib/payments/orders/debit-match.ts,lib,api,375,banking,banking.api.14,todo,
+src/lib/payments/orders/debit-match.ts,lib,api,375,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_debit_match.py
 src/lib/payments/orders/debtor.ts,lib,api,140,banking,banking.api.14,todo,banking.delta.10 ported bicFromSwedishIban and connectionBic early (services/api/src/api/transactions/payments/order_debtor.py); banking.api.14 ports the rest
 src/lib/payments/orders/failed-payment-reason.ts,lib,api,19,banking,banking.api.14,todo,
 src/lib/payments/orders/failed-payments.ts,lib,api,125,banking,banking.api.14,todo,
-src/lib/payments/orders/ingest-matcher.ts,lib,api,142,banking,banking.api.14,todo,
+src/lib/payments/orders/ingest-matcher.ts,lib,api,142,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_ingest_matcher.py
 src/lib/payments/orders/invoice-document.ts,lib,api,193,banking,banking.api.15,todo,
 src/lib/payments/orders/lifecycle.ts,lib,api,644,banking,banking.api.15,todo,
 src/lib/payments/orders/outcome-notify.ts,lib,api,301,banking,banking.api.15,todo,
@@ -10735,11 +10735,11 @@ src/lib/transactions/__tests__/ignore.test.ts,test,api,367,banking,banking.api.0
 src/lib/transactions/__tests__/inbox-scope.test.ts,test,api,154,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/inbox-scope.test.ts
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,494,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,720,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_lib.py
-src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,api,941,banking,banking.delta.13,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json); strict behind_pin on ingest.ts until banking.delta.18"
+src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,api,941,banking,banking.delta.13,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json)"
 src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,api,632,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_identical_rows.py
-src/lib/transactions/__tests__/ingest-matcher.test.ts,test,api,131,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/ingest-matcher.test.ts,test,api,131,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_ingest_matcher_run.py
 src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,api,149,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_not_booked_stored.py
-src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,api,95,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,api,95,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_ingest_package_gate.py
 src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,api,136,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_redated_entry.py
 src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,api,104,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_stored_id_slices.py
 src/lib/transactions/__tests__/ingest.test.ts,test,api,3599,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py, services/api/src/api/tests/banking/test_ingest_reread_and_split.py; cases 114/114"
@@ -10760,7 +10760,7 @@ src/lib/transactions/__tests__/match-batch-single-supplier.test.ts,test,api,270,
 src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,224,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/tests/banking/test_migration_coverage_lib.py
 src/lib/transactions/__tests__/origin.test.ts,test,api,52,banking,banking.api.09,done,services/api/src/api/tests/banking/test_origin_lib.py
 src/lib/transactions/__tests__/outgoing-transaction-search.test.ts,test,api,62,banking,banking.api.19,done,ported early by banking.delta.03: apps/web/src/lib/transactions/outgoing-transaction-search.test.ts (vitest)
-src/lib/transactions/__tests__/parts-apply.test.ts,test,api,160,banking,banking.api.19,todo,
+src/lib/transactions/__tests__/parts-apply.test.ts,test,api,160,banking,banking.api.19,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_parts_apply_lib.py
 src/lib/transactions/__tests__/parts-read-large-split.test.ts,test,api,99,banking,banking.api.19,done,cases 2/2 (one = ANY read per side: the gateway URL limit has no counterpart) (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
 src/lib/transactions/__tests__/parts-read.test.ts,test,api,88,banking,banking.api.19,done,cases 6/6 (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
 src/lib/transactions/__tests__/period-filter.test.ts,test,api,114,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
@@ -10807,7 +10807,7 @@ src/lib/transactions/channel-twins.ts,lib,api,309,banking,banking.api.18,todo,
 src/lib/transactions/clearing-proposals.ts,lib,api,325,banking,banking.api.18,done,ported early by banking.delta.15: services/api/src/api/transactions/clearing_proposals.py
 src/lib/transactions/columns-v2.ts,lib,api,40,banking,banking.api.07,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
 src/lib/transactions/dedup-preview.ts,lib,api,161,banking,banking.api.07,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/dedup_preview.py (preview_ingest_dedup, preview_duplicates over ingest.py's decision). Its callers, the check-duplicates route and the v1 dry run, land with import_export and public_api"
-src/lib/transactions/deposit-split-booking.ts,lib,api,35,banking,banking.api.18,todo,
+src/lib/transactions/deposit-split-booking.ts,lib,api,35,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/transactions/deposit_split_booking.py (contract)
 src/lib/transactions/detail-columns.ts,lib,api,41,banking,banking.api.18,todo,
 src/lib/transactions/direct-booking-settings.ts,lib,api,29,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/transactions/direct_booking_settings.py
 src/lib/transactions/direct-booking.ts,lib,api,188,banking,banking.api.07,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.12: services/api/src/api/transactions/direct_booking.py (whole file); also web: apps/web/src/lib/transactions/direct-booking.ts (whole, already at the pin)"
@@ -10823,9 +10823,9 @@ src/lib/transactions/inbox-scope.ts,lib,api,91,banking,banking.api.18,done,porte
 src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,474,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/inbox_underlag_reconcile.py
 src/lib/transactions/inbox-underlag.ts,lib,api,685,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/inbox_underlag.py
 src/lib/transactions/ingest-feed.ts,lib,api,38,banking,banking.api.18,done,ported early by banking.delta.14: services/api/src/api/transactions/ingest_feed.py; tests in services/api/src/api/tests/platform/test_composition_bank_side.py
-src/lib/transactions/ingest-matcher.ts,lib,api,190,banking,banking.api.18,todo,
-src/lib/transactions/ingest-package-gate.ts,lib,api,74,banking,banking.api.18,todo,
-src/lib/transactions/ingest.ts,lib,api,1896,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +1252/-694; services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py; isNotBooked and the value_date/end_to_end_id/provider_transaction_id/raw_document_id columns ported early by banking.delta.08; the dedup half (ExistingTransactionMaps to isOtherBookingOfSameFeed, fetchStoredExternalIds, fetchStoredEnrichmentRows, the skipped report, no drift shadows) at the pin by banking.delta.13"
+src/lib/transactions/ingest-matcher.ts,lib,api,190,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_matcher.py
+src/lib/transactions/ingest-package-gate.ts,lib,api,74,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_package_gate.py (FORTKNOX_INGEST_PACKAGE_GATING)
+src/lib/transactions/ingest.ts,lib,api,1896,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/ingest.py (ingest_transactions; behind api.transactions.service.ingest_transactions), over the matchers of api.common.composition.ingest_matchers; the maps by banking.api.07, the dedup half by banking.delta.13; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py"
 src/lib/transactions/invoice-combination.ts,lib,api,262,banking,banking.api.18,todo,
 src/lib/transactions/invoice-document-refusal.ts,lib,api,53,banking,banking.api.18,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_customer_bank_match_libs.py)
 src/lib/transactions/invoice-match-side.ts,lib,api,20,banking,banking.api.18,done,ported early by banking.delta.09: services/api/src/api/transactions/invoice_match_side.py
@@ -10836,13 +10836,13 @@ src/lib/transactions/manage.ts,lib,api,500,banking,banking.api.09,delta,"delta b
 src/lib/transactions/managed-payments.ts,lib,api,36,banking,banking.api.19,done,"ported early by banking.delta.15: services/api/src/api/transactions/managed_payments.py (readWithManagedPayments, a retry without a missing column, has no counterpart)"
 src/lib/transactions/match-batch.ts,lib,api,859,banking,banking.api.09,delta,"delta b0b481b9d..f55bc8614: +601/-77; services/api/src/api/transactions/match_batch.py: the document and row gates, the book-first steps, the ledger reads and the underlag are at the pin (banking.delta.14); left: the kontantmetoden plan's cash lines (the single supplier match is in, banking.delta.15), the fee, debt and receivable rows, the posting events and the collection drain"
 src/lib/transactions/migration-coverage.ts,lib,api,168,banking,banking.api.09,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end, pre_migration_scan_account, fetch_open_pre_migration_rows)"
-src/lib/transactions/open-invoices.ts,lib,api,40,banking,banking.api.19,todo,
+src/lib/transactions/open-invoices.ts,lib,api,40,banking,banking.api.19,done,ported early by banking.delta.18: services/api/src/api/transactions/open_invoices.py (contract)
 src/lib/transactions/origin.ts,lib,api,63,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/origin.py; also web: apps/web/src/lib/transactions/origin.ts (verbatim, banking.web.02)"
 src/lib/transactions/outgoing-transaction-search.ts,lib,api,48,banking,banking.api.19,done,ported early by banking.delta.03: apps/web/src/lib/transactions/outgoing-transaction-search.ts (the query is GET /transactions/unmatched-outgoing in services/api/src/api/transactions/page_reads.py)
-src/lib/transactions/part-suggestions.ts,lib,api,58,banking,banking.api.19,todo,
-src/lib/transactions/parts-apply.ts,lib,api,122,banking,banking.api.19,todo,
+src/lib/transactions/part-suggestions.ts,lib,api,58,banking,banking.api.19,done,ported early by banking.delta.18: services/api/src/api/transactions/part_suggestions.py
+src/lib/transactions/parts-apply.ts,lib,api,122,banking,banking.api.19,done,ported early by banking.delta.18: services/api/src/api/transactions/parts_apply.py
 src/lib/transactions/parts-read.ts,lib,api,182,banking,banking.api.19,done,services/api/src/api/transactions/parts_read.py; also web: apps/web/src/lib/transactions/parts-read.ts (the shapes); ported early by banking.delta.06
-src/lib/transactions/parts-store.ts,lib,api,59,banking,banking.api.19,todo,
+src/lib/transactions/parts-store.ts,lib,api,59,banking,banking.api.19,done,ported early by banking.delta.18: services/api/src/api/transactions/parts_store.py
 src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
 src/lib/transactions/previous-system-rows.ts,lib,api,171,banking,banking.api.19,done,ported early by banking.delta.01: services/api/src/api/transactions/previous_system_rows.py
 src/lib/transactions/propose.ts,lib,api,506,banking,banking.api.09,delta,"delta b0b481b9d..f55bc8614: +384/-40; ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file); at the pin since banking.delta.15: contest, skattekonto and clearing leads, the Managed Payments rows; left for banking.delta.19: precedents, unread and paused learned rows, the reverse-charge box checks, settlement binding and refund direction, booking review rules, the rules revision"

@@ -15,8 +15,7 @@ status and every line) and asserts that
 The TS's PostgREST shim and its grammar assertion have no counterpart: the doors run on the test's session.
 
 What runs now: the categorize flows with POSTING_EVENTS off, split halves whose dump equals the fixture's (representation
-waits for category-mapping.ts, bookkeeping.delta.18). The posting port's mode is bookkeeping.api.18's, and the ingest door
-is ported at the previous pin (banking.delta.08 brings it to the pin). The ingest flow alone is kept as a split half with
+waits for category-mapping.ts, bookkeeping.delta.18). The posting port's mode is bookkeeping.api.18's. The ingest flow alone is kept as a split half with
 POSTING_EVENTS off: its dump equals the fixture's
 ingest flow but for the voucher number (the series' first here, A 9 after the eight categorize flows in the whole case),
 and it writes no business event. The half waits on a defect of the engine port: create_journal_entry serializes
@@ -48,8 +47,6 @@ FIXTURE = Path(__file__).parent.parent / "fixtures" / "posting-parity.fixture.js
 USER = CommitActor(type="user")
 
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-# banking.delta.08 brings the ingest door to the pin: its auto-booking posting through the port with its event.
-INGEST_AT_PIN = "files:src/lib/transactions/ingest.ts"
 # The engine port writes a Decimal bank_booking_context amount as a JSON string, which the pinned schema refuses
 # (FOLLOWUPS); every flow's commit reaches it.
 BANK_CONTEXT_AMOUNT = "api.bookkeeping.engine.create_journal_entry"
@@ -348,7 +345,7 @@ class TestPostingParity:
     fixture = {dump["flow"]: dump["entries"][0] for dump in json.loads(FIXTURE.read_text()) if dump["flow"] in names}
     return {dump["flow"]: dump["entries"][0] for dump in run.dumps}, fixture
 
-  @pytest.mark.needs_stub(f"{INGEST_AT_PIN}, {BANK_CONTEXT_AMOUNT}")
+  @pytest.mark.needs_stub(f"{BANK_CONTEXT_AMOUNT}")
   async def test_books_the_pilot_flows_exactly_as_main_did_with_posting_events_off(self, session: AsyncSession, posting_events: Callable[[str], None]) -> None:
     posting_events("off")
     run = await run_flows(session)
@@ -356,7 +353,7 @@ class TestPostingParity:
     # Off writes nothing but the verifikat.
     assert await events_of(session, run.company_id) == []
 
-  @pytest.mark.needs_stub(f"{INGEST_AT_PIN}, {POSTING_MODE}, {BANK_CONTEXT_AMOUNT}")
+  @pytest.mark.needs_stub(f"{POSTING_MODE}, {BANK_CONTEXT_AMOUNT}")
   async def test_books_the_same_verifikat_with_shadow_and_records_one_linked_event_per_posting(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:

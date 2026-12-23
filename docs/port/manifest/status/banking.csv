@@ -388,7 +388,7 @@ files,src/lib/transactions/categorize-core.ts,done,"delta b0b481b9d..f55bc8614: 
 files,src/lib/transactions/columns-v2.ts,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
 files,src/lib/transactions/dedup-preview.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/dedup_preview.py (preview_ingest_dedup, preview_duplicates over ingest.py's decision). Its callers, the check-duplicates route and the v1 dry run, land with import_export and public_api"
 files,src/lib/transactions/direct-booking.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.12: services/api/src/api/transactions/direct_booking.py (whole file); also web: apps/web/src/lib/transactions/direct-booking.ts (whole, already at the pin)"
-files,src/lib/transactions/ingest.ts,delta,"delta b0b481b9d..f55bc8614: +1252/-694; services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py; isNotBooked and the value_date/end_to_end_id/provider_transaction_id/raw_document_id columns ported early by banking.delta.08; the dedup half (ExistingTransactionMaps to isOtherBookingOfSameFeed, fetchStoredExternalIds, fetchStoredEnrichmentRows, the skipped report, no drift shadows) at the pin by banking.delta.13"
+files,src/lib/transactions/ingest.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/ingest.py (ingest_transactions; behind api.transactions.service.ingest_transactions), over the matchers of api.common.composition.ingest_matchers; the maps by banking.api.07, the dedup half by banking.delta.13; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py"
 files,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
 tests,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
 files,src/lib/transactions/__tests__/batch-duplicates.test.ts,done,banking.delta.01: apps/web/src/lib/transactions/batch-duplicates.test.ts
@@ -435,7 +435,7 @@ tests,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,delta
 files,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_lib.py
 tests,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 38/38 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
 files,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py, services/api/src/api/tests/banking/test_ingest_reread_and_split.py; cases 114/114"
-tests,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 114/114 (test_ingest_lib.py, test_ingest_pipeline.py, test_ingest_reread_and_split.py; the matcher, payment order and Bankgirot split cases are strict behind_pin on ingest.ts, banking.delta.18, and the part suggestion ones needs_stub)"
+tests,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 114/114 (test_ingest_lib.py, test_ingest_pipeline.py, test_ingest_reread_and_split.py; all run at the pin since banking.delta.18)"
 files,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
 tests,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_invoice_match_suggestion_lib.py; the length-digit case behind_pin on src/lib/invoices/ocr-keys.ts)
 db_objects,function:insert_bank_transaction,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.14: services/api/src/api/open_banking/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py"
@@ -954,8 +954,8 @@ tests,src/lib/transactions/__tests__/filed-vat-bulk-book.chain.test.ts,done,delt
 stubs,api.transactions.direct_booking.DIRECT_BOOKING_POLICY_VERSION,done,ported by banking.delta.12
 stubs,api.transactions.direct_booking.confidence_band,done,ported by banking.delta.12
 chunks,banking.delta.12,done,14 of 14 file rows closed in two parts
-files,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json); strict behind_pin on ingest.ts until banking.delta.18"
-tests,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 9/9 (services/api/src/api/tests/banking/test_ingest_characterisation.py; strict behind_pin on ingest.ts until banking.delta.18)
+files,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json)"
+tests,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 9/9 (services/api/src/api/tests/banking/test_ingest_characterisation.py)
 stubs,api.transactions.service.stamp_inbox_items_for_linked_document,done,ported by banking.delta.13 with inbox-underlag.ts
 stubs,api.transactions.ingest_feed.IngestFeed,done,ported: services/api/src/api/transactions/ingest_feed.py
 files,src/lib/transactions/__tests__/ingest-identical-rows.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_identical_rows.py
@@ -1029,3 +1029,48 @@ stubs,api.vat.service.get_country_name,done,implemented ahead by banking.delta.1
 stubs,api.vat.service.vat_number_country_prefix,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
 stubs,api.vat.service.swedish_vat_number_abroad,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
 stubs,web:apps/web/src/types/index.ts#CategorizationTemplate.vat_treatment,done,TemplateVatTreatment since banking.delta.17 part 2
+files,src/lib/transactions/ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_matcher.py
+files,src/lib/transactions/ingest-package-gate.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_package_gate.py (FORTKNOX_INGEST_PACKAGE_GATING)
+files,src/lib/transactions/parts-apply.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/parts_apply.py
+files,src/lib/transactions/parts-store.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/parts_store.py
+files,src/lib/transactions/part-suggestions.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/part_suggestions.py
+files,src/lib/transactions/open-invoices.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/open_invoices.py (contract)
+files,src/lib/transactions/deposit-split-booking.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/deposit_split_booking.py (contract)
+files,src/lib/payments/orders/debit-match.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_debit_match.py
+files,src/lib/payments/orders/auto-settle.ts,done,"ported early by banking.delta.18: services/api/src/api/transactions/payments/order_auto_settle.py (no orderWriter: one session); its suites auto-settle.test.ts and link-by-debit.test.ts stay banking.api.14's, focused cases in tests/banking/test_payments_order_auto_settle.py"
+files,src/lib/payments/orders/ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_ingest_matcher.py
+files,src/lib/invoices/bank-open-invoices.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/bank_open_invoices.py
+files,src/lib/invoices/customer-invoice-ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_invoice_ingest_matcher.py
+files,src/lib/invoices/supplier-invoice-ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/supplier_invoice_ingest_matcher.py
+files,src/lib/invoices/rot-rut-ingest-matchers.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/rot_rut_ingest_matchers.py
+files,src/lib/invoices/customer-payment-auto-book.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_payment_auto_book.py
+files,src/lib/invoices/part-invoice-suggestions.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/part_invoice_suggestions.py
+files,src/lib/collections/ingest-matcher.ts,done,"ported early by banking.delta.18: services/api/src/api/invoices/collections_ingest_matcher.py (over the no-op sweep hook, invoicing.api.20)"
+files,src/lib/transactions/__tests__/ingest-matcher.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_ingest_matcher_run.py
+tests,src/lib/transactions/__tests__/ingest-matcher.test.ts,done,ported early by banking.delta.18: cases 5/5 (test_ingest_matcher_run.py)
+files,src/lib/transactions/__tests__/ingest-package-gate.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_ingest_package_gate.py
+tests,src/lib/transactions/__tests__/ingest-package-gate.test.ts,done,ported early by banking.delta.18: cases 6/6 (test_ingest_package_gate.py)
+files,src/lib/transactions/__tests__/parts-apply.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_parts_apply_lib.py
+tests,src/lib/transactions/__tests__/parts-apply.test.ts,done,ported early by banking.delta.18: cases 5/5 (test_parts_apply_lib.py)
+files,src/lib/payments/orders/__tests__/debit-match.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_payments_order_debit_match.py
+tests,src/lib/payments/orders/__tests__/debit-match.test.ts,done,ported early by banking.delta.18: cases 16/16 (test_payments_order_debit_match.py)
+files,src/lib/invoices/__tests__/part-invoice-suggestions.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_part_invoice_suggestions.py
+tests,src/lib/invoices/__tests__/part-invoice-suggestions.test.ts,done,ported early by banking.delta.18: cases 12/12 (test_part_invoice_suggestions.py; 2 strict behind_pin on ocr-keys.ts)
+files,src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_customer_payment_auto_book.py
+tests,src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,done,ported early by banking.delta.18: cases 18/18 (test_customer_payment_auto_book.py)
+files,src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_customer_invoice_ingest_matcher.py
+tests,src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,done,ported early by banking.delta.18: cases 6/6 (test_customer_invoice_ingest_matcher.py)
+stubs,api.transactions.open_invoices.OpenInvoices,done,ported by banking.delta.18
+stubs,api.transactions.deposit_split_booking.DepositSplitBooking,done,ported by banking.delta.18
+stubs,api.transactions.ingest_matcher.IngestMatcher,done,ported by banking.delta.18
+stubs,api.invoices.bank_open_invoices.BANK_OPEN_INVOICES,done,ported by banking.delta.18
+stubs,api.invoices.bank_open_invoices.find_categorize_interception,done,ported by banking.delta.18
+stubs,api.invoices.customer_payment_auto_book.DEPOSIT_SPLIT_BOOKING,done,ported by banking.delta.18
+stubs,api.invoices.customer_invoice_ingest_matcher.CUSTOMER_INVOICE_INGEST_MATCHER,done,ported by banking.delta.18
+stubs,api.transactions.payments.order_ingest_matcher.PAYMENT_ORDER_INGEST_MATCHER,done,ported by banking.delta.18
+stubs,api.invoices.supplier_invoice_ingest_matcher.SUPPLIER_INVOICE_INGEST_MATCHER,done,ported by banking.delta.18
+stubs,api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_INGEST_MATCHER,done,ported by banking.delta.18
+stubs,api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_SET_INGEST_MATCHER,done,ported by banking.delta.18
+stubs,api.invoices.collections_ingest_matcher.COLLECTIONS_SWEEP_INGEST_MATCHER,done,ported by banking.delta.18
+stubs,files:src/lib/transactions/ingest.ts,done,ported by banking.delta.18
+chunks,banking.delta.18,done,all file rows closed
