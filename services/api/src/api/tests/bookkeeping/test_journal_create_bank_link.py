@@ -59,7 +59,7 @@ class TestCreateMeetsItsBankRow:
     assert len(link.args) == 1
     _, company_id, user_id, voucher, _log = link.args[0]
     assert (company_id, user_id) == (s.company_id, s.user_id)
-    assert (voucher["journalEntryId"], voucher["entryDate"]) == (entry_id, "2026-09-01")
+    assert (voucher["journal_entry_id"], voucher["entry_date"]) == (entry_id, "2026-09-01")
     assert [line["account_number"] for line in voucher["lines"]] == ["1930", "2890"]
 
   async def test_leaves_a_draft_alone_it_meets_its_row_when_it_is_committed(self, client: httpx.AsyncClient, s: Seeded, link: Calls) -> None:

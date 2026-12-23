@@ -15,10 +15,19 @@ import {
   reverseChargeCostAccounts,
 } from "@/lib/bookkeeping/rc-basis-reconcile";
 import {
+  type PayoutItemFact,
+  type SkatteverketShareInvoice,
+  skatteverketSettledByInvoice,
+} from "@/lib/bookkeeping/skatteverket-share";
+import { supplierInvoiceReverseChargeAccountConflict } from "@/lib/bookkeeping/supplier-invoice-registration-lines";
+import {
   chartVatTreatmentsOf,
   generateReverseChargePurchaseLines,
 } from "@/lib/bookkeeping/vat-entries";
-import { VAT_ACCOUNT_TABLE } from "@/lib/vat/moms-box-mapping";
+import {
+  getBoxForAccount,
+  VAT_ACCOUNT_TABLE,
+} from "@/lib/vat/moms-box-mapping";
 
 /** carriedSekOf over a client whose document_carried_sek answers `answer`; `reads` counts the questions. */
 export async function carriedSekOfCase(
@@ -122,4 +131,32 @@ export async function previewTotalCase(
 /** The accounts a momsdeklaration ruta reads. */
 export function vatAccountTableKeys(): string[] {
   return Object.keys(VAT_ACCOUNT_TABLE);
+}
+
+/** skatteverketSettledByInvoice, its Map as an object. */
+export function settledByInvoiceCase(
+  invoices: (SkatteverketShareInvoice & {
+    id: string;
+    payout_items?: PayoutItemFact[] | null;
+  })[],
+  asOfDate?: string,
+): Record<string, number> {
+  return Object.fromEntries(skatteverketSettledByInvoice(invoices, asOfDate));
+}
+
+/** getBoxForAccount over every account of VAT_ACCOUNT_TABLE. */
+export function vatBoxes(): Record<string, string | null> {
+  return Object.fromEntries(
+    Object.keys(VAT_ACCOUNT_TABLE).map((a) => [a, getBoxForAccount(a) ?? null]),
+  );
+}
+
+export function accountConflictCase(
+  accounts: string[],
+  chart: Parameters<typeof chartVatTreatmentsOf>[0],
+): unknown {
+  return supplierInvoiceReverseChargeAccountConflict(
+    accounts.map((account_number) => ({ account_number })),
+    chartVatTreatmentsOf(chart),
+  );
 }

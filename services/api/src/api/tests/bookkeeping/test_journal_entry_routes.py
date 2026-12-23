@@ -259,7 +259,7 @@ BANK_PAYMENT = (Line("1930", credit_amount="61.25"), Line("2890", debit_amount="
 
 
 class TestCommitMeetsItsBankRow:
-  """A committed typed draft meets its open bank row (crm#1958). The matcher is reconciliation's (a stub here); the
+  """A committed typed draft meets its open bank row (crm#1958). The matcher is reconciliation's; the
   cases watch what the route hands it, as the TS mocked it."""
 
   async def test_hands_the_posted_verifikat_its_date_and_its_lines_to_the_bank_matcher(
@@ -273,8 +273,8 @@ class TestCommitMeetsItsBankRow:
     assert len(link.args) == 1
     _, company_id, user_id, voucher, _ = link.args[0]
     assert (str(company_id), str(user_id)) == (str(s.company_id), str(s.user_id))
-    assert voucher["journalEntryId"] == str(draft)
-    assert voucher["entryDate"] == "2026-09-01"
+    assert voucher["journal_entry_id"] == str(draft)
+    assert voucher["entry_date"] == "2026-09-01"
     assert sorted((ln["account_number"], ln["debit_amount"], ln["credit_amount"]) for ln in voucher["lines"]) == [("1930", 0, 61.25), ("2890", 61.25, 0)]
 
   async def test_leaves_a_draft_another_flow_generated_alone(

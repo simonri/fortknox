@@ -6,9 +6,6 @@ create_supplier_invoice_registration_entry posts exactly supplier_invoice_regist
 utlägg builders use the same grouping helpers, so all three book ingående moms by one rule. The company's momskoder (the
 only thing a reverse charge reads from the database) come in as an argument.
 
-NOT YET PORTED (bookkeeping.api.15): supplierInvoiceReverseChargeAccountConflict, over voucher-line-vat-code.ts's
-reverseChargeAccountConflict (bookkeeping.api.16).
-
 The arithmetic is the TS's, in doubles; line amounts leave as Decimal. Invoices and items are the rows as dicts, and a
 line whose TS `dimensions` was undefined carries `dimensions: None`.
 """
@@ -27,6 +24,7 @@ from api.bookkeeping.vat_entries import (
   reverse_charge_on_account,
   supplier_invoice_reverse_charge_kind,
 )
+from api.bookkeeping.voucher_line_vat_code import ReverseChargeAccountConflict, reverse_charge_account_conflict
 from api.common.js_json import js_number
 from api.dimensions import service as dimensions
 from api.money import from_double, js_math_round, round_ore_double, to_double
@@ -63,6 +61,12 @@ class ExpenseBucket(TypedDict):
 class ReverseChargeGroup(TypedDict):
   base: float
   basisBase: float
+
+
+class ReverseChargeLineConflict(TypedDict):
+  index: int
+  account: str
+  conflict: ReverseChargeAccountConflict
 
 
 def _d(value: Any) -> float:
@@ -190,6 +194,22 @@ def reverse_charge_lines(
       generated = generate_reverse_charge_purchase_lines(base=group["base"], rate=rate, kind=kind, basis_base=group["basisBase"])
       lines.extend({**decimal_amounts(line), "dimensions": line_dimensions} for line in generated)
   return lines
+
+
+def supplier_invoice_reverse_charge_account_conflict(items: Sequence[Mapping[str, Any]], chart: ChartVatTreatments) -> ReverseChargeLineConflict | None:
+  """supplierInvoiceReverseChargeAccountConflict: the first line of a reverse-charge supplier invoice whose cost account
+  cannot take the reverse charge (reverse_charge_account_conflict), or None: the basis pair beside such a line would
+  declare the purchase a second time. Read on the account the line's cost is for: a reverse-charge invoice takes no
+  periodisering. Asked by every door that stores a line, never by the builders.
+
+  No box is compared (no stated kind): the invoice's box is read off the supplier, and an account with its own ruta 20-24
+  keeps deciding it (reverse_charge_on_account)."""
+  for index, item in enumerate(items):
+    account = item["account_number"]
+    conflict = reverse_charge_account_conflict(account, chart.get(account))
+    if conflict is not None:
+      return {"index": index, "account": account, "conflict": conflict}
+  return None
 
 
 def slp_base_sek(items: Sequence[Mapping[str, Any]], currency: str | None, exchange_rate: Any) -> float:

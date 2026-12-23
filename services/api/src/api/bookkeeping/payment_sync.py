@@ -18,11 +18,11 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.supplier_invoice_rest_status import resolve_unsettled_status
 from api.common.dates import is_past_due, today_iso_stockholm
 from api.invoices import collection_forward_hook
 from api.invoices import service as invoicing
 from api.money import round_ore, sum_ore
-from api.supplier_invoices.lifecycle import resolve_unsettled_status
 
 log = structlog.get_logger("payment-sync")
 

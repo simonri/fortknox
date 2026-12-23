@@ -3,8 +3,7 @@ or plans it. Pure SEK, a gap strictly under one krona, on 3740. Each pair sits o
 held to the same table by tests/integrity (ore-settlement-residual-parity).
 
 The picker door (planPickedAllocations, lib/transactions/split-match.ts) is browser-only in Fortknox: its cases are
-apps/web/src/lib/transactions/ore-settlement-band-picker.test.ts. batchAllocationSettledAmount
-(sql-posting-business-events.ts, bookkeeping.api.15) has no port yet: its cases wait on the stub.
+apps/web/src/lib/transactions/ore-settlement-band-picker.test.ts.
 """
 
 from typing import Any
@@ -20,7 +19,6 @@ from api.money import to_double
 from api.tests.port_manifest import behind_pin
 
 BATCH_PREVIEW_HEAD = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the row currency is optional at head")
-BATCH_SETTLED_AMOUNT = "api.bookkeeping.sql_posting_business_events.batch_allocation_settled_amount"
 
 INSIDE = [(100, 99.01), (100, 100.99), (100, 100.5), (533.75, 534)]
 OUTSIDE = [(100, 99), (100, 98.99)]
@@ -29,8 +27,8 @@ OUTSIDE = [(100, 99), (100, 98.99)]
 def facts(owed: float, amount: float) -> dict[str, Any]:
   return {
     "kind": "customer_invoice",
-    "invoiceId": "i",
-    "partyId": "p",
+    "invoice_id": "i",
+    "party_id": "p",
     "amount": amount,
     "invoice": {"currency": "SEK", "remaining_amount": owed, "total": owed},
   }
@@ -68,7 +66,6 @@ class TestInsideTheBand:
   def test_the_batch_preview(self, owed: float, bank: float) -> None:
     assert any(line["account_number"] == "3740" for line in preview_rows(owed, bank))
 
-  @pytest.mark.needs_stub(BATCH_SETTLED_AMOUNT)
   @pytest.mark.parametrize(("owed", "bank"), INSIDE)
   def test_the_batch_payment_event(self, owed: float, bank: float) -> None:
     assert settled_amount(facts(owed, bank), "SEK") == owed
@@ -103,7 +100,6 @@ class TestOutsideTheBand:
   def test_the_batch_preview(self, owed: float, bank: float) -> None:
     assert not any(line["account_number"] == "3740" for line in preview_rows(owed, bank))
 
-  @pytest.mark.needs_stub(BATCH_SETTLED_AMOUNT)
   @pytest.mark.parametrize(("owed", "bank"), OUTSIDE)
   def test_the_batch_payment_event(self, owed: float, bank: float) -> None:
     assert settled_amount(facts(owed, bank), "SEK") == bank
@@ -129,7 +125,6 @@ class TestAForeignInvoiceNeverRoundsOn3740:
     assert not any(line["account_number"] == "3740" for line in lines)
     assert any(line["account_number"] == "3960" for line in lines)
 
-  @pytest.mark.needs_stub(BATCH_SETTLED_AMOUNT)
   def test_the_batch_payment_event_settles_the_whole_remainder_in_its_currency(self) -> None:
     fact = {**facts(100, 1130.5), "invoice": {"currency": "EUR", "remaining_amount": 100, "total": 100}}
     assert settled_amount(fact, "SEK") == 100

@@ -389,7 +389,7 @@ async def create_journal_entry(request: Request, ctx: RouteContext) -> Response:
     # A posted typed verifikat meets the open bank row it books; a draft does when it is committed.
     if not as_draft:
       await voucher_bank_link.link_open_bank_rows_to_voucher(
-        ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry.get("id"), "entryDate": body["entry_date"], "lines": body["lines"]}, ctx.log
+        ctx.session, ctx.company_id, ctx.user.id, {"journal_entry_id": entry.get("id"), "entry_date": body["entry_date"], "lines": body["lines"]}, ctx.log
       )
     # "Inget underlag krävs" chosen in the form: marked on the verifikat just posted, answered beside it. The
     # verifikat stands either way, so a mark that failed is no_document_required: false next to the entry, never a

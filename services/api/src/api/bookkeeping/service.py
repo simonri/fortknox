@@ -59,6 +59,7 @@ from api.bookkeeping.storage_key import document_storage_path_candidates as docu
 from api.bookkeeping.storage_key import download_company_folder_object as download_company_folder_object
 from api.bookkeeping.storage_key import download_document_object as download_document_object
 from api.bookkeeping.storage_key import is_company_folder_document_key as is_company_folder_document_key
+from api.bookkeeping.storage_key import is_company_folder_object as is_company_folder_object
 from api.bookkeeping.storage_key import is_document_key_of_company as is_document_key_of_company
 from api.bookkeeping.storage_key import is_plain_storage_key as is_plain_storage_key
 from api.bookkeeping.storage_key import sign_document_object as sign_document_object

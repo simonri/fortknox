@@ -469,7 +469,7 @@ async def commit_journal_entry(request: Request, ctx: RouteContext, entry_id: st
   # A posted typed verifikat meets the open bank row it books.
   if draft is not None and typed:
     await voucher_bank_link.link_open_bank_rows_to_voucher(
-      ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry_id, "entryDate": draft["entry_date"], "lines": draft["lines"]}, ctx.log
+      ctx.session, ctx.company_id, ctx.user.id, {"journal_entry_id": entry_id, "entry_date": draft["entry_date"], "lines": draft["lines"]}, ctx.log
     )
   return JSONResponse({"data": posted})
 

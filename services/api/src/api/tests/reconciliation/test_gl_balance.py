@@ -52,7 +52,7 @@ class TestSumAccountBalance:
     assert await sum_account_balance(session, tenant.company_id, "1630") == 0
 
   async def test_returns_none_never_0_when_the_read_fails(self, session: AsyncSession, tenant: Seeded) -> None:
-    async with failing_statements(session, "journal_entry_lines", "statement timeout", "57014"):
+    async with failing_statements(session, "FROM journal_entries", "statement timeout", "57014"):
       assert await sum_account_balance(session, tenant.company_id, "1630") is None
 
 
