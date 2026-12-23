@@ -1,10 +1,6 @@
-"""VAT of a net or a VAT-inclusive amount at a rate (lib/bookkeeping/gross-split.ts, bookkeeping.api.14).
-
-Typed stub: netVat, which lib/api/schemas.ts calls at the f55bc8614 pin, ported early by platform.delta.03
-(stubs/platform.csv), and treatmentForRate, ported early by bookkeeping.delta.17; splitGrossVat, grossVat, HIGHEST_VAT_RATE, maxVatInGross
-and vatWithinGrossCeiling ported early by bookkeeping.delta.18 for the bank-row moms; statedVatFitsRate and
-rateOfStatedVat ported early by bookkeeping.delta.19 for the counterparty templates' moms reading. It computes on
-doubles, as the request schema compares the doubles Zod saw.
+"""VAT of a net or a VAT-inclusive amount at a rate (port of src/lib/bookkeeping/gross-split.ts): the one VAT-on-net rule
+and the one gross split every booking path, import and prefill uses. Computed on doubles in whole öre and basis points, as
+the TS, so the rounding decides on the exact amount.
 """
 
 import math

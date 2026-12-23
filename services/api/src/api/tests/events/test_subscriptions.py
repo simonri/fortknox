@@ -19,8 +19,6 @@ from api.integrations.catalog import configured_extension_ids
 FIXTURE: dict[str, list[str]] = json.loads((Path(__file__).parent / "subscriptions.fixture.json").read_text())
 
 PENDING_CONSUMERS: dict[str, str] = {
-  "unlearn-on-reversal": "bookkeeping.api.14",
-  "accrual-origin-reversal": "bookkeeping.api.14",
   "tax-account-row-follows-correction": "skatteverket.api.07",
   "attest-notify": "purchasing.api.08",
   "suggestion-detectors": "agent.api.27",

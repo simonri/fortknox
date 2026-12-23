@@ -5,6 +5,7 @@ module with handlers adds one line below; this module is imported by `api.common
 by the worker's jobs, so a subscription cannot be forgotten.
 """
 
+from api.bookkeeping.reversal_handlers import ACCRUAL_ORIGIN_REVERSAL_CONSUMER, UNLEARN_ON_REVERSAL_CONSUMER
 from api.bookkeeping.supplier_invoice_handler import register_supplier_invoice_handler
 from api.events.bus import event_bus
 from api.events.consumers import subscribe_event_consumers
@@ -24,9 +25,10 @@ def register_all() -> None:
   if _done:
     return
   _done = True
-  # Accounted's order in lib/composition/event-consumers.ts (EVENT_CONSUMERS): supplier-invoice retro match, event log,
-  # document read, the arrival consumers, the agent feedback relay, the deleted company's bank feeds, webhooks.
+  # Accounted's order in lib/composition/event-consumers.ts (EVENT_CONSUMERS): supplier-invoice retro match, unlearn
+  # on reversal, accrual origin reversal, event log, document read, the arrival consumers, the agent feedback relay, the deleted company's bank feeds, webhooks.
   register_supplier_invoice_handler(event_bus)
+  subscribe_event_consumers([UNLEARN_ON_REVERSAL_CONSUMER, ACCRUAL_ORIGIN_REVERSAL_CONSUMER], event_bus)
   register_event_log_handler(event_bus)
   register_document_read_handler(event_bus)
   subscribe_event_consumers(
