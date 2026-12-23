@@ -10867,6 +10867,48 @@ export type ListInvoiceListRowsResponses = {
   200: unknown;
 };
 
+export type GetInvoiceDeductionFactsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/deduction-facts";
+};
+
+export type GetInvoiceDeductionFactsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInvoiceRegisterFactsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/register-facts";
+};
+
+export type GetInvoiceRegisterFactsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInvoiceCollectionCasesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/collection-cases";
+};
+
+export type GetInvoiceCollectionCasesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetInvoiceRegisterCoverageData = {
   body?: never;
   path?: never;

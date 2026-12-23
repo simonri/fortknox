@@ -1,3 +1,5 @@
+"use client";
+
 // Port of Accounted's src/app/(dashboard)/invoices/page.tsx (invoicing.web.02, at the pin by invoicing.delta.02): the
 // invoice list, and the quote list in its quotes variant (/quotes renders it inside InvoiceListVariantProvider). It is a
 // component module that the /invoices and /quotes routes both mount. Fortknox: the supabase-js reads are the routes of

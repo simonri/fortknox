@@ -1,3 +1,5 @@
+"use client";
+
 // Port of Accounted's src/app/(dashboard)/invoices/rot-rut/page.tsx (invoicing.web.02, at the pin by invoicing.delta.02).
 // Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api) and the archived file's download through
 // apiUrl, next/navigation's router and search params are useAppRouter and lib/navigation/use-search-params, next/link is

@@ -3409,11 +3409,11 @@ src/lib/invoices/__tests__/invoice-attachments.test.ts,test,invoicing,20,302,tod
 src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,done,cases 4/4 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,28,1287,delta,delta b0b481b9d..f55bc8614: +70/-0; cases 27/27 (test_pg_invoice_deliveries.py; 8 needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status)
 src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,invoicing,20,498,delta,delta b0b481b9d..f55bc8614: +165/-0; cases 11/11 (test_invoice_deliveries_lib.py)
-src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,invoicing,4,44,delta,delta b0b481b9d..f55bc8614: +18/-3; cases 3/3 (test_list_reads.py TestListRowsQueryShape)
-src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,8,65,delta,delta b0b481b9d..f55bc8614: +27/-5; cases 6/6 (invoice-list-row-tone.test.ts)
-src/lib/invoices/__tests__/invoice-list-row.test.ts,test,invoicing,3,40,todo,
-src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,10,191,delta,delta b0b481b9d..f55bc8614: +25/-2; cases 8/8 (invoice-list-sort.test.ts)
-src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,33,325,delta,delta b0b481b9d..f55bc8614: +168/-3; cases 15/15 (invoice-list-tabs.test.ts)
+src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,invoicing,4,44,done,delta b0b481b9d..f55bc8614: +18/-3; cases 4/4 (test_list_reads.py TestListRowsQueryShape); brought to head early by invoicing.delta.02
+src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,8,65,done,delta b0b481b9d..f55bc8614: +27/-5; cases 8/8 (invoice-list-row-tone.test.ts); brought to head early by invoicing.delta.02
+src/lib/invoices/__tests__/invoice-list-row.test.ts,test,invoicing,3,40,done,cases 3/3 (apps/web/src/lib/invoices/invoice-list-row.test.ts); ported early by invoicing.delta.02
+src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,10,191,done,delta b0b481b9d..f55bc8614: +25/-2; cases 10/10 (invoice-list-sort.test.ts); brought to head early by invoicing.delta.02
+src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,33,325,done,delta b0b481b9d..f55bc8614: +168/-3; cases 33/33 (invoice-list-tabs.test.ts); brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,banking,6,212,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); cases 5/5 (services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py)"
 src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,invoicing,3,259,todo,
 src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,invoicing,6,131,todo,
@@ -3540,9 +3540,9 @@ src/lib/invoices/__tests__/rot-rut-file.test.ts,test,invoicing,54,932,delta,delt
 src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,invoicing,14,295,delta,"delta b0b481b9d..f55bc8614: +1/-1; cases 14/14 (test_rot_rut_gron_teknik_listing.py; the listings over real rows, the paging over 1 001 SQL-built invoices)"
 src/lib/invoices/__tests__/rot-rut-link-voucher-many-candidates.test.ts,test,invoicing,2,101,todo,
 src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,test,invoicing,10,252,delta,delta b0b481b9d..f55bc8614: +148/-3; cases 5/5 (test_rot_rut_link_voucher.py; the RPC's answers reached through real state)
-src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,invoicing,17,167,delta,delta b0b481b9d..f55bc8614: +5/-9; cases 17/17 (test_rot_rut_list_status.py)
+src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,invoicing,17,167,done,delta b0b481b9d..f55bc8614: +5/-9; cases 17/17 (test_rot_rut_list_status.py and the web copy); brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,invoicing,7,179,delta,delta b0b481b9d..f55bc8614: +10/-9; cases 7/7 (test_rot_rut_match_transaction.py)
-src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,invoicing,3,30,delta,delta b0b481b9d..f55bc8614: +17/-19; cases 3/3 (test_rot_rut_payout_matching.py TestReadyTileOf)
+src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,invoicing,3,30,done,delta b0b481b9d..f55bc8614: +17/-19; cases 3/3 (test_rot_rut_payout_matching.py TestReadyTileOf and the web copy); brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,invoicing,15,140,done,cases 15/15 (test_rot_rut_payout_matching.py)
 src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,test,invoicing,16,328,todo,
 src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,invoicing,12,134,done,cases 12/12 (test_rot_rut_payout_matching.py)
@@ -5121,7 +5121,7 @@ tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,todo,
-tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 2 needs_stub (invoicing, agent.api.13), 1 dropped (grants)"
+tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 1 needs_stub (agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
 tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,done,"services/api/src/api/tests/integrity/test_pg_collection_daily_batch.py; cases 13/13, 5 needs_stub (agent.api.15), the grants half of one case dropped"
 tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25, 9 needs_stub (invoicing.api.18, agent.api.13) plus the Att göra half of the members case, the grants half dropped"

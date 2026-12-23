@@ -1,3 +1,5 @@
+"use client";
+
 // Port of Accounted's src/app/(dashboard)/invoices/recurring/page.tsx (invoicing.web.02, at the pin by
 // invoicing.delta.02). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's
 // router and search params are useAppRouter and lib/navigation/use-search-params, next-intl is use-intl.

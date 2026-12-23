@@ -58,9 +58,12 @@ describe("the bug it removes", () => {
   });
 });
 
-/** Each list's owner chunk: the one that brings the file to the f55bc8614 pin. */
+/**
+ * Each list's owner chunk: the one that brings the file to the f55bc8614 pin. Accounted's (dashboard)/invoices/page.tsx is
+ * components/invoices/InvoicesPage.tsx, which the /invoices and /quotes routes mount.
+ */
 const LISTS: Record<string, string> = {
-  "app/(dashboard)/invoices/page.tsx": "invoicing.delta.02",
+  "components/invoices/InvoicesPage.tsx": "invoicing.delta.02",
   "app/(dashboard)/supplier-invoices/page.tsx": "purchasing.delta.02",
   "app/(dashboard)/orders/page.tsx": "invoicing.delta.02",
   "app/(dashboard)/pending/page.tsx": "agent.web.01",
@@ -82,7 +85,7 @@ const waits = (rel: string) => waitingFor({ [rel]: LISTS[rel] }).length > 0;
  */
 describe("lists on the shared selection", () => {
   for (const rel of [
-    "app/(dashboard)/invoices/page.tsx",
+    "components/invoices/InvoicesPage.tsx",
     "app/(dashboard)/supplier-invoices/page.tsx",
     "app/(dashboard)/orders/page.tsx",
     "app/(dashboard)/pending/page.tsx",

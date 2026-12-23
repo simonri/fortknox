@@ -23,7 +23,6 @@ const AT_PREVIOUS_PIN: Record<string, string> = {
     "bookkeeping.delta.05",
   "apps/web/src/components/bookkeeping/JournalEntryList.tsx":
     "bookkeeping.delta.06",
-  "apps/web/src/components/invoices/InvoicesPage.tsx": "invoicing.delta.02",
   "apps/web/src/components/transactions/SkattekontoInboxCard.tsx":
     "banking.delta.05",
   "apps/web/src/components/transactions/TransactionInboxCard.tsx":

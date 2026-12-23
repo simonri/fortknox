@@ -263,8 +263,11 @@ import {
   getInkorgPage,
   getInviteInfo,
   getInvoice,
+  getInvoiceCollectionCases,
+  getInvoiceDeductionFacts,
   getInvoicePdf,
   getInvoiceRegisterCoverage,
+  getInvoiceRegisterFacts,
   getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
@@ -1031,11 +1034,14 @@ import type {
   GetHeartbeatData,
   GetInkorgPageData,
   GetInviteInfoData,
+  GetInvoiceCollectionCasesData,
   GetInvoiceData,
+  GetInvoiceDeductionFactsData,
   GetInvoiceError,
   GetInvoicePdfData,
   GetInvoicePdfError,
   GetInvoiceRegisterCoverageData,
+  GetInvoiceRegisterFactsData,
   GetInvoiceRelatedDocumentsData,
   GetInvoiceRelatedDocumentsError,
   GetInvoiceRotRutData,
@@ -15937,10 +15943,10 @@ export const listInvoiceListRowsQueryKey = (
 ) => createQueryKey("listInvoiceListRows", options);
 
 /**
- * Every invoice of the company for the invoice and quote lists
+ * The company's invoices for the invoice and quote lists
  *
- * `{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],
- * deduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).
+ * `{data: [InvoiceListRow without its deduction facts]}`, newest first (invoice_date, then id, descending). Query:
+ * `kind=quote`, `from` and `to` (YYYY-MM-DD, inclusive), `limit` and `offset`.
  */
 export const listInvoiceListRowsOptions = (
   options?: Options<ListInvoiceListRowsData>,
@@ -15961,6 +15967,99 @@ export const listInvoiceListRowsOptions = (
       return data;
     },
     queryKey: listInvoiceListRowsQueryKey(options),
+  });
+
+export const getInvoiceDeductionFactsQueryKey = (
+  options?: Options<GetInvoiceDeductionFactsData>,
+) => createQueryKey("getInvoiceDeductionFacts", options);
+
+/**
+ * The company's ROT/RUT requests and deduction lines, by invoice
+ *
+ * `{data: {requests: [{id, status, created_at, items: [{invoice_id}]}], invoices: [{id, deduction_lines:
+ * [{deduction_type}]}]}}`: what the list's skattereduktion column reads beyond the row.
+ */
+export const getInvoiceDeductionFactsOptions = (
+  options?: Options<GetInvoiceDeductionFactsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceDeductionFactsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceDeductionFacts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceDeductionFactsQueryKey(options),
+  });
+
+export const getInvoiceRegisterFactsQueryKey = (
+  options?: Options<GetInvoiceRegisterFactsData>,
+) => createQueryKey("getInvoiceRegisterFacts", options);
+
+/**
+ * Whether the company has any invoice, and any past due
+ *
+ * `{data: {any_row, any_past_due}}`, each a boolean or null when its read failed. With `kind=quote`, any_row asks for
+ * quotes only.
+ */
+export const getInvoiceRegisterFactsOptions = (
+  options?: Options<GetInvoiceRegisterFactsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceRegisterFactsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceRegisterFacts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceRegisterFactsQueryKey(options),
+  });
+
+export const getInvoiceCollectionCasesQueryKey = (
+  options?: Options<GetInvoiceCollectionCasesData>,
+) => createQueryKey("getInvoiceCollectionCases", options);
+
+/**
+ * The company's open collection cases and those needing a person
+ *
+ * `{data: {open: [{invoice_id, case_id, stage, decision_kind, in_collection, display_name}], attention: [{case_id,
+ * invoice_id, reason}]}}`, each null when its read failed.
+ */
+export const getInvoiceCollectionCasesOptions = (
+  options?: Options<GetInvoiceCollectionCasesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceCollectionCasesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceCollectionCases({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceCollectionCasesQueryKey(options),
   });
 
 export const getInvoiceRegisterCoverageQueryKey = (

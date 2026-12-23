@@ -71,9 +71,9 @@ url,file,module,lines,status,notes
 /invoices/autogiro,src/app/(dashboard)/invoices/autogiro/page.tsx,invoicing,245,todo,
 /invoices/late-payment-interest,src/app/(dashboard)/invoices/late-payment-interest/page.tsx,invoicing,241,todo,
 /invoices/new,src/app/(dashboard)/invoices/new/page.tsx,invoicing,24,done,apps/web/src/routes/_app/invoices/new.tsx
-/invoices,src/app/(dashboard)/invoices/page.tsx,invoicing,1689,delta,delta b0b481b9d..f55bc8614: +801/-420; apps/web/src/routes/_app/invoices/index.tsx
-/invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,471,delta,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx
-/invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,759,delta,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx
+/invoices,src/app/(dashboard)/invoices/page.tsx,invoicing,1689,done,delta b0b481b9d..f55bc8614: +801/-420; apps/web/src/routes/_app/invoices/index.tsx
+/invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,471,done,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx
+/invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,759,done,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx
 /invoices/settlements,src/app/(dashboard)/invoices/settlements/page.tsx,invoicing,381,todo,
 /kassa,src/app/(dashboard)/kassa/page.tsx,webshops,398,todo,
 /kpi,src/app/(dashboard)/kpi/page.tsx,reports,314,todo,

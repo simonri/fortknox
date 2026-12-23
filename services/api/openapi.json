@@ -17209,9 +17209,84 @@
         "tags": [
           "invoices"
         ],
-        "summary": "Every invoice of the company for the invoice and quote lists",
-        "description": "`{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],\ndeduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).",
+        "summary": "The company's invoices for the invoice and quote lists",
+        "description": "`{data: [InvoiceListRow without its deduction facts]}`, newest first (invoice_date, then id, descending). Query:\n`kind=quote`, `from` and `to` (YYYY-MM-DD, inclusive), `limit` and `offset`.",
         "operationId": "list_invoice_list_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/deduction-facts": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The company's ROT/RUT requests and deduction lines, by invoice",
+        "description": "`{data: {requests: [{id, status, created_at, items: [{invoice_id}]}], invoices: [{id, deduction_lines:\n[{deduction_type}]}]}}`: what the list's skattereduktion column reads beyond the row.",
+        "operationId": "get_invoice_deduction_facts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/register-facts": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Whether the company has any invoice, and any past due",
+        "description": "`{data: {any_row, any_past_due}}`, each a boolean or null when its read failed. With `kind=quote`, any_row asks for\nquotes only.",
+        "operationId": "get_invoice_register_facts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/collection-cases": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The company's open collection cases and those needing a person",
+        "description": "`{data: {open: [{invoice_id, case_id, stage, decision_kind, in_collection, display_name}], attention: [{case_id,\ninvoice_id, reason}]}}`, each null when its read failed.",
+        "operationId": "get_invoice_collection_cases",
         "responses": {
           "200": {
             "description": "Successful Response",
