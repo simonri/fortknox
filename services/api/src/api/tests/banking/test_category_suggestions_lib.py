@@ -23,7 +23,6 @@ from api.transactions.category_suggestions import (
 )
 
 
-
 def tx(**overrides: Any) -> dict[str, Any]:
   return {
     "id": "tx-1",

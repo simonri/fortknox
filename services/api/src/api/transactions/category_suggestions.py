@@ -364,9 +364,7 @@ def build_counterparty_suggestion(
   }
 
 
-def _unknown_vat_proposal(
-  template: Mapping[str, Any], confidence: Any, amount: Any, entity_type: str | None, direction_mismatch: bool
-) -> dict[str, Any]:
+def _unknown_vat_proposal(template: Mapping[str, Any], confidence: Any, amount: Any, entity_type: str | None, direction_mismatch: bool) -> dict[str, Any]:
   """A learned counterpart whose moms is no one rate (reviews_unknown_vat), as the booking on its account the review books
   with the underlag's moms. Its own replay books no moms line for that moms, and the review of a template booking cannot
   state one: proposed as the template, Bokför booked the row without moms."""
