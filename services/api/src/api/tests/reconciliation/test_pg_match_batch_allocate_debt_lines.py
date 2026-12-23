@@ -88,9 +88,7 @@ class DebtWorld:
   async def allocate(self, tx_id: UUID, allocations: list[dict[str, Any]], debts: Any = None, fees: Any = None) -> dict[str, Any]:
     await set_session_context(self.session, DBContext(actor_type="system", actor_label="pending-operations"))
     try:
-      return await match_batch_allocate(
-        self.session, tx_id, allocations, self.owner.company_id, self.owner.user_id, fee_lines=fees, debt_lines=debts
-      )
+      return await match_batch_allocate(self.session, tx_id, allocations, self.owner.company_id, self.owner.user_id, fee_lines=fees, debt_lines=debts)
     finally:
       await set_session_context(self.session, DBContext())
 
