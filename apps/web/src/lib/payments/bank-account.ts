@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/salary/payment/bank-account.ts (verbatim; the server port lives in api.salary).
+// Web copy of Accounted's src/lib/payments/bank-account.ts (verbatim; the server port lives in api.salary).
 /**
  * Swedish domestic bank accounts (clearing + kontonummer): the ONE definition
  * of "an account we can pay".
@@ -8,9 +8,9 @@
  *   - the employee forms and the server Zod schema / API routes
  *     (`validateEmployeeBankAccount`),
  *   - the supplier payee resolver (`lib/payments/supplier-payee.ts`),
- *   - all three payment-file generators (`bg-lb-generator.ts`,
- *     `pain001-generator.ts`, `lib/payments/pain001-supplier.ts`).
- * The contract is pinned by `__tests__/payable-account-contract.test.ts`,
+ *   - all three payment-file generators (`lib/salary/payment/bg-lb-generator.ts`,
+ *     `lib/salary/payment/pain001-generator.ts`, `lib/payments/pain001-supplier.ts`).
+ * The contract is pinned by `lib/salary/payment/__tests__/payable-account-contract.test.ts`,
  * which runs every accepted shape through every generator.
  *
  * What resolves (deliberately structural, per the product decision):
@@ -40,13 +40,24 @@ import {
   type AccountChecksumResult,
   validateSwedishAccountChecksum,
 } from "@/lib/bankgiro/account-number";
+import {
+  type DomesticAccountProblem,
+  type DomesticBankAccountParts,
+  isPayableAccountFor,
+  isValidClearing,
+  normalizeBankNumber,
+  resolveDomesticBankAccount,
+} from "@/lib/bankgiro/domestic-account";
 
+export type {
+  DomesticAccountProblem,
+  DomesticBankAccountParts,
+  DomesticBankAccountResolution,
+} from "@/lib/bankgiro/domestic-account";
 export type { AccountChecksumResult };
-
-/** Strip spaces and hyphens so "8327-9" / "1234 5678" become plain digits. */
-export function normalizeBankNumber(input: string | null | undefined): string {
-  return (input ?? "").replace(/[\s-]/g, "");
-}
+// The resolver lives in the kernel (lib/bankgiro/domestic-account.ts) so cash
+// accounts can read it too; re-exported here for the payment code.
+export { isValidClearing, normalizeBankNumber, resolveDomesticBankAccount };
 
 /**
  * An employee's account as salary documents print it: the clearing number and
@@ -77,11 +88,6 @@ export function checkEmployeeAccountChecksum(
 /** Advisory (non-blocking) message shown when the check digit looks wrong. */
 export const BANK_CHECKSUM_WARNING_SV =
   "Kontrollsiffran verkar inte stämma. Dubbelkolla numret, du kan spara ändå.";
-
-/** 4-digit clearing, or a 5-digit Swedbank/Sparbanken clearing starting with 8. */
-export function isValidClearing(clearing: string): boolean {
-  return /^(\d{4}|8\d{4})$/.test(clearing);
-}
 
 export type BankIssueCode =
   | "clearing_format"
@@ -147,72 +153,6 @@ export function validateEmployeeBankAccount(
     issues.push(issue("clearing_number", "clearing_required"));
 
   return issues;
-}
-
-/** Why a clearing/account pair names no payable account. */
-export type DomesticAccountProblem = "clearing_format" | "account_format";
-
-export interface DomesticBankAccountParts {
-  /** 4-digit clearing: the Bankgirot LB clearing field and the pain.001 SESBA member id. */
-  clearing4: string;
-  /** Account digits without the clearing prefix (see the special cases below). */
-  accountDigits: string;
-}
-
-export type DomesticBankAccountResolution =
-  | ({ ok: true } & DomesticBankAccountParts)
-  | { ok: false; problem: DomesticAccountProblem };
-
-/**
- * Account-field verdict for a given (already normalized) clearing: 5-10
- * digits, or the 11-digit form that repeats a 4-digit clearing as its prefix.
- */
-function isPayableAccountFor(clearing: string, account: string): boolean {
-  if (/^\d{5,10}$/.test(account)) return true;
-  return (
-    /^\d{11}$/.test(account) &&
-    clearing.length === 4 &&
-    account.startsWith(clearing)
-  );
-}
-
-/**
- * Resolve a clearing/account pair into the 4-digit clearing and the account
- * digits used by EVERY payout format, or say why it names no payable account.
- * This is the single source of truth: the Bankgirot LB file (fixed 4-digit
- * clearing field, TK40) and the pain.001 files (CdtrAgt ClrSysMmbId SESBA +
- * CdtrAcct BBAN without clearing) must present identical routing for the same
- * payee, or one format pays a different account than the other.
- *
- * Inputs may contain spaces/hyphens. Anything else that is not a digit makes
- * the pair invalid: a generator must never silently drop a stray character
- * and pay whatever digits remain.
- *
- * Special cases, kept format-identical here:
- *  - Swedbank 5-digit clearings (8xxx-y): the first 4 digits are the clearing,
- *    the 5th digit is carried as the leading digit of the account field.
- *  - A personkonto entered as an 11-digit account that repeats the 4-digit
- *    clearing as its prefix: the redundant prefix is stripped so the account
- *    field holds only the account itself.
- */
-export function resolveDomesticBankAccount(
-  clearingInput: string | null | undefined,
-  accountInput: string | null | undefined,
-): DomesticBankAccountResolution {
-  const clearing = normalizeBankNumber(clearingInput);
-  const account = normalizeBankNumber(accountInput);
-
-  if (!isValidClearing(clearing))
-    return { ok: false, problem: "clearing_format" };
-  if (!isPayableAccountFor(clearing, account))
-    return { ok: false, problem: "account_format" };
-
-  const clearing4 = clearing.slice(0, 4);
-  let accountDigits = account;
-  if (clearing.length === 5) accountDigits = clearing.slice(4) + account;
-  else if (account.length === 11) accountDigits = account.slice(4);
-
-  return { ok: true, clearing4, accountDigits };
 }
 
 /**
@@ -406,6 +346,29 @@ const BANK_NAME_BIC: ReadonlyArray<{ match: string; bic: string }> = [
   { match: "seb", bic: "ESSESESS" },
 ];
 
+/**
+ * Svea Bank by 8-character BIC: SVEASES1 is its SWIFT code, SVEASESS the one
+ * Open Payments addresses it by and stores on its connections. Companies
+ * have saved both. Not in the tables above: a BIC is never derived for it.
+ */
+export const SVEA_BANK_BICS: ReadonlySet<string> = new Set([
+  "SVEASES1",
+  "SVEASESS",
+]);
+
+/**
+ * Whether a normalized Swedish IBAN is a Svea Bank account, by its bank code
+ * 966 (clearing 9660-9669). For the connections that store no BIC (Enable
+ * Banking) and the accounts typed in by hand, where no Svea BIC is derived.
+ */
+export function isSveaBankIban(normalizedIban: string): boolean {
+  return (
+    normalizedIban.startsWith("SE") &&
+    normalizedIban.length === 24 &&
+    normalizedIban.slice(4, 7) === "966"
+  );
+}
+
 export function lookupBicByBankName(
   nameRaw: string | null | undefined,
 ): string | null {
@@ -418,9 +381,7 @@ export function lookupBicByBankName(
 /**
  * The BIC of the bank company settings name, by the chain the payment files
  * use: the saved BIC, else the clearing number, else the bank name. Null when
- * none of them names a bank. (Of src/lib/payments/bank-account.ts, this
- * file's successor at f55bc8614, copied by tenancy.web.08 for the Swedbank
- * and Nordea file-id settings.)
+ * none of them names a bank.
  */
 export function settingsBankBic(settings: {
   bic?: string | null;

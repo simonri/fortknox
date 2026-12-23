@@ -30,7 +30,6 @@ import {
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { useCompanySettings } from "@/lib/reference-data/hooks";
 import {
   BANK_CHECKSUM_WARNING_SV,
   BANK_ISSUE_MESSAGES_SV,
@@ -39,7 +38,8 @@ import {
   lookupBankByClearing,
   normalizeBankNumber,
   validateEmployeeBankAccount,
-} from "@/lib/salary/payment/bank-account";
+} from "@/lib/payments/bank-account";
+import { useCompanySettings } from "@/lib/reference-data/hooks";
 import { vacationPayRateFromPercentInput } from "@/lib/salary/vacation-pay-rate";
 import { cn } from "@/lib/utils";
 
@@ -226,6 +226,9 @@ function NewEmployeeForm({
     jamkning_valid_from: null,
     jamkning_valid_to: null,
     jamkning_touched: false,
+    extra_tax_amount: null,
+    extra_tax_percentage: null,
+    extra_tax_touched: false,
   });
 
   function setDimension(dimNo: string, code: string | null) {
@@ -286,6 +289,8 @@ function NewEmployeeForm({
       jamkning_percentage: tax.jamkning_percentage ?? undefined,
       jamkning_valid_from: tax.jamkning_valid_from ?? undefined,
       jamkning_valid_to: tax.jamkning_valid_to ?? undefined,
+      extra_tax_amount: tax.extra_tax_amount ?? undefined,
+      extra_tax_percentage: tax.extra_tax_percentage ?? undefined,
       email: (form.get("email") as string) || undefined,
       phone: (form.get("phone") as string) || undefined,
       address_line1: (form.get("address_line1") as string) || undefined,

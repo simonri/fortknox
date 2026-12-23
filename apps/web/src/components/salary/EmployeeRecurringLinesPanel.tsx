@@ -68,6 +68,9 @@ export function EmployeeRecurringLinesPanel({
 }: {
   employeeId: string;
   canWrite: boolean;
+  /** The employee's employment type and personnel category: they decide the default account shown (salary.delta.03 reads them). */
+  employmentType?: string;
+  personnelCategory?: string | null;
 }) {
   const t = useTranslations("salary_employee");
   const { toast } = useToast();

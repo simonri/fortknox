@@ -31,6 +31,7 @@ import {
   MANUAL_PAYSLIP_LINE_TYPES,
   type ManualLineCaps,
   type ManualPayslipLineType,
+  type MealBenefitSchablon,
 } from "@/lib/salary/manual-payslip-lines";
 import { formatCurrency } from "@/lib/utils";
 
@@ -63,6 +64,14 @@ export function AddPayslipLineDialog({
   salaryRunEmployeeId: string;
   /** Schablon per mil / per day for the run's year; a tax-free line above it is refused. */
   taxFreeCaps?: ManualLineCaps;
+  // The four below are the f55bc8614 pin's props, which the payslip page passes; the dialog's delta chunk reads them.
+  /** Kostförmån per meal for the run's year; empty before the first calculation. */
+  mealSchablon?: MealBenefitSchablon;
+  /** The employee's employment type and personnel category: they decide the default account shown. */
+  employmentType?: string;
+  personnelCategory?: string | null;
+  /** The employee's semesterregel: Semesterlön rörliga lönedelar is offered under sammalöneregeln only. */
+  vacationRule?: string | null;
   onAdded: () => void | Promise<void>;
 }) {
   const t = useTranslations("salary_run_employee");

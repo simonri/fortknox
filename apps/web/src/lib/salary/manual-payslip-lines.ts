@@ -306,3 +306,51 @@ export function manualLineCapsFromRunParams(
 function finite(n: number | null | undefined): number | undefined {
   return typeof n === "number" && Number.isFinite(n) ? n : undefined;
 }
+
+/**
+ * Which meal a kostförmån row prices (swedish-payroll references/benefits.md,
+ * Kostförmån): lunch eller middag and frukost per måltid, helt fri kost (at
+ * least three meals) per dag. Lunch or dinner first: the common case.
+ */
+export const MEAL_BENEFIT_KINDS = [
+  "lunch_middag",
+  "frukost",
+  "heldag",
+] as const;
+export type MealBenefitKind = (typeof MEAL_BENEFIT_KINDS)[number];
+
+export interface MealBenefitSchablon {
+  /** The income year the values are for (the run's payroll config year). */
+  year?: number;
+  perKind: Partial<Record<MealBenefitKind, number>>;
+}
+
+/**
+ * Skatteverket's förmånsvärde per meal for the run's year, read from the
+ * payroll config the calculation stored on the run (salary_payroll_config
+ * kostforman_lunch / kostforman_frukost / kostforman_heldag, serialised as
+ * camelCase; the snake_case row shape is accepted too). Nothing here restates
+ * the amounts. Empty when the run has not been calculated: the operator then
+ * types the à-pris.
+ */
+export function mealBenefitSchablonFromRunParams(
+  params: Record<string, unknown> | null | undefined,
+): MealBenefitSchablon {
+  if (!params) return { perKind: {} };
+  const num = (...keys: string[]): number | undefined => {
+    for (const k of keys) {
+      const v = params[k];
+      if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
+    }
+    return undefined;
+  };
+  const perKind: Partial<Record<MealBenefitKind, number>> = {};
+  const lunch = num("kostformanLunch", "kostforman_lunch");
+  const breakfast = num("kostformanFrukost", "kostforman_frukost");
+  const fullDay = num("kostformanHeldag", "kostforman_heldag");
+  if (lunch !== undefined) perKind.lunch_middag = lunch;
+  if (breakfast !== undefined) perKind.frukost = breakfast;
+  if (fullDay !== undefined) perKind.heldag = fullDay;
+  const year = num("configYear", "config_year");
+  return year !== undefined ? { year, perKind } : { perKind };
+}
