@@ -1,6 +1,5 @@
 // Web copy of Accounted's src/lib/supplier-invoices/stages.ts at f55bc8614 (purchasing.delta.01; the server port's row
-// is purchasing.delta.11). AUTO_STAGES is the previous pin's: StagePipeline reads it until
-// purchasing.delta.04 removes it.
+// is purchasing.delta.11).
 
 /**
  * Supplier-invoice lifecycle stages (UI v2 PR 6).
@@ -267,10 +266,3 @@ export function countByStage(
   for (const l of lifecycles) counts[l.stage] += 1;
   return counts;
 }
-
-/** Steps the system takes without the user. */
-export const AUTO_STAGES: ReadonlySet<SupplierInvoiceLadderStage> = new Set([
-  "incoming",
-  "paid",
-  "reconciled",
-]);

@@ -1184,11 +1184,11 @@ src/components/skills/__tests__/knowledge-text-note.test.ts,test,agent,7,106,tod
 src/components/skills/__tests__/own-item-rows.test.ts,test,agent,9,95,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
 src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,test,purchasing,2,163,todo,the attest panel's half of both cases ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/attest-steps-render.test.ts; purchasing.web.05 adds AttestBatchPage and AttestLinkPage
-src/components/supplier-invoices/__tests__/due-date-dst.test.ts,test,purchasing,2,39,todo,
+src/components/supplier-invoices/__tests__/due-date-dst.test.ts,test,purchasing,2,39,done,"apps/web/src/components/supplier-invoices/due-date-dst.test.ts (vitest); cases 2/2; the three doors are one case each, and MarkOrderBookedDialog's runs once invoicing.delta.06 closes (ownerAtPin, stubs/purchasing.csv) (purchasing.delta.04)"
 src/components/supplier-invoices/__tests__/duplicate-warnings-render.test.ts,test,purchasing,12,149,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/duplicate-warnings-render.test.ts (vitest); cases 12/12
 src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/supplier-invoice-defaults.test.ts (vitest); cases 7/7
-src/components/supplier-invoices/__tests__/use-inbox-prefill.test.ts,test,purchasing,32,481,todo,
-src/components/supplier-invoices/__tests__/use-supplier-invoice-submit.test.ts,test,purchasing,5,191,todo,
+src/components/supplier-invoices/__tests__/use-inbox-prefill.test.ts,test,purchasing,32,481,done,apps/web/src/components/supplier-invoices/use-inbox-prefill.test.ts (vitest); cases 32/32 (purchasing.delta.04)
+src/components/supplier-invoices/__tests__/use-supplier-invoice-submit.test.ts,test,purchasing,5,191,done,apps/web/src/components/supplier-invoices/use-supplier-invoice-submit.test.ts (vitest); cases 5/5 (7 with both it.each companies); requests recorded at apiFetch (purchasing.delta.04)
 src/components/supplier-invoices/__tests__/vat-guidance-render.test.ts,test,purchasing,5,57,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/vat-guidance-render.test.ts (vitest); cases 5/5
 src/components/support/__tests__/composer-fit.test.ts,test,workspace,21,237,todo,
 src/components/support/__tests__/support-ask-render.test.ts,test,workspace,5,119,todo,
