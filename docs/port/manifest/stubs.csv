@@ -54,6 +54,9 @@ api.closing.asset_transition_split.split_asset_at_transition,closing,assets.api.
 api.closing.asset_identification.AssetIdentificationSchema,closing,assets.api.02,"src/lib/bokslut/assets/identification.ts:AssetIdentificationSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)",todo,
 api.closing.asset_identification.update_asset_identification,closing,assets.api.02,src/lib/bokslut/assets/identification.ts:updateAssetIdentification,todo,
 api.closing.asset_identification.list_car_benefits,closing,assets.api.02,src/lib/bokslut/assets/identification.ts:listCarBenefits,todo,
+api.reports.vat_settlement_booking.book_vat_settlement,reports,assets.tests.02,src/lib/reports/vat-settlement-booking.ts:bookVatSettlement,todo,
+api.skatteverket.skattekonto_booking.bokfor_skattekonto_transaction,skatteverket,assets.tests.02,src/extensions/general/skatteverket/lib/skattekonto-booking.ts:bokforSkattekontoTransaction,todo,
+api.skatteverket.skattekonto_booking.bokfor_skattekonto_transactions_batch,skatteverket,assets.tests.02,src/extensions/general/skatteverket/lib/skattekonto-booking.ts:bokforSkattekontoTransactionsBatch,todo,
 api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib/company/company-picker.ts:listUserCompaniesForPicker,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
 api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
 api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,done,services/api/src/api/events/bus.py EventBus.emit (events.api.01); account.deleted from services/api/src/api/users/account.py and company.deleted from services/api/src/api/companies/endpoints.py call it
