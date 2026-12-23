@@ -27,9 +27,6 @@ type SupplierInvoiceStage = SupplierInvoiceLadderStage | Literal["credited"]
 
 SUPPLIER_INVOICE_STAGES: tuple[SupplierInvoiceLadderStage, ...] = ("incoming", "registered", "approved", "in_file", "paid", "reconciled")
 
-# Steps the system takes without the user.
-AUTO_STAGES: frozenset[SupplierInvoiceLadderStage] = frozenset({"incoming", "paid", "reconciled"})
-
 
 class StageInput(TypedDict):
   status: str

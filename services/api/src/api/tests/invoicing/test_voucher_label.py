@@ -29,6 +29,13 @@ class TestParseVoucherNumber:
   def test_names_no_voucher(self, text: str) -> None:
     assert parse_voucher_number(text) is None
 
+  @pytest.mark.parametrize("text", ["²5", "½12", "A²7"])
+  def test_a_series_without_separator_holds_letters_only(self, text: str) -> None:
+    assert parse_voucher_number(text) is None
+
+  def test_a_series_before_a_separator_may_hold_any_numeral(self) -> None:
+    assert parse_voucher_number("A²-7") == {"series": "A²", "number": 7}
+
   def test_reads_none_as_nothing(self) -> None:
     assert parse_voucher_number(None) is None
 

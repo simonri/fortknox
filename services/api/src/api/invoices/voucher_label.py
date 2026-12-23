@@ -25,9 +25,12 @@ _WITHOUT_SEPARATOR = re.compile(r"([^\W\d]*)([0-9]{1,9})")
 
 def parse_voucher_number(value: str | None) -> VoucherNumber | None:
   trimmed = js_trim(value or "")
-  match = _WITH_SEPARATOR.fullmatch(trimmed) or _WITHOUT_SEPARATOR.fullmatch(trimmed)
+  match = _WITH_SEPARATOR.fullmatch(trimmed)
   if match is None:
-    return None
+    match = _WITHOUT_SEPARATOR.fullmatch(trimmed)
+    # [^\W\d] also takes numerals that are not decimal digits ("²", "½"); the series here is letters and "_" only.
+    if match is None or not all(char.isalpha() or char == "_" for char in match[1]):
+      return None
   number = int(match[2])
   if number <= 0:
     return None
