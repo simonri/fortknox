@@ -1,4 +1,4 @@
-"""Port of src/lib/core/bookkeeping/__tests__/voucher-gaps.test.ts (16 cases): voucher number gaps (BFNAR 2013:2
+"""Port of src/lib/core/bookkeeping/__tests__/voucher-gaps.test.ts (17 cases): voucher number gaps (BFNAR 2013:2
 p. 5.9: every series unbroken and checkable; a gap needs a documented reason). One listing behind every door; a failed
 read is an error, never "no gaps".
 
@@ -327,3 +327,7 @@ class TestVoucherGapExplanationFromParams:
   def test_reads_a_numeric_string_range_as_numbers(self) -> None:
     params = {"fiscal_period_id": "fp", "voucher_series": "A", "gap_start": 5, "gap_end": 7, "explanation": "Avbruten"}
     assert voucher_gap_explanation_from_params({**params, "gap_start": "5", "gap_end": "7", "extra": True}) == params
+
+  def test_trims_a_numeric_string_as_js_does(self) -> None:
+    result = voucher_gap_explanation_from_params({"gap_start": "\ufeff5", "gap_end": "7\x1f"})
+    assert (result["gap_start"], result["gap_end"]) == (5, "7\x1f")

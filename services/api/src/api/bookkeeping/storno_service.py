@@ -56,6 +56,7 @@ from api.bookkeeping.service import (
 from api.bookkeeping.storno_target import assert_storno_target, is_standing_storno, moved_correction_description, moved_storno_description
 from api.bookkeeping.unattended_ceiling import assert_lines_within_unattended_ceiling
 from api.common.port_stub import PortStub
+from api.common.zod import js_trim
 from api.currency.currency_utils import is_kronor_currency
 from api.dimensions import service as dimensions
 from api.documents import service as documents
@@ -447,7 +448,7 @@ async def correct_entry(
 
   # Step 2: the corrected entry. The original is not marked reversed until both entries are posted, so a failure
   # here only cancels the storno.
-  own_text = description.strip() if description else ""
+  own_text = js_trim(description) if description else ""
   try:
     try:
       corrected_id = await engine.insert_correction_entry_header(

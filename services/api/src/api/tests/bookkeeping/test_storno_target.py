@@ -289,6 +289,13 @@ class TestTheTextsThatNameTheOriginal:
     own = moved_correction_description(self.ORIGINAL, " Kontorsmaterial, konto 6110 ")
     assert own == "Kontorsmaterial, konto 6110 (rättelse av verifikat B12 (2025-03-15))"
 
+  def test_trims_the_persons_own_text_as_js_does(self) -> None:
+    default = "Rättelse av verifikat B12 (2025-03-15): Kontorsmaterial"
+    reference = "(rättelse av verifikat B12 (2025-03-15))"
+    assert moved_correction_description(self.ORIGINAL, "\ufeff") == default
+    assert moved_correction_description(self.ORIGINAL, "x\ufeff") == f"x {reference}"
+    assert moved_correction_description(self.ORIGINAL, "x\x1f") == f"x\x1f {reference}"
+
 
 @pytest.mark.asyncio
 class TestIsStandingStorno:

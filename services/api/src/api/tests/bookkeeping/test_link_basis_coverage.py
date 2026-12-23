@@ -47,7 +47,7 @@ MOVES_AND_RESTORES: dict[str, tuple[int, str]] = {
 # Writers of a new link that do not stamp a basis yet, with the module whose chunks bring them to the pin. Shrink-only,
 # never add.
 NOT_YET_STAMPED: dict[str, tuple[int, str]] = {
-  "documents/inbox_convert.py": (1, "purchasing"),
+  "documents/inbox_convert.py": (1, "agent"),
   "expenses/claims_service.py": (1, "purchasing"),
   "expenses/payout_batch_rpc.py": (1, "purchasing"),
   "invoices/invoice_payment_row.py": (1, "invoicing"),

@@ -27,6 +27,7 @@ from api.bookkeeping.service import (
 )
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.dates import today_iso_stockholm
+from api.common.zod import js_trim
 
 # date-fixed-source-types.ts (bookkeeping.api.16): verifikat whose date the law or the flow fixes.
 DATE_FIXED_SOURCE_TYPES: tuple[str, ...] = ("opening_balance", "year_end", "vat_settlement")
@@ -177,5 +178,5 @@ def moved_storno_description(original: dict[str, Any]) -> str:
 
 def moved_correction_description(original: dict[str, Any], own_text: str | None = None) -> str:
   reference = original_voucher_reference(original)
-  text_ = own_text.strip() if own_text else ""
+  text_ = js_trim(own_text) if own_text else ""
   return f"{text_} (rättelse av verifikat {reference})" if text_ else f"Rättelse av verifikat {reference}: {original['description']}"

@@ -1,4 +1,4 @@
-"""Port of src/lib/core/bookkeeping/__tests__/own-correction-flow.test.ts (25 cases): a rättelse of a verifikat a
+"""Port of src/lib/core/bookkeeping/__tests__/own-correction-flow.test.ts (26 cases): a rättelse of a verifikat a
 register names goes through the register's own flow while that flow can act; moved out of a locked year, and in every
 state the flow itself refuses, the generic rättelse stays allowed.
 

@@ -502,6 +502,13 @@ class TestCorrectEntry:
     await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES, description="   ")
     assert (await written(session, s))[1]["description"] == "Rättelse: Test purchase"
 
+  @pytest.mark.parametrize(("own", "stored"), [("\ufeff", "Rättelse: Test purchase"), ("x\ufeff", "x"), ("x\x1f", "x\x1f")])
+  async def test_trims_the_supplied_description_as_js_does(self, session: AsyncSession, own: str, stored: str) -> None:
+    s = await seeded(session)
+    orig = await original_entry(session, s)
+    await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES, description=own)
+    assert (await written(session, s))[1]["description"] == stored
+
   async def test_accepts_a_source_type_correction_entry_as_the_original_chained_correction(self, session: AsyncSession) -> None:
     """BFL 5 kap. 5 §: correcting C (the correction of A) only needs C to be posted, whatever its source_type."""
     s = await seeded(session)

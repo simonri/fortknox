@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import journal_rpc
 from api.bookkeeping.rows import pg_error_code, pg_row
-from api.common.zod import RefineCtx, ZInt, ZodModel, ZString, gt, int_check, max_len, min_len, regex, safe_parse, trim, uuid, zod_refine
+from api.common.zod import RefineCtx, ZInt, ZodModel, ZString, gt, int_check, js_trim, max_len, min_len, regex, safe_parse, trim, uuid, zod_refine
 
 
 @dataclass(slots=True)
@@ -275,7 +275,10 @@ def voucher_gap_explanation_from_params(params: Mapping[str, Any]) -> dict[str, 
   still reads as its number, anything else is left for the schema to refuse."""
 
   def as_number(v: Any) -> Any:
-    return int(v.strip()) if isinstance(v, str) and v.strip().isascii() and v.strip().isdigit() else v
+    if not isinstance(v, str):
+      return v
+    digits = js_trim(v)
+    return int(digits) if digits.isascii() and digits.isdigit() else v
 
   return {
     "fiscal_period_id": params.get("fiscal_period_id"),
