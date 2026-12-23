@@ -1803,3 +1803,6 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-23] banking.api.12 part 1: the bank feed service commits after each step a bank call depends on (attempt row, finalize, saved selection, revocation claim), as the TS's separate statements did; inside a caller's savepoint (company.deleted) it leaves the commit to the caller.
 - [2026-12-23] banking.api.12 part 1: the first import after account selection runs in its own AsyncSession with the caller's DB context, since it can outlive the request (keepAlive); keepAlive gets a no-argument coroutine function.
 - [2026-12-23] banking.api.12 part 1: service.ts is split in three (bank_feed_service, bank_feed_views, bank_feed_finalize); a redirect's canonical hop is Fortknox's /bank/return, not /api/bank/return.
+- [2026-12-23] banking.api.12: run_unended_consent_cron has its own module (bank_feed_unended_consents.py), as the TS has unended-consents.ts; the banking.api.10 stub in bank_feed_cron.py is gone.
+- [2026-12-23] banking.api.12: a bank switch mail's log row is committed before the send, as the TS's own statement was: a run killed in between finds the row and does not mail twice.
+- [2026-12-23] banking.api.12: the bank_switch_progress RPC is ported as grouped SQL read by bank_switch_progress_totals; its service_role grant has no counterpart (PLAN 4.1).

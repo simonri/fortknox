@@ -424,7 +424,7 @@ class TestSwitchRemindersCron:
 
 class TestUnendedConsentsCron:
   """What the route of unended-consents-cron.test.ts does itself; the cases that drive the real run_unended_consent_cron
-  (banking.api.12) are in test_unended_consents_cron.py."""
+  are in test_unended_consents_cron.py."""
 
   async def test_runs_the_retry_across_companies_and_answers_the_summary(self, monkeypatch: pytest.MonkeyPatch) -> None:
     summary = {"skipped": False, "held": 5, "attempted": 5, "ended": 1, "alreadyEnded": 3, "kept": 1, "busy": 0, "errored": 0, "deferred": 0}

@@ -1,6 +1,6 @@
 """The three cases of src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts that drive the real
 runUnendedConsentCron through its cron (TestUnendedConsentsCron in test_open_payments_routes.py has the skipped answer;
-the CRON_SECRET case has no counterpart, PLAN 4.5). The library is a stub of banking.api.12, so they wait for it.
+the CRON_SECRET case has no counterpart, PLAN 4.5).
 
 The held connections, their companies and the revocation claims are committed rows of a scratch database, since the run
 ends several consents at a time in sessions of its own. Only Connect is faked. What the TS mock threw, a write or a claim

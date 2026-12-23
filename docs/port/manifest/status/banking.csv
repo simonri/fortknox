@@ -817,7 +817,7 @@ files,src/lib/cash-accounts/selection-refusal.ts,done,ported early by banking.de
 files,src/extensions/general/enable-banking/lib/psu-headers.ts,done,ported early by banking.delta.07: services/api/src/api/open_banking/psu_headers.py
 files,src/extensions/general/enable-banking/lib/open-payments-sibling.ts,done,ported early by banking.delta.07: services/api/src/api/open_banking/open_payments_sibling.py
 files,src/extensions/general/enable-banking/lib/run-connection-sync.ts,done,ported early by banking.delta.07: services/api/src/api/open_banking/run_connection_sync.py
-files,src/lib/bank-feed/switch-campaign.ts,todo,"banking.api.12: what the environment decides (switchCampaign, switchMailsEnabled, switchDaysLeft, closed to new, sunset) ported early by banking.delta.07 into services/api/src/api/transactions/bank_feed_switch_campaign.py; the switch states and the batch stay"
+files,src/lib/bank-feed/switch-campaign.ts,done,services/api/src/api/transactions/bank_feed_switch_campaign.py
 stubs,api.transactions.service.switch_campaign,done,ported by banking.delta.07
 stubs,api.transactions.service.switch_mails_enabled,done,ported by banking.delta.07
 stubs,api.transactions.service.switch_days_left,done,ported by banking.delta.07
@@ -1231,7 +1231,7 @@ tests,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,"services/api
 files,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
 tests,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py; cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
 files,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
-tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3, needs_stub api.transactions.bank_feed_cron.run_unended_consent_cron); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)"
+tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)"
 files,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; test_unended_consents_cron.py
 tests,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
 files,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py
@@ -1419,3 +1419,28 @@ stubs,api.transactions.bank_feed_service.disconnect_bank_feed_connection,done,po
 stubs,api.transactions.service.disconnect_bank_feed_connection,done,ported: services/api/src/api/transactions/service.py (wraps bank_feed_service)
 stubs,api.transactions.service.finalize_open_payments_consent,done,ported: services/api/src/api/transactions/bank_feed_finalize.py
 db_objects,function:supersede_enable_banking_connection,done,services/api/src/api/cash_accounts/supersession.py; tests/banking/test_bank_feed_consent_rpcs.py
+files,src/lib/bank-feed/switch-notifications.ts,done,services/api/src/api/transactions/bank_feed_switch_notifications.py
+files,src/lib/bank-feed/sync.ts,done,services/api/src/api/transactions/bank_feed_sync.py
+files,src/lib/bank-feed/unended-consents.ts,done,services/api/src/api/transactions/bank_feed_unended_consents.py
+files,src/lib/bank-feed/__tests__/switch-campaign.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_switch_campaign.py
+tests,src/lib/bank-feed/__tests__/switch-campaign.test.ts,done,cases 32/32; services/api/src/api/tests/banking/test_bank_feed_switch_campaign.py
+files,src/lib/bank-feed/__tests__/switch-notifications.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_switch_notifications.py
+tests,src/lib/bank-feed/__tests__/switch-notifications.test.ts,done,cases 31/31; services/api/src/api/tests/banking/test_bank_feed_switch_notifications.py
+files,src/lib/bank-feed/__tests__/sync.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_sync.py
+tests,src/lib/bank-feed/__tests__/sync.test.ts,done,cases 20/20; services/api/src/api/tests/banking/test_bank_feed_sync.py
+files,src/lib/bank-feed/__tests__/unended-consents.test.ts,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+tests,src/lib/bank-feed/__tests__/unended-consents.test.ts,done,cases 2/2; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+files,src/lib/bank-sync/__tests__/books-start.test.ts,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+tests,src/lib/bank-sync/__tests__/books-start.test.ts,done,cases 11/11; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+files,src/lib/bank-sync/__tests__/card-hold.test.ts,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+tests,src/lib/bank-sync/__tests__/card-hold.test.ts,done,cases 2/2; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+files,src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+tests,src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,done,cases 4/4; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+db_objects,function:bank_switch_progress,done,services/api/src/api/transactions/bank_feed_switch_campaign.py bank_switch_progress_totals; tests/banking/test_bank_feed_switch_campaign.py
+stubs,api.transactions.bank_feed_sync.sync_open_payments_account,done,ported: services/api/src/api/transactions/bank_feed_sync.py
+stubs,api.transactions.bank_feed_cron.run_unended_consent_cron,done,ported: services/api/src/api/transactions/bank_feed_unended_consents.py
+stubs,api.transactions.bank_feed_switch_campaign.get_bank_switch_progress,done,ported: services/api/src/api/transactions/bank_feed_switch_campaign.py
+stubs,api.transactions.bank_feed_switch_notifications.run_bank_switch_reminder_cron,done,ported: services/api/src/api/transactions/bank_feed_switch_notifications.py
+stubs,api.transactions.service.switch_states_for_companies,done,ported: services/api/src/api/transactions/bank_feed_switch_campaign.py
+stubs,api.transactions.service.send_byra_nudge,done,ported: services/api/src/api/transactions/bank_feed_switch_notifications.py
+chunks,banking.api.12,done,"bank feed service, account sync, switch campaign, unended consents; the three Open Payments crons stay placeholders until mcp's ais_connector_mode and call_connector_operation are ported"

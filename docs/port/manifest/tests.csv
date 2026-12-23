@@ -115,7 +115,7 @@ src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,test,banking,1
 src/app/api/bank/open-payments/__tests__/invites.test.ts,test,banking,8,138,done,services/api/src/api/tests/banking/test_open_payments_invites_route.py; cases 8/8
 src/app/api/bank/open-payments/__tests__/routes.test.ts,test,banking,19,291,done,"services/api/src/api/tests/banking/test_open_payments_routes.py; cases 19/19; CRON_SECRET and maxDuration have no counterpart, the keep-alive is pinned instead"
 src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,test,banking,5,84,done,services/api/src/api/tests/banking/test_open_payments_routes.py; cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
-src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,banking,5,183,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3, needs_stub api.transactions.bank_feed_cron.run_unended_consent_cron); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)"
+src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,banking,5,183,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/bank/return/__tests__/route.test.ts,test,banking,5,62,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
 src/app/api/betala/__tests__/routes.test.ts,test,banking,20,366,done,services/api/src/api/tests/banking/test_betala_routes.py; cases 20/20
 src/app/api/billing/__tests__/checkout.test.ts,test,billing,30,666,todo,
@@ -2198,18 +2198,18 @@ src/lib/bank-feed/__tests__/party.test.ts,test,banking,11,153,done,cases 11/11; 
 src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,banking,7,89,done,cases 7/7; services/api/src/api/tests/banking/test_bank_feed_party.py
 src/lib/bank-feed/__tests__/return-url.test.ts,test,banking,2,17,done,cases 2/2; services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
 src/lib/bank-feed/__tests__/service.test.ts,test,banking,78,1584,done,cases 78/78; services/api/src/api/tests/banking/test_bank_feed_service.py and test_bank_feed_service_selection.py
-src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,banking,32,356,todo,
-src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,banking,31,512,todo,
-src/lib/bank-feed/__tests__/sync.test.ts,test,banking,20,300,todo,
-src/lib/bank-feed/__tests__/unended-consents.test.ts,test,banking,2,21,todo,
+src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,banking,32,356,done,cases 32/32; services/api/src/api/tests/banking/test_bank_feed_switch_campaign.py
+src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,banking,31,512,done,cases 31/31; services/api/src/api/tests/banking/test_bank_feed_switch_notifications.py
+src/lib/bank-feed/__tests__/sync.test.ts,test,banking,20,300,done,cases 20/20; services/api/src/api/tests/banking/test_bank_feed_sync.py
+src/lib/bank-feed/__tests__/unended-consents.test.ts,test,banking,2,21,done,cases 2/2; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,20,151,done,ported early by banking.delta.07: apps/web/src/lib/bank-sync/bank-search.test.ts; cases 20/20
-src/lib/bank-sync/__tests__/books-start.test.ts,test,banking,11,96,todo,
-src/lib/bank-sync/__tests__/card-hold.test.ts,test,banking,2,20,todo,
+src/lib/bank-sync/__tests__/books-start.test.ts,test,banking,11,96,done,cases 11/11; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+src/lib/bank-sync/__tests__/card-hold.test.ts,test,banking,2,20,done,cases 2/2; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,done,"cases 5/5 (8 rows; test_bank_sync_ingest_route.py, plus 16 rows of the resolve_bank_ingest_route RPC against real rows: each refusal, the Postgres md5 token, the FOR SHARE variant)"
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,6,44,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,8,54,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 8/8 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,12,135,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 12/12 (test_bank_sync_persist_result.py; +the balance reference on real rows in test_pg_bank_sync_result.py)
-src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,banking,4,66,todo,
+src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,banking,4,66,done,cases 4/4; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,banking,8,72,todo,
 src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,16,241,delta,delta b0b481b9d..f55bc8614: +172/-5; cases 9/9 services/api/src/api/tests/purchasing/test_bankgiro.py
 src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,45,249,delta,delta b0b481b9d..f55bc8614: +31/-0; cases 41/41 services/api/src/api/tests/purchasing/test_bankgiro.py

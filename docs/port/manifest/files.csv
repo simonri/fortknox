@@ -5600,10 +5600,10 @@ src/lib/bank-feed/__tests__/party.test.ts,test,api,153,banking,banking.api.11,do
 src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,api,89,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_party.py
 src/lib/bank-feed/__tests__/return-url.test.ts,test,api,17,banking,banking.api.11,done,services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
 src/lib/bank-feed/__tests__/service.test.ts,test,api,1584,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_feed_service.py and test_bank_feed_service_selection.py
-src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,api,356,banking,banking.api.12,todo,
-src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,api,512,banking,banking.api.12,todo,
-src/lib/bank-feed/__tests__/sync.test.ts,test,api,300,banking,banking.api.12,todo,
-src/lib/bank-feed/__tests__/unended-consents.test.ts,test,api,21,banking,banking.api.12,todo,
+src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,api,356,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_feed_switch_campaign.py
+src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,api,512,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_feed_switch_notifications.py
+src/lib/bank-feed/__tests__/sync.test.ts,test,api,300,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_feed_sync.py
+src/lib/bank-feed/__tests__/unended-consents.test.ts,test,api,21,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-feed/account-scope.ts,lib,api,13,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_account_scope.py
 src/lib/bank-feed/bank-coverage.ts,lib,api,65,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_coverage.py; apps/web/src/lib/bank-feed/bank-coverage.ts
 src/lib/bank-feed/bank-match.ts,lib,api,30,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_match.py
@@ -5624,19 +5624,19 @@ src/lib/bank-feed/psu-authoriser.ts,lib,api,56,banking,banking.api.11,done,servi
 src/lib/bank-feed/request-return.ts,lib,api,14,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_request_return.py
 src/lib/bank-feed/return-url.ts,lib,api,53,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_return_url.py
 src/lib/bank-feed/service.ts,lib,api,1727,banking,banking.api.12,done,"services/api/src/api/transactions/bank_feed_service.py (calls), bank_feed_views.py (answers, selection matching), bank_feed_finalize.py (the finalize RPC)"
-src/lib/bank-feed/switch-campaign.ts,lib,api,366,banking,banking.api.12,todo,"banking.api.12: what the environment decides (switchCampaign, switchMailsEnabled, switchDaysLeft, closed to new, sunset) ported early by banking.delta.07 into services/api/src/api/transactions/bank_feed_switch_campaign.py; the switch states and the batch stay"
+src/lib/bank-feed/switch-campaign.ts,lib,api,366,banking,banking.api.12,done,services/api/src/api/transactions/bank_feed_switch_campaign.py
 src/lib/bank-feed/switch-link.ts,lib,api,25,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_switch_link.py; apps/web/src/lib/bank-feed/switch-link.ts
-src/lib/bank-feed/switch-notifications.ts,lib,api,454,banking,banking.api.12,todo,
-src/lib/bank-feed/sync.ts,lib,api,355,banking,banking.api.12,todo,
-src/lib/bank-feed/unended-consents.ts,lib,api,119,banking,banking.api.12,todo,
+src/lib/bank-feed/switch-notifications.ts,lib,api,454,banking,banking.api.12,done,services/api/src/api/transactions/bank_feed_switch_notifications.py
+src/lib/bank-feed/sync.ts,lib,api,355,banking,banking.api.12,done,services/api/src/api/transactions/bank_feed_sync.py
+src/lib/bank-feed/unended-consents.ts,lib,api,119,banking,banking.api.12,done,services/api/src/api/transactions/bank_feed_unended_consents.py
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,api,151,banking,banking.api.05,done,ported early by banking.delta.07: apps/web/src/lib/bank-sync/bank-search.test.ts at the delta pin; cases 20/20
-src/lib/bank-sync/__tests__/books-start.test.ts,test,api,96,banking,banking.api.12,todo,
-src/lib/bank-sync/__tests__/card-hold.test.ts,test,api,20,banking,banking.api.12,todo,
+src/lib/bank-sync/__tests__/books-start.test.ts,test,api,96,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
+src/lib/bank-sync/__tests__/card-hold.test.ts,test,api,20,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,api,38,banking,banking.api.05,done,services/api/src/api/tests/banking/test_bank_sync_ingest_route.py
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,api,44,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_bank_sync_small_libs.py
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,api,54,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_bank_sync_small_libs.py
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,api,135,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_bank_sync_persist_result.py
-src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,api,66,banking,banking.api.12,todo,
+src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,api,66,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,api,72,banking,banking.api.13,todo,
 src/lib/bank-sync/aggregator.ts,lib,api,41,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_aggregator.py
 src/lib/bank-sync/bank-search.ts,lib,api,106,banking,banking.api.05,done,ported early by banking.delta.07: apps/web/src/lib/bank-sync/bank-search.ts at the delta pin (browser-only)
