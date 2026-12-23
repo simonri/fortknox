@@ -5,6 +5,10 @@ the policy is ledger_settlement.py, and nothing here imports the bank engine, wh
 A settlement is the statement "these verifikat explain each other on this account"; it never touches the ledger. The
 rule lives in the reader: it is honoured only while every verifikat in it is still in the account's ledger-only list
 and their open amounts still sum to zero. Otherwise its verifikat return to the list, flagged, with nothing to repair.
+
+Accounted ran the writes on the caller's RLS client: only an owner, admin or member settles and undoes, each in their own
+name, a settlement names the company's own verifikat only, and nobody deletes, so this store has no delete. The write
+checks run against the session's acting user.
 """
 
 import json
@@ -21,6 +25,8 @@ from api.money import ORE_TOLERANCE, round_ore
 from api.reconciliation import db
 
 log = create_logger("reconciliation/ledger-settlement")
+
+_RLS_MESSAGE = 'new row violates row-level security policy for table "account_reconciliation_settlements"'
 
 type OpenAmounts = Mapping[str, Decimal | None]
 """Open amounts per verifikat as the bank engine computes them (open_amount_by_entry)."""
@@ -85,7 +91,22 @@ async def insert_ledger_settlement(
   session: AsyncSession, company_id: Any, *, settlement_id: str, account_number: str, settled_by: Any, entries: Sequence[Mapping[str, Any]]
 ) -> SettlementInsert:
   """insertLedgerSettlement: one statement, so the settlement lands whole or not at all. `entries` are
-  {journal_entry_id, amount}. A settlement is always named verifikat by verifikat (no matcher proposes one)."""
+  {journal_entry_id, amount}. A settlement is always named verifikat by verifikat (no matcher proposes one). The INSERT
+  policy refuses a viewer, a non-member, a settlement in someone else's name and another company's verifikat."""
+  [policy] = await db.rows(
+    session,
+    f"""
+    SELECT app.current_user_id() IS NULL
+      OR (CAST(:u AS uuid) = app.current_user_id()
+          AND CAST(:c AS uuid) IN ({db.WRITER_COMPANIES})
+          AND NOT EXISTS (
+            SELECT 1 FROM unnest(CAST(:jes AS uuid[])) AS x(je)
+             WHERE NOT EXISTS (SELECT 1 FROM journal_entries je WHERE je.id = x.je AND je.company_id = CAST(:c AS uuid)))) AS allowed
+    """,
+    {"c": str(company_id), "u": str(settled_by), "jes": [e["journal_entry_id"] for e in entries]},
+  )
+  if not policy["allowed"]:
+    return SettlementInsert(False, message=_RLS_MESSAGE)
   basis = bookkeeping.link_basis_columns("user_confirmed")
   _, error = await db.attempt(
     session,
@@ -117,19 +138,25 @@ async def insert_ledger_settlement(
 
 async def stamp_ledger_settlement_undone(session: AsyncSession, company_id: Any, account_number: str, settlement_id: str, undone_by: Any) -> list[str]:
   """stampLedgerSettlementUndone: stamp a settlement as undone (never deleted) and answer its verifikat. The guard on
-  undone_at makes it race-safe; an id that is no live settlement on this account answers []."""
-  found, error = await db.attempt(
-    session,
-    lambda: db.rows(
+  undone_at makes it race-safe; an id that is no live settlement on this account answers [], as does one the UPDATE policy
+  hides from the caller (a viewer, a non-member). Undoing in someone else's name raises."""
+
+  async def stamp() -> list[dict[str, Any]]:
+    stamped = await db.rows(
       session,
-      """
+      f"""
       UPDATE account_reconciliation_settlements SET undone_at = now(), undone_by = CAST(:u AS uuid)
        WHERE company_id = CAST(:c AS uuid) AND account_number = :acct AND settlement_id = CAST(:sid AS uuid) AND undone_at IS NULL
-      RETURNING journal_entry_id
+         AND (app.current_user_id() IS NULL OR company_id IN ({db.WRITER_COMPANIES}))
+      RETURNING journal_entry_id, app.current_user_id() IS NULL OR undone_by = app.current_user_id() AS allowed
       """,
       {"u": str(undone_by), "c": str(company_id), "acct": account_number, "sid": settlement_id},
-    ),
-  )
+    )
+    if not all(r["allowed"] for r in stamped):
+      raise RuntimeError(f"Kunde inte koppla bort verifikaten: {_RLS_MESSAGE}")
+    return stamped
+
+  found, error = await db.attempt(session, stamp)
   if error:
     raise RuntimeError(f"Kunde inte koppla bort verifikaten: {error}") from error
   return [r["journal_entry_id"] for r in found or []]
