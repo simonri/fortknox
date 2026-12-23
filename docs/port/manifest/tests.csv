@@ -4111,8 +4111,8 @@ src/lib/receipt-hunt/__tests__/ingest-arrival.test.ts,test,purchasing,3,109,todo
 src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
 src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,20,230,delta,delta b0b481b9d..f55bc8614: +60/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,12,106,delta,delta b0b481b9d..f55bc8614: +23/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
-src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,purchasing,1,30,todo,
-src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasing,2,56,todo,
+src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,purchasing,1,30,done,ported early by banking.delta.10: cases 1/1 (it.each of 2; services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py)
+src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasing,2,56,done,"ported early by banking.delta.10: cases 2/2 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py, plus the booked shapes on real rows)"
 src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,44,502,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
 src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,purchasing,7,248,todo,
 src/lib/reconciliation/__tests__/account-links.test.ts,test,reconciliation,4,33,todo,
@@ -4645,7 +4645,7 @@ src/lib/tic-budget/__tests__/budget.test.ts,test,company_lookup,13,160,todo,
 src/lib/tic-budget/__tests__/cache.test.ts,test,company_lookup,5,71,todo,
 src/lib/tic-budget/__tests__/status.test.ts,test,company_lookup,7,119,todo,
 src/lib/transactions/__tests__/announce-synced.test.ts,test,banking,4,75,todo,
-src/lib/transactions/__tests__/bank-link.parity.test.ts,test,banking,4,257,todo,
+src/lib/transactions/__tests__/bank-link.parity.test.ts,test,banking,4,257,done,ported by banking.delta.10: cases 4/4 (13 with the it.each; test_bank_link_parity.py: 7 strict behind_pin on link-journal-entry.ts (banking.delta.19) and bank-reconciliation.ts (reconciliation.delta.04))
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,banking,27,235,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 27/27 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,19,357,done,"cases 19/19 (apps/web/src/lib/transactions/batch-duplicates.test.ts, vitest)"
@@ -5779,7 +5779,7 @@ src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,delta,deleted u
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 14/14 (test_recalculate_draft_run.py; the it.each over five statuses as a parametrize, 18 collected; parity test_parity_salary_api06.py)"
 src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,dropped,deleted upstream at f55bc8614
-src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
+src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,dropped,deleted upstream; closed early by banking.delta.10: its booked shapes stay as real-row cases in services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,vat,2,43,dropped,deleted upstream at f55bc8614
 src/lib/worklist/__tests__/visible-total.test.ts,test,agent,5,27,dropped,deleted upstream at f55bc8614
 scripts/checks/__tests__/event-route-init.test.ts,test,tooling,4,183,replaced,deleted upstream at f55bc8614

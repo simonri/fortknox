@@ -9578,8 +9578,8 @@ src/lib/receipt-hunt/__tests__/ingest-arrival.test.ts,test,api,109,purchasing,pu
 src/lib/receipt-hunt/__tests__/ingest.test.ts,test,api,378,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
 src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,api,230,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +60/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,api,106,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +23/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
-src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,api,30,purchasing,purchasing.delta.09,todo,
-src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,api,56,purchasing,purchasing.delta.09,todo,
+src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,api,30,purchasing,purchasing.delta.09,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,api,56,purchasing,purchasing.delta.09,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 src/lib/receipt-hunt/__tests__/select.test.ts,test,api,502,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
 src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,api,248,purchasing,purchasing.api.08,todo,
 src/lib/receipt-hunt/adjudicate.ts,lib,api,212,purchasing,purchasing.api.04,delta,delta b0b481b9d..f55bc8614: +6/-4; ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/adjudicate.py; its test file stays purchasing.api.04's
@@ -9592,7 +9592,7 @@ src/lib/receipt-hunt/hunt.ts,lib,api,791,purchasing,purchasing.api.05,delta,delt
 src/lib/receipt-hunt/ingest.ts,lib,api,393,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +58/-1; ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/ingest.py (channels' mail-search service is a stub); its test file stays purchasing.api.05's
 src/lib/receipt-hunt/mail-intelligence.ts,lib,api,271,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +37/-3; ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/mail_intelligence.py; its test file stays purchasing.api.05's
 src/lib/receipt-hunt/portal-directory.ts,lib,api,266,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +76/-9; ported early by purchasing.api.02: services/api/src/api/expenses/receipt_hunt/portal_directory.py; its test file stays purchasing.api.05's
-src/lib/receipt-hunt/purchases-without-underlag.ts,lib,api,101,banking,banking.api.09,delta,"delta b0b481b9d..f55bc8614: +18/-32; renamed upstream from src/lib/transactions/purchases-without-underlag.ts (b0b481b9d..f55bc8614, similarity 67%); services/api/src/api/transactions/purchases_without_underlag.py (fetch_purchases_without_underlag; lookback_since reproduces Date#setMonth rollover)"
+src/lib/receipt-hunt/purchases-without-underlag.ts,lib,api,101,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/purchases_without_underlag.py (reads open_bank_rows; the lookback from the Swedish day)
 src/lib/receipt-hunt/select.ts,lib,api,395,purchasing,purchasing.api.05,delta,delta b0b481b9d..f55bc8614: +31/-4; ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/select.py (agent's scoreUnderlagCandidates is a stub); its test file stays purchasing.api.05's
 src/lib/receipt-hunt/underlag-elsewhere.ts,lib,api,281,purchasing,purchasing.api.08,todo,
 src/lib/reconciliation/__tests__/account-links.test.ts,test,api,33,reconciliation,reconciliation.api.05,todo,
@@ -10682,9 +10682,9 @@ src/lib/tic-budget/cache.ts,lib,api,83,company_lookup,company_lookup.api.04,todo
 src/lib/tic-budget/proxy.ts,lib,api,17,company_lookup,company_lookup.api.04,todo,
 src/lib/tic-budget/service-client.ts,lib,api,17,company_lookup,company_lookup.api.04,todo,
 src/lib/tic-budget/status.ts,lib,api,134,company_lookup,company_lookup.api.04,todo,
-src/lib/transactions/__tests__/__snapshots__/ingest-characterisation.test.ts.snap,test,api,0,banking,banking.delta.10,todo,
+src/lib/transactions/__tests__/__snapshots__/ingest-characterisation.test.ts.snap,test,api,0,banking,banking.delta.10,done,"services/api/src/api/tests/banking/snapshots/ingest_characterisation.json (the three vitest snapshots as JSON, checked to render back to the .snap text; read by the ingest-characterisation.test.ts port, banking.delta.13)"
 src/lib/transactions/__tests__/announce-synced.test.ts,test,api,75,banking,banking.api.17,todo,
-src/lib/transactions/__tests__/bank-link.parity.test.ts,test,api,257,banking,banking.delta.10,todo,
+src/lib/transactions/__tests__/bank-link.parity.test.ts,test,api,257,banking,banking.delta.10,done,ported by banking.delta.10: services/api/src/api/tests/banking/test_bank_link_parity.py
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,api,235,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,api,139,banking,banking.api.07,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,api,357,banking,banking.api.07,done,banking.delta.01: apps/web/src/lib/transactions/batch-duplicates.test.ts
@@ -12936,7 +12936,7 @@ src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,delta,delet
 src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/salary/recalculate_draft_run.py (the support script itself is salary.script.01)
 src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/salary/traktamente.py (parity: traktamente, mileage_allowance)"
 src/lib/tax/__tests__/expense-warnings.test.ts,test,api,40,tax,tax.api.03,dropped,deleted upstream at f55bc8614
-src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,banking,banking.api.09,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,banking,banking.api.09,dropped,deleted upstream; closed early by banking.delta.10: its booked shapes stay as real-row cases in services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,api,43,vat,vat.api.01,dropped,deleted upstream at f55bc8614
 src/lib/worklist/__tests__/visible-total.test.ts,test,api,27,agent,agent.api.14,dropped,deleted upstream at f55bc8614
 src/lib/worklist/visible-total.ts,lib,api,39,agent,agent.api.14,dropped,deleted upstream at f55bc8614

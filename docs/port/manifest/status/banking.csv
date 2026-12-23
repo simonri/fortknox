@@ -444,7 +444,7 @@ stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src
 chunks,banking.api.08,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"
 files,src/lib/transactions/unbooked.ts,delta,delta b0b481b9d..f55bc8614: +37/-112; services/api/src/api/transactions/unbooked.py (count_unbooked_bank_transactions; fetch_anchored_transaction_ids); api.transactions.service.count_unbooked_bank_transactions delegates
 files,src/lib/transactions/migration-coverage.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end, pre_migration_scan_account, fetch_open_pre_migration_rows)"
-files,src/lib/receipt-hunt/purchases-without-underlag.ts,delta,"delta b0b481b9d..f55bc8614: +18/-32; renamed upstream from src/lib/transactions/purchases-without-underlag.ts (b0b481b9d..f55bc8614, similarity 67%); services/api/src/api/transactions/purchases_without_underlag.py (fetch_purchases_without_underlag; lookback_since reproduces Date#setMonth rollover)"
+files,src/lib/receipt-hunt/purchases-without-underlag.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/purchases_without_underlag.py (reads open_bank_rows; the lookback from the Swedish day)
 files,src/lib/transactions/period-filter.ts,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
 files,src/lib/transactions/split-match.ts,done,"apps/web/src/lib/transactions/split-match.ts (verbatim, browser-only); at the new pin, ported early by banking.delta.04"
 files,src/lib/transactions/underlag-status.ts,done,apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types
@@ -452,7 +452,7 @@ files,src/lib/transactions/__tests__/is-booked.test.ts,delta,delta b0b481b9d..f5
 files,src/lib/transactions/__tests__/origin.test.ts,done,services/api/src/api/tests/banking/test_origin_lib.py
 files,src/lib/transactions/__tests__/unbooked.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-110; services/api/src/api/tests/banking/test_unbooked_lib.py
 files,src/lib/transactions/__tests__/migration-coverage.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/tests/banking/test_migration_coverage_lib.py
-files,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+files,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,dropped,deleted upstream; closed early by banking.delta.10: its booked shapes stay as real-row cases in services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 files,src/lib/transactions/__tests__/period-filter.test.ts,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
 files,src/lib/transactions/__tests__/split-match.test.ts,done,"apps/web/src/lib/transactions/split-match.test.ts (vitest); cases 13/13; at the new pin, ported early by banking.delta.04"
 files,src/lib/transactions/__tests__/underlag-status.test.ts,done,apps/web/src/lib/transactions/underlag-status.test.ts (vitest)
@@ -460,7 +460,7 @@ tests,src/lib/transactions/__tests__/is-booked.test.ts,delta,delta b0b481b9d..f5
 tests,src/lib/transactions/__tests__/origin.test.ts,done,cases 10/10 (services/api/src/api/tests/banking/test_origin_lib.py; the it.each case parametrized over its 3 sources)
 tests,src/lib/transactions/__tests__/unbooked.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-110; cases 9/9 (services/api/src/api/tests/banking/test_unbooked_lib.py; plus one case on the service entry point)
 tests,src/lib/transactions/__tests__/migration-coverage.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: cases 11/11 (tests/banking/test_migration_coverage_lib.py)
-tests,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
+tests,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,dropped,deleted upstream; closed early by banking.delta.10: its booked shapes stay as real-row cases in services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 tests,src/lib/transactions/__tests__/period-filter.test.ts,done,cases 14/14 (apps/web/src/lib/transactions/period-filter.test.ts)
 tests,src/lib/transactions/__tests__/split-match.test.ts,done,cases 13/13 (apps/web/src/lib/transactions/split-match.test.ts); ported early by banking.delta.04
 tests,src/lib/transactions/__tests__/underlag-status.test.ts,done,cases 7/7 (apps/web/src/lib/transactions/underlag-status.test.ts)
@@ -913,3 +913,11 @@ tests,src/lib/payments/__tests__/payee-alerts.test.ts,todo,cases 4/15 by banking
 stubs,api.cash_accounts.swedbank.normalize_swedbank_id,done,ported by banking.delta.10
 stubs,api.cash_accounts.nordea.NORDEA_SIGNER_ID_PATTERN,done,ported by banking.delta.10
 stubs,web:apps/web/src/lib/payments/payee-change.ts,done,ported by banking.delta.10
+files,src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+tests,src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,done,"ported early by banking.delta.10: cases 2/2 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py, plus the booked shapes on real rows)"
+files,src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+tests,src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,done,ported early by banking.delta.10: cases 1/1 (it.each of 2; services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py)
+files,src/lib/transactions/__tests__/__snapshots__/ingest-characterisation.test.ts.snap,done,"services/api/src/api/tests/banking/snapshots/ingest_characterisation.json (the three vitest snapshots as JSON, checked to render back to the .snap text; read by the ingest-characterisation.test.ts port, banking.delta.13)"
+files,src/lib/transactions/__tests__/bank-link.parity.test.ts,done,ported by banking.delta.10: services/api/src/api/tests/banking/test_bank_link_parity.py
+tests,src/lib/transactions/__tests__/bank-link.parity.test.ts,done,ported by banking.delta.10: cases 4/4 (13 with the it.each; test_bank_link_parity.py: 7 strict behind_pin on link-journal-entry.ts (banking.delta.19) and bank-reconciliation.ts (reconciliation.delta.04))
+chunks,banking.delta.10,done,15 of 15 file rows closed in three parts

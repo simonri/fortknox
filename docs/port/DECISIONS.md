@@ -1521,3 +1521,4 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-23] banking.delta.10: SVEA_BANK_BICS, is_svea_bank_iban and settings_bank_bic are added to salary's bank_account.py, where Accounted keeps them (bank-account.ts), instead of a stub for three small pure definitions.
 - [2026-12-23] banking.delta.10: resolve_paying_account finds the primary by its ledger account, not its row id: ledger_account is unique per company, so the row is the same.
 - [2026-12-23] banking.delta.10: purchasing's payment batch /file route sends batch_file_bytes(data), one line ahead of purchasing.delta.03, since an LB file sent as UTF-8 would break its fixed widths at the bank.
+- [2026-12-23] banking.delta.10: purchases-without-underlag.ts moved to receipt-hunt upstream to avoid a TS module cycle; the Python port stays in api.transactions (banking owns the row, Python has no such cycle).
