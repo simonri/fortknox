@@ -2,8 +2,7 @@
 the dashboard PDF route, the v1 PDF route, the public token PDF route and the token page all load and print.
 
 The door decides only who reads (auth or token) and whether the reader may issue the run's sections; loading, the
-audience and the PDF are here. The dashboard PDF route and the token page still load their own rows until their own
-delta chunks move them here.
+audience and the PDF are here.
 """
 
 from dataclasses import dataclass

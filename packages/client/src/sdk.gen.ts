@@ -12371,9 +12371,9 @@ export const getRunPayslipPdf = <ThrowOnError extends boolean = false>(
  *
  * What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a
  * server component in Accounted): the link's state, and for a live link the run's period and payout date, the
- * employee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,
- * `not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not
- * be read). The token is the authentication; no-store, and the raw token is never logged.
+ * employee's name, the employer as the PDF prints it and the effective amounts (effective_row). `data.status` is the
+ * page's branch: `expired`, `revoked`, `not_found` (an invalid or unknown token) or `unavailable` (a live link whose
+ * payslip could not be loaded). The token is the authentication; no-store, and the raw token is never logged.
  */
 export const getPublicPayslip = <ThrowOnError extends boolean = false>(
   options: Options<GetPublicPayslipData, ThrowOnError>,

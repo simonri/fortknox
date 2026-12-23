@@ -4352,7 +4352,7 @@ src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,todo,
 src/lib/salary/__tests__/line-item-roles.test.ts,test,salary,16,444,todo,
 src/lib/salary/__tests__/list-runs.test.ts,test,salary,9,131,done,cases 9/9 (test_list_runs.py)
 src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,delta,delta b0b481b9d..f55bc8614: +5/-83; cases 8/8 (test_lonevaxling.py)
-src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,salary,44,537,delta,"delta b0b481b9d..f55bc8614: +355/-18; cases 18/18 (vitest; the SalaryLineItemTypeSchema, TAX_FREE_REIMBURSEMENT_TYPES and isCalculatedLineType assertions in test_web_salary_contract.py against the Python ports)"
+src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,salary,44,537,done,cases 44/44 (vitest; SalaryLineItemTypeSchema is checked in test_web_salary_contract.py); ported early by salary.delta.03
 src/lib/salary/__tests__/mark-paid.test.ts,test,salary,11,150,delta,"delta b0b481b9d..f55bc8614: +49/-1; cases 6/6 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update); salary.delta.02 updated the cases its early port changed and added some of the new ones, the rest is open"
 src/lib/salary/__tests__/medelantal.test.ts,test,salary,16,190,done,cases 16/16 (test_medelantal.py; +2 numeric-type cases; parity test_parity_salary_api05.py)
 src/lib/salary/__tests__/next-run-period.test.ts,test,salary,26,212,done,"cases 26/26 (test_next_run_period.py and, for the 9 runPeriodChoices cases, apps/web/src/lib/salary/next-run-period.test.ts); at f55bc8614, ported early by salary.delta.03"

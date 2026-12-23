@@ -23,6 +23,7 @@ from api.common.zod import OMIT, ZodModel, ZString, min_len, safe_parse, uuid, z
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.postgres import DBSession
+from api.salary.effective_figures import effective_row
 from api.salary.payment_endpoints import js_json
 from api.salary.payslips import links
 from api.salary.payslips.build_payslip_data import parse_payslip_audience_param, parse_payslip_preview_param
@@ -120,9 +121,9 @@ payslip_page_rate_limiter = create_token_rate_limiter(max=20, window_ms=60_000)
 async def get_public_payslip(session: DBSession, token: str) -> Response:
   """What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a
   server component in Accounted): the link's state, and for a live link the run's period and payout date, the
-  employee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,
-  `not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not
-  be read). The token is the authentication; no-store, and the raw token is never logged."""
+  employee's name, the employer as the PDF prints it and the effective amounts (effective_row). `data.status` is the
+  page's branch: `expired`, `revoked`, `not_found` (an invalid or unknown token) or `unavailable` (a live link whose
+  payslip could not be loaded). The token is the authentication; no-store, and the raw token is never logged."""
   if not payslip_page_rate_limiter.allow(token):
     return PlainTextResponse("Too many requests", status_code=429)
 
@@ -137,43 +138,24 @@ async def get_public_payslip(session: DBSession, token: str) -> Response:
   link = resolved.link
   await set_session_context(session, DBContext(company_id=UUID(str(link["company_id"])), actor_type="system", actor_label="payslip-link"))
 
-  company_id = str(link["company_id"])
-  run_result = await attempt(
-    session,
-    "SELECT period_year, period_month, payment_date FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id::text = :c",
-    {"id": str(link["salary_run_id"]), "c": company_id},
-  )
-  sre_result = await attempt(
-    session,
-    """
-      SELECT sre.gross_salary, sre.tax_withheld, sre.tax_withheld_override, sre.net_salary,
-             (SELECT jsonb_build_object('first_name', e.first_name, 'last_name', e.last_name) FROM employees e WHERE e.id = sre.employee_id) AS employee
-      FROM salary_run_employees sre
-      WHERE sre.salary_run_id = CAST(CAST(:r AS text) AS uuid) AND sre.employee_id = CAST(CAST(:e AS text) AS uuid)
-    """,
-    {"r": str(link["salary_run_id"]), "e": str(link["employee_id"])},
-  )
-  company_result = await attempt(session, "SELECT name FROM companies WHERE id::text = :c", {"c": company_id})
-
-  # .single(): an error, no row or more than one row is no data.
-  def single(result: Any) -> dict[str, Any] | None:
-    return json_row(result.rows[0]) if result.error is None and len(result.rows) == 1 else None
-
-  run, sre, company = single(run_result), single(sre_result), single(company_result)
-  if run is None or sre is None or company is None:
+  # The one payslip load, so the page shows the employer name and the effective figures the PDF, booking and AGI use.
+  loaded = await load_payslip(session, company_id=link["company_id"], salary_run_id=link["salary_run_id"], employee_id=link["employee_id"])
+  if isinstance(loaded, PayslipLoadFailure):
     return page({"status": "unavailable"})
+  run, employee = loaded.run, loaded.employee
+  figures = effective_row({**loaded.sre, "employee": {"f_skatt_status": (employee or {}).get("f_skatt_status")}})
   return page(
     {
       "status": "ok",
-      "company_name": company["name"],
+      "company_name": loaded.company["name"],
       "period_year": run["period_year"],
       "period_month": run["period_month"],
       "payment_date": run["payment_date"],
-      "gross_salary": sre["gross_salary"],
-      "tax_withheld": sre["tax_withheld"],
-      "tax_withheld_override": sre["tax_withheld_override"],
-      "net_salary": sre["net_salary"],
-      "employee": sre["employee"],
+      "gross_salary": figures.gross_salary,
+      "tax_withheld": figures.tax_withheld,
+      "extra_tax_withheld": figures.extra_tax_withheld,
+      "net_salary": figures.net_salary,
+      "employee": {"first_name": employee["first_name"], "last_name": employee["last_name"]} if employee else None,
     }
   )
 

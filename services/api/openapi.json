@@ -19597,7 +19597,7 @@
           "salary"
         ],
         "summary": "Public payslip summary behind an emailed link",
-        "description": "What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a\nserver component in Accounted): the link's state, and for a live link the run's period and payout date, the\nemployee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,\n`not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not\nbe read). The token is the authentication; no-store, and the raw token is never logged.",
+        "description": "What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a\nserver component in Accounted): the link's state, and for a live link the run's period and payout date, the\nemployee's name, the employer as the PDF prints it and the effective amounts (effective_row). `data.status` is the\npage's branch: `expired`, `revoked`, `not_found` (an invalid or unknown token) or `unavailable` (a live link whose\npayslip could not be loaded). The token is the authentication; no-store, and the raw token is never logged.",
         "operationId": "get_public_payslip",
         "parameters": [
           {

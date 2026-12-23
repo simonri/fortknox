@@ -315,7 +315,40 @@ describe("/payslip/$token", () => {
     ).toBeTruthy();
   });
 
-  it("shows the payslip with the effective tax and net, and links the PDF on the API", async () => {
+  it("shows the payslip's effective figures, and links the PDF on the API", async () => {
+    await renderPayslip({
+      data: {
+        status: "ok",
+        company_name: "Bolaget AB",
+        period_year: 2026,
+        period_month: 6,
+        payment_date: "2026-06-25",
+        gross_salary: 30000,
+        tax_withheld: 8000,
+        extra_tax_withheld: 1000,
+        net_salary: 22000,
+        employee: { first_name: "Anna", last_name: "Andersson" },
+      },
+    });
+    expect(await screen.findByText("Lönespecifikation juni 2026")).toBeTruthy();
+    expect(screen.getByText("Bolaget AB")).toBeTruthy();
+    expect(screen.getByText("Anna Andersson")).toBeTruthy();
+    const text = document.body.textContent ?? "";
+    expect(text.replace(/\s/g, "")).toContain("Skatteavdrag−8000kr");
+    expect(text.replace(/\s/g, "")).toContain(
+      "varavextraskatteavdrag(begärt)−1000kr",
+    );
+    expect(text.replace(/\s/g, "")).toContain("Nettolön22000kr");
+    expect(screen.getByText("Lönespecifikation juni 2026.pdf")).toBeTruthy();
+    expect(screen.getByText("via Fortknox")).toBeTruthy();
+    expect(apiFetch).toHaveBeenCalledWith("/payslip/tok", {
+      cache: "no-store",
+    });
+    const link = screen.getByRole("link", { name: /Ladda ner PDF/ });
+    expect(link.getAttribute("href")).toMatch(/\/payslip\/tok\/pdf$/);
+  });
+
+  it("leaves the extra tax row out when none was requested", async () => {
     await renderPayslip({
       data: {
         status: "ok",
@@ -325,22 +358,12 @@ describe("/payslip/$token", () => {
         payment_date: "2026-06-25",
         gross_salary: 30000,
         tax_withheld: 7000,
-        tax_withheld_override: 6500,
+        extra_tax_withheld: 0,
         net_salary: 23000,
-        employee: { first_name: "Anna", last_name: "Andersson" },
+        employee: null,
       },
     });
     expect(await screen.findByText("Lönespecifikation juni 2026")).toBeTruthy();
-    expect(screen.getByText("Bolaget AB")).toBeTruthy();
-    expect(screen.getByText("Anna Andersson")).toBeTruthy();
-    const text = document.body.textContent ?? "";
-    // Override 6 500 replaces the 7 000 withheld, so the net grows by the 500.
-    expect(text.replace(/\s/g, "")).toContain("−6500kr");
-    expect(text.replace(/\s/g, "")).toContain("23500kr");
-    expect(apiFetch).toHaveBeenCalledWith("/payslip/tok", {
-      cache: "no-store",
-    });
-    const link = screen.getByRole("link", { name: /Ladda ner PDF/ });
-    expect(link.getAttribute("href")).toMatch(/\/payslip\/tok\/pdf$/);
+    expect(screen.queryByText(/extra skatteavdrag/)).toBeNull();
   });
 });
