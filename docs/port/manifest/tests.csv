@@ -2210,7 +2210,7 @@ src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,6,44,done,de
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,8,54,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 8/8 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,12,135,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 12/12 (test_bank_sync_persist_result.py; +the balance reference on real rows in test_pg_bank_sync_result.py)
 src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,banking,4,66,done,cases 4/4; services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
-src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,banking,8,72,todo,
+src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,banking,8,72,done,banking.api.13: services/api/src/api/tests/banking/test_sync_hold_message.py and vitest apps/web/src/lib/bank-sync/sync-hold-message.test.ts; cases 8/8
 src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,16,241,delta,delta b0b481b9d..f55bc8614: +172/-5; cases 9/9 services/api/src/api/tests/purchasing/test_bankgiro.py
 src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,45,249,delta,delta b0b481b9d..f55bc8614: +31/-0; cases 41/41 services/api/src/api/tests/purchasing/test_bankgiro.py
 src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,todo,
@@ -2667,16 +2667,16 @@ src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done
 src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,banking,12,83,done,ported early by banking.delta.09: cases 12/12 (test_cash_account_card_ledger_lib.py)
 src/lib/cash-accounts/__tests__/configuration-usage.test.ts,test,banking,3,75,done,"ported by banking.delta.09: cases 3/3 (test_cash_account_configuration_lib.py; the billing gate replaced, the connection a real row)"
 src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,16,161,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 15/16 (25 rows; test_cash_account_configuration_lib.py; the PGRST202 fallback to the old function is a PostgREST deploy window with no counterpart)
-src/lib/cash-accounts/__tests__/file-account.test.ts,test,banking,23,192,todo,
+src/lib/cash-accounts/__tests__/file-account.test.ts,test,banking,23,192,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_file_account_lib.py; cases 23/23
 src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,done,"cases 16/16 (33 rows; test_cash_account_heal_twins_lib.py; the four RPCs replaced on their modules, the receipt read on a real processing_history row; plus non-TS cases for non-uuid report ids and a trailing-newline fingerprint)"
 src/lib/cash-accounts/__tests__/invoice-payee-candidates.test.ts,test,banking,7,91,done,ported by banking.delta.09: cases 7/7 (vitest apps/web/src/lib/cash-accounts/invoice-payee-candidates.test.ts)
 src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,18,282,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 18/18 (15 in test_cash_account_invoice_payee_lib.py on real rows, the 3 blankPrimaryPayeeAccount cases in vitest apps/web/src/lib/cash-accounts/invoice-payee-rules.test.ts)"
 src/lib/cash-accounts/__tests__/invoice-payment-accounts.test.ts,test,invoicing,22,365,delta,"delta b0b481b9d..f55bc8614: +17/-4; renamed upstream from src/lib/invoices/__tests__/payment-accounts.test.ts (b0b481b9d..f55bc8614, similarity 93%); cases 21/21 (test_api07_early_lib_tests.py)"
 src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,10,82,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 10/10 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
 src/lib/cash-accounts/__tests__/ledger-change-client.test.ts,test,banking,2,56,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-change-client.test.ts; cases 2/2
-src/lib/cash-accounts/__tests__/ledger-change.busy-retry.test.ts,test,banking,4,139,todo,
-src/lib/cash-accounts/__tests__/ledger-change.test.ts,test,banking,27,563,todo,
-src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,test,banking,29,231,todo,
+src/lib/cash-accounts/__tests__/ledger-change.busy-retry.test.ts,test,banking,4,139,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_change_lib.py; cases 4/4
+src/lib/cash-accounts/__tests__/ledger-change.test.ts,test,banking,27,563,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_change_lib.py; cases 27/27 (real rows and the real save)
+src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,test,banking,29,231,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_evidence_lib.py; cases 29/29
 src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,19,133,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 19/19 (test_bank_sync_small_libs.py)
 src/lib/cash-accounts/__tests__/ledger-suggestion-client.test.ts,test,banking,13,216,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-suggestion-client.test.ts; cases 13/13
 src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,test,banking,19,237,todo,
@@ -2685,8 +2685,8 @@ src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,test,banking,3,29,todo
 src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,banking,60,972,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 60/60 (test_cash_account_orphaned_ledgers.py; real rows; the removed readers are test helpers over load_counter_leg_topology and describe_cash_account_siblings, as upstream)"
 src/lib/cash-accounts/__tests__/physical-account-key.test.ts,test,banking,12,89,done,ported by banking.delta.09: cases 12/12 (test_cash_account_physical_account_key.py; plus the folded and failed-read answers)
 src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,10,104,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 10/10 (6 in test_cash_account_primary_lib.py, the 4 paymentBankRow cases in vitest apps/web/src/lib/cash-accounts/primary.test.ts)"
-src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,test,banking,6,88,todo,
-src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,banking,8,109,todo,
+src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,test,banking,6,88,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-iban-of-other-account.test.ts; cases 6/6
+src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,banking,8,109,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-number-of-other-account.test.ts; cases 8/8
 src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,test,banking,2,24,done,ported early by banking.delta.03: cases 2/2 (test_cash_account_resolve_default_lib.py)
 src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,banking,9,150,todo,
 src/lib/cash-accounts/__tests__/service.test.ts,test,banking,79,1196,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 79/79 (test_cash_account_service_lib.py; the onboarding-preview it.each is still needs_stub on import_export)

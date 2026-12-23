@@ -6,10 +6,10 @@
  *
  * Web copy of Accounted's src/lib/cash-accounts/invoice-payee-rules.ts (banking.api.13's row) by tenancy.delta.04,
  * for InvoicePaymentAccountsSettings at the pin. cashAccountPayee, isUsableInvoicePayee and isBankCashAccount are
- * the existing web copy in ./invoice-payee (re-exported here, where the pin keeps them). The two helpers the rules
- * read from other libs are copied privately at the bottom: isLedgerCurrency (lib/bookkeeping/currency-utils.ts) and
- * resolveDomesticBankAccount (lib/bankgiro/domestic-account.ts, purchasing).
+ * the existing web copy in ./invoice-payee (re-exported here, where the pin keeps them). resolveDomesticBankAccount
+ * (lib/bankgiro/domestic-account.ts, purchasing) is copied privately at the bottom.
  */
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
 import {
   cashAccountPayee,
   isBankCashAccount,
@@ -233,12 +233,7 @@ export function blankPrimaryPayeeAccount(
   );
 }
 
-// ── Private copies of the helpers above read from other libs ─────────────────
-
-/** lib/bookkeeping/currency-utils.ts isLedgerCurrency. */
-function isLedgerCurrency(currency: string | null | undefined): boolean {
-  return !currency || currency === "SEK";
-}
+// ── Private copy of the helper above reads from another lib ──────────────────
 
 /**
  * lib/bankgiro/domestic-account.ts resolveDomesticBankAccount, the verdict

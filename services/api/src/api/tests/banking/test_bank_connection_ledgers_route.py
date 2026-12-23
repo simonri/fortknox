@@ -1,5 +1,5 @@
 """Port of src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts (13): PATCH /bank/connections/{id}/ledgers,
-change a bank account's ledger account on any connection (crm#1395). change_bank_account_ledgers is a stub, faked as the
+change a bank account's ledger account on any connection (crm#1395). change_bank_account_ledgers is faked as the
 TS mocked it."""
 
 from typing import Any

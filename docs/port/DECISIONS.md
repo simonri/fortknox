@@ -1806,3 +1806,5 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-23] banking.api.12: run_unended_consent_cron has its own module (bank_feed_unended_consents.py), as the TS has unended-consents.ts; the banking.api.10 stub in bank_feed_cron.py is gone.
 - [2026-12-23] banking.api.12: a bank switch mail's log row is committed before the send, as the TS's own statement was: a run killed in between finds the row and does not mail twice.
 - [2026-12-23] banking.api.12: the bank_switch_progress RPC is ported as grouped SQL read by bank_switch_progress_totals; its service_role grant has no counterpart (PLAN 4.1).
+- [2026-12-24] banking.api.13: invoice-payee-rules.ts gets no Python module of its own: the three functions the server reads already live in api.cash_accounts.invoice_payee, and the rest is only imported by components (the web copy).
+- [2026-12-24] banking.api.13: a ledger change onto a statement-file account keeps the TS rule "the twins never fail the move": until banking.api.18 ports channel_twins its stub is logged as a warning and no copies are set aside.

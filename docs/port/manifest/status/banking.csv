@@ -840,7 +840,7 @@ tests,src/extensions/general/enable-banking/lib/__tests__/consent-expiry-notific
 files,src/extensions/general/enable-banking/lib/__tests__/sync-stored-card-hold.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_sync_stored_card_hold.py; cases 3/3 (banking.delta.08)
 tests,src/extensions/general/enable-banking/lib/__tests__/sync-stored-card-hold.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_sync_stored_card_hold.py; cases 3/3 (banking.delta.08)
 files,src/lib/bank-sync/consent-expiry-notification.ts,done,ported early by banking.delta.08: services/api/src/api/transactions/bank_consent_expiry_notification.py
-files,src/lib/bank-sync/sync-hold-message.ts,todo,"rateLimitMessages, retryAfterSeconds ported early by banking.delta.08: services/api/src/api/transactions/sync_hold_message.py; still open: syncCooldownMessages, SYNC_HOLD_UNTIMED, syncHoldMessage and the web copy"
+files,src/lib/bank-sync/sync-hold-message.ts,done,banking.api.13: services/api/src/api/transactions/sync_hold_message.py; also web: apps/web/src/lib/bank-sync/sync-hold-message.ts
 chunks,banking.delta.08,done,all 30 file rows closed in three parts
 files,src/lib/cash-accounts/__tests__/configuration-usage.test.ts,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_configuration_lib.py
 tests,src/lib/cash-accounts/__tests__/configuration-usage.test.ts,done,"ported by banking.delta.09: cases 3/3 (test_cash_account_configuration_lib.py; the billing gate replaced, the connection a real row)"
@@ -1231,7 +1231,7 @@ tests,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,"services/api
 files,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
 tests,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py; cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
 files,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
-tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)"
+tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
 files,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; test_unended_consents_cron.py
 tests,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
 files,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py
@@ -1444,3 +1444,24 @@ stubs,api.transactions.bank_feed_switch_notifications.run_bank_switch_reminder_c
 stubs,api.transactions.service.switch_states_for_companies,done,ported: services/api/src/api/transactions/bank_feed_switch_campaign.py
 stubs,api.transactions.service.send_byra_nudge,done,ported: services/api/src/api/transactions/bank_feed_switch_notifications.py
 chunks,banking.api.12,done,"bank feed service, account sync, switch campaign, unended consents; the three Open Payments crons stay placeholders until mcp's ais_connector_mode and call_connector_operation are ported"
+files,src/lib/cash-accounts/file-account.ts,done,banking.api.13: services/api/src/api/cash_accounts/file_account.py (the import page chunk copies fileAccountLabel to the web)
+files,src/lib/cash-accounts/invoice-payee-rules.ts,done,"banking.api.13: the server reads cashAccountPayee, isUsableInvoicePayee and isBankCashAccount: services/api/src/api/cash_accounts/invoice_payee.py; the browser-only rest and all of it: apps/web/src/lib/cash-accounts/invoice-payee-rules.ts"
+files,src/lib/cash-accounts/ledger-change.ts,done,banking.api.13: services/api/src/api/cash_accounts/ledger_change.py
+files,src/lib/bank-sync/__tests__/sync-hold-message.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_sync_hold_message.py and vitest apps/web/src/lib/bank-sync/sync-hold-message.test.ts
+tests,src/lib/bank-sync/__tests__/sync-hold-message.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_sync_hold_message.py and vitest apps/web/src/lib/bank-sync/sync-hold-message.test.ts; cases 8/8
+files,src/lib/cash-accounts/__tests__/file-account.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_file_account_lib.py
+tests,src/lib/cash-accounts/__tests__/file-account.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_file_account_lib.py; cases 23/23
+files,src/lib/cash-accounts/__tests__/ledger-change.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_change_lib.py
+tests,src/lib/cash-accounts/__tests__/ledger-change.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_change_lib.py; cases 27/27 (real rows and the real save)
+files,src/lib/cash-accounts/__tests__/ledger-change.busy-retry.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_change_lib.py
+tests,src/lib/cash-accounts/__tests__/ledger-change.busy-retry.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_change_lib.py; cases 4/4
+files,src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_evidence_lib.py
+tests,src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_evidence_lib.py; cases 29/29
+files,src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-iban-of-other-account.test.ts
+tests,src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-iban-of-other-account.test.ts; cases 6/6
+files,src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-number-of-other-account.test.ts
+tests,src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-number-of-other-account.test.ts; cases 8/8
+stubs,api.cash_accounts.ledger_change.change_bank_account_ledgers,done,ported: banking.api.13
+stubs,api.transactions.sync_hold_message.sync_hold_message,done,ported: banking.api.13
+stubs,web:apps/web/src/lib/bank-sync/sync-hold-message.ts syncHoldMessage,done,ported: banking.api.13
+stubs,web:apps/web/src/lib/cash-accounts/invoice-payee-rules.ts,done,ported whole by tenancy.delta.04; pinned by banking.api.13 (isLedgerCurrency imported; resolveDomesticBankAccount stays a private copy until purchasing brings lib/bankgiro/domestic-account.ts to the web)
