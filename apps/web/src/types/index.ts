@@ -363,9 +363,8 @@ export type InvoiceStatus =
   | "partially_paid"
   | "overdue"
   | "cancelled"
-  // Fortknox web copy: held at b0b481b9d until invoicing.delta.15 (invoice-list-sort.ts) and invoicing.delta.02
-  // (sales-orders/[id]/page.tsx) bring their Record<InvoiceStatus> maps to the pin: 'written_off' is left out.
-  | "credited";
+  | "credited"
+  | "written_off";
 
 // Invoice document type
 export type InvoiceDocumentType =

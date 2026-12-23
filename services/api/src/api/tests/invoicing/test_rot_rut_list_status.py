@@ -86,13 +86,11 @@ GRON_LINES = [{"deduction_type": "gron_teknik"}, {"deduction_type": None}]
 
 
 class TestGronTeknik:
-  def test_reads_a_paid_gron_teknik_invoice_without_a_begaran_row_as_etjanst_not_claimable(self) -> None:
-    assert rot_rut_list_state_of(invoice(requests=[], deduction_lines=GRON_LINES)) == "etjanst"
+  def test_reads_a_paid_gron_teknik_invoice_without_a_begaran_row_as_claimable(self) -> None:
+    assert rot_rut_list_state_of(invoice(requests=[], deduction_lines=GRON_LINES)) == "claimable"
 
-  def test_keeps_it_out_of_the_att_begara_filter_and_every_other_filter_but_all(self) -> None:
-    assert matching(invoice(requests=[], deduction_lines=GRON_LINES)) == ["all"]
-    assert "etjanst" not in ROT_RUT_LIST_FILTERS
-    assert parse_rot_rut_list_filter("etjanst") is None
+  def test_puts_it_in_the_att_begara_filter(self) -> None:
+    assert matching(invoice(requests=[], deduction_lines=GRON_LINES)) == ["all", "claimable"]
 
   def test_says_nothing_before_the_customer_has_paid(self) -> None:
     assert rot_rut_list_state_of(invoice(status="sent", deduction_lines=GRON_LINES)) is None
@@ -104,7 +102,6 @@ class TestGronTeknik:
     assert rot_rut_list_state_of(invoice(requests=[], deduction_lines=[{"deduction_type": "rot"}])) == "claimable"
     assert rot_rut_list_state_of(invoice(requests=[], deduction_lines=[{"deduction_type": "rut"}])) == "claimable"
     assert rot_rut_list_state_of(invoice(requests=[])) == "claimable"
-    # A mix (refused at creation) is not grön teknik only: the ROT part is still to request with a file.
     mixed = [{"deduction_type": "rot"}, {"deduction_type": "gron_teknik"}]
     assert rot_rut_list_state_of(invoice(requests=[], deduction_lines=mixed)) == "claimable"
 

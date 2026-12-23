@@ -2,6 +2,7 @@
 
 import { Link, useRouter } from "@tanstack/react-router";
 import type { AnchorHTMLAttributes } from "react";
+import { warmRoute } from "@/lib/navigation/warm-route";
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   /** Accounted's next/link href: an app path, query string included. */
@@ -31,10 +32,8 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
  * plus its own rules (components/dashboard/NavLink.tsx).
  *
  * Fortknox: TanStack's Link with `preload={false}` (no viewport or hover preload of its own) and router.preloadRoute
- * on intent, which loads the target's code and loaders as router.prefetch warmed the RSC payload. preloadRoute matches
- * on `to` alone, so the href is split into its path, search (parsed as the router parses a URL's) and hash first: a
- * whole href with a query string or hash in `to` would match no route. A failed warm-up is dropped: the click loads
- * the route as any navigation does.
+ * on intent (lib/navigation/warm-route), which loads the target's code and loaders as router.prefetch warmed the RSC
+ * payload.
  */
 export function IntentLink({
   href,
@@ -48,16 +47,7 @@ export function IntentLink({
   const router = useRouter();
   const target = href;
   const warm = () => {
-    if (target && (warmWhen?.() ?? true)) {
-      const url = new URL(target, "http://app.invalid");
-      void router
-        .preloadRoute({
-          to: url.pathname,
-          search: router.options.parseSearch(url.search),
-          hash: url.hash.slice(1) || undefined,
-        } as Parameters<typeof router.preloadRoute>[0])
-        .catch(() => {});
-    }
+    if (target && (warmWhen?.() ?? true)) warmRoute(router, target);
   };
 
   return (

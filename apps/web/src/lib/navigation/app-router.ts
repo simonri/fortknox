@@ -2,11 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { dashboardContextQuery } from "@/lib/dashboard/query";
+import { warmRoute } from "@/lib/navigation/warm-route";
 
 export interface AppRouter {
   push: (href: string) => void;
   replace: (href: string, options?: { scroll?: boolean }) => void;
   refresh: () => void;
+  prefetch: (href: string) => void;
 }
 
 /**
@@ -30,6 +32,7 @@ export function useAppRouter(): AppRouter {
         });
         void router.invalidate();
       },
+      prefetch: (href: string) => warmRoute(router, href),
     }),
     [router, queryClient],
   );

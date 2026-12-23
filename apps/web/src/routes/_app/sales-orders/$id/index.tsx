@@ -110,7 +110,7 @@ function isTextLine(item: SalesOrderItem): boolean {
   return item.line_type === "text";
 }
 
-const INVOICE_STATUS_LABEL_KEY: Record<InvoiceStatus, string> = {
+const INVOICE_STATUS_LABEL_KEY: Partial<Record<InvoiceStatus, string>> = {
   draft: "invoice_status_draft",
   sent: "invoice_status_sent",
   paid: "invoice_status_paid",

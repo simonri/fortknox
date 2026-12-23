@@ -231,14 +231,14 @@ class TestMatchTransactionsToRotRutPayoutSets:
 
 
 class TestReadyTileOf:
-  def test_leaves_gron_teknik_out_of_the_ready_count(self) -> None:
-    tile = ready_tile_of({"rot": 2, "rut": 1, "gronTeknikOpen": 80})
-    assert (tile["ready"], tile["gronTeknikOpen"]) == (3, 80)
+  def test_counts_gron_teknik_as_ready_next_to_rot_and_rut(self) -> None:
+    tile = ready_tile_of({"rot": 2, "rut": 1, "gron_teknik": 80})
+    assert tile["ready"] == 83
+    assert tile["parts"] == [{"kind": "rot", "count": 2}, {"kind": "rut", "count": 1}, {"kind": "gron_teknik", "count": 80}]
 
-  def test_reads_zero_ready_for_an_installer_with_only_gron_teknik(self) -> None:
-    assert ready_tile_of({"rot": 0, "rut": 0, "gronTeknikOpen": 160}) == {"ready": 0, "parts": [], "gronTeknikOpen": 160}
+  def test_reads_the_gron_teknik_count_for_an_installer_with_only_gron_teknik(self) -> None:
+    assert ready_tile_of({"rot": 0, "rut": 0, "gron_teknik": 160}) == {"ready": 160, "parts": [{"kind": "gron_teknik", "count": 160}]}
 
-  def test_lists_only_the_rot_rut_kinds_that_have_invoices_rot_first(self) -> None:
-    assert ready_tile_of({"rot": 0, "rut": 4, "gronTeknikOpen": 0})["parts"] == [{"kind": "rut", "count": 4}]
-    assert ready_tile_of({"rot": 3, "rut": 4, "gronTeknikOpen": 0})["parts"] == [{"kind": "rot", "count": 3}, {"kind": "rut", "count": 4}]
-    assert ready_tile_of({"rot": 0, "rut": 0, "gronTeknikOpen": 0})["parts"] == []
+  def test_lists_only_the_kinds_that_have_invoices_in_rot_rut_gron_teknik_order(self) -> None:
+    assert ready_tile_of({"rot": 0, "rut": 4, "gron_teknik": 0})["parts"] == [{"kind": "rut", "count": 4}]
+    assert ready_tile_of({"rot": 0, "rut": 0, "gron_teknik": 0}) == {"ready": 0, "parts": []}

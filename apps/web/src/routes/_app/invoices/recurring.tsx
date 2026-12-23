@@ -1,8 +1,6 @@
-"use client";
-
-// Port of Accounted's src/app/(dashboard)/invoices/recurring/page.tsx (invoicing.web.02). Fortknox: fetch('/api/...')
-// goes through apiFetch (the API path minus /api), next/navigation's router and search params are useAppRouter and
-// lib/navigation/use-search-params, next-intl is use-intl.
+// Port of Accounted's src/app/(dashboard)/invoices/recurring/page.tsx (invoicing.web.02, at the pin by
+// invoicing.delta.02). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's
+// router and search params are useAppRouter and lib/navigation/use-search-params, next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
@@ -16,15 +14,31 @@ import {
   TD_CLASS,
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@fortknox/ui/components/info-tooltip";
 import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, Lock, Plus, Repeat } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import {
+  ArrowPathRoundedSquareIcon,
+  ExclamationTriangleIcon,
+  LockClosedIcon,
+  PlusIcon,
+} from "@/components/icons";
 import NewRecurringScheduleDialog from "@/components/invoices/NewRecurringScheduleDialog";
-import { EmptyState } from "@/components/ui/empty-state";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { useAppRouter } from "@/lib/navigation/app-router";
@@ -43,20 +57,27 @@ type ScheduleRow = RecurringInvoiceSchedule & {
 function RecurringInvoicesPage() {
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The last read failed. With no rows on screen the list says so in place
+  // of them; rows already on screen stay, with one line above them.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
   const { dialogProps, confirm: confirmAction } = useDestructiveConfirm();
   const router = useAppRouter();
   const searchParams = useSearchParams();
   const t = useTranslations("invoice_recurring");
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
+  const locale = useLocale() === "en" ? "en" : "sv";
 
   // The "Nytt schema" modal is driven by the URL (?new=1) so every entry
   // point (the header button and the empty state) opens the same dialog, and
   // the browser back button closes it. Same pattern as /invoices.
-  const showNewSchedule = searchParams.has("new");
+  const showNewSchedule = canWrite && searchParams.has("new");
   const closeNewSchedule = () =>
     router.replace("/invoices/recurring", { scroll: false });
   const openNewSchedule = () => router.push("/invoices/recurring?new=1");
@@ -80,12 +101,9 @@ function RecurringInvoicesPage() {
       if (!res.ok) throw new Error("failed");
       const json = await res.json();
       setSchedules(json.data ?? []);
+      setLoadFailed(false);
     } catch {
-      toast({
-        title: t("load_failed_title"),
-        description: t("load_failed_description"),
-        variant: "destructive",
-      });
+      setLoadFailed(true);
     }
     setIsLoading(false);
   }
@@ -93,6 +111,19 @@ function RecurringInvoicesPage() {
   useEffect(() => {
     fetchSchedules();
   }, []);
+
+  // The search narrows the rows already loaded, by the schedule's name and
+  // its customer's: the two columns a person scans for. The full list stays
+  // in `schedules`, so ?edit=<id> still finds a schedule the search hides.
+  const filteredSchedules = useMemo(() => {
+    const term = searchTerm.trim().toLocaleLowerCase("sv-SE");
+    if (!term) return schedules;
+    return schedules.filter(
+      (s) =>
+        s.name.toLocaleLowerCase("sv-SE").includes(term) ||
+        (s.customer?.name ?? "").toLocaleLowerCase("sv-SE").includes(term),
+    );
+  }, [schedules, searchTerm]);
 
   async function togglePause(s: ScheduleRow) {
     // In-flight guard: the confirm dialog closes before the PATCH settles,
@@ -126,11 +157,24 @@ function RecurringInvoicesPage() {
         });
         fetchSchedules();
       } else {
+        // The server's sentence says why (a schedule that cannot resume, a
+        // missing customer e-mail), not only that it failed.
+        const json = await res.json().catch(() => null);
         toast({
           title: t("schedule_update_failed_title"),
+          description: getErrorMessage(json, {
+            locale,
+            statusCode: res.status,
+          }),
           variant: "destructive",
         });
       }
+    } catch (err) {
+      toast({
+        title: t("schedule_update_failed_title"),
+        description: getErrorMessage(err, { locale }),
+        variant: "destructive",
+      });
     } finally {
       setTogglingId(null);
     }
@@ -163,8 +207,27 @@ function RecurringInvoicesPage() {
         });
         fetchSchedules();
       } else {
-        toast({ title: t("run_now_failed_title"), variant: "destructive" });
+        // The server's sentence when it gave one: a run already in progress
+        // (another tab, the hourly cron) created nothing, and says so; a run
+        // that may have left an invoice asks the person to check first.
+        const json = await res.json().catch(() => null);
+        toast({
+          title: t("run_now_failed_title"),
+          description: json?.error
+            ? getErrorMessage(json, { locale })
+            : undefined,
+          variant: "destructive",
+        });
+        // The schedule's own warning says what to do next (accounted#213).
+        fetchSchedules();
       }
+    } catch (err) {
+      toast({
+        title: t("run_now_failed_title"),
+        description: getErrorMessage(err, { locale }),
+        variant: "destructive",
+      });
+      fetchSchedules();
     } finally {
       setRunningId(null);
     }
@@ -190,11 +253,22 @@ function RecurringInvoicesPage() {
         toast({ title: t("schedule_deleted_title") });
         fetchSchedules();
       } else {
+        const json = await res.json().catch(() => null);
         toast({
           title: t("schedule_delete_failed_title"),
+          description: getErrorMessage(json, {
+            locale,
+            statusCode: res.status,
+          }),
           variant: "destructive",
         });
       }
+    } catch (err) {
+      toast({
+        title: t("schedule_delete_failed_title"),
+        description: getErrorMessage(err, { locale }),
+        variant: "destructive",
+      });
     } finally {
       setDeletingId(null);
     }
@@ -203,38 +277,89 @@ function RecurringInvoicesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
+        parent={{ label: tNav("v3_invoices"), href: "/invoices" }}
         title={t("title")}
         action={
           canWrite ? (
-            <Button size="sm" onClick={openNewSchedule}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button size="toolbar" onClick={openNewSchedule}>
+              <PlusIcon className="h-4 w-4" />
               {t("new_schedule")}
             </Button>
           ) : (
-            <Button size="sm" disabled title={t("viewer_disabled_tooltip")}>
-              <Lock className="mr-2 h-4 w-4" />
+            <Button
+              size="toolbar"
+              disabled
+              title={t("viewer_disabled_tooltip")}
+            >
+              <LockClosedIcon className="h-4 w-4" />
               {t("new_schedule")}
             </Button>
           )
         }
       />
 
+      {/* Toolbar: search at the right end (V7 list toolbars) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolbarSearch
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
+          placeholder={t("search_placeholder")}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
+      {loadFailed && schedules.length > 0 && !isLoading && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchSchedules(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+
       {isLoading ? (
-        <div className="space-y-2">
+        <LateReveal>
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-40" />
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-3.5 w-12" />
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="ml-auto h-3.5 w-10" />
+            </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailed && schedules.length === 0 ? (
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => void fetchSchedules()}
+        />
       ) : schedules.length === 0 ? (
         <EmptyState
-          icon={Repeat}
+          icon={ArrowPathRoundedSquareIcon}
           title={t("empty_title")}
           description={t("empty_description")}
           actionLabel={canWrite ? t("new_schedule") : undefined}
           onAction={canWrite ? openNewSchedule : undefined}
         />
+      ) : filteredSchedules.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+          {/* data-ph-mask: the search term is what the user typed. */}
+          <span data-ph-mask="">
+            {t("no_search_results_description", { term: searchTerm })}
+          </span>
+          <Button variant="link" onClick={() => setSearchTerm("")}>
+            {tCommon("clear_search")}
+          </Button>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="-mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -250,7 +375,7 @@ function RecurringInvoicesPage() {
               </tr>
             </thead>
             <tbody className="stagger-enter">
-              {schedules.map((s) => (
+              {filteredSchedules.map((s) => (
                 <tr
                   key={s.id}
                   className={cn(
@@ -277,11 +402,31 @@ function RecurringInvoicesPage() {
                       ) : (
                         s.name
                       )}
+                      {/* The warning is what the person acts on (a schedule its
+                          last run left for a person waits for them), so it is
+                          read on hover and on keyboard focus, not only by a
+                          screen reader. A tap reaches the row and opens the
+                          editor, which shows it in full. */}
                       {s.last_run_warning && (
-                        <AlertTriangle
-                          className="h-4 w-4 text-attn"
-                          aria-label={s.last_run_warning}
-                        />
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: Accounted's focusable warning mark, kept as is */}
+                            <span
+                              aria-label={s.last_run_warning}
+                              className="inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                              <ExclamationTriangleIcon className="h-4 w-4 text-attn" />
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            align="start"
+                            className="max-w-sm"
+                            data-ph-mask=""
+                          >
+                            {s.last_run_warning}
+                          </TooltipContent>
+                        </Tooltip>
                       )}
                     </div>
                   </td>

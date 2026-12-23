@@ -1,27 +1,10 @@
-// Web copy of part of Accounted's src/lib/invoices/rot-rut-reclaim.ts (invoicing.api.11; its Python port is
-// services/api/src/api/invoices/rot_rut_reclaim.py), copied verbatim by invoicing.web.02 for /invoices/rot-rut: the
-// pure computeRefusedShares and the row shapes it reads. The reclaim service stays with the API.
+// Web copy of Accounted's src/lib/invoices/rot-rut-refused-shares.ts (invoicing.api.26), copied by invoicing.delta.02 for the
+// ROT/RUT overview page; the booking side is services/api/src/api/invoices/rot_rut_reclaim.py.
+/**
+ * Pure ROT/RUT refused-share arithmetic, kept free of server and bookkeeping
+ * imports so client components (the ROT/RUT overview page) can use it.
+ */
 import { roundOre } from "@/lib/money";
-import type { DeductionType } from "@/types";
-
-interface RequestRow {
-  id: string;
-  name: string;
-  deduction_type: DeductionType;
-  status: string;
-  requested_total: number | string;
-  decided_total: number | string | null;
-  decided_at: string | null;
-  reclaim_journal_entry_id: string | null;
-}
-
-interface ItemRow {
-  id: string;
-  invoice_id: string;
-  requested_amount: number | string;
-  decided_amount: number | string | null;
-  reclaimed_amount: number | string | null;
-}
 
 export interface RefusedShare {
   itemId: string;
@@ -35,10 +18,17 @@ export interface RefusedShare {
  * bokföra" per request without booking anything.
  */
 export function computeRefusedShares(
-  request: Pick<RequestRow, "requested_total" | "decided_total" | "decided_at">,
-  items: Array<
-    Pick<ItemRow, "id" | "invoice_id" | "requested_amount" | "decided_amount">
-  >,
+  request: {
+    requested_total: number | string;
+    decided_total: number | string | null;
+    decided_at: string | null;
+  },
+  items: Array<{
+    id: string;
+    invoice_id: string;
+    requested_amount: number | string;
+    decided_amount: number | string | null;
+  }>,
 ):
   | { ok: true; shares: RefusedShare[]; total: number }
   | {

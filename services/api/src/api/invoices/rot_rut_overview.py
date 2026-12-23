@@ -1,35 +1,29 @@
 """The "Redo att begäras" tile on /invoices/rot-rut (port of src/lib/invoices/rot-rut-overview.ts).
 
-ROT and RUT invoices are ready: paid and complete, and each one leaves the list the moment its begäran file is
-generated (the begäran row holds it). Grön teknik is never counted as ready. Its payout is requested in Skatteverkets
-e-tjänst for grön teknik, which writes nothing back here, so an invoice requested and paid through the e-tjänst would
-read "ready" forever and invite a second, incorrect claim. The tile shows grön teknik apart instead: paid invoices whose
-request window (31 January after the payment year) is still open, without claiming that they are unrequested. When the
-Begaran GRON_TEKNIK file records begäran rows, grön teknik can join the ready count like ROT and RUT.
+An invoice is ready when it is paid and complete for its kind's begäran file, and it leaves the list the moment that file
+is generated (the begäran row holds it). ROT and RUT go in a HUS file, grön teknik in its own Begaran file; all three are
+counted the same way.
 """
 
 from collections.abc import Mapping
 from typing import TypedDict
 
-from api.invoices.service import HusDeductionType
+from api.invoices.service import DeductionType
 
 
 class ReadyTilePart(TypedDict):
-  kind: HusDeductionType
+  kind: DeductionType
   count: int
 
 
 class ReadyTile(TypedDict):
-  # ROT + RUT invoices ready for a begäran file.
+  # Invoices ready for a begäran file, every kind.
   ready: int
-  # The ROT/RUT kinds with at least one ready invoice, in order.
+  # The kinds with at least one ready invoice, in order.
   parts: list[ReadyTilePart]
-  # Paid grön teknik invoices still inside their request window.
-  gronTeknikOpen: int
 
 
-def ready_tile_of(counts: Mapping[str, int]) -> ReadyTile:
-  """counts: {rot, rut, gronTeknikOpen}."""
-  kinds: tuple[HusDeductionType, ...] = ("rot", "rut")
+def ready_tile_of(counts: Mapping[DeductionType, int]) -> ReadyTile:
+  kinds: tuple[DeductionType, ...] = ("rot", "rut", "gron_teknik")
   parts: list[ReadyTilePart] = [{"kind": kind, "count": counts[kind]} for kind in kinds if counts[kind] > 0]
-  return {"ready": counts["rot"] + counts["rut"], "parts": parts, "gronTeknikOpen": counts["gronTeknikOpen"]}
+  return {"ready": sum(part["count"] for part in parts), "parts": parts}

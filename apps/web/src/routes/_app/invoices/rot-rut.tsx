@@ -1,9 +1,7 @@
-"use client";
-
-// Port of Accounted's src/app/(dashboard)/invoices/rot-rut/page.tsx (invoicing.web.02). Fortknox: fetch('/api/...')
-// goes through apiFetch (the API path minus /api) and the archived file's download through apiUrl, next/navigation's
-// router and search params are useAppRouter and lib/navigation/use-search-params, next/link is the router's Link,
-// next/dynamic is lib/dynamic and next-intl is use-intl.
+// Port of Accounted's src/app/(dashboard)/invoices/rot-rut/page.tsx (invoicing.web.02, at the pin by invoicing.delta.02).
+// Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api) and the archived file's download through
+// apiUrl, next/navigation's router and search params are useAppRouter and lib/navigation/use-search-params, next/link is
+// the router's Link, next/dynamic is lib/dynamic and next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
@@ -18,19 +16,20 @@ import {
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
 import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  Download,
-  FileDown,
-  FileUp,
-  Receipt,
-} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ArrowDownTrayIcon,
+  ArrowUpTrayIcon,
+  ExclamationTriangleIcon,
+  PlusIcon,
+  ReceiptRefundIcon,
+} from "@/components/icons";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { apiUrl } from "@/lib/api-base-url";
 import { failureDescription } from "@/lib/browser/action-failure";
@@ -43,10 +42,11 @@ import {
   getResponseErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { readyTileOf } from "@/lib/invoices/rot-rut-overview";
 import { expectedRotRutPayoutAmount } from "@/lib/invoices/rot-rut-payout-matching";
-import { computeRefusedShares } from "@/lib/invoices/rot-rut-reclaim";
+import { computeRefusedShares } from "@/lib/invoices/rot-rut-refused-shares";
 import {
   DEDUCTION_TYPE_LABEL_KEYS,
   DEDUCTION_TYPE_LABELS,
@@ -55,7 +55,7 @@ import {
 } from "@/lib/invoices/rot-rut-rules";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/invoices/rot-rut")({
   component: RotRutOverviewPage,
@@ -66,6 +66,11 @@ const RotRutPayoutDialog = dynamic(
 );
 const RotRutLinkVoucherDialog = dynamic(
   () => import("@/components/invoices/RotRutLinkVoucherDialog"),
+);
+// Points companies that moved from Visma at the deduction step on /import;
+// renders nothing for everyone else.
+const MigratedDeductionPointer = dynamic(
+  () => import("@/components/extensions/general/MigratedDeductionPointer"),
 );
 
 type RequestStatus =
@@ -116,7 +121,7 @@ interface BeslutImportResult {
   results: Array<{ namn: string; status: string; error?: string }>;
 }
 
-// Chips mark exceptions (design.md convention 5): a file not yet uploaded, a
+// Chips mark exceptions: a file not yet uploaded, a
 // partial grant and a rejection deviate; uploaded, granted and cancelled are
 // normal states and render as muted text.
 const EXCEPTION_VARIANT: Partial<
@@ -187,6 +192,8 @@ function refusedState(
 
 function RotRutOverviewPage() {
   const t = useTranslations("rot_rut_overview");
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
   const tInvoices = useTranslations("invoices");
   const locale = useLocale() as ErrorLocale;
   const { toast } = useToast();
@@ -205,10 +212,19 @@ function RotRutOverviewPage() {
     rut: 0,
     gron_teknik: 0,
   });
-  // Paid grön teknik invoices still inside their request window: shown apart
-  // from "Redo att begäras" (see readyTileOf).
-  const [gronTeknikOpen, setGronTeknikOpen] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  // 'initial': nothing loaded yet, the list says so in place of the rows.
+  // 'refresh': a reload failed behind the rows already on screen, which stay.
+  const [loadError, setLoadError] = useState<{
+    kind: "initial" | "refresh";
+    description?: string;
+  } | null>(null);
+  const hasLoaded = useRef(false);
+  // The figures line waits for the first answer: zeros before it read as a
+  // real "nothing at Skatteverket, nothing ready".
+  const [loaded, setLoaded] = useState(false);
+  // A count of invoices ready to request could not be read: never shown as 0.
+  const [eligibleFailed, setEligibleFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [linkingRequest, setLinkingRequest] = useState<PayoutRequest | null>(
@@ -217,7 +233,7 @@ function RotRutOverviewPage() {
 
   // The file dialog is driven by ?new=1 so the browser back button closes it
   // (same pattern as /invoices and /invoices/recurring).
-  const showNewRequest = searchParams.has("new");
+  const showNewRequest = canWrite && searchParams.has("new");
   // ?type= opens the dialog on that list (the invoice page links grön teknik
   // there). Otherwise ROT, unless grön teknik is the only kind ready.
   const typeParam = searchParams.get("type");
@@ -251,48 +267,56 @@ function RotRutOverviewPage() {
           locale,
         );
         if (sequence !== loadSequence.current) return;
-        toast({
-          title: t("load_failed_title"),
+        setLoadError({
+          kind: hasLoaded.current ? "refresh" : "initial",
           description,
-          variant: "destructive",
         });
-        setRequests([]);
         return;
       }
       const body = (await requestsRes.json()) as { data: PayoutRequest[] };
-      const rot = rotRes.ok
-        ? ((await rotRes.json()) as { data: { eligible: unknown[] } }).data
-            .eligible.length
-        : 0;
-      const rut = rutRes.ok
-        ? ((await rutRes.json()) as { data: { eligible: unknown[] } }).data
-            .eligible.length
-        : 0;
-      const gronTeknikEligible = gronTeknikRes.ok
-        ? (
-            (await gronTeknikRes.json()) as {
-              data: { eligible: Array<{ past_deadline?: boolean }> };
-            }
-          ).data.eligible
-        : [];
+      // null: that list could not be read (a failed answer or a body that
+      // will not parse), which the page says instead of counting it as 0.
+      const readEligible = async (res: Response): Promise<unknown[] | null> => {
+        if (!res.ok) return null;
+        try {
+          const json = (await res.json()) as {
+            data?: { eligible?: unknown[] };
+          };
+          return Array.isArray(json?.data?.eligible)
+            ? json.data.eligible
+            : null;
+        } catch {
+          // A body that will not parse is a failed read: null, said on the page.
+          return null;
+        }
+      };
+      const [rotEligible, rutEligible, gronTeknikRead] = await Promise.all([
+        readEligible(rotRes),
+        readEligible(rutRes),
+        readEligible(gronTeknikRes),
+      ]);
+      const rot = rotEligible?.length ?? 0;
+      const rut = rutEligible?.length ?? 0;
+      const gronTeknik = gronTeknikRead?.length ?? 0;
       if (sequence !== loadSequence.current) return;
-      setRequests(body.data);
-      setEligibleCounts({ rot, rut, gron_teknik: gronTeknikEligible.length });
-      setGronTeknikOpen(
-        gronTeknikEligible.filter((candidate) => !candidate.past_deadline)
-          .length,
+      hasLoaded.current = true;
+      setLoaded(true);
+      setLoadError(null);
+      setEligibleFailed(
+        rotEligible === null || rutEligible === null || gronTeknikRead === null,
       );
+      setRequests(body.data);
+      setEligibleCounts({ rot, rut, gron_teknik: gronTeknik });
     } catch (error) {
       if (sequence !== loadSequence.current) return;
-      toast({
-        title: t("load_failed_title"),
+      setLoadError({
+        kind: hasLoaded.current ? "refresh" : "initial",
         description: getErrorMessage(error, { context: "invoice", locale }),
-        variant: "destructive",
       });
     } finally {
       if (sequence === loadSequence.current) setIsLoading(false);
     }
-  }, [locale, t, toast]);
+  }, [locale]);
 
   useEffect(() => {
     void load();
@@ -521,15 +545,12 @@ function RotRutOverviewPage() {
     }
   }
 
-  const readyTile = readyTileOf({
-    rot: eligibleCounts.rot,
-    rut: eligibleCounts.rut,
-    gronTeknikOpen,
-  });
+  const readyTile = readyTileOf(eligibleCounts);
 
   return (
     <div className="space-y-8">
       <PageHeader
+        parent={{ label: tNav("v3_invoices"), href: "/invoices" }}
         title={t("title")}
         help={
           <HelpPopover>
@@ -543,7 +564,6 @@ function RotRutOverviewPage() {
                 <span className="font-medium">{t("tile_awaiting")}:</span>{" "}
                 {t("tile_awaiting_help")}
               </p>
-              <p>{t("gron_teknik_help")}</p>
             </div>
           </HelpPopover>
         }
@@ -560,7 +580,7 @@ function RotRutOverviewPage() {
               }}
             />
             <Button
-              size="sm"
+              size="toolbar"
               type="button"
               variant="outline"
               disabled={!canWrite}
@@ -572,89 +592,121 @@ function RotRutOverviewPage() {
                   : t("import_beslut_help")
               }
             >
-              {!importing && <FileUp className="mr-2 h-4 w-4" />}
+              {!importing && <ArrowUpTrayIcon className="h-4 w-4" />}
               {t("import_beslut")}
             </Button>
             <Button
-              size="sm"
+              size="toolbar"
               type="button"
               onClick={openNewRequest}
               disabled={!canWrite}
+              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
             >
-              <FileDown className="mr-2 h-4 w-4" />
+              <PlusIcon className="h-4 w-4" />
               {t("new_request")}
             </Button>
           </div>
         }
       />
 
-      {/* Summary tiles: what sits at Skatteverket, what waits, what came back
-          refused. The static definitions live behind the "?" (convention 7);
-          only lines that carry figures stay on the tiles. */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border p-4">
-          <p className="text-xs text-muted-foreground">{t("tile_at_skv")}</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">
-            {formatCurrency(summary.atSkv)}
-          </p>
-        </div>
-        <div className="rounded-lg border p-4">
-          <p className="text-xs text-muted-foreground">{t("tile_awaiting")}</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">
-            {summary.awaitingDecision}
-          </p>
-        </div>
-        <div className="rounded-lg border p-4">
-          <p className="text-xs text-muted-foreground">{t("tile_refused")}</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">
-            {formatCurrency(summary.refusedOpen)}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("tile_refused_help", { count: summary.refusedOpenCount })}
-          </p>
-        </div>
-        <div className="rounded-lg border p-4">
-          <p className="text-xs text-muted-foreground">{t("tile_ready")}</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">
-            {readyTile.ready}
-          </p>
-          {readyTile.parts.length > 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {readyTile.parts
-                .map(
-                  (part) =>
-                    `${part.count} ${DEDUCTION_TYPE_LABELS[part.kind].short}`,
-                )
-                .join(" · ")}
-            </p>
+      {loadError?.kind === "refresh" ? (
+        <AttnLine
+          action={{ label: tCommon("retry"), onClick: () => void load() }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      ) : loaded && eligibleFailed ? (
+        <AttnLine
+          action={{ label: tCommon("retry"), onClick: () => void load() }}
+        >
+          {t("eligible_load_failed")}
+        </AttnLine>
+      ) : null}
+
+      {/* Summary line: what sits at Skatteverket, what waits, what came back
+          refused. One facts line on the panel, not a strip of number cards
+          (Stil v3: no KPI stat strips); the static definitions live behind
+          the "?" (convention 7), only figures stay here. */}
+      {loaded && (
+        <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-[13px]">
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">{t("tile_at_skv")}</dt>
+            <dd className="font-medium tabular-nums text-strong">
+              {formatCurrency(summary.atSkv)}
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">{t("tile_awaiting")}</dt>
+            <dd className="font-medium tabular-nums text-strong">
+              {summary.awaitingDecision}
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">{t("tile_refused")}</dt>
+            <dd className="font-medium tabular-nums text-strong">
+              {formatCurrency(summary.refusedOpen)}
+            </dd>
+            <dd className="text-xs text-muted-foreground">
+              {t("tile_refused_help", { count: summary.refusedOpenCount })}
+            </dd>
+          </div>
+          {!eligibleFailed && (
+            <div className="flex items-baseline gap-1.5">
+              <dt className="text-muted-foreground">{t("tile_ready")}</dt>
+              <dd className="font-medium tabular-nums text-strong">
+                {readyTile.ready}
+              </dd>
+              {readyTile.parts.length > 0 && (
+                <dd className="text-xs text-muted-foreground">
+                  {readyTile.parts
+                    .map(
+                      (part) =>
+                        `${part.count} ${DEDUCTION_TYPE_LABELS[part.kind].short}`,
+                    )
+                    .join(" · ")}
+                </dd>
+              )}
+            </div>
           )}
-          {/* Grön teknik is requested in Skatteverkets e-tjänst, which we
-              cannot see: never "ready", only what is still inside its
-              request window (the "?" says why). */}
-          {readyTile.gronTeknikOpen > 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("tile_ready_gron_teknik", { count: readyTile.gronTeknikOpen })}
-            </p>
-          )}
-        </div>
-      </div>
+        </dl>
+      )}
+
+      {ENABLED_EXTENSION_IDS.has("arcim-migration") && (
+        <MigratedDeductionPointer />
+      )}
 
       {isLoading ? (
-        <div className="space-y-3" role="status" aria-label={t("loading")}>
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
+        <LateReveal role="status" aria-label={t("loading")}>
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-40" />
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="ml-auto h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-16" />
+            </div>
+          ))}
+        </LateReveal>
+      ) : loadError?.kind === "initial" ? (
+        <LoadError
+          title={t("load_failed_title")}
+          description={loadError.description}
+          onRetry={() => void load()}
+        />
       ) : requests.length === 0 ? (
         <EmptyState
-          icon={Receipt}
+          icon={ReceiptRefundIcon}
           title={t("empty_title")}
           description={t("empty_description")}
           actionLabel={canWrite ? t("new_request") : undefined}
           onAction={canWrite ? openNewRequest : undefined}
         />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="-mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -716,12 +768,12 @@ function RotRutOverviewPage() {
                                   item.invoice_id.slice(0, 8)}
                               </Link>
                               <span className="tabular-nums text-muted-foreground">
-                                {formatCurrency(Number(item.requested_amount))}
+                                {formatRowAmount(Number(item.requested_amount))}
                                 {item.decided_amount != null &&
-                                  ` · ${t("item_decided", { amount: formatCurrency(Number(item.decided_amount)) })}`}
+                                  ` · ${t("item_decided", { amount: formatRowAmount(Number(item.decided_amount)) })}`}
                                 {item.reclaimed_amount != null &&
                                   Number(item.reclaimed_amount) > 0 &&
-                                  ` · ${t("item_reclaimed", { amount: formatCurrency(Number(item.reclaimed_amount)) })}`}
+                                  ` · ${t("item_reclaimed", { amount: formatRowAmount(Number(item.reclaimed_amount)) })}`}
                               </span>
                             </li>
                           ))}
@@ -764,17 +816,19 @@ function RotRutOverviewPage() {
                         )}
                       </div>
                     </td>
-                    <td className={`${TD_CLASS} whitespace-nowrap`}>
+                    <td
+                      className={`${TD_CLASS} whitespace-nowrap tabular-nums`}
+                    >
                       {formatDate(request.created_at)}
                     </td>
                     <td className={`${TD_CLASS} text-right tabular-nums`}>
-                      {formatCurrency(Number(request.requested_total))}
+                      {formatRowAmount(Number(request.requested_total))}
                     </td>
                     <td className={`${TD_CLASS} text-right tabular-nums`}>
                       {request.decided_total == null ? (
                         <span className="text-muted-foreground">-</span>
                       ) : (
-                        formatCurrency(Number(request.decided_total))
+                        formatRowAmount(Number(request.decided_total))
                       )}
                     </td>
                     <td className={`${TD_CLASS} text-right tabular-nums`}>
@@ -783,7 +837,7 @@ function RotRutOverviewPage() {
                           className="inline-flex items-center gap-1 text-attn"
                           title={t("split_unknown_hint")}
                         >
-                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <ExclamationTriangleIcon className="h-3.5 w-3.5" />
                           {t("split_unknown")}
                         </span>
                       ) : state.refused > 0 ? (
@@ -797,7 +851,7 @@ function RotRutOverviewPage() {
                               : undefined
                           }
                         >
-                          {formatCurrency(state.refused)}
+                          {formatRowAmount(state.refused)}
                           {state.rerequested && (
                             <span className="ml-1 text-xs text-muted-foreground">
                               {t("rerequested")}
@@ -824,13 +878,12 @@ function RotRutOverviewPage() {
                         {request.file_document_id && (
                           <Button
                             type="button"
-                            size="sm"
                             variant="ghost"
                             className={HOVER_REVEAL_CLASS}
                             disabled={isBusy}
                             onClick={() => void downloadArchivedFile(request)}
                           >
-                            <Download className="mr-1.5 h-3.5 w-3.5" />
+                            <ArrowDownTrayIcon className="h-3.5 w-3.5" />
                             {t("download")}
                           </Button>
                         )}
@@ -838,7 +891,6 @@ function RotRutOverviewPage() {
                           <>
                             <Button
                               type="button"
-                              size="sm"
                               variant="outline"
                               className={HOVER_REVEAL_CLASS}
                               disabled={isBusy}
@@ -850,7 +902,6 @@ function RotRutOverviewPage() {
                             </Button>
                             <Button
                               type="button"
-                              size="sm"
                               loading={isBusy}
                               onClick={() =>
                                 void patchRequest(request, "submitted")
@@ -867,7 +918,6 @@ function RotRutOverviewPage() {
                           canWrite && (
                             <Button
                               type="button"
-                              size="sm"
                               variant="ghost"
                               disabled={isBusy}
                               onClick={() => setLinkingRequest(request)}
@@ -878,7 +928,6 @@ function RotRutOverviewPage() {
                         {state.needsReclaim && canWrite && (
                           <Button
                             type="button"
-                            size="sm"
                             loading={isBusy}
                             onClick={() => void reclaim(request)}
                           >
