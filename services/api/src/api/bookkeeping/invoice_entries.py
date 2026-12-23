@@ -24,8 +24,9 @@ from api.bookkeeping.invoice_lines import build_invoice_description as build_inv
 from api.bookkeeping.invoice_lines import header_to_sek_or_throw as header_to_sek_or_throw
 from api.bookkeeping.service import get_output_vat_account as get_output_vat_account
 from api.bookkeeping.service import get_revenue_account as get_revenue_account
+from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null
 from api.dimensions import service as dimensions
-from api.money import Number, js_round2, round_ore, to_double
+from api.money import Number, equal_ore, js_round2, round_ore, to_double
 
 log = structlog.get_logger("invoice-entries")
 
@@ -53,6 +54,25 @@ def books_bank_line_in_bank_direction(lines: Sequence[Mapping[str, Any]], settle
     return True
   return any(
     line["account_number"] == settlement_account and ((line["credit_amount"] or 0) > 0 if amount < 0 else (line["debit_amount"] or 0) > 0) for line in lines
+  )
+
+
+def books_foreign_amount_as_kronor(lines: Sequence[Mapping[str, Any]], settlement_account: str, transaction: Mapping[str, Any]) -> bool:
+  """bank-booking-context.ts booksForeignAmountAsKronor: whether the lines book a foreign-currency row that has no SEK
+  value (neither amount_sek nor exchange_rate: the rate lookup failed at ingest) with its foreign amount on the bank
+  ledger as if it were kronor. The booking dialog prefills that figure when the row has no rate (accounted#58), and
+  journal lines are always SEK. Kronor typed from the bank statement are a real booking, so only that signature is
+  refused: a bank-ledger line equal to the foreign amount. A row with a SEK value, or in SEK, never matches."""
+  currency = transaction.get("currency")
+  if is_kronor_currency(currency):
+    return False
+  if resolve_sek_amount_or_null(transaction["amount"], transaction.get("amount_sek"), currency, transaction.get("exchange_rate")) is not None:
+    return False
+  foreign = abs(transaction["amount"])
+  if foreign == 0:
+    return False
+  return any(
+    line["account_number"] == settlement_account and (equal_ore(line["debit_amount"], foreign) or equal_ore(line["credit_amount"], foreign)) for line in lines
   )
 
 

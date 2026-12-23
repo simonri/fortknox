@@ -216,3 +216,4 @@ api.bookkeeping.proposal.reverse_charge_boxes_of,bookkeeping,banking.delta.19,"s
 api.bookkeeping.vat_entries.vat_account_nature,bookkeeping,banking.delta.19,"src/lib/bookkeeping/vat-entries.ts:vatAccountNature and outputVatTreatmentOfAccount (port/bookkeeping's text, verbatim: at the merge take theirs)"
 api.bookkeeping.invoice_clearing.clears_an_invoice,bookkeeping,banking.delta.19,"src/lib/bookkeeping/invoice-clearing.ts (port/bookkeeping's text, verbatim: at the merge take theirs)"
 api.agent.suggestion_log.business_account.business_account_of_lines,agent,banking.delta.19,"src/lib/suggestion-log/business-account.ts (the TS body, two pure functions: agent.api.25 closes the row on it)"
+api.bookkeeping.invoice_entries.books_foreign_amount_as_kronor,bookkeeping,banking.api.01,"src/lib/bookkeeping/bank-booking-context.ts:booksForeignAmountAsKronor (port/bookkeeping's text, verbatim: at the merge take theirs)"

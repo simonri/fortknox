@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/book/__tests__/route.test.ts (31): POST /transactions/{id}/book.
+"""Port of src/app/api/transactions/[id]/book/__tests__/route.test.ts (43): POST /transactions/{id}/book.
 
 The TS mocked createJournalEntry, resolveSettlementAccount, reverseOrphanedJournalEntry, detectBookingDuplicate and
 appendProcessingHistory, and queued the Supabase reads. The same seams are faked here (`fakes`); everything else
@@ -14,12 +14,20 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.agent.suggestion_log import record as suggestion_log
 from api.bookkeeping import engine
+from api.bookkeeping.actor_context import get_actor
+from api.bookkeeping.cash_account_busy import CASH_ACCOUNT_BUSY_RETRY
 from api.bookkeeping.service import BookkeepingDatabaseError
+from api.bookkeeping.voucher_block_warnings import VoucherBlockWarning
+from api.common.composition import voucher_block_warnings
 from api.common.error_messages import get_error_message
 from api.events.bus import event_bus
 from api.models.user import User
+from api.reconciliation import voucher_bank_link
+from api.reports import vat_revenue_accounts
 from api.tests.banking.conftest import (
+  busy_link,
   fetch_row,
   insert_bank_connection,
   insert_cash_account,
@@ -32,7 +40,7 @@ from api.tests.banking.conftest import (
 )
 from api.tests.fixtures.accounted_rows import make_journal_entry
 from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
-from api.transactions import booking_duplicate
+from api.transactions import booking_duplicate, skattekonto_tax_double
 from api.transactions import endpoints as tx_endpoints
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -61,9 +69,18 @@ VALID_BODY: dict[str, Any] = {
 class Fakes:
   settlement: str = "1930"
   created: list[dict[str, Any]] = field(default_factory=list)
+  rest: list[tuple[Any, ...]] = field(default_factory=list)
   entry: Any = None
   reversed: list[tuple[Any, ...]] = field(default_factory=list)
   duplicate: Any = None
+  detected: list[tuple[Any, ...]] = field(default_factory=list)
+  # snapshotSuggestions' rule version, recordDecisions' decisions, linkOtherAccountRows' calls.
+  rule_version: str | None = None
+  decisions: list[dict[str, Any]] = field(default_factory=list)
+  linked_other: list[tuple[Any, ...]] = field(default_factory=list)
+  # The blocks' booking-time warning (the moms of a filed period), and what it was asked.
+  block_warning: Any = None
+  block_asked: list[dict[str, Any]] = field(default_factory=list)
   history: list[Any] = field(default_factory=list)
   emitted: list[Any] = field(default_factory=list)
   on_create: Any = None
@@ -76,8 +93,9 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
   async def settlement(*_args: Any, **_kw: Any) -> str:
     return f.settlement
 
-  async def create(_session: Any, company_id: Any, user_id: Any, input_: dict[str, Any]) -> Any:
+  async def create(_session: Any, company_id: Any, user_id: Any, input_: dict[str, Any], *rest: Any) -> Any:
     f.created.append(input_)
+    f.rest.append(rest)
     if isinstance(f.entry, BaseException):
       raise f.entry
     if f.on_create:
@@ -87,7 +105,8 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
   async def reverse(*args: Any) -> None:
     f.reversed.append(args[1:])
 
-  async def detect(*_args: Any, **_kw: Any) -> Any:
+  async def detect(_session: Any, company_id: Any, target: Any, *rest: Any) -> Any:
+    f.detected.append((company_id, target, *rest))
     return f.duplicate
 
   async def history(_session: Any, event: Any) -> UUID:
@@ -97,10 +116,33 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
   async def emit(evt: Any, **_kw: Any) -> None:
     f.emitted.append(evt)
 
+  async def snapshot(_session: Any, company_id: Any, _ids: Any) -> dict[str, Any]:
+    return {"companyId": company_id, "byTransaction": {}} | ({"ruleVersion": f.rule_version} if f.rule_version else {})
+
+  async def record(_session: Any, _snapshot: Any, decisions: Any, _user_id: Any) -> None:
+    f.decisions.extend(decisions)
+
+  async def link_other(*args: Any) -> dict[str, int]:
+    f.linked_other.append(args[1:5])
+    return {"linked": 0, "suggested": 0}
+
+  async def block_warn(_session: Any, _company: Any, entry: Any) -> Any:
+    f.block_asked.append(entry)
+    return f.block_warning
+
+  # The company's chart classifies no account itself (reports' stub).
+  async def chart(_session: Any, _company_id: Any) -> dict[str, Any]:
+    return {"mappingByAccount": {}, "explicitAccounts": set()}
+
+  monkeypatch.setattr(vat_revenue_accounts, "fetch_dynamic_vat_accounts", chart)
   monkeypatch.setattr(tx_endpoints, "resolve_settlement_account", settlement)
   monkeypatch.setattr(engine, "create_journal_entry", create)
   monkeypatch.setattr(tx_endpoints, "reverse_orphaned_journal_entry", reverse)
-  monkeypatch.setattr(booking_duplicate, "detect_booking_duplicate", detect)
+  monkeypatch.setattr(skattekonto_tax_double, "detect_booking_duplicate", detect)
+  monkeypatch.setattr(suggestion_log, "snapshot_suggestions", snapshot)
+  monkeypatch.setattr(suggestion_log, "record_decisions", record)
+  monkeypatch.setattr(voucher_bank_link, "link_other_account_rows", link_other)
+  monkeypatch.setattr(voucher_block_warnings, "VOUCHER_BLOCK_WARNINGS", (VoucherBlockWarning(id="vat-period-already-filed", module="vat", warn=block_warn),))
   monkeypatch.setattr(booking_duplicate, "append_processing_history_with_session", history)
   monkeypatch.setattr(event_bus, "emit", emit)
   return f
@@ -204,6 +246,185 @@ class TestAlreadyBooked:
     assert res.json()["journal_entry_id"] == str(new)
     assert (await tx_row(session, t))["journal_entry_id"] == new
 
+  async def test_returns_409_and_books_nothing_for_a_row_no_anchor_names_that_a_posted_verifikat_was_booked_from(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    period = await insert_period(session, company, user.id, start=date(2024, 1, 1), end=date(2024, 12, 31))
+    first, _ = await insert_entry(session, company, user.id, period, [("6200", 500, 0), ("1930", 0, 500)], entry_date=date(2024, 6, 15), voucher_number=31)
+    async with replica(session):
+      await session.execute(text("UPDATE journal_entries SET source_type = 'bank_transaction', source_id = :t WHERE id = :id"), {"t": t, "id": first})
+    before = await tx_row(session, t)
+    res = await book(client, t)
+    assert res.status_code == 409
+    err = res.json()["error"]
+    assert err["code"] == "TRANSACTION_ALREADY_CATEGORIZED"
+    assert err["details"] == {"journal_entry_id": str(first), "via": "named", "voucher": "A31"}
+    assert fakes.created == []
+    assert await tx_row(session, t) == before
+    # The page names the verifikat and both ways on: link the two, or reverse it.
+    shown = get_error_message(res.json())
+    assert "verifikat A31" in shown and "Matcha manuellt" in shown and "återför verifikatet" in shown
+
+
+FILED = {
+  "code": "VAT_PERIOD_ALREADY_FILED",
+  "message_sv": "Verifikationen ändrar momsen i en period som redan är deklarerad: 2025-01 (inlämnad 2025-03-12).",
+  "message_en": "The voucher changes the VAT of a period already declared: 2025-01 (filed 2025-03-12).",
+  "details": {"entry_date": "2025-01-15", "filed_periods": []},
+}
+
+
+def line(account: str, debit: float, credit: float) -> dict[str, Any]:
+  return {"account_number": account, "debit_amount": debit, "credit_amount": credit}
+
+
+class TestGuardsBeforeTheDraft:
+  @pytest.mark.needs_stub("api.bookkeeping.voucher_plausibility.check_voucher_plausibility")
+  async def test_asks_for_confirmation_before_booking_reverse_charge_vat_as_a_lone_2614_debit(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-195.3)
+    res = await book(client, t, {**VALID_BODY, "lines": [line("6540", 156.24, 0), line("2614", 39.06, 0), line("1930", 0, 195.3)]})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "VOUCHER_NEEDS_CONFIRMATION"
+    assert [w["code"] for w in res.json()["error"]["details"]["warnings"]] == ["REVERSE_CHARGE_ONE_SIDED"]
+    assert fakes.created == []
+
+  async def test_asks_for_confirmation_before_booking_a_row_that_changes_the_moms_of_a_filed_period(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-625)
+    fakes.block_warning = FILED
+    lines = [line("6200", 500, 0), line("2641", 125, 0), line("1930", 0, 625)]
+    res = await book(client, t, {**VALID_BODY, "lines": lines})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "VOUCHER_NEEDS_CONFIRMATION"
+    assert [w["code"] for w in res.json()["error"]["details"]["warnings"]] == ["VAT_PERIOD_ALREADY_FILED"]
+    assert fakes.block_asked == [{"entry_date": "2025-01-15", "lines": lines, "replaces": None}]
+    assert fakes.created == []
+
+  async def test_books_past_a_warning_once_it_is_acknowledged_and_records_it_on_the_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-625)
+    new = await posted(session, company, user)
+    fakes.entry = make_journal_entry(id=str(new))
+    fakes.block_warning = FILED
+    lines = [line("6200", 500, 0), line("2641", 125, 0), line("1930", 0, 625)]
+    res = await book(client, t, {**VALID_BODY, "lines": lines, "acknowledged_warnings": ["VAT_PERIOD_ALREADY_FILED"]})
+    assert res.status_code == 200, res.text
+    [(aggregate, payload)] = (
+      await session.execute(
+        text("SELECT aggregate_id, payload FROM processing_history WHERE company_id = :c AND event_type = 'VoucherWarningsAcknowledged'"), {"c": company}
+      )
+    ).all()
+    assert (str(aggregate), payload["door"], payload["codes"]) == (str(new), "bank_row_booking", ["VAT_PERIOD_ALREADY_FILED"])
+
+  async def test_refuses_a_rate_less_foreign_row_booked_with_its_foreign_amount_as_kronor(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-500, currency="EUR")
+    res = await book(client, t)
+    assert res.status_code == 400
+    err = res.json()["error"]
+    assert err["code"] == "TX_MISSING_SEK_VALUE"
+    assert "som om det vore kronor" in err["message"]
+    assert err["details"] == {"currency": "EUR", "settlement_account": "1930"}
+    assert fakes.created == []
+
+  async def test_books_a_rate_less_foreign_row_when_the_kronor_were_typed_from_the_bank_statement(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-50, currency="EUR")
+    fakes.entry = make_journal_entry(id=str(await posted(session, company, user)))
+    res = await book(client, t)
+    assert res.status_code == 200, res.text
+    assert len(fakes.created) == 1
+
+  async def test_returns_400_import_vat_without_base_for_importmoms_with_no_ruta_50_line(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-1000)
+    res = await book(client, t, {**VALID_BODY, "lines": [line("4548", 1000, 0), line("2645", 250, 0), line("2615", 0, 250), line("1930", 0, 1000)]})
+    assert res.status_code == 400
+    err = res.json()["error"]
+    assert (err["code"], err["details"]["import_vat_accounts"]) == ("IMPORT_VAT_WITHOUT_BASE", ["2615"])
+    assert "4545, 4546 eller 4547" in err["message"]
+    assert fakes.created == []
+
+  async def test_books_importmoms_carried_by_its_base_on_4545(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-1000)
+    fakes.entry = make_journal_entry(id=str(await posted(session, company, user)))
+    lines = [line("4545", 1000, 0), line("2645", 250, 0), line("2615", 0, 250), line("1930", 0, 1000)]
+    assert (await book(client, t, {**VALID_BODY, "lines": lines})).status_code == 200
+    assert fakes.created[0]["lines"] == lines
+
+  async def test_books_inside_the_signed_in_users_commit_actor_scope_passing_no_method(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    fakes.entry = make_journal_entry(id=str(await posted(session, company, user)))
+    seen: list[Any] = []
+
+    async def look() -> None:
+      seen.append(get_actor())
+
+    fakes.on_create = look
+    assert (await book(client, t)).status_code == 200
+    [actor] = seen
+    assert (actor.type, actor.without_review) == ("user", False)
+    # The engine derives the method; the last argument is the rules version the snapshot was taken under.
+    assert fakes.rest == [(None, None)]
+
+  async def test_records_the_guards_it_ran_and_stamps_the_rules_version_on_the_voucher(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    fakes.entry = make_journal_entry(id=str(await posted(session, company, user)))
+    fakes.rule_version = "bank-proposals.1+a38016f12abc"
+    assert (await book(client, t)).status_code == 200
+    assert fakes.rest == [(None, "bank-proposals.1+a38016f12abc")]
+    [decision] = fakes.decisions
+    assert decision["checks"] == [
+      {"id": check, "result": "pass", "detail": None} for check in ("already_booked", "duplicate", "counter_legs", "bank_line_direction")
+    ]
+
+
+class TestBusyLock:
+  """The link refused while another booking of the company is being numbered (CASH_ACCOUNT_OPERATION_BUSY)."""
+
+  @pytest.fixture(autouse=True)
+  def no_waits(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(CASH_ACCOUNT_BUSY_RETRY, "delays_ms", (0, 0, 0, 0))
+
+  async def test_tries_the_link_again_while_the_lock_is_busy_and_keeps_the_verifikat_once_it_lands(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    new = await posted(session, company, user)
+    fakes.entry = make_journal_entry(id=str(new))
+    async with busy_link(session, times=2) as attempts:
+      res = await book(client, t)
+      assert await attempts() == 3
+    assert res.status_code == 200, res.text
+    assert (await tx_row(session, t))["journal_entry_id"] == new
+    assert fakes.reversed == []
+
+  async def test_gives_the_verifikat_up_only_when_the_lock_stays_busy_answering_the_retryable_409(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    fakes.entry = make_journal_entry(id=str(await posted(session, company, user)))
+    async with busy_link(session, times=99) as attempts:
+      res = await book(client, t)
+      assert await attempts() == 5
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "CASH_ACCOUNT_OPERATION_BUSY"
+    assert len(fakes.reversed) == 1
+
 
 class TestEngineAndDirection:
   async def test_returns_400_when_journal_entry_creation_fails(
@@ -274,6 +495,9 @@ class TestHappyPathAndSeries:
         "lines": VALID_BODY["lines"],
       }
     ]
+    # The verifikat's lines on other bank-fed accounts meet their open rows; the row's own account holds its line already.
+    voucher = {"journal_entry_id": str(new), "entry_date": fakes.entry["entry_date"], "lines": VALID_BODY["lines"]}
+    assert fakes.linked_other == [(company, user.id, voucher, ["1930"])]
     assert [e.type for e in fakes.emitted] == ["transaction.categorized"]
     row = await tx_row(session, t)
     assert (row["journal_entry_id"], row["is_business"], row["category"]) == (new, True, "uncategorized")
@@ -433,6 +657,8 @@ class TestUnderlag:
     assert (await book(client, t)).status_code == 200
     stored = await fetch_row(session, "document_attachments", doc)
     assert (stored["journal_entry_id"], stored["journal_entry_line_id"]) == (new, None)
+    # The pinned document follows the bank row onto its verifikat.
+    assert (stored["link_basis"], stored["link_evidence"]) == ("system_derived", {"rule_id": "bank_row_document_pin"})
 
   async def test_stamps_a_matched_inbox_item_consumed_by_the_booking(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
@@ -541,6 +767,23 @@ class TestDuplicateGuard:
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "TRANSACTION_BOOK_FORCE_CANDIDATE_MISMATCH"
     assert fakes.created == []
+
+  async def test_hands_the_rows_provider_identity_to_the_duplicate_detector(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, external_id="stripe_acct_A_txn_1_fee", import_source="stripe")
+    fakes.duplicate = _candidate(SIBLING_UUID, "je-existing", -500)
+    await book(client, t)
+    [(asked_company, target, *rest)] = fakes.detected
+    assert asked_company == company
+    assert {k: target[k] for k in ("id", "external_id", "import_source", "bank_connection_id")} == {
+      "id": str(t),
+      "external_id": "stripe_acct_A_txn_1_fee",
+      "import_source": "stripe",
+      "bank_connection_id": None,
+    }
+    # No same-batch exclusions on a single booking.
+    assert all(not extra for extra in rest)
 
 
 def _candidate(transaction_id: str | None, journal_entry_id: str, amount: float) -> dict[str, Any]:

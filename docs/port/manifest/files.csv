@@ -1867,15 +1867,15 @@ src/app/api/team/members/route.ts,route,api,221,tenancy,tenancy.api.02,done,"del
 src/app/api/transactions/[id]/__tests__/route.test.ts,test,api,375,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_record_route.py
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,api,702,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: services/api/src/api/tests/banking/test_transaction_attach_document_route.py
 src/app/api/transactions/[id]/attach-document/route.ts,route,api,68,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: services/api/src/api/transactions/endpoints.py (POST/DELETE /transactions/{id}/attach-document)
-src/app/api/transactions/[id]/book/__tests__/route.engine-input.json,test,api,310,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,test,api,388,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,api,1296,banking,banking.api.01,delta,delta b0b481b9d..f55bc8614: +370/-4; services/api/src/api/tests/banking/test_transaction_book_route.py
-src/app/api/transactions/[id]/book/route.ts,route,api,446,banking,banking.api.01,delta,delta b0b481b9d..f55bc8614: +168/-34; services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/book)
+src/app/api/transactions/[id]/book/__tests__/route.engine-input.json,test,api,310,banking,banking.api.01,done,"services/api/src/api/tests/banking/book.engine-input.json, copied verbatim"
+src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,test,api,388,banking,banking.api.01,done,services/api/src/api/tests/banking/test_transaction_book_engine_input.py
+src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,api,1296,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_book_route.py
+src/app/api/transactions/[id]/book/route.ts,route,api,446,banking,banking.api.01,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/book); the business events of the booking and its storno wait for the posting port (bookkeeping.api.18, FOLLOWUPS)"
 src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,api,367,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_transaction_cash_account_route.py
 src/app/api/transactions/[id]/cash-account/route.ts,route,api,56,banking,banking.api.01,done,services/api/src/api/transactions/endpoints.py (PATCH /transactions/{id}/cash-account)
-src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,api,3008,banking,banking.api.01,delta,delta b0b481b9d..f55bc8614: +961/-37; services/api/src/api/tests/banking/test_transaction_categorize_route.py (+ categorize_fakes.py)
-src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,api,385,banking,banking.api.01,delta,delta b0b481b9d..f55bc8614: +15/-0; services/api/src/api/tests/banking/test_transaction_categorize_suggestion_bands.py
-src/app/api/transactions/[id]/categorize/route.ts,route,api,99,banking,banking.api.01,delta,delta b0b481b9d..f55bc8614: +66/-749; services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/categorize)
+src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,api,3008,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_categorize_route.py (+ categorize_fakes.py)
+src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,api,385,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_categorize_suggestion_bands.py
+src/app/api/transactions/[id]/categorize/route.ts,route,api,99,banking,banking.api.01,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/categorize), a door on transactions/categorize_core.py and transactions/filed_vat_categorize.py"
 src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,api,133,banking,banking.api.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_duplicate_payment_check_route.py
 src/app/api/transactions/[id]/duplicate-payment-check/route.ts,route,api,100,banking,banking.api.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/duplicate-payment-check; hands the detector cashAccountId and skipClaimed for ?side=supplier; the detector reads both once invoicing.delta.14 lands)
 src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,222,banking,banking.api.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_ignore_route.py
@@ -10726,8 +10726,8 @@ src/lib/transactions/__tests__/ensure-fiscal-period.tool.test.ts,test,api,133,ba
 src/lib/transactions/__tests__/external-id.test.ts,test,api,694,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: services/api/src/api/tests/banking/test_external_id_lib.py; services/api/src/api/tests/banking/test_external_id_stable_ids.py holds 10
 src/lib/transactions/__tests__/filed-vat-bulk-book.chain.test.ts,test,api,143,banking,banking.delta.12,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: services/api/src/api/tests/banking/test_filed_vat_bulk_book_chain.py; the dry-run case runs; the three that ask need vat's and public_api's stubs (needs_stub filed_vat_periods_of_dates)
 src/lib/transactions/__tests__/filed-vat-bulk-book.test.ts,test,api,174,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_filed_vat_bulk_book_lib.py
-src/lib/transactions/__tests__/filed-vat-categorize.chain.test.ts,test,api,108,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,api,198,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/filed-vat-categorize.chain.test.ts,test,api,108,banking,banking.api.18,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_filed_vat_categorize_chain.py
+src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,api,198,banking,banking.api.18,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_filed_vat_categorize_lib.py
 src/lib/transactions/__tests__/giro-counterparty.test.ts,test,api,226,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/giro-register.test.ts,test,api,30,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/history-filter.test.ts,test,api,79,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/history-filter.test.ts
@@ -10814,7 +10814,7 @@ src/lib/transactions/direct-booking.ts,lib,api,188,banking,banking.api.07,done,"
 src/lib/transactions/document-attach.ts,lib,api,770,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/document_attach.py
 src/lib/transactions/external-id.ts,lib,api,572,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/external_id.py (parts of it early by banking.delta.08, 11 and 12); parity tests/parity/banking/test_parity_banking_api08.py"
 src/lib/transactions/filed-vat-bulk-book.ts,lib,api,104,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/transactions/filed_vat_bulk_book.py
-src/lib/transactions/filed-vat-categorize.ts,lib,api,122,banking,banking.api.18,todo,
+src/lib/transactions/filed-vat-categorize.ts,lib,api,122,banking,banking.api.18,done,ported early by banking.api.01: services/api/src/api/transactions/filed_vat_categorize.py
 src/lib/transactions/giro-counterparty.ts,lib,api,296,banking,banking.api.18,todo,
 src/lib/transactions/giro-register.ts,lib,api,45,banking,banking.api.18,todo,
 src/lib/transactions/history-filter.ts,lib,api,38,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/history-filter.ts

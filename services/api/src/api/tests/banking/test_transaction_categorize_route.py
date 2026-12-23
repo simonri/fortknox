@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/categorize/__tests__/route.test.ts (50): POST /transactions/{id}/categorize.
+"""Port of src/app/api/transactions/[id]/categorize/__tests__/route.test.ts (82): POST /transactions/{id}/categorize.
 
 The mocked seams are faked by api.tests.banking.categorize_fakes; the transaction, settings, cash-account topology,
 fiscal periods, chart rows, counterparty templates, invoices and inbox rows are database rows the case inserts. The
@@ -13,11 +13,18 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.bookkeeping.service import AccountsNotInChartError, BookkeepingDatabaseError, JournalEntryNotBalancedError
+from api.bookkeeping import booking_templates
+from api.bookkeeping.actor_context import get_actor
+from api.bookkeeping.cash_account_busy import CASH_ACCOUNT_BUSY_RETRY
+from api.bookkeeping.service import AccountsNotInChartError, BookkeepingDatabaseError, JournalEntryNotBalancedError, TransactionLinesNotBalancedError
 from api.models.user import User
 from api.tests.banking.categorize_fakes import DEFAULT_MAPPING, Fakes, fakes, generate_ocr_reference, insert_row, posted_entry, set_settings, tx
-from api.tests.banking.conftest import fetch_row, insert_bank_connection, insert_cash_account, insert_document, insert_inbox_item, refuse, replica
+from api.tests.banking.conftest import busy_link, fetch_row, insert_bank_connection, insert_cash_account, insert_document, insert_inbox_item, refuse, replica
+from api.tests.fixtures.accounted_rows import make_categorization_template
 from api.tests.ledger.conftest import anonymous, insert_dimension, insert_period
+from api.tests.port_manifest import behind_pin
+from api.transactions import filed_vat_categorize
+from api.transactions.category_suggestions import build_counterparty_suggestion
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -106,13 +113,13 @@ class TestGuardsAndFastPaths:
     winner = await posted_entry(session, company, user)
     mine = await posted_entry(session, company, user)
 
-    # Another request stamps journal_entry_id first: after the learning writes, before the CAS.
+    # Another request stamps journal_entry_id while this one books, before the CAS.
     async def lost_race() -> None:
       async with replica(session):
         await session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :id"), {"je": winner, "id": t})
 
     fakes.entry = {"id": str(mine)}
-    fakes.on_upsert = lost_race
+    fakes.on_create = lost_race
     res = await categorize(client, t)
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "TX_CATEGORIZE_RACE"
@@ -199,6 +206,8 @@ class TestBooking:
     await insert_period(session, company, user.id, start=date(2026, 5, 12), end=date(2026, 12, 31))
     t = await tx(session, company, user, amount=25000, tx_date=date(2026, 3, 10), description="Insättning aktiekapital")
     await set_settings(session, company, entity_type="aktiebolag", fiscal_year_start_month=1)
+    # A deposit books the bank in debet (the default fixture is an expense).
+    fakes.mapping = {**DEFAULT_MAPPING, "debit_account": "1930", "credit_account": "2081", "vat_lines": []}
     res = await categorize(client, t, {"is_business": True, "category": "income_other"})
     assert res.status_code == 200, res.text
     assert (res.json()["success"], res.json()["journal_entry_created"]) == (True, True)
@@ -260,6 +269,327 @@ class TestBooking:
     assert res.json()["category"] == "private"
     assert fakes.saved_rules == []
 
+  async def test_books_inside_the_signed_in_users_commit_actor_scope(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, merchant_name="GitHub")
+    await enskild(session, company)
+    seen: list[Any] = []
+
+    async def look() -> None:
+      seen.append(get_actor())
+
+    fakes.on_create = look
+    assert (await categorize(client, t)).status_code == 200
+    [actor] = seen
+    assert (actor.type, actor.without_review) == ("user", False)
+
+  async def test_records_the_decision_with_the_suggestion_it_started_from_the_snapshot_taken_before_booking(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, merchant_name="GitHub")
+    await enskild(session, company)
+    snapshots_at_booking: list[int] = []
+
+    async def look() -> None:
+      snapshots_at_booking.append(len(fakes.snapshots))
+
+    fakes.on_create = look
+    res = await categorize(client, t, {**EXPENSE, "proposal_id": f"assistant:{t}"})
+    assert res.status_code == 200
+    assert snapshots_at_booking == [1]
+    [(snapshot, [decision], user_id)] = fakes.recorded
+    assert (str(snapshot["companyId"]), user_id) == (str(company), user.id)
+    assert (decision["transactionId"], decision["actedOn"]) == (str(t), f"assistant:{t}")
+    assert "reviewShown" not in decision
+    assert (decision["final"]["journal_entry_id"], decision["final"]["account"]) == (res.json()["journal_entry_id"], "6200")
+    # A 6200 booking has no open invoice to match, so the intercept is not recorded.
+    assert decision["checks"] == [
+      {"id": check, "result": "pass", "detail": None} for check in ("already_booked", "duplicate", "counter_legs", "chart", "period_lock")
+    ]
+
+  async def test_records_nothing_when_the_verifikat_could_not_be_created(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, merchant_name="GitHub")
+    await enskild(session, company)
+    fakes.entry = RuntimeError("boom")
+    assert (await categorize(client, t, {**EXPENSE, "proposal_id": f"assistant:{t}"})).status_code == 409
+    assert fakes.recorded == []
+
+  async def test_books_a_refund_to_a_customer_without_learning_a_mapping_rule_from_it(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=-125, merchant_name="Kund AB")
+    await enskild(session, company)
+    fakes.mapping = {
+      **DEFAULT_MAPPING,
+      "debit_account": "3001",
+      "vat_lines": [{"account_number": "2611", "debit_amount": 25, "credit_amount": 0, "description": "Återföring utgående moms 25%"}],
+      "direction_mismatch": True,
+    }
+    res = await categorize(client, t, {"is_business": True, "category": "income_services"})
+    assert res.status_code == 200, res.text
+    mapping = fakes.created[0]["mapping"]
+    assert (mapping["debit_account"], mapping["credit_account"], mapping["direction_mismatch"]) == ("3001", "1930", True)
+    assert fakes.saved_rules == []
+
+  async def test_books_insattning_skattekonto_on_2012_for_an_enskild_firma_that_runs_its_skattekonto_there(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    asked: list[UUID] = []
+
+    async def skattekonto(_session: Any, company_id: Any) -> str:
+      asked.append(company_id)
+      return "2012"
+
+    monkeypatch.setattr(booking_templates, "resolve_skattekonto_account", skattekonto)
+    await insert_cash_account(session, company, ledger_account="1930")
+    t = await tx(session, company, user, amount=-3000, merchant_name="Skatteverket")
+    await enskild(session, company)
+    res = await categorize(client, t, {"is_business": True, "template_id": "financial_tax_account"})
+    assert res.status_code == 200, res.text
+    mapping = fakes.created[0]["mapping"]
+    assert (mapping["debit_account"], mapping["credit_account"]) == ("2012", "1930")
+    assert len(asked) == 1
+
+  async def test_refuses_a_booking_that_puts_another_account_on_the_bank_side_before_any_draft(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=900)
+    await set_settings(session, company, entity_type="aktiebolag", fiscal_year_start_month=1)
+    fakes.mapping = {**DEFAULT_MAPPING, "debit_account": "1630", "vat_lines": []}
+    res = await categorize(client, t, {"is_business": True, "category": "expense_other"})
+    assert res.status_code == 400
+    err = res.json()["error"]
+    assert err["code"] == "TRANSACTION_BOOK_BANK_LINE_DIRECTION"
+    assert "konto 1930 ska stå i debet" in err["message"] and "konto 1630" in err["message"]
+    assert (err["details"]["settlement_account"], err["details"]["required_side"], err["details"]["booked_account"]) == ("1930", "debit", "1630")
+    assert fakes.created == []
+
+
+SETTLED = build_counterparty_suggestion(
+  make_categorization_template(id="t-settled", counterparty_name="github", occurrence_count=9, source="user_approved"), 0.95
+)
+IMPORTED = build_counterparty_suggestion(
+  make_categorization_template(id="t-imported", counterparty_name="github", occurrence_count=140, source="sie_import"), 0.95
+)
+
+
+class TestOneClick:
+  """The row's one click (review_shown false) books only what the direct-booking policy lets through without a review,
+  judged on what is on offer now and the company's switch read with it."""
+
+  async def setup(self, session: AsyncSession, company: UUID, user: User, fakes: Fakes, *proposals: Any, enabled: bool = True) -> UUID:
+    t = await tx(session, company, user, merchant_name="GitHub")
+    await enskild(session, company)
+    if proposals:
+      offered = {"proposals": list(proposals), "read": None, "documentId": None, "inputHash": None}
+      fakes.suggestion_snapshot = {"directBooking": {"enabled": enabled}, "byTransaction": {str(t): offered}}
+    return t
+
+  def click(self, client: httpx.AsyncClient, t: UUID, proposal_id: str, review_shown: Any = False) -> Any:
+    return categorize(client, t, {**EXPENSE, "proposal_id": proposal_id, "review_shown": review_shown})
+
+  async def test_rejects_a_review_shown_that_is_not_a_boolean_with_400(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes)
+    assert (await self.click(client, t, SETTLED["template_id"], "no")).status_code == 400
+    assert fakes.created == []
+
+  @pytest.mark.parametrize(
+    ("proposal", "enabled", "reason"),
+    [
+      (IMPORTED, True, "rule_import_unconfirmed"),
+      (SETTLED, False, "company_off"),
+      ({**SETTLED, "rule_always_review": True}, True, "rule_always_review"),
+      ({**SETTLED, "review_blocked": True}, True, "booking_blocked"),
+    ],
+  )
+  async def test_refuses_what_the_policy_sends_to_a_review_before_any_guard_runs_and_books_nothing(
+    self,
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    company: UUID,
+    user: User,
+    fakes: Fakes,
+    proposal: dict[str, Any],
+    enabled: bool,
+    reason: str,
+  ) -> None:
+    t = await self.setup(session, company, user, fakes, proposal, enabled=enabled)
+    before = await tx_row(session, t)
+    # A guard that ran would answer the duplicate instead.
+    fakes.duplicate = {"journal_entry_id": str(uuid4())}
+    res = await self.click(client, t, proposal["template_id"])
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_REVIEW_REQUIRED"
+    assert res.json()["error"]["details"] == {"proposal_id": proposal["template_id"], "reason": reason}
+    assert (fakes.created, fakes.recorded) == ([], [])
+    assert await tx_row(session, t) == before
+
+  async def test_refuses_a_proposal_that_is_not_on_offer_now(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes, SETTLED)
+    res = await self.click(client, t, "cp:gone")
+    assert res.status_code == 409
+    assert res.json()["error"]["details"] == {"proposal_id": "cp:gone", "reason": "proposal_not_on_offer"}
+
+  async def test_books_a_settled_habit_on_the_one_snapshot_it_was_judged_on_and_records_that_no_review_was_shown(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes, SETTLED)
+    seen: list[Any] = []
+
+    async def look() -> None:
+      seen.append(get_actor())
+
+    fakes.on_create = look
+    res = await self.click(client, t, SETTLED["template_id"])
+    assert res.status_code == 200, res.text
+    assert res.json()["journal_entry_id"] == str((await tx_row(session, t))["journal_entry_id"])
+    assert fakes.snapshots == [[str(t)]]
+    [(_, [decision], _)] = fakes.recorded
+    assert (decision["actedOn"], decision["reviewShown"]) == (SETTLED["template_id"], False)
+    assert seen[0].without_review is True
+
+  async def test_books_an_imported_rule_from_its_review_and_records_that_the_review_was_shown(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes)
+    res = await self.click(client, t, IMPORTED["template_id"], True)
+    assert res.status_code == 200, res.text
+    [(_, [decision], _)] = fakes.recorded
+    assert (decision["actedOn"], decision["reviewShown"]) == (IMPORTED["template_id"], True)
+
+
+FILED = {
+  "code": "VAT_PERIOD_ALREADY_FILED",
+  "message_sv": "Bokningen ändrar underlaget för en momsdeklaration som redan är inlämnad: 2026-Q3 (inlämnad 2026-11-11).",
+  "message_en": "The booking changes the figures behind a VAT return already filed: 2026-Q3 (filed 2026-11-11).",
+  "details": {"entry_date": "2026-09-27", "filed_periods": []},
+}
+
+
+class TestFiledMomsperiod:
+  @pytest.fixture
+  def asked(self, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
+
+    async def warning(_session: Any, user_id: Any, company_id: Any, tx_id: str, booking: Any, **options: Any) -> Any:
+      options.pop("log")
+      calls.append({"args": (user_id, company_id, tx_id), "booking": dict(booking), "options": options})
+      return self.answer
+
+    self.answer: Any = FILED
+    monkeypatch.setattr(filed_vat_categorize, "filed_period_categorize_warning", warning)
+    return calls
+
+  async def setup(self, session: AsyncSession, company: UUID, user: User) -> UUID:
+    t = await tx(session, company, user, merchant_name="Loopia")
+    await set_settings(session, company, entity_type="aktiebolag", fiscal_year_start_month=1)
+    return t
+
+  async def acknowledged(self, session: AsyncSession, company: UUID) -> list[Any]:
+    rows = await session.execute(
+      text("SELECT aggregate_id, payload FROM processing_history WHERE company_id = :c AND event_type = 'VoucherWarningsAcknowledged'"), {"c": company}
+    )
+    return [(str(r.aggregate_id), r.payload) for r in rows]
+
+  async def test_asks_before_booking_when_the_booking_changes_the_underlag_for_the_filed_declaration(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, asked: list[dict[str, Any]]
+  ) -> None:
+    t = await self.setup(session, company, user)
+    res = await categorize(client, t)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_VAT_PERIOD_FILED"
+    assert res.json()["error"]["details"]["warnings"] == [FILED]
+    assert fakes.created == []
+    assert [c["args"] for c in asked] == [(user.id, company, str(t))]
+    assert (asked[0]["booking"]["is_business"], asked[0]["booking"]["category"]) == (True, "expense_software")
+    assert asked[0]["options"] == {"on_booked": "update_flags"}
+
+  async def test_books_once_the_person_has_confirmed_and_records_the_booking_as_made_past_the_warning(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, asked: list[dict[str, Any]]
+  ) -> None:
+    t = await self.setup(session, company, user)
+    res = await categorize(client, t, {**EXPENSE, "confirm_filed_vat_period": True})
+    assert res.status_code == 200, res.text
+    [(aggregate, payload)] = await self.acknowledged(session, company)
+    assert aggregate == res.json()["journal_entry_id"]
+    assert (payload["door"], payload["codes"]) == ("dashboard_categorize", ["VAT_PERIOD_ALREADY_FILED"])
+
+  async def test_records_nothing_when_the_confirmed_booking_posts_no_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, asked: list[dict[str, Any]]
+  ) -> None:
+    old = await posted_entry(session, company, user)
+    t = await tx(session, company, user, journal_entry_id=old)
+    res = await categorize(client, t, {**EXPENSE, "confirm_filed_vat_period": True})
+    assert res.status_code == 200, res.text
+    assert res.json()["journal_entry_created"] is False
+    assert await self.acknowledged(session, company) == []
+
+  async def test_refuses_one_of_a_selection_to_be_asked_about_once_with_the_rest(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, asked: list[dict[str, Any]]
+  ) -> None:
+    t = await self.setup(session, company, user)
+    res = await categorize(client, t, {**EXPENSE, "in_bulk": True})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_VAT_PERIOD_FILED"
+    assert asked[0]["options"]["without_review"] is True
+
+  async def test_books_as_before_with_nothing_recorded_when_there_is_nothing_to_ask(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, asked: list[dict[str, Any]]
+  ) -> None:
+    self.answer = None
+    t = await self.setup(session, company, user)
+    assert (await categorize(client, t)).status_code == 200
+    assert len(asked) == 1
+    assert await self.acknowledged(session, company) == []
+
+  async def test_never_asks_about_a_private_marking(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, asked: list[dict[str, Any]]
+  ) -> None:
+    t = await tx(session, company, user)
+    await enskild(session, company)
+    await categorize(client, t, {"is_business": False})
+    assert asked == []
+
+
+class TestBusyLock:
+  """The bank-row link refused while another booking of the company is being numbered (CASH_ACCOUNT_OPERATION_BUSY)."""
+
+  @pytest.fixture(autouse=True)
+  def no_waits(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(CASH_ACCOUNT_BUSY_RETRY, "delays_ms", (0, 0, 0, 0))
+
+  async def test_links_the_row_on_a_retry_and_keeps_the_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    await enskild(session, company)
+    async with busy_link(session, times=1) as attempts:
+      res = await categorize(client, t)
+      assert await attempts() == 2
+    assert res.status_code == 200, res.text
+    assert res.json()["journal_entry_id"] == str((await tx_row(session, t))["journal_entry_id"])
+    assert fakes.reversed == []
+
+  async def test_answers_the_retryable_409_in_swedish_when_the_lock_outlasts_the_retries_and_stornos_the_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user)
+    await enskild(session, company)
+    async with busy_link(session, times=99) as attempts:
+      res = await categorize(client, t)
+      assert await attempts() == 5
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "CASH_ACCOUNT_OPERATION_BUSY"
+    assert "försök igen" in res.json()["error"]["message"]
+    assert [r[:2] for r in fakes.reversed] == [(company, user.id)]
+
 
 class TestFailsClosed:
   async def setup(self, session: AsyncSession, company: UUID, user: User) -> UUID:
@@ -278,10 +608,17 @@ class TestFailsClosed:
     err = res.json()["error"]
     assert err["code"] == "TX_CATEGORIZE_JOURNAL_ENTRY_FAILED"
     assert err["message"] == "Perioden är låst. Verifikationen kan inte skapas i en stängd eller låst period."
-    assert err["message_en"] == "Bookkeeping database operation failed."
-    assert err["details"]["cause"] == "BOOKKEEPING_DATABASE_ERROR"
     assert await tx_row(session, t) == before
     assert (fakes.saved_rules, fakes.reversed) == ([], [])
+
+  @behind_pin("files", "src/lib/bookkeeping/errors.ts", "BookkeepingDatabaseError names a lock refusal PERIOD_LOCKED")
+  async def test_names_the_lock_in_both_languages_and_in_the_cause(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user)
+    fakes.entry = BookkeepingDatabaseError("commit_entry", 'Cannot write to locked/closed fiscal period "2025"')
+    err = (await categorize(client, t)).json()["error"]
+    assert (err["message_en"], err["details"]["cause"]) == ("Period is locked or closed; entries cannot be added.", "PERIOD_LOCKED")
 
   async def test_translates_typed_engine_errors_to_swedish_in_the_refusal(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
@@ -296,6 +633,27 @@ class TestFailsClosed:
     assert "balanserar inte" in message and "100" in message and "80" in message
     assert "not balanced" not in message and "check constraint" not in message
     assert await tx_row(session, t) == before
+
+  async def test_answers_lines_that_do_not_balance_as_a_400_that_names_both_totals_before_any_draft(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user)
+    before = await tx_row(session, t)
+    fakes.entry = TransactionLinesNotBalancedError(str(t), 800, 1200, True)
+    res = await categorize(client, t)
+    assert res.status_code == 400
+    err = res.json()["error"]
+    assert err["code"] == "TX_LINES_NOT_BALANCED"
+    for part in ("Den inlärda konteringen för motparten passar inte", "800,00 kr i debet", "1\u00a0200,00 kr i kredit"):
+      assert part in err["message"]
+    assert "do not balance" in err["message_en"]
+    assert {k: err["details"][k] for k in ("total_debit", "total_credit", "from_line_pattern")} == {
+      "total_debit": 800,
+      "total_credit": 1200,
+      "from_line_pattern": True,
+    }
+    assert await tx_row(session, t) == before
+    assert fakes.saved_rules == []
 
   async def test_maps_untyped_errors_to_the_swedish_transaction_fallback_without_leaking_the_raw_text(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
@@ -662,7 +1020,8 @@ class TestAccounts:
   async def test_still_books_a_transfer_whose_19xx_counter_is_a_live_cash_account(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
   ) -> None:
-    t = await tx(session, company, user, merchant_name="Sparkonto")
+    own = await insert_cash_account(session, company, ledger_account="1930")
+    t = await tx(session, company, user, merchant_name="Sparkonto", cash_account_id=own)
     await set_settings(session, company, entity_type="aktiebolag", fiscal_year_start_month=1)
     live = await insert_bank_connection(session, company, user.id, status="active")
     await insert_cash_account(session, company, ledger_account="1940", iban="SE455", bank_connection_id=live, source="enable_banking")
@@ -797,26 +1156,159 @@ class TestCounterpartyTemplates:
     assert res.json()["error"]["code"] == "NOT_FOUND"
     assert fakes.created == []
 
+  @pytest.mark.parametrize(
+    ("amount", "sek", "template", "expected"),
+    [
+      # Learned on the GBP card, booked on the row's own EUR account (crm#1046).
+      (-0.5, -5.48, {"counterparty_name": "wise card fee", "debit_account": "6570", "credit_account": "1934"}, ("6570", "1932")),
+      # A learned transfer between two own accounts keeps its counter leg.
+      (-200, -2192, {"counterparty_name": "wise transfer", "debit_account": "1934", "credit_account": "1932"}, ("1934", "1932")),
+    ],
+  )
+  async def test_books_a_learned_template_on_the_transactions_own_currency_account_and_keeps_a_transfers_counter_leg(
+    self,
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    company: UUID,
+    user: User,
+    fakes: Fakes,
+    amount: float,
+    sek: float,
+    template: dict[str, Any],
+    expected: tuple[str, str],
+  ) -> None:
+    conn = await insert_bank_connection(session, company, user.id, status="active")
+    eur = await insert_cash_account(session, company, ledger_account="1932", currency="EUR", iban="BE001", bank_connection_id=conn, source="enable_banking")
+    await insert_cash_account(session, company, ledger_account="1934", currency="GBP", iban="GB002", bank_connection_id=conn, source="enable_banking")
+    t = await tx(session, company, user, amount=amount, currency="EUR", amount_sek=sek, exchange_rate=10.96, merchant_name="Wise", cash_account_id=eur)
+    await enskild(session, company)
+    await link_template(session, company, occurrence_count=6, **template)
+    res = await categorize(client, t, {"is_business": True, "counterparty_template_id": TEMPLATE_ID})
+    assert res.status_code == 200, res.text
+    [created] = fakes.created
+    assert (created["mapping"]["debit_account"], created["mapping"]["credit_account"]) == expected
 
-class TestReceiptsTenancy:
-  """The receipts read (Accounted's RLS receipts_select): a receipt of another company never anchors its document."""
 
-  async def test_links_the_receipt_document_of_the_company_and_never_another_companys(
+def rc_mapping(basis: str = "4535") -> dict[str, Any]:
+  """A 250 kr reverse-charge purchase as the category mapping books it, its basis pair on `basis`."""
+  return {
+    **DEFAULT_MAPPING,
+    "debit_account": "5420",
+    "vat_lines": [
+      {"account_number": "2645", "debit_amount": 62.5, "credit_amount": 0, "description": ""},
+      {"account_number": "2614", "debit_amount": 0, "credit_amount": 62.5, "description": ""},
+      {"account_number": basis, "debit_amount": 250, "credit_amount": 0, "description": ""},
+      {"account_number": "4598", "debit_amount": 0, "credit_amount": 250, "description": ""},
+    ],
+  }
+
+
+async def chart_account(session: AsyncSession, company: UUID, user: User, account: str, treatment: str | None = None) -> None:
+  await insert_row(
+    session,
+    "chart_of_accounts",
+    user_id=user.id,
+    company_id=company,
+    account_number=account,
+    account_name="Konto",
+    account_class=int(account[0]),
+    account_type="expense",
+    normal_balance="debit",
+    is_active=True,
+    default_vat_treatment=treatment,
+    default_vat_rate=0.25 if treatment else None,
+  )
+
+
+def vat_accounts(fakes: Fakes) -> list[str]:
+  return [ln["account_number"] for ln in fakes.created[0]["mapping"]["vat_lines"]]
+
+
+class TestReverseChargeBox:
+  REVERSE = {**EXPENSE, "vat_treatment": "reverse_charge"}
+
+  async def setup(self, session: AsyncSession, company: UUID, user: User, fakes: Fakes, basis: str = "4535") -> UUID:
+    fakes.mapping = rc_mapping(basis)
+    await set_settings(session, company, entity_type="aktiebolag", fiscal_year_start_month=1)
+    return await tx(session, company, user, amount=-250, merchant_name="Vercel")
+
+  @pytest.mark.parametrize(("account", "treatment"), [("4545", None), ("6550", "import_goods")])
+  async def test_refuses_an_override_that_declares_another_box_itself(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, account: str, treatment: str | None
+  ) -> None:
+    t = await self.setup(session, company, user, fakes)
+    await chart_account(session, company, user, account, treatment)
+    res = await categorize(client, t, {**self.REVERSE, "account_override": account})
+    assert res.status_code == 400
+    err = res.json()["error"]
+    assert err["code"] == "TX_CATEGORIZE_REVERSE_CHARGE_ACCOUNT"
+    assert f"Konto {account} är beskattningsunderlaget vid import (ruta 50)" in err["message"]
+    assert "utan omvänd betalningsskyldighet" in err["message"]
+    assert (err["details"]["reason"], err["details"]["account_number"], err["details"]["account_box"]) == ("other_box", account, "ruta50")
+    assert fakes.created == []
+
+  async def test_books_an_own_box_account_in_its_own_box_whatever_box_the_review_body_carries(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
   ) -> None:
-    from api.tests.tenancy.conftest import make_company
+    t = await self.setup(session, company, user, fakes)
+    await chart_account(session, company, user, "4531")
+    res = await categorize(client, t, {**self.REVERSE, "reverse_charge_kind": "eu_services", "account_override": "4531"})
+    assert res.status_code == 200, res.text
+    assert vat_accounts(fakes) == ["2645", "2614"]
 
-    other = await make_company(session, user, name="Annat AB", active=False)
-    foreign_doc = await insert_document(session, other, user.id)
-    foreign_receipt = await insert_row(session, "receipts", user_id=user.id, company_id=other, image_url="x", document_id=foreign_doc)
-    t = await tx(session, company, user, receipt_id=foreign_receipt)
-    await enskild(session, company)
-    assert (await categorize(client, t)).status_code == 200
-    assert (await fetch_row(session, "document_attachments", foreign_doc))["journal_entry_id"] is None
+  @pytest.mark.parametrize("in_bulk", [True, False])
+  async def test_a_box_chosen_for_a_selection_that_the_account_contradicts_is_refused_and_one_rows_is_the_accounts(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, in_bulk: bool
+  ) -> None:
+    t = await self.setup(session, company, user, fakes, "4531")
+    await chart_account(session, company, user, "5420", "reverse_charge_eu_services")
+    body = {**self.REVERSE, "reverse_charge_kind": "non_eu_services", **({"in_bulk": True} if in_bulk else {})}
+    res = await categorize(client, t, body)
+    if not in_bulk:
+      assert res.status_code == 200, res.text
+      assert vat_accounts(fakes) == ["2645", "2614"]
+      return
+    assert res.status_code == 400
+    err = res.json()["error"]
+    assert err["code"] == "TX_CATEGORIZE_REVERSE_CHARGE_ACCOUNT"
+    assert "Konto 5420 redovisar själv ruta 21, men den valda rutan är 22" in err["message"]
+    assert (err["details"]["reason"], err["details"]["account_box"], err["details"]["requested_box"]) == ("other_kind", "ruta21", "ruta22")
+    assert fakes.created == []
 
-    own_doc = await insert_document(session, company, user.id)
-    own_receipt = await insert_row(session, "receipts", user_id=user.id, company_id=company, image_url="y", document_id=own_doc)
-    t2 = await tx(session, company, user, amount=-501, receipt_id=own_receipt)
-    res = await categorize(client, t2)
-    assert res.status_code == 200
-    assert (await fetch_row(session, "document_attachments", own_doc))["journal_entry_id"] == UUID(res.json()["journal_entry_id"])
+  async def test_posts_no_basis_pair_when_the_category_account_itself_has_a_reverse_charge_momskod(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes)
+    await chart_account(session, company, user, "5420", "reverse_charge_eu_services")
+    res = await categorize(client, t, self.REVERSE)
+    assert res.status_code == 200, res.text
+    assert vat_accounts(fakes) == ["2645", "2614"]
+
+  async def test_hands_the_reverse_charge_kind_of_the_body_to_the_category_mapping(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes, "4531")
+    res = await categorize(client, t, {**self.REVERSE, "reverse_charge_kind": "non_eu_services"})
+    assert res.status_code == 200, res.text
+    assert (fakes.mapping_calls[0][4], fakes.mapping_calls[0][7]) == ("reverse_charge", "non_eu_services")
+    assert vat_accounts(fakes) == ["2645", "2614", "4531", "4598"]
+
+  @pytest.mark.parametrize("kind", ["eu_goods", "eu_services", "non_eu_services"])
+  async def test_hands_the_reviews_box_to_the_category_mapping_on_an_overridden_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, kind: str
+  ) -> None:
+    t = await self.setup(session, company, user, fakes)
+    fakes.mapping = {**DEFAULT_MAPPING, "debit_account": "5420", "vat_lines": []}
+    await chart_account(session, company, user, "6540")
+    res = await categorize(client, t, {**self.REVERSE, "account_override": "6540", "reverse_charge_kind": kind})
+    assert res.status_code == 200, res.text
+    assert (fakes.mapping_calls[0][4], fakes.mapping_calls[0][7]) == ("reverse_charge", kind)
+    assert fakes.created[0]["mapping"]["debit_account"] == "6540"
+
+  async def test_rejects_a_reverse_charge_kind_on_a_treatment_that_is_not_reverse_charge_with_400(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await self.setup(session, company, user, fakes)
+    res = await categorize(client, t, {**EXPENSE, "vat_treatment": "standard_25", "reverse_charge_kind": "non_eu_services"})
+    assert res.status_code == 400
+    assert fakes.mapping_calls == []

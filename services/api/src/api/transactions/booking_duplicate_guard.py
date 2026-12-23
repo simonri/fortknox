@@ -70,10 +70,16 @@ async def run_booking_duplicate_guard(
   A force must name the re-detected candidate (its journal_entry_id or transaction_id); an honoured force records the
   dismissal, unless `record_dismissal` is False (the dry runs). With `defer_force_to_skattekonto`, a force naming a
   verifikat these halves do not detect but which can be a skattekonto candidate answers `deferredForce`, and
-  run_skattekonto_tax_guard must re-detect exactly it."""
+  run_skattekonto_tax_guard must re-detect exactly it.
+
+  A target that carries its `counter_lines` (the booking dialog, whose lines are typed) is judged on both halves at once,
+  detect_kontering_booking_duplicate."""
   force = bool(override.get("force"))
   try:
-    candidate = await booking_duplicate.detect_booking_duplicate(session, company_id, target, exclude)
+    if target.get("counter_lines"):
+      candidate = await skattekonto_tax_double.detect_kontering_booking_duplicate(session, company_id, target, exclude)
+    else:
+      candidate = await booking_duplicate.detect_booking_duplicate(session, company_id, target, exclude)
     if not force:
       if candidate:
         return {"ok": False, "code": "TRANSACTION_BOOK_POSSIBLE_DUPLICATE", "details": {"candidate": candidate}}
