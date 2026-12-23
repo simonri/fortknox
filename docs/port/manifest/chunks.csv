@@ -378,7 +378,7 @@ web_shell.web.07,web_shell,web,0,3,163,src/lib/hooks/use-report-data.ts,src/lib/
 bookkeeping.api.13,bookkeeping,api,1,46,3167,src/app/api/bookkeeping/accruals/[id]/cancel/route.ts,src/lib/bookkeeping/accruals/business-events.ts,done,"all rows closed in 2 parts; the needs_stub cases wait on agent (approval and grant doors, staged_booking_review)"
 bookkeeping.api.14,bookkeeping,api,1,29,3491,src/lib/bookkeeping/accruals/manual.ts,src/lib/bookkeeping/ledger-business-events.ts,done,"all rows closed in 2 parts; mapping_version and link_basis_columns stay stubs of bookkeeping.api.18, get_box_for_account of vat.api.01"
 bookkeeping.api.15,bookkeeping,api,1,27,3215,src/lib/bookkeeping/ledger-carried-sek.ts,src/lib/bookkeeping/template-line-edit.ts,done,
-bookkeeping.api.16,bookkeeping,api,1,22,3345,src/lib/bookkeeping/to-book.ts,src/lib/core/bookkeeping/date-fixed-source-types.ts,todo,
+bookkeeping.api.16,bookkeeping,api,1,22,3345,src/lib/bookkeeping/to-book.ts,src/lib/core/bookkeeping/date-fixed-source-types.ts,done,
 bookkeeping.api.17,bookkeeping,api,1,16,3129,src/lib/core/bookkeeping/fiscal-year-reopen.ts,src/lib/links/link-basis.ts,todo,
 bookkeeping.api.18,bookkeeping,api,1,14,2535,src/lib/links/record-links.ts,src/lib/rules/track-record.ts,todo,
 bookkeeping.web.09,bookkeeping,web,1,20,3486,src/app/(dashboard)/att-bokfora/page.tsx,src/components/bookkeeping/VoucherPeekLink.tsx,todo,
