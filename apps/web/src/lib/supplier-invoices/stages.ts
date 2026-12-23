@@ -1,6 +1,6 @@
 // Web copy of Accounted's src/lib/supplier-invoices/stages.ts at f55bc8614 (purchasing.delta.01; the server port's row
-// is purchasing.delta.11). AUTO_STAGES is the previous pin's: StagePipeline and PurchasesFlow read it until
-// purchasing.delta.04 removes them.
+// is purchasing.delta.11). AUTO_STAGES is the previous pin's: StagePipeline reads it until
+// purchasing.delta.04 removes it.
 
 /**
  * Supplier-invoice lifecycle stages (UI v2 PR 6).

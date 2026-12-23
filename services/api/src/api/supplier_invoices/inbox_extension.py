@@ -97,7 +97,6 @@ invoice_inbox_extension = Extension(
     ApiRouteDefinition(method="POST", path="/items/:id/match-supplier", handler=_writer(items.match_supplier)),
     ApiRouteDefinition(method="POST", path="/items/:id/match-transaction", handler=_writer(items.match_transaction)),
     ApiRouteDefinition(method="POST", path="/items/:id/unmatch-transaction", handler=_writer(items.unmatch_transaction)),
-    ApiRouteDefinition(method="GET", path="/transaction-candidates", handler=items.transaction_candidates),
     ApiRouteDefinition(method="POST", path="/items/:id/retry-extraction", handler=_writer(uploads.retry_extraction)),
     ApiRouteDefinition(method="GET", path="/inbox/address", handler=addresses.inbox_address),
     ApiRouteDefinition(method="POST", path="/inbox/rotate", handler=addresses.rotate_inbox),

@@ -201,9 +201,25 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
+/** The bank row an inbox invoice was paid by, when the Inkorg found it on arrival. */
+export interface SettleWithBankRow {
+  transactionId: string;
+  date: string;
+  /** As the bank row carries it: signed, in `currency`. */
+  amount: number;
+  currency: string;
+  counterparty: string | null;
+}
+
 export interface NewSupplierInvoiceFormProps {
   /** Invoice-inbox item to convert; prefills the form from its AI extraction. */
   inboxItemId?: string | null;
+  /**
+   * With an inbox item: the bank row that paid it. "Vem betalade?" starts on
+   * Företaget, and Registrera registers the invoice and settles it against
+   * this row in one step instead of asking for the row.
+   */
+  settleWith?: SettleWithBankRow | null;
   /**
    * Render without page chrome (back button + h1) for use inside
    * NewSupplierInvoiceDialog: the same convention as JournalEntryForm's
@@ -219,6 +235,18 @@ export interface NewSupplierInvoiceFormProps {
   onCreated?: (invoiceId?: string) => void;
   /** Called by the Avbryt button instead of navigating (dialog mode). */
   onCancel?: () => void;
+  /**
+   * With an inbox item: the cost account of what was bought (the Inkorg's
+   * booking plan), put on every line the reading gives instead of leaving
+   * the account empty.
+   */
+  prefillAccount?: string | null;
+  /**
+   * Dialog mode, without an inbox item: told the document id of the file
+   * dropped into Underlag once it is stored (null when it is removed), so
+   * the dialog can show it beside the form. Pass a stable function.
+   */
+  onUnderlagDocument?: (documentId: string | null) => void;
 }
 
 export default function NewSupplierInvoiceForm({
@@ -226,6 +254,7 @@ export default function NewSupplierInvoiceForm({
   bare = false,
   onCreated,
   onCancel,
+  onUnderlagDocument,
 }: NewSupplierInvoiceFormProps = {}) {
   const router = useAppRouter();
   const { canWrite } = useCanWrite();
@@ -455,6 +484,9 @@ export default function NewSupplierInvoiceForm({
   const uploadedDocumentId = documentFiles.find(
     (file) => file.status === "uploaded",
   )?.id;
+  useEffect(() => {
+    onUnderlagDocument?.(uploadedDocumentId ?? null);
+  }, [uploadedDocumentId, onUnderlagDocument]);
 
   // Settle-tint bookkeeping: applyInboxItem reports every field it fills.
   const markSettled = useCallback((field: string) => {

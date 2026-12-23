@@ -939,15 +939,11 @@ export function FocusDecision({
           if (!next) setOpen(null);
         }}
         inboxItemId={item.id}
-        // Fortknox: the dialog is still the old pin's (purchasing.delta.04 brings documentId, settleWith and
-        // prefillAccount), so these three go through as a spread until it lands (stubs/documents.csv).
-        {...({
-          documentId: item.document_id,
-          // Settled on registration against the bank row it looks paid by (POST /api/inkorg/items/:id/register-and-settle).
-          settleWith: open === "settle" ? settleWith : null,
-          // The account of what was bought, as one click would book it, on every line the reading gives.
-          prefillAccount: plan?.costAccount ?? null,
-        } as object)}
+        documentId={item.document_id}
+        // Settled on registration against the bank row it looks paid by (POST /api/inkorg/items/:id/register-and-settle).
+        settleWith={open === "settle" ? settleWith : null}
+        // The account of what was bought, as one click would book it, on every line the reading gives.
+        prefillAccount={plan?.costAccount ?? null}
         onCreated={async (invoiceId) => {
           const mode = open;
           setOpen(null);

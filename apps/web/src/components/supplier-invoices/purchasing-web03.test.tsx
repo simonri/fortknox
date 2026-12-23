@@ -7,21 +7,21 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TransactionMatchPicker from "@/components/inbox/TransactionMatchPicker";
-import { PurchasesFlow } from "@/components/purchases/PurchasesFlow";
 import NewSupplierInvoiceDialog from "@/components/supplier-invoices/NewSupplierInvoiceDialog";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
 import type { InvoiceExtractionResult } from "@/types";
 
 /**
- * purchasing.web.03 (Accounted has no test for these components): the supplier-invoice dialog and its editor, the
- * invoice inbox's transaction match picker and the purchases flow, mounted against the API reads that replaced their
- * fetch('/api/...') and supabase-js calls.
+ * purchasing.web.03 and purchasing.delta.04 (Accounted has no test for these components): the supplier-invoice dialog
+ * with the underlag beside its editor, and the invoice inbox's transaction match picker, mounted against the API reads
+ * that replaced their fetch('/api/...') calls.
  */
 
 const apiFetch = vi.hoisted(() => vi.fn());
@@ -132,6 +132,7 @@ afterEach(() => {
   cleanup();
   apiFetch.mockReset();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function extraction(
@@ -242,6 +243,116 @@ describe("NewSupplierInvoiceDialog", () => {
       { timeout: 2000 },
     );
   });
+  const WITH_DOCUMENT = (mime: string) =>
+    serve((path) =>
+      path === "/documents/doc-1"
+        ? { status: 200, body: { data: { mime_type: mime } } }
+        : undefined,
+    );
+  const dialog = (
+    props: Partial<Parameters<typeof NewSupplierInvoiceDialog>[0]> = {},
+  ) => (
+    <NewSupplierInvoiceDialog
+      open
+      onOpenChange={vi.fn()}
+      onCreated={vi.fn()}
+      {...props}
+    />
+  );
+
+  it("shows the form alone, without the view switch, when there is no underlag", async () => {
+    serve(() => undefined);
+    mount(dialog());
+    await screen.findByText(sv.supplier_invoice_editor.page_title);
+    expect(
+      screen.queryByLabelText(sv.supplier_invoice_editor.underlag_view_label),
+    ).toBe(null);
+    expect(calls().some(([p]) => p.startsWith("/documents/"))).toBe(false);
+  });
+
+  it("reads the underlag beside the form and switches between the two", async () => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: () => "blob:x",
+        revokeObjectURL: () => {},
+      }),
+    );
+    WITH_DOCUMENT("application/pdf");
+    mount(dialog({ inboxItemId: "item-1", documentId: "doc-1" }));
+    await waitFor(() =>
+      expect(calls().map(([p]) => p)).toContain("/documents/doc-1/inline"),
+    );
+    const pane = () =>
+      screen
+        .getByRole("button", { name: sv.common.open_in_new_tab })
+        .closest(".mx-5") as HTMLElement;
+    expect(pane().className).toMatch(/(^| )hidden( |$)/);
+    fireEvent.click(
+      within(
+        screen.getByLabelText(sv.supplier_invoice_editor.underlag_view_label),
+      ).getByText(sv.supplier_invoice_editor.underlag_view_document),
+    );
+    expect(pane().className).not.toMatch(/(^| )hidden( |$)/);
+    // The form stays mounted behind the document.
+    expect(
+      screen.getByText(sv.supplier_invoice_editor.next_step_supplier),
+    ).toBeTruthy();
+  });
+
+  it("offers the file of a type no viewer draws instead of a preview", async () => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: () => "blob:x",
+        revokeObjectURL: () => {},
+      }),
+    );
+    WITH_DOCUMENT("application/msword");
+    mount(dialog({ inboxItemId: "item-1", documentId: "doc-1" }));
+    expect(
+      await screen.findByText(
+        sv.supplier_invoice_editor.underlag_preview_unsupported,
+      ),
+    ).toBeTruthy();
+    const tab = {
+      closed: false,
+      close: vi.fn(),
+      location: { href: "" },
+      document: { write: vi.fn(), title: "", body: { textContent: "" } },
+    };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    fireEvent.click(
+      screen.getByRole("button", { name: sv.common.open_in_new_tab }),
+    );
+    await waitFor(() =>
+      expect(calls().map(([p]) => p)).toContain(
+        "/documents/doc-1/inline?original=1",
+      ),
+    );
+  });
+
+  it("closes on Escape while untouched, and holds it once something was changed", async () => {
+    serve(() => undefined);
+    const onOpenChange = vi.fn();
+    mount(dialog({ onOpenChange }));
+    const title = await screen.findByText(
+      sv.supplier_invoice_editor.page_title,
+    );
+    const register = screen.getByRole("button", {
+      name: sv.supplier_invoice_editor.review_and_register,
+    });
+    fireEvent.pointerDown(register);
+    fireEvent.keyDown(title, { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    cleanup();
+    mount(dialog({ onOpenChange }));
+    fireEvent.keyDown(
+      await screen.findByText(sv.supplier_invoice_editor.page_title),
+      { key: "Escape" },
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });
 
 const TX = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -269,9 +380,9 @@ describe("TransactionMatchPicker", () => {
     />
   );
 
-  it("ranks the uncategorised candidates best match first", async () => {
+  it("ranks the unbooked bank rows best match first", async () => {
     serve((path) =>
-      path === "/extensions/ext/invoice-inbox/transaction-candidates"
+      path === "/transactions?unmatched=true"
         ? {
             status: 200,
             body: {
@@ -299,9 +410,7 @@ describe("TransactionMatchPicker", () => {
     const onMatched = vi.fn();
     const onClose = vi.fn();
     serve((path, init) => {
-      if (
-        path.startsWith("/extensions/ext/invoice-inbox/transaction-candidates")
-      )
+      if (path.startsWith("/transactions?unmatched=true"))
         return {
           status: 200,
           body: { data: [TX("tx-1", { description: "Acme faktura" })] },
@@ -321,7 +430,7 @@ describe("TransactionMatchPicker", () => {
     );
     await waitFor(() =>
       expect(calls().map(([p]) => p)).toContain(
-        "/extensions/ext/invoice-inbox/transaction-candidates?search=Acme",
+        "/transactions?unmatched=true&q=Acme",
       ),
     );
     fireEvent.click(await screen.findByText("Acme faktura"));
@@ -330,67 +439,67 @@ describe("TransactionMatchPicker", () => {
     const post = calls().find(([, init]) => init?.method === "POST");
     expect(post?.[1]?.body).toBe(JSON.stringify({ transaction_id: "tx-1" }));
   });
-});
-
-describe("PurchasesFlow", () => {
-  it("counts the receipt funnel and the invoice stages", async () => {
+  it("says a failed load in place of the rows and loads again on retry", async () => {
+    let fail = true;
     serve((path) => {
-      if (path === "/extensions/ext/invoice-inbox/items?limit=500")
-        return {
-          status: 200,
-          body: {
-            data: {
-              items: [
-                {
-                  status: "processing",
-                  matched_transaction_id: null,
-                  created_journal_entry_id: null,
-                  created_supplier_invoice_id: null,
-                },
-                {
-                  status: "received",
-                  matched_transaction_id: "tx-1",
-                  created_journal_entry_id: null,
-                  created_supplier_invoice_id: null,
-                },
-                {
-                  status: "received",
-                  matched_transaction_id: null,
-                  created_journal_entry_id: null,
-                  created_supplier_invoice_id: "si-1",
-                },
-              ],
-            },
-          },
-        };
-      if (path === "/extensions/ext/invoice-inbox/purchases")
-        return { status: 200, body: { data: { purchases: [{}, {}, {}, {}] } } };
-      if (path === "/supplier-invoices/lifecycle")
-        return { status: 200, body: { data: { counts: { approved: 7 } } } };
-      return undefined;
+      if (path !== "/transactions?unmatched=true") return undefined;
+      return fail
+        ? { status: 500, body: { error: "boom" } }
+        : { status: 200, body: { data: [TX("tx-1")] } };
     });
-    mount(<PurchasesFlow />);
-    const cell = async (label: string) =>
-      (await screen.findByText(label)).closest("a")?.textContent ?? "";
-    // missing 4, incoming 3, read 2, linked 2, booked 1.
-    expect(await cell(sv.purchases_flow.r_missing)).toContain("4");
-    expect(await cell(sv.purchases_flow.r_incoming)).toContain("3");
-    expect(await cell(sv.purchases_flow.r_read)).toContain("2");
-    expect(await cell(sv.purchases_flow.r_linked)).toContain("2");
-    expect(await cell(sv.purchases_flow.r_booked)).toContain("1");
-    expect(await cell(sv.supplier_invoices.stage_approved)).toContain("7");
+    mount(picker());
+    expect(
+      await screen.findByText("Kunde inte hämta transaktioner"),
+    ).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Försök igen" }));
+    expect(await screen.findByText("Kortköp")).toBeTruthy();
   });
 
-  it("offers a retry when a read fails", async () => {
+  it("offers to clear a search that finds nothing", async () => {
     serve((path) =>
-      path === "/supplier-invoices/lifecycle"
-        ? { status: 500, body: { error: "boom" } }
+      path === "/transactions?unmatched=true"
+        ? { status: 200, body: { data: [TX("tx-1")] } }
         : undefined,
     );
-    mount(<PurchasesFlow />);
-    expect(await screen.findByText(sv.purchases_flow.load_failed)).toBeTruthy();
-    const before = calls().length;
-    fireEvent.click(screen.getByText(sv.purchases_flow.retry));
-    await waitFor(() => expect(calls().length).toBeGreaterThan(before));
+    mount(picker());
+    await screen.findByText("Kortköp");
+    fireEvent.change(screen.getByPlaceholderText("Sök i alla transaktioner…"), {
+      target: { value: "Zzz" },
+    });
+    expect(
+      await screen.findByText(
+        'Inga okategoriserade transaktioner matchar "Zzz".',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: sv.common.clear_search }),
+    );
+    expect(await screen.findByText("Kortköp")).toBeTruthy();
+  });
+
+  it("keeps the picker open with the reason when the match is refused", async () => {
+    const onMatched = vi.fn();
+    const onClose = vi.fn();
+    serve((path, init) => {
+      if (init?.method === "POST")
+        return { status: 409, body: { error: "Redan matchad" } };
+      return path === "/transactions?unmatched=true"
+        ? { status: 200, body: { data: [TX("tx-1")] } }
+        : undefined;
+    });
+    mount(picker(onMatched, onClose));
+    fireEvent.click(await screen.findByText("Kortköp"));
+    await waitFor(() =>
+      expect(calls().some(([, init]) => init?.method === "POST")).toBe(true),
+    );
+    await waitFor(() =>
+      expect(
+        (screen.getByText("Kortköp").closest("button") as HTMLButtonElement)
+          .disabled,
+      ).toBe(false),
+    );
+    expect(onMatched).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
