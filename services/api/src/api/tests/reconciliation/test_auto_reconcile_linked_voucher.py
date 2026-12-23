@@ -175,6 +175,26 @@ class TestAutoReconcileTransactionForLinkedVoucher:
     assert await run(session, tenant, je, supplier_invoice_id=si) == {"linkedTransactionId": str(tx)}
     assert await tags(session, tx) == tagged(je, hints, si=si)
 
+  async def test_keeps_the_link_when_the_invoice_tag_is_refused(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    # The row's payment row names another supplier invoice and has no verifikat, so the row is open but the tag is refused.
+    await sek_primary(session, tenant)
+    je = await entry(session, tenant, 1, EXPENSE, on=ON)
+    tx = await transaction(session, tenant, -1000, ON)
+    si = await supplier_invoice(session, tenant)
+    other = await supplier_invoice(session, tenant, arrival=2)
+    await session.execute(
+      text("""
+        INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount, currency, transaction_id)
+        VALUES (:u, :c, :i, :d, 1000, 'SEK', :t)
+      """),
+      {"u": tenant.user_id, "c": tenant.company_id, "i": other, "d": ON, "t": tx},
+    )
+
+    assert await run(session, tenant, je, supplier_invoice_id=si) == {"linkedTransactionId": str(tx)}
+    row = await tags(session, tx)
+    assert (row["journal_entry_id"], row["supplier_invoice_id"]) == (str(je), None)
+    assert [c[2] for c in match_log.calls] == ["linked_to_existing_voucher"]
+
   # A row already holds the voucher (a sweep, a typed verifikat linked at posting): never a second link, but the holder
   # gets the invoice tag the link writes, when that is unambiguous (#204).
 
