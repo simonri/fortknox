@@ -102,11 +102,11 @@ files,src/extensions/general/enable-banking/lib/sync-lease.ts,done,ported early 
 files,src/extensions/general/enable-banking/lib/cron-plan.ts,done,"services/api/src/api/open_banking/cron_plan.py plan_bank_sync_run (at the delta pin, banking.delta.08)"
 files,src/extensions/general/enable-banking/lib/cron-lookback.ts,done,"services/api/src/api/open_banking/cron_plan.py cron_lookback_days, incremental_lookback_days; also web: apps/web/src/lib/banking/cron-lookback.ts (at the delta pin, banking.delta.08)"
 files,src/extensions/general/enable-banking/lib/sync-failure-event.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_failure_event.py
-files,src/lib/bank-sync/persist-sync-result.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: services/api/src/api/open_banking/bank_sync.py (with the persist_bank_sync_result and persist_bank_sync_failure RPCs); balance_reference is passed, and persist_bank_sync_result_rpc keeps it on cash_accounts"
-files,src/lib/bank-sync/trigger-sync-contract.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: SYNC_COOLDOWN_MS in services/api/src/api/open_banking/sync_lease.py; the rest is TS types (the trigger-sync service interface), carried by the Python signatures; types and comments only; the BANK_THROTTLED and ENABLE_BANKING_SUNSET answers are in open_banking/trigger_sync.py"
-files,src/lib/bank-sync/ingest-route.ts,done,"services/api/src/api/open_banking/ingest_route.py (resolve_bank_ingest_route + the resolve_bank_ingest_route RPC, banking.api.05); the routing-failure helpers are services/api/src/api/open_banking/bank_sync.py (banking.api.01), re-exported from ingest_route"
-db_objects,function:persist_bank_sync_result,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/open_banking/bank_sync.py persist_bank_sync_result_rpc (early)
-db_objects,function:persist_bank_sync_failure,done,services/api/src/api/open_banking/bank_sync.py persist_bank_sync_failure
+files,src/lib/bank-sync/persist-sync-result.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: services/api/src/api/transactions/bank_sync.py (with the persist_bank_sync_result and persist_bank_sync_failure RPCs); balance_reference is passed, and persist_bank_sync_result_rpc keeps it on cash_accounts"
+files,src/lib/bank-sync/trigger-sync-contract.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: SYNC_COOLDOWN_MS in services/api/src/api/transactions/trigger_sync_contract.py; the rest is TS types (the trigger-sync service interface), carried by the Python signatures; types and comments only; the BANK_THROTTLED and ENABLE_BANKING_SUNSET answers are in open_banking/trigger_sync.py"
+files,src/lib/bank-sync/ingest-route.ts,done,"services/api/src/api/transactions/ingest_route.py (resolve_bank_ingest_route + the resolve_bank_ingest_route RPC, banking.api.05); the routing-failure helpers are services/api/src/api/transactions/bank_sync.py (banking.api.01), re-exported from ingest_route"
+db_objects,function:persist_bank_sync_result,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/bank_sync.py persist_bank_sync_result_rpc (early)
+db_objects,function:persist_bank_sync_failure,done,services/api/src/api/transactions/bank_sync.py persist_bank_sync_failure
 files,src/app/api/transactions/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions: open_bank_rows, q, after_date/after_id keyset with next, the default cash account on POST)"
 files,src/app/api/transactions/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/tests/banking/test_transactions_list_route.py
 files,src/app/api/transactions/[id]/route.ts,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
@@ -333,7 +333,7 @@ tests,src/lib/cash-accounts/__tests__/labels.test.ts,done,delta b0b481b9d..f55bc
 tests,src/lib/cash-accounts/__tests__/ledger-slots.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 19/19 (test_bank_sync_small_libs.py)
 tests,src/lib/cash-accounts/__tests__/primary.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 10/10 (6 in test_cash_account_primary_lib.py, the 4 paymentBankRow cases in vitest apps/web/src/lib/cash-accounts/primary.test.ts)"
 tests,src/lib/transactions/__tests__/external-id.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 65/65 (services/api/src/api/tests/banking/test_external_id_lib.py; services/api/src/api/tests/banking/test_external_id_stable_ids.py holds 10)
-db_objects,function:resolve_bank_ingest_route,done,"delta b0b481b9d..f55bc8614: +6/-5; services/api/src/api/open_banking/ingest_route.py resolve_bank_ingest_route_rpc (banking.api.05; p_lock kept for insert_bank_transaction / bind_bank_transaction; the token is Postgres's md5 of the jsonb array text); at the f55bc8614 pin (banking.delta.20): normalize_iban in the identity check and the token, aggregator and bic in the route; tests/banking/test_pg_bank_ingest_route.py"
+db_objects,function:resolve_bank_ingest_route,done,"delta b0b481b9d..f55bc8614: +6/-5; services/api/src/api/transactions/ingest_route.py resolve_bank_ingest_route_rpc (banking.api.05; p_lock kept for insert_bank_transaction / bind_bank_transaction; the token is Postgres's md5 of the jsonb array text); at the f55bc8614 pin (banking.delta.20): normalize_iban in the identity check and the token, aggregator and bic in the route; tests/banking/test_pg_bank_ingest_route.py"
 stubs,web:apps/web/src/lib/cash-accounts/labels.ts CashAccountWithBank,done,ported: apps/web/src/lib/cash-accounts/labels.ts (banking.api.05)
 stubs,web:apps/web/src/lib/cash-accounts/ledger-slots.ts CURRENCY_LEDGER_DEFAULTS,done,ported: apps/web/src/lib/cash-accounts/ledger-slots.ts (web copy of the whole file; banking.api.05)
 stubs,web:apps/web/src/lib/cash-accounts/primary.ts,done,ported: apps/web/src/lib/cash-accounts/primary.ts primaryIneligibleReason (banking.api.05)
@@ -388,7 +388,7 @@ files,src/lib/transactions/categorize-core.ts,done,"delta b0b481b9d..f55bc8614: 
 files,src/lib/transactions/columns-v2.ts,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
 files,src/lib/transactions/dedup-preview.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/dedup_preview.py (preview_ingest_dedup, preview_duplicates over ingest.py's decision). Its callers, the check-duplicates route and the v1 dry run, land with import_export and public_api"
 files,src/lib/transactions/direct-booking.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.12: services/api/src/api/transactions/direct_booking.py (whole file); also web: apps/web/src/lib/transactions/direct-booking.ts (whole, already at the pin)"
-files,src/lib/transactions/ingest.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/ingest.py (ingest_transactions; behind api.transactions.service.ingest_transactions), over the matchers of api.common.composition.ingest_matchers; the maps by banking.api.07, the dedup half by banking.delta.13; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py"
+files,src/lib/transactions/ingest.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/ingest.py (ingest_transactions; behind api.transactions.service.ingest_transactions), over the matchers of api.common.composition.ingest_matchers; the maps by banking.api.07, the dedup half by banking.delta.13; the bank-route RPCs in services/api/src/api/transactions/ingest_route.py"
 files,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
 tests,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
 files,src/lib/transactions/__tests__/batch-duplicates.test.ts,done,banking.delta.01: apps/web/src/lib/transactions/batch-duplicates.test.ts
@@ -438,8 +438,8 @@ files,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc
 tests,src/lib/transactions/__tests__/ingest.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 114/114 (test_ingest_lib.py, test_ingest_pipeline.py, test_ingest_reread_and_split.py; all run at the pin since banking.delta.18)"
 files,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
 tests,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_invoice_match_suggestion_lib.py; the length-digit case behind_pin on src/lib/invoices/ocr-keys.ts)
-db_objects,function:insert_bank_transaction,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.14: services/api/src/api/open_banking/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py"
-db_objects,function:bind_bank_transaction,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/open_banking/ingest_route.py bind_bank_transaction_rpc, over the kept normalize_iban; tests in test_ingest_pipeline.py"
+db_objects,function:insert_bank_transaction,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.14: services/api/src/api/transactions/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py"
+db_objects,function:bind_bank_transaction,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/transactions/ingest_route.py bind_bank_transaction_rpc, over the kept normalize_iban; tests in test_ingest_pipeline.py"
 stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
 chunks,banking.api.08,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"
 files,src/lib/transactions/unbooked.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.15: services/api/src/api/transactions/unbooked.py (two counts on open_bank_rows; applyBookedFilter is booked_filter; fetchAnchoredTransactionIds is gone upstream); api.transactions.service.count_unbooked_bank_transactions delegates
@@ -1366,3 +1366,28 @@ tests,src/lib/bank-feed/__tests__/cron.test.ts,done,services/api/src/api/tests/b
 files,src/lib/bank-feed/__tests__/cron.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_cron.py
 stubs,api.transactions.bank_feed_cron.run_open_payments_cron,done,ported: services/api/src/api/transactions/bank_feed_cron.py
 chunks,banking.api.10,done,"routes, bank feed adapter and sync cron; the services behind the payment and bank feed routes are stubs owned by banking.api.11-.17"
+files,src/lib/bank-feed/door.ts,done,services/api/src/api/transactions/bank_feed_door.py
+files,src/lib/bank-feed/failure-text.ts,done,services/api/src/api/transactions/bank_feed_failure_text.py; web copy apps/web/src/lib/bank-feed/failure-text.ts
+files,src/lib/bank-feed/feed.ts,done,services/api/src/api/transactions/bank_feed_feed.py
+files,src/lib/bank-feed/handover.ts,done,services/api/src/api/transactions/bank_feed_handover.py
+files,src/lib/bank-feed/ingest-feed.ts,done,services/api/src/api/transactions/bank_feed_ingest_feed.py
+files,src/lib/bank-feed/lease.ts,done,services/api/src/api/transactions/bank_feed_lease.py
+files,src/lib/bank-sync/books-start.ts,done,ported early by banking.api.11: services/api/src/api/transactions/books_start.py
+files,src/lib/transactions/announce-synced.ts,done,ported early by banking.api.11: services/api/src/api/transactions/announce_synced.py
+tests,src/lib/bank-feed/__tests__/door.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_door.py; cases 9/9
+files,src/lib/bank-feed/__tests__/door.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_door.py
+tests,src/lib/bank-feed/__tests__/failure-text.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_failure_text.py; apps/web/src/lib/bank-feed/failure-text.test.ts; cases 11/11
+files,src/lib/bank-feed/__tests__/failure-text.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_failure_text.py; apps/web/src/lib/bank-feed/failure-text.test.ts
+tests,src/lib/bank-feed/__tests__/feed.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_feed.py; cases 45/45
+files,src/lib/bank-feed/__tests__/feed.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_feed.py
+tests,src/lib/bank-feed/__tests__/handover.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_handover.py; cases 5/5
+files,src/lib/bank-feed/__tests__/handover.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_handover.py
+tests,src/lib/bank-feed/__tests__/invites.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_invites_lib.py; cases 13/13
+files,src/lib/bank-feed/__tests__/invites.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_invites_lib.py
+tests,src/lib/bank-feed/__tests__/lease.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_lease.py; cases 3/3
+files,src/lib/bank-feed/__tests__/lease.test.ts,done,services/api/src/api/tests/banking/test_bank_feed_lease.py
+stubs,api.transactions.bank_feed_door.open_bank_feed_door,done,ported: services/api/src/api/transactions/bank_feed_door.py
+stubs,api.transactions.bank_feed_feed.run_open_payments_sync,done,ported: services/api/src/api/transactions/bank_feed_feed.py
+stubs,api.transactions.bank_feed_failure_text.bank_refusal_message,done,ported: services/api/src/api/transactions/bank_feed_failure_text.py
+stubs,api.transactions.bank_feed_ingest_feed.OPEN_PAYMENTS_INGEST_FEED,done,ported: services/api/src/api/transactions/bank_feed_ingest_feed.py
+stubs,web:apps/web/src/lib/bank-feed/failure-text.ts bankRefusalMessage,done,ported: apps/web/src/lib/bank-feed/failure-text.ts

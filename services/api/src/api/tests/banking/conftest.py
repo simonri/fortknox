@@ -244,11 +244,20 @@ async def cash_account(session: AsyncSession, cash_account_id: UUID) -> dict[str
   return dict(row) if row else None
 
 
-async def insert_bank_connection(session: AsyncSession, company_id: UUID, user_id: UUID, *, status: str = "active", bank_name: str = "Testbanken") -> UUID:
+async def insert_bank_connection(
+  session: AsyncSession,
+  company_id: UUID,
+  user_id: UUID,
+  *,
+  status: str = "active",
+  bank_name: str = "Testbanken",
+  aggregator: str = "enable_banking",
+  bic: str | None = None,
+) -> UUID:
   connection_id = uuid4()
   await session.execute(
-    text("INSERT INTO bank_connections (id, user_id, company_id, bank_name, status) VALUES (:id, :u, :c, :b, :s)"),
-    {"id": connection_id, "u": user_id, "c": company_id, "b": bank_name, "s": status},
+    text("INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, aggregator, bic) VALUES (:id, :u, :c, :b, :s, :a, :bic)"),
+    {"id": connection_id, "u": user_id, "c": company_id, "b": bank_name, "s": status, "a": aggregator, "bic": bic},
   )
   return connection_id
 

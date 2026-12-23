@@ -2187,12 +2187,12 @@ src/lib/bank-feed/__tests__/bank-match.test.ts,test,banking,4,35,done,services/a
 src/lib/bank-feed/__tests__/connect.test.ts,test,banking,13,270,done,services/api/src/api/tests/banking/test_bank_feed_connect.py; cases 13/13
 src/lib/bank-feed/__tests__/connection-links.test.ts,test,banking,2,17,done,ported early by banking.delta.03: cases 2/2 (vitest: apps/web/src/lib/bank-feed/connection-links.test.ts)
 src/lib/bank-feed/__tests__/cron.test.ts,test,banking,15,341,done,services/api/src/api/tests/banking/test_bank_feed_cron.py; cases 15/15
-src/lib/bank-feed/__tests__/door.test.ts,test,banking,9,102,todo,
-src/lib/bank-feed/__tests__/failure-text.test.ts,test,banking,11,106,todo,
-src/lib/bank-feed/__tests__/feed.test.ts,test,banking,45,855,todo,
-src/lib/bank-feed/__tests__/handover.test.ts,test,banking,5,44,todo,
-src/lib/bank-feed/__tests__/invites.test.ts,test,banking,13,171,todo,
-src/lib/bank-feed/__tests__/lease.test.ts,test,banking,3,28,todo,
+src/lib/bank-feed/__tests__/door.test.ts,test,banking,9,102,done,services/api/src/api/tests/banking/test_bank_feed_door.py; cases 9/9
+src/lib/bank-feed/__tests__/failure-text.test.ts,test,banking,11,106,done,services/api/src/api/tests/banking/test_bank_feed_failure_text.py; apps/web/src/lib/bank-feed/failure-text.test.ts; cases 11/11
+src/lib/bank-feed/__tests__/feed.test.ts,test,banking,45,855,done,services/api/src/api/tests/banking/test_bank_feed_feed.py; cases 45/45
+src/lib/bank-feed/__tests__/handover.test.ts,test,banking,5,44,done,services/api/src/api/tests/banking/test_bank_feed_handover.py; cases 5/5
+src/lib/bank-feed/__tests__/invites.test.ts,test,banking,13,171,done,services/api/src/api/tests/banking/test_bank_feed_invites_lib.py; cases 13/13
+src/lib/bank-feed/__tests__/lease.test.ts,test,banking,3,28,done,services/api/src/api/tests/banking/test_bank_feed_lease.py; cases 3/3
 src/lib/bank-feed/__tests__/page-arrival.test.ts,test,banking,2,81,todo,
 src/lib/bank-feed/__tests__/party.test.ts,test,banking,11,153,todo,
 src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,banking,7,89,todo,
