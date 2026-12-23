@@ -7082,6 +7082,31 @@
         }
       }
     },
+    "/bookkeeping/booking-screen": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The bank row the booking screen opens, with the receipt found for it",
+        "description": "`transaktion` names the bank row: a row of another company, or none, is not found. `underlag` names the inbox\ndocument found for it, held and never pinned: only while it is still free (no verifikat, no other bank row) and the\nrow is open without underlag. A read that fails is said (`found_failed`), so the row is not booked without the\nreceipt by mistake; one taken meanwhile is simply not held.",
+        "operationId": "get_booking_screen",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/bookkeeping/journal-entries/{entry_id}/correct": {
       "post": {
         "tags": [

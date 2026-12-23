@@ -20,8 +20,8 @@ url,file,module,lines,status,notes
 /articles,src/app/(dashboard)/articles/page.tsx,parties,421,done,apps/web/src/routes/_app/articles/index.tsx
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,delta,delta b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx
 /assets,src/app/(dashboard)/assets/page.tsx,assets,296,delta,delta b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx
-/att-bokfora,src/app/(dashboard)/att-bokfora/page.tsx,bookkeeping,18,todo,
-/bokfor,src/app/(dashboard)/bokfor/page.tsx,bookkeeping,79,todo,
+/att-bokfora,src/app/(dashboard)/att-bokfora/page.tsx,bookkeeping,18,done,"apps/web/src/routes/_app/att-bokfora.tsx (both rollouts from the dashboard context; redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS)"
+/bokfor,src/app/(dashboard)/bokfor/page.tsx,bookkeeping,79,done,"apps/web/src/routes/_app/bokfor.tsx; its transaction and found-document reads are GET /bookkeeping/booking-screen (services/api/src/api/bookkeeping/booking_screen_endpoints.py; tests/bookkeeping/test_booking_screen_route.py); redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS"
 /bolaget/agarskatt,src/app/(dashboard)/bolaget/agarskatt/page.tsx,corporate,13,todo,
 /bolaget/aktiebok,src/app/(dashboard)/bolaget/aktiebok/page.tsx,corporate,13,todo,
 /bolaget/avtal,src/app/(dashboard)/bolaget/avtal/page.tsx,corporate,11,todo,
@@ -33,10 +33,10 @@ url,file,module,lines,status,notes
 /bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,416,done,apps/web/src/routes/_app/bookkeeping/index.tsx
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,556,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
 /bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,2140,done,brought to f55bc8614 by bookkeeping.delta.01: apps/web/src/routes/_app/bookkeeping/year-end/arsredovisning.tsx
-/bookkeeping/year-end/forenklat-arsbokslut,src/app/(dashboard)/bookkeeping/year-end/forenklat-arsbokslut/page.tsx,bookkeeping,22,todo,
-/bookkeeping/year-end/inventering,src/app/(dashboard)/bookkeeping/year-end/inventering/page.tsx,bookkeeping,15,todo,
-/bookkeeping/year-end/leasing,src/app/(dashboard)/bookkeeping/year-end/leasing/page.tsx,bookkeeping,9,todo,
-/bookkeeping/year-end/pagaende-arbeten,src/app/(dashboard)/bookkeeping/year-end/pagaende-arbeten/page.tsx,bookkeeping,9,todo,
+/bookkeeping/year-end/forenklat-arsbokslut,src/app/(dashboard)/bookkeeping/year-end/forenklat-arsbokslut/page.tsx,bookkeeping,22,done,"apps/web/src/routes/_app/bookkeeping/year-end/forenklat-arsbokslut.tsx (ForenklatArsbokslutView is a stub, closing.web.02)"
+/bookkeeping/year-end/inventering,src/app/(dashboard)/bookkeeping/year-end/inventering/page.tsx,bookkeeping,15,done,"apps/web/src/routes/_app/bookkeeping/year-end/inventering.tsx (gated by navGate.bolagetMoneyEnabled, the same BOLAGET_COMPANY_IDS; StockCountRegister is a stub, closing.web.02)"
+/bookkeeping/year-end/leasing,src/app/(dashboard)/bookkeeping/year-end/leasing/page.tsx,bookkeeping,9,done,"apps/web/src/routes/_app/bookkeeping/year-end/leasing.tsx (FinanceLeaseRegister is a stub, closing.web.02)"
+/bookkeeping/year-end/pagaende-arbeten,src/app/(dashboard)/bookkeeping/year-end/pagaende-arbeten/page.tsx,bookkeeping,9,done,"apps/web/src/routes/_app/bookkeeping/year-end/pagaende-arbeten.tsx (ContractRevenueRegister is a stub, closing.web.02)"
 /bookkeeping/year-end,src/app/(dashboard)/bookkeeping/year-end/page.tsx,bookkeeping,527,done,"delta b0b481b9d..f55bc8614: +165/-94; apps/web/src/routes/_app/bookkeeping/year-end/index.tsx; bookkeeping.delta.02: brought to f55bc8614 (nav v2_closing title with the StepHelp popover, the klarmarkera action in a menu and the question only for imported history, closableFiscalPeriods, LoadError retries, closing StepRail, which is a stub until closing.web.02; PreflightStep/PreviewStep take onRetry, rendered by bookkeeping.delta.08; holdsImportedHistory added to the readiness type stub)"
 /bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,846,done,"delta b0b481b9d..f55bc8614: +119/-349; apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx (brought to f55bc8614 by bookkeeping.delta.02; the manual step renders ManualAccrualsEditor (bookkeeping.web.11, ported early by bookkeeping.delta.07))"
 /budget,src/app/(dashboard)/budget/page.tsx,reports,10,todo,

@@ -54,9 +54,7 @@ describe("the verifikat list row", () => {
 });
 
 describe("Avstämning's Bokför on a bank row", () => {
-  // ReconciliationPairs is at the previous pin (still the /transactions highlight link) until
-  // reconciliation.delta.01 brings it to f55bc8614; then this case passes and loses its .fails.
-  it.fails("opens the booking screen where it is switched on (behind_pin reconciliation.delta.01)", () => {
+  it("opens the booking screen where it is switched on", () => {
     expect(PAIRS).toContain("bankRowBookHref(item.item_id, bookingScreen)");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the pin is the template literal's source text.
     expect(PAIRS).not.toContain("`/transactions?highlight=${item.item_id}`");

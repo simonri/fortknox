@@ -241,6 +241,7 @@ import {
   getAnpassa,
   getArticle,
   getAsset,
+  getBookingScreen,
   getByraBrand,
   getCollectionsSettings,
   getContractRevenue,
@@ -999,6 +1000,7 @@ import type {
   GetArticleError,
   GetAssetData,
   GetAssetError,
+  GetBookingScreenData,
   GetByraBrandData,
   GetCollectionsSettingsData,
   GetContractRevenueData,
@@ -7930,6 +7932,39 @@ export const reopenMutation = (
   };
   return mutationOptions;
 };
+
+export const getBookingScreenQueryKey = (
+  options?: Options<GetBookingScreenData>,
+) => createQueryKey("getBookingScreen", options);
+
+/**
+ * The bank row the booking screen opens, with the receipt found for it
+ *
+ * `transaktion` names the bank row: a row of another company, or none, is not found. `underlag` names the inbox
+ * document found for it, held and never pinned: only while it is still free (no verifikat, no other bank row) and the
+ * row is open without underlag. A read that fails is said (`found_failed`), so the row is not booked without the
+ * receipt by mistake; one taken meanwhile is simply not held.
+ */
+export const getBookingScreenOptions = (
+  options?: Options<GetBookingScreenData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBookingScreenQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBookingScreen({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBookingScreenQueryKey(options),
+  });
 
 /**
  * Correct a posted verifikat (storno + rättelse)

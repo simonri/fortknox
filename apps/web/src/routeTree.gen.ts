@@ -16,6 +16,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
+import { Route as AppAttBokforaRouteImport } from './routes/_app/att-bokfora'
+import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
@@ -100,6 +102,10 @@ import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/ex
 import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
+import { Route as AppBookkeepingYearEndForenklatArsbokslutRouteImport } from './routes/_app/bookkeeping/year-end/forenklat-arsbokslut'
+import { Route as AppBookkeepingYearEndInventeringRouteImport } from './routes/_app/bookkeeping/year-end/inventering'
+import { Route as AppBookkeepingYearEndLeasingRouteImport } from './routes/_app/bookkeeping/year-end/leasing'
+import { Route as AppBookkeepingYearEndPagaendeArbetenRouteImport } from './routes/_app/bookkeeping/year-end/pagaende-arbeten'
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
@@ -145,6 +151,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAccountsRoute = AppAccountsRouteImport.update({
   id: '/accounts',
   path: '/accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAttBokforaRoute = AppAttBokforaRouteImport.update({
+  id: '/att-bokfora',
+  path: '/att-bokfora',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBokforRoute = AppBokforRouteImport.update({
+  id: '/bokfor',
+  path: '/bokfor',
   getParentRoute: () => AppRoute,
 } as any)
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
@@ -573,6 +589,30 @@ const AppBookkeepingYearEndArsredovisningRoute =
     path: '/bookkeeping/year-end/arsredovisning',
     getParentRoute: () => AppRoute,
   } as any)
+const AppBookkeepingYearEndForenklatArsbokslutRoute =
+  AppBookkeepingYearEndForenklatArsbokslutRouteImport.update({
+    id: '/bookkeeping/year-end/forenklat-arsbokslut',
+    path: '/bookkeeping/year-end/forenklat-arsbokslut',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppBookkeepingYearEndInventeringRoute =
+  AppBookkeepingYearEndInventeringRouteImport.update({
+    id: '/bookkeeping/year-end/inventering',
+    path: '/bookkeeping/year-end/inventering',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppBookkeepingYearEndLeasingRoute =
+  AppBookkeepingYearEndLeasingRouteImport.update({
+    id: '/bookkeeping/year-end/leasing',
+    path: '/bookkeeping/year-end/leasing',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppBookkeepingYearEndPagaendeArbetenRoute =
+  AppBookkeepingYearEndPagaendeArbetenRouteImport.update({
+    id: '/bookkeeping/year-end/pagaende-arbeten',
+    path: '/bookkeeping/year-end/pagaende-arbeten',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppBookkeepingYearEndPeriodiseringRoute =
   AppBookkeepingYearEndPeriodiseringRouteImport.update({
     id: '/bookkeeping/year-end/periodisering',
@@ -645,6 +685,8 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
+  '/att-bokfora': typeof AppAttBokforaRoute
+  '/bokfor': typeof AppBokforRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
@@ -728,6 +770,10 @@ export interface FileRoutesByFullPath {
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
+  '/bookkeeping/year-end/forenklat-arsbokslut': typeof AppBookkeepingYearEndForenklatArsbokslutRoute
+  '/bookkeeping/year-end/inventering': typeof AppBookkeepingYearEndInventeringRoute
+  '/bookkeeping/year-end/leasing': typeof AppBookkeepingYearEndLeasingRoute
+  '/bookkeeping/year-end/pagaende-arbeten': typeof AppBookkeepingYearEndPagaendeArbetenRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
@@ -748,6 +794,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
+  '/att-bokfora': typeof AppAttBokforaRoute
+  '/bokfor': typeof AppBokforRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
@@ -831,6 +879,10 @@ export interface FileRoutesByTo {
   '/suppliers': typeof AppSuppliersIndexRoute
   '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
+  '/bookkeeping/year-end/forenklat-arsbokslut': typeof AppBookkeepingYearEndForenklatArsbokslutRoute
+  '/bookkeeping/year-end/inventering': typeof AppBookkeepingYearEndInventeringRoute
+  '/bookkeeping/year-end/leasing': typeof AppBookkeepingYearEndLeasingRoute
+  '/bookkeeping/year-end/pagaende-arbeten': typeof AppBookkeepingYearEndPagaendeArbetenRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
@@ -853,6 +905,8 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/_app/accounts': typeof AppAccountsRoute
+  '/_app/att-bokfora': typeof AppAttBokforaRoute
+  '/_app/bokfor': typeof AppBokforRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/inkorg': typeof AppInkorgRoute
   '/_app/mileage': typeof AppMileageRoute
@@ -937,6 +991,10 @@ export interface FileRoutesById {
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
+  '/_app/bookkeeping/year-end/forenklat-arsbokslut': typeof AppBookkeepingYearEndForenklatArsbokslutRoute
+  '/_app/bookkeeping/year-end/inventering': typeof AppBookkeepingYearEndInventeringRoute
+  '/_app/bookkeeping/year-end/leasing': typeof AppBookkeepingYearEndLeasingRoute
+  '/_app/bookkeeping/year-end/pagaende-arbeten': typeof AppBookkeepingYearEndPagaendeArbetenRoute
   '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
@@ -960,6 +1018,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-company'
     | '/accounts'
+    | '/att-bokfora'
+    | '/bokfor'
     | '/chart-of-accounts'
     | '/inkorg'
     | '/mileage'
@@ -1043,6 +1103,10 @@ export interface FileRouteTypes {
     | '/suppliers/'
     | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
+    | '/bookkeeping/year-end/forenklat-arsbokslut'
+    | '/bookkeeping/year-end/inventering'
+    | '/bookkeeping/year-end/leasing'
+    | '/bookkeeping/year-end/pagaende-arbeten'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
     | '/invoices/$id/credit'
@@ -1063,6 +1127,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-company'
     | '/accounts'
+    | '/att-bokfora'
+    | '/bokfor'
     | '/chart-of-accounts'
     | '/inkorg'
     | '/mileage'
@@ -1146,6 +1212,10 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
+    | '/bookkeeping/year-end/forenklat-arsbokslut'
+    | '/bookkeeping/year-end/inventering'
+    | '/bookkeeping/year-end/leasing'
+    | '/bookkeeping/year-end/pagaende-arbeten'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
     | '/invoices/$id/credit'
@@ -1167,6 +1237,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-company'
     | '/_app/accounts'
+    | '/_app/att-bokfora'
+    | '/_app/bokfor'
     | '/_app/chart-of-accounts'
     | '/_app/inkorg'
     | '/_app/mileage'
@@ -1251,6 +1323,10 @@ export interface FileRouteTypes {
     | '/_app/suppliers/'
     | '/_app/assets/$id/dispose'
     | '/_app/bookkeeping/year-end/arsredovisning'
+    | '/_app/bookkeeping/year-end/forenklat-arsbokslut'
+    | '/_app/bookkeeping/year-end/inventering'
+    | '/_app/bookkeeping/year-end/leasing'
+    | '/_app/bookkeeping/year-end/pagaende-arbeten'
     | '/_app/bookkeeping/year-end/periodisering'
     | '/_app/extensions/$sector/$extension'
     | '/_app/invoices/$id/credit'
@@ -1335,6 +1411,20 @@ declare module '@tanstack/react-router' {
       path: '/accounts'
       fullPath: '/accounts'
       preLoaderRoute: typeof AppAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/att-bokfora': {
+      id: '/_app/att-bokfora'
+      path: '/att-bokfora'
+      fullPath: '/att-bokfora'
+      preLoaderRoute: typeof AppAttBokforaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bokfor': {
+      id: '/_app/bokfor'
+      path: '/bokfor'
+      fullPath: '/bokfor'
+      preLoaderRoute: typeof AppBokforRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/chart-of-accounts': {
@@ -1925,6 +2015,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBookkeepingYearEndArsredovisningRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/bookkeeping/year-end/forenklat-arsbokslut': {
+      id: '/_app/bookkeeping/year-end/forenklat-arsbokslut'
+      path: '/bookkeeping/year-end/forenklat-arsbokslut'
+      fullPath: '/bookkeeping/year-end/forenklat-arsbokslut'
+      preLoaderRoute: typeof AppBookkeepingYearEndForenklatArsbokslutRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/year-end/inventering': {
+      id: '/_app/bookkeeping/year-end/inventering'
+      path: '/bookkeeping/year-end/inventering'
+      fullPath: '/bookkeeping/year-end/inventering'
+      preLoaderRoute: typeof AppBookkeepingYearEndInventeringRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/year-end/leasing': {
+      id: '/_app/bookkeeping/year-end/leasing'
+      path: '/bookkeeping/year-end/leasing'
+      fullPath: '/bookkeeping/year-end/leasing'
+      preLoaderRoute: typeof AppBookkeepingYearEndLeasingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/year-end/pagaende-arbeten': {
+      id: '/_app/bookkeeping/year-end/pagaende-arbeten'
+      path: '/bookkeeping/year-end/pagaende-arbeten'
+      fullPath: '/bookkeeping/year-end/pagaende-arbeten'
+      preLoaderRoute: typeof AppBookkeepingYearEndPagaendeArbetenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/bookkeeping/year-end/periodisering': {
       id: '/_app/bookkeeping/year-end/periodisering'
       path: '/bookkeeping/year-end/periodisering'
@@ -2074,6 +2192,8 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppAccountsRoute: typeof AppAccountsRoute
+  AppAttBokforaRoute: typeof AppAttBokforaRoute
+  AppBokforRoute: typeof AppBokforRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppInkorgRoute: typeof AppInkorgRoute
   AppMileageRoute: typeof AppMileageRoute
@@ -2121,6 +2241,10 @@ interface AppRouteChildren {
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
   AppAssetsIdDisposeRoute: typeof AppAssetsIdDisposeRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
+  AppBookkeepingYearEndForenklatArsbokslutRoute: typeof AppBookkeepingYearEndForenklatArsbokslutRoute
+  AppBookkeepingYearEndInventeringRoute: typeof AppBookkeepingYearEndInventeringRoute
+  AppBookkeepingYearEndLeasingRoute: typeof AppBookkeepingYearEndLeasingRoute
+  AppBookkeepingYearEndPagaendeArbetenRoute: typeof AppBookkeepingYearEndPagaendeArbetenRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppInvoicesIdCreditRoute: typeof AppInvoicesIdCreditRoute
@@ -2138,6 +2262,8 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountsRoute: AppAccountsRoute,
+  AppAttBokforaRoute: AppAttBokforaRoute,
+  AppBokforRoute: AppBokforRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppInkorgRoute: AppInkorgRoute,
   AppMileageRoute: AppMileageRoute,
@@ -2186,6 +2312,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssetsIdDisposeRoute: AppAssetsIdDisposeRoute,
   AppBookkeepingYearEndArsredovisningRoute:
     AppBookkeepingYearEndArsredovisningRoute,
+  AppBookkeepingYearEndForenklatArsbokslutRoute:
+    AppBookkeepingYearEndForenklatArsbokslutRoute,
+  AppBookkeepingYearEndInventeringRoute: AppBookkeepingYearEndInventeringRoute,
+  AppBookkeepingYearEndLeasingRoute: AppBookkeepingYearEndLeasingRoute,
+  AppBookkeepingYearEndPagaendeArbetenRoute:
+    AppBookkeepingYearEndPagaendeArbetenRoute,
   AppBookkeepingYearEndPeriodiseringRoute:
     AppBookkeepingYearEndPeriodiseringRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,

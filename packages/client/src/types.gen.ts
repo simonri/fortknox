@@ -4582,6 +4582,20 @@ export type ReopenResponses = {
   200: unknown;
 };
 
+export type GetBookingScreenData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/booking-screen";
+};
+
+export type GetBookingScreenResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type CorrectJournalEntryData = {
   body?: never;
   path: {

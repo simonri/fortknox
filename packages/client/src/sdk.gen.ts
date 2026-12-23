@@ -607,6 +607,8 @@ import type {
   GetAssetData,
   GetAssetErrors,
   GetAssetResponses,
+  GetBookingScreenData,
+  GetBookingScreenResponses,
   GetByraBrandData,
   GetByraBrandResponses,
   GetCollectionsSettingsData,
@@ -5601,6 +5603,27 @@ export const reopen = <ThrowOnError extends boolean = false>(
   (options.client ?? client).post<ReopenResponses, ReopenErrors, ThrowOnError>({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/fiscal-periods/{period_id}/reopen",
+    ...options,
+  });
+
+/**
+ * The bank row the booking screen opens, with the receipt found for it
+ *
+ * `transaktion` names the bank row: a row of another company, or none, is not found. `underlag` names the inbox
+ * document found for it, held and never pinned: only while it is still free (no verifikat, no other bank row) and the
+ * row is open without underlag. A read that fails is said (`found_failed`), so the row is not booked without the
+ * receipt by mistake; one taken meanwhile is simply not held.
+ */
+export const getBookingScreen = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBookingScreenData, ThrowOnError>,
+): RequestResult<GetBookingScreenResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBookingScreenResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/booking-screen",
     ...options,
   });
 

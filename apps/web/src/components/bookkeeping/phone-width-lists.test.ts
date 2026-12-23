@@ -1,17 +1,18 @@
 /**
  * Port of Accounted's src/components/bookkeeping/__tests__/phone-width-lists.test.ts. Fortknox: biome writes double
  * quotes and breaks long JSX over lines, so the pins read the double-quoted spellings and tolerate the breaks.
- * Subjects not ported yet read as "" (ToBookList and BookingScreen are bookkeeping.web.09), and the cases on files
- * still at the previous pin (ReconciliationPairs: reconciliation.delta.01; TransactionBookingDialog:
- * banking.delta.06) are it.fails until those land.
+ * A subject that is still a stub (ToBookList, until bookkeeping.web.09 part 2) reads as "", and the case on
+ * TransactionBookingDialog, still at the previous pin, is it.fails until banking.delta.06 lands.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const resolve = (rel: string) => path.resolve(__dirname, rel);
-const read = (rel: string) =>
-  fs.existsSync(resolve(rel)) ? fs.readFileSync(resolve(rel), "utf8") : "";
+const read = (rel: string) => {
+  const src = fs.readFileSync(resolve(rel), "utf8");
+  return src.includes("markPortStub") ? "" : src;
+};
 const LIST = read("JournalEntryList.tsx");
 const TO_BOOK = read("ToBookList.tsx");
 const PAIRS = read("../reconciliation/ReconciliationPairs.tsx");
@@ -109,7 +110,7 @@ describe("Reconciliation pairs on a phone", () => {
     PAIRS.indexOf("{primary}"),
   );
 
-  it.fails("hides both dates and the ledger columns below sm, and keeps the text, the amount and the action (behind_pin reconciliation.delta.01)", () => {
+  it("hides both dates and the ledger columns below sm, and keeps the text, the amount and the action", () => {
     expect(PAIRS).toContain('const DESKTOP_ONLY = "hidden sm:table-cell"');
     expect(head.match(/DESKTOP_ONLY/g)).toHaveLength(4);
     expect(row.match(/DESKTOP_ONLY/g)).toHaveLength(4);
@@ -119,7 +120,7 @@ describe("Reconciliation pairs on a phone", () => {
     expect(head).toContain('"!pr-0 sm:w-[150px]"');
   });
 
-  it.fails("stacks the ledger side into the first cell and a ledger row amount into the second (behind_pin reconciliation.delta.01)", () => {
+  it("stacks the ledger side into the first cell and a ledger row amount into the second", () => {
     expect(row).toMatch(
       /\{ledgerText && \(\s*<span\s+className=\{cn\(\s*"block overflow-hidden sm:hidden",\s*external && "mt-0\.5",?\s*\)\}\s*>\s*\{ledgerText\}\s*<\/span>\s*\)\}/,
     );
@@ -135,18 +136,22 @@ describe("Reconciliation pairs on a phone", () => {
  * on a phone, so the form under it was hard to reach. Desktop keeps lg:.
  */
 describe("Stacked receipt viewers on a phone", () => {
-  it.fails("are 35vh below lg and keep their desktop height (behind_pin banking.delta.06, bookkeeping.web.09)", () => {
-    expect(BOOKING_SCREEN).toContain(
-      'const VIEWER_CLASS = "h-[35vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1"',
+  it("is 35vh below lg on the booking screen, whose two viewers share the class", () => {
+    expect(BOOKING_SCREEN).toMatch(
+      /const VIEWER_CLASS =\s+"h-\[35vh\] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1"/,
     );
     expect(BOOKING_SCREEN.match(/className=\{VIEWER_CLASS\}/g)).toHaveLength(2);
+    expect(BOOKING_SCREEN).not.toMatch(/className="h-\[(45|60)vh\]/);
+  });
+
+  it.fails("are 35vh below lg and keep their desktop height (behind_pin banking.delta.06)", () => {
     expect(BOOKING_DIALOG).toContain(
       'className="h-[35vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1"',
     );
     expect(BOOK_DIRECTLY).toContain(
       '<div className="h-[35vh] lg:sticky lg:top-0 lg:h-[72vh] lg:self-start">',
     );
-    for (const src of [BOOKING_SCREEN, BOOKING_DIALOG, BOOK_DIRECTLY]) {
+    for (const src of [BOOKING_DIALOG, BOOK_DIRECTLY]) {
       expect(src).not.toMatch(/className="h-\[(45|60)vh\]/);
     }
   });
