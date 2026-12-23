@@ -540,3 +540,6 @@ db_objects,function:attest_supplier_invoice,replaced,"services/api/src/api/suppl
 stubs,api.supplier_invoices.attest_policy.invoice_total_sek,done,ported: services/api/src/api/supplier_invoices/attest_policy.py
 stubs,api.supplier_invoices.attest_policy_read.load_attest_blocked_invoice_ids,done,ported: services/api/src/api/supplier_invoices/attest_policy_read.py
 stubs,api.supplier_invoices.attest_policy_read.load_company_attests_supplier_invoices,done,ported: services/api/src/api/supplier_invoices/attest_policy_read.py
+files,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.ts,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_engine_input.py; cases 5/5, the 4 shadow and strict ones needs_stub on invoicing's book_supplier_settlement (green against a draft)"
+tests,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.ts,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_engine_input.py; cases 5/5, the 4 shadow and strict ones needs_stub on invoicing's book_supplier_settlement (green against a draft)"
+chunks,purchasing.delta.02,done,"all 43 delta rows closed in 3 parts (approve route.overdue.test.ts dropped, deleted upstream); mark-paid's shadow and strict engine-input cases wait for invoicing.api.27"
