@@ -806,6 +806,10 @@ import type {
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardErrors,
   GetTaxLossCarryforwardResponses,
+  GetUsageData,
+  GetUsageResponses,
+  GetVerificationData,
+  GetVerificationResponses,
   HealthData,
   HealthResponses,
   HealthzData,
@@ -1161,6 +1165,9 @@ import type {
   PollLinkSigningData,
   PollLinkSigningErrors,
   PollLinkSigningResponses,
+  PollSigningData,
+  PollSigningErrors,
+  PollSigningResponses,
   PostDueData,
   PostDueResponses,
   PostHeartbeatData,
@@ -1338,6 +1345,9 @@ import type {
   RestartLinkSigningData,
   RestartLinkSigningErrors,
   RestartLinkSigningResponses,
+  RestartSigningData,
+  RestartSigningErrors,
+  RestartSigningResponses,
   RestoreItemData,
   RestoreItemResponses,
   RetagLineData,
@@ -1473,6 +1483,13 @@ import type {
   StartLinkVerificationData,
   StartLinkVerificationErrors,
   StartLinkVerificationResponses,
+  StartSecondSignatureData,
+  StartSecondSignatureErrors,
+  StartSecondSignatureResponses,
+  StartSigningData,
+  StartSigningResponses,
+  StartVerificationData,
+  StartVerificationResponses,
   StatusData,
   StatusResponses,
   StockCountPdfData,
@@ -9752,6 +9769,137 @@ export const cancelSigningLink = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/payments/signing-links/{link_id}",
+    ...options,
+  });
+
+/**
+ * Send approved payments to the bank and start BankID
+ *
+ * Answers the challenge (QR data or an autostart token) the person signs with; the browser then polls. For a bank that
+ * signs on its own page the challenge carries redirectUrl, and the browser comes back to /payments?signing=<batch>.
+ * Browser-only by design: signing money out is the account holder's own act. A run cut off mid-signing leaves its orders in
+ * payment with an unknown outcome, never failed.
+ */
+export const startSigning = <ThrowOnError extends boolean = false>(
+  options?: Options<StartSigningData, ThrowOnError>,
+): RequestResult<StartSigningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    StartSigningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing",
+    ...options,
+  });
+
+/**
+ * Get where the BankID signing of payments stands
+ *
+ * While pending it answers fresh QR data (the animated QR changes every second); once finalised it has read and applied
+ * each payment's status.
+ */
+export const pollSigning = <ThrowOnError extends boolean = false>(
+  options: Options<PollSigningData, ThrowOnError>,
+): RequestResult<PollSigningResponses, PollSigningErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    PollSigningResponses,
+    PollSigningErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing/{batch_id}/poll",
+    ...options,
+  });
+
+/**
+ * Start BankID again on a payment signing
+ *
+ * For a signing whose payments wait unsigned at the bank.
+ */
+export const restartSigning = <ThrowOnError extends boolean = false>(
+  options: Options<RestartSigningData, ThrowOnError>,
+): RequestResult<RestartSigningResponses, RestartSigningErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RestartSigningResponses,
+    RestartSigningErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing/{batch_id}/restart",
+    ...options,
+  });
+
+/**
+ * Start the second signatory's BankID
+ *
+ * For a signing the bank holds for the other signatory (awaiting_second_signer) at a bank that takes the second signature
+ * through the API. The poll route follows it as any signing.
+ */
+export const startSecondSignature = <ThrowOnError extends boolean = false>(
+  options: Options<StartSecondSignatureData, ThrowOnError>,
+): RequestResult<
+  StartSecondSignatureResponses,
+  StartSecondSignatureErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    StartSecondSignatureResponses,
+    StartSecondSignatureErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/signing/{batch_id}/second-signature",
+    ...options,
+  });
+
+/**
+ * Get the month's bank payments against the plan
+ *
+ * ?period=YYYY-MM, the current month without one (or with anything else).
+ */
+export const getUsage = <ThrowOnError extends boolean = false>(
+  options?: Options<GetUsageData, ThrowOnError>,
+): RequestResult<GetUsageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetUsageResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/usage",
+    ...options,
+  });
+
+/**
+ * Get whether the payment provider has verified the company
+ *
+ * ?refresh=1 asks the provider even when the stored answer is fresh: the dialog's poll while a form is open.
+ */
+export const getVerification = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVerificationData, ThrowOnError>,
+): RequestResult<GetVerificationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVerificationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/verification",
+    ...options,
+  });
+
+/**
+ * Create a link to the provider's verification form
+ *
+ * The link is valid 24 h. `{"handoff": true}` when it is for a firmatecknare: the state then reads awaiting_signatory.
+ */
+export const startVerification = <ThrowOnError extends boolean = false>(
+  options?: Options<StartVerificationData, ThrowOnError>,
+): RequestResult<StartVerificationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    StartVerificationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/payments/verification",
     ...options,
   });
 

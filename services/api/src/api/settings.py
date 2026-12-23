@@ -314,6 +314,9 @@ class Settings(BaseSettings):
   # The PSU type the bank list asks for when the caller names none ("business" when unset).
   ENABLE_BANKING_PSU_TYPE: str = ""
   BANK_CONSENT_EXPIRY_EMAILS: str = ""
+  # Reading a bank through Open Payments (api.transactions.bank_feed_door), Accounted's OPENPAYMENTS_READING_COMPANY_IDS:
+  # unset, nobody; comma-separated company ids, only those whatever their plan; `*`, every company on the paid plan.
+  OPENPAYMENTS_READING_COMPANY_IDS: str = ""
   # The Enable Banking to Open Payments switch campaign (api.transactions.bank_feed_switch_campaign): the deadline (an ISO
   # date) switches it on and closes Enable Banking to new connections, and past it the Enable Banking feed is over.
   # Unset means no campaign. SWITCH_MAILS exactly "true" lets it send mail.

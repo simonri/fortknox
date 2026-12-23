@@ -14513,6 +14513,242 @@
         }
       }
     },
+    "/payments/signing": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Send approved payments to the bank and start BankID",
+        "description": "Answers the challenge (QR data or an autostart token) the person signs with; the browser then polls. For a bank that\nsigns on its own page the challenge carries redirectUrl, and the browser comes back to /payments?signing=<batch>.\nBrowser-only by design: signing money out is the account holder's own act. A run cut off mid-signing leaves its orders in\npayment with an unknown outcome, never failed.",
+        "operationId": "start_signing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/signing/{batch_id}/poll": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get where the BankID signing of payments stands",
+        "description": "While pending it answers fresh QR data (the animated QR changes every second); once finalised it has read and applied\neach payment's status.",
+        "operationId": "poll_signing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing/{batch_id}/restart": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start BankID again on a payment signing",
+        "description": "For a signing whose payments wait unsigned at the bank.",
+        "operationId": "restart_signing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing/{batch_id}/second-signature": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start the second signatory's BankID",
+        "description": "For a signing the bank holds for the other signatory (awaiting_second_signer) at a bank that takes the second signature\nthrough the API. The poll route follows it as any signing.",
+        "operationId": "start_second_signature",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/usage": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the month's bank payments against the plan",
+        "description": "?period=YYYY-MM, the current month without one (or with anything else).",
+        "operationId": "get_usage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/verification": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get whether the payment provider has verified the company",
+        "description": "?refresh=1 asks the provider even when the stored answer is fresh: the dialog's poll while a form is open.",
+        "operationId": "get_verification",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Create a link to the provider's verification form",
+        "description": "The link is valid 24 h. `{\"handoff\": true}` when it is for a firmatecknare: the state then reads awaiting_signatory.",
+        "operationId": "start_verification",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/betala/{token}": {
       "get": {
         "tags": [

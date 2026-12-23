@@ -49,6 +49,7 @@ from api.transactions import bank_feed_page_arrival, bank_feed_sync
 from api.transactions import service as transactions_service
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR, aggregator_of
 from api.transactions.bank_card_hold import is_nordea_card_hold
+from api.transactions.bank_feed_account_scope import account_dedup_scope
 from api.transactions.bank_feed_errors import ConsentOverError, ProviderUnavailableError, RateLimitedError
 from api.transactions.external_id import FALLBACK_DESCRIPTION, build_stable_external_ids, drop_repeated_bank_rows
 
@@ -423,8 +424,7 @@ async def sync_account_transactions(
   # A stable, content-based external_id per booked transaction (never the bank's unstable transaction id), scoped by
   # the pinned dedup_scope, else the normalized IBAN, else the provider uid. The scope is stamped back for legacy rows
   # so the caller's accounts_data write-back persists it.
-  iban = account.get("iban")
-  account_scope = account.get("dedup_scope") or (_strip_ws(iban).upper() if isinstance(iban, str) else None) or account["uid"]
+  account_scope = account_dedup_scope(account)
   if not account.get("dedup_scope"):
     account["dedup_scope"] = account_scope
   external_ids = build_stable_external_ids("eb", account_scope, [{"date": d, "amount": tx["amount"]} for tx, d, _page in booked_entries])

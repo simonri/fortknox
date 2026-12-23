@@ -1299,10 +1299,10 @@ src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/a
 src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
 src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,api,130,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup
 src/app/api/payments/__tests__/routes.test.ts,test,api,757,banking,banking.api.10,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
-src/app/api/payments/__tests__/second-signature-route.test.ts,test,api,85,banking,banking.api.10,todo,
+src/app/api/payments/__tests__/second-signature-route.test.ts,test,api,85,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestSecondSignature
 src/app/api/payments/__tests__/signing-links-routes.test.ts,test,api,129,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSigningLinks
-src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,test,api,86,banking,banking.api.10,todo,
-src/app/api/payments/__tests__/signing-refusal-route.test.ts,test,api,116,banking,banking.api.10,todo,
+src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,test,api,86,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestNordeaLogonId
+src/app/api/payments/__tests__/signing-refusal-route.test.ts,test,api,116,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestBankRefusal
 src/app/api/payments/__tests__/skattekonto-route-source.test.ts,test,api,117,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto
 src/app/api/payments/__tests__/skattekonto-route.test.ts,test,api,81,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto
 src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,api,89,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests
@@ -1318,15 +1318,15 @@ src/app/api/payments/orders/skattekonto/route.ts,route,api,61,banking,banking.ap
 src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,api,91,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py
 src/app/api/payments/orders/status/cron/route.ts,route,api,65,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
 src/app/api/payments/orders/unapprove/route.ts,route,api,22,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py unapprove_orders
-src/app/api/payments/signing/[id]/poll/route.ts,route,api,40,banking,banking.api.10,todo,
-src/app/api/payments/signing/[id]/restart/route.ts,route,api,44,banking,banking.api.10,todo,
-src/app/api/payments/signing/[id]/second-signature/route.ts,route,api,48,banking,banking.api.10,todo,
-src/app/api/payments/signing/route.ts,route,api,53,banking,banking.api.10,todo,
+src/app/api/payments/signing/[id]/poll/route.ts,route,api,40,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
+src/app/api/payments/signing/[id]/restart/route.ts,route,api,44,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py restart_signing
+src/app/api/payments/signing/[id]/second-signature/route.ts,route,api,48,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_second_signature
+src/app/api/payments/signing/route.ts,route,api,53,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_signing
 src/app/api/payments/signing-links/[id]/route.ts,route,api,23,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
 src/app/api/payments/signing-links/route.ts,route,api,46,banking,banking.api.10,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
-src/app/api/payments/usage/route.ts,route,api,10,banking,banking.api.10,todo,
-src/app/api/payments/verification/__tests__/route.test.ts,test,api,85,banking,banking.api.10,todo,
-src/app/api/payments/verification/route.ts,route,api,54,banking,banking.api.10,todo,
+src/app/api/payments/usage/route.ts,route,api,10,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
+src/app/api/payments/verification/__tests__/route.test.ts,test,api,85,banking,banking.api.10,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification
+src/app/api/payments/verification/route.ts,route,api,54,banking,banking.api.10,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,api,323,salary,salary.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/salary/test_public_payslip_pdf_route.py
 src/app/api/payslip/[token]/pdf/route.ts,route,api,82,salary,salary.api.01,delta,"delta b0b481b9d..f55bc8614: +23/-69; services/api/src/api/salary/document_endpoints.py (GET /payslip/{token}/pdf, public: the token is the authentication)"
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,test,api,167,agent,agent.api.01,todo,

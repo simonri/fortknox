@@ -316,6 +316,8 @@ import {
   getSupplier,
   getSupplierInvoice,
   getTaxLossCarryforward,
+  getUsage,
+  getVerification,
   health,
   healthz,
   hideBookingTemplate,
@@ -467,6 +469,7 @@ import {
   pollConnection,
   pollLinkConnection,
   pollLinkSigning,
+  pollSigning,
   postDue,
   postHeartbeat,
   postSessionGate,
@@ -540,6 +543,7 @@ import {
   restartConnection,
   restartLinkConnection,
   restartLinkSigning,
+  restartSigning,
   restoreItem,
   retagLine,
   retagLog,
@@ -591,6 +595,9 @@ import {
   startLinkConnection,
   startLinkSigning,
   startLinkVerification,
+  startSecondSignature,
+  startSigning,
+  startVerification,
   status,
   stockCountPdf,
   strikeLines,
@@ -1175,6 +1182,8 @@ import type {
   GetSupplierInvoiceError,
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardError,
+  GetUsageData,
+  GetVerificationData,
   HealthData,
   HealthzData,
   HideBookingTemplateData,
@@ -1381,6 +1390,8 @@ import type {
   PollLinkConnectionError,
   PollLinkSigningData,
   PollLinkSigningError,
+  PollSigningData,
+  PollSigningError,
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
@@ -1485,6 +1496,8 @@ import type {
   RestartLinkConnectionError,
   RestartLinkSigningData,
   RestartLinkSigningError,
+  RestartSigningData,
+  RestartSigningError,
   RestoreItemData,
   RetagLineData,
   RetagLineError,
@@ -1569,6 +1582,10 @@ import type {
   StartLinkSigningError,
   StartLinkVerificationData,
   StartLinkVerificationError,
+  StartSecondSignatureData,
+  StartSecondSignatureError,
+  StartSigningData,
+  StartVerificationData,
   StatusData,
   StockCountPdfData,
   StockCountPdfError,
@@ -13934,6 +13951,205 @@ export const cancelSigningLinkMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await cancelSigningLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send approved payments to the bank and start BankID
+ *
+ * Answers the challenge (QR data or an autostart token) the person signs with; the browser then polls. For a bank that
+ * signs on its own page the challenge carries redirectUrl, and the browser comes back to /payments?signing=<batch>.
+ * Browser-only by design: signing money out is the account holder's own act. A run cut off mid-signing leaves its orders in
+ * payment with an unknown outcome, never failed.
+ */
+export const startSigningMutation = (
+  options?: Partial<Options<StartSigningData>>,
+): UseMutationOptions<unknown, DefaultError, Options<StartSigningData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<StartSigningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startSigning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Get where the BankID signing of payments stands
+ *
+ * While pending it answers fresh QR data (the animated QR changes every second); once finalised it has read and applied
+ * each payment's status.
+ */
+export const pollSigningMutation = (
+  options?: Partial<Options<PollSigningData>>,
+): UseMutationOptions<unknown, PollSigningError, Options<PollSigningData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PollSigningError,
+    Options<PollSigningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await pollSigning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start BankID again on a payment signing
+ *
+ * For a signing whose payments wait unsigned at the bank.
+ */
+export const restartSigningMutation = (
+  options?: Partial<Options<RestartSigningData>>,
+): UseMutationOptions<
+  unknown,
+  RestartSigningError,
+  Options<RestartSigningData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RestartSigningError,
+    Options<RestartSigningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restartSigning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start the second signatory's BankID
+ *
+ * For a signing the bank holds for the other signatory (awaiting_second_signer) at a bank that takes the second signature
+ * through the API. The poll route follows it as any signing.
+ */
+export const startSecondSignatureMutation = (
+  options?: Partial<Options<StartSecondSignatureData>>,
+): UseMutationOptions<
+  unknown,
+  StartSecondSignatureError,
+  Options<StartSecondSignatureData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    StartSecondSignatureError,
+    Options<StartSecondSignatureData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startSecondSignature({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getUsageQueryKey = (options?: Options<GetUsageData>) =>
+  createQueryKey("getUsage", options);
+
+/**
+ * Get the month's bank payments against the plan
+ *
+ * ?period=YYYY-MM, the current month without one (or with anything else).
+ */
+export const getUsageOptions = (options?: Options<GetUsageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getUsageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getUsage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getUsageQueryKey(options),
+  });
+
+export const getVerificationQueryKey = (
+  options?: Options<GetVerificationData>,
+) => createQueryKey("getVerification", options);
+
+/**
+ * Get whether the payment provider has verified the company
+ *
+ * ?refresh=1 asks the provider even when the stored answer is fresh: the dialog's poll while a form is open.
+ */
+export const getVerificationOptions = (
+  options?: Options<GetVerificationData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getVerificationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getVerification({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getVerificationQueryKey(options),
+  });
+
+/**
+ * Create a link to the provider's verification form
+ *
+ * The link is valid 24 h. `{"handoff": true}` when it is for a firmatecknare: the state then reads awaiting_signatory.
+ */
+export const startVerificationMutation = (
+  options?: Partial<Options<StartVerificationData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<StartVerificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<StartVerificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startVerification({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -9219,6 +9219,148 @@ export type CancelSigningLinkResponses = {
   200: unknown;
 };
 
+export type StartSigningData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/signing";
+};
+
+export type StartSigningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PollSigningData = {
+  body?: never;
+  path: {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+  };
+  query?: never;
+  url: "/payments/signing/{batch_id}/poll";
+};
+
+export type PollSigningErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PollSigningError = PollSigningErrors[keyof PollSigningErrors];
+
+export type PollSigningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RestartSigningData = {
+  body?: never;
+  path: {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+  };
+  query?: never;
+  url: "/payments/signing/{batch_id}/restart";
+};
+
+export type RestartSigningErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RestartSigningError =
+  RestartSigningErrors[keyof RestartSigningErrors];
+
+export type RestartSigningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartSecondSignatureData = {
+  body?: never;
+  path: {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+  };
+  query?: never;
+  url: "/payments/signing/{batch_id}/second-signature";
+};
+
+export type StartSecondSignatureErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StartSecondSignatureError =
+  StartSecondSignatureErrors[keyof StartSecondSignatureErrors];
+
+export type StartSecondSignatureResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetUsageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/usage";
+};
+
+export type GetUsageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVerificationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/verification";
+};
+
+export type GetVerificationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartVerificationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/payments/verification";
+};
+
+export type StartVerificationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetBasketData = {
   body?: never;
   path: {

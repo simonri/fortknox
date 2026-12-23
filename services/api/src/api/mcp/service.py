@@ -45,6 +45,96 @@ def connector_headers(*, key: str, company_id: str | None = None, connection_han
   return headers
 
 
+CONNECTOR_UNREACHABLE_CODE = "CONNECTOR_UNREACHABLE"
+"""src/lib/connect/instance/connector-error.ts CONNECTOR_UNREACHABLE_CODE: no answer arrived. Owner value (RULINGS 1)."""
+
+
+class ConnectorCallError(Exception):
+  """src/lib/connect/instance/connector-error.ts ConnectorCallError: a failed call to Accounted Connect. `code` is the
+  service's own, `HTTP_<status>` for an answer without its envelope, or an adapter-side code. Owner class (RULINGS 1) for
+  banking.api.10's bank feed adapter."""
+
+  def __init__(
+    self,
+    message: str,
+    *,
+    code: str,
+    retryable: bool,
+    detail: str | None = None,
+    status: int | None = None,
+    provider_code: str | None = None,
+    retry_after_seconds: float | None = None,
+  ) -> None:
+    super().__init__(message)
+    self.code = code
+    self.retryable = retryable
+    self.detail = detail
+    self.status = status
+    self.provider_code = provider_code
+    self.retry_after_seconds = retry_after_seconds
+
+
+type AisOperation = Literal[
+  "banks",
+  "bank",
+  "createConsent",
+  "startConsentSigning",
+  "pollConsentSigning",
+  "consentStatus",
+  "accounts",
+  "balances",
+  "syncTransactions",
+  "revokeConsent",
+]
+
+
+class ConnectorOperationDef(TypedDict):
+  method: Literal["GET", "POST", "PUT", "DELETE"]
+  path: str
+  company: bool
+
+
+AIS_OPERATIONS: dict[AisOperation, ConnectorOperationDef] = {
+  "banks": {"method": "POST", "path": "/banks", "company": True},
+  "bank": {"method": "POST", "path": "/bank", "company": True},
+  "createConsent": {"method": "POST", "path": "/consents", "company": True},
+  "startConsentSigning": {"method": "POST", "path": "/consents/signings", "company": True},
+  "pollConsentSigning": {"method": "POST", "path": "/consents/signings/poll", "company": True},
+  "consentStatus": {"method": "POST", "path": "/consents/status", "company": True},
+  "accounts": {"method": "POST", "path": "/accounts", "company": True},
+  "balances": {"method": "POST", "path": "/accounts/balances", "company": True},
+  "syncTransactions": {"method": "POST", "path": "/sync", "company": True},
+  "revokeConsent": {"method": "POST", "path": "/consents/revoke", "company": True},
+}
+"""packages/connect-contract/src/index.ts AIS_OPERATIONS without its zod schemas: method, path under `/api/connect/ais` and
+whether the company header is required. Owner value (RULINGS 1) for banking.api.10's bank feed adapter; the owner adds the
+request and response schemas."""
+
+
+def ais_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts aisConnectorMode: `{baseUrl, key}` of the service's account information family
+  (`<connect url>/api/connect/ais`) when this installation has a connector key, else None. Stub for banking.api.10."""
+  raise PortStub("src/lib/connect/instance/upstreams.ts:aisConnectorMode")
+
+
+async def call_connector_operation(
+  *,
+  upstream: dict[str, str],
+  operation: str,
+  definition: ConnectorOperationDef,
+  body: Any,
+  timeout_ms: float,
+  company_id: str | None = None,
+  connection_handle: str | None = None,
+  fetch: Any = None,
+) -> Any:
+  """src/lib/connect/instance/connector-fetch.ts callConnectorOperation: one whole round trip. `operation` names it in the
+  errors (`ais.banks`), `definition` is its entry of the contract's operation table, `fetch` an api.common.fetch
+  replacement. The request is checked against the contract before anything is sent, the answer parsed by it, and every
+  failure is a ConnectorCallError. Stub for banking.api.10's bank feed adapter."""
+  raise PortStub("src/lib/connect/instance/connector-fetch.ts:callConnectorOperation")
+
+
 async def disconnect_bank_connection(session: AsyncSession, company_id: str, user_id: str, connection_id: str, expected_token: str) -> dict[str, Any]:
   """The `disconnect_bank_connection(p_company_id, p_user_id, p_connection_id, p_expected_token)` RPC (db_objects:
   mcp, python_service): under the company's cash-account lock, refuse a stale configuration token (PT409

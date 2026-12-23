@@ -1327,3 +1327,23 @@ files,src/app/api/payments/orders/status/cron/__tests__/route.test.ts,done,servi
 tests,src/app/api/payments/__tests__/routes.test.ts,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
 files,src/app/api/payments/__tests__/routes.test.ts,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
 stubs,api.transactions.payments.signing_link_expiry.format_signing_link_expiry,done,implemented: services/api/src/api/transactions/payments/signing_link_expiry.py
+files,src/app/api/payments/signing/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
+routes,src/app/api/payments/signing/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
+files,src/app/api/payments/signing/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py restart_signing
+routes,src/app/api/payments/signing/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py restart_signing
+files,src/app/api/payments/signing/[id]/second-signature/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_second_signature
+routes,src/app/api/payments/signing/[id]/second-signature/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_second_signature
+files,src/app/api/payments/signing/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_signing
+routes,src/app/api/payments/signing/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_signing
+files,src/app/api/payments/usage/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
+routes,src/app/api/payments/usage/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
+files,src/app/api/payments/verification/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
+routes,src/app/api/payments/verification/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
+tests,src/app/api/payments/__tests__/second-signature-route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestSecondSignature; cases 4/4
+files,src/app/api/payments/__tests__/second-signature-route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestSecondSignature
+tests,src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestNordeaLogonId; cases 4/4
+files,src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestNordeaLogonId
+tests,src/app/api/payments/__tests__/signing-refusal-route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestBankRefusal; cases 2/2 over the four doors
+files,src/app/api/payments/__tests__/signing-refusal-route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestBankRefusal
+tests,src/app/api/payments/verification/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification; cases 6/6
+files,src/app/api/payments/verification/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification

@@ -93,16 +93,31 @@ class IssueSigningLinkSchema(ZodModel):
   note: Annotated[ZString, max_len(SIGNING_LINK_NOTE_MAX)] | None = None
 
 
-class LinkSigningPollSchema(ZodModel):
-  """`psu_authoriser_id`: Nordea Corporate Netbank, the signer's own logon id; sent with a Nordea signing only, never
-  stored."""
+class SigningPollSchema(ZodModel):
+  """`personal_number`: the signer's, when they have no BankID login on file. `psu_authoriser_id`: Nordea Corporate
+  Netbank, the signer's own logon id; sent with a Nordea signing only. Neither is ever stored."""
 
   personal_number: PersonalNumber | None = None
   psu_authoriser_id: PsuAuthoriserId | None = None
 
 
-class LinkSigningStartSchema(LinkSigningPollSchema):
+class SigningMethodSchema(SigningPollSchema):
   """`method`: BankID in our screen (same_device, qr) or on the bank's own page (redirect); a bank that signs only there
   gets redirect whatever is asked."""
 
   method: Literal["same_device", "qr", "redirect"]
+
+
+class StartSigningSchema(ZodModel):
+  """The fields of SigningMethodSchema after the orders, in the TS's order."""
+
+  order_ids: OrderIds
+  method: Literal["same_device", "qr", "redirect"]
+  personal_number: PersonalNumber | None = None
+  psu_authoriser_id: PsuAuthoriserId | None = None
+
+
+class StartVerificationSchema(ZodModel):
+  """`handoff`: the link goes to a firmatecknare (mailed or copied for them), not to the person at the screen."""
+
+  handoff: ZBool = OMIT

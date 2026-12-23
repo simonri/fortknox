@@ -575,14 +575,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/payments/orders/skattekonto,POST,src/app/api/payments/orders/skattekonto/route.ts,banking,,route_context,,61,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py prepare_skattekonto
 /api/payments/orders/status/cron,GET POST,src/app/api/payments/orders/status/cron/route.ts,banking,,custom,,65,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
 /api/payments/orders/unapprove,POST,src/app/api/payments/orders/unapprove/route.ts,banking,,route_context,,22,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py unapprove_orders
-/api/payments/signing/[id]/poll,POST,src/app/api/payments/signing/[id]/poll/route.ts,banking,,route_context,,40,todo,
-/api/payments/signing/[id]/restart,POST,src/app/api/payments/signing/[id]/restart/route.ts,banking,,route_context,,44,todo,
-/api/payments/signing/[id]/second-signature,POST,src/app/api/payments/signing/[id]/second-signature/route.ts,banking,,route_context,,48,todo,
-/api/payments/signing,POST,src/app/api/payments/signing/route.ts,banking,,route_context,,53,todo,
+/api/payments/signing/[id]/poll,POST,src/app/api/payments/signing/[id]/poll/route.ts,banking,,route_context,,40,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
+/api/payments/signing/[id]/restart,POST,src/app/api/payments/signing/[id]/restart/route.ts,banking,,route_context,,44,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py restart_signing
+/api/payments/signing/[id]/second-signature,POST,src/app/api/payments/signing/[id]/second-signature/route.ts,banking,,route_context,,48,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_second_signature
+/api/payments/signing,POST,src/app/api/payments/signing/route.ts,banking,,route_context,,53,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_signing
 /api/payments/signing-links/[id],DELETE,src/app/api/payments/signing-links/[id]/route.ts,banking,,route_context,,23,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
 /api/payments/signing-links,GET POST,src/app/api/payments/signing-links/route.ts,banking,,route_context,,46,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
-/api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,todo,
-/api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,todo,
+/api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
+/api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
 /api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,82,delta,delta b0b481b9d..f55bc8614: +23/-69; GET /payslip/{token}/pdf
 /api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,todo,
 /api/pending-operations/[id]/items,GET PATCH,src/app/api/pending-operations/[id]/items/route.ts,agent,,route_context,,139,todo,

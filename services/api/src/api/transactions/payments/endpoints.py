@@ -1,5 +1,4 @@
-"""Bank payments (ports of src/app/api/payments/**, banking.api.10 part 1; the signing, usage and verification routes are
-part 2's):
+"""Bank payments (ports of src/app/api/payments/**, banking.api.10):
 
   POST   /payments/allowance-requests       ask for more bank payments a month
   GET    /payments/availability             whether, from where and as whom the company can pay through the bank
@@ -15,6 +14,13 @@ part 2's):
   GET    /payments/signing-links            the open signing links
   POST   /payments/signing-links            send the firmatecknare a link
   DELETE /payments/signing-links/{id}       cancel a link
+  POST   /payments/signing                  send approved payments to the bank and start BankID
+  POST   /payments/signing/{id}/poll        where the signing stands
+  POST   /payments/signing/{id}/restart     start BankID again
+  POST   /payments/signing/{id}/second-signature  the other signatory's BankID
+  GET    /payments/usage                    the month's payments and accounts against the plan
+  GET    /payments/verification             whether the provider has verified the company
+  POST   /payments/verification             a link to the provider's verification form
 
 The services are shared with the v1 operations and the MCP tools. The status cron is an actor (api.transactions.jobs).
 """
@@ -30,9 +36,11 @@ from api.agent import service as operations
 from api.common.api_schemas._shared import Uuid
 from api.common.dates import today_iso_stockholm
 from api.common.invariants.uuid import is_uuid
+from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import js_trim, safe_parse
+from api.companies import trusted_origin
 from api.invoices.service import OperationOutcome
 from api.transactions.endpoints import router
 from api.transactions.operation_context import OperationContext
@@ -44,7 +52,9 @@ from api.transactions.payments import (
   order_list,
   order_prepare,
   order_prepare_skattekonto,
+  order_signing,
   order_signing_links,
+  usage,
 )
 from api.transactions.payments.bankgiro_lookup_operations import CreditorLookupInputSchema, company_giro_numbers_to_output, creditor_lookup_to_output
 from api.transactions.payments.order_request_signer import signer_from_request
@@ -60,6 +70,10 @@ from api.transactions.payments.schemas import (
   PreparePaymentOrdersSchema,
   PrepareSkattekontoSchema,
   ResolvePaymentOrderSchema,
+  SigningMethodSchema,
+  SigningPollSchema,
+  StartSigningSchema,
+  StartVerificationSchema,
   UnapprovePaymentOrdersSchema,
 )
 
@@ -273,3 +287,103 @@ async def cancel_signing_link(ctx: RouteContext, link_id: str) -> Response:
   if not is_uuid(link_id):
     return _answer(OperationOutcome(ok=False, code="PAYMENT_SIGNING_LINK_NOT_FOUND"), ctx)
   return _answer(await order_signing_links.cancel_payment_signing_link(_op(ctx), {"signingLinkId": link_id}), ctx)
+
+
+async def _signing_input(request: Request, ctx: RouteContext, body: SigningMethodSchema | StartSigningSchema) -> dict[str, Any]:
+  """`returnOrigin`: where a signing on the bank's own page comes back, the trusted app origin this request came to."""
+  return {
+    "method": body.method,
+    "signer": signer_from_request(request, body.personal_number, body.psu_authoriser_id),
+    "returnOrigin": await trusted_origin.resolve_request_app_origin(request, on_lookup_failure="canonical", session=ctx.session),
+  }
+
+
+@router.post("/payments/signing", summary="Send approved payments to the bank and start BankID", response_model=None)
+@with_route_context("payment_signing.start", require_write=True)
+async def start_signing(request: Request, ctx: RouteContext) -> Response:
+  """Answers the challenge (QR data or an autostart token) the person signs with; the browser then polls. For a bank that
+  signs on its own page the challenge carries redirectUrl, and the browser comes back to /payments?signing=<batch>.
+  Browser-only by design: signing money out is the account holder's own act. A run cut off mid-signing leaves its orders in
+  payment with an unknown outcome, never failed."""
+  try:
+    body = await validate_body(request, StartSigningSchema)
+  except ValidationFailed as failed:
+    return failed.response
+  input_ = {"orderIds": body.order_ids, **await _signing_input(request, ctx, body)}
+  return _answer(await order_signing.start_payment_signing(_op(ctx), input_), ctx)
+
+
+@router.post("/payments/signing/{batch_id}/poll", summary="Get where the BankID signing of payments stands", response_model=None)
+@with_route_context("payment_signing.poll", require_write=True)
+async def poll_signing(request: Request, ctx: RouteContext, batch_id: str) -> Response:
+  """While pending it answers fresh QR data (the animated QR changes every second); once finalised it has read and applied
+  each payment's status."""
+  try:
+    body = await validate_body(request, SigningPollSchema)
+  except ValidationFailed as failed:
+    return failed.response
+  input_ = {"batchId": batch_id, "signer": signer_from_request(request, body.personal_number, body.psu_authoriser_id)}
+  return _answer(await order_signing.poll_payment_signing(_op(ctx), input_), ctx)
+
+
+@router.post("/payments/signing/{batch_id}/restart", summary="Start BankID again on a payment signing", response_model=None)
+@with_route_context("payment_signing.restart", require_write=True)
+async def restart_signing(request: Request, ctx: RouteContext, batch_id: str) -> Response:
+  """For a signing whose payments wait unsigned at the bank."""
+  try:
+    body = await validate_body(request, SigningMethodSchema)
+  except ValidationFailed as failed:
+    return failed.response
+  input_ = {"batchId": batch_id, **await _signing_input(request, ctx, body)}
+  return _answer(await order_signing.restart_payment_signing(_op(ctx), input_), ctx)
+
+
+@router.post("/payments/signing/{batch_id}/second-signature", summary="Start the second signatory's BankID", response_model=None)
+@with_route_context("payment_signing.second_signature", require_write=True)
+async def start_second_signature(request: Request, ctx: RouteContext, batch_id: str) -> Response:
+  """For a signing the bank holds for the other signatory (awaiting_second_signer) at a bank that takes the second signature
+  through the API. The poll route follows it as any signing."""
+  try:
+    body = await validate_body(request, SigningMethodSchema)
+  except ValidationFailed as failed:
+    return failed.response
+  input_ = {"batchId": batch_id, **await _signing_input(request, ctx, body)}
+  return _answer(await order_signing.start_second_signature(_op(ctx), input_), ctx)
+
+
+@router.get("/payments/usage", summary="Get the month's bank payments against the plan", response_model=None)
+@with_route_context("payments.usage")
+async def get_usage(request: Request, ctx: RouteContext) -> Response:
+  """?period=YYYY-MM, the current month without one (or with anything else)."""
+  period = request.query_params.get("period")
+  return _data(await usage.get_bank_payments_usage(ctx.session, ctx.company_id, period if usage.is_usage_period(period) else None))
+
+
+@router.get("/payments/verification", summary="Get whether the payment provider has verified the company", response_model=None)
+@with_route_context("payments.verification_status")
+async def get_verification(request: Request, ctx: RouteContext) -> Response:
+  """?refresh=1 asks the provider even when the stored answer is fresh: the dialog's poll while a form is open."""
+  refresh = request.query_params.get("refresh") == "1"
+  return _answer(await order_availability.get_company_payment_verification(_op(ctx), refresh=refresh), ctx)
+
+
+async def _read_verification_body(request: Request) -> StartVerificationSchema | None:
+  """The body is optional: an empty POST starts a form for the person at the screen. None for anything malformed."""
+  raw = (await request.body()).decode("utf-8", errors="replace")
+  if not js_trim(raw):
+    return StartVerificationSchema()
+  try:
+    parsed = safe_parse(StartVerificationSchema, json_parse(raw))
+  except ValueError:
+    return None
+  return parsed.data if parsed.success else None
+
+
+@router.post("/payments/verification", summary="Create a link to the provider's verification form", response_model=None)
+@with_route_context("payments.verification_start", require_write=True)
+async def start_verification(request: Request, ctx: RouteContext) -> Response:
+  """The link is valid 24 h. `{"handoff": true}` when it is for a firmatecknare: the state then reads awaiting_signatory."""
+  body = await _read_verification_body(request)
+  if body is None:
+    return JSONResponse({"error": "Invalid JSON in request body", "type": "validation_error"}, status_code=400)
+  return _answer(await order_availability.start_company_payment_verification(_op(ctx), handoff=body.handoff is True), ctx)

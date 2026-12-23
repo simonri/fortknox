@@ -500,15 +500,15 @@ src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,done,cas
 src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,5,74,done,"delta b0b481b9d..f55bc8614: +21/-6; cases 4/5; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,banking,8,130,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup; cases 8/8
 src/app/api/payments/__tests__/routes.test.ts,test,banking,43,757,todo,"banking.api.10 part 1: services/api/src/api/tests/banking/test_payments_routes.py; cases 10/43 (401, bodies, the order list); part 2 has the signing, usage and verification cases; the lifecycle and availability cases wait for banking.api.14/.15 (FOLLOWUPS)"
-src/app/api/payments/__tests__/second-signature-route.test.ts,test,banking,4,85,todo,
+src/app/api/payments/__tests__/second-signature-route.test.ts,test,banking,4,85,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestSecondSignature; cases 4/4
 src/app/api/payments/__tests__/signing-links-routes.test.ts,test,banking,6,129,done,services/api/src/api/tests/banking/test_payments_routes.py TestSigningLinks; cases 6/6
-src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,test,banking,4,86,todo,
-src/app/api/payments/__tests__/signing-refusal-route.test.ts,test,banking,2,116,todo,
+src/app/api/payments/__tests__/signing-psu-authoriser.test.ts,test,banking,4,86,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestNordeaLogonId; cases 4/4
+src/app/api/payments/__tests__/signing-refusal-route.test.ts,test,banking,2,116,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestBankRefusal; cases 2/2 over the four doors
 src/app/api/payments/__tests__/skattekonto-route-source.test.ts,test,banking,7,117,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto; cases 7/7
 src/app/api/payments/__tests__/skattekonto-route.test.ts,test,banking,5,81,done,services/api/src/api/tests/banking/test_payments_routes.py TestSkattekonto; cases 5/5
 src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,banking,4,89,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests; cases 4/4
 src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,banking,4,91,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py; cases 3/4; dropped 1: CRON_SECRET (PLAN 4.5)
-src/app/api/payments/verification/__tests__/route.test.ts,test,banking,6,85,todo,
+src/app/api/payments/verification/__tests__/route.test.ts,test,banking,6,85,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification; cases 6/6
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/salary/test_public_payslip_pdf_route.py cases 10/10
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,test,agent,2,167,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,test,agent,3,176,todo,

@@ -34,7 +34,7 @@ from api.transactions.payments.order_signing_links import (
   signing_belongs_to_link,
   signing_link_done,
 )
-from api.transactions.payments.schemas import LinkSigningPollSchema, LinkSigningStartSchema
+from api.transactions.payments.schemas import SigningMethodSchema, SigningPollSchema
 
 
 def _answer(outcome: OperationOutcome, ctx: SigningLinkRouteContext) -> Response:
@@ -82,7 +82,7 @@ async def start_link_signing(ctx: SigningLinkRouteContext) -> Response:
   'approved' since the link was made. A link that asks for the second signature starts the other signatory's BankID on its
   signing instead. A bank that signs on its own page sends the browser back to this link."""
   try:
-    body = await validate_body(ctx.request, LinkSigningStartSchema)
+    body = await validate_body(ctx.request, SigningMethodSchema)
   except ValidationFailed as failed:
     return failed.response
   personal_number = typed_personal_number(body.personal_number)
@@ -118,7 +118,7 @@ async def poll_link_signing(ctx: SigningLinkRouteContext, signing_id: str) -> Re
   if not await _own_signing(ctx, signing_id):
     return _answer(OperationOutcome(ok=False, code="NOT_FOUND"), ctx)
   try:
-    body = await validate_body(ctx.request, LinkSigningPollSchema)
+    body = await validate_body(ctx.request, SigningPollSchema)
   except ValidationFailed as failed:
     return failed.response
   personal_number = typed_personal_number(body.personal_number)
@@ -142,7 +142,7 @@ async def restart_link_signing(ctx: SigningLinkRouteContext, signing_id: str) ->
   if not await _own_signing(ctx, signing_id):
     return _answer(OperationOutcome(ok=False, code="NOT_FOUND"), ctx)
   try:
-    body = await validate_body(ctx.request, LinkSigningStartSchema)
+    body = await validate_body(ctx.request, SigningMethodSchema)
   except ValidationFailed as failed:
     return failed.response
   personal_number = typed_personal_number(body.personal_number)

@@ -21,6 +21,7 @@ from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.psd2 import as_array, jtext
 from api.common.db_error import db_error
 from api.common.structured_errors import get_error_entry
+from api.transactions.bank_sync_failure import persist_bank_sync_failure
 
 _BALANCE_REFERENCE_DATE = re.compile(r"(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 
@@ -268,45 +269,6 @@ async def persist_bank_sync_result(session: AsyncSession, input_: Mapping[str, A
     raise db_error({"message": str(e), "code": e.code}, "Bank sync persistence") from e
   if data.get("applied") is not True:
     raise BankSyncResultObsoleteError(data.get("reason") or "missing_acknowledgement")
-
-
-async def persist_bank_sync_failure(session: AsyncSession, input_: Mapping[str, Any]) -> bool:
-  """The persist_bank_sync_failure RPC: park the connection in 'expired'/'error' with the user message, unless a newer
-  result, another session or another state has superseded the failed attempt. `input_`: {companyId, connectionId,
-  sessionId, startedAt, status, message}."""
-  try:
-    async with session.begin_nested():
-      invalid = (
-        await session.execute(
-          text("SELECT CAST(CAST(:s AS text) AS timestamptz) IS NULL OR CAST(CAST(:s AS text) AS timestamptz) > clock_timestamp() + interval '5 minutes'"),
-          {"s": input_.get("startedAt")},
-        )
-      ).scalar_one()
-      if invalid or input_.get("status") not in ("expired", "error") or input_.get("message") is None:
-        raise db_error({"message": "BANK_SYNC_FAILURE_INVALID", "code": "22023"}, "Bank sync failure persistence")
-      rows = (
-        await session.execute(
-          text("""UPDATE bank_connections
-                     SET status = :st, error_message = :m, sync_result_started_at = CAST(CAST(:s AS text) AS timestamptz)
-                   WHERE id = :id AND company_id = :c
-                     AND session_id IS NOT DISTINCT FROM :sid
-                     AND status IN ('active', 'error') AND superseded_by IS NULL
-                     AND (sync_result_started_at IS NULL OR sync_result_started_at <= CAST(CAST(:s AS text) AS timestamptz))
-                     AND (last_synced_at IS NULL OR last_synced_at <= CAST(CAST(:s AS text) AS timestamptz))
-                   RETURNING 1"""),
-          {
-            "st": input_["status"],
-            "m": input_["message"],
-            "s": input_["startedAt"],
-            "id": str(input_["connectionId"]),
-            "c": str(input_["companyId"]),
-            "sid": input_.get("sessionId"),
-          },
-        )
-      ).all()
-  except DBAPIError as e:
-    raise db_error(e, "Bank sync failure persistence") from e
-  return len(rows) > 0
 
 
 async def persist_bank_route_needs_configuration(session: AsyncSession, input_: Mapping[str, Any]) -> None:
