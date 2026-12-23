@@ -14,8 +14,9 @@ connection statuses.
 The suite is at f55bc8614. Link learning is banking.api.19's (api.transactions.link_learning, a behaving stub until
 then): the cases here spy on what each door hands it.
 
-The status cases marked MOVED UPSTREAM left the TS suite at the pin for tests/pg/bank-reconciliation-facts.pg.test.ts;
-they stay here until that suite is ported. fetchJunctionLinkMap is gone at the pin; its tests go with the function.
+The status cases the TS suite moved to tests/pg/bank-reconciliation-facts.pg.test.ts at the pin are in
+test_pg_bank_reconciliation_facts.py; the unscoped-status warning stays here, since that suite asserts only the count
+behind it. fetchJunctionLinkMap is gone at the pin; its tests go with the function.
 
 Three kinds of TS fixture the database cannot hold are produced at the read instead:
 - a concurrent writer between the read and the optimistic-lock write (`ConcurrentWriter`: a real UPDATE that links
@@ -1848,32 +1849,6 @@ class TestGetReconciliationStatus:
       True,
     )
 
-  # MOVED UPSTREAM
-  async def test_splits_ib_from_period_movement_via_the_entrys_source_type(self, session: AsyncSession, tenant: Seeded) -> None:
-    await ib(session, tenant, 1, 1000)
-    await voucher(session, tenant, 2, 200, on=date(2026, 3, 1))
-
-    st = await status(session, tenant)
-
-    assert (st["gl_1930_opening_balance"], st["gl_1930_period_movement"]) == (1000, 200)
-
-  # MOVED UPSTREAM
-  async def test_excludes_ignored_transactions_from_the_bank_total_and_difference_surfacing_them_separately(
-    self, session: AsyncSession, tenant: Seeded
-  ) -> None:
-    # A PSD2 reconnect re-imported history: one twin booked, the other IGNORED, plus one real unbooked deposit.
-    je = await voucher(session, tenant, 1, 8730, on=date(2026, 3, 1))
-    await transaction(session, tenant, 8730, date(2026, 3, 1), journal_entry_id=je)
-    await transaction(session, tenant, 8730, date(2026, 3, 1), is_ignored=True)
-    await transaction(session, tenant, 500, date(2026, 3, 2))
-
-    st = await status(session, tenant)
-
-    assert st["bank_transaction_total"] == 9230  # 8730 + 500, NOT the ignored twin
-    assert (st["ignored_transaction_count"], st["ignored_transaction_total"]) == (1, 8730)
-    assert (st["gl_1930_period_movement"], st["difference"]) == (8730, 500)
-    assert (st["matched_count"], st["unmatched_transaction_count"], st["is_reconciled"]) == (1, 1, False)
-
   async def test_reports_is_reconciled_once_everything_non_ignored_is_booked_despite_ignored_rows(self, session: AsyncSession, tenant: Seeded) -> None:
     je = await voucher(session, tenant, 1, 1000, on=date(2026, 3, 1))
     await transaction(session, tenant, 1000, date(2026, 3, 1), journal_entry_id=je, reconciliation_method="auto_exact")
@@ -1936,18 +1911,6 @@ class TestGetReconciliationStatus:
     assert (st["unmatched_gl_line_total"], st["unexplained_difference"], st["unmatched_gl_line_count"]) == (None, None, 1)
     assert st["currency"] == "EUR"
 
-  # MOVED UPSTREAM
-  async def test_reconciles_a_corrected_bank_receipt_and_keeps_gl_1930_balance_equal_to_the_balance_sheet(self, session: AsyncSession, tenant: Seeded) -> None:
-    # +25000 booked to the wrong counter-account, corrected via storno; the transaction re-pointed to the correction.
-    _, _, correction = await correction_chain(session, tenant, 25000, 25000)
-    await transaction(session, tenant, 25000, date(2026, 3, 1), journal_entry_id=correction)
-
-    st = await status(session, tenant)
-
-    # Balance-sheet-equivalent: posted + reversed summed = 25000 - 25000 + 25000.
-    assert (st["gl_1930_balance"], st["gl_1930_correction_adjustment"], st["gl_1930_period_movement"]) == (25000, 0, 25000)
-    assert (st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == (25000, 0, True)
-
   async def test_reconciles_an_amount_correction_even_though_the_correction_adjustment_is_non_zero(self, session: AsyncSession, tenant: Seeded) -> None:
     # A 25000 receipt booked as 24000, then corrected to 25000: storno -24000 + correction +25000 = +1000.
     _, _, correction = await correction_chain(session, tenant, 24000, 25000)
@@ -1958,18 +1921,6 @@ class TestGetReconciliationStatus:
     assert (st["gl_1930_balance"], st["gl_1930_correction_adjustment"], st["gl_1930_period_movement"]) == (25000, 1000, 25000)
     assert (st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == (25000, 0, True)
 
-  # MOVED UPSTREAM
-  async def test_reconciles_a_legacy_deposit_still_linked_to_the_reversed_original(self, session: AsyncSession, tenant: Seeded) -> None:
-    # Pre-relink data: no reversed-link dropping on the bank side, still nets to zero.
-    original = await voucher(session, tenant, 1, 25000, on=date(2026, 3, 1))
-    await transaction(session, tenant, 25000, date(2026, 3, 1), journal_entry_id=original)
-    await reverse(session, tenant, original, 2, bank_lines(-25000), on=date(2026, 3, 2))
-    await entry(session, tenant, 3, bank_lines(25000, other="2081"), on=date(2026, 3, 2), source_type="correction", correction_of_id=original)
-
-    st = await status(session, tenant)
-
-    assert (st["bank_transaction_total"], st["gl_1930_period_movement"], st["difference"], st["is_reconciled"]) == (25000, 25000, 0, True)
-
   async def test_flags_a_book_only_entry_that_moves_the_bank_balance_with_no_feed_counterpart(self, session: AsyncSession, tenant: Seeded) -> None:
     # Interest the feed import missed, booked debit 1930 / credit 8310: a genuine break.
     await entry(session, tenant, 1, bank_lines(500, other="8310"), on=date(2026, 3, 1))
@@ -1977,84 +1928,6 @@ class TestGetReconciliationStatus:
     st = await status(session, tenant)
 
     assert (st["gl_1930_period_movement"], st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == (500, 0, -500, False)
-
-  # MOVED UPSTREAM
-  async def test_floors_a_full_history_window_at_the_ib_date_so_a_prior_period_cannot_count_the_ib(self, session: AsyncSession, tenant: Seeded) -> None:
-    # #751: 2025 movements net to exactly the 2026 IB; without a dateFrom both sides clamp to >= the IB date.
-    fp_2025 = await fiscal_year(session, tenant, 2025)
-    p1 = await voucher(session, tenant, 1, 6000, on=date(2025, 3, 31), fiscal_period_id=fp_2025)
-    await voucher(session, tenant, 2, 4000, on=date(2025, 9, 30), fiscal_period_id=fp_2025)
-    await ib(session, tenant, 3, 10000)
-    c1 = await voucher(session, tenant, 4, 5000, on=date(2026, 2, 15))
-    await transaction(session, tenant, 6000, date(2025, 3, 31), journal_entry_id=p1)
-    await transaction(session, tenant, 5000, date(2026, 2, 15), journal_entry_id=c1)
-
-    st = await status(session, tenant)
-
-    assert st["gl_1930_balance"] == 15000  # IB 10000 + 5000, NOT 25000
-    assert (st["gl_1930_period_movement"], st["gl_1930_opening_balance"]) == (5000, 10000)
-    assert (st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == (5000, 0, True)  # 2025 feed floored out
-
-  # MOVED UPSTREAM
-  async def test_floors_at_the_ib_date_even_when_the_caller_passes_a_date_from_earlier_than_the_ib(self, session: AsyncSession, tenant: Seeded) -> None:
-    fp_2025 = await fiscal_year(session, tenant, 2025)
-    p1 = await voucher(session, tenant, 1, 8000, on=date(2025, 5, 1), fiscal_period_id=fp_2025)
-    await ib(session, tenant, 2, 8000)
-    c1 = await voucher(session, tenant, 3, 3000, on=date(2026, 4, 10))
-    await transaction(session, tenant, 8000, date(2025, 5, 1), journal_entry_id=p1)
-    await transaction(session, tenant, 3000, date(2026, 4, 10), journal_entry_id=c1)
-
-    st = await status(session, tenant, "2025-01-01")
-
-    assert (st["gl_1930_period_movement"], st["gl_1930_opening_balance"]) == (3000, 8000)
-    assert (st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == (3000, 0, True)
-
-  # MOVED UPSTREAM
-  async def test_reconciles_a_mid_period_window_on_movements_alone(self, session: AsyncSession, tenant: Seeded) -> None:
-    # dateFrom after the IB date: the IB and Jan/Feb movements are the window's opening position.
-    await ib(session, tenant, 1, 9000)
-    feb = await voucher(session, tenant, 2, 2000, on=date(2026, 2, 10))
-    mar = await voucher(session, tenant, 3, 3000, on=date(2026, 3, 15))
-    await transaction(session, tenant, 2000, date(2026, 2, 10), journal_entry_id=feb)
-    await transaction(session, tenant, 3000, date(2026, 3, 15), journal_entry_id=mar)
-
-    st = await status(session, tenant, "2026-03-01")
-
-    assert (st["gl_1930_opening_balance"], st["gl_1930_period_movement"], st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == (
-      0,
-      3000,
-      3000,
-      0,
-      True,
-    )
-
-  # MOVED UPSTREAM
-  async def test_does_not_count_a_reversed_opening_balance_or_its_storno_as_the_ib(self, session: AsyncSession, tenant: Seeded) -> None:
-    # Aktiekapital double-booked as an IB, stornerad and re-booked: reversed IB +25000, storno -25000, live IB +100000.
-    wrong = await ib(session, tenant, 1, 25000)
-    await reverse(session, tenant, wrong, 2, bank_lines(-25000, other="2099"), on=date(2026, 1, 1))
-    await ib(session, tenant, 3, 100000)
-    recv = await voucher(session, tenant, 4, 5000, on=date(2026, 1, 15))
-    await transaction(session, tenant, 5000, date(2026, 1, 15), journal_entry_id=recv)
-
-    st = await status(session, tenant, "2026-01-01")
-
-    assert st["gl_1930_balance"] == 105000  # the reversed pair nets to zero, as on the BR
-    assert (st["gl_1930_opening_balance"], st["gl_1930_period_movement"], st["difference"], st["is_reconciled"]) == (100000, 5000, 0, True)
-
-  # MOVED UPSTREAM
-  async def test_does_not_floor_the_window_at_a_reversed_opening_balance_dated_after_the_live_one(self, session: AsyncSession, tenant: Seeded) -> None:
-    await ib(session, tenant, 1, 9000)
-    jan = await voucher(session, tenant, 2, 1000, on=date(2026, 1, 10))
-    wrong = await ib(session, tenant, 3, 400, on=date(2026, 2, 1))
-    await reverse(session, tenant, wrong, 4, bank_lines(-400, other="2099"), on=date(2026, 2, 1))
-    feb = await voucher(session, tenant, 5, 2000, on=date(2026, 2, 10))
-    await transaction(session, tenant, 1000, date(2026, 1, 10), journal_entry_id=jan)
-    await transaction(session, tenant, 2000, date(2026, 2, 10), journal_entry_id=feb)
-
-    st = await status(session, tenant)
-
-    assert (st["gl_1930_opening_balance"], st["gl_1930_period_movement"], st["bank_transaction_total"], st["difference"]) == (9000, 3000, 3000, 0)
 
   async def test_is_not_reconciled_when_two_unmatched_transactions_offset_each_other(self, session: AsyncSession, tenant: Seeded) -> None:
     # +500 and -500 against a zero period movement: two unknowns offsetting is not knowing either (BFL 5 kap).
@@ -2066,18 +1939,6 @@ class TestGetReconciliationStatus:
 
     assert (st["difference"], st["unmatched_transaction_count"], st["is_reconciled"]) == (0, 2, False)
     assert (st["bank_transaction_inflow"], st["bank_transaction_outflow"]) == (500, -500)
-
-  # MOVED UPSTREAM
-  async def test_reconciles_a_eur_cash_account_in_eur_not_against_its_sek_ledger_figures(self, session: AsyncSession, tenant: Seeded) -> None:
-    # 100 EUR at 11.50: debit_amount holds 1150 SEK, the EUR amount sits in amount_in_currency.
-    eur = await cash_account(session, tenant.company_id, "1932", currency="EUR")
-    je = await entry(session, tenant, 1, bank_lines(1150, "1932", currency="EUR", amount_in_currency=100), on=date(2026, 3, 5))
-    await transaction(session, tenant, 100, date(2026, 3, 5), currency="EUR", journal_entry_id=je, cash_account_id=eur)
-
-    st = await status(session, tenant, None, None, "1932", "EUR")
-
-    assert (st["currency"], st["gl_1930_period_movement"], st["bank_transaction_total"], st["difference"], st["is_reconciled"]) == ("EUR", 100, 100, 0, True)
-    assert (st["not_reconcilable_reason"], st["unconvertible_gl_line_count"]) == (None, 0)
 
   async def test_reports_not_reconcilable_yet_when_a_foreign_account_has_lines_with_no_amount_in_that_currency(
     self, session: AsyncSession, tenant: Seeded
@@ -2125,67 +1986,6 @@ class TestGetReconciliationStatus:
 
     assert (st["bank_transaction_total"], st["gl_1930_balance"], st["difference"], st["unmatched_gl_line_total"]) == (1000, 1000, 0, 0)
 
-  # MOVED UPSTREAM
-  async def test_leaves_a_sek_account_untouched_when_its_lines_carry_a_foreign_label(self, session: AsyncSession, tenant: Seeded) -> None:
-    je = await entry(session, tenant, 1, bank_lines(-1150, currency="EUR", amount_in_currency=100), on=date(2026, 3, 5))
-    await transaction(session, tenant, -1150, date(2026, 3, 5), journal_entry_id=je)
-
-    st = await status(session, tenant)
-
-    assert (st["currency"], st["gl_1930_period_movement"], st["difference"], st["is_reconciled"]) == ("SEK", -1150, 0, True)
-    assert (st["unconvertible_gl_line_count"], st["not_reconcilable_reason"]) == (0, None)
-
-
-# MOVED UPSTREAM
-class TestALinkedPairThatStraddlesTheWindowEdge:
-  """A support case: the first fiscal year starts 2026-07-30, a 25 000 kr deposit arrived 2026-07-17 and is linked to
-  A6, dated inside the year. Filtered on the year, the verifikat counted and the deposit did not."""
-
-  async def test_counts_a_bank_row_dated_before_the_window_in_the_window_of_the_verifikat_it_is_linked_to(self, session: AsyncSession, tenant: Seeded) -> None:
-    e6 = await voucher(session, tenant, 6, 25000, on=date(2026, 8, 1))
-    ea = await voucher(session, tenant, 7, -5000, on=date(2026, 8, 5))
-    await transaction(session, tenant, -5000, date(2026, 8, 5), journal_entry_id=ea)
-    await transaction(session, tenant, 25000, date(2026, 7, 17), journal_entry_id=e6)
-
-    st = await status(session, tenant, "2026-07-30", "2027-06-30")
-
-    assert (st["bank_transaction_total"], st["gl_1930_period_movement"], st["difference"]) == (20000, 20000, 0)
-    assert (st["matched_count"], st["unmatched_transaction_count"], st["unexplained_difference"], st["is_reconciled"]) == (2, 0, 0, True)
-
-  async def test_pulls_in_a_row_linked_only_through_transaction_voucher_links(self, session: AsyncSession, tenant: Seeded) -> None:
-    e6 = await voucher(session, tenant, 6, 25000, on=date(2026, 8, 1))
-    tj = await transaction(session, tenant, 25000, date(2026, 7, 17))
-    await junction(session, tenant, tj, e6, 25000)
-
-    st = await status(session, tenant, "2026-07-30", "2027-06-30")
-
-    assert (st["bank_transaction_total"], st["difference"], st["matched_count"], st["unexplained_difference"], st["is_reconciled"]) == (25000, 0, 1, 0, True)
-
-  async def test_leaves_a_bank_row_inside_the_window_out_when_its_verifikat_is_dated_before_the_window(self, session: AsyncSession, tenant: Seeded) -> None:
-    # The mirror case: booked on the last day of the prior year, cleared the bank on the second day of this one.
-    fp_2027 = await fiscal_year(session, tenant, 2027)
-    last = await voucher(session, tenant, 1, -800, on=date(2027, 7, 29), fiscal_period_id=fp_2027)
-    eb = await voucher(session, tenant, 2, -300, on=date(2027, 8, 10), fiscal_period_id=fp_2027)
-    await transaction(session, tenant, -800, date(2027, 7, 31), journal_entry_id=last)
-    await transaction(session, tenant, -300, date(2027, 8, 10), journal_entry_id=eb)
-
-    st = await status(session, tenant, "2027-07-30")
-
-    assert (st["bank_transaction_total"], st["bank_transaction_count"], st["difference"], st["matched_count"]) == (-300, 1, 0, 1)
-    assert (st["unexplained_difference"], st["is_reconciled"]) == (0, True)
-
-  async def test_still_drops_an_unlinked_row_dated_before_the_opening_balance_floor(self, session: AsyncSession, tenant: Seeded) -> None:
-    # No caller window: the IB (2026-01-01) is the floor. The linked deposit follows its verifikat in.
-    await ib(session, tenant, 1, 1000, on=date(2026, 1, 1))
-    e6 = await voucher(session, tenant, 6, 25000, on=date(2026, 8, 1))
-    await transaction(session, tenant, 25000, date(2025, 12, 17), journal_entry_id=e6)
-    await transaction(session, tenant, 999, date(2025, 12, 10))
-
-    st = await status(session, tenant)
-
-    assert (st["gl_1930_opening_balance"], st["bank_transaction_total"], st["bank_transaction_count"], st["unmatched_transaction_count"]) == (1000, 25000, 1, 0)
-    assert (st["difference"], st["unexplained_difference"], st["is_reconciled"]) == (0, 0, True)
-
 
 # ── The unscoped-run diagnostic (#1290) ─────────────────────────────────────────────────────────────────────────────
 
@@ -2195,7 +1995,6 @@ async def two_accounts(session: AsyncSession, s: Seeded) -> tuple[UUID, UUID]:
 
 
 class TestUnscopedCashAccountDiagnostic:
-  # MOVED UPSTREAM
   async def test_warns_when_get_reconciliation_status_runs_unscoped_over_more_than_one_cash_account(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

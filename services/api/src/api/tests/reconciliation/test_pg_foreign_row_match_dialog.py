@@ -58,8 +58,6 @@ class TestMatchaMotBefintligVerifikationForARowOnACurrencyAccount:
     assert float(body["data"][0]["credit_amount"]) == 47250
     assert body["not_rankable_reason"] == "gl_lines_missing_currency_amount"
 
-    linked = await client.post(
-      "/reconciliation/bank/link", json={"transaction_id": str(usd_row), "account_number": "1982", "journal_entry_id": str(entry)}
-    )
+    linked = await client.post("/reconciliation/bank/link", json={"transaction_id": str(usd_row), "account_number": "1982", "journal_entry_id": str(entry)})
     assert linked.status_code == 200
     assert (await tx_row(session, usd_row))["journal_entry_id"] == str(entry)

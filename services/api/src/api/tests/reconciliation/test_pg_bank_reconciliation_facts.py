@@ -18,6 +18,7 @@ docs/port/tools/parity/extract_bank_facts_sql.py)."""
 
 import json
 from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import asdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -95,7 +96,7 @@ async def expect_candidate_rpcs_unchanged(b: Books, from_: str | None, to: str |
   low, high = (date.fromisoformat(d) if d else None for d in (from_, to))
   params = {"c": b.company_id, "low": low, "high": high}
 
-  unlinked = [dict(line) if isinstance(line, dict) else {k: getattr(line, k) for k in line.__dataclass_fields__} for line in await _unlinked(b, low, high)]
+  unlinked = [asdict(line) for line in await get_unlinked_gl_lines(b.session, b.company_id, "1930", low, high)]
   assert [line.pop("linked_elsewhere") for line in unlinked] == [False] * len(unlinked)
   previous = await db.rows(b.session, "SELECT * FROM pg_temp.previous_get_unlinked_gl_lines(:c, '1930', :low, :high)", params)
   assert by_line(unlinked) == by_line(previous)
@@ -110,10 +111,6 @@ async def expect_candidate_rpcs_unchanged(b: Books, from_: str | None, to: str |
     )
     assert by_line(now) == by_line(previous), f"include_matched={include_matched}"
     assert now
-
-
-async def _unlinked(b: Books, low: date | None, high: date | None) -> list[Any]:
-  return list(await get_unlinked_gl_lines(b.session, b.company_id, "1930", low, high))
 
 
 async def sql_facts(b: Books, body: str, account: str, currency: str, cash: UUID | None, window: Window) -> Any:
@@ -198,9 +195,7 @@ class TestGetReconciliationStatusOverTheFacts:
     # A date_from before the IB is raised to it.
     matches(await status(b, "2025-01-01"), gl_1930_opening_balance=10000, gl_1930_period_movement=5000, bank_transaction_total=5000, difference=0)
     # A window after the IB reconciles on its own movements.
-    matches(
-      await status(b, "2026-02-01", "2026-03-31"), gl_1930_opening_balance=0, gl_1930_period_movement=5000, bank_transaction_total=5000, difference=0
-    )
+    matches(await status(b, "2026-02-01", "2026-03-31"), gl_1930_opening_balance=0, gl_1930_period_movement=5000, bank_transaction_total=5000, difference=0)
     await expect_candidate_rpcs_unchanged(b, None, None)
 
   async def test_does_not_count_a_stornerad_opening_balance_as_the_ib_nor_floor_the_window_at_one(self, session: AsyncSession) -> None:
@@ -462,9 +457,7 @@ class TestGetReconciliationStatusOverTheFacts:
     await b.verifikat("2026-01-01", eur(250, 2900), source_type="opening_balance")
     await eur_deposit(b, "2026-03-05", 100)
 
-    matches(
-      await status(b, *YEAR, "1932", "EUR"), gl_1930_opening_balance=250, gl_1930_balance=350, gl_1930_period_movement=100, is_reconciled=True
-    )
+    matches(await status(b, *YEAR, "1932", "EUR"), gl_1930_opening_balance=250, gl_1930_balance=350, gl_1930_period_movement=100, is_reconciled=True)
     assert await b.currency_balance("2026-06-30") == 350
 
   async def test_compares_the_movement_and_reports_no_balance_when_the_lines_before_the_ib_carry_no_currency(self, session: AsyncSession) -> None:
@@ -664,9 +657,7 @@ class TestALineBookedInKronorOnACurrencyAccountReadThroughTheBankRowThatBooksIt:
   async def test_counts_the_line_in_usd_once_the_usd_row_is_linked_to_the_verifikat_and_reconciles_the_account(self, session: AsyncSession) -> None:
     b, usd, entry = await transfer(session)
     # Before the USD row is linked nothing says what the line is in USD.
-    matches(
-      await usd_status(usd), unconvertible_gl_line_count=1, not_reconcilable_reason="gl_lines_missing_currency_amount", is_reconciled=False
-    )
+    matches(await usd_status(usd), unconvertible_gl_line_count=1, not_reconcilable_reason="gl_lines_missing_currency_amount", is_reconciled=False)
     assert await b.currency_balance("2026-12-31", "1982", "USD") is None
 
     await usd_row(usd, -5000, entry)
@@ -698,9 +689,7 @@ class TestALineBookedInKronorOnACurrencyAccountReadThroughTheBankRowThatBooksIt:
     row = await b.bank_row("2026-11-12", -5000, currency="USD", entry=entry, assigned=False)
     await session.execute(text("UPDATE transactions SET amount_sek = -48000 WHERE id = :t"), {"t": row})
 
-    matches(
-      await usd_status(b), gl_1930_period_movement=-5000, bank_transaction_total=-5000, unconvertible_gl_line_count=0, is_reconciled=True
-    )
+    matches(await usd_status(b), gl_1930_period_movement=-5000, bank_transaction_total=-5000, unconvertible_gl_line_count=0, is_reconciled=True)
     assert await b.currency_balance("2026-12-31", "1982", "USD") == -5000
 
   async def test_reads_the_row_through_a_bank_line_link_as_through_its_pointer(self, session: AsyncSession) -> None:
@@ -762,9 +751,7 @@ class TestALineBookedInKronorOnACurrencyAccountReadThroughTheBankRowThatBooksIt:
     await usd.bank_row("2026-11-12", -5000, currency="USD", entry=entry)
     matches(await usd_status(usd), unconvertible_gl_line_count=1, unmatched_transaction_count=1, is_reconciled=False)
 
-  async def test_answers_a_sek_account_and_a_usd_account_no_row_reads_through_as_20261123171347_did(
-    self, session: AsyncSession, accounted_sql: None
-  ) -> None:
+  async def test_answers_a_sek_account_and_a_usd_account_no_row_reads_through_as_20261123171347_did(self, session: AsyncSession, accounted_sql: None) -> None:
     b, usd, _ = await transfer(session)
     await usd_row(usd, -5000)
     await b.verifikat("2026-11-24", bank_lines(-960, "1982", other="6570", currency="USD", amount_in_currency=100))
@@ -772,9 +759,7 @@ class TestALineBookedInKronorOnACurrencyAccountReadThroughTheBankRowThatBooksIt:
     reads = (("1930", "SEK", b.cash), ("1930", "SEK", None), ("1982", "USD", usd.cash))
     await expect_facts_unchanged(b, [YEAR], body="before", reads=reads)
     for account, currency in (("1930", "SEK"), ("1982", "USD")):
-      before = await scalar(
-        session, "SELECT pg_temp.before_account_currency_balance(:c, :a, :cur, DATE '2026-12-31')", c=b.company_id, a=account, cur=currency
-      )
+      before = await scalar(session, "SELECT pg_temp.before_account_currency_balance(:c, :a, :cur, DATE '2026-12-31')", c=b.company_id, a=account, cur=currency)
       assert await b.currency_balance("2026-12-31", account, currency) == before
 
   async def test_tells_a_user_who_is_not_a_member_nothing(self, session: AsyncSession) -> None:

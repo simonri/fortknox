@@ -1575,6 +1575,7 @@ api.reports.vat_settlement_match.settles_period,reports,reconciliation.api.06,"s
 api.reports.period_dates.format_period_label,reports,reconciliation.api.06,src/lib/reports/period-dates.ts:formatPeriodLabel (reports.api.06; whole body ported ahead),todo,
 api.reports.measures.explain.page_of,reports,reconciliation.api.06,src/lib/measures/explain.ts:pageOf (reports.api.11; whole body ported ahead),todo,
 api.operations.unexplained.CHECK_ID_LIST,agent,reconciliation.api.06,src/lib/operations/unexplained.ts:CHECK_ID_LIST (agent.api.23; needs_stub case of test_unexplained_registry.py),todo,
+api.transactions.unexplained_bank_legs.get_unexplained_bank_legs,banking,reconciliation.tests.02,"function:get_unexplained_bank_legs (20261023094100, python_service; called by src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSetsBatch, invoicing.delta)",todo,
 api.tax.service.is_swedish_holiday_iso,tax,salary.api.01,src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO (lib/salary/shift-premium-engine.ts computePremiumLines OB helgdag),todo,
 api.payment_files.service.luhn_check_digit,purchasing,salary.api.01,src/lib/bankgiro/luhn.ts:luhnCheckDigit (lib/salary/payment/bg-lb-generator.ts utbetalningsnummer; faked by tests/salary/owner_fakes.py),todo,
 api.payment_files.service.validate_swedish_account_checksum,purchasing,salary.api.01,src/lib/bankgiro/account-number.ts:validateSwedishAccountChecksum (lib/salary/payment/bank-account.ts checkEmployeeAccountChecksum; faked by tests/salary/owner_fakes.py),todo,

@@ -83,9 +83,7 @@ class Books:
 
   async def facts(self, date_from: str | None, date_to: str | None, *, scoped: bool = True) -> BankReconciliationFacts:
     async with as_user(self.session, self.reader):
-      return await get_bank_reconciliation_facts(
-        self.session, self.company_id, "1930", "SEK", str(self.cash) if scoped else None, True, date_from, date_to
-      )
+      return await get_bank_reconciliation_facts(self.session, self.company_id, "1930", "SEK", str(self.cash) if scoped else None, True, date_from, date_to)
 
   async def items(self, **options: Any) -> dict[str, Any]:
     async with as_user(self.session, self.reader):

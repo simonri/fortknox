@@ -11640,8 +11640,8 @@ tests/pg/bank-disconnect.pg.test.ts,pg_test,api,200,banking,banking.tests.01,del
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,256,banking,banking.tests.01,delta,delta b0b481b9d..f55bc8614: +23/-0; services/api/src/api/tests/banking/test_pg_bank_ingest_route.py
 tests/pg/bank-match-lines-booked-ore.pg.test.ts,pg_test,api,266,reconciliation,reconciliation.tests.02,done,services/api/src/api/tests/reconciliation/test_pg_bank_match_lines_booked_ore.py; cases 7/7 needs_stub api.invoices.service.book_customer_bank_match (invoicing.api.22)
 tests/pg/bank-payment-allowances.pg.test.ts,pg_test,api,229,banking,banking.tests.04,todo,
-tests/pg/bank-reconciliation-facts.pg.test.ts,pg_test,api,1339,reconciliation,reconciliation.tests.02,todo,
-tests/pg/bank-reconciliation-floor-and-window.pg.test.ts,pg_test,api,220,reconciliation,reconciliation.tests.02,todo,
+tests/pg/bank-reconciliation-facts.pg.test.ts,pg_test,api,1339,reconciliation,reconciliation.tests.02,done,"services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_facts.py; cases 32/32 (the previous SQL bodies run as pg_temp twins, accounted_bank_facts.sql); get_unexplained_bank_legs is a stub in api.transactions.unexplained_bank_legs (banking), its cases run Accounted's SQL until it lands"
+tests/pg/bank-reconciliation-floor-and-window.pg.test.ts,pg_test,api,220,reconciliation,reconciliation.tests.02,done,services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_floor_and_window.py; cases 8/8
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,api,129,reconciliation,reconciliation.tests.01,done,delta b0b481b9d..f55bc8614: +3/-2; services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_references.py; cases 9/9 (the 8 that promote needs_stub api.cash_accounts.service.promote_psd2_cash_account); the attachment row names the file where attachUnderlag puts it
 tests/pg/bank-row-anchors.pg.test.ts,pg_test,api,205,banking,banking.tests.04,todo,
 tests/pg/bank-row-claim-probes.pg.test.ts,pg_test,api,155,banking,banking.tests.04,todo,
@@ -11847,7 +11847,7 @@ tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,api,193,bookkeeping,bo
 tests/pg/fiscal-year-law.pg.test.ts,pg_test,api,150,platform,platform.tests.07,done,"services/api/src/api/tests/integrity/test_pg_fiscal_year_law.py; cases 10/10 against the kept enforce_fiscal_year_law; 'counts like exceedsFiscalYearCap' behind_pin until src/lib/bookkeeping/validate-period-duration.ts (bookkeeping delta) adds exceeds_fiscal_year_cap, +1 case runs the trigger half of it now"
 tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,api,453,platform,platform.tests.07,done,services/api/src/api/tests/integrity/test_pg_fiscal_year_reopen.py; cases 13/13 against api.common.fiscal_year_reopen (ported here); postStorno is engine reverse_entry (the seed adds the chart its account check reads); the has_function_privilege('anon') half dropped (PLAN 4.1 step 4); the registry fail-closed case parametrized over its 6 states
 tests/pg/fixtures.ts,doc,knowledge,396,tooling,,replaced,
-tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,api,145,reconciliation,reconciliation.tests.02,todo,
+tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,api,145,reconciliation,reconciliation.tests.02,done,services/api/src/api/tests/reconciliation/test_pg_foreign_row_match_dialog.py; cases 1/1
 tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,api,152,closing,closing.tests.02,todo,
 tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,api,26,invoicing,invoicing.tests.03,todo,
 tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,api,26,parties,parties.tests.02,done,services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py
