@@ -16,8 +16,8 @@ The SQL took the actor as p_actor_type / p_actor_label and fell back to gnubok.a
 actor as the commit actor (run_with_actor, which commit_journal_entry stamps) and the setting as the transaction's
 app.actor_type (PLAN 4.1 step 3); a person is the member's session (as_user), the service role no session context.
 
-The Python ports were made at the previous pin and do not write link_basis yet: each case that reads a basis is
-behind_pin on its writer's open delta chunk (strict xfail until it closes). The refusal cases that predate the link
+Python ports still at the previous pin do not write link_basis yet: each of their cases that reads a basis is behind_pin
+on its writer's open delta chunk (strict xfail until it closes). bulk_book_transactions is at the pin and runs. The refusal cases that predate the link
 basis, and the create_document_version case without a basis, run. The six "keeps its signature, SECURITY
 DEFINER/INVOKER, search_path, grants and comment" cases are dropped: python_service ports have no SQL function
 (PLAN 4.1 step 4).

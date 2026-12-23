@@ -234,6 +234,17 @@ api.invoices.batch_cash_single_supplier,invoicing,banking.delta.15,src/lib/invoi
 api.bookkeeping.skatteverket_payment.is_skatteverket_payment,bookkeeping,banking.delta.15,src/lib/bookkeeping/skatteverket-payment.ts:isSkatteverketPayment (early port),done,implemented ahead by banking.delta.15: port/bookkeeping's own file
 api.bookkeeping.proposal.slate_account,bookkeeping,banking.delta.15,src/lib/bookkeeping/proposal.ts:slateAccount (early port),done,implemented ahead by banking.delta.15: port/bookkeeping's own text
 api.agent.suggestion_log.classify.offered_suggestions,agent,banking.delta.15,src/lib/suggestion-log/classify.ts:offeredSuggestions (tests only),todo,
+api.bookkeeping.booking_review_check.match_booking_of_rows,bookkeeping,banking.delta.16,"src/lib/booking-review/check.ts:matchBookingOfRows (nothing without rules, raises when the company has one)",todo,
+api.bookkeeping.booking_review_check.is_person_review,bookkeeping,banking.delta.16,src/lib/booking-review/check.ts:isPersonReview (without withoutReview),todo,
+api.bookkeeping.booking_review_rules.load_active_booking_review_rules,bookkeeping,banking.delta.16,src/lib/booking-review/rules.ts:loadActiveBookingReviewRules (early port),todo,
+api.bookkeeping.import_vat_base,bookkeeping,banking.delta.16,"src/lib/bookkeeping/import-vat-base.ts (verbatim from port/bookkeeping, whole file)",todo,
+api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,banking.delta.16,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts (same stub as port/bookkeeping),todo,
+api.bookkeeping.sql_posting_business_events.bulk_booked_bank_line_business_event,bookkeeping,banking.delta.16,src/lib/bookkeeping/sql-posting-business-events.ts:bulkBookedBankLineBusinessEvent (built only while POSTING_EVENTS is on),todo,
+api.bookkeeping.posting_port.record_events_for_sql,bookkeeping,banking.delta.16,src/lib/posting/port.ts:recordEventsForSql (behaving stub: off),todo,
+api.bookkeeping.posting_port.commit_sql_posting,bookkeeping,banking.delta.16,src/lib/posting/port.ts:commitSqlPosting (behaving stub: bulk_book_transactions only),todo,
+api.bookkeeping.template_library.library_lines_for_company_skattekonto,bookkeeping,banking.delta.16,src/lib/bookkeeping/template-library.ts:libraryLinesForCompanySkattekonto and the business line bag of applyTemplate (early port),todo,
+api.agent.service.duplicate_check,agent,banking.delta.16,src/lib/suggestion-log/checks.ts:duplicateCheck (TS body),todo,
+api.agent.suggestion_log.record.final_from_lines,agent,banking.delta.16,"src/lib/suggestion-log/record.ts:finalFromLines (TS body, with businessAccountOfLines)",todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py

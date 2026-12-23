@@ -24,14 +24,12 @@ strict with nothing refused links every verifikat, and detect_voucher_gaps finds
 The TS's PostgREST shim and its grammar assertion have no counterpart: the doors run on the test's session, and the
 rpc-input record wraps the Python ports where the doors call them.
 
-What runs now: the bulk-book, match-batch, voucher-link and payout doors are ported at the previous pin (their deltas
-bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split halves: their
-verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written. Left out of the half's comparison but
-still run: the bulk link to a posted verifikat (the previous pin refuses rows dated apart from it,
-BULK_BOOK_DATE_MISMATCH), the voucher links' outcomes (no voucherRemaining before the pin) and the
-bulk calls' bodies (no commit method before the pin, 'bulk_accept' at it). The IB correction flow waits for
-import_export's opening balance services (import_export.api.08) and its replacement function; shadow and strict wait
-for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
+What runs now: the bulk-book door is at the pin, the match-batch, voucher-link and payout doors are ported at the previous
+pin (their deltas bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split
+halves: their verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written.
+Left out of the half's comparison but still run: the voucher links' outcomes (no voucherRemaining before the pin). The IB
+correction flow waits for import_export's opening balance services (import_export.api.08) and its replacement function;
+shadow and strict wait for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
 
 Amounts are compared by value: the dump trims their scale (trim_scale) and the fixture's are trimmed alike
 (booked_by_value), as numeric keeps whatever scale each writer gave it.

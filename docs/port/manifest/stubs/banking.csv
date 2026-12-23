@@ -158,3 +158,14 @@ api.invoices.batch_cash_single_supplier,invoicing,banking.delta.15,src/lib/invoi
 api.bookkeeping.skatteverket_payment.is_skatteverket_payment,bookkeeping,banking.delta.15,src/lib/bookkeeping/skatteverket-payment.ts:isSkatteverketPayment (early port)
 api.bookkeeping.proposal.slate_account,bookkeeping,banking.delta.15,src/lib/bookkeeping/proposal.ts:slateAccount (early port)
 api.agent.suggestion_log.classify.offered_suggestions,agent,banking.delta.15,src/lib/suggestion-log/classify.ts:offeredSuggestions (tests only)
+api.bookkeeping.booking_review_check.match_booking_of_rows,bookkeeping,banking.delta.16,"src/lib/booking-review/check.ts:matchBookingOfRows (nothing without rules, raises when the company has one)"
+api.bookkeeping.booking_review_check.is_person_review,bookkeeping,banking.delta.16,src/lib/booking-review/check.ts:isPersonReview (without withoutReview)
+api.bookkeeping.booking_review_rules.load_active_booking_review_rules,bookkeeping,banking.delta.16,src/lib/booking-review/rules.ts:loadActiveBookingReviewRules (early port)
+api.bookkeeping.import_vat_base,bookkeeping,banking.delta.16,"src/lib/bookkeeping/import-vat-base.ts (verbatim from port/bookkeeping, whole file)"
+api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,banking.delta.16,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts (same stub as port/bookkeeping)
+api.bookkeeping.sql_posting_business_events.bulk_booked_bank_line_business_event,bookkeeping,banking.delta.16,src/lib/bookkeeping/sql-posting-business-events.ts:bulkBookedBankLineBusinessEvent (built only while POSTING_EVENTS is on)
+api.bookkeeping.posting_port.record_events_for_sql,bookkeeping,banking.delta.16,src/lib/posting/port.ts:recordEventsForSql (behaving stub: off)
+api.bookkeeping.posting_port.commit_sql_posting,bookkeeping,banking.delta.16,src/lib/posting/port.ts:commitSqlPosting (behaving stub: bulk_book_transactions only)
+api.bookkeeping.template_library.library_lines_for_company_skattekonto,bookkeeping,banking.delta.16,src/lib/bookkeeping/template-library.ts:libraryLinesForCompanySkattekonto and the business line bag of applyTemplate (early port)
+api.agent.service.duplicate_check,agent,banking.delta.16,src/lib/suggestion-log/checks.ts:duplicateCheck (TS body)
+api.agent.suggestion_log.record.final_from_lines,agent,banking.delta.16,"src/lib/suggestion-log/record.ts:finalFromLines (TS body, with businessAccountOfLines)"

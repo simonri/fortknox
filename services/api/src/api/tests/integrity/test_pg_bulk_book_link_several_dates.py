@@ -5,9 +5,7 @@ Linking bank rows to a posted verifikat no longer requires one date: one documen
 invoice, is settled by fee rows of many days on the Stripe balance (1686). Building a NEW samlingsverifikat from rows
 keeps the one-day rule, and a link keeps the one-direction rule, the sum check and the not-yet-booked check.
 
-The port still refuses rows of several dates on the link path too (the pre-pin body): the three cases that need the
-relaxation are behind the pin until banking.delta.19 brings function:bulk_book_transactions to it. withUserContext is
-as_user; the TS's committing connection (linkAndCommit) is the call followed by commit_checks, the deferred triggers a
+withUserContext is as_user; the TS's committing connection (linkAndCommit) is the call followed by commit_checks, the deferred triggers a
 COMMIT fires.
 """
 
