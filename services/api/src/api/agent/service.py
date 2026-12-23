@@ -386,6 +386,30 @@ async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id:
   raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
 
 
+async def insert_staged_operation(session: AsyncSession, input_: Mapping[str, Any], log: Any = None) -> dict[str, Any]:
+  """src/lib/pending-operations/stage.ts insertStagedOperation: a pending_operations row outside MCP's staging path.
+  `input_` is the TS's StagedOperationInsert in snake_case (company_id, user_id, operation_type, title, params,
+  preview_data, actor: {type, id?, label?}, date_for_period_check?, compliance_note?, agent_reason?); answers
+  `{row, periodStatus?}`. Stub (PLAN 4.10), needed by bookkeeping.api.13 (booking_review_stage)."""
+  raise PortStub("src/lib/pending-operations/stage.ts:insertStagedOperation")
+
+
+async def staged_booking_review(session: AsyncSession, company_id: UUID | str, op: Mapping[str, Any]) -> Any:
+  """src/lib/pending-operations/staged-booking-review.ts stagedBookingReview: the block a staged supplier invoice from the
+  Inkorg matches, any other operation through api.bookkeeping.booking_review_operation_gate.operation_booking_review;
+  answers its OperationBookingReview or None. Stub (PLAN 4.10), needed by bookkeeping.api.13
+  (test_booking_review_supplier_invoices.py)."""
+  raise PortStub("src/lib/pending-operations/staged-booking-review.ts:stagedBookingReview")
+
+
+async def apply_company_grant(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/grants/enforce.ts applyCompanyGrant: whether a company grant approves the key's staged operation. `input_` is
+  `{company_id, user_id, operation_id, credential: {actor_type, api_key_id, unattended_commit_limit}, user_email?, log}`;
+  answers `{applied: true, ...}` or `{applied: false, reason}`. Stub (PLAN 4.10), needed by bookkeeping.api.13
+  (test_booking_review_approval_gate.py)."""
+  raise PortStub("src/lib/grants/enforce.ts:applyCompanyGrant")
+
+
 async def commit_pending_operation(
   session: AsyncSession, user_id: UUID | str, company_id: UUID | str, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
 ) -> dict[str, Any]:

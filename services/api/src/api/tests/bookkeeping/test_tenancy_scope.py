@@ -50,8 +50,9 @@ def _routes(*, write: bool) -> list[tuple[str, str]]:
   return out
 
 
-# A POST that writes nothing and has no requireWrite in the TS: a viewer may ask for the K3 transition's preview.
-_READ_POSTS = {("POST", "/bookkeeping/k3-transition/preview")}
+# POSTs that write nothing and have no requireWrite in the TS: a viewer may ask for the K3 transition's preview and for the
+# lines a booking proposal posts.
+_READ_POSTS = {("POST", "/bookkeeping/k3-transition/preview"), ("POST", "/bookkeeping/proposal-preview")}
 
 WRITE_ROUTES = [r for r in _routes(write=True) if r not in _READ_POSTS]
 ID_ROUTES = [r for r in _routes(write=True) + _routes(write=False) if "{" in r[1]]

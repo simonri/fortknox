@@ -1,7 +1,8 @@
 """The Regler routes (ports of src/app/api/rules/route.ts and rules/[id]/route.ts, bookkeeping.api.02, at head by
 bookkeeping.delta.05): the company's categorization rules with their ladder mode and the company's one-click switch,
 one rule with this year's matches and its track record, and moving a rule on the ladder or setting whether it always
-asks for a review."""
+asks for a review; and the company's hard blocks (rules/blocks/route.ts and rules/blocks/[ruleId]/route.ts,
+bookkeeping.api.13)."""
 
 from typing import Literal
 
@@ -10,10 +11,13 @@ from fastapi.responses import JSONResponse
 from pydantic import ConfigDict
 from starlette.responses import Response
 
-from api.bookkeeping import rules_service
+from api.auth.service import is_company_admin
+from api.bookkeeping import booking_review_rules, rules_service
 from api.bookkeeping.router import router
+from api.bookkeeping.rows import pg_value
 from api.bookkeeping.rule_track_record import RuleTrackRecord, read_rule_track_record
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response_from_code
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
@@ -33,6 +37,54 @@ async def list_rules(ctx: RouteContext) -> Response:
   except Exception as error:
     return JSONResponse({"error": get_error_message(error)}, status_code=500)
   return JSONResponse({"data": data, "direct_booking": direct_booking})
+
+
+# Before /rules/{rule_id}, which would take "blocks" for an id.
+@router.get("/rules/blocks", summary="The company's hard blocks, every version", response_model=None)
+@with_route_context("rule.blocks.list")
+async def list_blocks(ctx: RouteContext) -> Response:
+  """booking_review_rules (accounted#130): active and archived, newest first, and whether the caller may add or archive one
+  (owner or admin). Feeds the Spärrar section of /rules."""
+  data = await booking_review_rules.list_booking_review_rules(ctx.session, ctx.company_id)
+  return JSONResponse({"data": pg_value(data), "can_manage": await is_company_admin(ctx.session, ctx.company_id)})
+
+
+@router.post("/rules/blocks", summary="Add a hard block", response_model=None)
+@with_route_context("rule.blocks.create", require_admin=True)
+async def create_block(request: Request, ctx: RouteContext) -> Response:
+  """A booking it matches is never booked with one click, in bulk, by a rule for automatic booking or by an agent; a
+  person books it from its review. Owner or admin. Body: { accounts?, counterparty?, amount_from_sek?, vat_treatment?,
+  note? }, at least one of the first four."""
+  try:
+    body = await validate_body(request, booking_review_rules.BookingReviewRuleInputSchema)
+  except ValidationFailed as e:
+    return e.response
+  try:
+    created = await booking_review_rules.create_booking_review_rule(ctx.session, ctx.company_id, body)
+  except booking_review_rules.BookingReviewRuleWriteError as error:
+    return booking_review_rules.booking_review_rule_refusal_response(error, ctx.log, ctx.request_id)
+  return JSONResponse({"data": created}, status_code=201)
+
+
+@router.delete("/rules/blocks/{rule_id}", summary="Archive a hard block", response_model=None)
+@with_route_context("rule.blocks.archive", require_admin=True)
+async def archive_block(ctx: RouteContext, rule_id: str) -> Response:
+  """It stops matching now and its dated history stays in /rules and behandlingshistorik. A rule is never deleted. Owner
+  or admin."""
+  if not is_uuid(rule_id):
+    return error_response_from_code(
+      "VALIDATION_ERROR",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv="Ogiltigt id för spärren.",
+      message_en="Invalid block id.",
+      details={"field": "ruleId"},
+    )
+  try:
+    archived = await booking_review_rules.archive_booking_review_rule(ctx.session, ctx.company_id, rule_id)
+  except booking_review_rules.BookingReviewRuleWriteError as error:
+    return booking_review_rules.booking_review_rule_refusal_response(error, ctx.log, ctx.request_id)
+  return JSONResponse({"data": archived})
 
 
 @router.get("/rules/{rule_id}", summary="One rule with this year's matches", response_model=None)

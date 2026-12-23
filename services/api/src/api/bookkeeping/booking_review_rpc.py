@@ -9,6 +9,7 @@ starts with its code (BOOKING_REVIEW_RULE_FORBIDDEN, ...), as the SQL's RAISEs.
 import json
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -176,25 +177,25 @@ def _reviewed_amount(parties: Sequence[BookingReviewParty]) -> Decimal:
   return amount.quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
-async def _covering_limit(session: AsyncSession, company_id: UUID | str, reviewer: UUID, amount: Decimal) -> Decimal | None:
-  """The reviewer's booking_review limit, None when it has no ceiling or the company has set none; refused when the
-  company has set limits and the reviewer's own is missing or below the amount."""
-  limits = {
-    r.user_id: r.max_amount_sek
-    for r in await session.execute(
-      text("SELECT user_id, max_amount_sek FROM public.company_attest_limits WHERE company_id = :c AND scope = 'booking_review'"), {"c": str(company_id)}
-    )
-  }
-  if not limits:
-    return None
-  limit = limits.get(reviewer)
-  if reviewer not in limits or (limit is not None and limit < amount):
-    raise RpcError(
-      f"BOOKING_REVIEW_LIMIT: {amount} SEK, limit {limit if limit is not None else 'none'}",
-      "42501",
-      details=json.dumps(pg_value({"amount_sek": amount, "limit_sek": limit, "has_limit": reviewer in limits})),
-    )
-  return limit
+@dataclass(frozen=True, slots=True)
+class BookingReviewLimitCover:
+  """`limit_sek` is the person's own limit; None when it has no ceiling, the person has none or the company set none."""
+
+  covered: bool
+  limit_sek: Decimal | None
+  has_limit: bool
+
+
+async def booking_review_limit_cover(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, amount_sek: Decimal) -> BookingReviewLimitCover:
+  """Whether the person's booking_review limit covers the amount. No limits set by the company: covered. Limits set, none
+  for the person: not covered."""
+  rows = await session.execute(
+    text("SELECT user_id, max_amount_sek FROM public.company_attest_limits WHERE company_id = :c AND scope = 'booking_review'"), {"c": str(company_id)}
+  )
+  limits = {str(r.user_id): r.max_amount_sek for r in rows}
+  has_limit = str(user_id) in limits
+  limit = limits.get(str(user_id))
+  return BookingReviewLimitCover(not limits or (has_limit and (limit is None or limit >= amount_sek)), limit, has_limit)
 
 
 @as_rpc_error
@@ -223,7 +224,13 @@ async def commit_reviewed_journal_entry(
   matches = await booking_review_entry_matches(session, company_id, entry_id)
   if matches:
     amount = _reviewed_amount(await booking_review_entry_parties(session, company_id, entry_id))
-    limit = await _covering_limit(session, company_id, reviewer, amount)
+    limit = await booking_review_limit_cover(session, company_id, reviewer, amount)
+    if not limit.covered:
+      raise RpcError(
+        f"BOOKING_REVIEW_LIMIT: {amount} SEK, limit {limit.limit_sek if limit.limit_sek is not None else 'none'}",
+        "42501",
+        details=json.dumps(pg_value({"amount_sek": amount, "limit_sek": limit.limit_sek, "has_limit": limit.has_limit})),
+      )
     await session.execute(
       text("""
         INSERT INTO public.booking_review_stamps AS s (journal_entry_id, company_id, reviewed_by, reviewed_at, amount_sek, limit_sek, rules)
@@ -232,7 +239,7 @@ async def commit_reviewed_journal_entry(
           SET reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at, amount_sek = EXCLUDED.amount_sek,
               limit_sek = EXCLUDED.limit_sek, rules = EXCLUDED.rules
       """),
-      {**params, "reviewer": reviewer, "amount": amount, "limit": limit, "rules": json.dumps(matches)},
+      {**params, "reviewer": reviewer, "amount": amount, "limit": limit.limit_sek, "rules": json.dumps(matches)},
     )
 
   return await run_with_actor(
