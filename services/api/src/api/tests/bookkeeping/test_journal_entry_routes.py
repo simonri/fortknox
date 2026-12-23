@@ -815,6 +815,15 @@ class TestVoucherSequenceList:
       ]
     }
 
+  async def test_answers_a_failed_read_with_an_error_not_an_empty_list(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The series filter offers A-Z only when this read fails (series-filter-letters.ts); an empty list would hide the failure.
+    real_text = journal_entry_endpoints.text
+    monkeypatch.setattr(journal_entry_endpoints, "text", lambda sql: real_text(sql.replace("SELECT voucher_series", "SELECT 1 / 0")))
+    res = await client.get("/bookkeeping/voucher-sequences")
+    assert res.status_code == 500
+    assert "data" not in res.json()
+    assert res.json()["error"]["code"] == "INTERNAL_ERROR"
+
 
 class TestVoucherSequenceNext:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:

@@ -9,7 +9,7 @@ import { formatAmountInput, parseAmountInput, roundOre } from "@/lib/money";
  *
  * A mall is a starting point for a verifikat, not a lock: it turns one total
  * into lines by fixed shares (applyTemplate), and a share that varies from
- * one booking to the next (a payment provider"s fee taken off a payout) is
+ * one booking to the next (a payment provider's fee taken off a payout) is
  * right only by chance. "Bokför från mall" showed those lines as text, so
  * the person could change the total and nothing else. These helpers are the
  * decisions behind the editable lines there: which lines are shown, what one
@@ -33,20 +33,20 @@ export type TemplateLineAmountField = "debit_amount" | "credit_amount";
 /**
  * What a set of lines was computed from: the mall and the total. Edits belong
  * to one seed; another mall or another total computes the lines from the
- * mall again, so a figure typed for yesterday"s total never rides along on a
+ * mall again, so a figure typed for yesterday's total never rides along on a
  * new one.
  */
 export function templateLinesSeed(templateId: string, total: number): string {
   return `${templateId}:${roundOre(total)}`;
 }
 
-/** The person"s edits, and the seed they were made on. */
+/** The person's edits, and the seed they were made on. */
 export interface TemplateLinesEdits<L extends TemplateEditLine> {
   seed: string;
   lines: L[];
 }
 
-/** The lines to show and book: the edits while they belong to this seed, else the mall"s own. */
+/** The lines to show and book: the edits while they belong to this seed, else the mall's own. */
 export function shownTemplateLines<L extends TemplateEditLine>(
   computed: L[],
   edits: TemplateLinesEdits<L> | null,
@@ -74,7 +74,7 @@ export function withLineAmount<L extends TemplateEditLine>(
 }
 
 /**
- * Another account on a line; its text follows the account, the mall"s label
+ * Another account on a line; its text follows the account, the mall's label
  * belonged to the old one. The same account again keeps the line as it is.
  */
 export function withLineAccount<L extends TemplateEditLine>(
@@ -102,7 +102,7 @@ function lineFigure(text: string): number | null {
 }
 
 /**
- * The amount on this line"s side that makes the verifikat balance, from
+ * The amount on this line's side that makes the verifikat balance, from
  * every other line: what a double-click on the field fills in. Null when the
  * others already balance or the gap belongs on the other side.
  */
@@ -124,7 +124,7 @@ export function balancingAmount(
   return fill > 0 ? fill : null;
 }
 
-/** The balancing amount as the field"s text, or null as balancingAmount answers. */
+/** The balancing amount as the field's text, or null as balancingAmount answers. */
 export function balancingAmountInput(
   lines: readonly TemplateEditLine[],
   index: number,
@@ -155,7 +155,7 @@ export interface TemplateLinesCheck {
   incomplete: number;
   /**
    * The lines that are booked: an account and an amount. A line with an
-   * account and no amount, such as a mall"s share-0 line left at 0 (a fee
+   * account and no amount, such as a mall's share-0 line left at 0 (a fee
    * that was not taken this time), and an empty added row are left out
    * rather than posted as a 0/0 row.
    */

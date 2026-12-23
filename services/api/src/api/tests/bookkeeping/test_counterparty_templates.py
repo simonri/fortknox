@@ -7,12 +7,11 @@ number of reads) is read back from the table or from a recording wrapper around 
 currency and dimension helpers, documents' normalizeMerchantName and levenshteinDistance) are faked with their TS
 bodies while they are stubs (counterparty_fakes).
 
-The head cases (f55bc8614) the old-pin port does not answer are strict xfails on counterparty-templates.ts until
-bookkeeping.delta.19 closes.
+The head cases (f55bc8614) carry the COUNTERPARTY_HEAD mark, which bookkeeping.delta.19 closed: they run and must pass.
 Head-only names (mapping_pattern_names_counterparty, pattern_replay_plan, reference_free_key, verifikat_template_shape,
 the booked_on_template_id option) are read off the module by name; a TS result object is read by its camelCase key
 or its snake_case attribute, whichever the owner's port gives. Cases that go through the booking door's
-reconcileRcBasisWithCostLines wait for rc-basis-reconcile.ts (bookkeeping.api.15) as needs_stub.
+reconcileRcBasisWithCostLines call its port, rc_basis_reconcile.reconcile_rc_basis_with_cost_lines.
 """
 
 import re
