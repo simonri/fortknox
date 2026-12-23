@@ -9,8 +9,8 @@
 - `supplier_invoices.update_overdue` (0 6 * * *): the pg_cron job `SELECT public.update_overdue_supplier_invoices()`
   (db_objects: purchasing, python_job), ported here with it.
 
-No CRON_SECRET and no maxDuration: a run is an actor, its JSON summary the return value. A disabled extension's 503
-`{ error, code: 'EXTENSION_DISABLED' }` is ExtensionDisabled (a cron has no response). Cross-company by design.
+No CRON_SECRET and no maxDuration: a run is an actor, its JSON summary the return value. The two inbox crons are
+skipped where the invoice-inbox extension is not enabled (with_cron_context's require_extension). Cross-company by design.
 """
 
 from typing import Any
@@ -21,8 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
-from api.integrations.loader import load_extensions
-from api.integrations.registry import extension_registry
 from api.supplier_invoices import inbox_sweep
 from api.supplier_invoices.upload_and_extract import DEFERRED_EXTRACTION_ACTOR, run_deferred_extraction
 from api.transactions.inbox_underlag_reconcile import reconcile_stranded_inbox_underlag
@@ -32,34 +30,17 @@ from api.worker.cron_placeholders import crontab_trigger
 UNDERLAG_RECONCILE_ACTOR_ID = "cron.invoice_inbox_underlag_reconcile"
 
 
-class ExtensionDisabled(RuntimeError):
-  """The TS's 503 `{ error: 'Invoice inbox extension is not enabled', code: 'EXTENSION_DISABLED' }`."""
-
-  code = "EXTENSION_DISABLED"
-
-
-def require_invoice_inbox(ctx: CronContext) -> None:
-  """The registry is what switches an extension on: a scheduled-but-disabled cron fails visibly instead of quietly
-  doing the work anyway."""
-  load_extensions()
-  if not extension_registry.get("invoice-inbox"):
-    ctx.log.warning("invoice-inbox extension is not enabled; cron refused")
-    raise ExtensionDisabled("Invoice inbox extension is not enabled")
-
-
 async def run_underlag_reconcile(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
   """Re-run the underlag propagation for matched items whose transaction is booked but whose stamp never landed, and
   count the permanent conflicts (a document anchored to another verifikat). Idempotent and safe to overlap."""
-  require_invoice_inbox(ctx)
   summary = await reconcile_stranded_inbox_underlag(session, execute=True, log=ctx.log, actor_id=UNDERLAG_RECONCILE_ACTOR_ID)
   ctx.log.info("invoice inbox underlag reconcile complete", **summary)
   return {"data": dict(summary)}
 
 
 async def run_inbox_sweep(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
-  """The sweep pass, behind the same registry gate. Overlap with a slow previous run is safe: the flip is a guarded
-  claim on status='processing' with extracted_data still NULL."""
-  require_invoice_inbox(ctx)
+  """The sweep pass. Overlap with a slow previous run is safe: the flip is a guarded claim on status='processing' with
+  extracted_data still NULL."""
   summary = await inbox_sweep.run_inbox_sweep(session)
   ctx.log.info("invoice inbox sweep complete", **summary)
   return {"data": dict(summary)}
@@ -92,8 +73,8 @@ async def update_overdue_supplier_invoices(session: AsyncSession) -> None:
   )
 
 
-async def _run(name: str, run: Any) -> Any:
-  @with_cron_context(name)
+async def _run(name: str, run: Any, *, require_extension: str | None = None) -> Any:
+  @with_cron_context(name, require_extension=require_extension)
   async def wrapped(ctx: CronContext) -> Any:
     with db_context(DBContext(actor_type="cron", actor_label=name)):
       async with AsyncSessionMaker() as session:
@@ -106,12 +87,12 @@ async def _run(name: str, run: Any) -> Any:
 
 @actor(actor_name="supplier_invoices.underlag_reconcile", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("45 5 * * *"))
 async def supplier_invoices_underlag_reconcile() -> None:
-  await _run(UNDERLAG_RECONCILE_ACTOR_ID, run_underlag_reconcile)
+  await _run(UNDERLAG_RECONCILE_ACTOR_ID, run_underlag_reconcile, require_extension="invoice-inbox")
 
 
 @actor(actor_name="supplier_invoices.inbox_sweep", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("*/2 * * * *"))
 async def supplier_invoices_inbox_sweep() -> None:
-  await _run("cron.invoice_inbox_sweep", run_inbox_sweep)
+  await _run("cron.invoice_inbox_sweep", run_inbox_sweep, require_extension="invoice-inbox")
 
 
 async def _update_overdue(session: AsyncSession, _ctx: CronContext) -> None:

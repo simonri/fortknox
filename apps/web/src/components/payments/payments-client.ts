@@ -1,4 +1,5 @@
 import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
+import type { PaymentsReadiness } from "@/lib/payments/orders/readiness";
 import type { VerificationState } from "@/lib/payments/orders/verification-state";
 
 export type { VerificationState };
@@ -117,6 +118,8 @@ export interface PaymentsAvailability {
   signer_known: boolean;
   /** Where the company's verification stands; null when payments are not open or it could not be read. Absent from servers before it. */
   verification?: CompanyVerification | null;
+  /** What stands between the company and a signed payment (lib/payments/orders/readiness). Absent from servers before it. */
+  readiness?: PaymentsReadiness;
 }
 
 /** GET /api/payments/verification: the provider's answer and where the verification stands (lib/payments/orders/verification-state). */

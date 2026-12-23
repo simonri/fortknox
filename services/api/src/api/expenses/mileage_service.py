@@ -22,14 +22,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping import engine
 from api.bookkeeping.period_service import resolve_period_status_for_date
 from api.bookkeeping.rows import pg_row
+from api.companies.entity_type import EntityType, resolve_company_entity_type
+from api.expenses.mileage_counter_accounts import MileageCounterAccount, is_owner_deposit, resolve_mileage_counter_account
 from api.money import js_math_round, round_ore_double, to_double
 from api.salary import service as salary
 
 KM_PER_MIL = 10
 
-# Counter accounts a mileage verifikat may credit.
-MILEAGE_COUNTER_ACCOUNTS = ("2820", "2893", "1930")
-type MileageCounterAccount = Literal["2820", "2893", "1930"]
 type MileageVehicleType = Literal["own_car", "company_car_fossil", "company_car_electric"]
 
 VEHICLE_TYPE_LABELS: dict[str, str] = {
@@ -195,6 +194,8 @@ class BookMileageResult:
   trip_count: int = 0
   total_amount: float | int = 0
   summaries: list[dict[str, Any]] = field(default_factory=list)
+  allowed: list[MileageCounterAccount] = field(default_factory=list)
+  """COUNTER_ACCOUNT_NOT_ALLOWED: what the company may credit for these trips, the default first."""
 
 
 async def _claim(session: AsyncSession, company_id: Any, trip_ids: list[str], extra: str = "", params: dict[str, Any] | None = None) -> list[str]:
@@ -212,17 +213,20 @@ async def book_mileage_period(
   *,
   from_: str,
   to: str,
-  counter_account: str,
   entry_date: str,
+  counter_account: str | None = None,
   employee_id: str | None = None,
+  entity_type: EntityType | None = None,
   created_via: str | None = None,
   expected_trip_ids: list[str] | None = None,
 ) -> BookMileageResult:
-  """Book all draft trips in [from, to] as one milersättning verifikat: debit 7331 per vehicle type, credit the chosen
-  counter account (2820 skuld till anställda, 2893 avräkning aktieägare, or 1930 when the payout already left the
-  bank). The trips are claimed (draft → booked) before the verifikat is created, so a concurrent second booking loses
-  the race instead of booking the same trips twice, and linked to it afterwards; the trip rows are the körjournal
-  underlag (7-year retention via DB trigger)."""
+  """Book all draft trips in [from, to] as one milersättning verifikat: debit 7331 per vehicle type, credit the
+  counter account the legal form allows for these trips (mileage_counter_accounts: 2820 skuld till anställda, the
+  owner's account, or 1930 when the payout already left the bank; an enskild firma owner's own trips credit 2018
+  Övriga egna insättningar), the form's default when omitted. `entity_type` is whatever the caller already loaded. The
+  trips are claimed (draft → booked) before the verifikat is created, so a concurrent second booking loses the race
+  instead of booking the same trips twice, and linked to it afterwards; the trip rows are the körjournal underlag
+  (7-year retention via DB trigger)."""
   # Rates are per calendar year: a period spanning a year boundary would book every trip at one year's schablon.
   if from_[:4] != to[:4]:
     raise MileageInputError("Milersättning bokförs per kalenderår: dela upp perioden per år")
@@ -250,6 +254,12 @@ async def book_mileage_period(
   # trips count as the owner's) must be booked per employee.
   if len({t["employee_id"] or "unassigned" for t in trips}) > 1:
     return BookMileageResult(ok=False, code="MIXED_EMPLOYEES")
+
+  legal_form = await resolve_company_entity_type(session, company_id, entity_type)
+  owner_trips = all(not t["employee_id"] for t in trips)
+  counter = resolve_mileage_counter_account(legal_form, owner_trips, counter_account)
+  if counter.account is None:
+    return BookMileageResult(ok=False, code="COUNTER_ACCOUNT_NOT_ALLOWED", allowed=counter.allowed)
 
   period = await resolve_period_status_for_date(session, company_id, entry_date)
   if period.status != "open" or not period.period_id:
@@ -315,7 +325,12 @@ async def book_mileage_period(
             }
             for s in summaries
           ),
-          {"account_number": counter_account, "debit_amount": 0, "credit_amount": _js_number(total_amount), "line_description": "Milersättning att utbetala"},
+          {
+            "account_number": counter.account,
+            "debit_amount": 0,
+            "credit_amount": _js_number(total_amount),
+            "line_description": "Milersättning, egen insättning" if is_owner_deposit(legal_form, counter.account) else "Milersättning att utbetala",
+          },
         ],
       },
     )

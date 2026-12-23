@@ -2604,10 +2604,7 @@
     "stage_paid_help": "Matched to the bank row.",
     "stage_reconciled_help": "The payment is covered by a reconciliation.",
     "stage_auto": "auto",
-    "pipeline_aria": "Flow steps",
-    "load_failed_description": "Check your connection and try again.",
-    "th_arrival": "Arrival",
-    "sort_by": "Sort by {column}"
+    "pipeline_aria": "Flow steps"
   },
   "supplier_payment_files": {
     "excluded_reason_payee_unconfirmed": "the invoice states new bank details nobody has approved (review them under Att göra)",

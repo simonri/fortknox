@@ -325,8 +325,8 @@ src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,27,646,
 src/app/api/events/__tests__/route.test.ts,test,events,47,898,done,"services/api/src/api/tests/events/test_events_route.py; cases 47/47 (auth and tenancy stubs replaced per test, real event_log rows; the per-type read shape asserted on the recorded SQL; the failing-type case asserts no read after it, the reads run one after another); closed by events.delta.01 at f55bc8614"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,10,260,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup, TestEventsCleanupActor, TestCleanupCommitsEachCall); cases 10/10 (remove_event_personal_details and rollup_agent_telemetry replaced per test, both tested on real Postgres in tests/events/test_retention.py; real telemetry deletes; a failed step raises in the actor instead of a 500, keeping every call it committed; TestCleanupCommitsEachCall on a scratch database shows a kill keeps the finished batches); closed by events.delta.01 at f55bc8614"
 src/app/api/events/dispatch/cron/__tests__/route.test.ts,test,events,4,81,done,"services/api/src/api/tests/events/test_outbox.py (TestEventsDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
-src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,93,delta,delta b0b481b9d..f55bc8614: +9/-5; cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
-src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,12,220,delta,delta b0b481b9d..f55bc8614: +37/-0; cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,93,done,"cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py (at f55bc8614, purchasing.delta.02)"
+src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,12,220,done,"cases 12/12 services/api/src/api/tests/purchasing/test_expense_claim_routes.py (at f55bc8614, purchasing.delta.02)"
 src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,done,cases 7/7 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/export/articles/__tests__/route.test.ts,test,parties,4,124,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns); cases 4/4
@@ -348,8 +348,8 @@ src/app/api/extensions/ext/[...path]/__tests__/route.company-resolution.test.ts,
 src/app/api/extensions/ext/[...path]/__tests__/route.completion-log.test.ts,test,integrations_core,4,103,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py TestCompletionLog; cases 4/4
 src/app/api/extensions/ext/[...path]/__tests__/route.shadow.test.ts,test,integrations_core,2,105,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py TestPermissionShadow; cases 2/2
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,35,883,done,"delta b0b481b9d..f55bc8614 ported: services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 35/35 (5 needs_stub: tab-company refusal, 3 trace, invoicer; +7 extra)"
-src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,79,delta,delta b0b481b9d..f55bc8614: +7/-13; cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py
-src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,100,delta,delta b0b481b9d..f55bc8614: +8/-13; cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
+src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,79,done,"cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py (at f55bc8614, purchasing.delta.02)"
+src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,100,done,"cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (at f55bc8614, purchasing.delta.02)"
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,9,185,todo,
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,21,804,todo,
 src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,skatteverket,21,463,todo,
@@ -479,9 +479,9 @@ src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,236
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,94,2109,todo,
 src/app/api/mcp-oauth/register/__tests__/route.test.ts,test,mcp,27,324,todo,
 src/app/api/mcp-oauth/token/__tests__/route.test.ts,test,mcp,63,1500,todo,
-src/app/api/mileage/book/__tests__/route.test.ts,test,purchasing,11,159,delta,delta b0b481b9d..f55bc8614: +29/-0; cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/book/__tests__/route.test.ts,test,purchasing,11,159,done,"cases 11/11 services/api/src/api/tests/purchasing/test_mileage_routes.py (at f55bc8614, purchasing.delta.02)"
 src/app/api/mileage/distance/__tests__/route.test.ts,test,purchasing,4,79,done,cases 4/4 services/api/src/api/tests/purchasing/test_mileage_routes.py
-src/app/api/mileage/salary-push/__tests__/route.test.ts,test,purchasing,8,127,todo,
+src/app/api/mileage/salary-push/__tests__/route.test.ts,test,purchasing,8,127,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,purchasing,10,160,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/mileage/trips/__tests__/route.test.ts,test,purchasing,7,131,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/notices/dismiss/__tests__/route.test.ts,test,agent,4,93,todo,
@@ -3639,7 +3639,7 @@ src/lib/measures/__tests__/fake-ledger.ts,test,reports,0,508,todo,
 src/lib/measures/__tests__/fixtures.ts,test,reports,0,183,todo,
 src/lib/measures/__tests__/parity.test.ts,test,reports,17,207,todo,
 src/lib/measures/__tests__/refusals.test.ts,test,reports,18,149,todo,
-src/lib/mileage/__tests__/counter-accounts.test.ts,test,purchasing,8,59,todo,
+src/lib/mileage/__tests__/counter-accounts.test.ts,test,purchasing,8,59,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_mileage_counter_accounts.py; cases 8/8
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
 src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
 src/lib/mileage/__tests__/mileage-service.engine-input.test.ts,test,purchasing,4,271,todo,
@@ -4586,8 +4586,8 @@ src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,32,506,
 src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,21,457,delta,delta b0b481b9d..f55bc8614: +114/-0; services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_lib.py; cases 15/15
 src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,37,326,delta,delta b0b481b9d..f55bc8614: +115/-5; services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 25/25
 src/lib/supplier-invoices/__tests__/limited-deduction.test.ts,test,purchasing,24,333,todo,
-src/lib/supplier-invoices/__tests__/list-search.test.ts,test,purchasing,14,91,todo,
-src/lib/supplier-invoices/__tests__/list-tabs.test.ts,test,purchasing,16,140,todo,
+src/lib/supplier-invoices/__tests__/list-search.test.ts,test,purchasing,14,91,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-search.test.ts (vitest); cases 14/14
+src/lib/supplier-invoices/__tests__/list-tabs.test.ts,test,purchasing,16,140,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-tabs.test.ts (vitest); cases 16/16
 src/lib/supplier-invoices/__tests__/manage.engine-input.test.ts,test,purchasing,5,211,todo,
 src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,67,delta,delta b0b481b9d..f55bc8614: +27/-33; services/api/src/api/tests/purchasing/test_supplier_payment_details_backfill.py; cases 6/6
 src/lib/supplier-invoices/__tests__/pending-registration.test.ts,test,purchasing,7,82,todo,

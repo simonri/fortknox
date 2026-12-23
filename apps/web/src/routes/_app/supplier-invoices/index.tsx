@@ -1,9 +1,9 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/supplier-invoices/page.tsx (purchasing.web.02); its loading.tsx is the
-// route's pendingComponent (SupplierInvoicesLoading, at f55bc8614). Fortknox: Accounted's /api fetches go through apiFetch
-// (the API path minus /api), next/navigation's router is useAppRouter and its useSearchParams the raw-query twin,
-// next/link is HrefLink, next/dynamic is lib/dynamic, next-intl is use-intl.
+// Port of Accounted's src/app/(dashboard)/supplier-invoices/page.tsx at f55bc8614 (purchasing.delta.02); its loading.tsx
+// is the route's pendingComponent (SupplierInvoicesLoading). Fortknox: Accounted's /api fetches go through apiFetch (the
+// API path minus /api), next/navigation's router is useAppRouter (its prefetch TanStack's preloadRoute, as IntentLink
+// warms a route) and its useSearchParams the raw-query twin, next/dynamic is lib/dynamic, next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
@@ -12,45 +12,68 @@ import { DataListEmpty } from "@fortknox/ui/components/data-list";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import {
-  CHECKBOX_REVEAL_CLASS,
   HOVER_REVEAL_CLASS,
-  QUIET_LINK_CLASS,
+  RowSelectCheckbox,
+  SHOW_MORE_STEP,
+  ShowMoreFooter,
+  SortableTh,
   TD_CLASS,
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
-import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { createFileRoute } from "@tanstack/react-router";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
+import { SegmentedControl } from "@fortknox/ui/components/segmented-control";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  FileInput,
-  Lock,
-  Plus,
-  SlidersHorizontal,
-} from "lucide-react";
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { Link } from "@/components/auth/HrefLink";
 import { ContextPicker } from "@/components/common/ContextPicker";
-import { FyPicker } from "@/components/common/FyPicker";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  DocumentArrowUpIcon,
+  DocumentTextIcon,
+  LockClosedIcon,
+  PlusIcon,
+} from "@/components/icons";
+import { PaymentsVerificationLine } from "@/components/payments/PaymentsVerificationLine";
+import {
+  fetchPayeeAlertMarkers,
+  type PayeeAlertMarker,
+} from "@/components/payments/payee-change-client";
+import {
+  type CompanyVerification,
+  fetchPaymentsAvailability,
+} from "@/components/payments/payments-client";
+import { useFiscalScope } from "@/components/providers/FiscalScopeProvider";
 import { useCompanySettings } from "@/components/settings/useSettings";
+import { SupplierInboxAddress } from "@/components/supplier-invoices/SupplierInboxAddress";
+import { useAttestPolicyOn } from "@/components/supplier-invoices/use-attest-policy-on";
+import { AttnLine } from "@/components/ui/attn-line";
+import { BulkSelectionBar } from "@/components/ui/bulk-selection-bar";
 import { DialogLoadingSkeleton } from "@/components/ui/dialog-loading-skeleton";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
 import { dynamic } from "@/lib/dynamic";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useBulkSelection } from "@/lib/hooks/use-bulk-selection";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
-import { useRangeSelect } from "@/lib/hooks/use-range-select";
 import { groupRows } from "@/lib/lists/group-rows";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import {
@@ -62,14 +85,32 @@ import { supplierInvoiceDisplayFigures } from "@/lib/supplier-invoices/display-f
 import {
   canApproveSupplierInvoice,
   canMarkSupplierInvoiceBankEntered,
+  companyAttestsSupplierInvoices,
 } from "@/lib/supplier-invoices/lifecycle";
+import { supplierInvoiceMatchesSearch } from "@/lib/supplier-invoices/list-search";
+import {
+  isAttestedInList,
+  isAwaitingAttestInList,
+  isOutstandingInList,
+  isToPayInList,
+  type SupplierInvoiceListTab as ListTab,
+  listTabFromParam,
+  SUPPLIER_INVOICE_LIST_TABS,
+} from "@/lib/supplier-invoices/list-tabs";
+import {
+  hasOpenBankPaymentOrder,
+  OPEN_PAYMENT_MARKER_LABEL_KEYS,
+  type OpenPaymentInstruction,
+  openPaymentMarker,
+} from "@/lib/supplier-invoices/stages";
+import { supplierInvoiceStatusDisplay } from "@/lib/supplier-invoices/status-display";
 import {
   type SupplierInvoiceListSort,
   type SupplierInvoiceListSortColumn,
   sortSupplierInvoiceList,
 } from "@/lib/supplier-invoices/supplier-invoice-list-sort";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import type { FiscalPeriod, SupplierInvoice } from "@/types";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
+import type { SupplierInvoice } from "@/types";
 
 const NewSupplierInvoiceDialog = dynamic(
   () => import("@/components/supplier-invoices/NewSupplierInvoiceDialog"),
@@ -81,128 +122,91 @@ const PaymentFileDialog = dynamic(
   { loading: DialogLoadingSkeleton },
 );
 
+// Betala via banken (connections plan, milestone 1): shown only for companies
+// where bank payments are switched on (GET /api/payments/availability).
+const PayViaBankDialog = dynamic(
+  () => import("@/components/payments/PayViaBankDialog"),
+  { loading: DialogLoadingSkeleton },
+);
+
 // Rough client-side gate for the payment-file bulk selection: the statuses
-// mark-paid accepts, SEK only, something left to pay, not a credit note. The
-// preview re-evaluates server-side (payee, OCR, active batches), so this only
-// decides which rows get a checkbox.
+// mark-paid accepts, SEK only, something left to pay, not a credit note, not
+// debited by the supplier itself (crm#1463). The preview re-evaluates
+// server-side (payee, OCR, active batches), so this only decides which rows
+// get a checkbox.
 function isBatchSelectable(inv: SupplierInvoice): boolean {
   return (
     ["registered", "approved", "partially_paid", "overdue"].includes(
       inv.status,
     ) &&
     !inv.is_credit_note &&
+    !inv.auto_debit &&
     inv.currency === "SEK" &&
     inv.remaining_amount > 0.005
   );
 }
 
-// One derivable chip per row (concept scene 21): Registrerad is the "waiting
-// for attest" state (outline), Godkänd the beige ready-to-pay state; paid is
-// the sage exception-free end state.
-// Chips mark exceptions (design.md convention 5): approved and paid are the
-// normal flow and render as muted text, the same rule as the detail header.
-// Only these deviating states get a chip.
-const EXCEPTION_STATUS_VARIANTS: Record<
-  string,
-  "secondary" | "outline" | "warning" | "destructive"
-> = {
-  registered: "outline",
-  partially_paid: "warning",
-  overdue: "destructive",
-  disputed: "warning",
-  credited: "secondary",
-  reversed: "secondary",
+/** A list row: the invoice, its supplier, and the payment instruction that already covers it (GET /api/supplier-invoices). */
+type ListInvoice = SupplierInvoice & {
+  supplier?: { id: string; name: string };
+  open_payment?: OpenPaymentInstruction | null;
 };
 
-const STATUS_LABEL_KEYS: Record<string, string> = {
-  registered: "status_registered",
-  approved: "status_approved",
-  paid: "status_paid",
-  partially_paid: "status_partially_paid",
-  overdue: "status_overdue",
-  disputed: "status_disputed",
-  credited: "status_credited",
-  reversed: "status_reversed",
-};
+// The toolbar shows the working views as segments, Att hantera first: the
+// list opens on what is left to handle (crm#2249). Alla, Attesterade and
+// Betalda sit behind the Status picker, so the finished invoices are one
+// choice away.
+const SEGMENT_TABS = [
+  "outstanding",
+  "registered",
+  "to_pay",
+  "in_payment",
+] as const satisfies readonly ListTab[];
+const PICKER_TABS = SUPPLIER_INVOICE_LIST_TABS.filter(
+  (tab) => !(SEGMENT_TABS as readonly ListTab[]).includes(tab),
+);
 
-const TABS = ["all", "registered", "approved", "to_pay", "paid"] as const;
-type ListTab = (typeof TABS)[number];
+// Which rows each view lists; the segments' counts read the same rules.
+// "Att betala" is what waits to be paid (lib/supplier-invoices/to-pay.ts):
+// registered invoices are booked as debt (2440) and the payment file pays
+// them, so they belong here, unless the attest policy holds them back.
+// "I betalning" is what is already set up for payment.
+const TAB_FILTER: Record<ListTab, (inv: ListInvoice) => boolean> = {
+  // Not settled, whatever step it waits at (lib/supplier-invoices/list-tabs.ts).
+  outstanding: isOutstandingInList,
+  all: () => true,
+  // Not attested yet, overdue ones included.
+  registered: isAwaitingAttestInList,
+  // Attested, past its due date or not (stored as 'overdue' then).
+  approved: isAttestedInList,
+  to_pay: isToPayInList,
+  in_payment: (inv) => openPaymentMarker(inv) !== null,
+  paid: (inv) => inv.status === "paid",
+};
 
 const TAB_LABEL_KEYS: Record<ListTab, string> = {
+  outstanding: "tab_outstanding",
   all: "tab_all",
   registered: "tab_registered",
   approved: "tab_approved",
   to_pay: "tab_to_pay",
+  in_payment: "tab_in_payment",
   paid: "tab_paid",
 };
+
+/** Debited by the supplier itself on the due date and not settled yet (crm#1463). */
+function awaitsAutoDebit(inv: ListInvoice): boolean {
+  return (
+    !!inv.auto_debit &&
+    !inv.is_credit_note &&
+    ["registered", "approved", "partially_paid", "overdue"].includes(inv.status)
+  );
+}
 
 // Same shape as the invoices list header (app/(dashboard)/invoices/page.tsx).
 // Like the verifikat list (and unlike /invoices, which starts unsorted), this
 // list has a meaningful default order (förfallodatum stigande from the API),
 // so the click cycle is tri-state: asc → desc → back to the default.
-interface SortableHeaderProps {
-  label: string;
-  sortLabel: string;
-  column: SupplierInvoiceListSortColumn;
-  sort: SupplierInvoiceListSort | null;
-  onSort: (column: SupplierInvoiceListSortColumn) => void;
-  className?: string;
-  align?: "left" | "right";
-}
-
-function SortableHeader({
-  label,
-  sortLabel,
-  column,
-  sort,
-  onSort,
-  className,
-  align = "left",
-}: SortableHeaderProps) {
-  const active = sort?.column === column;
-  const direction = active ? sort.direction : null;
-  const SortIcon =
-    direction === "asc"
-      ? ArrowUp
-      : direction === "desc"
-        ? ArrowDown
-        : ArrowUpDown;
-
-  return (
-    <th
-      className={cn(TH_CLASS, className)}
-      aria-sort={
-        direction === "asc"
-          ? "ascending"
-          : direction === "desc"
-            ? "descending"
-            : "none"
-      }
-    >
-      {/* Preflight sets text-transform: none on buttons, which would drop the
-          TH_CLASS uppercase idiom inside the sort control. */}
-      <button
-        type="button"
-        className={cn(
-          "-mx-2 inline-flex min-h-10 items-center gap-1 rounded-sm px-2 uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          align === "right" && "ml-auto justify-end",
-        )}
-        aria-label={sortLabel}
-        onClick={() => onSort(column)}
-      >
-        <span>{label}</span>
-        <SortIcon
-          aria-hidden="true"
-          className={cn(
-            "h-3.5 w-3.5 shrink-0",
-            !active && "text-muted-foreground/60",
-          )}
-        />
-      </button>
-    </th>
-  );
-}
-
 // Row grouping (same pattern as the customer invoice list): 'none' (the flat
 // list) is the default; the other modes are opt-in via ?group=, and 'status'
 // reproduces the payment-queue sections.
@@ -239,22 +243,60 @@ function SupplierInvoicesLoading() {
 
 function SupplierInvoicesPage() {
   const t = useTranslations("supplier_invoices");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
   const router = useAppRouter();
+  const { preloadRoute } = useRouter();
+  const warmInvoice = (id: string) => {
+    void preloadRoute({ to: "/supplier-invoices/$id", params: { id } }).catch(
+      () => {},
+    );
+  };
   const searchParams = useSearchParams();
   const company = useCompanyOptional()?.company ?? null;
-  const [invoices, setInvoices] = useState<
-    (SupplierInvoice & { supplier?: { id: string; name: string } })[]
-  >([]);
+  const [invoices, setInvoices] = useState<ListInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<ListTab>("all");
+  // The last read failed. With no rows on screen the list says so in place
+  // of them; rows already on screen stay, with one line above them.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // The open invoices are on screen and the settled history is still on its
+  // way (fetchInvoices): Betalda waits for it, Alla says it is coming.
+  const [historyPending, setHistoryPending] = useState(false);
+  // The whole register has landed at least once. Until it has (still on its
+  // way, or its read failed with only the open invoices on screen), a search
+  // claims nothing about the settled ones: no hidden-hits count, no "no
+  // match".
+  const [wholeRegisterLoaded, setWholeRegisterLoaded] = useState(false);
+  const loadSeq = useRef(0);
+  // ?tab= opens a status tab directly: the Att göra row and the byrå client
+  // list link to Att betala (to_pay) and the attest queue (registered).
+  // Without one the list opens on Att hantera.
+  const [activeTab, setActiveTab] = useState<ListTab>(() =>
+    listTabFromParam(searchParams.get("tab")),
+  );
   // The flow (UI v2 PR 6) lives on each invoice as a strip; the list keeps
-  // the status picker (founder call 2026-09-07: a bar of stages over two
+  // the status picker (product call 2026-09-07: a bar of stages over two
   // invoices was chrome, not information).
   const { settings: companySettings } = useCompanySettings();
+  // Only faktureringsmetoden with the attest policy on attests
+  // (companyAttestsSupplierInvoices): everywhere else 'registered' is the
+  // normal open state, so the row reads "Att betala" instead of the attest
+  // chip and offers no Attestera.
+  const attestPolicyOn = useAttestPolicyOn();
+  const attests = companyAttestsSupplierInvoices(
+    companySettings?.accounting_method,
+    attestPolicyOn,
+  );
   const [searchTerm, setSearchTerm] = useState("");
+  // The list draws its first 100 rows and more on request, as the invoice
+  // list does. It drew every row: 8 500 for the largest register in
+  // production, each with its links, chips and checkboxes, on every render
+  // and every keystroke in the search. Counts, select-all and the detail
+  // pager still cover the whole filtered list.
+  const [visibleCount, setVisibleCount] = useState(SHOW_MORE_STEP);
+  const resetPaging = () => setVisibleCount(SHOW_MORE_STEP);
   // null = the API's default order (förfallodatum stigande).
   const [sort, setSort] = useState<SupplierInvoiceListSort | null>(null);
   // Grouping sits behind a gear at the right and Betalfiler is in the nav,
@@ -266,84 +308,131 @@ function SupplierInvoicesPage() {
       : "none";
   });
   // Fiscal-year scope (convention 8): null = all years.
-  const [fyPeriodId, setFyPeriodId] = useState<string | null>(null);
-  const [fyPeriod, setFyPeriod] = useState<FiscalPeriod | null>(null);
+  // The year is app-wide context (the sidebar); "all years" lists everything.
+  const { period: fyPeriod } = useFiscalScope();
+  // A new tab, search or year starts the list from its first rows again.
+  const changeTab = (tab: ListTab) => {
+    setActiveTab(tab);
+    resetPaging();
+  };
+  const changeSearch = (term: string) => {
+    setSearchTerm(term);
+    resetPaging();
+  };
+  // The year is chosen in the sidebar, not on this page, so the reset follows
+  // the scope: state adjusted during render, no effect and no extra paint.
+  const fyScopeId = fyPeriod?.id ?? null;
+  const [pagedFyScopeId, setPagedFyScopeId] = useState<string | null>(
+    fyScopeId,
+  );
+  if (pagedFyScopeId !== fyScopeId) {
+    setPagedFyScopeId(fyScopeId);
+    resetPaging();
+  }
   const [approvingId, setApprovingId] = useState<string | null>(null);
   // "Inlagd i banken" (#2220) in flight for one row: the bock disables while
   // the server confirms, so a double click cannot flip it twice.
   const [bankEnteringId, setBankEnteringId] = useState<string | null>(null);
-  // Payment-file bulk selection + the "already in an active betalfil" chip map.
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  // Radix' onCheckedChange carries no mouse event: the preceding click records
-  // whether shift was held, for range selection.
+  // Payment-file bulk selection. Radix' onCheckedChange carries no mouse
+  // event: the preceding click records whether shift was held, for range
+  // selection.
   const shiftHeld = useRef(false);
-  const [activeBatchInvoiceIds, setActiveBatchInvoiceIds] = useState<
-    Set<string>
-  >(new Set());
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [showPayViaBankDialog, setShowPayViaBankDialog] = useState(false);
+  // Whether this company can pay through the bank: read once per page load;
+  // false (the default) hides every bank-payment control, so companies outside
+  // the pilot see the list exactly as before.
+  const [bankPaymentsAvailable, setBankPaymentsAvailable] = useState(false);
+  // The company's verification, when it stands between the company and a
+  // bank payment (readiness verification_needed or _pending): one line in
+  // the bulk bar beside the payment buttons, with the step that starts it.
+  const [verificationInTheWay, setVerificationInTheWay] =
+    useState<CompanyVerification | null>(null);
 
   // The "Registrera leverantörsfaktura" modal is driven by the URL (?new=1,
   // optionally with inbox_item_id for the invoice-inbox conversion flow) so
   // every entry point (the header button, the empty state, the command
   // palette, and the legacy /supplier-invoices/new redirect) opens the same
   // dialog, and the browser back button closes it.
-  const showNewInvoice = searchParams.has("new");
+  // A viewer registers nothing, so the link opens nothing for one (use-can-write.ts).
+  const showNewInvoice = canWrite && searchParams.has("new");
   const inboxItemId = searchParams.get("inbox_item_id");
   const closeNewInvoice = () =>
     router.replace("/supplier-invoices", { scroll: false });
   const openNewInvoice = () => router.push("/supplier-invoices?new=1");
 
   async function fetchInvoices() {
+    const seq = ++loadSeq.current;
+    const isCurrent = () => seq === loadSeq.current;
     // Skeleton takeover only while nothing is on screen: refetches after an
     // action (register, betalfil, approve fallback) reconcile BEHIND the
     // rendered table instead of collapsing it to 4 skeleton stubs and
     // replaying the entrance animation.
-    if (invoices.length === 0) setIsLoading(true);
-    try {
-      const res = await apiFetch("/supplier-invoices?status=all");
+    const firstLoad = invoices.length === 0;
+    if (firstLoad) setIsLoading(true);
+    const readList = async (status: "unsettled" | "all") => {
+      const res = await apiFetch(`/supplier-invoices?status=${status}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { data } = await res.json();
-      setInvoices(data || []);
+      return (data || []) as ListInvoice[];
+    };
+    // A register of thousands of paid invoices took seconds to read before
+    // anything showed. The open invoices (every tab but Betalda, and every
+    // count) are read beside it and paint first; the whole register replaces
+    // them when it lands. Only on a first load, and only with rows to show:
+    // an empty first answer must never read as "Inga fakturor".
+    let wholeLanded = false;
+    const whole = readList("all");
+    if (firstLoad) {
+      readList("unsettled")
+        .then((open) => {
+          if (!isCurrent() || wholeLanded || open.length === 0) return;
+          setInvoices(open);
+          setHistoryPending(true);
+          setLoadFailed(false);
+          setIsLoading(false);
+        })
+        .catch(() => {
+          // The whole register below decides what the page shows.
+        });
+    }
+    try {
+      const data = await whole;
+      wholeLanded = true;
+      if (!isCurrent()) return;
+      setInvoices(data);
+      setWholeRegisterLoaded(true);
+      setLoadFailed(false);
     } catch {
       // Without this, a failed fetch either stuck the skeleton forever or
       // silently rendered the empty state as if the invoices were gone.
-      toast({
-        title: t("load_failed_title"),
-        description: t("load_failed_description"),
-        variant: "destructive",
-      });
+      if (isCurrent()) setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (isCurrent()) {
+        setHistoryPending(false);
+        setIsLoading(false);
+      }
     }
   }
 
-  // Which invoices already sit in an active (not cancelled) betalfil: feeds
-  // the "I betalfil" chip. Non-blocking; the list renders without it.
-  async function fetchActiveBatchMembership() {
+  // Invoices whose stated bank details hold their payment back: a marker per
+  // row (lib/payments/payee-alerts.ts). Marker data only: the list renders without it.
+  const [payeeMarkers, setPayeeMarkers] = useState<
+    Map<string, PayeeAlertMarker>
+  >(new Map());
+  async function fetchPayeeMarkers() {
     try {
-      const res = await apiFetch(
-        "/supplier-invoices/payment-batches?status=created",
-      );
-      if (!res.ok) return;
-      const { data } = await res.json();
-      const ids = new Set<string>();
-      for (const batch of (data ?? []) as Array<{
-        supplier_invoice_ids?: string[];
-      }>) {
-        for (const id of batch.supplier_invoice_ids ?? []) ids.add(id);
-      }
-      setActiveBatchInvoiceIds(ids);
+      setPayeeMarkers(await fetchPayeeAlertMarkers());
     } catch {
-      // Chip data only; the list stays functional without it.
+      // The list stays functional without it.
     }
   }
 
   useEffect(() => {
     fetchInvoices();
-    fetchActiveBatchMembership();
+    fetchPayeeMarkers();
     // Mount-only fetch (same pattern as /invoices): fetchInvoices reads state
     // only to decide skeleton vs background refresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Mirrors the old standalone page's post-create navigation: inbox
@@ -363,43 +452,34 @@ function SupplierInvoicesPage() {
     fetchInvoices();
   };
 
-  // "Att betala" is the full payment queue: registered invoices are already
-  // booked as debt (2440), so they belong here too. Approval stays the gate
-  // for paying, not for visibility; unapproved rows get a hover approve.
-  const filteredInvoices = invoices.filter((inv) => {
-    const matchesTab = (() => {
-      switch (activeTab) {
-        case "registered":
-          return inv.status === "registered";
-        case "approved":
-          return inv.status === "approved";
-        case "to_pay":
-          return (
-            inv.status === "registered" ||
-            inv.status === "approved" ||
-            inv.status === "overdue"
-          );
-        case "paid":
-          return inv.status === "paid";
-        default:
-          return true;
-      }
-    })();
-    const query = searchTerm.trim().toLowerCase();
+  // The search and the year first, then the tab: what the search finds that
+  // the tab leaves out is counted below the list.
+  const searchedInvoices = invoices.filter((inv) => {
+    // The OCR too (lib/supplier-invoices/list-search.ts): a bank row or a
+    // payment advice may carry nothing else.
     const matchesSearch =
-      !query ||
-      (inv.supplier?.name ?? "").toLowerCase().includes(query) ||
-      (inv.supplier_invoice_number ?? "").toLowerCase().includes(query) ||
-      String(inv.arrival_number ?? "").includes(query);
+      supplierInvoiceMatchesSearch(inv, searchTerm) !== null;
     const matchesFy =
       !fyPeriod ||
       (inv.invoice_date >= fyPeriod.period_start &&
         inv.invoice_date <= fyPeriod.period_end);
-    return matchesTab && matchesSearch && matchesFy;
+    return matchesSearch && matchesFy;
   });
+  const filteredInvoices = searchedInvoices.filter(TAB_FILTER[activeTab]);
+  // Invoices the search finds that the tab leaves out. A search on the
+  // default view for a paid invoice must not read as "not registered", or the
+  // invoice is registered twice: one line under the list says how many and
+  // opens them under Alla, with the search kept. Counted once the whole
+  // register has landed, so the number is the whole register's.
+  const isSearching = searchTerm.trim() !== "";
+  const hiddenHitCount =
+    isSearching && wholeRegisterLoaded
+      ? searchedInvoices.length - filteredInvoices.length
+      : 0;
 
   // Tri-state cycle: asc → desc → back to the API default (due date asc).
   const updateSort = (column: SupplierInvoiceListSortColumn) => {
+    resetPaging();
     setSort((current) => {
       if (current?.column !== column) return { column, direction: "asc" };
       return current.direction === "asc" ? { column, direction: "desc" } : null;
@@ -464,6 +544,8 @@ function SupplierInvoicesPage() {
       groupMeta: grouped.meta,
     };
   }, [groupMode, sortedInvoices]);
+  // The rows on screen: the ordered list cut at visibleCount.
+  const visibleInvoices = orderedInvoices.slice(0, visibleCount);
   // Status sections only earn headers when there is more than one of them;
   // supplier/month grouping is an explicit ask, so headers always show.
   const showGroupHeaders =
@@ -495,6 +577,7 @@ function SupplierInvoicesPage() {
 
   const updateGroup = (mode: GroupMode) => {
     setGroupMode(mode);
+    resetPaging();
     const params = new URLSearchParams(searchParams.toString());
     // Flat is the default, so it owns the URL-less state; every other mode
     // is written out so it round-trips through reload and back-navigation.
@@ -514,46 +597,68 @@ function SupplierInvoicesPage() {
     });
   };
 
-  const registeredCount = invoices.filter(
-    (inv) => inv.status === "registered",
-  ).length;
-  const toPayCount = invoices.filter(
-    (inv) =>
-      inv.status === "registered" ||
-      inv.status === "approved" ||
-      inv.status === "overdue",
-  ).length;
+  // Each segment's count, over every year (the rows follow the sidebar's year).
+  const segmentCounts = Object.fromEntries(
+    SEGMENT_TABS.map((tab) => [tab, invoices.filter(TAB_FILTER[tab]).length]),
+  ) as Record<(typeof SEGMENT_TABS)[number], number>;
+  const outstandingCount = segmentCounts.outstanding;
 
-  const selectableInvoices = filteredInvoices.filter(isBatchSelectable);
-  const allSelectableSelected =
-    selectableInvoices.length > 0 &&
-    selectableInvoices.every((inv) => selectedIds.has(inv.id));
-
-  // Ranges walk the selectable rows in rendered order: sorted, then sectioned
-  // by the active grouping, which is what the user sees on screen.
-  const range = useRangeSelect({
-    visibleIds: orderedInvoices.filter(isBatchSelectable).map((inv) => inv.id),
-    selectedIds,
-    setSelectedIds,
-  });
-
-  function toggleSelect(id: string, extend?: boolean) {
-    range.toggle(id, extend);
-  }
+  // An invoice with an open bank payment takes no new payment: no checkbox
+  // (the server refuses it in both channels anyway).
+  const isRowSelectable = (inv: ListInvoice) =>
+    isBatchSelectable(inv) && !hasOpenBankPaymentOrder(openPaymentMarker(inv));
+  const selectableInvoices = filteredInvoices.filter(isRowSelectable);
+  // The selection is the payable invoices of the current tab, filter and
+  // search: a row they hide leaves it (useBulkSelection). Ranges walk the
+  // rows on screen in rendered order (sorted, then sectioned by the active
+  // grouping): the list is cut at visibleCount, so rows below it are not in
+  // a range, as on the invoice list.
+  const selection = useBulkSelection(
+    selectableInvoices.map((inv) => inv.id),
+    { rangeIds: visibleInvoices.filter(isRowSelectable).map((inv) => inv.id) },
+  );
+  const { selectedIds, toggle: toggleSelect } = selection;
 
   // Labels the excluded rows in the payment dialog ("Derome CD3014794407"),
-  // so a server-side exclusion never reads as a bare UUID.
+  // so a server-side exclusion never reads as a bare UUID. An invoice without
+  // a supplier number is labelled by its supplier alone.
   const invoiceLabelById = new Map(
     invoices.map((inv) => [
       inv.id,
-      `${inv.supplier?.name ?? ""} ${inv.supplier_invoice_number}`.trim(),
+      `${inv.supplier?.name ?? ""} ${inv.supplier_invoice_number ?? ""}`.trim(),
     ]),
   );
 
   const handleBatchCreated = () => {
-    setSelectedIds(new Set());
+    selection.clear();
     fetchInvoices();
-    fetchActiveBatchMembership();
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPaymentsAvailability()
+      .then((data) => {
+        if (cancelled) return;
+        setBankPaymentsAvailable(data.available);
+        const inTheWay =
+          data.readiness === "verification_needed" ||
+          data.readiness === "verification_pending";
+        setVerificationInTheWay(
+          inTheWay && data.verification ? data.verification : null,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setBankPaymentsAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Drafts made, approved or sent to the bank: the list and the chips move.
+  const handleBankPaymentDone = () => {
+    selection.clear();
+    fetchInvoices();
   };
 
   async function handleApprove(id: string) {
@@ -593,6 +698,7 @@ function SupplierInvoicesPage() {
                   ...inv,
                   status: approved.status!,
                   approved_at: approved.approved_at!,
+                  waits_for_attest: false,
                 }
               : inv,
           ),
@@ -655,6 +761,26 @@ function SupplierInvoicesPage() {
     }
   }
 
+  // The views that show the whole register when nothing is filtered.
+  const showsWholeRegister = activeTab === "all" || activeTab === "outstanding";
+
+  // "3 träffar bland betalda, krediterade och makulerade. Visa alla": under
+  // the rows, or in their place when the tab has none. On Att hantera what
+  // it leaves out is the settled invoices; another tab leaves out open ones
+  // too.
+  const hiddenHitsLine = hiddenHitCount > 0 && (
+    <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+      <span>
+        {activeTab === "outstanding"
+          ? t("search_hidden_hits_settled", { count: hiddenHitCount })
+          : t("search_hidden_hits", { count: hiddenHitCount })}
+      </span>
+      <Button variant="link" onClick={() => changeTab("all")}>
+        {t("show_all")}
+      </Button>
+    </div>
+  );
+
   return (
     <div className="space-y-8">
       {/* Page header (concept scene 21): title + help + primary action.
@@ -663,161 +789,222 @@ function SupplierInvoicesPage() {
           is deliberately no mark-as-paid button here. */}
       <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2">
-          <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-            {t("title")}
-          </h1>
-          <HelpPopover>{t("help_body")}</HelpPopover>
+          <h1 className="page-header-title">{t("title")}</h1>
+          <HelpPopover>
+            {attests ? t("help_body") : t("help_body_no_attest")}
+          </HelpPopover>
         </span>
-        {canWrite ? (
-          <Button size="sm" onClick={openNewInvoice}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t("register_invoice")}
-          </Button>
-        ) : (
-          <Button size="sm" disabled title={t("viewer_disabled_tooltip")}>
-            <Lock className="mr-2 h-4 w-4" />
-            {t("register_invoice")}
-          </Button>
-        )}
+        {/* The two ways an invoice gets here: mailed in by the supplier,
+            or registered by hand. */}
+        <PageHeaderActions className="flex min-w-0 items-center gap-2">
+          <SupplierInboxAddress />
+          {canWrite ? (
+            <Button size="toolbar" onClick={openNewInvoice}>
+              <PlusIcon className="h-4 w-4" />
+              {t("register_invoice")}
+            </Button>
+          ) : (
+            <Button
+              size="toolbar"
+              disabled
+              title={t("viewer_disabled_tooltip")}
+            >
+              <LockClosedIcon className="h-4 w-4" />
+              {t("register_invoice")}
+            </Button>
+          )}
+        </PageHeaderActions>
       </div>
 
-      {/* Toolbar: one status chip-picker (founder direction: the status
-          views live behind a filter chip, not a seg), sök, FyPicker far
-          right. Counts ride as row annotations and on the trigger. */}
+      {/* Toolbar (V7 list toolbars): the view segments first, the remaining
+          status views in the Status picker, then sök and Mer at the right
+          end; the year is the sidebar's. A view has one door. */}
       <div className="flex flex-wrap items-center gap-2">
+        {/* The segments scroll sideways on a phone instead of pushing the page wide. */}
+        <div className="max-w-full overflow-x-auto rounded-lg">
+          <SegmentedControl<ListTab>
+            aria-label={t("status_picker_aria")}
+            className="whitespace-nowrap"
+            value={activeTab}
+            onChange={(next) => changeTab(next)}
+            options={SEGMENT_TABS.map((tab) => ({
+              value: tab,
+              label: t(TAB_LABEL_KEYS[tab]),
+              count: segmentCounts[tab],
+            }))}
+          />
+        </div>
         <ContextPicker
           value={activeTab}
-          onChange={(id) => setActiveTab(id as ListTab)}
+          onChange={(id) => changeTab(id as ListTab)}
           ariaLabel={t("status_picker_aria")}
-          triggerLabel={(() => {
-            const count =
-              activeTab === "registered"
-                ? registeredCount
-                : activeTab === "to_pay"
-                  ? toPayCount
-                  : 0;
-            return count > 0
-              ? `${t(TAB_LABEL_KEYS[activeTab])} · ${count}`
-              : t(TAB_LABEL_KEYS[activeTab]);
-          })()}
-          items={TABS.map((tab) => ({
+          triggerLabel={
+            (SEGMENT_TABS as readonly ListTab[]).includes(activeTab)
+              ? t("status_picker_label")
+              : t(TAB_LABEL_KEYS[activeTab])
+          }
+          items={PICKER_TABS.map((tab) => ({
             id: tab,
             label: t(TAB_LABEL_KEYS[tab]),
-            annotation:
-              tab === "registered" && registeredCount > 0
-                ? String(registeredCount)
-                : tab === "to_pay" && toPayCount > 0
-                  ? String(toPayCount)
-                  : undefined,
           }))}
         />
         <ToolbarSearch
-          containerClassName="min-w-[190px]"
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
           placeholder={t("search_placeholder")}
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => changeSearch(e.target.value)}
         />
-        <div className="ml-auto flex items-center gap-4">
-          <FyPicker
-            value={fyPeriodId}
-            onChange={(periodId, period) => {
-              setFyPeriodId(periodId);
-              setFyPeriod(period ?? null);
-            }}
-            includeAllOption
-          />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className={cn(
-                  "text-muted-foreground hover:text-foreground",
-                  groupMode !== "none" && "text-foreground",
-                )}
-                aria-label={t("group_picker_aria")}
-                title={t("group_by")}
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup
-                value={groupMode}
-                onValueChange={(v) => updateGroup(v as GroupMode)}
-              >
-                {GROUP_MODES.map((mode) => (
-                  <DropdownMenuRadioItem key={mode} value={mode}>
-                    {t(GROUP_LABEL_KEYS[mode])}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="toolbar"
+              aria-label={t("group_picker_aria")}
+            >
+              {tCommon("more")}
+              <ChevronDownIcon
+                className="h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48">
+            {/* Betalfiler has no gate of its own: the page is linked from
+                Betalningar for every company, and Skapa betalfil in the bulk
+                bar below is unconditional too. */}
+            <DropdownMenuItem
+              onSelect={() => router.push("/supplier-invoices/payment-files")}
+            >
+              <DocumentTextIcon className="h-4 w-4" />
+              {t("payment_files_link")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{t("group_by")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={groupMode}
+              onValueChange={(v) => updateGroup(v as GroupMode)}
+            >
+              {GROUP_MODES.map((mode) => (
+                <DropdownMenuRadioItem key={mode} value={mode}>
+                  {t(GROUP_LABEL_KEYS[mode])}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Bulkbar: appears once anything is selected (transactions-page shape). */}
-      {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-1 py-2.5 text-[12.5px] animate-fade-in">
-          <span className="whitespace-nowrap">
-            <strong className="font-semibold tabular-nums">
-              {selectedIds.size}
-            </strong>{" "}
-            {t("bulkbar_selected", { count: selectedIds.size })}
-          </span>
-          <Button size="sm" onClick={() => setShowPaymentDialog(true)}>
-            {t("bulk_create_file")}
+      <BulkSelectionBar
+        selection={selection}
+        selectableCount={selectableInvoices.length}
+        countLabel={t("bulkbar_selected", { count: selectedIds.size })}
+        selectAllLabel={t("bulk_select_all", {
+          count: selectableInvoices.length,
+        })}
+        clearLabel={t("bulk_clear")}
+      >
+        {bankPaymentsAvailable && verificationInTheWay && (
+          <PaymentsVerificationLine
+            verification={verificationInTheWay}
+            compact
+            onChange={setVerificationInTheWay}
+          />
+        )}
+        {bankPaymentsAvailable && (
+          <Button onClick={() => setShowPayViaBankDialog(true)}>
+            {t("bulk_pay_via_bank")}
           </Button>
-          {!allSelectableSelected && (
-            <button
-              type="button"
-              className={QUIET_LINK_CLASS}
-              onClick={() => {
-                setSelectedIds(
-                  new Set(selectableInvoices.map((inv) => inv.id)),
-                );
-                range.resetAnchor();
-              }}
-            >
-              {t("bulk_select_all", { count: selectableInvoices.length })}
-            </button>
-          )}
-          <button
-            type="button"
-            className={QUIET_LINK_CLASS}
-            onClick={() => {
-              setSelectedIds(new Set());
-              range.resetAnchor();
-            }}
-          >
-            {t("bulk_clear")}
-          </button>
-        </div>
+        )}
+        <Button
+          variant={bankPaymentsAvailable ? "outline" : "default"}
+          onClick={() => setShowPaymentDialog(true)}
+        >
+          {t("bulk_create_file")}
+        </Button>
+      </BulkSelectionBar>
+
+      {loadFailed && invoices.length > 0 && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchInvoices(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
       )}
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-4 w-20 flex-1" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-5 w-16" />
+      {isLoading || (historyPending && activeTab === "paid") ? (
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-48" />
+              <Skeleton className="ml-auto h-3.5 w-16" />
+              <Skeleton className="hidden h-3.5 w-20 sm:block" />
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-16" />
             </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailed && invoices.length === 0 ? (
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => void fetchInvoices()}
+        />
+      ) : filteredInvoices.length === 0 && isSearching ? (
+        // Until the whole register has landed, "no match" may not be true:
+        // the loading line below says it is coming, or the line above says
+        // the read failed. A search of spaces only finds every row, so it
+        // takes the empty states below.
+        hiddenHitsLine ||
+        (wholeRegisterLoaded && (
+          <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+            <span data-ph-mask="">
+              {t("no_search_results_description", { term: searchTerm })}
+            </span>
+            <Button variant="link" onClick={() => setSearchTerm("")}>
+              {tCommon("clear_search")}
+            </Button>
+          </div>
+        ))
+      ) : filteredInvoices.length === 0 &&
+        activeTab === "outstanding" &&
+        invoices.length > 0 ? (
+        outstandingCount === 0 ? (
+          <EmptyState
+            tone="done"
+            icon={CheckIcon}
+            title={t("empty_outstanding_title")}
+            secondaryActionLabel={t("show_all")}
+            onSecondaryAction={() => changeTab("all")}
+          />
+        ) : (
+          // Left to handle, all of it dated in another räkenskapsår than the
+          // sidebar's: the view never says nothing is left when something is.
+          <DataListEmpty
+            icon={<DocumentArrowUpIcon className="h-6 w-6" />}
+            title={t("empty_outstanding_other_years", {
+              count: outstandingCount,
+            })}
+          />
+        )
       ) : filteredInvoices.length === 0 ? (
+        // No search here: an empty register under Alla or the default view
+        // offers the first invoice, another view says it has none.
         <DataListEmpty
-          icon={<FileInput className="h-6 w-6" />}
+          icon={<DocumentArrowUpIcon className="h-6 w-6" />}
           title={t("empty_title")}
           description={
-            activeTab === "all" && !searchTerm
+            showsWholeRegister
               ? t("empty_description_all")
               : t("empty_description_category")
           }
           action={
-            activeTab === "all" && !searchTerm && canWrite ? (
+            showsWholeRegister && canWrite ? (
               <Button onClick={openNewInvoice}>{t("register_invoice")}</Button>
             ) : undefined
           }
@@ -833,8 +1020,11 @@ function SupplierInvoicesPage() {
            short Kvar header; fakturadatum lives in the detail view. The
            trailing column is one slot for the row's next step: Godkänn while
            attest is pending, the I banken bock (#2220) once attested; it is
-           sized for the bock plus its label, the wider of the two. */
-        <div className="overflow-x-auto">
+           sized for the bock plus its label, the wider of the two. On a phone
+           (below sm) the row is Leverantör, Förfaller, Belopp and that slot,
+           sized to what it holds: Fakturanr and Status are in the detail view
+           the row opens. */
+        <div className="-mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -845,89 +1035,114 @@ function SupplierInvoicesPage() {
                     aria-hidden="true"
                   />
                 )}
-                <SortableHeader
+                <SortableTh
                   label={t("th_supplier")}
-                  sortLabel={t("sort_by", { column: t("th_supplier") })}
-                  column="supplier"
-                  sort={sort}
-                  onSort={updateSort}
                   className="w-full"
+                  direction={
+                    sort?.column === "supplier" ? sort.direction : null
+                  }
+                  onSort={() => updateSort("supplier")}
                 />
-                <SortableHeader
+                <SortableTh
                   label={t("th_invoice_number")}
-                  sortLabel={t("sort_by", { column: t("th_invoice_number") })}
-                  column="number"
-                  sort={sort}
-                  onSort={updateSort}
+                  className="hidden sm:table-cell"
+                  direction={sort?.column === "number" ? sort.direction : null}
+                  onSort={() => updateSort("number")}
                 />
-                <SortableHeader
+                <SortableTh
                   label={t("th_due_date")}
-                  sortLabel={t("sort_by", { column: t("th_due_date") })}
-                  column="due"
-                  sort={sort}
-                  onSort={updateSort}
-                  className="hidden text-right sm:table-cell"
-                  align="right"
-                />
-                <SortableHeader
-                  label={t("th_amount")}
-                  sortLabel={t("sort_by", { column: t("th_amount") })}
-                  column="amount"
-                  sort={sort}
-                  onSort={updateSort}
                   className="text-right"
                   align="right"
+                  direction={sort?.column === "due" ? sort.direction : null}
+                  onSort={() => updateSort("due")}
                 />
-                <SortableHeader
+                <SortableTh
+                  label={t("th_amount")}
+                  className="text-right"
+                  align="right"
+                  direction={sort?.column === "amount" ? sort.direction : null}
+                  onSort={() => updateSort("amount")}
+                />
+                <SortableTh
                   label={t("th_remaining")}
-                  sortLabel={t("sort_by", { column: t("th_remaining") })}
-                  column="remaining"
-                  sort={sort}
-                  onSort={updateSort}
                   className="hidden text-right lg:table-cell"
                   align="right"
+                  direction={
+                    sort?.column === "remaining" ? sort.direction : null
+                  }
+                  onSort={() => updateSort("remaining")}
                 />
-                <SortableHeader
+                <SortableTh
                   label={t("th_status")}
-                  sortLabel={t("sort_by", { column: t("th_status") })}
-                  column="status"
-                  sort={sort}
-                  onSort={updateSort}
+                  className="hidden sm:table-cell"
+                  direction={sort?.column === "status" ? sort.direction : null}
+                  onSort={() => updateSort("status")}
                 />
                 {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's decorative action-column header, kept as is */}
-                <th className={cn(TH_CLASS, "w-[108px]")} aria-hidden="true" />
+                <th
+                  className={cn(TH_CLASS, "sm:w-[108px]")}
+                  aria-hidden="true"
+                />
               </tr>
             </thead>
             <tbody className="stagger-enter">
-              {orderedInvoices.map((inv, rowIndex) => {
-                const chipVariant = EXCEPTION_STATUS_VARIANTS[inv.status];
+              {visibleInvoices.map((inv, rowIndex) => {
+                // One chip per row, the same as the detail header and the
+                // supplier page (lib/supplier-invoices/status-display.ts).
+                const statusDisplay = supplierInvoiceStatusDisplay(inv.status, {
+                  attests,
+                });
+                const chipVariant = statusDisplay?.chip ?? undefined;
                 const chipLabel =
                   inv.status === "paid" && inv.paid_at
                     ? t("status_paid_date", { date: formatDate(inv.paid_at) })
-                    : STATUS_LABEL_KEYS[inv.status]
-                      ? t(STATUS_LABEL_KEYS[inv.status])
+                    : statusDisplay
+                      ? t(statusDisplay.labelKey)
                       : inv.status;
                 // Aged-but-unapproved invoices sit on 'overdue' (the cron flips
                 // them there), so attest keys off approved_at, not the status.
+                // Without an attest step (attests above) nothing waits for it.
                 const canApprove =
+                  attests &&
                   canApproveSupplierInvoice(inv) &&
                   !inv.is_credit_note &&
                   canWrite;
-                const selectable = canWrite && isBatchSelectable(inv);
+                const selectable = canWrite && isRowSelectable(inv);
+                // What already covers the invoice: a bank payment (one that
+                // still waits for its signature says so), a standing
+                // "I banken" tick, or a file (openPaymentMarker).
+                const openPayment = openPaymentMarker(inv);
                 // "Inlagd i banken" (#2220) shares the trailing slot with
                 // Godkänn, so it appears once attest is done. Viewers see the
-                // bock only when it is set (state, not a control).
+                // bock only when it is set (state, not a control). Paying by
+                // hand is no option while a bank payment is open.
                 const bankEntered = !!inv.bank_entered_at;
                 const showBankEntered =
                   !canApprove &&
-                  canMarkSupplierInvoiceBankEntered(inv, "accrual", true) &&
-                  (canWrite || bankEntered);
+                  !inv.auto_debit &&
+                  canMarkSupplierInvoiceBankEntered(
+                    inv,
+                    companySettings?.accounting_method,
+                    attestPolicyOn,
+                  ) &&
+                  (bankEntered ||
+                    (canWrite && !hasOpenBankPaymentOrder(openPayment)));
+                // Found by its OCR alone: the list has no column for it, so
+                // the row shows it (under the number, under the supplier on
+                // a phone) or nothing on the row would say why it is here.
+                const referenceHit =
+                  inv.payment_reference &&
+                  supplierInvoiceMatchesSearch(inv, searchTerm) === "reference"
+                    ? t("search_hit_reference", {
+                        reference: inv.payment_reference,
+                      })
+                    : null;
                 // Same shape as the customer list: the section header is a
                 // sibling row decided from the previous row's key.
                 const groupKey = rowGroupKeys.get(inv.id) ?? null;
                 const prevKey =
                   rowIndex > 0
-                    ? (rowGroupKeys.get(orderedInvoices[rowIndex - 1].id) ??
+                    ? (rowGroupKeys.get(visibleInvoices[rowIndex - 1].id) ??
                       null)
                     : undefined;
                 const showHeader =
@@ -939,7 +1154,7 @@ function SupplierInvoicesPage() {
                         <td
                           colSpan={canWrite ? 9 : 8}
                           className={cn(
-                            "border-b border-border px-1 pb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground",
+                            "border-b-hairline px-1 pb-1.5 text-xs font-medium text-muted-foreground",
                             rowIndex === 0 ? "pt-4" : "pt-6",
                           )}
                         >
@@ -956,6 +1171,10 @@ function SupplierInvoicesPage() {
                         rememberListContext();
                         router.push(`/supplier-invoices/${inv.id}`);
                       }}
+                      // The whole row opens the invoice, so the press warms its
+                      // route as the number link does on hover.
+                      onMouseDown={() => warmInvoice(inv.id)}
+                      onTouchStart={() => warmInvoice(inv.id)}
                     >
                       {/* Hover-revealed selection checkbox (JournalEntryList shape). */}
                       {canWrite && (
@@ -967,8 +1186,9 @@ function SupplierInvoicesPage() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           {selectable && (
-                            <Checkbox
+                            <RowSelectCheckbox
                               checked={selectedIds.has(inv.id)}
+                              revealed={selectedIds.size > 0}
                               onClick={(e) => {
                                 shiftHeld.current = e.shiftKey;
                               }}
@@ -976,28 +1196,40 @@ function SupplierInvoicesPage() {
                                 toggleSelect(inv.id, shiftHeld.current)
                               }
                               aria-label={t("bulk_select_row")}
-                              className={cn(
-                                "border-foreground duration-150",
-                                selectedIds.has(inv.id) || selectedIds.size > 0
-                                  ? "opacity-100"
-                                  : CHECKBOX_REVEAL_CLASS,
-                              )}
                             />
                           )}
                         </td>
                       )}
                       <td className={cn(TD_CLASS, "max-w-0 w-full")}>
-                        <span className="block truncate">
-                          {inv.supplier?.name || "-"}
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="truncate"
+                            title={inv.supplier?.name || undefined}
+                          >
+                            {inv.supplier?.name || "-"}
+                          </span>
+                          {payeeMarkers.has(inv.id) && (
+                            <Badge
+                              variant="warning"
+                              className="shrink-0 font-normal"
+                            >
+                              {t("payee_alert_badge")}
+                            </Badge>
+                          )}
                         </span>
+                        {referenceHit && (
+                          <span className="block break-all text-xs text-muted-foreground tabular-nums sm:hidden">
+                            {referenceHit}
+                          </span>
+                        )}
                       </td>
                       <td
                         className={cn(
                           TD_CLASS,
-                          "whitespace-nowrap tabular-nums",
+                          "hidden whitespace-nowrap tabular-nums sm:table-cell",
                         )}
                       >
-                        <Link
+                        <IntentLink
                           href={`/supplier-invoices/${inv.id}`}
                           className="hover:underline"
                           onClick={(e) => {
@@ -1005,13 +1237,28 @@ function SupplierInvoicesPage() {
                             rememberListContext();
                           }}
                         >
-                          {inv.supplier_invoice_number}
-                        </Link>
+                          {inv.supplier_invoice_number ?? (
+                            <span className="text-muted-foreground">
+                              {t("number_missing")}
+                            </span>
+                          )}
+                        </IntentLink>
+                        {/* A självfaktura: the number is the company's own (crm#1367). */}
+                        {inv.is_self_billed && (
+                          <Badge variant="outline" className="ml-2 font-normal">
+                            {t("badge_self_billed")}
+                          </Badge>
+                        )}
+                        {referenceHit && (
+                          <span className="block text-xs text-muted-foreground">
+                            {referenceHit}
+                          </span>
+                        )}
                       </td>
                       <td
                         className={cn(
                           TD_CLASS,
-                          "hidden whitespace-nowrap text-right tabular-nums text-muted-foreground sm:table-cell",
+                          "whitespace-nowrap text-right date-figures text-muted-foreground",
                         )}
                       >
                         {formatDate(inv.due_date)}
@@ -1025,7 +1272,7 @@ function SupplierInvoicesPage() {
                           "whitespace-nowrap text-right tabular-nums rr-mask",
                         )}
                       >
-                        {formatCurrency(
+                        {formatRowAmount(
                           supplierInvoiceDisplayFigures({
                             total: inv.total,
                             currency: inv.currency,
@@ -1040,9 +1287,14 @@ function SupplierInvoicesPage() {
                           "hidden whitespace-nowrap text-right tabular-nums rr-mask lg:table-cell",
                         )}
                       >
-                        {formatCurrency(inv.remaining_amount, inv.currency)}
+                        {formatRowAmount(inv.remaining_amount, inv.currency)}
                       </td>
-                      <td className={cn(TD_CLASS, "whitespace-nowrap")}>
+                      <td
+                        className={cn(
+                          TD_CLASS,
+                          "hidden whitespace-nowrap date-figures sm:table-cell",
+                        )}
+                      >
                         <span className="inline-flex items-center gap-1">
                           {chipVariant ? (
                             <Badge
@@ -1056,12 +1308,23 @@ function SupplierInvoicesPage() {
                               {chipLabel}
                             </span>
                           )}
-                          {activeBatchInvoiceIds.has(inv.id) &&
-                            inv.status !== "paid" && (
+                          {/* A standing "I banken" tick is its own mark on the
+                            row (the bock in the trailing cell): no second chip. */}
+                          {openPayment &&
+                            !(
+                              openPayment === "bank_entered" && showBankEntered
+                            ) && (
                               <Badge variant="outline" className="font-normal">
-                                {t("in_batch_chip")}
+                                {t(OPEN_PAYMENT_MARKER_LABEL_KEYS[openPayment])}
                               </Badge>
                             )}
+                          {awaitsAutoDebit(inv) && (
+                            <Badge variant="outline" className="font-normal">
+                              {t("auto_debit_badge", {
+                                date: formatDate(inv.due_date),
+                              })}
+                            </Badge>
+                          )}
                         </span>
                       </td>
                       {/* Attest as a hover action on registered rows (concept):
@@ -1070,28 +1333,33 @@ function SupplierInvoicesPage() {
                         className={cn(TD_CLASS, "whitespace-nowrap text-right")}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {canApprove &&
-                          companySettings?.accounting_method !== "cash" && (
-                            <button
+                        {/* A row button, not a bare link: on a touch screen it
+                          is 40px high, so a near miss is not swallowed by
+                          the cell that stops the row's click. -my-1 keeps
+                          the row 44px with a mouse. */}
+                        {canApprove && (
+                          <span className={HOVER_REVEAL_CLASS}>
+                            <Button
                               type="button"
+                              variant="row"
                               className={cn(
-                                QUIET_LINK_CLASS,
-                                HOVER_REVEAL_CLASS,
+                                "-my-1",
                                 approvingId !== null &&
                                   "pointer-events-none opacity-50",
                               )}
                               onClick={() => handleApprove(inv.id)}
                             >
                               {t("approve")}
-                            </button>
-                          )}
+                            </Button>
+                          </span>
+                        )}
                         {/* The bock (#2220): hover-revealed until set, then it
                           stays, because a set bock is the state the payer
                           scans for. */}
                         {showBankEntered && (
                           <label
                             className={cn(
-                              "inline-flex select-none items-center gap-2 text-[12.5px] text-muted-foreground",
+                              "inline-flex select-none items-center gap-2 text-xs text-muted-foreground",
                               canWrite ? "cursor-pointer" : "cursor-default",
                               bankEntered ? "opacity-100" : HOVER_REVEAL_CLASS,
                               bankEnteringId === inv.id &&
@@ -1120,6 +1388,27 @@ function SupplierInvoicesPage() {
         </div>
       )}
 
+      {/* A search may find a paid invoice too: until the history lands the
+          list says it is still coming, rather than letting "no match" stand. */}
+      {!isLoading &&
+        historyPending &&
+        activeTab !== "paid" &&
+        (activeTab === "all" || isSearching) && (
+          <p className="py-3 text-[13px] text-muted-foreground">
+            {t("history_loading")}
+          </p>
+        )}
+
+      {!isLoading && (
+        <ShowMoreFooter
+          shown={visibleCount}
+          total={orderedInvoices.length}
+          onMore={() => setVisibleCount((count) => count + SHOW_MORE_STEP)}
+        />
+      )}
+
+      {!isLoading && filteredInvoices.length > 0 && hiddenHitsLine}
+
       {showNewInvoice && (
         <NewSupplierInvoiceDialog
           open
@@ -1140,6 +1429,18 @@ function SupplierInvoicesPage() {
           invoiceIds={Array.from(selectedIds)}
           invoiceLabelById={invoiceLabelById}
           onCreated={handleBatchCreated}
+        />
+      )}
+
+      {showPayViaBankDialog && (
+        <PayViaBankDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setShowPayViaBankDialog(false);
+          }}
+          invoiceIds={Array.from(selectedIds)}
+          invoiceLabelById={invoiceLabelById}
+          onDone={handleBankPaymentDone}
         />
       )}
     </div>

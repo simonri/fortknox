@@ -14,6 +14,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.models.user import User
+from api.supplier_invoices import jobs
 from api.tests.banking import conftest as banking_conftest
 from api.tests.ledger import owner_fakes
 from api.tests.purchasing import purchasing_fakes
@@ -35,6 +36,20 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
 async def company(session: AsyncSession, user: User) -> UUID:
   """The test user's active company, which they own."""
   return await make_company(session, user)
+
+
+@pytest.fixture
+def cron_session(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  """The purchasing crons' own session is the test's."""
+
+  class SessionContext:
+    async def __aenter__(self) -> AsyncSession:
+      return session
+
+    async def __aexit__(self, *_args: Any) -> None:
+      return None
+
+  monkeypatch.setattr(jobs, "AsyncSessionMaker", SessionContext)
 
 
 async def set_role(session: AsyncSession, company_id: UUID, user_id: UUID, role: str) -> None:

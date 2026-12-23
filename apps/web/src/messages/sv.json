@@ -2604,10 +2604,7 @@
     "stage_paid_help": "Matchad mot bankraden.",
     "stage_reconciled_help": "Betalningen är med i en avstämning.",
     "stage_auto": "auto",
-    "pipeline_aria": "Steg i flödet",
-    "load_failed_description": "Kontrollera din anslutning och försök igen.",
-    "th_arrival": "Ankomst",
-    "sort_by": "Sortera efter {column}"
+    "pipeline_aria": "Steg i flödet"
   },
   "supplier_payment_files": {
     "excluded_reason_payee_unconfirmed": "fakturan anger nya bankuppgifter som ingen har godkänt (granska dem under Att göra)",

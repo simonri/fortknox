@@ -1,5 +1,8 @@
-// Web copy of isSupplierInvoiceAttested from Accounted's src/lib/supplier-invoices/reported-status.ts
-// (purchasing.api.11), copied by purchasing.delta.01 for stages.ts; the filters are server-side.
+// Web copy of isSupplierInvoiceAttested and isAttestedAwaitingPayment from Accounted's src/lib/supplier-invoices/reported-status.ts
+// (purchasing.api.11), copied by purchasing.delta.01 for stages.ts and purchasing.delta.02 for
+// list-tabs.ts; the filters are server-side.
+
+import { isUnsettledSupplierInvoiceStatus } from "./lifecycle";
 
 /**
  * The attest fact: the invoice carries an attest. Two shapes say so.
@@ -17,4 +20,20 @@ export function isSupplierInvoiceAttested(invoice: {
   approved_at?: string | null;
 }): boolean {
   return !!invoice.approved_at || invoice.status === "approved";
+}
+
+/**
+ * Attesterade: attested and nothing paid yet, whatever the due date did to
+ * the stored status. The rule of the Attesterade tab and of status=approved
+ * in the dashboard list, the v1 API and the agent's list. A part-paid, paid,
+ * credited, reversed or disputed invoice has left this step.
+ */
+export function isAttestedAwaitingPayment(invoice: {
+  status: string;
+  approved_at?: string | null;
+}): boolean {
+  return (
+    isUnsettledSupplierInvoiceStatus(invoice.status) &&
+    isSupplierInvoiceAttested(invoice)
+  );
 }

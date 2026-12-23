@@ -12,8 +12,8 @@ files,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,delta,delta b0
 files,src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py cancel_payment_batch
 files,src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,delta,delta b0b481b9d..f55bc8614: +4/-9; services/api/src/api/supplier_invoices/payment_batch_endpoints.py download_payment_batch_file
 files,src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +74/-6; services/api/src/api/tests/purchasing/test_payment_batch_routes.py (cases 20/20)
-files,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-19; actor supplier_invoices.underlag_reconcile (services/api/src/api/supplier_invoices/jobs.py run_underlag_reconcile)
-files,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +8/-13; services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (cases 3/3; the cron-secret 401 becomes the actor-scheduling case, PLAN 4.5)"
+files,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,done,"actor supplier_invoices.underlag_reconcile (services/api/src/api/supplier_invoices/jobs.py run_underlag_reconcile); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py; cases 3/3; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5 (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/supplier-invoices/exists/route.ts,delta,delta b0b481b9d..f55bc8614: +34/-26; services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists
 files,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +234/-64; services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 7/7)
 files,src/app/api/supplier-invoices/lifecycle/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_lifecycle
@@ -25,62 +25,62 @@ routes,src/app/api/supplier-invoices/payment-batches/preview/route.ts,delta,delt
 routes,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 routes,src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 routes,src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,delta,delta b0b481b9d..f55bc8614: +4/-9; services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-routes,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-19; actor supplier_invoices.underlag_reconcile
+routes,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,done,"actor supplier_invoices.underlag_reconcile; skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 routes,src/app/api/supplier-invoices/exists/route.ts,delta,delta b0b481b9d..f55bc8614: +34/-26; services/api/src/api/supplier_invoices/lookup_endpoints.py
 routes,src/app/api/supplier-invoices/lifecycle/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
 tests,src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +74/-6; cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
-tests,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +8/-13; cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
+tests,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,done,"cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (at f55bc8614, purchasing.delta.02)"
 tests,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +234/-64; cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 tests,src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +131/-4; cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
-files,src/app/api/mileage/trips/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py (list_trips / create_trip)
-files,src/app/api/mileage/trips/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py (update_trip / delete_trip)
-files,src/app/api/mileage/book/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-3; services/api/src/api/expenses/mileage_endpoints.py book_mileage
-files,src/app/api/mileage/salary-push/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py salary_push (salary's loadPayrollConfig / getLineItemAccount stubbed)
-files,src/app/api/mileage/export/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-9; services/api/src/api/expenses/mileage_endpoints.py export_trips
-files,src/app/api/mileage/distance/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py mileage_distance_suggestion
+files,src/app/api/mileage/trips/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py (list_trips / create_trip) (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/mileage/trips/[id]/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py (update_trip / delete_trip) (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/mileage/book/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py book_mileage; COUNTER_ACCOUNT_NOT_ALLOWED over api.expenses.mileage_counter_accounts (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/mileage/salary-push/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py salary_push (salary's loadPayrollConfig / getLineItemAccount stubbed) (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/mileage/export/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py export_trips; format_voucher and file_response (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/mileage/distance/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py mileage_distance_suggestion (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/mileage/trips/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 7/7)
 files,src/app/api/mileage/trips/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 10/10)
-files,src/app/api/mileage/book/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +29/-0; services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 8/8)
+files,src/app/api/mileage/book/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_mileage_routes.py; cases 11/11 (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/mileage/distance/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 4/4)
 files,src/lib/mileage/mileage-service.ts,delta,delta b0b481b9d..f55bc8614: +115/-35; ported early by purchasing.api.01: services/api/src/api/expenses/mileage_service.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api01.py (summarizeTrips); its test file stays purchasing.api.04's
 files,src/lib/mileage/csv-export.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_csv.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api01.py (mileageTripsToCsv)
 files,src/lib/mileage/distance.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_distance.py (httpx fetch; User-Agent from Fortknox branding)
-routes,src/app/api/mileage/trips/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py
-routes,src/app/api/mileage/trips/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py
-routes,src/app/api/mileage/book/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-3; services/api/src/api/expenses/mileage_endpoints.py
-routes,src/app/api/mileage/salary-push/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py
-routes,src/app/api/mileage/export/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-9; services/api/src/api/expenses/mileage_endpoints.py
-routes,src/app/api/mileage/distance/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/trips/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/mileage/trips/[id]/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/mileage/book/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py; COUNTER_ACCOUNT_NOT_ALLOWED over api.expenses.mileage_counter_accounts (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/mileage/salary-push/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/mileage/export/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py; format_voucher and file_response (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/mileage/distance/route.ts,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
 tests,src/app/api/mileage/trips/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
 tests,src/app/api/mileage/trips/[id]/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
-tests,src/app/api/mileage/book/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +29/-0; cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
+tests,src/app/api/mileage/book/__tests__/route.test.ts,done,"cases 11/11 services/api/src/api/tests/purchasing/test_mileage_routes.py (at f55bc8614, purchasing.delta.02)"
 tests,src/app/api/mileage/distance/__tests__/route.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_mileage_routes.py
-files,src/app/api/expense-claims/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py (list_expense_claims / create_expense_claim)
-files,src/app/api/expense-claims/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-4; services/api/src/api/expenses/claim_endpoints.py delete_expense_claim
-files,src/app/api/expense-claims/payouts/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py (list_payouts / create_payout)
-files,src/app/api/expense-claims/suggest-template/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py suggest_template
-files,src/app/api/expense-claims/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +37/-0; services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 10/10; every it.each row)
-files,src/app/api/expense-claims/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +9/-5; services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5)
+files,src/app/api/expense-claims/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py (list_expense_claims / create_expense_claim) (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/expense-claims/[id]/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py delete_expense_claim; uuid_params answers EXPENSE_CLAIM_NOT_FOUND (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/expense-claims/payouts/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py (list_payouts / create_payout) (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/expense-claims/suggest-template/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py suggest_template (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/expense-claims/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_expense_claim_routes.py; cases 12/12; every it.each row (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/expense-claims/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_expense_claim_routes.py; cases 5/5 (+1: a malformed id answers the 404) (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5; every it.each row)
 files,src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 7/7)
 files,src/lib/expenses/expense-claim-actions.ts,delta,delta b0b481b9d..f55bc8614: +118/-57; ported early by purchasing.api.01: services/api/src/api/expenses/claim_actions.py (matchExpensePayout re-exported by api.expenses.service); its test file stays purchasing.api.04's
 files,src/lib/expenses/expense-claims-service.ts,delta,delta b0b481b9d..f55bc8614: +332/-57; ported early by purchasing.api.01: services/api/src/api/expenses/claims_service.py; its test file stays purchasing.api.04's
-routes,src/app/api/expense-claims/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
-routes,src/app/api/expense-claims/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-4; services/api/src/api/expenses/claim_endpoints.py
-routes,src/app/api/expense-claims/payouts/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
-routes,src/app/api/expense-claims/suggest-template/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
-tests,src/app/api/expense-claims/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +37/-0; cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
-tests,src/app/api/expense-claims/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +9/-5; cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+routes,src/app/api/expense-claims/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/expense-claims/[id]/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py; uuid_params answers EXPENSE_CLAIM_NOT_FOUND (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/expense-claims/payouts/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/expense-claims/suggest-template/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py (at f55bc8614, purchasing.delta.02)"
+tests,src/app/api/expense-claims/__tests__/route.test.ts,done,"cases 12/12 services/api/src/api/tests/purchasing/test_expense_claim_routes.py (at f55bc8614, purchasing.delta.02)"
+tests,src/app/api/expense-claims/[id]/__tests__/route.test.ts,done,"cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py (at f55bc8614, purchasing.delta.02)"
 tests,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 tests,src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 stubs,api.expenses.service.match_expense_payout,done,ported: services/api/src/api/expenses/claim_actions.py match_expense_payout (re-exported from service; banking's route test now mocks its seams)
 db_objects,function:create_expense_payout_batch,delta,delta b0b481b9d..f55bc8614: +10/-2; services/api/src/api/expenses/payout_batch_rpc.py create_expense_payout_batch (the verifikat through engine.create_draft_entry + commit_entry)
-files,src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +7/-13; services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py (cases 3/3; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5)"
-tests,src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-13; cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py
-files,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,delta,"delta b0b481b9d..f55bc8614: +11/-27; services/api/src/api/supplier_invoices/jobs.py run_inbox_sweep (actor supplier_invoices.inbox_sweep, */2 * * * * UTC)"
+files,src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py; cases 3/3; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5 (at f55bc8614, purchasing.delta.02)"
+tests,src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,done,"cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py (at f55bc8614, purchasing.delta.02)"
+files,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,done,"services/api/src/api/supplier_invoices/jobs.py run_inbox_sweep (actor supplier_invoices.inbox_sweep, */2 * * * * UTC); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py (cases 3/3)
 tests,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
-files,src/app/api/receipt-hunt/agent-handoff/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_agent_handoff (onboarding's loadConnectedAiClients and agent's countVerifikatMissingDocument are stubs)
+files,src/app/api/receipt-hunt/agent-handoff/route.ts,done,"services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_agent_handoff (onboarding's loadConnectedAiClients and agent's countVerifikatMissingDocument are stubs) (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py (cases 5/5; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5)"
 tests,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
 files,src/app/api/receipt-hunt/cron/route.ts,delta,"delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/jobs.py run_receipt_hunt (actor expenses.receipt_hunt, 30 5 * * * UTC)"
@@ -135,8 +135,8 @@ tests,src/app/api/supplier-invoices/__tests__/route.test.ts,delta,delta b0b481b9
 files,src/app/api/supplier-invoices/route.ts,delta,delta b0b481b9d..f55bc8614: +63/-21; services/api/src/api/supplier_invoices/invoice_endpoints.py (list_supplier_invoices / create_supplier_invoice)
 routes,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,delta,delta b0b481b9d..f55bc8614: +27/-6; services/api/src/api/supplier_invoices/voucher_link_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,delta,delta b0b481b9d..f55bc8614: +17/-7; services/api/src/api/supplier_invoices/voucher_link_endpoints.py
-routes,src/app/api/receipt-hunt/agent-handoff/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/receipt_hunt_endpoints.py
-routes,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,delta,delta b0b481b9d..f55bc8614: +11/-27; actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5)
+routes,src/app/api/receipt-hunt/agent-handoff/route.ts,done,"services/api/src/api/expenses/receipt_hunt_endpoints.py (at f55bc8614, purchasing.delta.02)"
+routes,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,done,"actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 routes,src/app/api/receipt-hunt/cron/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; actor expenses.receipt_hunt (services/api/src/api/expenses/jobs.py): crons are Dramatiq actors (PLAN 4.5)
 routes,src/app/api/receipt-hunt/run/route.ts,delta,delta b0b481b9d..f55bc8614: +20/-12; services/api/src/api/expenses/receipt_hunt_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/approve/route.ts,delta,delta b0b481b9d..f55bc8614: +23/-84; services/api/src/api/supplier_invoices/action_endpoints.py
@@ -355,19 +355,19 @@ pages,src/app/(dashboard)/mileage/page.tsx,done,apps/web/src/routes/_app/mileage
 pages,src/app/(dashboard)/purchases/page.tsx,done,deleted upstream; successor is next.config's redirect /purchases -> /supplier-invoices (query forwarded): apps/web/src/routes/_app/purchases.tsx re-homed to it (purchasing.delta.01)
 chunks,purchasing.web.01,done,"all 7 file rows and 4 page rows closed; Accounted has no tests for these pages (0/0); 14 new vitest cases (-purchasing-web01-routes.test.ts redirects and route wiring, -purchasing-web01-pages.test.tsx page mounts); no new stubs"
 files,src/app/(dashboard)/supplier-invoices/[id]/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/$id.tsx at f55bc8614 (purchasing.delta.01); pendingComponent SupplierInvoiceDetailLoading; not keyed by id, as Next kept it mounted across pager steps; the useSWR reads are useQuery; self-billing PDF opens through openApiFile; also web: lib/supplier-invoices/lifecycle.ts, stages.ts and reported-status.ts, lib/bookkeeping/supplier-invoice-rest-status.ts, creditable-statuses.ts and booking-mode.ts; vitest -purchasing-web02-pages.test.tsx, lifecycle.test.ts, stages.test.ts, booking-mode.test.ts; banking's PayViaBankDialog, SupplierPayeeAlertLine and BankHeldPaymentNotes are stubs"
-files,src/app/(dashboard)/supplier-invoices/loading.tsx,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx pendingComponent (SupplierInvoicesLoading) at f55bc8614 (purchasing.delta.01); renders the shared ListPageSkeleton; covered by -detail-loading-states.test.ts"
+files,src/app/(dashboard)/supplier-invoices/loading.tsx,done,apps/web/src/routes/_app/supplier-invoices/index.tsx pendingComponent (SupplierInvoicesLoading) at f55bc8614 (purchasing.delta.01); renders the shared ListPageSkeleton; covered by -detail-loading-states.test.ts
 files,src/app/(dashboard)/supplier-invoices/new/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/new.tsx (beforeLoad redirect, replace; allowlist pinned by apps/web/src/routes/_app/-purchasing-web02-routes.test.ts)"
-files,src/app/(dashboard)/supplier-invoices/page.tsx,delta,"delta b0b481b9d..f55bc8614: +595/-356; apps/web/src/routes/_app/supplier-invoices/index.tsx; the ?new=1 modal is purchasing.web.03's NewSupplierInvoiceDialog (apps/web/src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx), loaded by the route's dynamic import"
+files,src/app/(dashboard)/supplier-invoices/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx; the ?new=1 modal is purchasing.web.03's NewSupplierInvoiceDialog (apps/web/src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx), loaded by the route's dynamic import (at f55bc8614, purchasing.delta.02)"
 files,src/app/(dashboard)/supplier-invoices/payment-files/loading.tsx,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx pendingComponent (ListPageSkeleton)
-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx; the betalfil download reads apiUrl (bearer-token API on another origin)
+files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/payment-files.tsx; the betalfil download reads apiUrl (bearer-token API on another origin) (at f55bc8614, purchasing.delta.02)"
 files,src/components/expenses/ExpenseClaimantFields.tsx,delta,delta b0b481b9d..f55bc8614: +39/-22; apps/web/src/components/expenses/ExpenseClaimantFields.tsx (replaces integrations_core's stub; /salary/employees is salary's: until it lands the picker lists no employees)
 files,src/components/expenses/PayerChoiceSelect.tsx,done,apps/web/src/components/expenses/PayerChoiceSelect.tsx (replaces integrations_core's stub)
 files,src/components/supplier-invoices/StagePipeline.tsx,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/StagePipeline.tsx (the detail page's StageSteps strip)
 files,src/components/supplier-invoices/PaymentFileDialog.tsx,delta,delta b0b481b9d..f55bc8614: +70/-49; ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/PaymentFileDialog.tsx (the list and detail pages' betalfil dialog; download via apiUrl)
 pages,src/app/(dashboard)/supplier-invoices/[id]/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/$id.tsx at f55bc8614 (purchasing.delta.01); vitest -purchasing-web02-pages.test.tsx
 pages,src/app/(dashboard)/supplier-invoices/new/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
-pages,src/app/(dashboard)/supplier-invoices/page.tsx,delta,delta b0b481b9d..f55bc8614: +595/-356; apps/web/src/routes/_app/supplier-invoices/index.tsx
-pages,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
+pages,src/app/(dashboard)/supplier-invoices/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx (at f55bc8614, purchasing.delta.02)"
+pages,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/payment-files.tsx (at f55bc8614, purchasing.delta.02)"
 stubs,web:apps/web/src/components/expenses/PayerChoiceSelect.tsx,done,ported: apps/web/src/components/expenses/PayerChoiceSelect.tsx (purchasing.web.02)
 stubs,web:apps/web/src/components/expenses/ExpenseClaimantFields.tsx,done,ported: apps/web/src/components/expenses/ExpenseClaimantFields.tsx (purchasing.web.02)
 chunks,purchasing.web.02,done,"all 8 file rows and 4 page rows closed, plus StagePipeline and PaymentFileDialog ported early from purchasing.web.04; Accounted has no tests for these pages or components (0/0); 25 new vitest cases (-purchasing-web02-routes.test.ts, -purchasing-web02-pages.test.tsx, components/expenses/expenses-web02.test.tsx); new stub: invoicing's LinkVoucherPicker"
@@ -503,5 +503,19 @@ files,src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,tod
 tests,src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,todo,the attest panel's half of both cases ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/attest-steps-render.test.ts; purchasing.web.05 adds AttestBatchPage and AttestLinkPage
 stubs,web:apps/web/src/lib/supplier-invoices/lifecycle.ts companyAttestsSupplierInvoices,done,apps/web/src/lib/supplier-invoices/lifecycle.ts is the whole file at f55bc8614 (purchasing.delta.01)
 stubs,web:apps/web/src/lib/supplier-invoices/stages.ts openPaymentMarker,done,apps/web/src/lib/supplier-invoices/stages.ts is the whole file at f55bc8614 (purchasing.delta.01)
-stubs,web:source-pin suites waiting on purchasing.delta.01,done,"purchasing.delta.01 is closed: the supplier-invoices case of -detail-loading-states.test.ts runs and passes; -sales-purchasing-layout.test.ts and -supplier-invoice-book-confirm.test.ts no longer wait on it"
+stubs,web:source-pin suites waiting on purchasing.delta.01,done,purchasing.delta.01 is closed: the supplier-invoices case of -detail-loading-states.test.ts runs and passes; -sales-purchasing-layout.test.ts and -supplier-invoice-book-confirm.test.ts no longer wait on it
 chunks,purchasing.delta.01,done,"all 6 delta rows closed in 3 parts (expenses/new dropped upstream, purchases re-homed to its redirect); attest-steps-render.test.ts stays open with purchasing.web.05"
+files,src/app/api/mileage/salary-push/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py; cases 8/8
+tests,src/app/api/mileage/salary-push/__tests__/route.test.ts,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
+files,src/lib/mileage/counter-accounts.ts,done,ported early by purchasing.delta.02: services/api/src/api/expenses/mileage_counter_accounts.py (also web: apps/web/src/lib/mileage/counter-accounts.ts)
+files,src/lib/mileage/__tests__/counter-accounts.test.ts,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_mileage_counter_accounts.py; cases 8/8
+files,src/lib/supplier-invoices/__tests__/list-search.test.ts,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-search.test.ts (vitest); cases 14/14
+files,src/lib/supplier-invoices/__tests__/list-tabs.test.ts,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-tabs.test.ts (vitest); cases 16/16
+tests,src/lib/mileage/__tests__/counter-accounts.test.ts,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_mileage_counter_accounts.py; cases 8/8
+tests,src/lib/supplier-invoices/__tests__/list-search.test.ts,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-search.test.ts (vitest); cases 14/14
+tests,src/lib/supplier-invoices/__tests__/list-tabs.test.ts,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-tabs.test.ts (vitest); cases 16/16
+files,src/lib/supplier-invoices/list-search.ts,done,ported early by purchasing.delta.02: web only (the list page is its one reader): apps/web/src/lib/supplier-invoices/list-search.ts
+files,src/components/supplier-invoices/SupplierInboxAddress.tsx,done,ported early by purchasing.delta.02: apps/web/src/components/supplier-invoices/SupplierInboxAddress.tsx
+files,src/lib/supplier-invoices/list-tabs.ts,todo,also web: apps/web/src/lib/supplier-invoices/list-tabs.ts (purchasing.delta.02); the server half is left
+files,src/lib/supplier-invoices/to-pay.ts,todo,also web: apps/web/src/lib/supplier-invoices/to-pay.ts and to-pay.test.ts (purchasing.delta.02); the server half is left
+stubs,api.expenses.mileage_counter_accounts.MILEAGE_COUNTER_ACCOUNTS,done,"ported: services/api/src/api/expenses/mileage_counter_accounts.py, read by mileage_service"

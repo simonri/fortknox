@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -58,8 +59,10 @@ vi.mock("@/components/auth/HrefLink", () => ({
   ),
 }));
 // RecordHeader's crumb is a router Link; these mounts have no router.
+const preloadRoute = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useRouter: () => ({ preloadRoute }),
   Link: ({ to, children }: { to: string; children: ReactNode }) => (
     <a href={to}>{children}</a>
   ),
@@ -68,6 +71,10 @@ const search = vi.hoisted(() => ({ value: "" }));
 vi.mock("@/lib/navigation/use-search-params", () => ({
   useSearchParams: () => new URLSearchParams(search.value),
   usePathname: () => "/supplier-invoices",
+}));
+const attestPolicyOn = vi.hoisted(() => ({ value: false }));
+vi.mock("@/components/supplier-invoices/use-attest-policy-on", () => ({
+  useAttestPolicyOn: () => attestPolicyOn.value,
 }));
 const push = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
@@ -80,6 +87,7 @@ vi.mock("@/components/common/DetailPager", () => ({
 // EmptyState's action is a router Link; these mounts have no router.
 vi.mock("@/components/ui/empty-state", () => ({
   EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
+  NotFoundState: ({ title }: { title: string }) => <p>{title}</p>,
   LoadError: ({ title, onRetry }: { title: string; onRetry: () => void }) => (
     <div>
       <p>{title}</p>
@@ -148,13 +156,12 @@ const BATCH = {
 function respond(path: string): { status: number; body: unknown } {
   if (path === "/supplier-invoices?status=all")
     return { status: 200, body: { data: [INVOICE] } };
-  if (path === "/supplier-invoices/payment-batches?status=created")
-    return {
-      status: 200,
-      body: { data: [{ supplier_invoice_ids: [INVOICE.id] }] },
-    };
-  if (path === "/supplier-invoices/payment-batches?status=all")
-    return { status: 200, body: { data: [BATCH] } };
+  if (path === "/supplier-invoices?status=unsettled")
+    return { status: 200, body: { data: [INVOICE] } };
+  if (
+    path === "/supplier-invoices/payment-batches?status=all&limit=50&offset=0"
+  )
+    return { status: 200, body: { data: [BATCH], count: 1 } };
   if (path === `/supplier-invoices/${INVOICE.id}`)
     return { status: 200, body: { data: INVOICE } };
   if (path === `/supplier-invoices/lifecycle?ids=${INVOICE.id}`)
@@ -214,48 +221,179 @@ afterEach(() => {
   push.mockReset();
   replace.mockReset();
   search.value = "";
+  attestPolicyOn.value = false;
   vi.restoreAllMocks();
 });
 
 describe("/supplier-invoices", () => {
-  it("lists the invoices GET /supplier-invoices?status=all returns, with the I betalfil chip", async () => {
-    serve();
+  const t = sv.supplier_invoices;
+
+  type Row = Record<string, unknown> & { id: string };
+  const row = (id: string, name: string, fields: Record<string, unknown>) => ({
+    ...INVOICE,
+    id,
+    supplier: { id: `sup-${id}`, name },
+    supplier_invoice_number: `nr-${id}`,
+    ...fields,
+  });
+
+  /** Serves the list: the open invoices first, the whole register beside them, plus `over`'s own answers. */
+  function serveList(
+    all: Row[],
+    over: (path: string, method: string) => unknown = () => undefined,
+  ) {
+    apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      const own = over(path, init?.method ?? "GET");
+      if (own !== undefined) {
+        const answer = (await own) as { status: number; body: unknown };
+        return new Response(JSON.stringify(answer.body), {
+          status: answer.status,
+        });
+      }
+      if (path === "/supplier-invoices?status=all")
+        return new Response(JSON.stringify({ data: all }), { status: 200 });
+      if (path === "/supplier-invoices?status=unsettled")
+        return new Response(
+          JSON.stringify({
+            data: all.filter(
+              (inv) =>
+                !["paid", "credited", "reversed"].includes(String(inv.status)),
+            ),
+          }),
+          { status: 200 },
+        );
+      const { status, body } = respond(path);
+      return new Response(JSON.stringify(body), { status });
+    });
+  }
+
+  async function open(query = "") {
+    search.value = query;
     const Page = ListRoute.options.component;
     expect(Page).toBeDefined();
     if (!Page) return;
     await Page.preload?.();
     mount(Page);
+  }
 
-    expect(await screen.findByText("Derome AB")).toBeTruthy();
-    expect(screen.getByText("4711")).toBeTruthy();
+  const DUE = "2999-01-31";
+  const REGISTER = [
+    row("open", "Öppen AB", { due_date: DUE }),
+    row("file", "Filen AB", {
+      due_date: DUE,
+      open_payment: {
+        batch: { id: "b-1", created_at: "2026-03-10" },
+        payment_order: null,
+      },
+    }),
+    row("paid", "Betald AB", {
+      status: "paid",
+      paid_at: "2026-03-20",
+      remaining_amount: 0,
+      payment_reference: "5501 2233",
+    }),
+  ];
+
+  it("opens on Att hantera, with the payment that already covers a row on it", async () => {
+    serveList(REGISTER);
+    await open();
+    expect(await screen.findByText("Öppen AB")).toBeTruthy();
+    expect(screen.getByText("Filen AB")).toBeTruthy();
+    expect(screen.getByText(t.in_batch_chip)).toBeTruthy();
+    // Settled invoices are one choice away.
+    expect(screen.queryByText("Betald AB")).toBeNull();
+    // No attest policy: a registered invoice is ready to pay, and nothing asks for Attestera.
     expect(
-      await screen.findByText(sv.supplier_invoices.in_batch_chip),
-    ).toBeTruthy();
-    // A registered, unattested row offers attest on an accrual company.
-    expect(await screen.findByText(sv.supplier_invoices.approve)).toBeTruthy();
+      screen.getAllByText(t.status_registered_to_pay, { selector: "td *" })
+        .length,
+    ).toBe(2);
+    expect(screen.queryByText(t.approve)).toBeNull();
   });
 
-  it("opens the invoice when a row is clicked", async () => {
-    serve();
-    const Page = ListRoute.options.component;
-    if (!Page) return;
-    await Page.preload?.();
-    mount(Page);
-    fireEvent.click(await screen.findByText("Derome AB"));
-    expect(push).toHaveBeenCalledWith(`/supplier-invoices/${INVOICE.id}`);
+  it("opens the tab ?tab= names", async () => {
+    serveList(REGISTER);
+    await open("tab=paid");
+    expect(await screen.findByText("Betald AB")).toBeTruthy();
+    expect(screen.queryByText("Öppen AB")).toBeNull();
+  });
+
+  it("paints the open invoices before the whole register has landed", async () => {
+    let land: (answer: { status: number; body: unknown }) => void = () => {};
+    const whole = new Promise((resolve) => {
+      land = resolve;
+    });
+    serveList(REGISTER, (path) =>
+      path === "/supplier-invoices?status=all" ? whole : undefined,
+    );
+    await open("tab=all");
+    expect(await screen.findByText("Öppen AB")).toBeTruthy();
+    expect(screen.getByText(t.history_loading)).toBeTruthy();
+    expect(screen.queryByText("Betald AB")).toBeNull();
+    land({ status: 200, body: { data: REGISTER } });
+    expect(await screen.findByText("Betald AB")).toBeTruthy();
+    expect(screen.queryByText(t.history_loading)).toBeNull();
+  });
+
+  it("offers Attestera on an unattested row when the company attests", async () => {
+    attestPolicyOn.value = true;
+    serveList(REGISTER);
+    await open();
+    expect((await screen.findAllByText(t.approve)).length).toBe(2);
+  });
+
+  it("finds a paid invoice by its OCR and says it is outside the view", async () => {
+    serveList(REGISTER);
+    await open();
+    await screen.findByText("Öppen AB");
+    fireEvent.change(screen.getByPlaceholderText(t.search_placeholder), {
+      target: { value: "55012233" },
+    });
+    expect(screen.queryByText("Öppen AB")).toBeNull();
+    fireEvent.click(await screen.findByText(t.show_all));
+    expect(await screen.findByText("Betald AB")).toBeTruthy();
+    // Found by the reference alone: the row says why it is here.
+    expect(
+      screen.getAllByText(
+        t.search_hit_reference.replace("{reference}", "5501 2233"),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("opens the invoice when a row is clicked, warming its route on the press", async () => {
+    serveList(REGISTER);
+    await open();
+    const cell = await screen.findByText("Öppen AB");
+    fireEvent.mouseDown(cell);
+    expect(preloadRoute).toHaveBeenCalledWith({
+      to: "/supplier-invoices/$id",
+      params: { id: "open" },
+    });
+    fireEvent.click(cell);
+    expect(push).toHaveBeenCalledWith("/supplier-invoices/open");
   });
 
   it("shows the empty state when there are no invoices", async () => {
-    apiFetch.mockImplementation(
-      async () => new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    serveList([]);
+    await open();
+    expect(await screen.findByText(t.empty_title)).toBeTruthy();
+  });
+
+  it("says nothing is left to handle when every invoice is settled", async () => {
+    serveList(REGISTER.slice(2));
+    await open();
+    expect(await screen.findByText(t.empty_outstanding_title)).toBeTruthy();
+  });
+
+  it("says the read failed, and Försök igen reads again", async () => {
+    let up = false;
+    serveList(REGISTER, () =>
+      up ? undefined : { status: 500, body: { error: "x" } },
     );
-    const Page = ListRoute.options.component;
-    if (!Page) return;
-    await Page.preload?.();
-    mount(Page);
-    expect(
-      await screen.findByText(sv.supplier_invoices.empty_title),
-    ).toBeTruthy();
+    await open();
+    expect(await screen.findByText(t.load_failed_title)).toBeTruthy();
+    up = true;
+    fireEvent.click(screen.getByText("retry-load"));
+    expect(await screen.findByText("Öppen AB")).toBeTruthy();
   });
 });
 
@@ -649,8 +787,119 @@ describe("/supplier-invoices/payment-files", () => {
       ),
     ).toBeTruthy();
     expect(apiFetch.mock.calls.map(([p]) => String(p))).toContain(
-      "/supplier-invoices/payment-batches?status=all",
+      "/supplier-invoices/payment-batches?status=all&limit=50&offset=0",
     );
+  });
+
+  const t = sv.supplier_payment_files;
+  const ITEM = {
+    id: "bi-1",
+    supplier_invoice_id: INVOICE.id,
+    payee_name: "Derome AB",
+    reference: "4711",
+    payment_date: "2026-03-31",
+    amount: 1250,
+    invoice: {
+      id: INVOICE.id,
+      status: "registered",
+      remaining_amount: 1250,
+      supplier_invoice_number: "4711",
+      arrival_number: 12,
+    },
+  };
+
+  async function openWith(
+    over: (path: string, method: string) => [number, unknown] | null,
+  ) {
+    apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      const own = over(path, init?.method ?? "GET");
+      const { status, body } = own
+        ? { status: own[0], body: own[1] }
+        : respond(path);
+      return new Response(JSON.stringify(body), { status });
+    });
+    const Page = PaymentFilesRoute.options.component;
+    if (!Page) return;
+    await Page.preload?.();
+    mount(Page);
+  }
+
+  const listed = () =>
+    screen.findByText(
+      t.settled_count.replace("{settled}", "1").replace("{total}", "2"),
+    );
+
+  it("says the list could not be read, and reads it again on request", async () => {
+    let up = false;
+    await openWith(() => (up ? null : [500, { error: "x" }]));
+    const retry = await screen.findByText("retry-load");
+    up = true;
+    fireEvent.click(retry);
+    expect(await listed()).toBeTruthy();
+  });
+
+  it("pages older files in under Ladda fler", async () => {
+    const path = "/supplier-invoices/payment-batches?status=all&limit=";
+    const page = Array.from({ length: 50 }, (_, i) => ({
+      ...BATCH,
+      id: `b-${i}`,
+    }));
+    await openWith((p) =>
+      p === `${path}50&offset=0`
+        ? [200, { data: page, count: 51 }]
+        : p === `${path}100&offset=0`
+          ? [200, { data: [...page, { ...BATCH, item_count: 7 }], count: 51 }]
+          : null,
+    );
+    fireEvent.click(await screen.findByText(sv.common.load_more));
+    expect(
+      await screen.findByText(
+        t.settled_count.replace("{settled}", "1").replace("{total}", "7"),
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(sv.common.load_more)).toBeNull();
+  });
+
+  it("says the file is gone when its detail answers 404", async () => {
+    await openWith((p) =>
+      p === `/supplier-invoices/payment-batches/${BATCH.id}`
+        ? [404, { error: { code: "NOT_FOUND" } }]
+        : null,
+    );
+    fireEvent.click(await listed());
+    expect(await screen.findByText(t.detail_not_found)).toBeTruthy();
+  });
+
+  it("keeps the server's refusal in the cancel dialog", async () => {
+    await openWith((p, method) =>
+      p.endsWith("/cancel") && method === "POST"
+        ? [409, { error: { code: "X", message: "Filen är redan betald." } }]
+        : null,
+    );
+    fireEvent.click(await screen.findByText(t.cancel_batch));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByText(
+        t.cancel_confirm_action,
+      ),
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Filen är redan betald.",
+    );
+    expect(screen.getByText(t.cancel_confirm_body)).toBeTruthy();
+  });
+
+  it("lists each invoice Markera alla could not book with the server's reason", async () => {
+    await openWith((p) => {
+      if (p === `/supplier-invoices/payment-batches/${BATCH.id}`)
+        return [200, { data: { ...BATCH, items: [ITEM] } }];
+      if (p === `/supplier-invoices/${INVOICE.id}/mark-paid`)
+        return [400, { error: { code: "X", message: "Perioden är låst." } }];
+      return null;
+    });
+    fireEvent.click(await listed());
+    fireEvent.click(await screen.findByRole("button", { name: /Markera/ }));
+    expect(await screen.findByText("Derome AB · 4711")).toBeTruthy();
+    expect(screen.getByText(/Perioden är låst\./)).toBeTruthy();
   });
 
   it("shows the empty state when there are no batches", async () => {
