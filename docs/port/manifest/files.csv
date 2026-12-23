@@ -9040,7 +9040,7 @@ src/lib/parties/scb/org-number.ts,lib,api,6,parties,parties.api.03,done,"delta b
 src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/transport.py (PKCS#12 client certificate via cryptography + httpx)
 src/lib/parties/suggest.ts,lib,api,573,parties,parties.api.03,done,"delta b0b481b9d..f55bc8614: +96/-24; ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub); also web: apps/web/src/lib/parties/suggest.ts (SuggestionReason; parties.web.01); at the pin (parties.delta.03 part 1, early: its test is in part 1)"
 src/lib/payments/__tests__/allowance.test.ts,test,api,269,banking,banking.api.13,todo,
-src/lib/payments/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); services/api/src/api/tests/salary/test_bank_account.py"
+src/lib/payments/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,done,services/api/src/api/tests/salary/test_bank_account.py; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts
 src/lib/payments/__tests__/bank-days.test.ts,test,api,73,banking,banking.api.14,todo,
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,api,245,banking,banking.api.14,todo,
 src/lib/payments/__tests__/batch-attest.test.ts,test,api,168,banking,banking.delta.09,todo,
@@ -9065,7 +9065,7 @@ src/lib/payments/__tests__/usage-packs.test.ts,test,api,72,banking,banking.api.1
 src/lib/payments/__tests__/usage.test.ts,test,api,203,banking,banking.api.17,todo,
 src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,todo,
 src/lib/payments/attest-gate.ts,lib,api,37,banking,banking.api.13,todo,
-src/lib/payments/bank-account.ts,lib,api,361,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +52/-72; renamed upstream from src/lib/salary/payment/bank-account.ts (b0b481b9d..f55bc8614, similarity 80%); ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts); web copy at f55bc8614 since salary.delta.01: apps/web/src/lib/payments/bank-account.ts"
+src/lib/payments/bank-account.ts,lib,api,361,salary,salary.api.05,done,"services/api/src/api/salary/payment/bank_account.py (SVEA_BANK_BICS, is_svea_bank_iban, settings_bank_bic by salary.delta.04; the resolver upstream moved to lib/bankgiro/domestic-account.ts still lives here until purchasing.api.07); also web: apps/web/src/lib/payments/bank-account.ts; renamed upstream from src/lib/salary/payment/bank-account.ts"
 src/lib/payments/bank-days.ts,lib,api,68,banking,banking.api.14,todo,
 src/lib/payments/bankgiro-lookup.ts,lib,api,262,banking,banking.api.14,todo,
 src/lib/payments/batch-eligibility.ts,lib,api,174,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +59/-8; services/api/src/api/transactions/payments/batch_eligibility.py
@@ -9987,9 +9987,9 @@ src/lib/rules/__tests__/track-record.test.ts,test,api,90,bookkeeping,bookkeeping
 src/lib/rules/model.ts,lib,api,193,bookkeeping,bookkeeping.api.12,done,"delta b0b481b9d..f55bc8614: +50/-2; services/api/src/api/bookkeeping/rules_model.py (aliasPatterns, USER_SETTABLE_MODES, RuleMode early by bookkeeping.api.02 in rules_service.py, re-exported); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py; also web: apps/web/src/lib/rules/model.ts (whole file, by bookkeeping.web.02, with model.test.ts run as vitest); web copy apps/web/src/lib/rules/model.ts partly at f55bc8614 by bookkeeping.delta.08 (always_review, TemplateVatTreatment, RuleOneClick, ruleOneClick); its model.test.ts ruleOneClick cases are not ported yet; at f55bc8614 by bookkeeping.delta.29: ruleOneClick is read by the web only (apps/web/src/lib/rules/model.ts), no Python copy"
 src/lib/rules/service.ts,lib,api,287,bookkeeping,bookkeeping.api.12,done,"delta b0b481b9d..f55bc8614: +184/-29; ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/rules_service.py (the pre-ladder 42703 fallback not ported: the baseline has the ladder columns, DECISIONS 2026-11-16 bookkeeping.api.02); updateRule (with always_review in RULE_COLUMNS) ported early by bookkeeping.delta.05, setRuleMode removed as upstream; at f55bc8614 by bookkeeping.delta.29: list_rules ordered by id last, list_rule_matches from the Swedish year; the always_review 42703 fallback not ported (the baseline has the column)"
 src/lib/rules/track-record.ts,lib,api,105,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/rule_track_record.py; ported early by bookkeeping.delta.05 (GET /rules/{id}); the 42703 no-version-column fallback not ported: the baseline has categorization_templates.version
-src/lib/salary/__tests__/__snapshots__/run-calculation-golden.test.ts.snap,test,api,0,salary,salary.delta.04,todo,
-src/lib/salary/__tests__/absence.test.ts,test,api,637,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +206/-11; services/api/src/api/tests/salary/test_absence.py
-src/lib/salary/__tests__/account-mapping.test.ts,test,api,231,salary,salary.delta.04,todo,
+src/lib/salary/__tests__/__snapshots__/run-calculation-golden.test.ts.snap,test,api,0,salary,salary.delta.04,done,"services/api/src/api/tests/parity/salary/run_calculation_golden.expected.json.gz, converted by docs/port/tools/parity/convert_payroll_golden.py (scenarios A-D); read by run-calculation-golden.test.ts (salary.delta.08)"
+src/lib/salary/__tests__/absence.test.ts,test,api,637,salary,salary.api.02,done,services/api/src/api/tests/salary/test_absence.py; at f55bc8614 by salary.delta.01
+src/lib/salary/__tests__/account-mapping.test.ts,test,api,231,salary,salary.delta.04,done,services/api/src/api/tests/salary/test_account_mapping.py
 src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,api,158,salary,salary.api.11,todo,
 src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,api,2563,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +1847/-48; services/api/src/api/tests/salary/test_agi_generate_declaration.py
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,api,53,salary,salary.api.02,done,services/api/src/api/tests/salary/test_agi_reporting_period.py
@@ -10067,7 +10067,7 @@ src/lib/salary/__tests__/recurring-lines.test.ts,test,api,107,salary,salary.api.
 src/lib/salary/__tests__/regional-support.test.ts,test,api,98,salary,salary.api.12,todo,
 src/lib/salary/__tests__/register-locks.test.ts,test,api,1265,salary,salary.api.06,delta,delta b0b481b9d..f55bc8614: +1189/-152; services/api/src/api/tests/salary/test_register_locks.py
 src/lib/salary/__tests__/run-calculation-effective.test.ts,test,api,386,salary,salary.delta.08,todo,
-src/lib/salary/__tests__/run-calculation-golden.test.ts,test,api,846,salary,salary.delta.08,todo,
+src/lib/salary/__tests__/run-calculation-golden.test.ts,test,api,846,salary,salary.delta.08,todo,expected values ready: tests/parity/salary/run_calculation_golden.expected.json.gz (salary.delta.04)
 src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,api,126,salary,salary.delta.08,todo,
 src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,api,181,salary,salary.delta.08,todo,
 src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,api,548,salary,salary.delta.08,todo,
@@ -10122,12 +10122,12 @@ src/lib/salary/__tests__/vacation-year.test.ts,test,api,92,salary,salary.api.10,
 src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,api,313,salary,salary.api.13,todo,
 src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,api,681,salary,salary.api.13,todo,
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,api,74,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vaxa_stod.py
-src/lib/salary/__tests__/work-schedule-threading.test.ts,test,api,77,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +6/-32; services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
+src/lib/salary/__tests__/work-schedule-threading.test.ts,test,api,77,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +6/-32; services/api/src/api/tests/salary/test_work_schedule_threading.py (ported early by salary.api.01)
 src/lib/salary/__tests__/work-schedule.test.ts,test,api,146,salary,salary.api.10,done,services/api/src/api/tests/salary/test_work_schedule.py
 src/lib/salary/__tests__/worked-days.test.ts,test,api,790,salary,salary.api.10,done,services/api/src/api/tests/salary/test_worked_days.py; ported early by salary.delta.02
 src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,done,services/api/src/api/tests/salary/test_ytd.py
 src/lib/salary/absence.ts,lib,api,417,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/absence.py; at f55bc8614 by salary.delta.01
-src/lib/salary/account-mapping.ts,lib,api,269,salary,salary.api.02,delta,"delta b0b481b9d..f55bc8614: +154/-35; ported early by salary.api.01: services/api/src/api/salary/account_mapping.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/account-mapping.ts (keep ""also web"" when closing)"
+src/lib/salary/account-mapping.ts,lib,api,269,salary,salary.api.02,delta,"delta b0b481b9d..f55bc8614: +154/-35; ported early by salary.api.01: services/api/src/api/salary/account_mapping.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/account-mapping.ts (keep ""also web"" when closing); the server module at f55bc8614 by salary.delta.04; left: get_line_item_account and the SALARY_EMPLOYEE/OWNER/BOARD, SICK_PAY, VACATION_PAY and VACATION_ACCRUAL_EXPENSE constants go when salary_entries, run_calculation and expenses stop reading them"
 src/lib/salary/agi/avgifter-liability-account.ts,lib,api,124,salary,salary.api.11,todo,
 src/lib/salary/agi/generate-declaration.ts,lib,api,1283,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +742/-260; ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
 src/lib/salary/agi/kontrollera-schemas.ts,lib,api,124,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +16/-11; services/api/src/api/salary/agi/kontrollera_schemas.py
@@ -12927,7 +12927,7 @@ src/lib/reports/__tests__/trial-balance-dimensions.test.ts,test,api,186,reports,
 src/lib/reports/__tests__/trial-balance.test.ts,test,api,836,reports,reports.api.08,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,api,130,reports,reports.api.08,dropped,deleted upstream at f55bc8614
 src/lib/reports/avgifter-basis.ts,lib,api,149,reports,reports.api.02,dropped,deleted upstream at f55bc8614
-src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
+src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,dropped,"deleted upstream at f55bc8614 with absence-calculator.ts, no successor; test_absence_calculator.py removed by salary.delta.04 (its work-schedule cases moved to test_work_schedule_threading.py)"
 src/lib/salary/__tests__/ku10-generator.test.ts,test,api,57,salary,salary.api.04,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_ku10_generator.py
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salary.api.06,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_recalculate_draft_run.py
 src/lib/salary/__tests__/traktamente.test.ts,test,api,163,salary,salary.api.10,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_traktamente.py

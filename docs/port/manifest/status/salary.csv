@@ -82,7 +82,7 @@ files,src/lib/salary/employee-recurring-lines.ts,done,ported early by salary.api
 files,src/lib/salary/recurring-lines.ts,delta,"delta b0b481b9d..f55bc8614: +35/-52; ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/recurring-lines.ts (keep ""also web"" when closing)"
 files,src/lib/salary/opening-balances.ts,done,ported early by salary.api.01: services/api/src/api/salary/opening_balances.py; at f55bc8614 by salary.delta.01
 files,src/lib/salary/payslip-lines.ts,done,services/api/src/api/salary/payslip_lines.py; at f55bc8614; ported early by salary.delta.02
-files,src/lib/salary/account-mapping.ts,delta,"delta b0b481b9d..f55bc8614: +154/-35; ported early by salary.api.01: services/api/src/api/salary/account_mapping.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/account-mapping.ts (keep ""also web"" when closing)"
+files,src/lib/salary/account-mapping.ts,delta,"delta b0b481b9d..f55bc8614: +154/-35; ported early by salary.api.01: services/api/src/api/salary/account_mapping.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/account-mapping.ts (keep ""also web"" when closing); the server module at f55bc8614 by salary.delta.04; left: get_line_item_account and the SALARY_EMPLOYEE/OWNER/BOARD, SICK_PAY, VACATION_PAY and VACATION_ACCRUAL_EXPENSE constants go when salary_entries, run_calculation and expenses stop reading them"
 files,src/lib/salary/one-off-tax.ts,done,ported early by salary.api.01: services/api/src/api/salary/one_off_tax.py
 files,src/lib/salary/calculated-line-items.ts,delta,delta b0b481b9d..f55bc8614: +32/-3; ported early by salary.api.01: services/api/src/api/salary/calculated_line_items.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/calculated-line-items.ts
 files,src/lib/salary/run-status-recall.ts,delta,delta b0b481b9d..f55bc8614: +36/-9; ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
@@ -223,10 +223,10 @@ files,src/lib/salary/__tests__/calculation-policy.test.ts,delta,delta b0b481b9d.
 tests,src/lib/salary/__tests__/calculation-policy.test.ts,delta,delta b0b481b9d..f55bc8614: +26/-0; cases 22/22 (test_calculation_policy.py)
 files,src/lib/salary/__tests__/tax-tables.test.ts,delta,delta b0b481b9d..f55bc8614: +54/-0; services/api/src/api/tests/salary/test_tax_tables.py (ported early by salary.api.01)
 tests,src/lib/salary/__tests__/tax-tables.test.ts,delta,delta b0b481b9d..f55bc8614: +54/-0; cases 31/31 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch)
-files,src/lib/salary/__tests__/absence-calculator.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
-tests,src/lib/salary/__tests__/absence-calculator.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 18/18 (test_absence_calculator.py)
-files,src/lib/salary/__tests__/work-schedule-threading.test.ts,delta,delta b0b481b9d..f55bc8614: +6/-32; services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
-tests,src/lib/salary/__tests__/work-schedule-threading.test.ts,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_absence_calculator.py TestNonDefaultScheduleFourDayWeek)
+files,src/lib/salary/__tests__/absence-calculator.test.ts,dropped,"deleted upstream at f55bc8614 with absence-calculator.ts, no successor; test_absence_calculator.py removed by salary.delta.04 (its work-schedule cases moved to test_work_schedule_threading.py)"
+tests,src/lib/salary/__tests__/absence-calculator.test.ts,dropped,"deleted upstream at f55bc8614; the module itself goes with salary.delta.12, its parity fixtures cover it until then"
+files,src/lib/salary/__tests__/work-schedule-threading.test.ts,delta,delta b0b481b9d..f55bc8614: +6/-32; services/api/src/api/tests/salary/test_work_schedule_threading.py (ported early by salary.api.01)
+tests,src/lib/salary/__tests__/work-schedule-threading.test.ts,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_work_schedule_threading.py TestNonDefaultScheduleFourDayWeek)
 chunks,salary.api.01,done,"all 36 rows closed; the calculate route ported with run-calculation, calculation-engine, calculation-policy, tax-tables(+fallback), absence-calculator, derive-absence-line-items and calendar-leave early"
 tests,src/lib/salary/__tests__/calculation-engine.test.ts,delta,"delta b0b481b9d..f55bc8614: +535/-137; cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
 tests,src/lib/salary/__tests__/benefit-payment.test.ts,delta,delta b0b481b9d..f55bc8614: +75/-5; cases 35/35 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)
@@ -243,8 +243,8 @@ routes,src/app/api/salary/tax-tables/lookup/route.ts,dropped,deleted upstream wi
 files,src/app/api/salary/tax-tables/status/route.ts,done,services/api/src/api/salary/tax_table_endpoints.py (GET /salary/tax-tables/status); at f55bc8614 by salary.delta.03
 routes,src/app/api/salary/tax-tables/status/route.ts,done,GET /salary/tax-tables/status; at f55bc8614 by salary.delta.03
 events,salary_run.created,done,emitted by POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
-files,src/lib/salary/__tests__/absence.test.ts,delta,delta b0b481b9d..f55bc8614: +206/-11; services/api/src/api/tests/salary/test_absence.py
-tests,src/lib/salary/__tests__/absence.test.ts,delta,delta b0b481b9d..f55bc8614: +206/-11; cases 23/23 (test_absence.py)
+files,src/lib/salary/__tests__/absence.test.ts,done,services/api/src/api/tests/salary/test_absence.py; at f55bc8614 by salary.delta.01
+tests,src/lib/salary/__tests__/absence.test.ts,done,cases 29/29 (test_absence.py)
 files,src/lib/salary/__tests__/agi-generate-declaration.test.ts,delta,delta b0b481b9d..f55bc8614: +1847/-48; services/api/src/api/tests/salary/test_agi_generate_declaration.py
 tests,src/lib/salary/__tests__/agi-generate-declaration.test.ts,delta,delta b0b481b9d..f55bc8614: +1847/-48; cases 25/25 (test_agi_generate_declaration.py)
 files,src/lib/salary/__tests__/agi-reporting-period.test.ts,done,services/api/src/api/tests/salary/test_agi_reporting_period.py
@@ -346,8 +346,8 @@ files,src/lib/salary/__tests__/payslip-lines.test.ts,delta,delta b0b481b9d..f55b
 tests,src/lib/salary/__tests__/payslip-lines.test.ts,delta,"delta b0b481b9d..f55bc8614: +360/-6; cases 32/32 (test_payslip_lines.py; real rows; the table-order asserts are asserted on what is stored, 'before reading anything' with a run id that does not exist); salary.delta.02 updated the cases its early port changed and added some of the new ones, the rest is open"
 files,src/lib/salary/__tests__/payslip-zip-report.test.ts,done,apps/web/src/lib/salary/payslip-zip-report.test.ts (vitest)
 tests,src/lib/salary/__tests__/payslip-zip-report.test.ts,done,cases 12/12 (vitest)
-files,src/lib/payments/__tests__/bank-account.test.ts,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); services/api/src/api/tests/salary/test_bank_account.py"
-tests,src/lib/payments/__tests__/bank-account.test.ts,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); cases 45/45 (test_bank_account.py)"
+files,src/lib/payments/__tests__/bank-account.test.ts,done,services/api/src/api/tests/salary/test_bank_account.py; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts
+tests,src/lib/payments/__tests__/bank-account.test.ts,done,cases 45/45 (test_bank_account.py)
 files,src/lib/salary/payment/__tests__/bank-list.test.ts,delta,delta b0b481b9d..f55bc8614: +45/-4; services/api/src/api/tests/salary/test_bank_list.py
 tests,src/lib/salary/payment/__tests__/bank-list.test.ts,delta,"delta b0b481b9d..f55bc8614: +45/-4; cases 10/10 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database)"
 files,src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,done,services/api/src/api/tests/salary/test_bg_lb_generator.py
@@ -441,7 +441,7 @@ chunks,salary.script.01,done,"all 3 file rows closed (2 scripts as api.cli salar
 files,src/app/(dashboard)/salary/page.tsx,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/index.tsx; cases in src/routes/-salary-routes.test.tsx
 files,src/app/(dashboard)/salary/employees/page.tsx,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/index.tsx; cases in -salary-pages-mount.test.tsx
 files,src/app/(dashboard)/salary/employees/[id]/page.tsx,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/$id.tsx; cases in -salary-pages-mount.test.tsx; EmployeeRecurringLinesPanel takes the default-account props, read from salary.delta.03"
-files,src/app/(dashboard)/salary/runs/[id]/page.tsx,done,"apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub"
+files,src/app/(dashboard)/salary/runs/[id]/page.tsx,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub
 files,src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx; cases in -salary-pages-mount.test.tsx; AddPayslipLineDialog takes the four new props, read from its own delta"
 files,src/app/payslip/[token]/page.tsx,done,"apps/web/src/routes/payslip/$token.tsx (the server component's loadPayslip and effectiveRow are GET /payslip/{token} in services/api/src/api/salary/document_endpoints.py, tests/salary/test_public_payslip_page_route.py); at f55bc8614 since salary.delta.03"
 files,src/app/(dashboard)/salary/loading.tsx,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/index.tsx SalaryLoading (ListPageSkeleton rows=5, no toolbar; the route's pendingComponent)"
@@ -451,7 +451,7 @@ files,src/app/payslip/[token]/loading.tsx,done,apps/web/src/routes/payslip/$toke
 pages,src/app/(dashboard)/salary/page.tsx,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/index.tsx; cases in src/routes/-salary-routes.test.tsx
 pages,src/app/(dashboard)/salary/employees/page.tsx,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/index.tsx; cases in -salary-pages-mount.test.tsx
 pages,src/app/(dashboard)/salary/employees/[id]/page.tsx,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/$id.tsx; cases in -salary-pages-mount.test.tsx; EmployeeRecurringLinesPanel takes the default-account props, read from salary.delta.03"
-pages,src/app/(dashboard)/salary/runs/[id]/page.tsx,done,"apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub"
+pages,src/app/(dashboard)/salary/runs/[id]/page.tsx,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub
 pages,src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx; cases in -salary-pages-mount.test.tsx; AddPayslipLineDialog takes the four new props, read from its own delta"
 pages,src/app/payslip/[token]/page.tsx,done,apps/web/src/routes/payslip/$token.tsx; at f55bc8614 since salary.delta.03
 files,src/components/salary/AGIPanel.tsx,done,apps/web/src/components/salary/AGIPanel.tsx; at f55bc8614 since salary.delta.03
@@ -461,7 +461,7 @@ files,src/components/salary/EmployeeRecurringLinesPanel.tsx,done,apps/web/src/co
 files,src/components/salary/EmployeeTaxCard.tsx,done,apps/web/src/components/salary/EmployeeTaxCard.tsx; at f55bc8614 since salary.delta.01 (keeps Fortknox's year-based tax column age limit)
 files,src/components/salary/MunicipalityCombobox.tsx,done,apps/web/src/components/salary/MunicipalityCombobox.tsx; at f55bc8614 since salary.delta.03
 files,src/components/salary/NewEmployeeDialog.tsx,done,apps/web/src/components/salary/NewEmployeeDialog.tsx; at f55bc8614 since salary.delta.03
-files,src/components/salary/OpeningBalancesPanel.tsx,done,"apps/web/src/components/salary/OpeningBalancesPanel.tsx (no TS test; 4 cases in routes/_app/salary/-salary-pages-mount.test.tsx); at f55bc8614 since salary.delta.03"
+files,src/components/salary/OpeningBalancesPanel.tsx,done,apps/web/src/components/salary/OpeningBalancesPanel.tsx (no TS test; 4 cases in routes/_app/salary/-salary-pages-mount.test.tsx); at f55bc8614 since salary.delta.03
 files,src/components/salary/PaymentBankList.tsx,done,ported early by salary.web.01: apps/web/src/components/salary/PaymentBankList.tsx; at f55bc8614 by salary.delta.04
 files,src/components/salary/PaymentFilePanel.tsx,done,ported early by salary.web.01: apps/web/src/components/salary/PaymentFilePanel.tsx; at f55bc8614 by salary.delta.04
 files,src/components/salary/SalaryCalendar.tsx,done,ported early by salary.web.01: apps/web/src/components/salary/SalaryCalendar.tsx; at f55bc8614 by salary.delta.04
@@ -482,7 +482,7 @@ files,src/lib/salary/tax-column.ts,done,"services/api/src/api/salary/tax_column.
 files,src/lib/salary/vacation-pay-rate.ts,delta,delta b0b481b9d..f55bc8614: +53/-8; ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*); also web: apps/web/src/lib/salary/vacation-pay-rate.ts (salary.web.01); web copy at f55bc8614 since salary.delta.01
 files,src/lib/salary/work-schedule.ts,done,"ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it); also web: apps/web/src/lib/salary/work-schedule.ts (salary.web.01, SalaryCalendar)"
 files,src/lib/salary/personnummer-format.ts,delta,"delta b0b481b9d..f55bc8614: +34/-38; ported early by salary.api.01: services/api/src/api/salary/personnummer.py; also web: apps/web/src/lib/salary/personnummer-format.ts (salary.web.01, tax-column's extractBirthDate)"
-files,src/lib/payments/bank-account.ts,delta,"delta b0b481b9d..f55bc8614: +52/-72; renamed upstream from src/lib/salary/payment/bank-account.ts (b0b481b9d..f55bc8614, similarity 80%); ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts); web copy at f55bc8614 since salary.delta.01: apps/web/src/lib/payments/bank-account.ts"
+files,src/lib/payments/bank-account.ts,done,"services/api/src/api/salary/payment/bank_account.py (SVEA_BANK_BICS, is_svea_bank_iban, settings_bank_bic by salary.delta.04; the resolver upstream moved to lib/bankgiro/domestic-account.ts still lives here until purchasing.api.07); also web: apps/web/src/lib/payments/bank-account.ts; renamed upstream from src/lib/salary/payment/bank-account.ts"
 files,src/lib/salary/payment/bank-list.ts,delta,"delta b0b481b9d..f55bc8614: +25/-6; ported early by salary.api.01: services/api/src/api/salary/payment/bank_list.py; also web: apps/web/src/lib/salary/payment/bank-list.ts (salary.web.01, the SalaryBankList type PaymentBankList reads); salary.delta.02 ported the server half at f55bc8614; salary.delta.04 the web copy; left: bank-list.test.ts"
 files,src/lib/salary/deviation-period.ts,delta,"delta b0b481b9d..f55bc8614: +43/-3; ported early by salary.api.01: services/api/src/api/salary/deviation_period.py; also web: apps/web/src/lib/salary/deviation-period.ts (monthWindow, runDeviationWindow, hasCustomDeviationWindow)"
 chunks,salary.web.01,done,"all 10 file rows closed (5 dashboard pages, the public payslip page with a new GET /payslip/{token}, 4 loading skeletons as pendingComponents); the 21 component rows of salary.web.02-04 ported early; 0 original test cases (no Accounted test covers these pages): 9 vitest cases in apps/web/src/routes/-salary-routes.test.tsx, 6 smoke mounts of every page with its components in apps/web/src/routes/_app/salary/-salary-pages-mount.test.tsx, and 6 pytest cases for the payslip page read"
@@ -655,3 +655,8 @@ files,src/lib/salary/run-row-vacation.ts,done,ported early by salary.delta.04: a
 files,src/lib/salary/__tests__/run-row-vacation.test.ts,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
 tests,src/lib/salary/__tests__/run-row-vacation.test.ts,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
 files,src/lib/salary/regional-support.ts,todo,"also web: apps/web/src/lib/salary/regional-support.ts (salary.delta.04, RunEmployeesTable); left: the server port"
+files,src/lib/salary/__tests__/account-mapping.test.ts,done,services/api/src/api/tests/salary/test_account_mapping.py
+tests,src/lib/salary/__tests__/account-mapping.test.ts,done,cases 17/17 (test_account_mapping.py; the backfill migration's two value lists copied in)
+files,src/lib/salary/__tests__/__snapshots__/run-calculation-golden.test.ts.snap,done,"services/api/src/api/tests/parity/salary/run_calculation_golden.expected.json.gz, converted by docs/port/tools/parity/convert_payroll_golden.py (scenarios A-D); read by run-calculation-golden.test.ts (salary.delta.08)"
+files,src/lib/salary/__tests__/run-calculation-golden.test.ts,todo,expected values ready: tests/parity/salary/run_calculation_golden.expected.json.gz (salary.delta.04)
+chunks,salary.delta.04,done,"all 19 rows closed over two parts (18 done, absence-calculator.test.ts dropped with upstream)"

@@ -3809,7 +3809,7 @@ src/lib/parties/resolver/__tests__/run-model-failure.test.ts,test,parties,1,68,d
 src/lib/parties/resolver/__tests__/run.test.ts,test,parties,7,143,done,delta b0b481b9d..f55bc8614: +20/-3; cases 7/7; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
 src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,235,done,delta b0b481b9d..f55bc8614: +2/-1; cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
 src/lib/payments/__tests__/allowance.test.ts,test,banking,15,269,todo,
-src/lib/payments/__tests__/bank-account.test.ts,test,salary,45,318,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); cases 45/45 (test_bank_account.py)"
+src/lib/payments/__tests__/bank-account.test.ts,test,salary,45,318,done,cases 45/45 (test_bank_account.py)
 src/lib/payments/__tests__/bank-days.test.ts,test,banking,10,73,todo,
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,banking,18,245,todo,
 src/lib/payments/__tests__/batch-attest.test.ts,test,banking,9,168,todo,
@@ -4301,8 +4301,8 @@ src/lib/reports/sru/__tests__/envelope.test.ts,test,tax,7,73,todo,
 src/lib/rules/__tests__/model.test.ts,test,bookkeeping,13,119,done,"delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 13/13 (the 5 ruleOneClick cases in apps/web/src/lib/rules/model.test.ts, its only consumer; bookkeeping.delta.29)"
 src/lib/rules/__tests__/service.test.ts,test,bookkeeping,4,75,done,"services/api/src/api/tests/bookkeeping/test_rules_service.py; cases 2/4 (the two pre-ladder/always_review 42703 fallback cases have nothing to cover: the baseline has the columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/rules/__tests__/track-record.test.ts,test,bookkeeping,6,90,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05
-src/lib/salary/__tests__/absence.test.ts,test,salary,29,637,delta,delta b0b481b9d..f55bc8614: +206/-11; cases 23/23 (test_absence.py)
-src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,todo,
+src/lib/salary/__tests__/absence.test.ts,test,salary,29,637,done,cases 29/29 (test_absence.py)
+src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,done,cases 17/17 (test_account_mapping.py; the backfill migration's two value lists copied in)
 src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,salary,13,158,todo,
 src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,106,2563,delta,delta b0b481b9d..f55bc8614: +1847/-48; cases 25/25 (test_agi_generate_declaration.py)
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,salary,5,53,done,cases 5/5 (test_agi_reporting_period.py)
@@ -4431,7 +4431,7 @@ src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,delta,delta b0b
 src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,todo,
 src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,todo,
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,salary,11,74,done,cases 11/11 (test_vaxa_stod.py)
-src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_absence_calculator.py TestNonDefaultScheduleFourDayWeek)
+src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_work_schedule_threading.py TestNonDefaultScheduleFourDayWeek)
 src/lib/salary/__tests__/work-schedule.test.ts,test,salary,15,146,done,cases 15/15 (test_work_schedule.py)
 src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,done,cases 38/38 (test_worked_days.py; real rows and the database's own refusals)
 src/lib/salary/__tests__/ytd.test.ts,test,salary,23,477,done,cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)
@@ -5774,7 +5774,7 @@ src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,1
 src/lib/reports/__tests__/trial-balance-dimensions.test.ts,test,reports,5,186,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/trial-balance.test.ts,test,reports,21,836,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,reports,14,130,dropped,deleted upstream at f55bc8614
-src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 18/18 (test_absence_calculator.py)
+src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,"deleted upstream at f55bc8614; the module itself goes with salary.delta.12, its parity fixtures cover it until then"
 src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_ku10_generator.py)
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 14/14 (test_recalculate_draft_run.py; the it.each over five statuses as a parametrize, 18 collected; parity test_parity_salary_api06.py)"
 src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
