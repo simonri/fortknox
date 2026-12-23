@@ -1,5 +1,5 @@
 """Ports of src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts (4) and
-[id]/link-to-voucher/__tests__/route.test.ts (3).
+[id]/link-to-voucher/__tests__/route.test.ts (7).
 
 The TS mocked invoicing's findMatchingVouchersForSupplierInvoice, resolveSupplierSettlementSide and
 linkSupplierInvoiceToVoucher; they are invoicing's (owner stubs until invoicing lands) and stay mocked here the same
@@ -104,6 +104,20 @@ async def test_candidates_answers_a_settled_invoice_with_no_candidates_and_never
 # ── POST /supplier-invoices/{id}/link-to-voucher ───────────────────────────────────────────────────────────────────
 
 
+def linked(**over: Any) -> dict[str, Any]:
+  result = {
+    "paymentId": "sip-1",
+    "invoiceStatus": "paid",
+    "paidAmount": 1000,
+    "remainingAmount": 0,
+    "paymentAmount": 1000,
+    "journalEntryId": VALID_JE_UUID,
+    "reconciledTransactionId": None,
+    **over,
+  }
+  return {"ok": True, "result": result}
+
+
 async def test_link_returns_400_when_journal_entry_id_is_missing(client: httpx.AsyncClient, company: UUID, mocks: Mocks) -> None:
   assert (await client.post(f"/supplier-invoices/{uuid4()}/link-to-voucher", json={})).status_code == 400
   assert mocks.link_calls == []
@@ -132,7 +146,46 @@ async def test_link_returns_200_with_the_linked_payment_payload_on_success(clien
     "sip-1",
     VALID_JE_UUID,
   )
-  assert mocks.link_calls == [(user.id, company, {"supplierInvoiceId": invoice_id, "journalEntryId": VALID_JE_UUID, "notes": None})]
+  assert mocks.link_calls == [(user.id, company, {"supplierInvoiceId": invoice_id, "journalEntryId": VALID_JE_UUID, "notes": None, "amount": None})]
+
+
+async def test_link_passes_a_stated_share_to_the_link_and_answers_with_what_the_voucher_has_left(
+  client: httpx.AsyncClient, company: UUID, mocks: Mocks
+) -> None:
+  mocks.link_answer = linked(paidAmount=1250, paymentAmount=1250, voucherRemaining=4000)
+  res = await client.post(f"/supplier-invoices/{uuid4()}/link-to-voucher", json={"journal_entry_id": VALID_JE_UUID, "amount": 1250})
+  assert res.status_code == 200
+  assert mocks.link_calls[0][2]["amount"] == 1250
+  assert res.json()["data"]["payment_amount"] == 1250
+  assert res.json()["data"]["voucher_remaining"] == 4000
+
+
+async def test_link_without_a_share_the_link_is_called_without_one(client: httpx.AsyncClient, company: UUID, mocks: Mocks) -> None:
+  mocks.link_answer = linked(voucherRemaining=0)
+  await client.post(f"/supplier-invoices/{uuid4()}/link-to-voucher", json={"journal_entry_id": VALID_JE_UUID})
+  assert mocks.link_calls[0][2]["amount"] is None
+
+
+@pytest.mark.parametrize("amount", [0, -1250, "1250"])
+async def test_link_returns_400_for_a_share_that_is_no_positive_number_and_never_calls_the_link(
+  client: httpx.AsyncClient, company: UUID, mocks: Mocks, amount: Any
+) -> None:
+  res = await client.post(f"/supplier-invoices/{uuid4()}/link-to-voucher", json={"journal_entry_id": VALID_JE_UUID, "amount": amount})
+  assert res.status_code == 400
+  assert mocks.link_calls == []
+
+
+async def test_link_maps_the_refusal_of_a_share_larger_than_the_voucher_has_left(client: httpx.AsyncClient, company: UUID, mocks: Mocks) -> None:
+  mocks.link_answer = {
+    "ok": False,
+    "code": "LINK_SI_VOUCHER_AMOUNT_EXCEEDS_VOUCHER",
+    "details": {"amount": 1250, "available": 750, "ap_debit": 5250, "already_linked": 4500},
+  }
+  res = await client.post(f"/supplier-invoices/{uuid4()}/link-to-voucher", json={"journal_entry_id": VALID_JE_UUID, "amount": 1250})
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "LINK_SI_VOUCHER_AMOUNT_EXCEEDS_VOUCHER"
+  # User-facing errors are Swedish.
+  assert "verifikationen har kvar" in res.json()["error"]["message"]
 
 
 async def test_link_maps_a_structured_failure_code_to_the_correct_http_status(client: httpx.AsyncClient, company: UUID, mocks: Mocks) -> None:

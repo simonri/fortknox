@@ -1,11 +1,11 @@
-"""Port of src/app/api/supplier-invoices/[id]/__tests__/route.test.ts (15): DELETE and GET /supplier-invoices/{id}.
+"""Port of src/app/api/supplier-invoices/[id]/__tests__/route.test.ts (20): DELETE and GET /supplier-invoices/{id}.
 
 The TS queued the existence fetch and the payment, schedule and batch lookups; here they are rows, and a lookup that
 errored (a PostgREST error without a code) is a failing statement the case patches into manage.attempt. "Only the existence fetch
 ran, no item deletion" becomes: the invoice and its items are still there.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -15,9 +15,9 @@ from api.accounts.ops import DbResult
 from api.models.user import User
 from api.supplier_invoices import manage
 from api.supplier_invoices.rpc_common import RpcRaise
-from api.tests.banking.categorize_fakes import posted_entry
+from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.ledger.conftest import anonymous
-from api.tests.purchasing.si_fakes import insert_si, put, rows
+from api.tests.purchasing.si_fakes import SELF_BILLED, insert_payment_order, insert_si, put, rows
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +41,13 @@ def failing_lookup(monkeypatch: pytest.MonkeyPatch, table: str) -> None:
     return await real(session, sql, params)
 
   monkeypatch.setattr(manage, "attempt", attempt)
+
+
+async def log_match(session: AsyncSession, company: UUID, user: User, invoice_id: str) -> None:
+  tx = await put(
+    session, "transactions", {"company_id": company, "user_id": user.id, "date": "2024-06-20", "description": "Rad", "amount": -100, "currency": "SEK"}
+  )
+  await put(session, "payment_match_log", {"user_id": user.id, "transaction_id": tx["id"], "supplier_invoice_id": invoice_id, "action": "auto_suggested"})
 
 
 # ── DELETE ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -171,6 +178,78 @@ async def test_delete_deletes_an_unbooked_unpaid_overdue_invoice(client: httpx.A
   assert not await exists(session, invoice)
 
 
+async def test_delete_refuses_an_invoice_the_payment_match_log_names_before_anything_is_deleted(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  invoice = await insert_si(session, company, user.id, status="overdue")
+  await with_item(session, invoice)
+  order = await insert_payment_order(session, company, user, invoice)
+  # Most log rows carry no company_id: the lookup goes by the invoice alone.
+  await log_match(session, company, user, invoice)
+  res = await client.delete(f"/supplier-invoices/{invoice}")
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "SI_DELETE_HAS_MATCH_HISTORY"
+  assert await rows(session, "SELECT 1 FROM supplier_invoice_items WHERE supplier_invoice_id = :i", i=invoice)
+  assert await rows(session, "SELECT 1 FROM payment_orders WHERE id = :i", i=order)
+
+
+async def test_delete_fails_closed_when_the_match_log_lookup_errors(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  failing_lookup(monkeypatch, "payment_match_log")
+  invoice = await insert_si(session, company, user.id, status="overdue")
+  assert (await client.delete(f"/supplier-invoices/{invoice}")).status_code == 500
+  assert await exists(session, invoice)
+
+
+async def test_delete_answers_a_log_row_written_after_the_check_with_the_same_refusal_the_invoice_whole(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  invoice = await insert_si(session, company, user.id, status="overdue")
+  await with_item(session, invoice)
+  order = await insert_payment_order(session, company, user, invoice)
+  real = manage.attempt
+
+  async def attempt(session_: Any, sql: Any, params: Any = None) -> DbResult:
+    result = await real(session_, sql, params)
+    if "FROM payment_match_log" in str(sql):
+      await log_match(session, company, user, invoice)
+    return result
+
+  monkeypatch.setattr(manage, "attempt", attempt)
+  res = await client.delete(f"/supplier-invoices/{invoice}")
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "SI_DELETE_HAS_MATCH_HISTORY"
+  assert await rows(session, "SELECT 1 FROM supplier_invoice_items WHERE supplier_invoice_id = :i", i=invoice)
+  assert await rows(session, "SELECT 1 FROM payment_orders WHERE id = :i", i=order)
+
+
+async def test_delete_refuses_an_issued_self_billing_invoice(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  """manage.ts (crm#1367), beyond the route file's cases."""
+  await set_settings(session, company, accounting_method="accrual")
+  invoice = await insert_si(session, company, user.id, **SELF_BILLED)
+  res = await client.delete(f"/supplier-invoices/{invoice}")
+  assert res.json()["error"]["code"] == "SI_DELETE_SELF_BILLED"
+  assert await exists(session, invoice)
+
+
+async def test_delete_takes_unsent_bank_payment_drafts_along_and_keeps_an_invoice_with_a_sent_one(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  """manage.ts, beyond the route file's cases."""
+  drafted = await insert_si(session, company, user.id)
+  await insert_payment_order(session, company, user, drafted)
+  assert (await client.delete(f"/supplier-invoices/{drafted}")).status_code == 200
+  assert await rows(session, "SELECT 1 FROM payment_orders WHERE supplier_invoice_id = :i", i=drafted) == []
+
+  sent = await insert_si(session, company, user.id)
+  order = await insert_payment_order(session, company, user, sent, status="submitted", provider="open_payments", submitted_at=datetime.now(UTC))
+  res = await client.delete(f"/supplier-invoices/{sent}")
+  assert res.json()["error"]["code"] == "SI_DELETE_HAS_BANK_PAYMENT"
+  assert res.json()["error"]["details"]["paymentOrderId"] == str(order)
+  assert await exists(session, sent)
+
+
 # ── GET ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -205,6 +284,28 @@ async def test_get_hydrates_the_credited_original_of_a_credit_note_with_a_compan
   )
   res = await client.get(f"/supplier-invoices/{credit2}")
   assert res.json()["data"]["credited_original"] is None
+
+
+async def test_get_names_the_inbox_item_a_credited_invoice_can_be_registered_again_from(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  original = await insert_si(session, company, user.id, status="credited")
+  item = await put(session, "invoice_inbox_items", {"company_id": company, "user_id": user.id, "created_supplier_invoice_id": original})
+  # No live credit note yet: the credit does not stand, so the underlag stays with the invoice.
+  assert (await client.get(f"/supplier-invoices/{original}")).json()["data"]["register_again_inbox_item_id"] is None
+  # Its credit stands: a live credit note, no verifikat needed (the original never reached the books).
+  await insert_si(session, company, user.id, status="credited", is_credit_note=True, credited_invoice_id=original, supplier_invoice_number="KR-1")
+  res = await client.get(f"/supplier-invoices/{original}")
+  assert res.status_code == 200
+  assert res.json()["data"]["register_again_inbox_item_id"] == str(item["id"])
+
+
+async def test_get_names_none_for_a_credit_note_which_never_releases_its_document(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  note = await insert_si(session, company, user.id, status="credited", is_credit_note=True)
+  await put(session, "invoice_inbox_items", {"company_id": company, "user_id": user.id, "created_supplier_invoice_id": note})
+  assert (await client.get(f"/supplier-invoices/{note}")).json()["data"]["register_again_inbox_item_id"] is None
 
 
 async def test_get_leaves_credited_original_null_on_an_ordinary_invoice(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:

@@ -37,3 +37,8 @@ web:apps/web/src/components/payments/payee-change-client.ts fetchPayeeAlertMarke
 web:apps/web/src/components/payments/PaymentsVerificationLine.tsx,banking,purchasing.delta.02,"src/components/payments/PaymentsVerificationLine.tsx:PaymentsVerificationLine (banking.web.10; renders nothing, markPortStub; the supplier invoice list, shown only when GET /payments/availability says available)"
 web:apps/web/src/lib/payments/orders/readiness.ts,banking,purchasing.delta.02,"src/lib/payments/orders/readiness.ts:PAYMENTS_READINESS,PaymentsReadiness (banking.api.15; values only, for PaymentsAvailability.readiness)"
 web:apps/web/src/lib/payments/batch-eligibility.ts,banking,purchasing.delta.02,"src/lib/payments/batch-eligibility.ts:PAYABLE_SUPPLIER_INVOICE_STATUSES (web copy of the statuses, for to-pay.ts)"
+api.transactions.payments.signed_payment.find_signed_bank_payment,banking,purchasing.delta.02,src/lib/payments/orders/signed-payment.ts:findSignedBankPayment
+api.transactions.payments.signed_payment.signed_bank_payment_details,banking,purchasing.delta.02,src/lib/payments/orders/signed-payment.ts:signedBankPaymentDetails
+api.invoices.settle_supplier_payment.plan_supplier_settlement,invoicing,purchasing.delta.02,src/lib/invoices/settle-supplier-payment.ts:planSupplierSettlement
+api.invoices.settle_supplier_payment.book_supplier_settlement,invoicing,purchasing.delta.02,src/lib/invoices/settle-supplier-payment.ts:bookSupplierSettlement
+api.invoices.service.link_supplier_invoice_to_voucher amount,invoicing,purchasing.delta.02,"src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher (amount: part of the remaining, and voucherRemaining)"

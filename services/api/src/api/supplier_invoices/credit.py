@@ -21,11 +21,13 @@ from api.bookkeeping import accruals_service, booking_mode, engine
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.engine import get_swedish_local_date
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import is_bookkeeping_error
 from api.common.api_schemas._shared import IsoDate, Uuid
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.zod import OMIT, ZodModel, ZString, max_len, min_len, trim
+from api.currency.currency_utils import sek_of_foreign
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceCredited, event
 from api.money import round_ore, to_double
@@ -114,7 +116,7 @@ _ORIGINAL = """
   SELECT si.id, si.supplier_id, si.supplier_invoice_number, si.invoice_date, si.status,
          si.currency, si.exchange_rate,
          si.subtotal, si.subtotal_sek, si.vat_amount, si.vat_amount_sek, si.total, si.total_sek,
-         si.vat_treatment, si.reverse_charge, si.remaining_amount,
+         si.vat_treatment, si.reverse_charge, si.reverse_charge_kind, si.remaining_amount,
          si.registration_journal_entry_id, si.payment_journal_entry_id, si.paid_at, si.paid_amount,
          si.is_credit_note, si.credited_invoice_id, si.arrival_number, si.default_dimensions,
          (SELECT json_build_object('id', s.id, 'name', s.name, 'supplier_type', s.supplier_type)
@@ -122,6 +124,23 @@ _ORIGINAL = """
          COALESCE((SELECT json_agg(i) FROM supplier_invoice_items i WHERE i.supplier_invoice_id = si.id), '[]'::json) AS items
     FROM supplier_invoices si WHERE si.id = CAST(CAST(:id AS text) AS uuid) AND si.company_id = CAST(:c AS uuid)
 """
+
+
+def _original_payable_sek(original: Mapping[str, Any]) -> Any:
+  """What the original owes in SEK, the figure its registration put on 244x: the stored SEK total, else the total of a
+  SEK invoice, else the total at its rate. None for a foreign invoice with neither."""
+  if original.get("total_sek") is not None:
+    return original["total_sek"]
+  if original.get("total") is None or original["currency"] == "SEK":
+    return original.get("total")
+  rate = original.get("exchange_rate")
+  return sek_of_foreign(original["total"], rate) if rate is not None and rate > 0 else None
+
+
+def _rows_mismatch(err: entries.SupplierCreditNoteRowsMismatchError) -> OperationOutcome:
+  """The refusal of rows that do not add up to the invoice, with both figures."""
+  details = {"rows_payable_sek": err.rows_payable_sek, "invoice_payable_sek": err.invoice_payable_sek}
+  return OperationOutcome(ok=False, code="SI_CREDIT_ROWS_MISMATCH", details=details)
 
 
 def _failed(error: BaseException | None) -> OperationOutcome:
@@ -307,6 +326,18 @@ async def credit_supplier_invoice(
   accounting_method = (settings.first or {}).get("accounting_method") or "accrual"
   # Kontantmetoden skips only while the original is still unpaid: nothing reached the ledger.
   posts_entry = booking_mode.supplier_credit_note_needs_journal_entry(accounting_method, original)
+  supplier_type = (supplier or {}).get("supplier_type") or "swedish_business"
+
+  # The credit's verifikat reverses the rows: they must add up to what the invoice owes, or 2440 would be left off by
+  # the difference. Asked before anything is written, the dry run included.
+  payable_sek = _original_payable_sek(original)
+  if posts_entry:
+    try:
+      await entries.assert_supplier_credit_note_rows_match_payable(ctx.session, company, original, original_items, supplier_type, payable_sek)
+    except entries.SupplierCreditNoteRowsMismatchError as err:
+      return _rows_mismatch(err)
+    except Exception as err:
+      return _failed(err)
 
   if dry_run:
     return OperationOutcome(
@@ -384,8 +415,10 @@ async def credit_supplier_invoice(
         ctx.user_id,
         credit_note,
         original_items,
-        (supplier or {}).get("supplier_type") or "swedish_business",
+        supplier_type,
         (supplier or {}).get("name"),
+        payable_sek,
+        lambda: {"link_basis": link_basis_columns("user_created"), "inbox_item_id": (item or {}).get("id")},
       )
       if entry is None:
         # No fiscal year covers the date: a credit without its verifikat would leave reskontra and ledger apart.
@@ -394,6 +427,10 @@ async def credit_supplier_invoice(
           ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry", "reason": "no_fiscal_period", "credit_date": credit_date}
         )
       journal_entry_id = str(entry["id"])
+    except entries.SupplierCreditNoteRowsMismatchError as err:
+      # The backstop: raised before the engine was called, so nothing was posted.
+      await _rollback_credit_note(ctx, credit_note_id, "rows_mismatch", False)
+      return _rows_mismatch(err)
     except Exception as err:
       # The engine threw: assume the entry may have committed.
       await _rollback_credit_note(ctx, credit_note_id, "credit_journal_entry", True)

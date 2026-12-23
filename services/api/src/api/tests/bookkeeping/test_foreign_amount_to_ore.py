@@ -5,8 +5,8 @@ The pairs are real production amounts and rates, every one an exact half öre or
 wrong side of; `sek` is what SELECT round(a * b, 2) answers.
 
 The doors are other chunks' ports. The accrual hint is a web component (resolveAccrualAmountSek): its case is
-apps/web/src/components/bookkeeping/accrual-k2-hint-foreign-ore.test.ts. invoiceTotalSek (purchasing.api.09) is
-not ported yet, and sekBookedSettlement (invoicing.delta.18) is a PortStub: their cases are needs_stub. The
+apps/web/src/components/bookkeeping/accrual-k2-hint-foreign-ore.test.ts. sekBookedSettlement
+(invoicing.delta.18) is a PortStub: its cases are needs_stub. The
 single-match and batch doors whose old-pin port still rounds on the double are strict xfails behind the delta chunk that brings them to f55bc8614.
 """
 
@@ -22,7 +22,6 @@ from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.money import js_math_round, multiply_ore
 from api.tests.port_manifest import behind_pin
 
-INVOICE_TOTAL_SEK = "api.supplier_invoices.attest_policy.invoice_total_sek"
 SEK_BOOKED_SETTLEMENT = "api.invoices.sek_booked_settlement.sek_booked_settlement"
 SUPPLIER_PAYMENT_HEAD = behind_pin("files", "src/lib/invoices/apply-supplier-payment.ts", "2440 cleared at sekOfForeign of the remaining")
 BATCH_PREVIEW_HEAD = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "an optional row currency, 1510 at sekOfForeign")
@@ -88,7 +87,6 @@ class TestAForeignAmountInOre:
 
     assert ore(underlag_total_sek({"total": amount, "currency": "EUR"}, rate)) == ore(sek)
 
-  @pytest.mark.needs_stub(INVOICE_TOTAL_SEK)
   @pytest.mark.parametrize(("amount", "rate", "sek"), pairs())
   def test_on_the_attest_limits(self, amount: float, rate: float, sek: float) -> None:
     from api.supplier_invoices.attest_policy import invoice_total_sek

@@ -19,6 +19,7 @@ from api.money import round_ore_double, to_double
 from api.public_v1 import service as public_v1
 from api.salary import service as salary_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.transactions.payments import signed_payment
 from api.vat import service as vat
 from sqlalchemy import text
 
@@ -248,6 +249,35 @@ def get_risk_level(operation_type: str, params: Any = None) -> str:
   return "medium" if operation_type == "attach_document_to_transaction" else "high"
 
 
+# src/lib/payments/orders/signed-payment.ts findSignedBankPayment, over status.ts SIGNED_PAYMENT_ORDER_STATUSES
+async def find_signed_bank_payment(session: Any, company_id: Any, supplier_invoice_id: str) -> dict[str, Any] | None:
+  row = (
+    (
+      await session.execute(
+        text("""
+          SELECT id::text AS id, status, requested_execution_date::text AS requested_execution_date FROM payment_orders
+           WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:id AS uuid)
+             AND status IN ('awaiting_signature', 'awaiting_second_signer', 'accepted')
+           ORDER BY created_at DESC LIMIT 1
+        """),
+        {"c": str(company_id), "id": supplier_invoice_id},
+      )
+    )
+    .mappings()
+    .first()
+  )
+  return dict(row) if row is not None else None
+
+
+# src/lib/payments/orders/signed-payment.ts signedBankPaymentDetails
+def signed_bank_payment_details(payment: Mapping[str, Any]) -> dict[str, Any]:
+  return {
+    "payment_order_id": payment["id"],
+    "payment_order_status": payment["status"],
+    "requested_execution_date": payment["requested_execution_date"],
+  }
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, agent, "score_underlag_candidates", score_underlag_candidates)
   fake_if_stubbed(monkeypatch, agent, "get_risk_level", get_risk_level)
@@ -263,3 +293,5 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, salary_service, "get_line_item_account", get_line_item_account)
   fake_if_stubbed(monkeypatch, salary_service, "find_payslip_line_for_claim", find_payslip_line_for_claim)
   fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", check_period_lock)
+  fake_if_stubbed(monkeypatch, signed_payment, "find_signed_bank_payment", find_signed_bank_payment)
+  fake_if_stubbed(monkeypatch, signed_payment, "signed_bank_payment_details", signed_bank_payment_details)

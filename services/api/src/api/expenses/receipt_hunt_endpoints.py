@@ -6,6 +6,7 @@ GET  /receipt-hunt/agent-handoff   whether the Kvittojakten button shows outside
 POST /receipt-hunt/run             one bounded pass of the hunt that a person asked for, mailboxes included
 """
 
+import time
 import uuid
 from typing import Any
 
@@ -13,6 +14,7 @@ from fastapi import Request
 from starlette.responses import JSONResponse, Response
 
 from api.agent import service as agent_service
+from api.ai.call_limit import with_ai_deadline
 from api.auth import rate_limit_http
 from api.common.route_context import RouteContext, with_route_context
 from api.companies.capabilities import require_capability
@@ -33,6 +35,11 @@ RECEIPTS_PER_RUN = 3
 
 # The TS route's maxDuration: the longest a pass may run, which the lease outlives.
 MAX_DURATION_S = 300
+
+# No model call of a press is still open past this point, counted from when the handler starts (api.ai.call_limit). A
+# press reads its mails in batches one after another and one batch may take three minutes; a call cut here ends its
+# batch, the batches after it are refused at once and what was read is kept. The minute after it is for the pairing.
+MODEL_STOP_MS = 240_000
 
 # Passes one company may run in a day: every pass may spend up to RECEIPTS_PER_RUN paid AI reads.
 PASSES_PER_COMPANY_PER_DAY = 40
@@ -94,6 +101,7 @@ async def receipt_hunt_run(request: Request, ctx: RouteContext) -> Response:
   person decides whether to press again. Writes no journal entries: every pairing is an
   attach_document_to_transaction proposal that waits for approval. Reads nothing from the request: the per-press
   bounds are the server's. require_write: a press archives documents, files inbox items and stages proposals."""
+  started_at = time.time() * 1000
   company_id = str(ctx.company_id)
   # Reading a PDF is what makes a fetched attachment matchable, and that is the paid AI tier.
   blocked = await require_capability(ctx.session, ctx.company_id, CAPABILITY.ai)
@@ -114,11 +122,14 @@ async def receipt_hunt_run(request: Request, ctx: RouteContext) -> Response:
       return budget.response  # type: ignore[return-value]
     ctx.log.info("manual receipt hunt starting", companyId=company_id, runId=run_id, userId=str(ctx.user.id))
     result = dict(
-      await hunt.hunt_company(
-        ctx.session,
-        company_id,
-        run_id,
-        {"searchMail": True, "mailSearchLimit": PURCHASES_PER_RUN, "maxMails": MAILS_PER_RUN, "maxReceipts": RECEIPTS_PER_RUN},
+      await with_ai_deadline(
+        started_at + MODEL_STOP_MS,
+        lambda: hunt.hunt_company(
+          ctx.session,
+          company_id,
+          run_id,
+          {"searchMail": True, "mailSearchLimit": PURCHASES_PER_RUN, "maxMails": MAILS_PER_RUN, "maxReceipts": RECEIPTS_PER_RUN},
+        ),
       )
     )
   finally:

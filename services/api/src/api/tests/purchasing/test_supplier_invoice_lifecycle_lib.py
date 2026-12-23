@@ -1,4 +1,4 @@
-"""Port of src/lib/supplier-invoices/__tests__/lifecycle.test.ts (25) and stages.test.ts (5): the app-side overdue
+"""Port of src/lib/supplier-invoices/__tests__/lifecycle.test.ts (37) and stages.test.ts (5): the app-side overdue
 predicate, the attest and bank-entered guards, the verifikat field lock (#1230) and the derived lifecycle stage.
 
 The overdue assertions mirror update_overdue_supplier_invoices(); the pg-real test pins the SQL side, this file the app
@@ -6,13 +6,17 @@ side, so the two cannot drift apart silently.
 """
 
 import pytest
+from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.supplier_invoices.lifecycle import (
   can_approve_supplier_invoice,
   can_mark_supplier_invoice_bank_entered,
+  can_mark_supplier_invoice_paid,
+  company_attests_supplier_invoices,
   find_changed_verifikat_fields,
   find_locked_verifikat_fields,
   is_overdue_payable,
   is_unsettled_supplier_invoice_status,
+  payable_supplier_invoice_statuses,
   resolve_unsettled_status,
 )
 from api.supplier_invoices.lifecycle_stages import SUPPLIER_INVOICE_STAGES, count_by_stage, derive_stage, stage_index, stages_for
@@ -118,17 +122,91 @@ class TestFindChangedVerifikatFields:
     assert find_changed_verifikat_fields({"due_date": "2026-09-30"}, ROW) == []
 
 
+class TestCompanyAttestsSupplierInvoices:
+  def test_has_no_attest_step_under_kontantmetoden_policy_or_not(self) -> None:
+    assert company_attests_supplier_invoices("cash", True) is False
+    assert company_attests_supplier_invoices("cash", False) is False
+
+  def test_attests_under_faktureringsmetoden_with_the_policy_on_and_when_the_setting_is_missing(self) -> None:
+    assert company_attests_supplier_invoices("accrual", True) is True
+    assert company_attests_supplier_invoices(None, True) is True
+
+  def test_has_no_attest_step_under_faktureringsmetoden_without_an_attest_policy_on(self) -> None:
+    assert company_attests_supplier_invoices("accrual", False) is False
+    # No policy row: off.
+    assert company_attests_supplier_invoices("accrual", None) is False
+    assert company_attests_supplier_invoices(None, False) is False
+
+
+SETTLED = ["paid", "credited", "reversed", "disputed"]
+
+
+class TestCanMarkSupplierInvoicePaid:
+  @pytest.mark.parametrize("status", ["approved", "overdue", "partially_paid"])
+  def test_offers_an_invoice_under_faktureringsmetoden_policy_or_not(self, status: str) -> None:
+    assert can_mark_supplier_invoice_paid({"status": status}, "accrual", True) is True
+    assert can_mark_supplier_invoice_paid({"status": status}, "accrual", False) is True
+
+  def test_keeps_a_registered_invoice_behind_attest_under_faktureringsmetoden_with_the_attest_policy_on(self) -> None:
+    assert can_mark_supplier_invoice_paid({"status": "registered"}, "accrual", True) is False
+    assert can_mark_supplier_invoice_paid({"status": "registered"}, None, True) is False
+
+  def test_offers_a_registered_invoice_under_faktureringsmetoden_without_an_attest_policy(self) -> None:
+    assert can_mark_supplier_invoice_paid({"status": "registered"}, "accrual", False) is True
+    assert can_mark_supplier_invoice_paid({"status": "registered"}, None, None) is True
+
+  @pytest.mark.parametrize("status", ["registered", "approved", "overdue", "partially_paid"])
+  def test_offers_an_invoice_under_kontantmetoden(self, status: str) -> None:
+    assert can_mark_supplier_invoice_paid({"status": status}, "cash", True) is True
+    assert can_mark_supplier_invoice_paid({"status": status}, "cash", False) is True
+
+  @pytest.mark.parametrize("status", SETTLED)
+  def test_never_offers_a_settled_or_disputed_invoice(self, status: str) -> None:
+    for policy_on in (True, False):
+      assert can_mark_supplier_invoice_paid({"status": status}, "accrual", policy_on) is False
+      assert can_mark_supplier_invoice_paid({"status": status}, "cash", policy_on) is False
+
+  def test_agrees_with_company_attests_on_whether_registered_waits_for_attest(self) -> None:
+    for method in ("accrual", "cash", None):
+      for policy_on in (True, False, None):
+        attests = company_attests_supplier_invoices(method, policy_on)
+        assert can_mark_supplier_invoice_paid({"status": "registered"}, method, policy_on) is not attests
+
+
+def test_payable_statuses_add_registered_only_where_the_company_has_no_attest_step() -> None:
+  assert payable_supplier_invoice_statuses("accrual", True) == ("approved", "overdue", "partially_paid")
+  for method, policy_on in (("accrual", False), ("cash", True), ("cash", False)):
+    assert payable_supplier_invoice_statuses(method, policy_on) == ("registered", "approved", "overdue", "partially_paid")
+
+
+def test_payable_statuses_stay_inside_the_statuses_the_settlement_doors_accept() -> None:
+  for method in ("accrual", "cash"):
+    for attest_policy_on in (True, False):
+      for status in payable_supplier_invoice_statuses(method, attest_policy_on):
+        assert status in MATCHABLE_SUPPLIER_INVOICE_STATUSES
+
+
 class TestCanMarkSupplierInvoiceBankEntered:
   @pytest.mark.parametrize("status", ["approved", "overdue", "partially_paid"])
   def test_allows_a_payable_invoice(self, status: str) -> None:
-    assert can_mark_supplier_invoice_bank_entered({"status": status}) is True
+    assert can_mark_supplier_invoice_bank_entered({"status": status}, "accrual", True) is True
+    assert can_mark_supplier_invoice_bank_entered({"status": status}, "accrual", False) is True
+    assert can_mark_supplier_invoice_bank_entered({"status": status}, "cash", False) is True
 
-  @pytest.mark.parametrize("status", ["registered", "paid", "credited", "reversed", "disputed"])
+  def test_allows_a_registered_invoice_wherever_the_company_has_no_attest_step(self) -> None:
+    assert can_mark_supplier_invoice_bank_entered({"status": "registered"}, "cash", False) is True
+    assert can_mark_supplier_invoice_bank_entered({"status": "registered"}, "accrual", False) is True
+    assert can_mark_supplier_invoice_bank_entered({"status": "registered"}, "accrual", True) is False
+
+  @pytest.mark.parametrize("status", SETTLED)
   def test_refuses_an_invoice(self, status: str) -> None:
-    assert can_mark_supplier_invoice_bank_entered({"status": status}) is False
+    for method, policy_on in (("accrual", True), ("accrual", False), ("cash", False)):
+      assert can_mark_supplier_invoice_bank_entered({"status": status}, method, policy_on) is False
 
   def test_refuses_a_credit_note_whatever_its_status(self) -> None:
-    assert can_mark_supplier_invoice_bank_entered({"status": "approved", "is_credit_note": True}) is False
+    assert can_mark_supplier_invoice_bank_entered({"status": "approved", "is_credit_note": True}, "accrual", True) is False
+    assert can_mark_supplier_invoice_bank_entered({"status": "registered", "is_credit_note": True}, "cash", False) is False
+    assert can_mark_supplier_invoice_bank_entered({"status": "registered", "is_credit_note": True}, "accrual", False) is False
 
 
 # stages.test.ts

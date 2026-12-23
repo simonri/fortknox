@@ -152,6 +152,7 @@ async def test_amount_sek_on_a_sek_invoice_is_a_400_and_books_nothing(
   assert pay.payment_calls == []
 
 
+@pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
 async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_behind_the_excess(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -160,8 +161,9 @@ async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_beh
   res = await client.post(url(si), json={"amount": 40, "amount_sek": 385})
   assert res.status_code == 400
   error = res.json()["error"]
-  assert error["code"] == "VALIDATION_ERROR"
-  assert error["details"]["field"] == "amount"
+  # Until the route settles through invoicing's planSupplierSettlement it answers VALIDATION_ERROR (field amount).
+  assert error["code"] == "MATCH_SI_AMOUNT_EXCEEDS_REMAINING"
+  assert error["details"]["excess"] == 2.5
   assert pay.payment_calls == []
   row = await fetch_row(session, "supplier_invoices", si)
   assert row is not None and (row["status"], row["remaining_amount"]) == ("approved", Decimal("37.5"))

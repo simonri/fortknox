@@ -866,6 +866,9 @@ async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, 
   journalEntryId, notes?}: `{ok: True, result}` or `{ok: False, code, details}` (api.invoices.supplier_voucher_matching)."""
   from api.invoices.supplier_voucher_matching import link_supplier_invoice_to_voucher as impl
 
+  if params.get("amount") is not None:
+    # A stated share must never link the whole remainder instead (invoicing.delta.12 ports it).
+    raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher amount")
   outcome = await impl(
     session,
     user_id,

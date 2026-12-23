@@ -1,4 +1,4 @@
-"""Port of src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts (9): POST /supplier-invoices/{id}/credit
+"""Port of src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts (10): POST /supplier-invoices/{id}/credit
 ("Kreditera", #2980).
 
 The original, its items, settings, the inbox item and the document are rows; the TS mocked
@@ -17,6 +17,7 @@ from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.accruals_service import CancelSchedulesResult
 from api.events.bus import event_bus
 from api.models.user import User
+from api.supplier_invoices import service as purchasing
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import insert_document
 from api.tests.ledger.conftest import anonymous
@@ -150,11 +151,14 @@ async def test_normalizes_copied_item_storage_but_keeps_original_items_for_rever
   assert credit["supplier_invoice_number"] == "KREDIT-LF-001"
   copied = await rows(session, "SELECT vat_rate FROM supplier_invoice_items WHERE supplier_invoice_id = :id", id=credit["id"])
   assert copied[0]["vat_rate"] == 0.25
-  _, company_arg, user_arg, credit_arg, items_arg, supplier_type, supplier_name = credit_seams.entry_calls[0]
+  _, company_arg, user_arg, credit_arg, items_arg, supplier_type, supplier_name, payable_sek, posting = credit_seams.entry_calls[0]
   assert (company_arg, str(user_arg)) == (str(company), str(user.id))
   assert credit_arg["id"] == str(credit["id"])
   assert [i["vat_rate"] for i in items_arg] == [25]
   assert (supplier_type, supplier_name) == ("swedish_business", "Leverantör AB")
+  # The original's payable, which the reversal must match, and what the door saw.
+  assert payable_sek == 1250
+  assert posting()["link_basis"]["link_basis"] == "user_created"
 
 
 async def test_credits_from_an_inbox_credit_note_its_date_number_and_document(
@@ -208,6 +212,30 @@ async def test_refuses_a_partial_credit_note_with_400_si_credit_partial(
   res = await client.post(url(invoice), json={"inbox_item_id": INBOX_ITEM_ID})
   assert res.status_code == 400
   assert res.json()["error"]["code"] == "SI_CREDIT_PARTIAL"
+  assert await credit_notes(session, invoice) == []
+  assert credit_seams.entry_calls == []
+
+
+async def test_refuses_an_invoice_without_rows_with_409_before_an_ankomstnummer_is_drawn(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, credit_seams: CreditSeams, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """A migrated header: the rows give nothing to reverse against its total."""
+  drawn: list[Any] = []
+
+  async def arrival(*args: Any) -> int:
+    drawn.append(args)
+    return 1
+
+  monkeypatch.setattr(purchasing, "get_next_arrival_number", arrival)
+  invoice = await original(session, company, user)
+  await session.execute(text("DELETE FROM supplier_invoice_items WHERE supplier_invoice_id = :id"), {"id": invoice})
+  res = await client.post(url(invoice))
+  assert res.status_code == 409
+  error = res.json()["error"]
+  assert error["code"] == "SI_CREDIT_ROWS_MISMATCH"
+  assert "Ingenting har bokförts" in error["message"]
+  assert error["details"] == {"rows_payable_sek": 0, "invoice_payable_sek": 1250}
+  assert drawn == []
   assert await credit_notes(session, invoice) == []
   assert credit_seams.entry_calls == []
 

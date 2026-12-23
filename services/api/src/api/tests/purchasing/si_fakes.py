@@ -23,6 +23,7 @@ from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.rows import insert_rows
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import replica
+from api.tests.fixtures.pg import insert_cash_account
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -185,6 +186,44 @@ async def insert_si(session: AsyncSession, company: UUID, user_id: UUID, *, supp
   }
   await put(session, "supplier_invoices", values)
   return str(values["id"])
+
+
+async def insert_payment_order(session: AsyncSession, company: UUID, user: User, supplier_invoice_id: str, **columns: Any) -> str:
+  """A bank payment order of a supplier invoice, a draft unless `columns` say otherwise."""
+  account = await rows(session, "SELECT id FROM cash_accounts WHERE company_id = :c AND ledger_account = '1930'", c=company)
+  account_id = account[0]["id"] if account else await insert_cash_account(session, company, "1930")
+  values = {
+    "company_id": company,
+    "user_id": user.id,
+    "purpose": "supplier_invoice",
+    "supplier_invoice_id": supplier_invoice_id,
+    "amount": 100,
+    "requested_execution_date": date(2026, 10, 20),
+    "cash_account_id": account_id,
+    "debtor_snapshot": {"iban": "SE3550000000054910000003"},
+    "payee_type": "bankgiro",
+    "payee_bankgiro": "50501055",
+    "payee_name": "Leverantör AB",
+    "payee_source": "supplier",
+    "reference_type": "message",
+    "reference": "LF-001",
+    "idempotency_key": str(uuid4()),
+    **columns,
+  }
+  return str((await put(session, "payment_orders", values))["id"])
+
+
+# An issued self-billing invoice: the database assigns its number from the company's own series.
+SELF_BILLED: dict[str, Any] = {"is_self_billed": True, "supplier_invoice_number": None, "self_billing_agreement_ref": "AVTAL-1", "self_billing_snapshot": {}}
+
+
+async def add_member(session: AsyncSession, company: UUID, member: User, role: str = "member") -> None:
+  await put(session, "company_members", {"company_id": company, "user_id": member.id, "role": role})
+
+
+async def add_attest_policy(session: AsyncSession, company: UUID, attesters: list[User], **columns: Any) -> None:
+  """An enabled attest policy, any one of `attesters` unless `columns` say otherwise."""
+  await put(session, "company_attest_policies", {"company_id": company, "enabled": True, "attesters": [str(a.id) for a in attesters], **columns})
 
 
 async def rows(session: AsyncSession, sql: str, **params: Any) -> list[dict[str, Any]]:

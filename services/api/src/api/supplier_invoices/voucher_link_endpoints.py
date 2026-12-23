@@ -69,9 +69,14 @@ async def voucher_candidates(request: Request, ctx: RouteContext, invoice_id: st
 @with_route_context("supplier_invoice.link_to_voucher", require_write=True)
 async def link_to_voucher(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
   """Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its
-  settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a
+  settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no payment verifikat: a
   supplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused
-  (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT)."""
+  (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT). A deferring company's unbooked invoice is booked
+  first by the Bokför step.
+
+  `amount` states the share of the voucher that is this invoice's when the voucher pays several debts; the rest stays
+  available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused
+  (LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING)."""
   op_log = ctx.log.bind(supplierInvoiceId=invoice_id)
   try:
     body: dict[str, Any] = zod_output(
@@ -84,7 +89,7 @@ async def link_to_voucher(request: Request, ctx: RouteContext, invoice_id: str) 
     ctx.session,
     ctx.user.id,
     ctx.company_id,
-    {"supplierInvoiceId": invoice_id, "journalEntryId": str(body["journal_entry_id"]), "notes": body.get("notes")},
+    {"supplierInvoiceId": invoice_id, "journalEntryId": str(body["journal_entry_id"]), "notes": body.get("notes"), "amount": body.get("amount")},
   )
   if not outcome["ok"]:
     details = outcome.get("details")
@@ -101,7 +106,10 @@ async def link_to_voucher(request: Request, ctx: RouteContext, invoice_id: str) 
           "payment_amount": result.get("paymentAmount"),
           "payment_id": result.get("paymentId"),
           "journal_entry_id": result.get("journalEntryId"),
+          "voucher_remaining": result.get("voucherRemaining"),
           "reconciled_transaction_id": result.get("reconciledTransactionId"),
+          # The registration verifikat booked first (defer_invoice_booking), when it was.
+          **({"registration_journal_entry_id": registration} if (registration := result.get("registrationJournalEntryId")) else {}),
         }
       )
     }

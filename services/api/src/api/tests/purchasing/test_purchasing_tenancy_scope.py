@@ -210,6 +210,9 @@ _NOT_WRITE_GATED = {
   ("POST", f"{_INBOX}/upload/create"),
   ("POST", f"{_INBOX}/upload/complete"),
   ("POST", f"{_INBOX}/items/{{id}}/attach-document"),
+  # A viewer the attest policy names may attest (crm#1569): the service refuses the others
+  # (test_supplier_invoice_approve_route.py), after the check that answers this already attested invoice.
+  ("POST", "/supplier-invoices/{invoice_id}/approve"),
   # company_inboxes' owner/admin policies: the address routes' admin gate (test_invoice_inbox_address_routes.py).
   ("POST", f"{_INBOX}/inbox/rotate"),
   ("POST", f"{_INBOX}/inbox/domain"),

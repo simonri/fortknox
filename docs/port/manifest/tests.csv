@@ -535,7 +535,7 @@ src/app/api/questions/__tests__/routes.test.ts,test,agent,24,373,todo,
 src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
 src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
 src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,done,cases 6/6 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
-src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,13,231,delta,delta b0b481b9d..f55bc8614: +17/-0; cases 12/12 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
+src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,13,231,done,cases 13/13 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py at f55bc8614 (purchasing.delta.02)
 src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,195,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
 src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestResidualRoute)
 src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,14,325,done,cases 14/14 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestDashboardReconciliationRoutes)
@@ -702,17 +702,17 @@ src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
 src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,todo,
-src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,delta,delta b0b481b9d..f55bc8614: +23/-0; cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
-src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,20,384,delta,delta b0b481b9d..f55bc8614: +108/-7; cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,6,108,delta,delta b0b481b9d..f55bc8614: +54/-59; cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,done,cases 19/19 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py at f55bc8614 (purchasing.delta.02)
+src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,20,384,done,cases 20/20 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py at f55bc8614 (purchasing.delta.02)
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,6,108,done,"cases 6/6 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py at f55bc8614 (purchasing.delta.02); over the real attest service, not a mock"
 src/app/api/supplier-invoices/[id]/attestations/__tests__/route.test.ts,test,purchasing,3,43,todo,
-src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,16,311,delta,delta b0b481b9d..f55bc8614: +115/-1; cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py
-src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,15,327,delta,delta b0b481b9d..f55bc8614: +96/-4; cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py
-src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,10,290,delta,delta b0b481b9d..f55bc8614: +25/-1; cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py
-src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,120,delta,delta b0b481b9d..f55bc8614: +6/-2; cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_route.py
-src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,7,196,delta,delta b0b481b9d..f55bc8614: +90/-0; cases 3/3 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,324,delta,delta b0b481b9d..f55bc8614: +56/-17; cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_currency.py
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,306,delta,delta b0b481b9d..f55bc8614: +19/-9; cases 3/3 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_duplicate_band.py (needs_stub api.invoices.service.find_duplicate_payment_candidates_for_supplier_invoice)
+src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,16,311,done,cases 16/16 services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py at f55bc8614 (purchasing.delta.02); the it.each rows parametrized
+src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,15,327,done,cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py at f55bc8614 (purchasing.delta.02); plus a reversed registration that does not stand
+src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,10,290,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py at f55bc8614 (purchasing.delta.02)
+src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,120,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_route.py at f55bc8614 (purchasing.delta.02)
+src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,7,196,done,cases 7/7 services/api/src/api/tests/purchasing/test_voucher_link_routes.py at f55bc8614 (purchasing.delta.02); the it.each rows parametrized
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,324,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_currency.py at f55bc8614 (purchasing.delta.02); the overpay case needs_stub api.invoices.settle_supplier_payment.plan_supplier_settlement
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,306,done,cases 3/3 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_duplicate_band.py at f55bc8614 (purchasing.delta.02); invoicing's real detector over boundary bank rows
 src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.ts,test,purchasing,5,364,todo,
 src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,39,1470,delta,"delta b0b481b9d..f55bc8614: +601/-48; cases 23/23 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_route.py (17 run, 6 needs_stub api.invoices.service.find_duplicate_payment_candidates_for_supplier_invoice)"
 src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,26,558,delta,delta b0b481b9d..f55bc8614: +192/-7; cases 16/16 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_preview_route.py
@@ -4564,15 +4564,15 @@ src/lib/supabase/__tests__/rls.pg.test.ts,pg_test,platform,1,34,done,"services/a
 src/lib/supabase/__tests__/server.test.ts,test,auth,7,166,dropped,"cases 0/1; asserts createServiceClient builds a cookie-free supabase-js service-role client (Supabase plumbing, PLAN 6.1)"
 src/lib/supabase/__tests__/service-client.test.ts,test,auth,6,85,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
 src/lib/supabase/__tests__/trace-header.test.ts,test,auth,8,145,done,"services/api/src/api/tests/auth/test_trace_header.py; cases 5/8 (dropped: a fetch's Request input, storage/auth/function URLs and the global fetch of the moment: no fetch between the API and Postgres)"
-src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,test,purchasing,13,205,todo,
+src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,test,purchasing,13,205,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_decision_notify_lib.py; cases 13/13
 src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,purchasing,4,79,todo,
 src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,purchasing,13,214,todo,
 src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,purchasing,24,544,todo,
 src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,purchasing,7,150,todo,
-src/lib/supplier-invoices/__tests__/attest-policy.test.ts,test,purchasing,32,363,todo,
+src/lib/supplier-invoices/__tests__/attest-policy.test.ts,test,purchasing,32,363,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_policy_lib.py; cases 32/32
 src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364,todo,
 src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,todo,
-src/lib/supplier-invoices/__tests__/attest-steps.test.ts,test,purchasing,16,283,todo,
+src/lib/supplier-invoices/__tests__/attest-steps.test.ts,test,purchasing,16,283,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_steps_lib.py; cases 16/16
 src/lib/supplier-invoices/__tests__/create-payee.test.ts,test,purchasing,3,93,todo,
 src/lib/supplier-invoices/__tests__/create.engine-input.test.ts,test,purchasing,5,275,todo,
 src/lib/supplier-invoices/__tests__/create.test.ts,test,purchasing,38,704,delta,delta b0b481b9d..f55bc8614: +562/-4; services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
@@ -4584,7 +4584,7 @@ src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,test,purchasing,52,
 src/lib/supplier-invoices/__tests__/editor-amounts.test.ts,test,purchasing,8,72,delta,delta b0b481b9d..f55bc8614: +27/-3; apps/web/src/lib/supplier-invoices/editor-amounts.test.ts (vitest); cases 6/6
 src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,32,506,delta,delta b0b481b9d..f55bc8614: +75/-3; apps/web/src/lib/supplier-invoices/form-payload.test.ts (vitest); cases 26/26
 src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,21,457,delta,delta b0b481b9d..f55bc8614: +114/-0; services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_lib.py; cases 15/15
-src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,37,326,delta,delta b0b481b9d..f55bc8614: +115/-5; services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 25/25
+src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,37,326,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 37/37 at f55bc8614 (purchasing.delta.02)
 src/lib/supplier-invoices/__tests__/limited-deduction.test.ts,test,purchasing,24,333,todo,
 src/lib/supplier-invoices/__tests__/list-search.test.ts,test,purchasing,14,91,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-search.test.ts (vitest); cases 14/14
 src/lib/supplier-invoices/__tests__/list-tabs.test.ts,test,purchasing,16,140,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-tabs.test.ts (vitest); cases 16/16
@@ -5710,7 +5710,7 @@ src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,dr
 src/app/api/reports/audit-trail/__tests__/route.test.ts,test,reports,4,143,dropped,deleted upstream at f55bc8614
 src/app/api/reports/general-ledger/__tests__/route.test.ts,test,reports,6,142,dropped,deleted upstream at f55bc8614
 src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,dropped,deleted upstream: its cases moved to attest-service.test.ts (purchasing.api.09) with approveSupplierInvoice; the door's 5 cases stay in services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 (test_transactions_batch_match_invoices_route.py)
 src/components/agent-knowledge/__tests__/ledger-graph-magnitude.test.ts,test,agent,8,163,dropped,deleted upstream at f55bc8614
 src/components/dashboard/__tests__/nav-row-claim.test.ts,test,reports,6,40,dropped,deleted upstream at f55bc8614

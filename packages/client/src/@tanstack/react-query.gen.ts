@@ -14090,9 +14090,7 @@ export const getSupplierInvoiceOptions = (
 /**
  * Update a supplier invoice
  *
- * Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;
- * the two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted
- * (#1230).
+ * Edit the header of an unsettled supplier invoice; the rules are update_header.py's.
  */
 export const updateSupplierInvoiceMutation = (
   options?: Partial<Options<UpdateSupplierInvoiceData>>,
@@ -14120,6 +14118,10 @@ export const updateSupplierInvoiceMutation = (
 
 /**
  * Approve a supplier invoice
+ *
+ * Attest the invoice in the user's name. A registered or an overdue invoice can be attested; approved_at, not the
+ * status, makes it idempotent. Under an attest policy the answer's `attest` says whether this attest completed it and
+ * who is still to attest. A viewer passes the route: the service lets them attest only what the policy asks of them.
  */
 export const approveSupplierInvoiceMutation = (
   options?: Partial<Options<ApproveSupplierInvoiceData>>,
@@ -14378,9 +14380,14 @@ export const voucherCandidatesOptions = (
  * Link a supplier invoice to a verifikat
  *
  * Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its
- * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a
+ * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no payment verifikat: a
  * supplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused
- * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).
+ * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT). A deferring company's unbooked invoice is booked
+ * first by the Bokför step.
+ *
+ * `amount` states the share of the voucher that is this invoice's when the voucher pays several debts; the rest stays
+ * available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused
+ * (LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING).
  */
 export const linkToVoucherMutation = (
   options?: Partial<Options<LinkToVoucherData>>,

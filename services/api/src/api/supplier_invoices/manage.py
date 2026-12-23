@@ -2,16 +2,20 @@
 purchasing.api.01 for DELETE /supplier-invoices/{id}, /uncredit and /bank-entered).
 
 Delete: never a credit note; only registered/approved/overdue; never an invoice with a registration verifikat, a payment
-row, an accrual schedule or a payment-batch row (each lookup fails closed).
+row, an accrual schedule, a payment-batch row, a bank payment that left the app or a match-log row (each lookup fails
+closed), never an issued self-billing invoice. Unsent bank payment drafts go with it.
 Uncredit: the credit note's posted verifikat is cancelled with a storno, the credit note row is kept as 'reversed', and
 the original's status and remaining amount are recomputed from its payments; a not-credited invoice is a no-op.
-Bank-entered: a mark, not a payment; setting it needs a payable invoice (compare-and-set), clearing is always allowed.
+Bank-entered: a mark, not a payment; setting it needs a payable invoice (compare-and-set) without a signed bank payment, clearing is always allowed.
 A dry run reads and checks; it writes nothing.
 """
 
 import datetime as dt
 from collections.abc import Mapping, Sequence
 from typing import Any
+
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from api.accounts.ops import attempt, db_message
 from api.bookkeeping import engine
@@ -24,8 +28,10 @@ from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceUncredited, event
 from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
-from api.supplier_invoices.lifecycle import BANK_ENTERED_SUPPLIER_INVOICE_STATUSES, can_mark_supplier_invoice_bank_entered
+from api.supplier_invoices.attest_policy_read import load_accounting_method, load_attest_policy_on
+from api.supplier_invoices.lifecycle import can_mark_supplier_invoice_bank_entered, payable_supplier_invoice_statuses
 from api.supplier_invoices.rows import update_rows
+from api.transactions.payments import signed_payment
 
 NOT_FOUND = OperationOutcome(ok=False, code="SI_NOT_FOUND")
 
@@ -56,7 +62,7 @@ async def delete_supplier_invoice(ctx: OperationContext, supplier_invoice_id: st
   company = str(ctx.company_id)
   existing, _ = await _first(
     ctx,
-    """SELECT status, registration_journal_entry_id, is_credit_note, arrival_number, supplier_invoice_number, total, currency
+    """SELECT status, registration_journal_entry_id, is_credit_note, is_self_billed, arrival_number, supplier_invoice_number, total, currency
          FROM supplier_invoices WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)""",
     id=supplier_invoice_id,
     c=company,
@@ -65,6 +71,10 @@ async def delete_supplier_invoice(ctx: OperationContext, supplier_invoice_id: st
     return NOT_FOUND
   if existing.get("is_credit_note"):
     return OperationOutcome(ok=False, code="SI_DELETE_CREDIT_NOTE")
+  # An issued self-billing invoice holds a number of our own series and a document the seller may have: correct it with
+  # a credit note (crm#1367).
+  if existing.get("is_self_billed"):
+    return OperationOutcome(ok=False, code="SI_DELETE_SELF_BILLED")
   if existing["status"] not in DELETABLE_STATUSES:
     return OperationOutcome(ok=False, code="SI_DELETE_INVALID_STATUS", details={"currentStatus": existing["status"]})
   if existing.get("registration_journal_entry_id"):
@@ -104,7 +114,34 @@ async def delete_supplier_invoice(ctx: OperationContext, supplier_invoice_id: st
   if batch_item is not None:
     return OperationOutcome(ok=False, code="SI_DELETE_IN_PAYMENT_BATCH", details={"batchId": batch_item["batch_id"]})
 
+  # payment_orders.supplier_invoice_id is ON DELETE RESTRICT too. An order that was ever claimed for a bank documents a
+  # payment instruction and keeps the invoice; orders that never left the app go with it.
+  order_result = await attempt(
+    ctx.session,
+    """SELECT id, submitted_at IS NOT NULL OR provider_payment_id IS NOT NULL OR batch_id IS NOT NULL
+              OR status NOT IN ('draft', 'approved', 'cancelled') AS sent
+         FROM payment_orders WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:id AS uuid)""",
+    {"c": company, "id": supplier_invoice_id},
+  )
+  if order_result.error is not None:
+    return _failed(order_result.error)
+  order_ids = [str(order["id"]) for order in order_result.rows]
+  sent_order = next((order for order in order_result.rows if order["sent"]), None)
+  if sent_order is not None:
+    return OperationOutcome(ok=False, code="SI_DELETE_HAS_BANK_PAYMENT", details={"paymentOrderId": str(sent_order["id"])})
+
+  # payment_match_log is append-only (BFL 7 kap): its supplier_invoice_id is ON DELETE SET NULL and its trigger refuses
+  # that UPDATE. Most of its rows carry no company_id, so it is read by this invoice's id (its company was checked).
+  match_log, match_log_error = await _first(
+    ctx, "SELECT id FROM payment_match_log WHERE supplier_invoice_id = CAST(:id AS uuid) LIMIT 1", id=supplier_invoice_id
+  )
+  if match_log_error is not None:
+    return _failed(match_log_error)
+  if match_log is not None:
+    return OperationOutcome(ok=False, code="SI_DELETE_HAS_MATCH_HISTORY")
+
   if dry_run:
+    what = f", its rows and {len(order_ids)} unsent bank payment draft(s)" if order_ids else " and its rows"
     return OperationOutcome(
       ok=True,
       dry_run=True,
@@ -115,18 +152,28 @@ async def delete_supplier_invoice(ctx: OperationContext, supplier_invoice_id: st
         "status": existing["status"],
         "total": existing.get("total"),
         "currency": existing.get("currency"),
-        "will": "delete the unbooked supplier invoice and its rows; no verifikat exists, so nothing in the books changes",
+        "will": f"delete the unbooked supplier invoice{what}; no verifikat exists, so nothing in the books changes",
       },
     )
 
-  # Items first (the invoice row owns them), then the invoice.
-  await attempt(ctx.session, "DELETE FROM supplier_invoice_items WHERE supplier_invoice_id = CAST(:id AS uuid)", {"id": supplier_invoice_id})
-  deleted = await attempt(
-    ctx.session, "DELETE FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": supplier_invoice_id, "c": company}
-  )
-  if deleted.error is not None:
-    ctx.log.error("supplier invoice delete failed", error=db_message(deleted.error), supplierInvoiceId=supplier_invoice_id)
-    return _failed(deleted.error)
+  # One savepoint, so a refused invoice delete keeps its unsent bank payment drafts too.
+  try:
+    async with ctx.session.begin_nested():
+      if order_ids:
+        await ctx.session.execute(
+          text("DELETE FROM payment_orders WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:id AS uuid) AND id = ANY(CAST(:ids AS uuid[]))"),
+          {"c": company, "id": supplier_invoice_id, "ids": order_ids},
+        )
+      # The rows go with the invoice in this one statement (ON DELETE CASCADE).
+      await ctx.session.execute(
+        text("DELETE FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"), {"id": supplier_invoice_id, "c": company}
+      )
+  except DBAPIError as error:
+    # A match-log row written after the check above.
+    if "audit log entries cannot be modified or deleted" in db_message(error).lower():
+      return OperationOutcome(ok=False, code="SI_DELETE_HAS_MATCH_HISTORY")
+    ctx.log.error("supplier invoice delete failed", error=db_message(error), supplierInvoiceId=supplier_invoice_id)  # noqa: TRY400 -- the TS logged the error object
+    return _failed(error)
   return OperationOutcome(ok=True, data={"supplier_invoice_id": supplier_invoice_id, "deleted": True})
 
 
@@ -321,8 +368,24 @@ async def set_supplier_invoice_bank_entered(ctx: OperationContext, supplier_invo
   )
   if invoice is None:
     return NOT_FOUND
-  if entered and not can_mark_supplier_invoice_bank_entered(invoice):
+
+  # Whether a registered invoice is payable depends on the company's attest step (crm#1141); every other status answers
+  # the same for every company, so the method and the policy are read only when they decide. Unread, they answer as the
+  # attest step does, so the compare-and-set keeps any other status out of 'registered'.
+  accounting_method: str | None = None
+  attest_policy_on = True
+  if entered and invoice["status"] == "registered":
+    try:
+      accounting_method = await load_accounting_method(ctx.session, company)
+      attest_policy_on = await load_attest_policy_on(ctx.session, company)
+    except DBAPIError as error:
+      return _failed(error)
+  if entered and not can_mark_supplier_invoice_bank_entered(invoice, accounting_method, attest_policy_on):
     return OperationOutcome(ok=False, code="SI_BANK_ENTERED_NOT_PAYABLE", details={"currentStatus": invoice["status"]})
+  # Typing the payment into the internet bank by hand beside a bank payment signed for the same invoice pays the
+  # supplier twice (crm#1243).
+  if entered and (signed := await signed_payment.find_signed_bank_payment(ctx.session, company, supplier_invoice_id)) is not None:
+    return OperationOutcome(ok=False, code="SI_BANK_PAYMENT_UNDER_WAY", details=signed_payment.signed_bank_payment_details(signed))
 
   # Marking an already-marked invoice keeps the first timestamp; clearing is allowed in any status.
   current = invoice.get("bank_entered_at")
@@ -345,7 +408,7 @@ async def set_supplier_invoice_bank_entered(ctx: OperationContext, supplier_invo
   if entered:
     # Compare-and-set on the eligibility just read.
     where += " AND status = ANY(:statuses) AND is_credit_note = false"
-    params["statuses"] = list(BANK_ENTERED_SUPPLIER_INVOICE_STATUSES)
+    params["statuses"] = list(payable_supplier_invoice_statuses(accounting_method, attest_policy_on))
   result = await update_rows(ctx.session, "supplier_invoices", {"bank_entered_at": bank_entered_at}, where, params, returning="id, bank_entered_at")
   if result.error is not None:
     ctx.log.error("supplier_invoices bank_entered_at update failed", error=db_message(result.error))

@@ -14818,7 +14818,7 @@
           "supplier-invoices"
         ],
         "summary": "Update a supplier invoice",
-        "description": "Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;\nthe two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted\n(#1230).",
+        "description": "Edit the header of an unsettled supplier invoice; the rules are update_header.py's.",
         "operationId": "update_supplier_invoice",
         "security": [
           {
@@ -14908,6 +14908,7 @@
           "supplier-invoices"
         ],
         "summary": "Approve a supplier invoice",
+        "description": "Attest the invoice in the user's name. A registered or an overdue invoice can be attested; approved_at, not the\nstatus, makes it idempotent. Under an attest policy the answer's `attest` says whether this attest completed it and\nwho is still to attest. A viewer passes the route: the service lets them attest only what the policy asks of them.",
         "operationId": "approve_supplier_invoice",
         "security": [
           {
@@ -15326,7 +15327,7 @@
           "supplier-invoices"
         ],
         "summary": "Link a supplier invoice to a verifikat",
-        "description": "Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its\nsettlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a\nsupplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused\n(LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).",
+        "description": "Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its\nsettlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no payment verifikat: a\nsupplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused\n(LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT). A deferring company's unbooked invoice is booked\nfirst by the Bokf\u00f6r step.\n\n`amount` states the share of the voucher that is this invoice's when the voucher pays several debts; the rest stays\navailable (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused\n(LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING).",
         "operationId": "link_to_voucher",
         "security": [
           {
