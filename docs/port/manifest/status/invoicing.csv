@@ -1177,4 +1177,5 @@ files,src/lib/invoices/__tests__/payment-date.test.ts,done,services/api/src/api/
 tests,src/lib/invoices/__tests__/payment-date.test.ts,done,cases 3/3 (test_paid_at_issue.py); ported early by invoicing.delta.02
 files,src/lib/collections/eligibility.ts,todo,in part: collectionClaim is services/api/src/api/invoices/collections_eligibility.py collection_claim (invoicing.delta.02); the rest is open
 files,src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,done,apps/web/src/components/invoice-action/InvoiceActionForm.tsx; ported early by invoicing.delta.02
-chunks,invoicing.delta.02,done,"15/15 file rows, 8/8 page rows, 2/2 route rows and 4/4 test rows closed, at the pin f55bc8614"
+chunks,invoicing.delta.02,done,"15/15 rows closed at the pin f55bc8614, with their routes, pages and tests"
+stubs,web:source-pin suites waiting on invoicing.delta.02,done,"invoicing.delta.02 is done, so ownerAtPin runs its cases: -sales-purchasing-layout.test.ts no longer waits on it, row-select-checkbox.test.ts has no allowance for the invoice and order lists, and use-bulk-selection.test.ts runs both lists (pass)"

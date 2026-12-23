@@ -433,7 +433,7 @@ files,src/app/api/parties/[id]/setoffs/route.ts,done,services/api/src/api/partie
 routes,src/app/api/parties/[id]/setoffs/route.ts,done,POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub
 files,src/app/api/vendor-logos/cron/route.ts,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos)
 routes,src/app/api/vendor-logos/cron/route.ts,replaced,actor parties.vendor_logos in services/api/src/api/parties/jobs.py
-files,src/lib/articles/line-name.ts,done,services/api/src/api/articles/line_name.py
+files,src/lib/articles/line-name.ts,done,services/api/src/api/articles/line_name.py; web copy apps/web/src/lib/articles/line-name.ts (invoicing.delta.02)
 files,src/lib/customers/customer-record.ts,done,services/api/src/api/customers/record.py
 files,src/lib/customers/invoice-marking.ts,done,services/api/src/api/customers/invoice_defaults.py
 files,src/lib/customers/invoice-reference.ts,done,services/api/src/api/customers/invoice_defaults.py

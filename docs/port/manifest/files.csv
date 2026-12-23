@@ -5464,7 +5464,7 @@ src/lib/articles/article-commands.ts,lib,api,187,parties,parties.api.04,done,ser
 src/lib/articles/article-refusal-response.ts,lib,api,25,parties,parties.api.04,done,services/api/src/api/articles/commands.py (article_refusal_response); ported early by parties.delta.01
 src/lib/articles/currency-scope.ts,lib,api,65,parties,parties.api.01,done,browser-only: apps/web/src/lib/articles/currency-scope.ts (copied verbatim)
 src/lib/articles/ensure-article-number.ts,lib,api,31,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/articles/service.py ensure_article_number (+ generate_article_number RPC); at the pin (parties.delta.03)
-src/lib/articles/line-name.ts,lib,api,60,parties,parties.api.04,done,services/api/src/api/articles/line_name.py
+src/lib/articles/line-name.ts,lib,api,60,parties,parties.api.04,done,services/api/src/api/articles/line_name.py; web copy apps/web/src/lib/articles/line-name.ts (invoicing.delta.02)
 src/lib/articles/sort.ts,lib,api,31,parties,parties.api.01,done,browser-only: apps/web/src/lib/articles/sort.ts (copied verbatim)
 src/lib/articles/validate-revenue-account.ts,lib,api,42,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +0/-28; services/api/src/api/articles/service.py check_revenue_account; at the pin (parties.delta.03): is_valid_revenue_account is gone
 src/lib/attribution/__tests__/acting-byra.test.ts,test,api,37,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_attribution.py TestActingByraName; cases 3/3
