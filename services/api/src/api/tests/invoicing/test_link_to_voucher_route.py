@@ -108,9 +108,7 @@ async def test_links_a_real_invoice_through_the_shared_helper(
   assert row["paid_amount"] == Decimal(12500)
 
 
-async def test_a_refusal_without_details_leaves_the_key_out_of_the_body(
-  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-) -> None:
+async def test_a_refusal_without_details_leaves_the_key_out_of_the_body(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
   await insert_invoice(session, company, user.id, id=INVOICE_ID, status="sent", invoice_number="F001", remaining_amount=Decimal(12500), paid_amount=0)
   res = await client.post(f"/invoices/{INVOICE_ID}/link-to-voucher", json={"journal_entry_id": JE})
   assert res.json()["error"]["code"] == "LINK_VOUCHER_VOUCHER_NOT_FOUND"
