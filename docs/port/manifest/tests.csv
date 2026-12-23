@@ -1107,7 +1107,7 @@ src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoici
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,invoicing,4,44,done,apps/web/src/components/invoices/invoice-editor-flow-gron-teknik.test.ts; cases 4/4 (ported early by invoicing.web.04)
 src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,40,404,done,delta b0b481b9d..f55bc8614: +7/-122; apps/web/src/components/invoices/invoice-editor-flow.test.ts; cases 40/40; brought to head early by invoicing.delta.05
 src/components/invoices/__tests__/line-vat-rates.test.ts,test,invoicing,22,249,done,delta b0b481b9d..f55bc8614: +79/-0; apps/web/src/components/invoices/line-vat-rates.test.ts; cases 22/22; brought to head early by invoicing.delta.05
-src/components/invoices/__tests__/link-voucher-amount.test.ts,test,invoicing,12,101,todo,
+src/components/invoices/__tests__/link-voucher-amount.test.ts,test,invoicing,12,101,done,apps/web/src/components/invoices/link-voucher-amount.test.ts; cases 12/12 (ported early by invoicing.delta.05)
 src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,invoicing,3,44,done,"services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py; cases 3/3 (against GET /invoices/{id}, the route web.06's copy load uses)"
 src/components/invoices/__tests__/pdf-canvas-preview.test.ts,test,invoicing,11,111,todo,
 src/components/kpi/__tests__/kpi-panes-order.test.ts,test,reports,2,25,todo,
@@ -3520,7 +3520,7 @@ src/lib/invoices/__tests__/quote-invoicing-progress.test.ts,test,invoicing,3,43,
 src/lib/invoices/__tests__/quote-partial-invoice.test.ts,test,invoicing,15,289,done,cases 15/15 (test_quote_partial_invoice.py); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,7,79,done,delta b0b481b9d..f55bc8614: +55/-1; cases 7/7 (test_invoicing_libs.py; parity: tests/parity/invoicing); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,invoicing,10,94,delta,delta b0b481b9d..f55bc8614: +26/-0; cases 7/7 (test_recurring_libs.py)
-src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,19,131,delta,delta b0b481b9d..f55bc8614: +53/-0; cases 11/11 (test_recurring_libs.py)
+src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,19,131,done,delta b0b481b9d..f55bc8614: +53/-0; cases 19/19 (test_recurring_libs.py; also as vitest on the web copy)
 src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,test,invoicing,11,153,todo,
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,invoicing,94,2090,delta,"delta b0b481b9d..f55bc8614: +840/-44; cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
 src/lib/invoices/__tests__/reference-in-text.test.ts,test,invoicing,12,98,todo,
@@ -3582,7 +3582,7 @@ src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,151,del
 src/lib/invoices/__tests__/vat-rules-country.test.ts,test,invoicing,6,64,done,cases 6/6 (test_vat_rules.py)
 src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,31,435,delta,delta b0b481b9d..f55bc8614: +169/-4; cases 18/18 (test_vat_rules.py)
 src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,44,447,delta,delta b0b481b9d..f55bc8614: +4/-116; cases 60/60 (test_vat_rules.py)
-src/lib/invoices/__tests__/voucher-label.test.ts,test,invoicing,5,46,done,cases 5/5 (test_delta03_early_lib_tests.py)
+src/lib/invoices/__tests__/voucher-label.test.ts,test,invoicing,5,46,done,cases 5/5 (test_delta03_early_lib_tests.py; also as vitest on the web copy)
 src/lib/invoices/__tests__/voucher-link-events.test.ts,test,invoicing,2,26,todo,
 src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,test,invoicing,8,116,todo,
 src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,invoicing,45,1711,delta,"delta b0b481b9d..f55bc8614: +320/-86; cases 38/39 (test_voucher_matching_fx.py; the filtering mock's recorded filters are the statements and parameters sent to Postgres). Dropped: 'unused queued mock helper stays importable', a guard on the TS mock factory with no Python counterpart"

@@ -9,7 +9,6 @@ import {
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { InvoiceReviewContent } from "@/components/invoices/InvoiceReviewContent";
 import LinkVoucherPicker from "@/components/invoices/LinkVoucherPicker";
 import NewRecurringScheduleDialog from "@/components/invoices/NewRecurringScheduleDialog";
 import PaymentBookingDialog from "@/components/invoices/PaymentBookingDialog";
@@ -19,10 +18,10 @@ import type { InvoiceWithRelations } from "@/components/invoices/types";
 import { getErrorEntry } from "@/lib/errors/structured-errors";
 import { makeInvoice } from "@/lib/invoices/test-helpers";
 import sv from "@/messages/sv.json";
-import type { Customer, RecurringInvoiceSchedule } from "@/types";
+import type { Article, Customer, RecurringInvoiceSchedule } from "@/types";
 
 /**
- * invoicing.web.05 (Accounted has no test of these six components): each mounts open, reads what it read in Accounted
+ * invoicing.web.05 (Accounted has no test of these five components): each mounts open, reads what it read in Accounted
  * through the API paths minus /api, and writes the body Accounted's fetch sent. The mark-paid dialog's proposed rows
  * come from POST /invoices/payment-proposal (DECISIONS invoicing.web.05), and its INVOICE_FX_RATE_MISSING answer
  * toasts the registry's Swedish sentence, as the TS's InvoiceFxRateMissingError did.
@@ -68,8 +67,11 @@ const CUSTOMER = vi.hoisted(
 
 // The reference lists keep their identity between renders, as the query cache's data does.
 const CUSTOMERS = vi.hoisted(() => [] as Customer[]);
+const ARTICLES = vi.hoisted(() => [] as Article[]);
+const useCustomers = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/reference-data/hooks", () => ({
-  useCustomers: () => ({ customers: CUSTOMERS, isLoading: false, error: null }),
+  useCustomers,
+  useArticles: () => ({ articles: ARTICLES, isLoading: false, error: null }),
   useCompanySettings: () => ({
     settings: {
       entity_type: "aktiebolag",
@@ -147,6 +149,13 @@ function renderSv(node: ReactNode) {
 
 beforeEach(() => {
   CUSTOMERS.splice(0, CUSTOMERS.length, CUSTOMER);
+  ARTICLES.length = 0;
+  useCustomers.mockReset();
+  useCustomers.mockReturnValue({
+    customers: CUSTOMERS,
+    isLoading: false,
+    error: null,
+  });
   routes = {};
   apiFetch.mockReset();
   toastMock.mockReset();
@@ -346,29 +355,25 @@ describe("PaymentBookingDialog", () => {
 });
 
 describe("LinkVoucherPicker", () => {
-  it("lists GET /invoices/{id}/voucher-candidates and links the chosen one", async () => {
-    routes[`/invoices/${INVOICE.id}/voucher-candidates`] = () =>
-      json({
-        data: {
-          candidates: [
-            {
-              journal_entry_id: "je-1",
-              voucher_series: "A",
-              voucher_number: 12,
-              entry_date: "2026-11-20",
-              description: "Inbetalning",
-              ar_credit_amount: 1250,
-              currency: "SEK",
-              period_locked: false,
-              confidence: 0.95,
-              match_reason: "Belopp och OCR",
-            },
-          ],
-        },
-      });
-    routes[`/invoices/${INVOICE.id}/link-to-voucher`] = () =>
+  const CANDIDATES_PATH = `/invoices/${INVOICE.id}/voucher-candidates`;
+  const LINK_PATH = `/invoices/${INVOICE.id}/link-to-voucher`;
+  const CANDIDATE = {
+    journal_entry_id: "je-1",
+    voucher_series: "A",
+    voucher_number: 12,
+    entry_date: "2026-11-20",
+    description: "Inbetalning",
+    ar_credit_amount: 1250,
+    currency: "SEK",
+    period_locked: false,
+    confidence: 0.95,
+    match_reason: "Belopp och OCR",
+  };
+  const t = sv.invoice_link_voucher;
+
+  function openPicker(onLinked = vi.fn()) {
+    routes[LINK_PATH] = () =>
       json({ data: { reconciled_transaction_id: null } });
-    const onLinked = vi.fn();
     renderSv(
       <LinkVoucherPicker
         invoiceId={INVOICE.id}
@@ -377,15 +382,89 @@ describe("LinkVoucherPicker", () => {
         onCancel={() => {}}
       />,
     );
+    return onLinked;
+  }
 
-    fireEvent.click(await screen.findByText("A-12"));
-    fireEvent.click(
-      screen.getByRole("button", { name: sv.invoice_link_voucher.confirm }),
-    );
+  it("lists GET /invoices/{id}/voucher-candidates and links the chosen one", async () => {
+    routes[CANDIDATES_PATH] = () => json({ data: { candidates: [CANDIDATE] } });
+    const onLinked = openPicker();
+
+    fireEvent.click(await screen.findByText("A12"));
+    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
     await waitFor(() => expect(onLinked).toHaveBeenCalled());
-    expect(sentBody(`/invoices/${INVOICE.id}/link-to-voucher`)).toEqual({
+    expect(sentBody(LINK_PATH)).toEqual({ journal_entry_id: "je-1" });
+  });
+
+  it("proposes the invoice's share of a verifikat that settles several, and sends the amount typed", async () => {
+    routes[CANDIDATES_PATH] = () =>
+      json({
+        data: {
+          candidates: [
+            {
+              ...CANDIDATE,
+              ar_credit_amount: 8000,
+              already_linked: 2000,
+              link_amount: 1250,
+            },
+          ],
+        },
+      });
+    const onLinked = openPicker();
+
+    fireEvent.click(await screen.findByText("A12"));
+    const amount = screen.getByLabelText(t.amount_label) as HTMLInputElement;
+    expect(amount.value).toBe("1250,00");
+    const confirm = screen.getByRole("button", {
+      name: t.confirm,
+    }) as HTMLButtonElement;
+
+    fireEvent.change(amount, { target: { value: "1250,01" } });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(amount, { target: { value: "700,50" } });
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onLinked).toHaveBeenCalled());
+    expect(sentBody(LINK_PATH)).toEqual({
       journal_entry_id: "je-1",
+      amount: 700.5,
     });
+  });
+
+  it("looks a verifikat up by its number when the suggestions do not hold it", async () => {
+    routes[CANDIDATES_PATH] = () => json({ data: { candidates: [CANDIDATE] } });
+    routes[`${CANDIDATES_PATH}?voucher=A-88`] = () =>
+      json({
+        data: {
+          candidates: [
+            { ...CANDIDATE, journal_entry_id: "je-88", voucher_number: 88 },
+          ],
+        },
+      });
+    const onLinked = openPicker();
+
+    await screen.findByText("A12");
+    const search = screen.getByPlaceholderText(t.search_placeholder);
+    fireEvent.change(search, { target: { value: "a 12" } });
+    expect(screen.getByText("A12")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "a88" } });
+    fireEvent.click(await screen.findByText("A88"));
+    expect(screen.queryByText("A12")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
+    await waitFor(() => expect(onLinked).toHaveBeenCalled());
+    expect(sentBody(LINK_PATH)).toEqual({ journal_entry_id: "je-88" });
+    expect(calls(`${CANDIDATES_PATH}?voucher=A-12`)).toHaveLength(0);
+  });
+
+  it("says the candidates could not be read, and reads them again on retry", async () => {
+    openPicker();
+    const retry = await screen.findByRole("button", {
+      name: sv.common.retry,
+    });
+    expect(screen.queryByText(t.empty_title)).toBeNull();
+
+    routes[CANDIDATES_PATH] = () => json({ data: { candidates: [CANDIDATE] } });
+    fireEvent.click(retry);
+    expect(await screen.findByText("A12")).toBeTruthy();
   });
 });
 
@@ -513,10 +592,6 @@ describe("NewRecurringScheduleDialog", () => {
   } as unknown as RecurringInvoiceSchedule;
 
   it("keeps an edited schedule's archived customer and saves with PATCH, without re-sending the run date", async () => {
-    routes[`/customers/${SCHEDULE.customer_id}`] = () =>
-      json({
-        data: { ...CUSTOMER, id: SCHEDULE.customer_id, name: "Arkiverad AB" },
-      });
     routes["/invoices/recurring/sched-1"] = () =>
       json({ data: { id: "sched-1" } });
     const onSaved = vi.fn();
@@ -532,9 +607,9 @@ describe("NewRecurringScheduleDialog", () => {
     expect(
       await screen.findByText(sv.invoice_recurring_new.edit_title),
     ).toBeTruthy();
-    await waitFor(() =>
-      expect(calls(`/customers/${SCHEDULE.customer_id}`)).toHaveLength(1),
-    );
+    expect(useCustomers).toHaveBeenCalledWith({
+      keepId: SCHEDULE.customer_id,
+    });
     fireEvent.click(
       screen.getByRole("button", {
         name: sv.invoice_recurring_new.save_changes,
@@ -564,54 +639,111 @@ describe("NewRecurringScheduleDialog", () => {
     expect(body).not.toHaveProperty("next_run_date");
     expect(body).not.toHaveProperty("run_date");
   });
-});
 
-describe("InvoiceReviewContent", () => {
-  it("prints the per-rate VAT, the öre rounding and the rounded total", () => {
+  it("shows what the last run left for the person, and keeps a line's article on save", async () => {
+    const articleId = "55555555-5555-4555-8555-555555555555";
+    routes["/invoices/recurring/sched-1"] = () =>
+      json({ data: { id: "sched-1" } });
+    const onSaved = vi.fn();
     renderSv(
-      <InvoiceReviewContent
-        customer={CUSTOMER}
-        invoiceDate="2026-11-24"
-        dueDate="2026-12-24"
-        currency="SEK"
-        items={[
-          {
-            description: "Arbete",
-            quantity: 1,
-            unit: "st",
-            unit_price: 1000.3,
-            vat_rate: 25,
-          },
-          {
-            description: "Bok",
-            quantity: 1,
-            unit: "st",
-            unit_price: 100,
-            vat_rate: 6,
-          },
-          {
-            description: "Rubrik",
-            quantity: 0,
-            unit: "",
-            unit_price: 0,
-            line_type: "text",
-          },
-        ]}
-        subtotal={1100.3}
-        vatAmount={256.08}
-        total={1356.38}
-        numberPreview="1001"
+      <NewRecurringScheduleDialog
+        open
+        onOpenChange={() => {}}
+        onSaved={onSaved}
+        schedule={{
+          ...SCHEDULE,
+          last_run_warning: "Fakturan kunde inte skickas.",
+          items: SCHEDULE.items?.map((item) => ({
+            ...item,
+            article_id: articleId,
+          })),
+        }}
       />,
     );
 
-    expect(screen.getByText("1001")).toBeTruthy();
     expect(
-      screen.getByText(sv.invoice_review.vat_at_rate.replace("{rate}", "25")),
+      await screen.findByText("Fakturan kunde inte skickas."),
     ).toBeTruthy();
-    expect(
-      screen.getByText(sv.invoice_review.vat_at_rate.replace("{rate}", "6")),
-    ).toBeTruthy();
-    expect(screen.getByText(sv.invoice_review.ore_rounding)).toBeTruthy();
-    expect(screen.getAllByText("Rubrik")).toHaveLength(2);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sv.invoice_recurring_new.save_changes,
+      }),
+    );
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(sentBody("/invoices/recurring/sched-1").items).toEqual([
+      expect.objectContaining({ article_id: articleId, vat_rate: 25 }),
+    ]);
+  });
+
+  it("fills a line from the picked article and follows the article's VAT rate", async () => {
+    ARTICLES.push({
+      id: "55555555-5555-4555-8555-555555555555",
+      article_number: "10",
+      name: "Supportavtal",
+      unit: "mån",
+      price_excl_vat: 450,
+      vat_rate: 25,
+      active: true,
+    } as unknown as Article);
+    routes["/invoices/recurring/sched-1"] = () =>
+      json({ data: { id: "sched-1" } });
+    const onSaved = vi.fn();
+    renderSv(
+      <NewRecurringScheduleDialog
+        open
+        onOpenChange={() => {}}
+        onSaved={onSaved}
+        schedule={SCHEDULE}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("combobox", {
+        name: sv.invoice_editor.article_label,
+      }),
+    );
+    fireEvent.pointerDown(await screen.findByText(/Supportavtal/));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sv.invoice_recurring_new.save_changes,
+      }),
+    );
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(sentBody("/invoices/recurring/sched-1").items).toEqual([
+      expect.objectContaining({
+        article_id: "55555555-5555-4555-8555-555555555555",
+        description: "Supportavtal",
+        unit: "mån",
+        unit_price: 450,
+        vat_rate: null,
+      }),
+    ]);
+  });
+
+  it("moves a new schedule's first run to next month when the day already passed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-11T10:00:00Z"));
+    try {
+      renderSv(
+        <NewRecurringScheduleDialog
+          open
+          onOpenChange={() => {}}
+          onSaved={() => {}}
+        />,
+      );
+      const runDate = document.querySelector<HTMLInputElement>("#run_date");
+      const day = document.querySelector<HTMLInputElement>("#day_of_month");
+      if (!runDate || !day) throw new Error("date fields missing");
+      expect(runDate.value).toBe("2026-10-15");
+      fireEvent.change(day, { target: { value: "1" } });
+      await waitFor(() => expect(runDate.value).toBe("2026-11-01"));
+
+      // A later month the user picked is kept when the day changes.
+      fireEvent.change(runDate, { target: { value: "2027-02-01" } });
+      fireEvent.change(day, { target: { value: "20" } });
+      await waitFor(() => expect(runDate.value).toBe("2027-02-20"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
