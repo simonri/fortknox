@@ -1,4 +1,4 @@
-"""Port of tests/pg/bank-ingest-route.pg.test.ts (14): the resolve_bank_ingest_route, insert_bank_transaction and
+"""Port of tests/pg/bank-ingest-route.pg.test.ts (16): the resolve_bank_ingest_route, insert_bank_transaction and
 bind_bank_transaction RPCs (api.open_banking.ingest_route), with the kept bank-anchor guards behind the adoption.
 
 The SQL ran SECURITY INVOKER under RLS. Fortknox drops RLS (PLAN 4.2): the unrelated-company caller of "denies
@@ -20,7 +20,8 @@ import pytest_asyncio
 from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.open_banking.ingest_route import bind_bank_transaction_rpc, insert_bank_transaction_rpc, resolve_bank_ingest_route_rpc
 from api.tests.banking.pg_world import as_service, as_user, backend_pid, pending_refusal, refusal, rows, scalar, scratch_engine_for, subset, wait_blocked
-from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, seed_company
+from api.tests.fixtures.full_raw_transaction import full_raw_transaction
+from api.tests.fixtures.pg import Line, Seeded, insert_document, insert_posted_journal_entry, seed_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -185,6 +186,21 @@ class TestBankIngestRouteBoundary:
         "import_source": "enable_banking",
       },
     )
+
+  # Root-cause guard, second half: the payload ingest builds from a full bank row (first half in test_ingest_pipeline.py)
+  # comes back from the database whole.
+  async def test_stores_every_source_field_of_a_full_bank_row(self, w: World) -> None:
+    document = await insert_document(w.session, w.owner, None)
+    sent = dict(full_raw_transaction(bank_connection_id=str(w.connection_id), raw_document_id=str(document)))
+    # `parts` is no column: the split goes to bank_transaction_parts.
+    del sent["parts"]
+    tx = await w.insert(await w.route(), **json.loads(json.dumps(sent, default=float)))
+    stored = {k: str(v) if isinstance(v, UUID | date) else v for k, v in tx.items()}
+    assert {k: stored[k] for k in sent} == sent
+
+  async def test_refuses_a_raw_document_of_another_company(self, w: World) -> None:
+    foreign = await insert_document(w.session, await seed_company(w.session), None)
+    assert (await refusal(w.session, w.insert(await w.route(), raw_document_id=str(foreign)))).code == "22023"
 
   async def test_rejects_a_routing_change_after_fetch_without_inserting_an_unbound_row(self, w: World) -> None:
     snapshot = await w.route()

@@ -17,7 +17,7 @@ is `as_user` (app.user_id set), the `service_role` is the context without a user
 import asyncio
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
@@ -40,10 +40,13 @@ REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, RpcError, DBAPIError)
 class Refused:
   code: str | None
   message: str
+  detail: str | None = field(default=None, compare=False)
 
 
 def refused_from(error: BaseException) -> Refused:
-  if isinstance(error, (CashAccountRpcError, RpcError)):
+  if isinstance(error, CashAccountRpcError):
+    return Refused(error.code, str(error), error.detail)
+  if isinstance(error, RpcError):
     return Refused(error.code, str(error))
   if isinstance(error, CashAccountPrimaryError):
     return Refused(error.sqlstate, str(error))

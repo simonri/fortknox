@@ -25,6 +25,7 @@ from api.accounts.bas_reference import get_bas_reference
 from api.cash_accounts.ledger_slots import bank_ledger_name, physical_account_key
 from api.cash_accounts.manage import CashAccountRpcError, cash_account_refusal_detail, cash_account_retirement_dependencies
 from api.cash_accounts.twins import ledgers_with_posted_lines, pick_keeper
+from api.companies.permissions import user_is_company_admin
 from api.sie import service as sie_service
 from api.transactions.bank_booking_state import lock_cash_account_booking_state
 
@@ -32,6 +33,19 @@ log = structlog.get_logger("cash-accounts")
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 _PG_WS = re.compile(r"\s")
+_PAYEE_TIES = frozenset({"invoice-configuration", "invoice-default"})
+_PAYEE_COLUMNS = (
+  "payee_iban",
+  "bank_name",
+  "clearing_number",
+  "account_number",
+  "bankgiro",
+  "plusgiro",
+  "swish",
+  "bic",
+  "bank_code",
+  "foreign_account_number",
+)
 
 
 def jtext(value: Any) -> str | None:
@@ -117,12 +131,41 @@ def _uuid_or_none(value: Any) -> str | None:
     raise CashAccountRpcError(f'invalid input syntax for type uuid: "{raw}"', "22P02") from e
 
 
+async def _payee_may_move(session: AsyncSession, company_id: str, ledger: str, target: str) -> bool:
+  """Whether the payee details of the account's own row may move onto the keeper `target`: the ledger can be printed as
+  payee (BAS 1920-1999), the caller may change the payee (no signed-in user, or an owner/admin: the rule of the
+  cash_accounts_payee_admin_only trigger) and the keeper has no payee details or default of its own."""
+  if not re.fullmatch(r"19[2-9][0-9]", ledger):
+    return False
+  actor = (await session.execute(text("SELECT app.current_user_id()"))).scalar_one_or_none()
+  if actor is not None and not await user_is_company_admin(session, UUID(company_id)):
+    return False
+  return _PAYEE_TIES.isdisjoint(await cash_account_retirement_dependencies(session, company_id, target) or [])
+
+
+async def _carry_payee(session: AsyncSession, company_id: str, retired_id: str, target: str) -> None:
+  params = {"c": company_id, "rid": retired_id, "target": target}
+  await session.execute(
+    text(f"""UPDATE cash_accounts t SET invoice_payee = s.invoice_payee, {", ".join(f"{column} = s.{column}" for column in _PAYEE_COLUMNS)}
+              FROM cash_accounts s
+             WHERE t.company_id = :c AND t.id = :target AND s.company_id = :c AND s.id = :rid"""),
+    params,
+  )
+  # Before the row lets go of the flag: clearing it drops the defaults it still holds.
+  await session.execute(text("UPDATE invoice_payee_defaults SET cash_account_id = :target WHERE company_id = :c AND cash_account_id = :rid"), params)
+  await session.execute(
+    text(f"""UPDATE cash_accounts SET invoice_payee = false, {", ".join(f"{column} = NULL" for column in _PAYEE_COLUMNS)}
+             WHERE company_id = :c AND id = :rid"""),
+    params,
+  )
+
+
 async def promote_psd2_cash_account(
   session: AsyncSession, company_id: UUID | str, payload: Mapping[str, Any], retire_cash_account_ids: Sequence[str] = ()
 ) -> dict[str, Any]:
   """The promote_psd2_cash_account(p_company_id, p_input, p_retire_cash_account_ids) RPC: binds a PSD2 provider
   account (bank_connection_id, external_uid, expected_session_id, currency, ledger_account, iban, bban, name, enabled,
-  reuse_cash_account_id, balances) to its cash account, retiring the listed twins and the account's previous own row.
+  reuse_cash_account_id, user_chosen_ledger, balances) to its cash account, retiring the listed twins and the account's previous own row.
   Returns `{cashAccountId, moved, retired}`."""
   p = dict(payload) if isinstance(payload, Mapping) else None
   c = str(company_id) if company_id is not None else None
@@ -132,6 +175,9 @@ async def promote_psd2_cash_account(
   ledger = jtext(p.get("ledger_account")) if p is not None else None
   iban = niban(p.get("iban")) if p is not None else None
   reuse = _uuid_or_none(p.get("reuse_cash_account_id")) if p is not None else None
+  # Set by save_bank_account_selection_rpc only: the user picked this ledger for the account in the bank picker. Every
+  # other caller keeps the strict rules.
+  user_chosen = p is not None and p.get("user_chosen_ledger") is True
   if (
     p is None
     or c is None
@@ -234,9 +280,23 @@ async def promote_psd2_cash_account(
   )
   for retired in retired_rows:
     rid = str(retired["id"])
-    if iban is None or retired["currency"] != currency or niban(retired["iban"]) != iban:
+    retired_iban = niban(retired["iban"])
+    # The account's own row (same connection and uid) is the account itself. When the user picked the ledger it only has
+    # to pass the keeper rule (no IBAN, or the same one), so an account without an IBAN can move as well.
+    user_moves_own = user_chosen and rid == own_id
+    other_account = (retired_iban is not None and retired_iban != iban) if user_moves_own else (iban is None or retired_iban != iban)
+    if retired["currency"] != currency or other_account:
       raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_IDENTITY_CONFLICT", "23514", await cash_account_refusal_detail(session, c, str(rid), ledger))
-    deps = await cash_account_retirement_dependencies(session, c, rid)
+    deps = await cash_account_retirement_dependencies(session, c, rid) or []
+    carry_payee = False
+    if user_moves_own:
+      # A sign-off is append-only history: it never holds back a move the user asked for and stays, unchanged, under the
+      # retired row's key. Reconciliation attachments and issued invoices naming the row still refuse.
+      deps = [d for d in deps if d != "reconciliation"]
+      # The payee details and the payee default describe this bank account, so they move with it onto the keeper.
+      if not _PAYEE_TIES.isdisjoint(deps) and await _payee_may_move(session, c, ledger, target):
+        deps = [d for d in deps if d not in _PAYEE_TIES]
+        carry_payee = True
     if deps:
       raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514", await cash_account_refusal_detail(session, c, str(rid), ledger, deps))
     if rid != own_id:
@@ -250,6 +310,8 @@ async def promote_psd2_cash_account(
       if live is not None:
         raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_STILL_LIVE", "23514", await cash_account_refusal_detail(session, c, str(rid), ledger))
     primary = primary or bool(retired["is_primary"])
+    if carry_payee:
+      await _carry_payee(session, c, rid, target)
     count = (
       await session.execute(
         text("""UPDATE transactions t SET cash_account_id = :target
@@ -275,7 +337,7 @@ async def promote_psd2_cash_account(
     text("""UPDATE cash_accounts c SET
               bank_connection_id = :b, external_uid = :u, currency = :cur, ledger_account = :l,
               iban = coalesce(:iban, c.iban), bban = coalesce(nullif(:bban, ''), c.bban),
-              name = coalesce(:name, c.name), enabled = coalesce(:enabled, c.enabled), source = 'enable_banking'
+              name = coalesce(:name, c.name), enabled = coalesce(:enabled, c.enabled), source = :source
              WHERE c.company_id = :c AND c.id = :target"""),
     {
       "b": connection_id,
@@ -286,6 +348,7 @@ async def promote_psd2_cash_account(
       "bban": jtext(p.get("bban")),
       "name": jtext(p.get("name")),
       "enabled": enabled,
+      "source": connection["aggregator"],
       "c": c,
       "target": target,
     },

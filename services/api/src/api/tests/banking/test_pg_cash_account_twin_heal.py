@@ -74,8 +74,10 @@ class World:
   async def plan(self) -> dict[str, Any]:
     return await cash_accounts_service.plan_cash_account_twins(self.session, self.owner.company_id)
 
-  async def heal(self, fingerprint: str, operation_id: str | None = None) -> dict[str, Any]:
-    return await cash_accounts_service.heal_cash_account_twins(self.session, self.owner.company_id, fingerprint, operation_id or self.operation_id, ACTOR)
+  async def heal(self, fingerprint: str, operation_id: str | None = None, actor: dict[str, Any] | None = None) -> dict[str, Any]:
+    return await cash_accounts_service.heal_cash_account_twins(
+      self.session, self.owner.company_id, fingerprint, operation_id or self.operation_id, actor or ACTOR
+    )
 
   async def verify(self, operation_id: str | None = None, company_id: UUID | str | None = None) -> dict[str, Any]:
     return await cash_accounts_service.verify_cash_account_twin_repair(self.session, company_id or self.owner.company_id, operation_id or self.operation_id)
@@ -289,6 +291,16 @@ class TestCompanyTwinPlanAndAtomicReceipt:
     refusal = await rpc_refusal(w.heal("f" * 64))
     assert (refusal.code, str(refusal)) == ("23505", "CASH_ACCOUNT_OPERATION_ID_CONFLICT")
 
+  # 20261016130000: the actor list follows ProcessingHistoryActorType.
+  async def test_records_a_service_accounts_key_as_the_receipts_actor_and_still_refuses_a_type_outside_the_vocabulary(self, w: World) -> None:
+    reviewed = await w.plan()
+    service_account_actor = {"type": "service_account", "id": str(uuid4()), "label": "Nattlig synk"}
+    refusal = await rpc_refusal(w.heal(reviewed["fingerprint"], actor={"type": "robot", "label": "x"}))
+    assert (refusal.code, str(refusal)) == ("22023", "CASH_ACCOUNT_HEAL_INVALID_INPUT")
+    result = await w.heal(reviewed["fingerprint"], actor=service_account_actor)
+    assert subset(result, {"operationId": w.operation_id, "dryRun": False})
+    assert await w.rows("SELECT actor FROM processing_history WHERE event_id = :op", op=w.operation_id) == [{"actor": service_account_actor}]
+
   async def test_verifies_current_bindings_after_the_final_twin_disappears_and_excludes_bank_details_from_the_receipt(self, w: World) -> None:
     await w.transaction()
     await w.heal((await w.plan())["fingerprint"])
@@ -456,7 +468,11 @@ class TestCompanyTwinPlanAndAtomicReceipt:
 
   async def test_ignores_balance_only_observations_and_sync_timestamps_in_the_fingerprint(self, w: World) -> None:
     before = await w.plan()
-    await w.sql("UPDATE cash_accounts SET balance = 123, available_balance = 120, balance_updated_at = now() WHERE id = :id", id=w.twin_id)
+    await w.sql(
+      """UPDATE cash_accounts SET balance = 123, available_balance = 120, balance_updated_at = now(),
+      balance_reference = jsonb_build_object('date', '2026-01-01', 'type', 'closingBooked', 'fetched_at', now()) WHERE id = :id""",
+      id=w.twin_id,
+    )
     await w.sql(
       "UPDATE bank_connections SET last_synced_at = now(), accounts_data = jsonb_set(accounts_data, '{0,balance}', '123') WHERE id = :id", id=w.connection_id
     )

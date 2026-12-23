@@ -765,6 +765,7 @@ async def save_bank_account_selection_rpc(
           "external_uid": jtext(account.get("uid")),
           "reuse_cash_account_id": selection.get("reuse_cash_account_id"),
           "expected_session_id": connection["session_id"],
+          "user_chosen_ledger": True,
         },
       )
     )
