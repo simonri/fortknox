@@ -91,12 +91,12 @@ async def assert_transaction_bookable(session: AsyncSession, company_id: UUID | 
   it stands. A failed read fails closed: a retry is cheap, a second verifikat is a storno. Pass `transaction_voucher_links`
   on `tx` when the caller embedded them already."""
   try:
-    pointer, linked, checked = await _read_posted_anchors(session, company_id, tx)
+    pointer, linked = await _read_posted_anchors(session, company_id, tx)
     if pointer is not None:
       return _refused(pointer["id"], "pointer")
     if linked:
       return _refused(linked[0]["id"], "link")
-    named = await _read_naming_entries(session, company_id, tx, checked)
+    named = await _read_naming_entries(session, company_id, tx)
   except _ReadError:
     return _refused(None, "read_error")
   if named:
@@ -159,10 +159,10 @@ async def _standing_correction_of(session: AsyncSession, company_id: UUID | str,
 
 async def _read_posted_anchors(
   session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any]
-) -> tuple[dict[str, Any] | None, list[dict[str, Any]], set[str]]:
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
   """The posted verifikat a bank row is anchored to: the pointer's, and every other one a 'bank_line' junction row names (in
-  link order), then the ids asked about. An anchor at a verifikat no longer posted counts as a link to its standing
-  correction: the row's money is on the ledger through that one."""
+  link order). An anchor at a verifikat no longer posted counts as a link to its standing correction: the row's money is on
+  the ledger through that one."""
   links = tx.get("transaction_voucher_links")
   if not isinstance(links, list):
     links = await _gate_read(
@@ -174,7 +174,7 @@ async def _read_posted_anchors(
   link_ids = list(dict.fromkeys(str(row["journal_entry_id"]) for row in links if (row.get("role") or "bank_line") == "bank_line"))
   ids = list(dict.fromkeys(i for i in [pointer_id, *link_ids] if i))
   if not ids:
-    return None, [], set()
+    return None, []
 
   entries = await _gate_read(
     session, text(f"SELECT {_ANCHOR} FROM journal_entries WHERE company_id = :c AND id = ANY(:ids)").bindparams(_IDS), {"c": company_id, "ids": ids}
@@ -187,7 +187,7 @@ async def _read_posted_anchors(
       correction = await _standing_correction_of(session, company_id, entry_id)
       if correction is not None:
         linked.insert(0, correction)
-  return pointer, linked, set(ids)
+  return pointer, linked
 
 
 async def _read_booked_from_rows(
@@ -222,8 +222,12 @@ async def _read_booked_from_rows(
   return by_row
 
 
-async def _read_naming_entries(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any], checked: set[str]) -> list[dict[str, Any]]:
-  """_read_booked_from_rows for one row."""
+async def _read_naming_entries(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any]) -> list[dict[str, Any]]:
+  """_read_booked_from_rows for one row, without asking again about the verifikat its pointer and its embedded links name,
+  whatever a link's role."""
+  links = tx.get("transaction_voucher_links")
+  anchors = [tx.get("journal_entry_id"), *(link.get("journal_entry_id") for link in (links if isinstance(links, list) else []))]
+  checked = {str(i) for i in anchors if i}
   return (await _read_booked_from_rows(session, company_id, [tx["id"]], checked)).get(str(tx["id"]).lower(), [])
 
 
@@ -276,17 +280,17 @@ async def decide_bank_row_rebooking(session: AsyncSession, company_id: UUID | st
     return {"outcome": "refuse", "via": via, "journalEntryId": entry["id"], "voucher": _anchor_voucher_label(entry), "replaceable": replaceable, "undo": undo}
 
   try:
-    pointer, linked, checked = await _read_posted_anchors(session, company_id, tx)
+    pointer, linked = await _read_posted_anchors(session, company_id, tx)
     if pointer is None:
       if linked:
         return refuse("link", linked[0], "unlink" if tx.get("reconciliation_method") else "reverse_voucher")
-      named = await _read_naming_entries(session, company_id, tx, checked)
+      named = await _read_naming_entries(session, company_id, tx)
       return refuse("named", named[0], "reverse_voucher") if named else {"outcome": "open"}
     if tx.get("reconciliation_method"):
       return refuse("reconciliation", pointer, "unlink")
     own = is_booked_from_row(pointer, tx["id"]) and not linked
     if own and replace:
-      named = await _read_naming_entries(session, company_id, tx, checked)
+      named = await _read_naming_entries(session, company_id, tx)
       other = next((entry for entry in named if entry["id"] != pointer["id"]), None)
       return refuse("named", other, "reverse_voucher") if other else {"outcome": "replace", "journalEntryId": pointer["id"]}
     return refuse("pointer", pointer, "uncategorize", own)

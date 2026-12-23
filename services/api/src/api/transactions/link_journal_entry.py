@@ -20,6 +20,7 @@ Not here yet, for banking.delta.19: the booking review rules (accounted#130), wh
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, NotRequired, TypedDict
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -295,8 +296,10 @@ async def link_transaction_to_journal_entry(
   # Faktureringsmetoden with defer_invoice_booking: an invoice sent without its verifikat gets its sale booked first when
   # the verifikat clears the receivable. Planned here, so a refusal comes before anything is written.
   sale_plan = sale_first.SALE_FIRST_NOT_REQUIRED
+  # sale_first and the Bokför step behind it log through structlog, not api.common.logger.
+  sale_log = structlog.get_logger("transactions/link-journal-entry").bind(transactionId=transaction_id, journalEntryId=journal_entry_id)
   if invoice and invoice_id:
-    planned = await sale_first.plan_sale_before_settlement_by_id(session, company_id, user_id, log, invoice_id)
+    planned = await sale_first.plan_sale_before_settlement_by_id(session, company_id, user_id, sale_log, invoice_id)
     if isinstance(planned, sale_first.SaleFirstRefusal):
       return _refused(sale_first.sale_first_refusal_code(planned), planned.details)
     if planned.required:
@@ -354,7 +357,7 @@ async def link_transaction_to_journal_entry(
     prior_tx_state["cash_account_id"] = transaction["cash_account_id"]
 
   # The sale first: a correct booking of the sent invoice whatever happens to the link after it.
-  sale = await sale_first.book_sale_before_settlement(session, company_id, user_id, log, sale_plan)
+  sale = await sale_first.book_sale_before_settlement(session, company_id, user_id, sale_log, sale_plan)
   if isinstance(sale, sale_first.SaleFirstRefusal):
     return _refused(sale_first.sale_first_refusal_code(sale), sale.details)
   sale_journal_entry_id = sale.journal_entry_id if sale.booked_here else None

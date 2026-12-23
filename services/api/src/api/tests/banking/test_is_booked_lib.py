@@ -475,6 +475,17 @@ class TestDecideBankRowRebookingById:
     await world.link(samling)
     assert await decide_bank_row_rebooking_by_id(session, company, tx_id, replace=False) == refused("link", samling, "A40", "reverse_voucher")
 
+  @pytest.mark.parametrize("role", ["other", "clearing"])
+  async def test_an_embedded_supplementary_link_counts_as_asked_about(self, session: AsyncSession, company: UUID, world: World, role: str) -> None:
+    """No TS case: readNamingEntries skips every embedded link's verifikat whatever its role, so the correction of one
+    booked from the row is not looked up. Without embedded links the same row is refused by it."""
+    tx_id = await self.row(world)
+    old = await world.booked_from("reversed", number=31)
+    correction = await world.correction_of(old, number=40)
+    await world.link(old, role)
+    assert await decide_bank_row_rebooking_by_id(session, company, tx_id, replace=False) == {"outcome": "open", "currency": "SEK"}
+    assert await decide_bank_row_rebooking(session, company, world.tx, replace=False) == refused("named", correction, "A40", "reverse_voucher")
+
   async def test_refuses_an_ignored_row(self, session: AsyncSession, company: UUID, world: World) -> None:
     tx_id = await self.row(world, is_ignored=True)
     assert await decide_bank_row_rebooking_by_id(session, company, tx_id, replace=False) == refused("ignored", None, None, "restore")

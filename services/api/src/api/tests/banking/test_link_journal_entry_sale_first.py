@@ -16,9 +16,17 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from api.invoices import sale_first
-from api.invoices.sale_first import SALE_FIRST_NOT_REQUIRED, SaleFirstBooking, SaleFirstPlan, SaleFirstRefusal
+from api.invoices import book_service, sale_first
+from api.invoices.sale_first import (
+  SALE_FIRST_NOT_REQUIRED,
+  SaleFirstBooking,
+  SaleFirstPlan,
+  SaleFirstRefusal,
+  book_sale_before_settlement,
+  plan_sale_before_settlement_by_id,
+)
 from api.models.user import User
+from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.ingest_world import failing_statement, statements
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
@@ -192,6 +200,43 @@ class TestSaleFirst:
       "saleEntry": SALE_ENTRY,
     }
     assert outcome["result"]["saleJournalEntryId"] is None
+    await sale.assert_nothing_written()
+
+
+class TestTheRealRule:
+  """No TS case: the rule itself behind the link, with the Bokför step (book_invoice) as the only seam, so its refusals and
+  failures run with the logger the link hands it."""
+
+  @pytest_asyncio.fixture
+  async def bokfor(self, session: AsyncSession, company: UUID, sale: Sale, monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    """The dry_run of each Bokför call: the dry run is ok, the commit finds the invoice claimed."""
+    await set_settings(session, company, accounting_method="accrual", defer_invoice_booking=True)
+    dry_runs: list[bool] = []
+
+    async def book_invoice(_session: Any, *, dry_run: bool = False, **_: Any) -> book_service.Outcome:
+      dry_runs.append(dry_run)
+      if dry_run:
+        return book_service.Outcome(ok=True, dry_run=True, preview={"journal_entry": SALE_ENTRY})
+      return book_service.Outcome(ok=False, code="INVOICE_BOOK_CONFLICT")
+
+    monkeypatch.setattr(sale_first, "plan_sale_before_settlement_by_id", plan_sale_before_settlement_by_id)
+    monkeypatch.setattr(sale_first, "book_sale_before_settlement", book_sale_before_settlement)
+    monkeypatch.setattr(book_service, "book_invoice", book_invoice)
+    return dry_runs
+
+  async def test_a_commit_the_bokfor_step_refuses_answers_its_code_and_writes_no_bank_link(self, sale: Sale, bokfor: list[bool]) -> None:
+    outcome = await sale.link()
+    assert (outcome["ok"], outcome["code"], outcome["details"]["sale_first"]) == (False, "INVOICE_BOOK_CONFLICT", True)
+    assert bokfor == [True, False]
+    await sale.assert_nothing_written()
+
+  async def test_unreadable_company_settings_answer_invoice_book_failed_before_anything_is_booked(
+    self, session: AsyncSession, sale: Sale, bokfor: list[bool]
+  ) -> None:
+    async with failing_statement(session, "SELECT accounting_method, defer_invoice_booking FROM company_settings", "statement timeout"):
+      outcome = await sale.link()
+    assert (outcome["ok"], outcome["code"], outcome["details"]["sale_first"]) == (False, "INVOICE_BOOK_FAILED", True)
+    assert bokfor == []
     await sale.assert_nothing_written()
 
 
