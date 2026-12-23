@@ -6,6 +6,7 @@ from uuid import UUID
 
 import pytest
 from api.models.user import User
+from api.salary import delete_run
 from api.salary.delete_run import delete_draft_salary_run
 from api.tests.salary.conftest import count, insert_run, journal_entry_ids, refuse
 from api.tests.tenancy.conftest import make_company
@@ -57,6 +58,22 @@ class TestDeleteDraftSalaryRun:
       "code": "SALARY_RUN_DELETE_HAS_JOURNAL_ENTRY",
       "details": {"reason": "fk_non_null_or_status_race"},
     }
+    assert await exists(session, run_id)
+
+  async def test_refuses_a_run_that_left_draft_after_the_pre_flight(
+    self, monkeypatch: pytest.MonkeyPatch, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id = await insert_run(session, company, user.id, status="review")
+    original = delete_run.attempt
+
+    async def read_before_calculate(session: AsyncSession, sql: str, params: Any = None) -> Any:
+      result = await original(session, sql, params)
+      if sql.startswith("SELECT"):
+        result.rows[0] = {**result.rows[0], "status": "draft"}
+      return result
+
+    monkeypatch.setattr(delete_run, "attempt", read_before_calculate)
+    assert (await delete(session, company, run_id))["code"] == "SALARY_RUN_DELETE_HAS_JOURNAL_ENTRY"
     assert await exists(session, run_id)
 
   async def test_returns_the_raw_fk_error_so_each_surface_keeps_its_own_mapping(self, session: AsyncSession, user: User, company: UUID) -> None:
