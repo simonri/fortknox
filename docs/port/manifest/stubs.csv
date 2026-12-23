@@ -224,6 +224,7 @@ api.bookkeeping.ledger_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeepin
 api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/feed-row-coverage.ts (verbatim from port/bookkeeping, whole file)",todo,
 api.bookkeeping.migration_coverage_end,bookkeeping,banking.delta.11,"src/lib/bookkeeping/migration-coverage-end.ts (verbatim from port/bookkeeping, whole file)",todo,
 api.bookkeeping.sie_import_in_place,bookkeeping,banking.delta.11,"src/lib/bookkeeping/sie-import-in-place.ts (verbatim from port/bookkeeping, whole file)",todo,
+api.agent.service.candidate_from_proposal,agent,banking.delta.12,src/lib/agent/categorize/candidates.ts:candidateFromProposal,todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -1346,8 +1347,8 @@ api.transactions.channel_twins.prepare_move_twins,banking,platform.api.09,src/li
 api.transactions.channel_twins.apply_twins,banking,platform.api.09,src/lib/transactions/channel-twins.ts:applyTwins,todo,
 api.agent.suggestion_log.bank_line_suggestions.BankLineSuggestions,agent,platform.api.09,src/lib/suggestion-log/bank-line-suggestions.ts:BankLineSuggestions (typed stub of the contract),todo,
 api.transactions.propose.bank_proposal_rules_revision,banking,platform.api.09,src/lib/transactions/propose.ts:bankProposalRulesRevision,todo,
-api.transactions.direct_booking.DIRECT_BOOKING_POLICY_VERSION,banking,platform.api.09,src/lib/transactions/direct-booking.ts:DIRECT_BOOKING_POLICY_VERSION (value stub at f55bc8614; pinned by tests/platform/test_composition_block_answers.py),todo,
-api.transactions.direct_booking.confidence_band,banking,platform.api.09,src/lib/transactions/direct-booking.ts:confidenceBand,todo,
+api.transactions.direct_booking.DIRECT_BOOKING_POLICY_VERSION,banking,platform.api.09,src/lib/transactions/direct-booking.ts:DIRECT_BOOKING_POLICY_VERSION (value stub at f55bc8614; pinned by tests/platform/test_composition_block_answers.py),done,ported by banking.delta.12
+api.transactions.direct_booking.confidence_band,banking,platform.api.09,src/lib/transactions/direct-booking.ts:confidenceBand,done,ported by banking.delta.12
 api.companies.modules_manifest.MODULE_IDS,tenancy,platform.api.09,src/lib/modules/manifest.ts:MODULE_IDS (value stub at f55bc8614 for the composition owner checks),todo,
 api.transactions.assistant_reads.AssistantReads,banking,platform.api.09,src/lib/transactions/assistant-reads.ts:AssistantReads (typed stub of the contract),todo,
 api.transactions.open_invoices.OpenInvoices,banking,platform.api.09,src/lib/transactions/open-invoices.ts:OpenInvoices (typed stub of the contract),todo,

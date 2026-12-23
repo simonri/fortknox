@@ -15,7 +15,9 @@ import pytest
 from api.agent import service as agent
 from api.bookkeeping import counterparty_templates
 from api.bookkeeping.proposal import categorize_body_for, why_key_for, why_text_sv
+from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.tests.banking.categorize_fakes import set_settings
+from api.tests.bookkeeping.counterparty_db import insert_template
 from api.tests.fixtures.accounted_rows import make_categorization_template, make_transaction
 from api.tests.port_manifest import behind_pin
 from api.transactions import propose
@@ -84,7 +86,7 @@ class TestBuildCounterpartySuggestionOnARefund:
   @mirrored
   def test_shows_the_legs_the_booking_posts_the_bank_debited_the_cost_account_reduced(self) -> None:
     booked = counterparty_templates.build_mapping_result_from_counterparty_template(
-      {"template": SOFTWARE, "confidence": 0.95, "matchMethod": "exact_normalized"},  # type: ignore[arg-type]
+      CounterpartyTemplateMatch(template=SOFTWARE, match_method="exact_normalized", confidence=0.95),
       REFUND_ROW,
       "aktiebolag",
     )
@@ -123,11 +125,22 @@ class TestBuildCounterpartySuggestionOnARefund:
 
 
 @pytest.mark.asyncio
+async def test_proposes_the_counterpart_the_real_matcher_finds(session: AsyncSession, company: UUID) -> None:
+  # Not in the TS suite, which mocks the matcher everywhere: the mock's shape hid that the port read a match as a dict.
+  await set_settings(session, company, entity_type="aktiebolag")
+  learned = await insert_template(session, company, counterparty_name="anthropic", counterparty_aliases=[], debit_account="5420", occurrence_count=9)
+  found = await propose.propose_for_transactions(session, company, [{**PURCHASE_ROW, "merchant_name": "Anthropic"}], with_reads=False)
+  (purchase,) = [p for p in found["proposals"]["tx-purchase"] if p["source"] == "counterparty"]
+  assert purchase["booking"] == {"kind": "counterparty", "counterparty_template_id": learned["id"]}
+  assert legs(purchase) == ("5420", "1930")
+
+
+@pytest.mark.asyncio
 @behind_pin("files", "src/lib/transactions/propose.ts", "the row decides against the stored template")
 async def test_mirrors_and_flags_the_counterpart_on_the_refund_row_only(session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-  match = {"template": SOFTWARE, "confidence": 0.95, "matchMethod": "exact_normalized"}
+  match = CounterpartyTemplateMatch(template=SOFTWARE, match_method="exact_normalized", confidence=0.95)
 
-  async def matches(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+  async def matches(*_args: Any, **_kwargs: Any) -> dict[str, CounterpartyTemplateMatch]:
     return {"tx-refund": match, "tx-purchase": match}
 
   monkeypatch.setattr(counterparty_templates, "find_counterparty_templates_batch", matches)

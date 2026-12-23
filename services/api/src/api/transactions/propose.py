@@ -124,11 +124,11 @@ async def propose_for_transactions(session: AsyncSession, company_id: Any, trans
     match = counterparty_matches.get(str(tx["id"]))
     if not match:
       continue
-    template = await guard_learned_template(match["template"], tx)
+    template = await guard_learned_template(match.template, tx)
     if not template:
       continue
     # The rule's own say goes along: the page books in one click what these flags and the evidence allow.
-    suggestion = {**build_counterparty_suggestion(template, match["confidence"]), **rule_review_flags(template)}
+    suggestion = {**build_counterparty_suggestion(template, match.confidence), **rule_review_flags(template)}
     proposals[str(tx["id"])] = [suggestion, *(proposals.get(str(tx["id"])) or [])]
 
   # The assistant's stored reads: a fresh one with an account joins the row's proposals, and the read itself goes

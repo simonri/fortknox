@@ -39,6 +39,9 @@ class Log:
   def __init__(self) -> None:
     self.warnings: list[dict[str, Any]] = []
 
+  def bind(self, **_fields: Any) -> "Log":
+    return self
+
   def warning(self, message: str, **fields: Any) -> None:
     self.warnings.append({"message": message, **fields})
 

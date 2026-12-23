@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.bookkeeping import counterparty_templates
+from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.cash_accounts import service as cash_accounts
 from api.cash_accounts.service import CounterLegContext
 from api.models.user import User
@@ -57,7 +58,7 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
   s = Seams()
 
   async def batch(session: Any, company_id: Any, transactions: Any) -> dict[str, Any]:
-    return s.matches
+    return {tx: CounterpartyTemplateMatch(match_method="exact_alias", **match) for tx, match in s.matches.items()}
 
   async def topology(session: Any, company_id: Any) -> Any:
     s.topology_calls += 1
