@@ -141,9 +141,3 @@ class TestImportTaxTables:
     result = CliRunner().invoke(app, ["import-tax-tables", "--year", "2026", "--input", str(tmp_path / "nope.txt"), "--output", str(tmp_path / "o.py")])
     assert result.exit_code == 1
     assert not (tmp_path / "o.py").exists()
-
-
-# ── recalculate-draft-run ─────────────────────────────────────────────────────────────────────────────────────────
-
-C = "11111111-1111-4111-8111-111111111111"
-R = "22222222-2222-4222-8222-222222222222"
