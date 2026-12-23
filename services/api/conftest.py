@@ -7,7 +7,8 @@ for 128) and up to FORTKNOX_TEST_SLOTS (default 2) run side by side.
 
 Memory, not Redis, is the real limit: every xdist worker is a Python process of ~300 MB plus its own Postgres
 database, and eight runs of eight workers each (several port agents testing at once) ran a 32 GB machine out of
-memory. So `-n auto` means FORTKNOX_TEST_WORKERS workers (default 4), not one per CPU, and at most
+memory. So `-n auto` means FORTKNOX_TEST_WORKERS workers (default 4), not one per CPU, a higher `-n` is lowered to
+that (an agent's `-n 14` once took 10 GB), and at most
 FORTKNOX_TEST_SLOTS runs share the machine. Those caps can't see other work on the machine (another project's tests, a
 browser), so a run also waits, up to MEMORY_WAIT_SECONDS, until FORTKNOX_TEST_MIN_FREE_MB (default 6000) is available.
 """
@@ -98,6 +99,15 @@ if "PYTEST_XDIST_WORKER" not in os.environ and SLOT_ENV not in os.environ:
 
 def pytest_xdist_auto_num_workers(config: object) -> int:
   return AUTO_WORKERS
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_cmdline_main(config: pytest.Config) -> None:
+  """Runs before xdist's own hook, which turns numprocesses into workers."""
+  asked = getattr(config.option, "numprocesses", None)
+  if isinstance(asked, int) and asked > AUTO_WORKERS:
+    print(f"-n {asked} lowered to {AUTO_WORKERS} (FORTKNOX_TEST_WORKERS).", file=sys.stderr)
+    config.option.numprocesses = AUTO_WORKERS
 
 
 SHARD_ENV = "FORTKNOX_TEST_SHARD"
