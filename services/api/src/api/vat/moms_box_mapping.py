@@ -1,6 +1,7 @@
-"""The momsdeklaration ruta a revenue account reports in (src/lib/vat/moms-box-mapping.ts).
+"""The momsdeklaration ruta an account reports in (src/lib/vat/moms-box-mapping.ts). vat.api.01 ports it.
 
-Stub (PLAN 4.10), needed by bookkeeping.delta.08 (test_category_revenue_account's ruta cases); vat.api.01 ports it.
+getBoxForAccount and the accounts it answers for are an owner-module value (RULINGS 1), copied by bookkeeping.api.16:
+the voucher warnings guard (checkVoucherPlausibility) asks it on every typed booking.
 
 Owner-module values (RULINGS 1), copied verbatim by bookkeeping.delta.19 for the counterparty templates' moms reading
 and reverse-charge replay (stubs/bookkeeping.csv): the basis rows of VAT_ACCOUNT_TABLE (BASIS_ACCOUNTS),
@@ -9,8 +10,6 @@ reverseChargeBasisAccounts, importBasisAccounts and bookingVatRole. vat.api.01 r
 
 import re
 from typing import Literal
-
-from api.common.port_stub import PortStub
 
 type VatBasisKind = Literal["eu_goods", "eu_services", "non_eu_services", "domestic_goods", "domestic_services", "import"]
 type BookingVatRole = Literal["reverse_charge", "standard_25", "reduced_12", "reduced_6", "input", "other_vat", "not_vat"]
@@ -39,8 +38,42 @@ BASIS_ACCOUNTS: tuple[tuple[str, VatBasisKind, float], ...] = (
 )
 
 
+# VAT_ACCOUNT_TABLE's accounts by box (ACCOUNT_TO_BOX the other way round), its label-only ones (3109, 3521, 3522) too.
+_ACCOUNTS_BY_BOX: dict[str, tuple[str, ...]] = {
+  "05": ("3000", "3001", "3002", "3003"),
+  "06": ("3401", "3402", "3403"),
+  "08": ("3913",),
+  "10": ("2610", "2611", "2612", "2613", "2616"),
+  "11": ("2620", "2621", "2622", "2623", "2626"),
+  "12": ("2630", "2631", "2632", "2633", "2636"),
+  "20": ("4515", "4516", "4517"),
+  "21": ("4535", "4536", "4537"),
+  "22": ("4531", "4532", "4533"),
+  "23": ("4415", "4416", "4417"),
+  "24": ("4425", "4426", "4427"),
+  "30": ("2614",),
+  "31": ("2624",),
+  "32": ("2634",),
+  "35": ("3108", "3521"),
+  "36": ("3105", "3522"),
+  "37": ("4512",),
+  "38": ("3107", "3109"),
+  "39": ("3308",),
+  "40": ("3305",),
+  "41": ("3231", "3232", "3233"),
+  "42": ("3004", "3100", "3404", "3980", "3994"),
+  "48": ("2640", "2641", "2642", "2645", "2646", "2647", "2649"),
+  "50": ("4545", "4546", "4547"),
+  "60": ("2615",),
+  "61": ("2625",),
+  "62": ("2635",),
+}
+_BOX_BY_ACCOUNT: dict[str, str] = {account: box for box, accounts in _ACCOUNTS_BY_BOX.items() for account in accounts}
+
+
 def get_box_for_account(account: str) -> str | None:
-  raise PortStub("src/lib/vat/moms-box-mapping.ts:getBoxForAccount")
+  """getBoxForAccount: the momsdeklaration box ("10", "48", ...) the account reports in by its number; None for any other."""
+  return _BOX_BY_ACCOUNT.get(account)
 
 
 def reverse_charge_basis_accounts(rate: float | None = None) -> list[str]:

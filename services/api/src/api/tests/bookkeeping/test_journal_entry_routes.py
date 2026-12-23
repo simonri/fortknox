@@ -21,7 +21,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_gaps, voucher_owner, voucher_plausibility
+from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_gaps, voucher_owner
 from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError, JournalEntryNotBalancedError
 from api.dimensions import service as dimensions
 from api.models.user import User
@@ -197,24 +197,10 @@ class TestCommit:
 
 
 TYPED_LINES = (Line("5460", debit_amount="195.7"), Line("2641", debit_amount="135.3"), Line("1930", credit_amount=331))
-INPUT_VAT_ABOVE_RATE = {
-  "code": "INPUT_VAT_ABOVE_RATE",
-  "message_sv": "Ingående moms överstiger 25 %.",
-  "message_en": "Input VAT exceeds 25 %.",
-  "details": {},
-}
 
 
 class TestCommitVoucherWarnings:
-  """Booking-time voucher warnings on a typed draft. check_voucher_plausibility is bookkeeping.api.16's (a stub
-  answering none): the cases fake its answer for these lines, INPUT_VAT_ABOVE_RATE, as the TS computed it."""
-
-  @pytest.fixture(autouse=True)
-  def _plausibility(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    def check(lines: Any) -> list[dict[str, Any]]:
-      return [dict(INPUT_VAT_ABOVE_RATE)] if any(ln["account_number"] == "2641" for ln in lines) else []
-
-    monkeypatch.setattr(voucher_plausibility, "check_voucher_plausibility", check)
+  """Booking-time voucher warnings on a typed draft: a receipt's discount total typed as VAT."""
 
   async def test_refuses_with_the_warnings_and_commits_nothing(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     draft = await entry(session, s, number=0, status="draft", entry_date="2026-07-05", description="Dryck till kontoret", lines=TYPED_LINES)

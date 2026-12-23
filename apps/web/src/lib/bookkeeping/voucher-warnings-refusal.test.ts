@@ -1,5 +1,4 @@
-// Port of Accounted's src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts, on the web copy of its subject
-// (owner value, RULINGS 1; documents.web.02). bookkeeping ports the server side with bookkeeping.api.16.
+// Port of Accounted's src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts (bookkeeping.api.16).
 import { describe, expect, it } from "vitest";
 import { voucherWarningsOfRefusal } from "./voucher-warnings-refusal";
 

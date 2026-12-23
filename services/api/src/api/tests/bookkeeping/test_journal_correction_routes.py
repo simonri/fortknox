@@ -26,7 +26,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.accounts import account_backfill
-from api.bookkeeping import engine, journal_entry_corrections, storno_service, voucher_owner, voucher_plausibility
+from api.bookkeeping import engine, journal_entry_corrections, storno_service, voucher_owner
 from api.bookkeeping.service import MeaninglessCorrectionError
 from api.bookkeeping.voucher_block_warnings import VoucherBlockWarning
 from api.common.composition import voucher_block_warnings
@@ -213,15 +213,16 @@ class TestCorrect:
     assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_asks_for_confirmation_when_the_corrected_lines_debit_a_revenue_account_in_a_purchase(
-    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
   ) -> None:
-    """Before any storno. check_voucher_plausibility is bookkeeping.api.16's (a stub): faked with the TS's answer."""
-    revenue_debited = {"code": "REVENUE_DEBITED_IN_PURCHASE", "message_sv": "x", "message_en": "x", "details": {}}
-    monkeypatch.setattr(
-      voucher_plausibility, "check_voucher_plausibility", lambda lines: [dict(revenue_debited)] if lines[0]["account_number"] == "3001" else []
-    )
+    """Before any storno."""
+    await insert_accounts(session, s.company_id, s.user_id, "2641")
     entry_id = await entry(session, s, number=1, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
-    lines = [{"account_number": "3001", "debit_amount": 100, "credit_amount": 0}, {"account_number": "1930", "debit_amount": 0, "credit_amount": 100}]
+    lines = [
+      {"account_number": "3001", "debit_amount": 80, "credit_amount": 0},
+      {"account_number": "2641", "debit_amount": 20, "credit_amount": 0},
+      {"account_number": "1930", "debit_amount": 0, "credit_amount": 100},
+    ]
     res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": lines})
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "VOUCHER_NEEDS_CONFIRMATION"

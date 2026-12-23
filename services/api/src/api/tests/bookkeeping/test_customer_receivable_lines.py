@@ -2,7 +2,6 @@
 
 from decimal import Decimal
 
-import pytest
 from api.bookkeeping.customer_receivable_lines import (
   CUSTOMER_RECEIVABLE_DEFAULT_ACCOUNT,
   CUSTOMER_RECEIVABLE_DEFAULT_DESCRIPTION,
@@ -25,7 +24,6 @@ class TestIsCustomerReceivableAccount:
   def test_refuses_every_other_account_a_short_or_long_number_and_a_number_given_as_a_number(self) -> None:
     assert not any(map(is_customer_receivable_account, ["1930", "1520", "1500", "2440", "2420", "3740", "151", "15100", "", 1510]))
 
-  @pytest.mark.needs_stub("api.vat.moms_box_mapping.get_box_for_account")
   def test_no_account_a_momsdeklaration_ruta_reads_can_take_a_receivable_row(self) -> None:
     receivables = [account for account in map(str, range(1000, 10000)) if is_customer_receivable_account(account)]
     assert receivables == [str(n) for n in range(1510, 1520)]

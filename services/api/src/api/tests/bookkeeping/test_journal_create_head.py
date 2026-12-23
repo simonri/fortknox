@@ -1,8 +1,6 @@
 """Ports of POST /bookkeeping/journal-entries' tests added or changed at f55bc8614 (bookkeeping.delta.04):
 
-- journal-entries/__tests__/route.voucher-warnings.test.ts (6): booking-time voucher warnings. check_voucher_plausibility
-  is bookkeeping.api.16's (a stub answering none): the cases fake its answer for these lines, INPUT_VAT_ABOVE_RATE, as
-  the TS computed it.
+- journal-entries/__tests__/route.voucher-warnings.test.ts (6): booking-time voucher warnings.
 - journal-entries/__tests__/route.vat-settlement.test.ts (10): a reviewed momsredovisning. The gate and the race
   answer are reports.api.09's (lib/reports/vat-settlement-booking.ts, a PortStub): the cases that reach them are
   needs_stub on it; the 401, the 400 schema refusal and the two cases that never reach the gate run.
@@ -16,7 +14,7 @@ from uuid import UUID
 import httpx
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine, journal_queries, missing_underlag, voucher_plausibility
+from api.bookkeeping import engine, journal_queries, missing_underlag
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.models.user import User
 from api.reports import vat_settlement_booking
@@ -61,8 +59,6 @@ def spy(monkeypatch: pytest.MonkeyPatch, module: Any, name: str) -> Calls:
 
 # ── route.voucher-warnings.test.ts ───────────────────────────────────────────────────────────────────────────
 
-INPUT_VAT_ABOVE_RATE = {"code": "INPUT_VAT_ABOVE_RATE", "message_sv": "Ingående moms överstiger 25 %.", "message_en": "Input VAT exceeds 25 %.", "details": {}}
-
 
 def discount_as_vat(s: Seeded, **overrides: Any) -> dict[str, Any]:
   """A receipt whose discount total was typed as VAT (2026-10-26 sweep)."""
@@ -88,14 +84,6 @@ async def acknowledgements(session: AsyncSession, s: Seeded) -> list[Any]:
 
 
 class TestVoucherWarnings:
-  @pytest.fixture(autouse=True)
-  def _plausibility(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    def check(lines: Any) -> list[dict[str, Any]]:
-      over = any(ln["account_number"] == "2641" and float(ln.get("debit_amount") or 0) > 100 for ln in lines)
-      return [dict(INPUT_VAT_ABOVE_RATE)] if over else []
-
-    monkeypatch.setattr(voucher_plausibility, "check_voucher_plausibility", check)
-
   async def test_asks_before_the_same_verifikat_is_posted_twice(self, client: httpx.AsyncClient, s: Seeded) -> None:
     """Fortknox: the duplicate check on the lines the route parsed (the TS cases mock it)."""
     typed = discount_as_vat(s, acknowledged_warnings=["INPUT_VAT_ABOVE_RATE"])

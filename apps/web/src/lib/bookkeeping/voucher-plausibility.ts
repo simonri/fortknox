@@ -1,8 +1,7 @@
 /**
- * Stub of Accounted's src/lib/bookkeeping/voucher-plausibility.ts (bookkeeping.api.16): the warning codes and the
- * VoucherWarning shape the booking routes answer with (VOUCHER_NEEDS_CONFIRMATION, a bulk send's skipped rows),
- * copied as types for the dialogs that show them. checkVoucherPlausibility and the rules stay with bookkeeping,
- * which replaces this file with the port.
+ * The client half of Accounted's src/lib/bookkeeping/voucher-plausibility.ts (bookkeeping.api.16): the warning codes and
+ * the VoucherWarning shape the booking routes answer with (VOUCHER_NEEDS_CONFIRMATION, a bulk send's skipped rows), for
+ * the dialogs that show them. The checks are the API's (api.bookkeeping.voucher_plausibility).
  */
 
 /**

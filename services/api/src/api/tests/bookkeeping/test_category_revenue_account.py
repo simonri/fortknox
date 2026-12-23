@@ -4,19 +4,14 @@ A sale's treatment, legal form and goods-or-services nature pick one revenue acc
 whichever door booked it: a category booking of a bank row asks get_revenue_account as an invoice does. Goods belong
 in ruta 35 and 36, services in 39 and 40 (swedish-vat §7).
 
-getBoxForAccount is lib/vat/moms-box-mapping.ts (vat.api.01, not ported yet): each it.each row's account is checked
-here and its ruta in a sibling case that is needs_stub on it."""
-
-import importlib
-from typing import Any
+Each it.each row's account is checked in one case and its ruta in a sibling."""
 
 import pytest
 from api.bookkeeping.category_mapping import build_mapping_result_from_category
 from api.bookkeeping.service import get_revenue_account
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
-
-BOX_FOR_ACCOUNT = "api.vat.moms_box_mapping.get_box_for_account (src/lib/vat/moms-box-mapping.ts, vat.api.01)"
+from api.vat.moms_box_mapping import get_box_for_account
 
 
 @pytest.fixture(autouse=True)
@@ -26,10 +21,6 @@ def _owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def credit_on(category: str, treatment: str, form: str = "aktiebolag") -> str:
   return build_mapping_result_from_category(category, make_transaction(amount=1250), True, form, treatment)["credit_account"]  # type: ignore[arg-type]
-
-
-def _box_for_account(account: str) -> Any:
-  return importlib.import_module("api.vat.moms_box_mapping").get_box_for_account(account)
 
 
 GOODS = [("export", "3105", "36"), ("reverse_charge", "3108", "35")]
@@ -42,18 +33,16 @@ class TestTheRevenueAccountOfACategorySale:
     assert credit_on("income_products", treatment) == account
 
   @pytest.mark.parametrize(("treatment", "account", "ruta"), GOODS)
-  @pytest.mark.needs_stub(BOX_FOR_ACCOUNT)
   def test_goods_book_the_goods_account_ruta(self, treatment: str, account: str, ruta: str) -> None:
-    assert _box_for_account(account) == ruta
+    assert get_box_for_account(account) == ruta
 
   @pytest.mark.parametrize(("treatment", "account", "ruta"), SERVICES)
   def test_services_book_the_services_account(self, treatment: str, account: str, ruta: str) -> None:
     assert credit_on("income_services", treatment) == account
 
   @pytest.mark.parametrize(("treatment", "account", "ruta"), SERVICES)
-  @pytest.mark.needs_stub(BOX_FOR_ACCOUNT)
   def test_services_book_the_services_account_ruta(self, treatment: str, account: str, ruta: str) -> None:
-    assert _box_for_account(account) == ruta
+    assert get_box_for_account(account) == ruta
 
   @pytest.mark.parametrize("form", ["aktiebolag", "ekonomisk_forening", "enskild_firma", "ideell_forening"])
   def test_every_treatment_books_the_account_an_invoice_books(self, form: str) -> None:

@@ -2612,15 +2612,15 @@ src/lib/bookkeeping/__tests__/voucher-display-amount.test.ts,test,bookkeeping,14
 src/lib/bookkeeping/__tests__/voucher-duplicate-check.test.ts,test,bookkeeping,8,121,done,"services/api/src/api/tests/bookkeeping/test_voucher_duplicate_check.py; cases 8/8 on real rows, plus the window, sign, currency, link anchor and status edges"
 src/lib/bookkeeping/__tests__/voucher-enter-key.test.ts,test,bookkeeping,19,209,done,"apps/web/src/lib/bookkeeping/voucher-enter-key.test.ts (vitest, verbatim); cases 19/19"
 src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,bookkeeping,3,17,done,"apps/web/src/lib/bookkeeping/voucher-gap-label.test.ts (vitest, verbatim); cases 3/3"
-src/lib/bookkeeping/__tests__/voucher-line-vat-code-expand.test.ts,test,bookkeeping,20,417,todo,
-src/lib/bookkeeping/__tests__/voucher-line-vat-code.test.ts,test,bookkeeping,45,685,todo,
-src/lib/bookkeeping/__tests__/voucher-line-view.test.ts,test,bookkeeping,9,86,todo,
-src/lib/bookkeeping/__tests__/voucher-peek.test.ts,test,bookkeeping,20,254,todo,
-src/lib/bookkeeping/__tests__/voucher-plausibility.test.ts,test,bookkeeping,20,161,todo,
+src/lib/bookkeeping/__tests__/voucher-line-vat-code-expand.test.ts,test,bookkeeping,20,417,done,services/api/src/api/tests/bookkeeping/test_voucher_line_vat_code_expand.py; cases 23/23 (the rutor case needs_stub on reports; form parity also over 4000 recorded cases)
+src/lib/bookkeeping/__tests__/voucher-line-vat-code.test.ts,test,bookkeeping,45,685,done,"services/api/src/api/tests/bookkeeping/test_voucher_line_vat_code.py (rule, conflict, generated lines; rutor assertions needs_stub on reports) and apps/web/src/lib/bookkeeping/voucher-line-vat-code.test.ts (the form); cases 46/46"
+src/lib/bookkeeping/__tests__/voucher-line-view.test.ts,test,bookkeeping,9,86,done,apps/web/src/lib/bookkeeping/voucher-line-view.test.ts; cases 9/9
+src/lib/bookkeeping/__tests__/voucher-peek.test.ts,test,bookkeeping,20,254,done,apps/web/src/lib/bookkeeping/voucher-peek.test.ts; cases 20/20
+src/lib/bookkeeping/__tests__/voucher-plausibility.test.ts,test,bookkeeping,20,161,done,"services/api/src/api/tests/bookkeeping/test_voucher_plausibility.py; cases 20/20, plus invoiceSettled and registersInvoice"
 src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,bookkeeping,3,105,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 3/3
 src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,bookkeeping,48,416,done,delta b0b481b9d..f55bc8614: +70/-21; services/api/src/api/tests/bookkeeping/test_voucher_series_resolver.py; also web: apps/web/src/lib/bookkeeping/voucher-series-resolver.test.ts; every case has a counterpart; cases 48/48; bookkeeping.delta.16; all run since bookkeeping.delta.23
-src/lib/bookkeeping/__tests__/voucher-warnings-guard.test.ts,test,bookkeeping,6,104,todo,
-src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts,test,bookkeeping,5,39,todo,
+src/lib/bookkeeping/__tests__/voucher-warnings-guard.test.ts,test,bookkeeping,6,104,done,services/api/src/api/tests/bookkeeping/test_voucher_warnings_guard.py; cases 6/6
+src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts,test,bookkeeping,5,39,done,apps/web/src/lib/bookkeeping/voucher-warnings-refusal.test.ts; cases 5/5
 src/lib/bookkeeping/account-roles/__tests__/account-roles.test.ts,test,ledger,12,128,done,services/api/src/api/tests/ledger/test_account_roles.py; cases 12/12
 src/lib/bookkeeping/account-roles/__tests__/migrated-sites.test.ts,test,ledger,3,61,done,"services/api/src/api/tests/ledger/test_account_roles_migrated_sites.py; cases 3/3 (DEFAULT_SETTLEMENT_ACCOUNT, manual reconciliation, öresavrundning and the overpayment/ROT-RUT pins run; VAT_*, KPI and FX rows needs_stub)"
 src/lib/bookkeeping/account-roles/__tests__/partial-pack.test.ts,test,ledger,3,41,done,services/api/src/api/tests/ledger/test_account_roles.py; cases 3/3
@@ -2846,10 +2846,10 @@ src/lib/core/audit/__tests__/audit-service.test.ts,test,bookkeeping,4,83,done,de
 src/lib/core/bookkeeping/__tests__/correct-correction.pg.test.ts,pg_test,platform,1,173,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 1/1, needs_stub api.bookkeeping.service.commit_journal_entry; the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
 src/lib/core/bookkeeping/__tests__/correct-entry-half-ore.tool.test.ts,test,bookkeeping,1,41,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_correct_entry_half_ore.py; cases 1/1; bookkeeping.delta.23
 src/lib/core/bookkeeping/__tests__/correct-entry-locked-year.tool.test.ts,test,bookkeeping,2,113,done,"new at f55bc8614; services/api/src/api/tests/bookkeeping/test_correct_entry_locked_year.py; cases 2/2, green since bookkeeping.delta.28; bookkeeping.delta.23"
-src/lib/core/bookkeeping/__tests__/correction-bank-leg-moved.pg.test.ts,pg_test,banking,2,133,todo,
-src/lib/core/bookkeeping/__tests__/correction-bank-leg.test.ts,test,bookkeeping,10,190,todo,
+src/lib/core/bookkeeping/__tests__/correction-bank-leg-moved.pg.test.ts,pg_test,banking,2,133,done,"services/api/src/api/tests/bookkeeping/test_correction_bank_leg.py; cases 2/2 (booked read off bank_row_anchors: the kept SQL is_transaction_booked is still at the old pin, banking owns its delta)"
+src/lib/core/bookkeeping/__tests__/correction-bank-leg.test.ts,test,bookkeeping,10,190,done,services/api/src/api/tests/bookkeeping/test_correction_bank_leg.py; cases 10/10 on real rows
 src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,17,251,done,delta b0b481b9d..f55bc8614: +106/-0; services/api/src/api/tests/bookkeeping/test_correction_chain.py; cases 17/17 (real Postgres chains); bookkeeping.delta.23
-src/lib/core/bookkeeping/__tests__/correction-column-policy.pg.test.ts,pg_test,platform,2,132,todo,"api.bookkeeping.correction_column_policy.CORRECTION_COLUMN_POLICY is ported (bookkeeping.delta.28); bookkeeping.api.16 ports this test: the test pins src/lib/core/bookkeeping/correction-column-policy.ts, bookkeeping's, against journal_entries; both are chunked into bookkeeping.api.16, which ports them together"
+src/lib/core/bookkeeping/__tests__/correction-column-policy.pg.test.ts,pg_test,platform,2,132,done,services/api/src/api/tests/bookkeeping/test_pg_correction_column_policy.py; cases 2/2
 src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): comment-only upstream; services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,platform,4,281,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
 src/lib/core/bookkeeping/__tests__/correction-paths.test.ts,test,bookkeeping,15,110,todo,"also web: apps/web/src/lib/bookkeeping/correction-paths.test.ts, cases 15/15 against the web copy; the server port is bookkeeping.api.16's"

@@ -994,7 +994,7 @@ tests,src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests_
 files,src/lib/core/bookkeeping/voucher-delete-guard.ts,done,ported early by bookkeeping.delta.03: services/api/src/api/bookkeeping/voucher_delete_guard.py
 files,src/lib/core/bookkeeping/__tests__/voucher-delete-guard.test.ts,done,ported early by bookkeeping.delta.03: services/api/src/api/tests/bookkeeping/test_voucher_delete_guard.py; cases 11/11 (the it.each is 1; plus a real-Postgres read that fails)
 tests,src/lib/core/bookkeeping/__tests__/voucher-delete-guard.test.ts,done,ported early by bookkeeping.delta.03: services/api/src/api/tests/bookkeeping/test_voucher_delete_guard.py; cases 11/11 (the it.each is 1; plus a real-Postgres read that fails)
-files,src/lib/bookkeeping/voucher-warnings-guard.ts,done,"ported early by bookkeeping.delta.03: services/api/src/api/bookkeeping/voucher_warnings_guard.py (check_voucher_plausibility a non-raising stub, detect_voucher_duplicates a stub the guard logs and continues past)"
+files,src/lib/bookkeeping/voucher-warnings-guard.ts,done,ported early by bookkeeping.delta.03: services/api/src/api/bookkeeping/voucher_warnings_guard.py (its plausibility and duplicate checks are live since bookkeeping.api.16)
 files,src/app/api/bookkeeping/journal-entries/__tests__/route.bank-link.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_journal_create_bank_link.py; cases 3/3 (the link step of POST /journal-entries ported early from bookkeeping.delta.04's route row)
 tests,src/app/api/bookkeeping/journal-entries/__tests__/route.bank-link.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_journal_create_bank_link.py; cases 3/3
 chunks,bookkeeping.delta.03,done,all 52 rows closed (parts 1-3)
@@ -1037,7 +1037,7 @@ chunks,bookkeeping.delta.05,done,"all 26 rows at head (part 1: rules routes and 
 stubs,web:source-pin suites waiting on bookkeeping.delta.05,done,"bookkeeping.delta.05 is done, so waitingFor no longer names it; english-ui-chrome.test.ts's CreatePeriodDialog surface (both catalogues), row-select-checkbox.test.ts, the ChartOfAccountsManager cases in use-bulk-selection.test.ts and the AccountCombobox cases in use-combobox-navigation.test.ts are green"
 files,src/components/bookkeeping/LineVatCodeMenu.tsx,done,apps/web/src/components/bookkeeping/LineVatCodeMenu.tsx; ported early by bookkeeping.delta.06 (JournalEntryForm imports it)
 files,src/lib/bookkeeping/booking-answer.ts,done,apps/web/src/lib/bookkeeping/booking-answer.ts (web only: its one importer is JournalEntryForm; copied by bookkeeping.delta.06)
-files,src/lib/bookkeeping/voucher-line-vat-code.ts,todo,also web: apps/web/src/lib/bookkeeping/voucher-line-vat-code.ts (copied by bookkeeping.delta.06 for JournalEntryForm and LineVatCodeMenu); the api row stays with bookkeeping.api.16; vatCodeRuleForAccount and reverseChargeAccountConflict ported early by bookkeeping.api.15 in services/api/src/api/bookkeeping/voucher_line_vat_code.py
+files,src/lib/bookkeeping/voucher-line-vat-code.ts,done,"services/api/src/api/bookkeeping/voucher_line_vat_code.py (the account rule, a line's generated lines, expandVoucherLineVatCodes with explicit codes); the form's half (an account's own code switching itself on, vatCodeAfterAccountChange, foldGeneratedVatLines) is web only: apps/web/src/lib/bookkeeping/voucher-line-vat-code.ts (whole file); parity test_parity_bookkeeping_api16_part2.py"
 files,src/components/bookkeeping/use-series-filter-letters.ts,done,"apps/web/src/components/bookkeeping/use-series-filter-letters.ts; ported early by bookkeeping.delta.06 (JournalEntryList imports it); TanStack Query with REFERENCE_QUERY_OPTIONS for useSWR, and readSeriesInUse reads GET /bookkeeping/voucher-sequences (live) for the browser Supabase read of voucher_sequences"
 files,src/components/bookkeeping/use-entry-period-status.ts,done,apps/web/src/components/bookkeeping/use-entry-period-status.ts; ported early by bookkeeping.delta.06 (JournalEntryList imports it); apiFetch on GET /bookkeeping/fiscal-periods/period-status (live); PeriodStatusValue from lib/bookkeeping/correction-paths.ts
 files,src/lib/bookkeeping/ledger-probe.ts,done,"apps/web/src/lib/bookkeeping/ledger-probe.ts (web only, verbatim)"
@@ -1688,3 +1688,32 @@ stubs,api.bookkeeping.unbooked_bank_lines.UnbookedBankLines,done,ported: service
 stubs,api.bookkeeping.voucher_block_warnings.VoucherBlockWarning,done,ported: services/api/src/api/bookkeeping/voucher_block_warnings.py
 stubs,api.bookkeeping.voucher_display_amount.voucher_display_amount,done,ported: services/api/src/api/bookkeeping/voucher_display_amount.py
 stubs,api.bookkeeping.voucher_duplicate_check.detect_voucher_duplicates,done,ported: services/api/src/api/bookkeeping/voucher_duplicate_check.py
+files,src/lib/bookkeeping/voucher-line-view.ts,done,apps/web/src/lib/bookkeeping/voucher-line-view.ts (web only: every reader is a page or component)
+files,src/lib/bookkeeping/voucher-peek.ts,done,"apps/web/src/lib/bookkeeping/voucher-peek.ts (web only; reads through apiFetch, paths without /api); readiness-aggregator's voucherPageHref is closing's"
+files,src/lib/bookkeeping/voucher-plausibility.ts,done,services/api/src/api/bookkeeping/voucher_plausibility.py (whole file); also web: apps/web/src/lib/bookkeeping/voucher-plausibility.ts (codes and VoucherWarning type); getBoxForAccount filled in vat/moms_box_mapping.py as an owner value; parity test_parity_bookkeeping_api16_part2.py
+files,src/lib/bookkeeping/voucher-warnings-refusal.ts,done,apps/web/src/lib/bookkeeping/voucher-warnings-refusal.ts (web only: InkorgPage reads it)
+files,src/lib/bookkeeping/__tests__/voucher-line-vat-code-expand.test.ts,done,services/api/src/api/tests/bookkeeping/test_voucher_line_vat_code_expand.py; cases 23/23 (the rutor case needs_stub on reports; form parity also over 4000 recorded cases)
+tests,src/lib/bookkeeping/__tests__/voucher-line-vat-code-expand.test.ts,done,services/api/src/api/tests/bookkeeping/test_voucher_line_vat_code_expand.py; cases 23/23 (the rutor case needs_stub on reports; form parity also over 4000 recorded cases)
+files,src/lib/bookkeeping/__tests__/voucher-line-vat-code.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_line_vat_code.py (rule, conflict, generated lines; rutor assertions needs_stub on reports) and apps/web/src/lib/bookkeeping/voucher-line-vat-code.test.ts (the form); cases 46/46"
+tests,src/lib/bookkeeping/__tests__/voucher-line-vat-code.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_line_vat_code.py (rule, conflict, generated lines; rutor assertions needs_stub on reports) and apps/web/src/lib/bookkeeping/voucher-line-vat-code.test.ts (the form); cases 46/46"
+files,src/lib/bookkeeping/__tests__/voucher-line-view.test.ts,done,apps/web/src/lib/bookkeeping/voucher-line-view.test.ts; cases 9/9
+tests,src/lib/bookkeeping/__tests__/voucher-line-view.test.ts,done,apps/web/src/lib/bookkeeping/voucher-line-view.test.ts; cases 9/9
+files,src/lib/bookkeeping/__tests__/voucher-peek.test.ts,done,apps/web/src/lib/bookkeeping/voucher-peek.test.ts; cases 20/20
+tests,src/lib/bookkeeping/__tests__/voucher-peek.test.ts,done,apps/web/src/lib/bookkeeping/voucher-peek.test.ts; cases 20/20
+files,src/lib/bookkeeping/__tests__/voucher-plausibility.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_plausibility.py; cases 20/20, plus invoiceSettled and registersInvoice"
+tests,src/lib/bookkeeping/__tests__/voucher-plausibility.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_plausibility.py; cases 20/20, plus invoiceSettled and registersInvoice"
+files,src/lib/bookkeeping/__tests__/voucher-warnings-guard.test.ts,done,services/api/src/api/tests/bookkeeping/test_voucher_warnings_guard.py; cases 6/6
+tests,src/lib/bookkeeping/__tests__/voucher-warnings-guard.test.ts,done,services/api/src/api/tests/bookkeeping/test_voucher_warnings_guard.py; cases 6/6
+files,src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts,done,apps/web/src/lib/bookkeeping/voucher-warnings-refusal.test.ts; cases 5/5
+tests,src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts,done,apps/web/src/lib/bookkeeping/voucher-warnings-refusal.test.ts; cases 5/5
+files,src/lib/core/bookkeeping/__tests__/correction-bank-leg.test.ts,done,services/api/src/api/tests/bookkeeping/test_correction_bank_leg.py; cases 10/10 on real rows
+tests,src/lib/core/bookkeeping/__tests__/correction-bank-leg.test.ts,done,services/api/src/api/tests/bookkeeping/test_correction_bank_leg.py; cases 10/10 on real rows
+files,src/lib/core/bookkeeping/__tests__/correction-bank-leg-moved.pg.test.ts,done,"services/api/src/api/tests/bookkeeping/test_correction_bank_leg.py; cases 2/2 (booked read off bank_row_anchors: the kept SQL is_transaction_booked is still at the old pin, banking owns its delta)"
+tests,src/lib/core/bookkeeping/__tests__/correction-bank-leg-moved.pg.test.ts,done,"services/api/src/api/tests/bookkeeping/test_correction_bank_leg.py; cases 2/2 (booked read off bank_row_anchors: the kept SQL is_transaction_booked is still at the old pin, banking owns its delta)"
+stubs,api.bookkeeping.voucher_plausibility.check_voucher_plausibility,done,ported: services/api/src/api/bookkeeping/voucher_plausibility.py
+stubs,api.bookkeeping.voucher_plausibility.VOUCHER_WARNING_CODES,done,ported: services/api/src/api/bookkeeping/voucher_plausibility.py
+stubs,api.bookkeeping.voucher_line_vat_code.VOUCHER_LINE_VAT_KINDS,done,ported: services/api/src/api/bookkeeping/voucher_line_vat_code.py
+stubs,web:apps/web/src/lib/bookkeeping/voucher-line-view.ts,done,ported: apps/web/src/lib/bookkeeping/voucher-line-view.ts
+stubs,web:apps/web/src/lib/bookkeeping/voucher-plausibility.ts,done,ported: apps/web/src/lib/bookkeeping/voucher-plausibility.ts
+stubs,web:apps/web/src/lib/bookkeeping/voucher-warnings-refusal.ts,done,ported: apps/web/src/lib/bookkeeping/voucher-warnings-refusal.ts
+stubs,web:apps/web/src/lib/bookkeeping/voucher-line-vat-code.ts,done,ported: apps/web/src/lib/bookkeeping/voucher-line-vat-code.ts

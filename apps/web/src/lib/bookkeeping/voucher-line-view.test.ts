@@ -5,10 +5,7 @@ import {
   voucherLineViews,
 } from "@/lib/bookkeeping/voucher-line-view";
 
-/**
- * Pins the web copy to Accounted's src/lib/bookkeeping/__tests__/voucher-line-view.test.ts at the pin (RULINGS
- * ruling 1), every case.
- */
+// Port of Accounted's src/lib/bookkeeping/__tests__/voucher-line-view.test.ts (bookkeeping.api.16), every case.
 const plain = (s: string | null | undefined) => s?.replace(/\s/g, " ") ?? s;
 
 describe("voucherLineView", () => {
