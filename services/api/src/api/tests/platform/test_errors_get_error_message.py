@@ -17,7 +17,7 @@ from api.common.error_messages import get_error_message, get_provider_resource_f
 from api.common.errors import error_response, error_response_from_code, get_structured_error
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
-from api.tests.platform.errors_at_pin import at_pin, pin_value
+from api.tests.platform.errors_at_pin import pin_value
 
 LOG = structlog.get_logger()
 
