@@ -22,6 +22,7 @@ from api.currency import revaluation, riksbanken
 from api.currency.revaluation import revaluation_reversal_lines, sync_currency_revaluation_reversals
 from api.models.user import User
 from api.money import js_round2
+from api.settings import settings
 from api.tests.ledger.conftest import insert_entry, insert_period
 from api.tests.ledger.test_currency_revaluation import insert_invoice, insert_payment
 from sqlalchemy import text
@@ -71,6 +72,19 @@ class Years:
       {"c": self.company, "p": self.next},
     )
     return [dict(row) for row in rows.mappings().all()]
+
+  async def events_behind(self, column: str, entry_id: Any) -> list[tuple[str, str | None]]:
+    """(kind, evidence.link_basis) of the business events linked to the entries whose `column` is entry_id."""
+    rows = await self.session.execute(
+      text(f"""
+        SELECT be.kind, be.evidence->>'link_basis' FROM business_events be
+        JOIN business_event_entries bee ON bee.business_event_id = be.id
+        JOIN journal_entries je ON je.id = bee.journal_entry_id
+        WHERE be.company_id = :c AND {column} = CAST(:e AS uuid)
+      """),
+      {"c": self.company, "e": str(entry_id)},
+    )
+    return [(kind, basis) for kind, basis in rows.all()]
 
 
 @pytest_asyncio.fixture
@@ -124,6 +138,17 @@ class TestSyncCurrencyRevaluationReversals:
     assert result == {"posted": [], "stornoed": [str(posted["id"])]}
     statuses = {row["id"]: row["status"] for row in await years.reversals()}
     assert statuses[str(posted["id"])] == "reversed"
+
+  async def test_without_a_link_basis_both_events_carry_the_user_created_default(self, years: Years, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
+    revaluation = await years.revaluation()
+    (posted,) = (await years.sync())["posted"]
+    assert await years.events_behind("je.id", posted["id"]) == [("ledger.currency_revaluation", "user_created")]
+
+    await engine.reverse_entry(years.session, years.company, years.user.id, str(revaluation))
+    assert (await years.sync())["stornoed"] == [str(posted["id"])]
+    ((_, storno_basis),) = await years.events_behind("je.reverses_id", posted["id"])
+    assert storno_basis == "user_created"
 
 
 class TestRevaluationReversalLines:

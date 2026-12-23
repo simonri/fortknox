@@ -723,9 +723,10 @@ async def sync_currency_revaluation_reversals(
     reversals_of.setdefault(row["source_id"], []).append(row["id"])
 
   result: CurrencyRevaluationReversals = {"posted": [], "stornoed": []}
+  basis = link_basis if link_basis is not None else dict(posting_port.link_basis_columns("user_created"))
 
   def storno_event() -> dict[str, Any]:
-    return posting_port.year_end_storno_business_event(fiscal_period_id=str(nxt["id"]), occurred_on=today_iso_stockholm(), link_basis=link_basis)  # type: ignore[arg-type]
+    return posting_port.year_end_storno_business_event(fiscal_period_id=str(nxt["id"]), occurred_on=today_iso_stockholm(), link_basis=basis)
 
   for revaluation in revaluation_rows:
     reversals = reversals_of.get(revaluation["id"], [])
@@ -751,7 +752,7 @@ async def sync_currency_revaluation_reversals(
         fiscal_period_id=str(nxt["id"]),
         closing_date=str(nxt["period_start"]),
         net_effect=_result_effect(lines),
-        link_basis=link_basis,  # type: ignore[arg-type]
+        link_basis=basis,
       ),
       input_={
         "fiscal_period_id": str(nxt["id"]),
