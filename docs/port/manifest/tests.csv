@@ -4390,7 +4390,7 @@ src/lib/salary/__tests__/run-calculation-query-count.test.ts,test,salary,8,301,t
 src/lib/salary/__tests__/run-calculation-text-rows.test.ts,test,salary,4,219,todo,
 src/lib/salary/__tests__/run-calculation-vacation-days.test.ts,test,salary,13,398,todo,
 src/lib/salary/__tests__/run-employees.test.ts,test,salary,40,805,delta,"delta b0b481b9d..f55bc8614: +255/-6; cases 29/29 (test_run_employees.py; real rows; fixed a date bind in set_run_employee_salary's calendar-day read); salary.delta.02 updated the cases its early port changed and added some of the new ones, the rest is open"
-src/lib/salary/__tests__/run-row-vacation.test.ts,test,salary,5,53,todo,
+src/lib/salary/__tests__/run-row-vacation.test.ts,test,salary,5,53,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
 src/lib/salary/__tests__/run-underlag.test.ts,test,salary,8,209,delta,delta b0b481b9d..f55bc8614: +27/-3; cases 7/7 (test_run_underlag.py; the 4-status it.each is parametrized)
 src/lib/salary/__tests__/run-verifikat-reversal.test.ts,test,salary,11,126,todo,
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,salary,3,89,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"

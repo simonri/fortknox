@@ -98,7 +98,7 @@ url,file,module,lines,status,notes
 /salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,208,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/index.tsx; cases in -salary-pages-mount.test.tsx
 /salary,src/app/(dashboard)/salary/page.tsx,salary,364,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/index.tsx; cases in src/routes/-salary-routes.test.tsx
 /salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,565,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx; cases in -salary-pages-mount.test.tsx; AddPayslipLineDialog takes the four new props, read from its own delta"
-/salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1444,done,"apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub, PaymentFilePanel and TaxPaymentPanel take the new props as optional until salary.delta.04"
+/salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1444,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub
 /sales-orders/[id]/edit,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,invoicing,119,delta,delta b0b481b9d..f55bc8614: +54/-14; apps/web/src/routes/_app/sales-orders/$id/edit.tsx
 /sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,548,delta,delta b0b481b9d..f55bc8614: +119/-83; apps/web/src/routes/_app/sales-orders/$id/index.tsx
 /sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,43,delta,delta b0b481b9d..f55bc8614: +25/-10; apps/web/src/routes/_app/sales-orders/new.tsx

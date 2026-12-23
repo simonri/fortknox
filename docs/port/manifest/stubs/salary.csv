@@ -32,3 +32,4 @@ api.notifications.digital_mailboxes.payslip_employer_contact,channels,salary.del
 api.notifications.digital_mailboxes.phone_to_e164,channels,salary.delta.03,src/lib/digital-mailboxes/identifiers.ts:phoneToE164
 api.billing.service.billed_usage_kinds,billing,salary.delta.03,src/lib/usage/kinds.ts:billedUsageKinds (api.salary.payslips.send)
 api.billing.service.usage_gate_refusal,billing,salary.delta.03,src/lib/usage/gate.ts:usageGateRefusal (api.salary.payslips.send)
+web:apps/web/src/components/payments/PayDeclarationViaBankButton.tsx,banking,salary.delta.04,"src/components/payments/PayDeclarationViaBankButton.tsx:PayDeclarationViaBankButton (banking.web.10; markPortStub, renders nothing, as the original does where bank payments are off; waits for PaySkattekontoViaBankDialog. SkattekontoPaymentSourceInput moves to payments-client.ts with the port)"

@@ -5,9 +5,15 @@ import { Button } from "@fortknox/ui/components/button";
 import { DefRow, DetailSection } from "@fortknox/ui/components/detail-section";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { CheckCircle2, Download, ExternalLink } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import {
+  ArrowDownTrayIcon,
+  ArrowTopRightOnSquareIcon,
+  CheckCircleIcon,
+} from "@/components/icons";
+import { PayDeclarationViaBankButton } from "@/components/payments/PayDeclarationViaBankButton";
 import { SettingsSelect } from "@/components/settings/SettingsRows";
 import { AttnLine } from "@/components/ui/attn-line";
 import { HelpPopover } from "@/components/ui/help-popover";
@@ -15,16 +21,30 @@ import { apiUrl } from "@/lib/api-base-url";
 import { failureDescription } from "@/lib/browser/action-failure";
 import { downloadFile } from "@/lib/browser/download-file";
 import { postAction } from "@/lib/browser/post-action";
-import type { ErrorLocale } from "@/lib/errors/get-error-message";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { roundOre } from "@/lib/money";
+import { payingAccountName } from "@/lib/payments/paying-account-label";
 import type { PaymentFileAccountView } from "@/lib/salary/payment/payment-account";
-import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
+import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
 type PaymentFormat = "bg_lb" | "pain001";
 
 interface TaxPaymentPanelProps {
-  /** YYYY-MM */
+  /**
+   * The AGI redovisningsperiod, YYYY-MM: the payout month (agiReportingPeriod),
+   * which the declaration, the payment file and mark-paid are keyed on. Not
+   * the earned month: for lön i efterskott that is the previous month's AGI.
+   */
   period: string;
+  /**
+   * The day the period's tax and contributions must be on the skattekonto
+   * (YYYY-MM-DD, from GET /api/skatteverket/tax-payments/{period}); null or
+   * absent when unknown, and the row is then left out.
+   */
+  paymentDueDate?: string | null;
   totalTax: number;
   totalAvgifter: number;
   paymentFileFormat: string | null;
@@ -33,24 +53,43 @@ interface TaxPaymentPanelProps {
   /** company_settings.preferred_payment_format: seeds the format selector. */
   defaultFormat: PaymentFormat;
   /**
-   * company_settings.bankgiro / iban: the sender account each format requires.
-   * null means missing as of the latest settings fetch (warn up front, the
-   * download would 400); undefined means unknown (settings not loaded).
+   * company_settings.bankgiro: the sender of an LB file. null means missing
+   * as of the latest settings fetch (warn up front, the download would 400);
+   * undefined means unknown (settings not loaded).
    */
   senderBankgiro?: string | null;
-  senderIban?: string | null;
   /**
-   * The pin's props, from the run page (salary.delta.01). Until this panel's own delta (salary.delta.04), fileAccount
-   * only stands in for senderIban, and the others are not read.
+   * The account a pain.001 pays from: the primary bank account
+   * (GET /api/salary/payment-account without a run). undefined while
+   * unknown: no warning.
    */
   fileAccount?: PaymentFileAccountView;
-  paymentDueDate?: string | null;
+  readOnly?: boolean;
+  /**
+   * The AGI's redovisningsperiod (YYYY-MM) when the AGI declaration exists:
+   * offers Betala via banken for it where bank payments are switched on.
+   */
   agiPeriod?: string | null;
+  /**
+   * The refusal the payment file and the bank payment give the declaration
+   * (GET /api/skatteverket/tax-payments/{period}: period_conflict): it holds
+   * one run's totals while another live run is paid out in the month
+   * (crm#1768). Set, the panel says so instead of showing an amount to pay
+   * or offering to pay it; marking the month paid stays.
+   */
   periodConflict?: {
     code: string;
     message: string;
     message_en?: string;
   } | null;
+  /**
+   * The payment to the skattekonto through the bank made towards this
+   * period's due date: in payment or executed (GET
+   * /api/skatteverket/tax-payments/{period}: bank_payment). Set, the panel
+   * shows it, and leaves Betala via banken out when it pays the declaration
+   * (signed or executed, of the declaration's amount). One not signed
+   * (`signed` false: nothing pays it as it stands) reads Inte signerad.
+   */
   bankPayment?: {
     status: string;
     amount: number;
@@ -58,7 +97,6 @@ interface TaxPaymentPanelProps {
     signed: boolean;
     pays_declaration: boolean;
   } | null;
-  readOnly?: boolean;
   onChange?: () => void;
 }
 
@@ -74,30 +112,23 @@ export function TaxPaymentPanel({
   paymentFileFormat,
   paymentFileGeneratedAt,
   taxPaidAt,
+  paymentDueDate,
   defaultFormat,
   senderBankgiro,
   fileAccount,
-  senderIban = fileAccount?.missing === "iban" ? null : undefined,
   readOnly,
+  agiPeriod,
+  periodConflict,
+  bankPayment,
   onChange,
 }: TaxPaymentPanelProps) {
   const t = useTranslations("salary_payments");
+  const tb = useTranslations("bank_payments");
   const locale = useLocale() as ErrorLocale;
   const { toast } = useToast();
   const [format, setFormat] = useState<PaymentFormat>(defaultFormat);
   const [downloading, setDownloading] = useState(false);
   const [marking, setMarking] = useState(false);
-  const [paymentDeadline, setPaymentDeadline] = useState<string>("");
-
-  useEffect(() => {
-    const m = /^(\d{4})-(\d{2})$/.exec(period);
-    if (!m) return;
-    const year = Number.parseInt(m[1], 10);
-    const month = Number.parseInt(m[2], 10);
-    const dlMonth = month === 12 ? 1 : month + 1;
-    const dlYear = month === 12 ? year + 1 : year;
-    setPaymentDeadline(`${dlYear}-${String(dlMonth).padStart(2, "0")}-12`);
-  }, [period]);
 
   // The page passes the AGI declaration's stored totals when the AGI exists
   // (whole kronor for declarations generated since the whole-krona change:
@@ -182,12 +213,22 @@ export function TaxPaymentPanel({
     pain001: t("format_pain001"),
   };
 
-  // The sender account lives in company_settings, not in the Bolagsverket
-  // snapshot shown on the settings overview: say the precondition here,
-  // before the download 400s on it (same logic as PaymentFilePanel).
+  // The LB sender lives in company_settings, not in the Bolagsverket
+  // snapshot shown on the settings overview; the pain.001 pays from the
+  // primary bank account, which needs an IBAN and a BIC of its own. Say the
+  // precondition here, before the download 400s on it (same logic as
+  // PaymentFilePanel).
+  const accountMissing =
+    format === "pain001" ? (fileAccount?.missing ?? null) : null;
   const senderMissing =
-    (format === "bg_lb" && senderBankgiro === null) ||
-    (format === "pain001" && senderIban === null);
+    (format === "bg_lb" && senderBankgiro === null) || accountMissing !== null;
+  // A declaration that may not be paid shows no amount to pay and no way to pay it.
+  const payable = !periodConflict;
+  // A signed or executed bank payment towards the due date of exactly the
+  // declaration's amount pays it: no second one is offered. One that reached
+  // the bank unsigned never executes, and another amount may be another
+  // declaration's due the same day, so the button stays.
+  const paidByBank = bankPayment?.pays_declaration === true;
 
   return (
     <DetailSection
@@ -204,27 +245,40 @@ export function TaxPaymentPanel({
             className={cn(QUIET_LINK_CLASS, "inline-flex items-center gap-1")}
           >
             {t("tax_skattekonto_button")}
-            <ExternalLink className="h-3 w-3" />
+            <ArrowTopRightOnSquareIcon className="h-3 w-3" />
           </a>
         ) : undefined
       }
     >
+      {periodConflict && (
+        <div className="mb-3">
+          <AttnLine>{getErrorMessage(periodConflict, { locale })}</AttnLine>
+        </div>
+      )}
       <div>
-        <DefRow label={t("tax_label_tax")}>
-          <span className="tabular-nums">{formatCurrency(totalTax)}</span>
-        </DefRow>
-        <DefRow label={t("tax_label_avgifter")}>
-          <span className="tabular-nums">{formatCurrency(totalAvgifter)}</span>
-        </DefRow>
-        <DefRow label={t("tax_label_total")}>
-          <span className="font-medium tabular-nums">
-            {formatCurrency(totalAmount)}
-          </span>
-        </DefRow>
+        {payable && (
+          <>
+            <DefRow label={t("tax_label_tax")}>
+              <span className="tabular-nums">{formatCurrency(totalTax)}</span>
+            </DefRow>
+            <DefRow label={t("tax_label_avgifter")}>
+              <span className="tabular-nums">
+                {formatCurrency(totalAvgifter)}
+              </span>
+            </DefRow>
+            <DefRow label={t("tax_label_total")}>
+              <span className="font-medium tabular-nums">
+                {formatCurrency(totalAmount)}
+              </span>
+            </DefRow>
+          </>
+        )}
         <DefRow label={t("tax_recipient")}>{t("tax_recipient_value")}</DefRow>
-        <DefRow label={t("tax_due_date")}>
-          <span className="tabular-nums">{paymentDeadline}</span>
-        </DefRow>
+        {paymentDueDate && (
+          <DefRow label={t("tax_due_date")}>
+            <span className="tabular-nums">{paymentDueDate}</span>
+          </DefRow>
+        )}
         {paymentFileGeneratedAt && (
           <DefRow label={t("tax_file_generated")}>
             {paymentFileFormat && (
@@ -238,18 +292,37 @@ export function TaxPaymentPanel({
             </span>
           </DefRow>
         )}
+        {!taxPaidAt && bankPayment && (
+          <DefRow label={t("tax_bank_payment")}>
+            {t("tax_bank_payment_value", {
+              // One nothing pays as it stands (at the bank unsigned, claimed
+              // for signing, a BankID nobody finished) keeps the button
+              // beside it: by its status word it would read I betalning, as
+              // if the tax were being paid.
+              status:
+                bankPayment.signed === false
+                  ? t("tax_bank_payment_not_signed")
+                  : tb(`status_${bankPayment.status}`),
+              amount: formatCurrency(bankPayment.amount),
+              date: formatDate(bankPayment.requested_execution_date),
+            })}{" "}
+            <Link href="/payments" className={QUIET_LINK_CLASS}>
+              {tb("open_payments_page")}
+            </Link>
+          </DefRow>
+        )}
         {taxPaidAt && (
           <DefRow label={t("tax_marked_paid")}>
             <span className="tabular-nums">{formatDateTime(taxPaidAt)}</span>
           </DefRow>
         )}
-        {!readOnly && (
+        {!readOnly && payable && (
           <DefRow label={t("format_label")}>
             <SettingsSelect
               aria-label={t("format_label")}
               value={format}
               onChange={(e) => setFormat(e.target.value as PaymentFormat)}
-              wrapperClassName="-my-1"
+              wrapperClassName="-my-1 max-w-xs"
             >
               <option value="pain001">{FORMAT_LABEL.pain001}</option>
               <option value="bg_lb">{FORMAT_LABEL.bg_lb}</option>
@@ -258,31 +331,55 @@ export function TaxPaymentPanel({
         )}
       </div>
 
-      {!readOnly && senderMissing && (
+      {!readOnly && payable && senderMissing && (
         <div className="mt-3">
           <AttnLine
             action={{
-              label: t("missing_sender_link"),
+              label: accountMissing
+                ? t("missing_account_link")
+                : t("missing_sender_link"),
               href: "/settings/invoicing",
             }}
           >
-            {format === "bg_lb"
-              ? t("missing_bankgiro_warning")
-              : t("missing_iban_warning")}
+            {accountMissing && fileAccount
+              ? t(
+                  accountMissing === "iban"
+                    ? "missing_account_iban_warning"
+                    : "missing_account_bic_warning",
+                  {
+                    account: payingAccountName(fileAccount.account),
+                  },
+                )
+              : t("missing_bankgiro_warning")}
           </AttnLine>
         </div>
       )}
 
       {!readOnly && (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <Button
-            onClick={handleDownload}
-            disabled={marking}
-            loading={downloading}
-          >
-            {!downloading && <Download className="mr-2 h-4 w-4" />}
-            {t("tax_download_button")}
-          </Button>
+          {!taxPaidAt && agiPeriod && payable && !paidByBank && (
+            <PayDeclarationViaBankButton
+              source={{
+                source: "agi",
+                year: Number(agiPeriod.slice(0, 4)),
+                month: Number(agiPeriod.slice(5, 7)),
+              }}
+              sourceLabel={agiPeriod}
+              variant="outline"
+              onDone={onChange}
+            />
+          )}
+          {payable && (
+            <Button
+              variant="outline"
+              onClick={handleDownload}
+              disabled={marking}
+              loading={downloading}
+            >
+              {!downloading && <ArrowDownTrayIcon className="h-4 w-4" />}
+              {t("tax_download_button")}
+            </Button>
+          )}
           {!taxPaidAt && (
             <Button
               variant="outline"
@@ -290,7 +387,7 @@ export function TaxPaymentPanel({
               disabled={downloading}
               loading={marking}
             >
-              {!marking && <CheckCircle2 className="mr-2 h-4 w-4" />}
+              {!marking && <CheckCircleIcon className="h-4 w-4" />}
               {t("tax_mark_paid_button")}
             </Button>
           )}

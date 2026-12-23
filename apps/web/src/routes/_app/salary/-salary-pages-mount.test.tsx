@@ -248,7 +248,12 @@ describe("/salary/runs/$id", () => {
       },
     });
     await mount(RunRoute.options.component);
-    expect(await screen.findByText("Betalfil till bank")).toBeTruthy();
+    // Paid or booked: the payment file is one line that folds the panel out.
+    expect(
+      await screen.findByRole("button", {
+        name: sv.salary_payments.settled_label,
+      }),
+    ).toBeTruthy();
     expect(
       await screen.findByText("Inbetalning till Skattekontot"),
     ).toBeTruthy();
