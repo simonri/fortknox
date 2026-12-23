@@ -6687,8 +6687,9 @@ export const attachDocument = <ThrowOnError extends boolean = false>(
  *
  * The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.
  * Refuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a
- * twin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is
- * reversed (storno).
+ * twin/orphaned 19xx counter line, importmoms without its base, a bank line on the wrong side or in the row's foreign
+ * amount, and asks about the booking-time warnings until they are acknowledged; a posted verifikat that loses the link
+ * race is reversed (storno).
  */
 export const bookTransaction = <ThrowOnError extends boolean = false>(
   options: Options<BookTransactionData, ThrowOnError>,
@@ -6710,11 +6711,14 @@ export const bookTransaction = <ThrowOnError extends boolean = false>(
 /**
  * Categorize a transaction
  *
- * Business or private, by category, booking template or learned counterparty template: builds the mapping,
- * books the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time
- * duplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a
- * payment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that
- * cannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).
+ * The dashboard's categorize door: renders the outcome of categorize_core.categorize_transaction, the one booking path
+ * the v1 routes, the approval executor and the MCP tool share. A row a posted verifikat already books gets its flags
+ * updated and keeps its verifikat. A row's one click (review_shown false) on a proposal the direct-booking policy sends to
+ * a review is refused with TX_CATEGORIZE_REVIEW_REQUIRED, nothing written.
+ *
+ * A row dated in a momsperiod whose declaration is filed, booked with lines that declaration reads, is asked about first:
+ * 409 TX_CATEGORIZE_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back with
+ * confirm_filed_vat_period. The booking made past it is recorded on the verifikat.
  */
 export const categorizeTransaction = <ThrowOnError extends boolean = false>(
   options: Options<CategorizeTransactionData, ThrowOnError>,

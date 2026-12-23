@@ -1,10 +1,11 @@
-"""Port of src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts (25): the hourly bank sync, now the
+"""Port of src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts (37): the hourly bank sync, now the
 `open_banking.sync` actor (run_bank_sync).
 
 As in the TS, syncAccountTransactions and getCompanyIdsWithCapability are replaced and everything else runs: the
 plan, the sync lease, the persist RPCs, the failure classification. The TS's in-memory bank_connections are rows
 (companies inserted with triggers off), its fake timers an injected clock and a short report deadline. Every company
-group gets the test's one session, so the run serializes its database steps (serialize_db).
+group gets the test's one session, so one lock serializes the run's database steps. It is let go while the fake bank
+call waits, outside the savepoint sync_all_accounts would hold, so that function is replaced by its plain loop.
 """
 
 import asyncio
@@ -18,12 +19,16 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 import pytest
 import pytest_asyncio
 from api.cash_accounts.manage import CashAccountRpcError
+from api.common.abort import abort_error
 from api.common.cron_context import CronContext
 from api.companies import capabilities
+from api.events.bus import event_bus
 from api.mcp import service as connect
 from api.models.user import User
-from api.open_banking import api_client, jobs, sync
+from api.open_banking import api_client, jobs, run_connection_sync
 from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
+from api.settings import settings
+from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,6 +84,7 @@ class Logger:
 class Harness:
   def __init__(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     self.session = session
+    self.monkeypatch = monkeypatch
     self.user = str(user.id)
     self.names: dict[str, str] = {}
     self.sync_calls: list[list[Any]] = []
@@ -88,6 +94,7 @@ class Harness:
     self.clock: float | None = None
     self.log = Logger()
     self.companies: set[str] = set()
+    self.db_lock = asyncio.Lock()
 
     async def sync_account_transactions(*args: Any) -> Any:
       self.sync_calls.append([self.names.get(str(args[3]), args[3]), *args[4:]])
@@ -102,7 +109,15 @@ class Harness:
     async def notify(*_: Any) -> None:
       return None
 
-    monkeypatch.setattr(sync, "sync_account_transactions", sync_account_transactions)
+    async def sync_all_accounts(*args: Any) -> list[Any]:
+      session_, company, user_id, connection_id, accounts, *rest = args
+      self.db_lock.release()
+      try:
+        return [await sync_account_transactions(session_, company, user_id, connection_id, account, *rest) for account in accounts]
+      finally:
+        await self.db_lock.acquire()
+
+    monkeypatch.setattr(run_connection_sync, "sync_all_accounts", sync_all_accounts)
     monkeypatch.setattr(capabilities, "get_company_ids_with_capability", entitled)
     monkeypatch.setattr(jobs, "send_consent_expiry_notification", notify)
     fake_if_stubbed(monkeypatch, connect, "bank_connector_mode", lambda company_id=None: None)
@@ -134,9 +149,10 @@ class Harness:
     await self.session.execute(text("SET LOCAL session_replication_role = replica"))
     await self.session.execute(
       text("""INSERT INTO bank_connections (id, company_id, user_id, bank_name, session_id, status, consent_expires, accounts_data,
-                initial_sync_completed_at, last_synced_at, sync_lease_until, error_message)
+                initial_sync_completed_at, initial_sync_requested_from, last_synced_at, sync_lease_until, error_message)
               SELECT (r->>'id')::uuid, (r->>'company_id')::uuid, (r->>'user_id')::uuid, r->>'bank_name', r->>'session_id', r->>'status',
                      (r->>'consent_expires')::timestamptz, r->'accounts_data', (r->>'initial_sync_completed_at')::timestamptz,
+                     (r->>'initial_sync_requested_from')::date,
                      (r->>'last_synced_at')::timestamptz, (r->>'sync_lease_until')::timestamptz, r->>'error_message'
                 FROM jsonb_array_elements(CAST(:rows AS jsonb)) r"""),
       {"rows": json.dumps(payload)},
@@ -161,7 +177,27 @@ class Harness:
       yield self.session
 
     cfg = jobs.BankSyncRunConfig(now_ms=self.now, **config)
-    return await jobs.run_bank_sync(opener, CronContext(request_id="cron_test", log=self.log), config=cfg, serialize_db=True)  # type: ignore[arg-type]
+    return await jobs.run_bank_sync(opener, CronContext(request_id="cron_test", log=self.log), config=cfg, db_lock=self.db_lock)  # type: ignore[arg-type]
+
+  async def announced(self, body: Callable[[], Any]) -> list[Any]:
+    """The transaction.synced payloads `body` announces, handlers not run."""
+    seen: list[Any] = []
+
+    async def emit(evt: Any, **_: Any) -> None:
+      if evt.type == "transaction.synced":
+        seen.append(evt.payload)
+
+    self.monkeypatch.setattr(event_bus, "emit", emit)
+    await body()
+    return seen
+
+  async def store(self, name: str, company: str) -> str:
+    """A transaction row a sync stored."""
+    tx_id = uid(name)
+    await self.ensure_companies([company])
+    async with replica(self.session):
+      await insert_transaction(self.session, UUID(company), UUID(self.user), id=tx_id)
+    return tx_id
 
   def synced(self) -> list[str]:
     return [c[0] for c in self.sync_calls]
@@ -272,6 +308,36 @@ class TestWhichConnectionsARunTakes:
     body = await h.run()
     assert h.synced() == []
     assert (body["noAccounts"], body["due"]) == (1, 0)
+
+  async def test_never_fetches_a_mirror_card_account_even_one_an_old_row_still_has_switched_on(self, h: Harness) -> None:
+    def accounts(main_on: bool, card: str) -> list[dict[str, Any]]:
+      return [
+        {"uid": "main", "currency": "SEK", "enabled": main_on, "iban": "SE1"},
+        {"uid": "card", "currency": "SEK", "enabled": True, "name": card},
+      ]
+
+    await h.add(
+      [
+        {"id": "conn-svea", "accounts_data": accounts(True, "SVEA_MQ_Debit_B2B")},
+        # Only the card left on: nothing to fetch, so not a due connection.
+        {"id": "conn-card-only", "company_id": company_id(2), "accounts_data": accounts(False, "BOKIO_Debit_Business")},
+      ]
+    )
+    body = await h.run()
+    [(name, account, *_)] = h.sync_calls
+    assert (name, account["uid"]) == ("conn-svea", "main")
+    assert body["noAccounts"] == 1
+
+  async def test_leaves_the_rows_of_another_aggregator_alone(self, h: Harness) -> None:
+    await h.add([{"id": "op-active", "company_id": company_id(1)}, {"id": "op-pending", "company_id": company_id(2), "status": "pending"}])
+    async with replica(h.session):
+      await h.session.execute(
+        text("""UPDATE bank_connections SET aggregator = 'open_payments', provider = 'open_payments', bic = 'SWEDSESS', session_id = id::text,
+                  created_at = now() - interval '2 hours'""")
+      )
+    body = await h.run()
+    assert (h.synced(), body["selected"]) == ([], 0)
+    assert (await h.row("op-pending"))["status"] == "pending"
 
 
 class TestWorkerPool:
@@ -555,6 +621,156 @@ class TestTransientFailuresLeaveTheRowAlone:
     assert {k: after[k] for k in ("status", "error_message", "last_synced_at")} == {k: before[k] for k in ("status", "error_message", "last_synced_at")}
     assert not any("sync failed for connection" in line for line in h.log.errors())
 
+  async def test_does_not_park_a_connection_in_error_when_the_bank_call_times_out(self, h: Harness) -> None:
+    await h.add([{"last_synced_at": hours_ago(24)}])
+    before = await h.row("conn-1")
+    failures: list[Any] = []
+
+    async def emit(evt: Any, **_: Any) -> None:
+      failures.append(evt)
+
+    h.monkeypatch.setattr(event_bus, "emit", emit)
+
+    async def impl(*_: Any) -> Any:
+      raise abort_error()
+
+    h.sync_impl = impl
+    body = await h.run()
+    assert (body["processed"], body["totalFailed"]) == (1, 1)
+    after = await h.row("conn-1")
+    assert {k: after[k] for k in ("status", "last_synced_at", "error_message")} == {
+      "status": "active",
+      "last_synced_at": before["last_synced_at"],
+      "error_message": None,
+    }
+    [failure] = failures
+    assert failure.type == "bank_connection.sync_failed"
+    assert (failure.payload.connection_id, failure.payload.status, failure.payload.trigger) == (uid("conn-1"), "active", "cron")
+    assert not any("sync failed for connection" in line for line in h.log.errors())
+
+
+class TestTransactionSynced:
+  """event_log and the inbox bank match react to transaction.synced; the cron is how most Enable Banking rows arrive."""
+
+  def importing(self, h: Harness, ids: dict[str, list[str]]) -> None:
+    async def impl(*args: Any) -> Any:
+      stored = ids[h.names[str(args[3])]]
+      return {"imported": len(stored), "duplicates": 1, "errors": 0, "transactionIds": stored}
+
+    h.sync_impl = impl
+
+  async def test_announces_the_rows_an_import_stored_once_with_the_connection_owner_and_its_company(self, h: Harness) -> None:
+    await h.add([{"company_id": company_id(1)}])
+    new = [await h.store(name, company_id(1)) for name in ("tx-1", "tx-2")]
+    await h.store("tx-older", company_id(1))
+    self.importing(h, {"conn-1": new})
+    bodies: list[Any] = []
+
+    async def run() -> None:
+      bodies.append(await h.run())
+
+    [payload] = await h.announced(run)
+    assert (bodies[0]["completed"], bodies[0]["totalImported"]) == (1, 2)
+    assert sorted(t["id"] for t in payload.transactions) == sorted(new)
+    assert (payload.user_id, payload.company_id) == (h.user, company_id(1))
+
+  async def test_announces_nothing_for_a_sync_that_stored_no_new_row(self, h: Harness) -> None:
+    await h.add([{"company_id": company_id(1)}])
+    await h.store("tx-older", company_id(1))
+    self.importing(h, {"conn-1": []})
+    assert await h.announced(h.run) == []
+
+  async def test_announces_each_company_its_own_rows(self, h: Harness) -> None:
+    await h.add([{"id": "conn-a", "company_id": company_id(1)}, {"id": "conn-b", "company_id": company_id(2)}])
+    a, b = await h.store("tx-a", company_id(1)), await h.store("tx-b", company_id(2))
+    self.importing(h, {"conn-a": [a], "conn-b": [b]})
+    payloads = await h.announced(h.run)
+    assert sorted((p.company_id, [t["id"] for t in p.transactions]) for p in payloads) == [(company_id(1), [a]), (company_id(2), [b])]
+
+
+class TestSunset:
+  async def test_plans_every_connection_into_the_sunset_bucket_and_calls_nobody_once_the_deadline_has_passed(self, h: Harness) -> None:
+    h.monkeypatch.setattr(settings, "OPENPAYMENTS_SWITCH_DEADLINE", "2026-01-01")
+    await h.add(fleet(5))
+    before = await h.row("conn-0000")
+    body = await h.run()
+    assert h.synced() == []
+    assert await h.row("conn-0000") == before
+    expected = {"sunset": 5, "eligible": 0, "due": 0, "selected": 0, "processed": 0, "providerUnavailable": False}
+    assert {k: body[k] for k in expected} == expected
+
+  async def test_runs_as_before_while_the_deadline_is_ahead(self, h: Harness) -> None:
+    h.monkeypatch.setattr(settings, "OPENPAYMENTS_SWITCH_DEADLINE", "2099-01-01")
+    await h.add(fleet(2))
+    body = await h.run()
+    assert len(h.sync_calls) == 2
+    assert (body["sunset"], body["processed"], body["completed"]) == (0, 2, 2)
+
+
+class TestCircuitBreaker:
+  """Enable Banking gone early: the application's credentials refused, not one consent."""
+
+  def one_company(self, count: int) -> list[dict[str, Any]]:
+    """Serialised: one company, so the pool tries one connection at a time."""
+    return [{"id": f"conn-{i:04d}", "company_id": company_id(1), "last_synced_at": hours_ago(30 + i)} for i in range(count)]
+
+  async def test_stops_the_run_after_the_first_two_connections_were_refused_writing_nothing_on_any_row(self, h: Harness) -> None:
+    await h.add(self.one_company(12))
+
+    async def impl(*_: Any) -> Any:
+      raise api_client.ProviderCredentialError(401, '{"error":"Unauthorized"}')
+
+    h.sync_impl = impl
+    body = await h.run()
+    assert len(h.sync_calls) == 2
+    expected = {
+      "providerUnavailable": True,
+      "credentialFailures": 2,
+      "skippedByCircuit": 10,
+      "deferredByTimeBudget": 0,
+      "processed": 2,
+      "totalFailed": 2,
+    }
+    assert {k: body[k] for k in expected} == expected
+    # No error_message, no status flip on any connection: only the two lease claims.
+    rows = [await h.row(f"conn-{i:04d}") for i in range(12)]
+    assert {(r["status"], r["error_message"]) for r in rows} == {("active", None)}
+    assert sum(1 for r in rows if r["sync_lease_until"] > datetime.now(UTC)) == 2
+    # One error line for the run and no per-connection error lines.
+    [line] = h.log.errors()
+    assert "run stopped" in line
+
+  async def test_does_not_trip_on_dead_consents(self, h: Harness) -> None:
+    await h.add(fleet(6))
+
+    async def impl(*_: Any) -> Any:
+      raise api_client.SessionExpiredError(401, '{"error":"CLOSED_SESSION"}')
+
+    h.sync_impl = impl
+    body = await h.run()
+    assert len(h.sync_calls) == 6
+    expected = {"providerUnavailable": False, "credentialFailures": 0, "skippedByCircuit": 0, "totalExpired": 6}
+    assert {k: body[k] for k in expected} == expected
+    rows = [await h.row(f"conn-{i:04d}") for i in range(6)]
+    assert {(r["status"], r["error_message"]) for r in rows} == {("expired", api_client.REAUTH_REQUIRED_MESSAGE)}
+
+  async def test_keeps_going_when_only_one_of_the_first_two_connections_was_refused(self, h: Harness) -> None:
+    await h.add(self.one_company(4))
+
+    async def impl(*_: Any) -> Any:
+      if len(h.sync_calls) == 1:
+        raise api_client.ProviderCredentialError(403, "Forbidden")
+      return {"imported": 1, "duplicates": 0, "errors": 0}
+
+    h.sync_impl = impl
+    body = await h.run()
+    assert len(h.sync_calls) == 4
+    expected = {"providerUnavailable": False, "credentialFailures": 1, "skippedByCircuit": 0, "processed": 4, "completed": 3}
+    assert {k: body[k] for k in expected} == expected
+    # The refused connection kept its row as it was.
+    refused = await h.row(h.synced()[0])
+    assert (refused["status"], refused["error_message"]) == ("active", None)
+
 
 class TestIncrementalLookback:
   NOW = datetime(2026, 9, 2, 5, 0, tzinfo=UTC).timestamp() * 1000
@@ -592,3 +808,18 @@ class TestIncrementalLookback:
     await h.add([{"last_synced_at": self.synced_days_ago(200)}])
     await h.run()
     assert h.sync_calls[0][2] == self.iso_date(90 * DAY_MS)
+
+  async def test_takes_90_days_while_the_first_import_is_still_owed_whatever_the_last_manual_sync(self, h: Harness) -> None:
+    h.clock = self.NOW
+    await h.add([{"initial_sync_completed_at": None, "last_synced_at": self.synced_days_ago(1)}])
+    await h.run()
+    assert h.sync_calls[0][2] == self.iso_date(90 * DAY_MS)
+    assert h.sync_calls[0][5]["strategy"] == "longest"
+
+  async def test_starts_an_owed_first_import_at_the_date_saved_with_the_account_selection(self, h: Harness) -> None:
+    # The user picked the fiscal year's start; the inline import never ran.
+    h.clock = self.NOW
+    await h.add([{"initial_sync_completed_at": None, "initial_sync_requested_from": "2026-01-01"}])
+    await h.run()
+    assert h.sync_calls[0][2] == "2026-01-01"
+    assert h.sync_calls[0][5]["strategy"] == "longest"

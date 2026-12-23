@@ -9528,7 +9528,7 @@
           "transactions"
         ],
         "summary": "Book a transaction on explicit lines",
-        "description": "The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.\nRefuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a\ntwin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is\nreversed (storno).",
+        "description": "The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.\nRefuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a\ntwin/orphaned 19xx counter line, importmoms without its base, a bank line on the wrong side or in the row's foreign\namount, and asks about the booking-time warnings until they are acknowledged; a posted verifikat that loses the link\nrace is reversed (storno).",
         "operationId": "book_transaction",
         "security": [
           {
@@ -9574,7 +9574,7 @@
           "transactions"
         ],
         "summary": "Categorize a transaction",
-        "description": "Business or private, by category, booking template or learned counterparty template: builds the mapping,\nbooks the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time\nduplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a\npayment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that\ncannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).",
+        "description": "The dashboard's categorize door: renders the outcome of categorize_core.categorize_transaction, the one booking path\nthe v1 routes, the approval executor and the MCP tool share. A row a posted verifikat already books gets its flags\nupdated and keeps its verifikat. A row's one click (review_shown false) on a proposal the direct-booking policy sends to\na review is refused with TX_CATEGORIZE_REVIEW_REQUIRED, nothing written.\n\nA row dated in a momsperiod whose declaration is filed, booked with lines that declaration reads, is asked about first:\n409 TX_CATEGORIZE_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back with\nconfirm_filed_vat_period. The booking made past it is recorded on the verifikat.",
         "operationId": "categorize_transaction",
         "security": [
           {
