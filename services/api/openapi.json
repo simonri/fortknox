@@ -9438,7 +9438,7 @@
           "transactions"
         ],
         "summary": "Attach a document to a transaction",
-        "description": "Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a\nbooked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless\nthat one is already r\u00e4kenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).",
+        "description": "Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a\nbooked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless\nthat one is already r\u00e4kenskapsinformation; on the row's own verifikat the new document is then added beside it as one\nmore underlag (api.transactions.document_attach, shared with v1 and MCP).",
         "operationId": "attach_document",
         "security": [
           {

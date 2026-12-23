@@ -1,8 +1,5 @@
 """Port of the rest of src/lib/transactions/__tests__/external-id.test.ts (55 of its 65 cases; the amountToOre and
-buildStableExternalIds cases are test_external_id_stable_ids.py, banking.api.05).
-
-TestShiftIsoDate is the previous pin's: shiftIsoDate is gone upstream, and goes here with ingest.py (banking.delta.18).
-"""
+buildStableExternalIds cases are test_external_id_stable_ids.py, banking.api.05)."""
 
 from typing import Any
 
@@ -20,7 +17,6 @@ from api.transactions.external_id import (
   ids_prove_distinct_bookings,
   normalize_imported_description,
   reconcile_stable_external_ids,
-  shift_iso_date,
 )
 
 
@@ -89,24 +85,6 @@ class TestNormalizeImportedDescription:
 
   def test_does_not_clobber_a_real_title_that_merely_contains_the_word_unknown(self) -> None:
     assert normalize_imported_description("Unknown Pizza AB") == "Unknown Pizza AB"
-
-
-class TestShiftIsoDate:
-  def test_shifts_a_date_forward_and_backward_by_whole_days(self) -> None:
-    assert shift_iso_date("2024-06-15", 1) == "2024-06-16"
-    assert shift_iso_date("2024-06-15", -1) == "2024-06-14"
-    assert shift_iso_date("2024-06-15", 0) == "2024-06-15"
-
-  def test_crosses_month_and_year_boundaries(self) -> None:
-    assert shift_iso_date("2024-06-30", 1) == "2024-07-01"
-    assert shift_iso_date("2024-07-01", -1) == "2024-06-30"
-    assert shift_iso_date("2025-12-31", 1) == "2026-01-01"
-    assert shift_iso_date("2026-01-01", -1) == "2025-12-31"
-
-  def test_handles_the_leap_day_deterministically(self) -> None:
-    assert shift_iso_date("2024-02-28", 1) == "2024-02-29"
-    assert shift_iso_date("2024-03-01", -1) == "2024-02-29"
-    assert shift_iso_date("2025-02-28", 1) == "2025-03-01"
 
 
 def _id(n: int) -> str:

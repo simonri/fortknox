@@ -6,8 +6,8 @@
 Covers:
 - external-id.ts' reconcileStableExternalIds over 600 seeded batches (stable-id families with stored rows, the three
   pairing passes, ties on the longest bridging description, fresh-index allocation, ids outside the stable format,
-  non-ASCII digits) and shiftIsoDate over a Date.UTC corpus (years 0000-0099 read as 1900-1999, month 13 and day 32
-  roll over, NaN components throw, ±1 and large deltas);
+  non-ASCII digits), over 600 more whose rows name their feed, connection and bank id (pairByBankId: same-day and
+  re-dated pairs, repeated bank ids, rows the feed reads as not booked), and stableExternalIdHead (banking.delta.18);
 - transaction-method.ts' classifyTransactionMethod (ported early from banking.api.09) over a phrase / code / MCC /
   explicit-method corpus (every trailing phrase with and without a title, case variants, the adjective guard, JS
   whitespace, leading Swish, ISO families and subfamilies on either code, keyword codes with JS `\\b`).
@@ -55,19 +55,28 @@ def _reconcile_cases(rng: random.Random) -> list[list[object]]:
   return cases
 
 
-def _shift_cases(rng: random.Random) -> list[list[object]]:
-  dates = [
-    "2024-06-15", "2024-06-30", "2025-12-31", "2026-01-01", "2024-02-28", "2024-03-01", "2025-02-28", "2100-02-28",
-    "2000-02-28", "0050-01-01", "0099-12-31", "0100-01-01", "0000-03-01", "2024-13-01", "2024-00-10", "2024-01-32",
-    "2024-02-00", "2024-1-5", "9999-12-31", "275760-09-12", "abcd-01-01", "2024-06", "2024", "", " 2024-06-15",
-  ]
+def _bank_id_cases(rng: random.Random) -> list[list[object]]:
+  """Batches on one or two accounts, a few days apart, most rows with a bank id shared by a stored twin."""
+  bank_ids = [None, "", " b1 ", *(f"b{n}" for n in range(1, 8))]
+
+  def ref() -> dict[str, object]:
+    return {
+      "source": rng.choice(["enable_banking"] * 20 + ["open_payments", "stripe", None]),
+      "bankConnectionId": rng.choice(["c1"] * 20 + ["c2", None]),
+      "providerTransactionId": rng.choice(bank_ids),
+    }
+
   cases: list[list[object]] = []
-  for d in dates:
-    for delta in (-1, 0, 1, 2, -366, 400):
-      cases.append([d, delta])
-  for _ in range(400):
-    y, m, dd = rng.randrange(1900, 2100), rng.randrange(1, 13), rng.randrange(1, 29)
-    cases.append([f"{y:04d}-{m:02d}-{dd:02d}", rng.choice([-1, 1, rng.randrange(-1000, 1000)])])
+  for _ in range(600):
+    scopes = [f"SE{rng.randrange(10, 99)}" for _ in range(rng.choice([1, 1, 1, 2]))]
+
+    def ext(index: int, scopes: list[str] = scopes) -> str:
+      return f"eb_{rng.choice(scopes)}_2026-09-{rng.randrange(17, 24)}_{rng.choice(['20000'] * 8 + ['-500'])}_{rng.randrange(0, index)}"
+
+    descs = ["swish", "swish anna", "ica", ""]
+    stored = [{"externalId": ext(3), "desc": rng.choice(descs), "notBooked": rng.random() < 0.1, **ref()} for _ in range(rng.randrange(0, 5))]
+    incoming = [{"external_id": ext(3), "description": rng.choice(descs), **ref()} for _ in range(rng.randrange(1, 9))]
+    cases.append([incoming, stored])
   return cases
 
 
@@ -138,8 +147,9 @@ def main() -> None:
   rng = random.Random(SEED)
   BANKING.mkdir(parents=True, exist_ok=True)
   _record(EXTERNAL_ID, "reconcileStableExternalIds", _reconcile_cases(rng), "reconcile_stable_external_ids.expected.json.gz")
-  _record(EXTERNAL_ID, "shiftIsoDate", _shift_cases(rng), "shift_iso_date.expected.json.gz")
-  _record(METHOD, "classifyTransactionMethod", _method_cases(rng), "classify_transaction_method.expected.json.gz")
+  _record(EXTERNAL_ID, "reconcileStableExternalIds", _bank_id_cases(rng), "reconcile_stable_external_ids_bank_id.expected.json.gz")
+  _record(EXTERNAL_ID, "stableExternalIdHead", [["eb", "SE4550000000058398257466"], ["eb", "a_b%"], ["", ""]], "stable_external_id_head.expected.json.gz")
+  _record(METHOD, "classifyTransactionMethod", _method_cases(random.Random(SEED)), "classify_transaction_method.expected.json.gz")
 
 
 if __name__ == "__main__":

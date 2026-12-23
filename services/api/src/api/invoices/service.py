@@ -333,6 +333,9 @@ class OperationOutcome:
   details: Any = None
   error: BaseException | None = None
   message_sv: str | None = None
+  # With message_sv: another entry's answer under a code the door has published (PERIOD_LOCKED for a locked year).
+  message_en: str | None = None
+  remediation: Any = None
   warnings: list[dict[str, str]] | None = None
   # A failure after immutable verifikat were posted first (a batch's registrations and sales), by what each books.
   partial_posted_ids: dict[str, str] | None = None

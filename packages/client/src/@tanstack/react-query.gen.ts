@@ -9499,7 +9499,8 @@ export const detachDocumentMutation = (
  *
  * Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a
  * booked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless
- * that one is already räkenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).
+ * that one is already räkenskapsinformation; on the row's own verifikat the new document is then added beside it as one
+ * more underlag (api.transactions.document_attach, shared with v1 and MCP).
  */
 export const attachDocumentMutation = (
   options?: Partial<Options<AttachDocumentData>>,

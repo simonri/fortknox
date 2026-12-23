@@ -113,8 +113,7 @@ def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_f
   `write_failure_codes` is a failed database write: its own envelope with the database reason under details.reason.
 
   Ported ahead by tenancy.delta.02 (stubs/tenancy.csv): the settings save's BOOKKEEPING_LOCK_REOPENS_FILED_VAT refusal
-  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys). No Fortknox outcome
-  carries a `remediation` yet, so none is passed on; agent brings that with lib/operations."""
+  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys)."""
   from api.common.error_messages import get_error_message
   from api.common.errors import error_response, error_response_from_code
   from api.common.js_error import UNDEFINED
@@ -142,6 +141,7 @@ def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_f
     details=details if details is not None else UNDEFINED,
     message_sv=message_sv or None,
     message_en=message_en if message_sv and message_en else None,
+    remediation=field("remediation") or None,
   )
 
 
