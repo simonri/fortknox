@@ -6,8 +6,8 @@ Accounted carried "who this service-role request acts for" in the x-accounted-ac
 transaction in `request.headers` and the kept public.service_request_actor() read under the service_role. Fortknox has
 no PostgREST and no roles (PLAN 4.1 step 4): the API's own request context names the person and the credential in
 `app.user_id` / `app.actor_type` / `app.actor_label` (api.common.db.DBContext), which write_audit_log and
-write_sie_header_audit read before they fall back on service_request_actor (which names nobody here, FOLLOWUPS
-platform.schema.03). So "a service-role request acting for X with credential C" is a DBContext naming X and C, and the
+write_sie_header_audit read before they fall back on service_request_actor (which here names only
+DBContext.acting_user_id, 0017_audit_acting_user). So "a service-role request acting for X with credential C" is a DBContext naming X and C, and the
 actor an RPC was handed is api.bookkeeping.actor_context.run_with_actor around commit_journal_entry.
 
 The four header-hygiene cases run against the kept SQL as written: `request.headers` set the way PostgREST set it, with
@@ -240,3 +240,32 @@ class TestAuditLogNamesThePersonACredentialActsFor:
       await lock_through(session, c.company_id, "2026-07-31")
 
     assert await audit_actors(session, "company_settings", c.settings_id, "UPDATE") == [actor_row("UPDATE", c.creator_id, "user", None)]
+
+
+class TestAuditLogNamesWhoAWriteWithoutASessionUserActsFor:
+  """app.acting_user_id (revision 0017): Accounted's actor header on a service-role write, as attest-service.ts uses it."""
+
+  async def test_the_person_acted_for_is_audited_with_the_requests_credential(self, session: AsyncSession) -> None:
+    c = await company_with_settings(session)
+
+    await set_session_context(session, DBContext(acting_user_id=c.admin_id, actor_type="api_key", actor_label="Integration"))
+    await lock_through(session, c.company_id, "2026-01-31")
+    await set_session_context(session, DBContext())
+    await lock_through(session, c.company_id, "2026-02-28")
+
+    assert await audit_actors(session, "company_settings", c.settings_id, "UPDATE") == [
+      actor_row("UPDATE", c.admin_id, "api_key", "Integration"),
+      actor_row("UPDATE", c.creator_id, "user", None),
+    ]
+
+  async def test_a_session_user_wins_over_the_person_acted_for(self, session: AsyncSession) -> None:
+    c = await company_with_settings(session)
+
+    await set_session_context(session, DBContext(user_id=c.admin_id, acting_user_id=c.creator_id))
+    await lock_through(session, c.company_id, "2026-01-31")
+
+    assert await audit_actors(session, "company_settings", c.settings_id, "UPDATE") == [actor_row("UPDATE", c.admin_id, "user", None)]
+
+  async def test_the_person_acted_for_is_no_session_user(self, session: AsyncSession) -> None:
+    await set_session_context(session, DBContext(acting_user_id=uuid4()))
+    assert (await session.execute(text("SELECT app.current_user_id()"))).scalar_one() is None

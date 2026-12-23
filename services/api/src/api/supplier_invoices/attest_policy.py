@@ -3,7 +3,7 @@
 
 The policy (company_attest_policies) says who attests, from which amount, whether one or all must, whether two must
 from an amount, who gives a förattest first (by project or not), and who stands in for whom today. Every reader and the
-one writer (attest_decision_rpc.attest_supplier_invoice) decides through these functions.
+one writer (attest_service.attest_supplier_invoice) decides through these functions.
 
 Facts, records and results are dicts with the TS's keys, so a result goes out on the wire as it is. A policy is the
 dict of attest_policy_read.to_policy; the optional keys (`pre_attesters`, `project_attesters`, `substitutes`) are

@@ -31,7 +31,7 @@ from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutco
 from api.bookkeeping.rows import pg_row, pg_value
 from api.bookkeeping.unattended_ceiling import actor_unattended_ceiling
 from api.common.dates import today_iso_stockholm
-from api.common.db.context import current_db_context, set_session_context
+from api.common.db.context import DBContext, current_db_context, set_session_context
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceApproved, event
 from api.supplier_invoices.attest_batches import requeue_attest_request
@@ -163,25 +163,29 @@ async def _load_invoice(session: AsyncSession, company_id: UUID | str, invoice_i
 
 
 @asynccontextmanager
-async def _database_owned_write(session: AsyncSession) -> AsyncIterator[None]:
+async def _database_owned_write(session: AsyncSession, user_id: UUID) -> AsyncIterator[None]:
   """The attest's writes, a savepoint without a session user: the TS ran the function as the service role, since a
   viewer the policy names may attest while enforce_company_writer_role refuses a viewer's own session (crm#1569). The
-  request's own context is set again after it."""
-  own = current_db_context(session)
+  audit log still names the attester, as the TS's actor header made it. The request's own context is set again after
+  it."""
+  own = current_db_context(session) or DBContext()
   try:
     async with session.begin_nested():
-      if own is not None:
-        await set_session_context(session, replace(own, user_id=None))
+      await set_session_context(session, replace(own, user_id=None, acting_user_id=user_id))
       yield
   finally:
-    if own is not None:
-      await set_session_context(session, own)
+    await set_session_context(session, own)
 
 
 async def attest_supplier_invoice(session: AsyncSession, company_id: UUID | str, invoice_id: str, user_id: str, source: AttestSource) -> dict[str, Any]:
   """The function attest_supplier_invoice: lock the invoice, apply the rules, record the approval and set the marker.
   Answers `ok` with `approved`, `attestation_id`, `status`, `approved_at` and `stage`, or the refusal's `code`. Raises
   when a statement fails; the caller runs it in a savepoint."""
+  # A company the attester is no member of has no invoices to them, as under RLS; a member whose role cannot attest gets
+  # the ruling's answer.
+  membership = "SELECT 1 FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = CAST(:u AS uuid)"
+  if not await read_rows(session, membership, {"c": str(company_id), "u": user_id}):
+    return {"ok": False, "code": "SI_NOT_FOUND"}
   invoice = await _load_invoice(session, company_id, invoice_id, lock=True)
   if invoice is None:
     return {"ok": False, "code": "SI_NOT_FOUND"}
@@ -296,7 +300,7 @@ async def approve_supplier_invoice(
     return OperationOutcome(ok=True, dry_run=True, preview=pg_value(preview))
 
   try:
-    async with _database_owned_write(session):
+    async with _database_owned_write(session, UUID(user_id)):
       answer = await attest_supplier_invoice(session, company_id, invoice["id"], user_id, source)
   except DBAPIError as error:
     ctx.log.error("supplier invoice attest failed", error=db_message(error), invoiceId=invoice["id"])  # noqa: TRY400 -- the TS logged the error object

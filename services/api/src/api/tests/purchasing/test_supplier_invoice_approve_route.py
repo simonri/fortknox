@@ -10,6 +10,8 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+import structlog
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.events.bus import event_bus
 from api.models.user import User
 from api.supplier_invoices import attest_service
@@ -131,6 +133,41 @@ async def test_lets_a_viewer_attest_only_what_the_policy_asks_of_them(
   res = await client.post(url(ungoverned))
   assert res.status_code == 200, res.text
   assert str((await stored(session, ungoverned))["approved_by"]) == str(user.id)
+
+
+@pytest.mark.parametrize(("role", "policy"), [("member", False), ("member", True), ("viewer", True)])
+async def test_the_audit_log_names_the_attester_not_the_registrant(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, other_user: User, role: str, policy: bool
+) -> None:
+  """attest-service.ts: "the actor header keeps the audit log on the signed-in user"."""
+  await add_member(session, company, other_user)
+  await set_role(session, company, user.id, role)
+  if policy:
+    await add_attest_policy(session, company, [user])
+  invoice = await insert_si(session, company, other_user.id, due_date=FUTURE)
+  assert (await client.post(url(invoice))).status_code == 200
+  audited = await rows(
+    session,
+    "SELECT user_id, actor_id, actor_type FROM audit_log WHERE table_name = 'supplier_invoices' AND record_id = :i AND action = 'UPDATE'",
+    i=invoice,
+  )
+  assert audited == [{"user_id": user.id, "actor_id": user.id, "actor_type": "user"}]
+
+
+async def test_a_user_with_no_membership_attests_nothing_and_one_whose_role_cannot_attest_is_refused(
+  session: AsyncSession, company: UUID, user: User, other_user: User
+) -> None:
+  invoice = await insert_si(session, company, user.id, due_date=FUTURE)
+  ctx = OperationContext(session=session, company_id=company, user_id=other_user.id, log=structlog.get_logger("test"))
+  outsider = await attest_service.approve_supplier_invoice(ctx, invoice, source="app")
+  assert (outsider.ok, outsider.code) == (False, "SI_NOT_FOUND")
+  dry = await attest_service.approve_supplier_invoice(ctx, invoice, source="app", dry_run=True)
+  assert (dry.ok, dry.code, dry.details) == (False, "FORBIDDEN", {"reason": "not_member"})
+
+  await add_member(session, company, other_user, "invoicer")
+  invoicer = await attest_service.approve_supplier_invoice(ctx, invoice, source="app")
+  assert (invoicer.ok, invoicer.code, invoicer.details) == (False, "FORBIDDEN", {"reason": "not_member"})
+  assert (await stored(session, invoice))["approved_at"] is None
 
 
 # ── route.overdue.test.ts (#1206) and the door's former cases, against the service ──────────────────────────────────
