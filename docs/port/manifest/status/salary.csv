@@ -461,7 +461,7 @@ files,src/components/salary/EmployeeRecurringLinesPanel.tsx,done,apps/web/src/co
 files,src/components/salary/EmployeeTaxCard.tsx,done,apps/web/src/components/salary/EmployeeTaxCard.tsx; at f55bc8614 since salary.delta.01 (keeps Fortknox's year-based tax column age limit)
 files,src/components/salary/MunicipalityCombobox.tsx,done,apps/web/src/components/salary/MunicipalityCombobox.tsx; at f55bc8614 since salary.delta.03
 files,src/components/salary/NewEmployeeDialog.tsx,done,apps/web/src/components/salary/NewEmployeeDialog.tsx; at f55bc8614 since salary.delta.03
-files,src/components/salary/OpeningBalancesPanel.tsx,delta,delta b0b481b9d..f55bc8614: +71/-14; ported early by salary.web.01: apps/web/src/components/salary/OpeningBalancesPanel.tsx
+files,src/components/salary/OpeningBalancesPanel.tsx,done,"apps/web/src/components/salary/OpeningBalancesPanel.tsx (no TS test; 4 cases in routes/_app/salary/-salary-pages-mount.test.tsx); at f55bc8614 since salary.delta.03"
 files,src/components/salary/PaymentBankList.tsx,delta,delta b0b481b9d..f55bc8614: +133/-13; ported early by salary.web.01: apps/web/src/components/salary/PaymentBankList.tsx
 files,src/components/salary/PaymentFilePanel.tsx,delta,delta b0b481b9d..f55bc8614: +309/-77; ported early by salary.web.01: apps/web/src/components/salary/PaymentFilePanel.tsx
 files,src/components/salary/SalaryCalendar.tsx,delta,"delta b0b481b9d..f55bc8614: +87/-81; ported early by salary.web.01: apps/web/src/components/salary/SalaryCalendar.tsx; onWorkedHoursChange/workedHoursFromTotal ported by salary.delta.01, the rest of the diff is open"
@@ -650,3 +650,4 @@ files,src/lib/salary/payslips/send-digital-mailbox.ts,done,"services/api/src/api
 files,src/lib/salary/vacation-liability-method.ts,done,"services/api/src/api/salary/vacation_liability_method.py; web copy apps/web/src/lib/salary/vacation-liability-method.ts; at f55bc8614, ported early by salary.delta.03"
 stubs,api.salary.vacation_liability_method.VacationLiabilityMethod,done,services/api/src/api/salary/vacation_liability_method.py by salary.delta.03
 files,src/components/salary/LineAccountField.tsx,done,apps/web/src/components/salary/LineAccountField.tsx; ported early by salary.delta.03
+chunks,salary.delta.03,done,"all 31 rows closed over three parts (30 done, tax-tables/lookup dropped with upstream)"

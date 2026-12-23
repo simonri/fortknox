@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OpeningBalancesPanel } from "@/components/salary/OpeningBalancesPanel";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
 import { Route as EmployeeRoute } from "@/routes/_app/salary/employees/$id";
@@ -749,5 +750,93 @@ describe("/salary/runs/$id/employees/$employeeId at the f55bc8614 pin", () => {
         }),
       ),
     );
+  });
+});
+
+describe("OpeningBalancesPanel at the f55bc8614 pin", () => {
+  const PATH = "/salary/employees/e1/opening-balances";
+  const STORED = {
+    cutover_date: "2026-04-01",
+    ytd_gross: 90000,
+    ytd_tax: 21000,
+    ytd_net: 69000,
+    vacation_paid_days_remaining: 12,
+    vacation_days_taken_this_year: 3,
+    vacation_saved_days_by_year: {},
+    opening_semester_liability: 0,
+    opening_semester_liability_avgifter: 0,
+    karens_periods_adjustment: 0,
+  };
+  const Panel = () => <OpeningBalancesPanel employeeId="e1" canWrite />;
+  const runLink = () =>
+    screen
+      .getByRole("link", {
+        name: sv.salary_employee.opening_balances_locked_open_run,
+      })
+      .getAttribute("href");
+
+  it("explains the lock instead of offering the form when nothing is stored", async () => {
+    respondWith({
+      [PATH]: { data: null, locked: true, locked_by_run_id: "run-9" },
+    });
+    await mount(Panel);
+    expect(
+      await screen.findByText(sv.salary_employee.opening_balances_locked_none, {
+        exact: false,
+      }),
+    ).toBeTruthy();
+    expect(runLink()).toBe("/salary/runs/run-9");
+    expect(
+      screen.queryByRole("button", {
+        name: sv.salary_employee.opening_balances_show,
+      }),
+    ).toBeNull();
+  });
+
+  it("shows stored balances read-only with a link to the locking run", async () => {
+    respondWith({
+      [PATH]: { data: STORED, locked: true, locked_by_run_id: "run-9" },
+    });
+    await mount(Panel);
+    expect(
+      await screen.findByText(
+        sv.salary_employee.opening_balances_locked_notice,
+        { exact: false },
+      ),
+    ).toBeTruthy();
+    expect(runLink()).toBe("/salary/runs/run-9");
+    const gross = screen.getByLabelText(
+      sv.salary_employee.opening_balances_ytd_gross,
+    ) as HTMLInputElement;
+    expect(gross.value).toBe("90000");
+    expect(gross.disabled).toBe(true);
+  });
+
+  it.each([
+    ["an error response", async () => json({ error: "x" }, 500)],
+    [
+      "a network failure",
+      async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ])("offers a retry, never the empty form, after %s", async (_name, fail) => {
+    apiFetch.mockImplementation(fail);
+    await mount(Panel);
+    const retry = await screen.findByRole("button", {
+      name: sv.common.retry,
+    });
+    expect(
+      screen.queryByRole("button", {
+        name: sv.salary_employee.opening_balances_show,
+      }),
+    ).toBeNull();
+    respondWith({ [PATH]: { data: STORED, locked: false } });
+    fireEvent.click(retry);
+    expect(
+      await screen.findByLabelText(
+        sv.salary_employee.opening_balances_ytd_gross,
+      ),
+    ).toHaveProperty("value", "90000");
   });
 });
