@@ -22,7 +22,7 @@ from api.bookkeeping.document_service import link_to_journal_entry
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.mapping_engine import evaluate_mapping_rules
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_row
-from api.bookkeeping.service import bookkeeping_error_response
+from api.bookkeeping.service import bookkeeping_error_response, link_basis_columns
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.common.api_schemas.banking import BookInboxItemDirectlySchema, BulkBookInboxSchema
@@ -708,7 +708,8 @@ async def book_direct(request: Request, ctx: ExtensionContext | None) -> Respons
   # Link the source document to the new entry. Best-effort: the entry itself is already posted.
   if item.get("document_id"):
     try:
-      await link_to_journal_entry(ctx.session, ctx.company_id, item["document_id"], str(journal_entry["id"]))
+      # The verifikat was booked from this document.
+      await link_to_journal_entry(ctx.session, ctx.company_id, item["document_id"], str(journal_entry["id"]), link_basis_columns("user_created"))
     except Exception as err:
       extension_log.error("[invoice-inbox/book-direct] Document link failed:", {"error": error_message(err)})
 

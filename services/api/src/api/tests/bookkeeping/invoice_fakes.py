@@ -117,6 +117,8 @@ class Captured:
   def __init__(self) -> None:
     self.inputs: list[dict[str, Any]] = []
     self.period: str | None = "period-1"
+    self.period_lookups: list[tuple[Any, str]] = []
+    """(company_id, date) of every findFiscalPeriod call."""
 
   @property
   def input(self) -> dict[str, Any]:
@@ -128,7 +130,8 @@ def make_captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
   fake_invoice_owner_stubs(monkeypatch)
   state = Captured()
 
-  async def find_fiscal_period(_session: Any, _company_id: Any, _date: str) -> str | None:
+  async def find_fiscal_period(_session: Any, company_id: Any, date: str) -> str | None:
+    state.period_lookups.append((company_id, date))
     return state.period
 
   async def create_journal_entry(_session: Any, _company_id: Any, _user_id: Any, input_: dict[str, Any], *_: Any, **__: Any) -> dict[str, Any]:

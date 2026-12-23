@@ -7,7 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
-// Web copy of Accounted's src/components/bookkeeping/VoucherWarningsDialog.tsx (bookkeeping, bookkeeping.web.10) at the pin, TS body unchanged; the owner's port replaces it.
 import { useLocale, useTranslations } from "use-intl";
 import { HelpPopover } from "@/components/ui/help-popover";
 import type { VoucherWarning } from "@/lib/bookkeeping/voucher-plausibility";

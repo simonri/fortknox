@@ -1,17 +1,19 @@
-"""Supplier-invoice verifikat generators (port of lib/bookkeeping/supplier-invoice-entries.ts).
+"""Supplier-invoice verifikat generators (port of lib/bookkeeping/supplier-invoice-entries.ts, at f55bc8614).
 
-Ported early by bookkeeping.api.07 for the supplier bank match (supplier-bank-match-entry.ts): SI_FX_RATE_MISSING /
-SupplierInvoiceFxRateMissingError, DEFAULT_SUPPLIER_PAYMENT_ACCOUNT, toSekOrThrow, the payment verifikat under
-faktureringsmetoden (buildSupplierInvoicePaymentLines, createSupplierInvoicePaymentEntry) and under kontantmetoden
-(buildSupplierInvoiceCashLines, createSupplierInvoiceCashEntry), with the private helpers they use (groupExpenseBuckets,
-itemsHaveVat, groupVatByRate, groupBaseByRate, slpBaseSek, groupNonBasisBaseByRate). Finished by bookkeeping.api.08:
-the registration verifikat (createSupplierInvoiceRegistrationEntry / buildSupplierInvoiceRegistrationEntryInput), the
-privately-paid (utlägg) kontering (buildSupplierInvoicePrivatelyPaidLines, largestExpenseAccount) and the supplier
-credit note (createSupplierCreditNoteEntry).
+The registration verifikat (createSupplierInvoiceRegistrationEntry / buildSupplierInvoiceRegistrationEntryInput), the
+payment verifikat under faktureringsmetoden (buildSupplierInvoicePaymentLines, createSupplierInvoicePaymentEntry) and
+under kontantmetoden (buildSupplierInvoiceCashLines, createSupplierInvoiceCashEntry), the privately-paid (utlägg)
+kontering (buildSupplierInvoicePrivatelyPaidLines, largestExpenseAccount) and the supplier credit note
+(createSupplierCreditNoteEntry, assertSupplierCreditNoteRowsMatchPayable). The row lines and grouping helpers are
+supplier_invoice_registration_lines; SI_FX_RATE_MISSING, SupplierInvoiceFxRateMissingError and to_sek_or_throw are
+re-exported from it.
+
+The entries go through the posting port, which hands the engine the input unchanged and, while POSTING_EVENTS is on,
+records the business event first. The doors' `posting` callback says what the door saw; it is read only then.
 
 The arithmetic is the TS's, in doubles (plain left-to-right sums); line amounts leave as Decimal (the double's shortest
-digits), as invoice_lines does. Invoices and items are the rows as dicts; the engine is called through its module.
-A line whose TS `dimensions` was undefined carries `dimensions: None`.
+digits), as invoice_lines does. Invoices and items are the rows as dicts; the engine and the momskoder read are called
+through their modules. A line whose TS `dimensions` was undefined carries `dimensions: None`.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -21,53 +23,71 @@ from typing import Any
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.accounts import service as currency_utils
-from api.bookkeeping import engine
-from api.bookkeeping.accruals_accounts import resolve_booking_account
+from api.bookkeeping import chart_vat_treatments, engine, posting_port
+from api.bookkeeping.accrued_cost_guard import assert_accrued_cost_lines_bookable
+from api.bookkeeping.booking_mode import supplier_invoice_registration_date
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.line_side import credit_natural, debit_natural
-from api.bookkeeping.slp_lines import generate_slp_lines, is_slp_pension_account
-from api.bookkeeping.supplier_invoice_description import build_supplier_description
+from api.bookkeeping.ore_rounding import fx_difference_line
+from api.bookkeeping.slp_lines import is_slp_pension_account
+from api.bookkeeping.supplier_invoice_business_events import (
+  supplier_credit_note_business_event,
+  supplier_invoice_payment_business_event,
+  supplier_invoice_registration_business_event,
+)
+from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
+from api.bookkeeping.supplier_invoice_line_totals import supplier_invoice_totals_tolerance
+from api.bookkeeping.supplier_invoice_registration_lines import SI_FX_RATE_MISSING as SI_FX_RATE_MISSING
+from api.bookkeeping.supplier_invoice_registration_lines import (
+  ChartVatTreatments,
+  group_expense_buckets,
+  group_reverse_charge_by_rate,
+  group_vat_by_rate,
+  input_vat_lines,
+  is_supplier_invoice_reverse_charge,
+  items_have_vat,
+  reverse_charge_lines,
+  side_sums,
+  slp_base_sek,
+  slp_pair_lines,
+  supplier_invoice_registration_lines,
+  supplier_invoice_row_lines,
+)
+from api.bookkeeping.supplier_invoice_registration_lines import SupplierInvoiceFxRateMissingError as SupplierInvoiceFxRateMissingError
+from api.bookkeeping.supplier_invoice_registration_lines import to_sek_or_throw as to_sek_or_throw
 from api.bookkeeping.supplier_payment_lines import (
   add_supplier_bank_fee_line,
   build_supplier_payment_clearing_lines,
   resolve_supplier_cash_settlement,
   supplier_ore_rounding_line,
 )
-from api.bookkeeping.vat_entries import (
-  generate_reverse_charge_basis_lines,
-  generate_reverse_charge_purchase_lines,
-  is_reverse_charge_basis_account,
-  resolve_reverse_charge_rate,
-  reverse_charge_kind_for_supplier_type,
-)
 from api.common.js_json import js_number
+from api.currency.currency_utils import build_currency_metadata, is_ledger_currency
 from api.dimensions import service as dimensions
-from api.money import from_double, js_math_round, round_ore_double, to_double
-from api.supplier_invoices import service as purchasing
-from api.vat import service as vat
+from api.money import from_double, js_math_round, round_ore, round_ore_double, to_double
 
 log = structlog.get_logger("supplier-invoice-entries")
 
-SI_FX_RATE_MISSING = "SI_FX_RATE_MISSING"
-"""Stable code of the "foreign-currency supplier invoice without a rate" refusal (registered in the error registry)."""
+type Posting = Callable[[], Mapping[str, Any]]
+"""What a door saw (its link basis, the inbox item, the debt settled), for the posting port's business event."""
 
-DEFAULT_SUPPLIER_PAYMENT_ACCOUNT = "1930"
-"""BAS account credited for a supplier payment when the caller names none (1930 Företagskonto, #2550)."""
+_CREDIT_NOTE_PAYABLE_TOLERANCE_FLOOR_SEK = 1.0
+"""The least a credit note's tolerance ever is, in SEK: the rows are compared in SEK, where each cost bucket and moms
+group of a foreign invoice is rounded to the öre on its own."""
 
-_RC_SUPPLIER_TYPES = ("eu_business", "non_eu_business", "swedish_business")
 
+class SupplierCreditNoteRowsMismatchError(Exception):
+  """Raised, before anything is posted, when a credit note built from the original's rows would move 244x by another
+  amount than the original's payable: the rows do not add up to their invoice. Posting it would leave 2440 off by the
+  difference while the reskontra shows nothing left."""
 
-class SupplierInvoiceFxRateMissingError(Exception):
-  """A booking path was asked to translate a foreign-currency supplier invoice with no usable exchange rate: refuse
-  rather than post 1 unit = 1 SEK (which balances, so nothing else would catch it, and understates rutor 20/21/30)."""
-
-  code = SI_FX_RATE_MISSING
-
-  def __init__(self, currency: str) -> None:
-    super().__init__(f"Supplier invoice is in {currency} but has no exchange rate on file; refusing to post it as if 1 {currency} = 1 SEK.")
-    self.currency = currency
-    self.name = "SupplierInvoiceFxRateMissingError"
+  def __init__(self, rows_payable_sek: float, invoice_payable_sek: float) -> None:
+    rows, payable = js_number(rows_payable_sek), js_number(invoice_payable_sek)
+    mismatch = f"The invoice's rows reverse {rows} SEK on 244x, but the invoice's payable is {payable} SEK"
+    super().__init__(f"{mismatch}; refusing to post a credit note that does not match it.")
+    self.rows_payable_sek = rows_payable_sek
+    self.invoice_payable_sek = invoice_payable_sek
+    self.name = "SupplierCreditNoteRowsMismatchError"
 
 
 def _d(value: Any) -> float:
@@ -84,126 +104,12 @@ def _js_str(value: Any) -> str:
   return js_number(value) if isinstance(value, float) else str(value)
 
 
-def to_sek_or_throw(amount: Any, currency: str | None, exchange_rate: Any) -> float:
-  """An invoice-currency amount in SEK for a journal line: resolveSekAmount, except that a foreign invoice with no
-  positive rate raises SupplierInvoiceFxRateMissingError."""
-  if currency and currency != "SEK" and not (exchange_rate is not None and _d(exchange_rate) > 0):
-    raise SupplierInvoiceFxRateMissingError(currency)
-  return _d(currency_utils.resolve_sek_amount(amount, None, currency, exchange_rate))
-
-
-def _group_expense_buckets(
-  items: Sequence[Mapping[str, Any]],
-  resolve_account: Callable[[Mapping[str, Any]], str],
-  to_sek: Callable[[Mapping[str, Any]], float],
-  default_dimensions: dict[str, str] | None = None,
-) -> list[dict[str, Any]]:
-  """Item amounts per (booking account, merged dimensions bag), first-seen order."""
-  buckets: dict[str, dict[str, Any]] = {}
-  for item in items:
-    account = resolve_account(item)
-    bag = dimensions.merge_dimension_bags(default_dimensions, item.get("dimensions"))
-    key = f"{account}\u0000{dimensions.dimensions_bag_key(bag)}"
-    bucket = buckets.get(key) or {"account": account, "dimensions": bag, "amount": 0.0}
-    bucket["amount"] = bucket["amount"] + to_sek(item)
-    buckets[key] = bucket
-  return list(buckets.values())
-
-
-def _items_have_vat(items: Sequence[Mapping[str, Any]], vat_treatment: str | None) -> bool:
-  """Under exempt/export no 2641 line may be emitted whatever the stored rates say (#2553)."""
-  if not vat.treatment_deducts_input_vat(vat_treatment):
-    return False
-  for item in items:
-    if _d(item.get("vat_amount")) > 0:
-      return True
-    rate = _d(item["vat_rate"]) if item.get("vat_rate") is not None else 0.25
-    if rate > 0 and _d(item.get("line_total")) > 0:
-      return True
-  return False
-
-
-def _group_vat_by_rate(
-  items: Sequence[Mapping[str, Any]], currency: str | None, exchange_rate: Any, vat_treatment: str | None, use_absolute_values: bool = False
-) -> dict[float, float]:
-  vat_by_rate: dict[float, float] = {}
-  if not vat.treatment_deducts_input_vat(vat_treatment):
-    return vat_by_rate
-  for item in items:
-    rate = _d(item["vat_rate"]) if item.get("vat_rate") is not None else 0.25
-    stored_vat = _d(item.get("vat_amount"))
-    computed_vat = _r2(_d(item.get("line_total")) * rate) if rate > 0 else 0.0
-    source_vat = stored_vat if stored_vat > 0 else computed_vat
-    vat_sek = to_sek_or_throw(source_vat, currency, exchange_rate)
-    if use_absolute_values:
-      vat_sek = abs(vat_sek)
-    vat_by_rate[rate] = (vat_by_rate.get(rate) or 0.0) + vat_sek
-  return vat_by_rate
-
-
-def _group_base_by_rate(items: Sequence[Mapping[str, Any]], currency: str | None, exchange_rate: Any, use_absolute_values: bool = False) -> dict[float, float]:
-  """line_total in SEK per self-assessed reverse-charge rate (resolveReverseChargeRate), skipping the öresavrundning
-  item."""
-  base_by_rate: dict[float, float] = {}
-  for item in items:
-    if purchasing.is_supplier_invoice_rounding_item(item, item.get("line_total"), currency):
-      continue
-    rate = to_double(resolve_reverse_charge_rate(dict(item)))
-    base_sek = to_sek_or_throw(item.get("line_total"), currency, exchange_rate)
-    if use_absolute_values:
-      base_sek = abs(base_sek)
-    base_by_rate[rate] = (base_by_rate.get(rate) or 0.0) + base_sek
-  return base_by_rate
-
-
-def _slp_base_sek(items: Sequence[Mapping[str, Any]], currency: str | None, exchange_rate: Any, use_absolute_values: bool = False) -> float:
-  """The SLP base in SEK: items flagged apply_slp on a 741x pension-premium account."""
-  base = 0.0
-  for item in items:
-    if item.get("apply_slp") is not True:
-      continue
-    if not is_slp_pension_account(item["account_number"]):
-      continue
-    sek = to_sek_or_throw(item.get("line_total"), currency, exchange_rate)
-    if use_absolute_values:
-      sek = abs(sek)
-    base += sek
-  return base
-
-
-def _group_non_basis_base_by_rate(
-  items: Sequence[Mapping[str, Any]], currency: str | None, exchange_rate: Any, use_absolute_values: bool = False
-) -> dict[float, float]:
-  """As _group_base_by_rate, without items already booked on a 44xx/45xx basis account (they report ruta 20-24)."""
-  base_by_rate: dict[float, float] = {}
-  for item in items:
-    if purchasing.is_supplier_invoice_rounding_item(item, item.get("line_total"), currency):
-      continue
-    if is_reverse_charge_basis_account(item["account_number"]):
-      continue
-    rate = to_double(resolve_reverse_charge_rate(dict(item)))
-    item_sek = to_sek_or_throw(item.get("line_total"), currency, exchange_rate)
-    if use_absolute_values:
-      item_sek = abs(item_sek)
-    base_by_rate[rate] = (base_by_rate.get(rate) or 0.0) + item_sek
-  return base_by_rate
-
-
-def _decimal_amounts(line: Mapping[str, Any]) -> dict[str, Any]:
-  return {**line, "debit_amount": from_double(_d(line["debit_amount"])), "credit_amount": from_double(_d(line["credit_amount"]))}
-
-
-def _is_reverse_charge(supplier_type: str, invoice: Mapping[str, Any]) -> bool:
-  return supplier_type in _RC_SUPPLIER_TYPES and bool(invoice.get("reverse_charge"))
-
-
-def _side_sums(lines: Sequence[Mapping[str, Any]]) -> tuple[float, float]:
-  """`lines.reduce((sum, l) => sum + l.debit_amount, 0)` and the same for credit_sum, in doubles."""
-  debit_sum = credit_sum = 0.0
-  for line in lines:
-    debit_sum += _d(line["debit_amount"])
-    credit_sum += _d(line["credit_amount"])
-  return debit_sum, credit_sum
+def _credit_note_payable_tolerance_sek(invoice: Mapping[str, Any], line_count: int) -> float:
+  """creditNotePayableToleranceSek: how far a credit note's reversal of the rows may sit from the invoice's payable: what
+  the registration accepts between a document total and its lines, at the invoice's rate, never under the floor."""
+  exchange_rate = _d(invoice.get("exchange_rate"))
+  rate = exchange_rate if invoice.get("currency") != "SEK" and exchange_rate > 0 else 1.0
+  return max(_CREDIT_NOTE_PAYABLE_TOLERANCE_FLOOR_SEK, supplier_invoice_totals_tolerance(line_count) * rate)
 
 
 async def create_supplier_invoice_registration_entry(
@@ -214,9 +120,10 @@ async def create_supplier_invoice_registration_entry(
   items: Sequence[Mapping[str, Any]],
   supplier_type: str,
   supplier_name: str | None = None,
+  posting: Posting | None = None,
 ) -> dict[str, Any] | None:
   """createSupplierInvoiceRegistrationEntry: the verifikat of a supplier invoice registered under
-  faktureringsmetoden (source_type supplier_invoice_registered). None when no open period covers invoice_date.
+  faktureringsmetoden (source_type supplier_invoice_registered). None when no open period covers the registration date.
 
     Domestic:        D 5xxx/6xxx per item account / D 2641 per rate / K 2440 total incl. VAT
     Reverse charge:  D 5xxx/6xxx / D 2645|2647 and K 26x4 per rate (fiktiv moms) / basis pairs / K 2440
@@ -225,7 +132,13 @@ async def create_supplier_invoice_registration_entry(
   input_ = await build_supplier_invoice_registration_entry_input(session, company_id, invoice, items, supplier_type, supplier_name)
   if not input_:
     return None
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: supplier_invoice_registration_business_event(invoice, posting() if posting else None),
+    input_=input_,
+  )
 
 
 async def build_supplier_invoice_registration_entry_input(
@@ -237,91 +150,46 @@ async def build_supplier_invoice_registration_entry_input(
   supplier_name: str | None = None,
 ) -> dict[str, Any] | None:
   """buildSupplierInvoiceRegistrationEntryInput: the registration verifikat create_supplier_invoice_registration_entry
-  would post, without posting it (the deferred "Bokför" dry run previews these lines). The fiscal period lookup is
-  the only database read. None when no open period covers invoice_date; raises SupplierInvoiceFxRateMissingError as
-  the committing path does."""
-  fiscal_period_id = await engine.find_fiscal_period(session, company_id, invoice["invoice_date"])
+  would post, without posting it (the deferred "Bokför" dry run previews these lines). Reads the fiscal period, a
+  reverse-charge invoice's momskoder and the lock state of an upplupen kostnad's month-ends. None when no open period
+  covers the registration date; raises SupplierInvoiceFxRateMissingError, AccruedCostPeriodInvalidError and
+  AccruedCostPeriodLockedError as the committing path does."""
+  # The invoice date, or for an EU goods acquisition at the latest the 15th of the month after its delivery (ML 7 kap.
+  # 26 and 40 §§).
+  entry_date = supplier_invoice_registration_date(invoice, supplier_type)
+  fiscal_period_id = await engine.find_fiscal_period(session, company_id, entry_date)
   if not fiscal_period_id:
-    log.warning("No open fiscal period found for invoice date:", invoiceDate=invoice["invoice_date"])
+    log.warning("No open fiscal period found for registration date:", entryDate=entry_date)
     return None
 
-  lines: list[dict[str, Any]] = []
+  # An upplupen kostnad (29xx line) books its months right after this registration: refuse before the 29xx debit exists
+  # when one of those months cannot take its entry.
+  await assert_accrued_cost_lines_bookable(session, company_id, invoice["invoice_date"], items)
+
+  # A self-billing invoice is ours, issued in the supplier's name (crm#1367), under the number from our series.
   desc = build_supplier_description(
-    "Leverantörsfaktura", invoice["supplier_invoice_number"], supplier_name, f"(ankomstnr {_js_str(invoice['arrival_number'])})"
+    "Självfaktura" if invoice.get("is_self_billed") else "Leverantörsfaktura",
+    invoice.get("supplier_invoice_number"),
+    supplier_name,
+    f"(ankomstnr {_js_str(invoice['arrival_number'])})",
   )
-  invoice_currency = invoice.get("currency")
-  exchange_rate = invoice.get("exchange_rate")
-  is_foreign = invoice_currency != "SEK"
-  # Dimensions PR7: expense lines carry item bags merged over the invoice default; every other line (VAT, RC/basis,
-  # 2440) carries the default only.
-  default_dimensions = dimensions.coerce_dimensions_bag(invoice.get("default_dimensions"))
-
-  # Periodiserade lines book their net to the 17xx interim account instead of the cost account; VAT and 2440 are
-  # untouched (moms is never deferred).
-  expense_buckets = _group_expense_buckets(
-    items,
-    lambda item: resolve_booking_account("expense", item, item["account_number"]),
-    lambda item: to_sek_or_throw(item.get("line_total"), invoice_currency, exchange_rate),
-    default_dimensions,
-  )
-  # A bucket that nets below zero (rabatt row, öresavrundning on 3740) books as a credit of the absolute value.
-  for bucket in expense_buckets:
-    lines.append({"account_number": bucket["account"], **debit_natural(bucket["amount"]), "line_description": desc, "dimensions": bucket["dimensions"]})
-
-  if _is_reverse_charge(supplier_type, invoice):
-    # Fiktiv moms per self-assessed rate, plus the basbeloppsrader (44xx/45xx + 4598) for the part of that rate's base
-    # booked on non-basis accounts, so rutor 20-24 match rutor 30-32 (FK004). Driven off the basis, never the stored
-    # vat_amount: fiktiv moms is always statutory base x rate.
-    base_by_rate = _group_base_by_rate(items, invoice_currency, exchange_rate)
-    non_basis_base_by_rate = _group_non_basis_base_by_rate(items, invoice_currency, exchange_rate)
-    for rate, base_amount in base_by_rate.items():
-      if rate > 0 and base_amount > 0:
-        rc_lines = generate_reverse_charge_purchase_lines(
-          base=base_amount,
-          rate=rate,
-          kind=reverse_charge_kind_for_supplier_type(supplier_type),  # type: ignore[arg-type]
-          basis_base=non_basis_base_by_rate.get(rate) or 0.0,
-        )
-        lines.extend({**_decimal_amounts(rc), "dimensions": default_dimensions} for rc in rc_lines)
-  elif _items_have_vat(items, invoice.get("vat_treatment")):
-    vat_by_rate = _group_vat_by_rate(items, invoice_currency, exchange_rate, invoice.get("vat_treatment"))
-    for rate, amount in vat_by_rate.items():
-      if amount > 0:
-        lines.append(
-          {
-            "account_number": "2641",
-            "debit_amount": from_double(_r2(amount)),
-            "credit_amount": Decimal(0),
-            "line_description": f"Ingående moms {js_number(js_math_round(rate * 100))}% {desc}",
-            "dimensions": default_dimensions,
-          }
-        )
-
-  # SLP: the self-balancing 7533 D / 2514 K pair; it nets to zero, so 2440 stays at the invoice total.
-  slp_base = _slp_base_sek(items, invoice_currency, exchange_rate)
-  if slp_base > 0:
-    lines.extend({**_decimal_amounts(slp), "dimensions": default_dimensions} for slp in generate_slp_lines(slp_base))
-
-  # Credit 2440, the balance guarantee. An invoice whose rows net below zero books 2440 on the debit side.
-  total_debits, total_credits = _side_sums(lines)
-  lines.append(
-    {
-      "account_number": "2440",
-      **credit_natural(total_debits - total_credits),
-      "line_description": desc,
-      "dimensions": default_dimensions,
-      **currency_utils.build_currency_metadata(invoice_currency, invoice.get("total") if is_foreign else None, exchange_rate),
-    }
-  )
-
+  chart = await _chart_for_row_lines(session, company_id, invoice, supplier_type)
   return {
     "fiscal_period_id": fiscal_period_id,
-    "entry_date": invoice["invoice_date"],
+    "entry_date": entry_date,
     "description": desc,
     "source_type": "supplier_invoice_registered",
     "source_id": invoice["id"],
-    "lines": lines,
+    "lines": supplier_invoice_registration_lines(invoice, items, supplier_type, desc, chart),
   }
+
+
+async def _chart_for_row_lines(session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], supplier_type: str) -> ChartVatTreatments | None:
+  """chartForRowLines: the company's momskoder when the invoice books omvänd skattskyldighet (the only case the row lines
+  read them), else None without a read."""
+  if not is_supplier_invoice_reverse_charge(invoice, supplier_type):
+    return None
+  return await chart_vat_treatments.fetch_chart_vat_treatments(session, company_id)
 
 
 def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Mapping[str, Any]) -> dict[str, Any]:
@@ -332,7 +200,8 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
     with a kursdifferens: Debit 2440 [booked SEK] / Credit 1930 [SEK paid] / Credit 3960 or Debit 7960 [difference]
     SEK clearing of a matched bank row (`sekClearingDebt`): buildSupplierPaymentClearingLines (3740, 6570).
 
-  options: paymentAmount (SEK), exchangeRateDifference?, supplierName?, paymentAccount?, bankFeeSek?, sekClearingDebt?
+  options: paymentAmount (SEK), exchangeRateDifference?, supplierName?, paymentAccount, bankFeeSek?, sekClearingDebt?,
+  apInInvoiceCurrency? (the units of a foreign invoice the 2440 leg clears)
   """
   payment_amount = _d(options["paymentAmount"])
   exchange_rate_difference = options.get("exchangeRateDifference")
@@ -340,10 +209,10 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
   sek_clearing_debt = options.get("sekClearingDebt")
   if sek_clearing_debt is not None and exchange_rate_difference:
     raise ValueError("buildSupplierInvoicePaymentLines: a SEK clearing has no exchange rate difference")
-  credit_account = options.get("paymentAccount") or DEFAULT_SUPPLIER_PAYMENT_ACCOUNT
+  credit_account = options["paymentAccount"]
 
   desc = build_supplier_description(
-    "Utbetalning leverantörsfaktura", invoice["supplier_invoice_number"], options.get("supplierName"), f"(ankomstnr {_js_str(invoice['arrival_number'])})"
+    "Utbetalning leverantörsfaktura", invoice.get("supplier_invoice_number"), options.get("supplierName"), f"(ankomstnr {_js_str(invoice['arrival_number'])})"
   )
   lines: list[dict[str, Any]] = []
   default_dimensions = dimensions.coerce_dimensions_bag(invoice.get("default_dimensions"))
@@ -361,20 +230,22 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
     actual_sek_paid = payment_amount - difference
     lines.append({"account_number": "2440", "debit_amount": from_double(_r2(original_sek_amount)), "credit_amount": Decimal(0), "line_description": desc})
     lines.append({"account_number": credit_account, "debit_amount": Decimal(0), "credit_amount": from_double(_r2(actual_sek_paid)), "line_description": desc})
-    if difference > 0:
-      lines.append(
-        {"account_number": "3960", "debit_amount": Decimal(0), "credit_amount": from_double(_r2(abs(difference))), "line_description": "Valutakursvinst"}
-      )
-    else:
-      lines.append(
-        {"account_number": "7960", "debit_amount": from_double(_r2(abs(difference))), "credit_amount": Decimal(0), "line_description": "Valutakursförlust"}
-      )
+    # Paid less than booked is a gain (Cr 3960), more a loss (Dr 7960).
+    lines.append(dict(fx_difference_line(difference)))
   else:
     lines.append({"account_number": "2440", "debit_amount": from_double(_r2(payment_amount)), "credit_amount": Decimal(0), "line_description": desc})
     lines.append({"account_number": credit_account, "debit_amount": Decimal(0), "credit_amount": from_double(_r2(payment_amount)), "line_description": desc})
   # The clearing builder above books the fee itself.
   if sek_clearing_debt is None:
     add_supplier_bank_fee_line(lines, credit_account, bank_fee_sek)
+
+  # The units of a foreign invoice the 2440 leg clears (the bank line's own figure is the engine's, from
+  # bank_booking_context).
+  ap_in_invoice_currency = options.get("apInInvoiceCurrency")
+  if ap_in_invoice_currency is not None and not is_ledger_currency(invoice.get("currency")):
+    ap_line = next((line for line in lines if line["account_number"] == "2440" and line["debit_amount"] > 0), None)
+    if ap_line is not None:
+      ap_line.update(build_currency_metadata(invoice.get("currency"), round_ore(ap_in_invoice_currency), invoice.get("exchange_rate")))
 
   if default_dimensions:
     # A copy per line: a shared bag would let one line's mutation leak into every other line.
@@ -391,12 +262,14 @@ async def create_supplier_invoice_payment_entry(
   invoice: Mapping[str, Any],
   payment_amount: Any,
   payment_date: str,
-  exchange_rate_difference: Any = None,
-  supplier_name: str | None = None,
-  payment_account: str | None = None,
+  exchange_rate_difference: Any,
+  supplier_name: str | None,
+  payment_account: str,
   bank_transaction: Mapping[str, Any] | None = None,
   bank_fee_sek: Any = None,
   sek_clearing_debt: Any = None,
+  posting: Posting | None = None,
+  ap_in_invoice_currency: Any = None,
 ) -> dict[str, Any] | None:
   """createSupplierInvoicePaymentEntry: the lines of build_supplier_invoice_payment_lines, booked in the open period
   of the payment date (source_type supplier_invoice_paid). None when no open period covers it."""
@@ -409,6 +282,7 @@ async def create_supplier_invoice_payment_entry(
       "paymentAccount": payment_account,
       "bankFeeSek": bank_fee_sek,
       "sekClearingDebt": sek_clearing_debt,
+      "apInInvoiceCurrency": ap_in_invoice_currency,
     },
   )
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
@@ -426,11 +300,19 @@ async def create_supplier_invoice_payment_entry(
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(dict(bank_transaction), built["creditAccount"])]
   input_["lines"] = built["lines"]
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: supplier_invoice_payment_business_event(
+      invoice, input_, payment_account=built["creditAccount"], generated=True, bank_line=bool(bank_transaction), context=posting() if posting else None
+    ),
+    input_=input_,
+  )
 
 
 def build_supplier_invoice_cash_lines(
-  invoice: Mapping[str, Any], items: Sequence[Mapping[str, Any]], supplier_type: str, options: Mapping[str, Any] | None = None
+  invoice: Mapping[str, Any], items: Sequence[Mapping[str, Any]], supplier_type: str, options: Mapping[str, Any]
 ) -> dict[str, Any]:
   """buildSupplierInvoiceCashLines: the kontantmetoden payment verifikat, pure ({description, lines, bankSek,
   oreDiffSek}). The single source of the cash entry and its previews.
@@ -441,24 +323,30 @@ def build_supplier_invoice_cash_lines(
   payment account carries what left the bank, a sub-krona difference on 3740 (#2852), the bank fee on 6570.
   Raises SupplierInvoiceFxRateMissingError for a foreign invoice with no usable rate.
 
-  options: supplierName?, paymentAccount?, settledBankSek?, bankFeeSek?
+  options: supplierName?, paymentAccount, settledBankSek?, bankFeeSek?, chartVatTreatments? (the company's momskoder,
+  required for a reverse-charge invoice: read as "no momskod", an account that reports ruta 20-24 itself would get a basis
+  pair beside it, crm#1096)
   """
-  options = options or {}
   settled_bank_sek = options.get("settledBankSek")
   bank_fee_sek = options.get("bankFeeSek")
-  credit_account = options.get("paymentAccount") or DEFAULT_SUPPLIER_PAYMENT_ACCOUNT
+  credit_account = options["paymentAccount"]
   invoice_currency = invoice.get("currency")
 
   is_foreign = invoice_currency != "SEK"
   use_settlement_rate = settled_bank_sek is not None and _d(settled_bank_sek) > 0 and is_foreign and _d(invoice["total"]) > 0
   effective_rate = _d(settled_bank_sek) / _d(invoice["total"]) if use_settlement_rate else invoice.get("exchange_rate")
 
-  desc = build_supplier_description("Kontantbetalning leverantörsfaktura", invoice["supplier_invoice_number"], options.get("supplierName"))
+  # A number-less invoice is named by its ankomstnummer, so the verifikat still identifies it (BFL 5 kap 7 §).
+  desc = build_supplier_description(
+    "Kontantbetalning leverantörsfaktura",
+    supplier_invoice_reference(invoice.get("supplier_invoice_number"), invoice.get("arrival_number")),
+    options.get("supplierName"),
+  )
   lines: list[dict[str, Any]] = []
   default_dimensions = dimensions.coerce_dimensions_bag(invoice.get("default_dimensions"))
   expense_lines: list[dict[str, Any]] = []
 
-  expense_buckets = _group_expense_buckets(
+  expense_buckets = group_expense_buckets(
     items, lambda item: item["account_number"], lambda item: to_sek_or_throw(item.get("line_total"), invoice_currency, effective_rate), default_dimensions
   )
   for bucket in expense_buckets:
@@ -471,46 +359,23 @@ def build_supplier_invoice_cash_lines(
     lines.append(line)
     expense_lines.append(line)
 
-  is_reverse_charge = supplier_type in _RC_SUPPLIER_TYPES and invoice.get("reverse_charge")
-
-  if is_reverse_charge:
-    base_by_rate = _group_base_by_rate(items, invoice_currency, effective_rate)
-    non_basis_base_by_rate = _group_non_basis_base_by_rate(items, invoice_currency, effective_rate)
-    for rate, base_amount in base_by_rate.items():
-      if rate > 0 and base_amount > 0:
-        rc_lines = generate_reverse_charge_purchase_lines(
-          base=base_amount,
-          rate=rate,
-          kind=reverse_charge_kind_for_supplier_type(supplier_type),  # type: ignore[arg-type]
-          basis_base=non_basis_base_by_rate.get(rate) or 0.0,
-        )
-        lines.extend({**_decimal_amounts(rc), "dimensions": default_dimensions} for rc in rc_lines)
-  elif _items_have_vat(items, invoice.get("vat_treatment")):
-    vat_by_rate = _group_vat_by_rate(items, invoice_currency, effective_rate, invoice.get("vat_treatment"))
-    for rate, amount in vat_by_rate.items():
-      if amount > 0:
-        lines.append(
-          {
-            "account_number": "2641",
-            "debit_amount": from_double(_r2(amount)),
-            "credit_amount": Decimal(0),
-            "line_description": f"Ingående moms {js_number(js_math_round(rate * 100))}% {desc}",
-            "dimensions": default_dimensions,
-          }
-        )
+  if is_supplier_invoice_reverse_charge(invoice, supplier_type):
+    chart = options.get("chartVatTreatments")
+    if chart is None:
+      raise ValueError("buildSupplierInvoiceCashLines: a reverse-charge invoice needs the company momskoder (fetchChartVatTreatments)")
+    by_rate = group_reverse_charge_by_rate(items, chart, lambda item: item["account_number"], invoice_currency, effective_rate)
+    lines.extend(reverse_charge_lines(by_rate, supplier_type, invoice.get("reverse_charge_kind"), default_dimensions))
+  elif items_have_vat(items, invoice.get("vat_treatment")):
+    vat_by_rate = group_vat_by_rate(items, lambda amount: to_sek_or_throw(amount, invoice_currency, effective_rate), invoice.get("vat_treatment"))
+    lines.extend(input_vat_lines(vat_by_rate, desc, default_dimensions))
 
   # SLP: the self-balancing 7533 D / 2514 K pair at the effective rate; the payment-account credit is untouched.
-  slp_base = _slp_base_sek(items, invoice_currency, effective_rate)
-  if slp_base > 0:
-    lines.extend({**_decimal_amounts(slp), "dimensions": default_dimensions} for slp in generate_slp_lines(slp_base))
+  lines.extend(slp_pair_lines(slp_base_sek(items, invoice_currency, effective_rate), default_dimensions))
 
   # Öresavrundning of a foreign invoice at the payment-date rate: fold the per-line rounding residual (at most a
   # krona) into the largest expense line so the payment-account credit is the SEK that left the bank.
   if use_settlement_rate and expense_lines:
-    debit_sum = credit_sum = 0.0
-    for line in lines:
-      debit_sum += _d(line["debit_amount"])
-      credit_sum += _d(line["credit_amount"])
+    debit_sum, credit_sum = side_sums(lines)
     provisional_credit = round_ore_double(debit_sum - credit_sum)
     residual = round_ore_double(_d(settled_bank_sek) - provisional_credit)
     if residual != 0 and abs(residual) <= 1:
@@ -520,11 +385,7 @@ def build_supplier_invoice_cash_lines(
           target = candidate
       target["debit_amount"] = from_double(round_ore_double(_d(target["debit_amount"]) + residual))
 
-  total_debits = total_credits = 0.0
-  for line in lines:
-    total_debits += _d(line["debit_amount"])
-    total_credits += _d(line["credit_amount"])
-
+  total_debits, total_credits = side_sums(lines)
   settlement = resolve_supplier_cash_settlement(invoice=invoice, owed_sek=total_debits - total_credits, known_bank_sek=None if is_foreign else settled_bank_sek)
   lines.append(
     {
@@ -550,11 +411,12 @@ async def create_supplier_invoice_cash_entry(
   items: Sequence[Mapping[str, Any]],
   payment_date: str,
   supplier_type: str,
-  supplier_name: str | None = None,
-  payment_account: str | None = None,
+  supplier_name: str | None,
+  payment_account: str,
   settled_bank_sek: Any = None,
   bank_transaction: Mapping[str, Any] | None = None,
   bank_fee_sek: Any = None,
+  posting: Posting | None = None,
 ) -> dict[str, Any] | None:
   """createSupplierInvoiceCashEntry: the kontantmetoden payment verifikat (source_type supplier_invoice_cash_payment),
   lines from build_supplier_invoice_cash_lines. None when no open period covers the payment date."""
@@ -567,7 +429,13 @@ async def create_supplier_invoice_cash_entry(
     invoice,
     items,
     supplier_type,
-    {"supplierName": supplier_name, "paymentAccount": payment_account, "settledBankSek": settled_bank_sek, "bankFeeSek": bank_fee_sek},
+    {
+      "supplierName": supplier_name,
+      "paymentAccount": payment_account,
+      "settledBankSek": settled_bank_sek,
+      "bankFeeSek": bank_fee_sek,
+      "chartVatTreatments": await chart_vat_treatments.fetch_chart_vat_treatments(session, company_id) if invoice.get("reverse_charge") else None,
+    },
   )
   input_: dict[str, Any] = {
     "fiscal_period_id": fiscal_period_id,
@@ -577,13 +445,25 @@ async def create_supplier_invoice_cash_entry(
     "source_id": invoice["id"],
   }
   if bank_transaction:
-    input_["bank_booking_context"] = [bank_booking_context(dict(bank_transaction), payment_account or DEFAULT_SUPPLIER_PAYMENT_ACCOUNT)]
+    input_["bank_booking_context"] = [bank_booking_context(dict(bank_transaction), payment_account)]
   input_["lines"] = built["lines"]
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: supplier_invoice_payment_business_event(
+      invoice, input_, payment_account=payment_account, generated=True, bank_line=bool(bank_transaction), context=posting() if posting else None
+    ),
+    input_=input_,
+  )
 
 
 def build_supplier_invoice_privately_paid_lines(
-  invoice: Mapping[str, Any], items: Sequence[Mapping[str, Any]], liability_account: str, description: str
+  invoice: Mapping[str, Any],
+  items: Sequence[Mapping[str, Any]],
+  liability_account: str,
+  description: str,
+  options: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
   """buildSupplierInvoicePrivatelyPaidLines: the kontering of a supplier invoice someone paid out of their own pocket
   (utlägg), as custom lines for the expense-claims writer. The AP leg is bypassed: the lines book straight against the
@@ -591,61 +471,43 @@ def build_supplier_invoice_privately_paid_lines(
 
     D 5xxx/6xxx per (account, dimensions) [line_total] / D 2641 per rate / K 2893|2018|2820 [total incl. VAT]
 
-  Amounts stay in the invoice currency (the claims service converts every line at the claim rate). Reverse charge is
-  not supported here: the route refuses that combination before calling.
+  Amounts stay in the invoice currency (the claims service converts every line at the claim rate). Who paid does not
+  change who owes the moms (crm#1377): a reverse-charge invoice books the sets the registration books in place of 2641,
+  and the liability is the net the person paid.
+
+  options: supplierType?, chartVatTreatments? (the company's momskoder, required for a reverse-charge invoice)
   """
+  options = options or {}
   lines: list[dict[str, Any]] = []
   default_dimensions = dimensions.coerce_dimensions_bag(invoice.get("default_dimensions"))
 
   # Expense accounts per (account, dimensions); a bucket netting below zero becomes a credit, an empty one is dropped.
-  expense_buckets = _group_expense_buckets(items, lambda item: item["account_number"], lambda item: _d(item.get("line_total")), default_dimensions)
+  expense_buckets = group_expense_buckets(items, lambda item: item["account_number"], lambda item: _d(item.get("line_total")), default_dimensions)
   for bucket in expense_buckets:
     amount = round_ore_double(bucket["amount"])
     if amount == 0:
       continue
     lines.append({"account_number": bucket["account"], **debit_natural(amount), "line_description": description, "dimensions": bucket["dimensions"]})
 
-  # Ingående moms per rate: a stored override wins over line_total x rate; gated on the same vat_treatment contract
-  # as the AP paths (an exempt or export kvitto has no moms to lift off).
-  if _items_have_vat(items, invoice.get("vat_treatment")):
-    vat_by_rate: dict[float, float] = {}
-    for item in items:
-      rate = _d(item["vat_rate"]) if item.get("vat_rate") is not None else 0.25
-      stored_vat = _d(item.get("vat_amount"))
-      computed_vat = round_ore_double(_d(item.get("line_total")) * rate) if rate > 0 else 0.0
-      vat_by_rate[rate] = (vat_by_rate.get(rate) or 0.0) + (stored_vat if stored_vat > 0 else computed_vat)
-    for rate, amount in vat_by_rate.items():
-      vat_amount = round_ore_double(amount)
-      if vat_amount > 0:
-        lines.append(
-          {
-            "account_number": "2641",
-            "debit_amount": from_double(vat_amount),
-            "credit_amount": Decimal(0),
-            "line_description": f"Ingående moms {js_number(js_math_round(rate * 100))}% {description}",
-            "dimensions": default_dimensions,
-          }
-        )
+  if is_supplier_invoice_reverse_charge(invoice, options.get("supplierType")):
+    chart = options.get("chartVatTreatments")
+    if chart is None:
+      raise ValueError("buildSupplierInvoicePrivatelyPaidLines: a reverse-charge invoice needs the company momskoder (fetchChartVatTreatments)")
+    # Rate 1 keeps the amounts in the invoice currency, as the cost lines above.
+    by_rate = group_reverse_charge_by_rate(items, chart, lambda item: item["account_number"], invoice.get("currency"), 1)
+    lines.extend(reverse_charge_lines(by_rate, options.get("supplierType"), invoice.get("reverse_charge_kind"), default_dimensions))
+  elif items_have_vat(items, invoice.get("vat_treatment")):
+    lines.extend(input_vat_lines(group_vat_by_rate(items, lambda amount: amount, invoice.get("vat_treatment")), description, default_dimensions))
 
   # SLP: the self-balancing pair; generateSlpLines is pure arithmetic, so the invoice-currency base is fine.
   slp_base = 0.0
   for item in items:
     if item.get("apply_slp") is True and is_slp_pension_account(item["account_number"]):
       slp_base += _d(item.get("line_total"))
-  if slp_base > 0:
-    for slp in generate_slp_lines(slp_base):
-      lines.append(
-        {
-          "account_number": slp["account_number"],
-          "debit_amount": slp["debit_amount"],
-          "credit_amount": slp["credit_amount"],
-          "line_description": slp["line_description"],
-          "dimensions": default_dimensions,
-        }
-      )
+  lines.extend(slp_pair_lines(slp_base, default_dimensions))
 
   # Credit the person's liability, the balance guarantee (existing credits subtracted).
-  total_debits, total_credits = _side_sums(lines)
+  total_debits, total_credits = side_sums(lines)
   lines.append(
     {"account_number": liability_account, **credit_natural(total_debits - total_credits), "line_description": description, "dimensions": default_dimensions}
   )
@@ -663,9 +525,6 @@ def largest_expense_account(items: Sequence[Mapping[str, Any]]) -> str:
   return account if account is not None else ""
 
 
-_RC_OUTPUT_ACCOUNT = {0.12: "2624", 0.06: "2634"}
-
-
 async def create_supplier_credit_note_entry(
   session: AsyncSession,
   company_id: Any,
@@ -674,15 +533,20 @@ async def create_supplier_credit_note_entry(
   items: Sequence[Mapping[str, Any]],
   supplier_type: str,
   supplier_name: str | None = None,
+  invoice_payable_sek: Any = None,
+  posting: Posting | None = None,
 ) -> dict[str, Any] | None:
-  """createSupplierCreditNoteEntry: the reversal of a registration (source_type supplier_credit_note).
+  """createSupplierCreditNoteEntry: the original's registration turned around (source_type supplier_credit_note): every
+  line it books for the same rows, on the other side, so the original and a full credit note net to zero on every account
+  and dimension cell, 2440 included.
 
-    D 2440 [total] / K 5xxx/6xxx per item [line_total] / K 2641 per rate
-    Reverse charge: K 2645|2647 and D 26x4 per rate, the basis pairs swapped.
+    D 2440 [what the registration credited] / K 5xxx/6xxx per (account, dimensions) / K 2641 per rate, or the
+    reverse-charge sets and the SLP pair turned around. A row the original books as a credit is debited here.
 
-  `items` are the ORIGINAL invoice's, so deferred lines reverse against the same 17xx interim account and item bags
-  against the same dimension cells; the credit note's own default rides the other legs. None when no open period
-  covers invoice_date.
+  `items` are the ORIGINAL invoice's, signed as the original books them; the credit note's own default bag rides the
+  2440, moms and reverse-charge lines. `invoice_payable_sek` is what the original owes in SEK (its total_sek): when
+  given, lines that would move 244x by another amount raise SupplierCreditNoteRowsMismatchError and nothing is posted.
+  None when no open period covers invoice_date.
   """
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, credit_note["invoice_date"])
   if not fiscal_period_id:
@@ -690,130 +554,72 @@ async def create_supplier_credit_note_entry(
     return None
 
   desc = build_supplier_description(
-    "Kreditfaktura leverantör", credit_note["supplier_invoice_number"], supplier_name, f"(ankomstnr {_js_str(credit_note['arrival_number'])})"
+    "Kreditfaktura leverantör", credit_note.get("supplier_invoice_number"), supplier_name, f"(ankomstnr {_js_str(credit_note['arrival_number'])})"
   )
-  lines: list[dict[str, Any]] = []
-  default_dimensions = dimensions.coerce_dimensions_bag(credit_note.get("default_dimensions"))
-  note_currency = credit_note.get("currency")
-  exchange_rate = credit_note.get("exchange_rate")
-
-  credit_lines: list[dict[str, Any]] = []
-  expense_buckets = _group_expense_buckets(
-    items,
-    lambda item: resolve_booking_account("expense", item, item["account_number"]),
-    lambda item: abs(to_sek_or_throw(item.get("line_total"), note_currency, exchange_rate)),
-    default_dimensions,
-  )
-  for bucket in expense_buckets:
-    credit_lines.append(
-      {
-        "account_number": bucket["account"],
-        "debit_amount": Decimal(0),
-        "credit_amount": from_double(_r2(bucket["amount"])),
-        "line_description": desc,
-        "dimensions": bucket["dimensions"],
-      }
-    )
-
-  is_domestic_rc = supplier_type == "swedish_business" and bool(credit_note.get("reverse_charge"))
-
-  if _is_reverse_charge(supplier_type, credit_note):
-    # Reverse the fiktiv moms per rate (debit/credit swapped from registration); 2647 for domestic RC, else 2645.
-    input_account = "2647" if is_domestic_rc else "2645"
-    base_by_rate = _group_base_by_rate(items, note_currency, exchange_rate, True)
-    non_basis_base_by_rate = _group_non_basis_base_by_rate(items, note_currency, exchange_rate, True)
-    for rate, base_amount in base_by_rate.items():
-      if rate > 0 and base_amount > 0:
-        fiktiv_vat = from_double(_r2(base_amount * rate))
-        output_account = _RC_OUTPUT_ACCOUNT.get(rate, "2614")
-        pct = js_number(js_math_round(rate * 100))
-        credit_lines.append(
-          {
-            "account_number": input_account,
-            "debit_amount": Decimal(0),
-            "credit_amount": fiktiv_vat,
-            "line_description": f"Omvänd fiktiv ingående moms {pct}% {desc}",
-            "dimensions": default_dimensions,
-          }
-        )
-        lines.append(
-          {
-            "account_number": output_account,
-            "debit_amount": fiktiv_vat,
-            "credit_amount": Decimal(0),
-            "line_description": f"Omvänd fiktiv utgående moms {pct}% {desc}",
-            "dimensions": default_dimensions,
-          }
-        )
-        non_basis_base = non_basis_base_by_rate.get(rate) or 0.0
-        if non_basis_base > 0:
-          # Reverse the basbeloppsrader the registration emitted for the non-basis-account base (swap the sides), or
-          # rutor 20-24 keep the original basbelopp.
-          for basis in generate_reverse_charge_basis_lines(non_basis_base, rate, supplier_type):  # type: ignore[arg-type]
-            lines.append(
-              {
-                "account_number": basis["account_number"],
-                "debit_amount": from_double(_d(basis["credit_amount"])),
-                "credit_amount": from_double(_d(basis["debit_amount"])),
-                "line_description": basis["line_description"],
-                "dimensions": default_dimensions,
-              }
-            )
-  else:
-    # Domestic: credit ingående moms per rate (the summed amount as is, not re-rounded).
-    vat_by_rate = _group_vat_by_rate(items, note_currency, exchange_rate, credit_note.get("vat_treatment"), True)
-    for rate, amount in vat_by_rate.items():
-      if amount > 0:
-        credit_lines.append(
-          {
-            "account_number": "2641",
-            "debit_amount": Decimal(0),
-            "credit_amount": from_double(amount),
-            "line_description": f"Ingående moms {js_number(js_math_round(rate * 100))}% {desc}",
-            "dimensions": default_dimensions,
-          }
-        )
-
-  # Reverse the SLP pair (7533 K / 2514 D). The base is abs of the SIGNED sum, as registration computed it, so a
-  # mixed-sign flagged original reverses exactly what was posted.
-  slp_base = abs(_slp_base_sek(items, note_currency, exchange_rate))
-  if slp_base > 0:
-    for slp in generate_slp_lines(slp_base):
-      lines.append(
-        {
-          "account_number": slp["account_number"],
-          "debit_amount": slp["credit_amount"],
-          "credit_amount": slp["debit_amount"],
-          "line_description": slp["line_description"],
-          "dimensions": default_dimensions,
-        }
-      )
-
-  lines.extend(credit_lines)
-
-  # Debit 2440 first, the balance guarantee: the credits minus the other debits.
-  total_debits, total_credits = _side_sums(lines)
-  lines.insert(
-    0,
-    {
-      "account_number": "2440",
-      "debit_amount": from_double(_r2(total_credits - total_debits)),
-      "credit_amount": Decimal(0),
-      "line_description": desc,
-      "dimensions": default_dimensions,
-    },
-  )
-
-  return await engine.create_journal_entry(
+  lines = await _build_supplier_credit_note_lines(session, company_id, credit_note, items, supplier_type, desc, invoice_payable_sek)
+  input_ = {
+    "fiscal_period_id": fiscal_period_id,
+    "entry_date": credit_note["invoice_date"],
+    "description": desc,
+    "source_type": "supplier_credit_note",
+    "source_id": credit_note["id"],
+    "lines": lines,
+  }
+  return await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
-      "fiscal_period_id": fiscal_period_id,
-      "entry_date": credit_note["invoice_date"],
-      "description": desc,
-      "source_type": "supplier_credit_note",
-      "source_id": credit_note["id"],
-      "lines": lines,
-    },
+    event=lambda: supplier_credit_note_business_event(credit_note, posting() if posting else None),
+    input_=input_,
   )
+
+
+async def assert_supplier_credit_note_rows_match_payable(
+  session: AsyncSession, company_id: Any, original: Mapping[str, Any], items: Sequence[Mapping[str, Any]], supplier_type: str, invoice_payable_sek: Any
+) -> None:
+  """assertSupplierCreditNoteRowsMatchPayable: the rule create_supplier_credit_note_entry holds a credit note to, asked
+  before there is one, over the same lines: raises SupplierCreditNoteRowsMismatchError when the reversal of `items` does
+  not move 244x by `invoice_payable_sek`. Nothing is posted or written."""
+  await _build_supplier_credit_note_lines(session, company_id, original, items, supplier_type, "", invoice_payable_sek)
+
+
+async def _build_supplier_credit_note_lines(
+  session: AsyncSession,
+  company_id: Any,
+  header: Mapping[str, Any],
+  items: Sequence[Mapping[str, Any]],
+  supplier_type: str,
+  desc: str,
+  invoice_payable_sek: Any,
+) -> list[dict[str, Any]]:
+  """buildSupplierCreditNoteLines: the lines of a supplier credit note's verifikat, with the payable rule applied.
+  `header` is the credit note, or the original it is copied from (the same currency, rate, moms treatment and bag)."""
+  chart = await _chart_for_row_lines(session, company_id, header, supplier_type)
+  lines: list[dict[str, Any]] = [
+    {**line, "debit_amount": line["credit_amount"], "credit_amount": line["debit_amount"]}
+    for line in supplier_invoice_row_lines(header, items, supplier_type, desc, chart)
+  ]
+
+  # Debit 2440 first, the balance guarantee: what the registration credited (an original whose rows net below zero is
+  # credited here). Rows that carry the skuld themselves (a 244x row) net to zero and need no skuld line of 0.
+  total_debits, total_credits = side_sums(lines)
+  if round_ore_double(total_credits - total_debits) != 0:
+    skuld = {
+      "account_number": "2440",
+      **debit_natural(total_credits - total_debits),
+      "line_description": desc,
+      "dimensions": dimensions.coerce_dimensions_bag(header.get("default_dimensions")),
+    }
+    lines.insert(0, skuld)
+
+  if invoice_payable_sek is not None:
+    payable = to_double(invoice_payable_sek)
+    rows_payable = 0.0
+    for line in lines:
+      if line["account_number"].startswith("244"):
+        rows_payable = rows_payable + _d(line["debit_amount"]) - _d(line["credit_amount"])
+    rows_payable_sek = round_ore_double(rows_payable)
+    if abs(round_ore_double(rows_payable_sek - payable)) > _credit_note_payable_tolerance_sek(header, len(items)):
+      raise SupplierCreditNoteRowsMismatchError(rows_payable_sek, round_ore_double(payable))
+
+  return lines

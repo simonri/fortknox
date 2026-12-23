@@ -1,7 +1,5 @@
 /**
- * Web copy of Accounted's src/lib/bookkeeping/voucher-warnings-refusal.ts (bookkeeping.api.16), copied verbatim as
- * its owner value (RULINGS 1) for the Inkorg's one-click booking (documents.web.02), pinned by
- * voucher-warnings-refusal.test.ts. bookkeeping closes the row in docs/port/manifest/stubs/documents.csv.
+ * Port of Accounted's src/lib/bookkeeping/voucher-warnings-refusal.ts (bookkeeping.api.16); web only.
  *
  * The warnings a VOUCHER_NEEDS_CONFIRMATION refusal came with
  * (./voucher-warnings-guard.ts), read off the route's error body: what a

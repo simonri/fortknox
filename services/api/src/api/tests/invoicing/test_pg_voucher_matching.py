@@ -1,9 +1,9 @@
-"""src/lib/invoices/__tests__/voucher-matching.pg.test.ts (invoicing.api.14, at the pin b0b481b9d): the link-invoice-
+"""src/lib/invoices/__tests__/voucher-matching.pg.test.ts (invoicing.api.14, at the pin f55bc8614): the link-invoice-
 voucher feature's DB-side guards and the atomic link_invoice_to_voucher RPC (audit C2), against invoicing's port of
 the RPC (api.invoices.voucher_matching.link_invoice_to_voucher_rpc).
 
 Accounted's direct pool queries (no JWT) are sessions without an acting user, the trusted service path. The concurrent
-case needs two transactions that really overlap, so it runs on a scratch database of this module's own where each call
+cases need two transactions that really overlap, so they run on a scratch database of this module's own where each call
 commits (the `session` fixture is one rolled-back transaction). The supplier-side payment-date case calls purchasing's
 link_supplier_invoice_to_voucher, still a stub: it waits for it (needs_stub) and runs unchanged once it lands.
 """
@@ -224,6 +224,10 @@ class TestLinkInvoiceToVoucherRpc:
     assert await scalar(session, "SELECT count(*) FROM invoice_payments WHERE invoice_id = :i", i=invoice_id) == 1
 
 
+async def claim_sale_verifikat(session: AsyncSession, invoice_id: UUID, voucher_id: UUID) -> None:
+  await session.execute(text("UPDATE invoices SET journal_entry_id = :v WHERE id = :i"), {"v": voucher_id, "i": invoice_id})
+
+
 @pytest.fixture(scope="module")
 def scratch_url(worker_id: str) -> Iterator[str]:
   with scratch_database(worker_id, "voucher_matching") as url:
@@ -275,6 +279,39 @@ async def test_regression_the_c2_race_two_concurrent_full_payment_links_exactly_
 
 
 # ── link_invoice_to_voucher RPC: kontantmetoden (19xx debit) ─────────────────────────────────────────────────────
+
+
+class TestInvoicesSaleVerifikatUniqueness:
+  async def test_lets_only_one_invoice_claim_a_sale_verifikat_including_under_concurrent_registration(self, scratch_engine: AsyncEngine) -> None:
+    sessions = async_sessionmaker(scratch_engine, expire_on_commit=False)
+    async with sessions.begin() as setup:
+      s = await seed_company(setup)
+      customer_id = await seed_customer(setup, s)
+      invoices = [await seed_invoice(setup, s, customer_id) for _ in range(2)]
+      voucher_id = await seed_posted_voucher(setup, s)
+
+    async def claim(invoice_id: UUID) -> None:
+      async with sessions.begin() as session:
+        await claim_sale_verifikat(session, invoice_id, voucher_id)
+
+    results = await asyncio.gather(*(claim(i) for i in invoices), return_exceptions=True)
+    rejected = [r for r in results if isinstance(r, BaseException)]
+    assert len(rejected) == 1
+    assert isinstance(rejected[0], IntegrityError)
+    assert getattr(rejected[0].orig, "sqlstate", None) == "23505"
+    async with sessions() as session:
+      assert await scalar(session, "SELECT count(*) FROM invoices WHERE journal_entry_id = :v", v=voucher_id) == 1
+
+  async def test_names_the_sale_verifikat_index_when_an_existing_register_row_loses_the_race(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    customer_id = await seed_customer(session, s)
+    first, second = await seed_invoice(session, s, customer_id), await seed_invoice(session, s, customer_id)
+    voucher_id = await seed_posted_voucher(session, s)
+    await claim_sale_verifikat(session, first, voucher_id)
+    with pytest.raises(IntegrityError, match="idx_invoices_journal_entry_id_unique") as raised:
+      async with session.begin_nested():
+        await claim_sale_verifikat(session, second, voucher_id)
+    assert getattr(raised.value.orig, "sqlstate", None) == "23505"
 
 
 class TestLinkInvoiceToVoucherRpcCashMethod:

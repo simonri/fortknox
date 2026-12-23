@@ -214,8 +214,8 @@ class Posts:
     self.outcomes = outcomes
     self.calls: list[tuple[dict[str, Any], dict[str, Any]]] = []
 
-  async def __call__(self, session: Any, company_id: Any, user_id: Any, input_: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
-    self.calls.append((input_, kwargs))
+  async def __call__(self, session: Any, company_id: Any, user_id: Any, input_: dict[str, Any], *args: Any) -> Any:
+    self.calls.append((input_, args[2] if len(args) > 2 else {}))
     outcome = self.outcomes.pop(0) if self.outcomes else {"id": str(uuid4())}
     if isinstance(outcome, Exception):
       raise outcome
@@ -253,7 +253,7 @@ class TestGenerateOpeningBalances:
     input_, kwargs = posts.calls[0]
     assert (input_["fiscal_period_id"], input_["entry_date"], input_["source_type"]) == (self.next_id, "2027-01-01", "opening_balance")
     assert net_by_bag(input_["lines"]) == {'1470 {"6":"P-ARKIV"}': 1300, "1470": 800, "1510": 500, "2099": -2600}
-    assert kwargs == {"replay_dimensions": True}
+    assert kwargs == {"replayDimensions": True}
 
   async def test_falls_back_to_one_line_per_account_when_the_split_cannot_be_computed(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     registry(monkeypatch, {"6"})
@@ -312,6 +312,11 @@ class TestGenerateOpeningBalances:
     s = await seed_company(session)
     self.next_id = str(s.fiscal_period_id)
     await insert_posted_journal_entry(session, s, voucher_number=1, source_type="opening_balance")
+
+    async def none_before(*_: Any) -> None:
+      """The one-IB-per-year read before the post found none, as the TS mocks it: this one was posted meanwhile."""
+
+    monkeypatch.setattr(year_end_service, "assert_no_opening_balance", none_before)
     posts = self.posts(monkeypatch, BookkeepingDatabaseError("commit_entry", "trigger refused the line", "P0001"))
     with pytest.raises(BookkeepingDatabaseError, match="trigger refused"):
       await year_end_service.generate_opening_balances(session, s.company_id, s.user_id, str(uuid4()), self.next_id)

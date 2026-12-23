@@ -15,6 +15,7 @@ strictly an improvement: the document goes behind the WORM deletion guard and th
 repeating the call (or linking a second payment) is a no-op. Nothing is written to journal_entries or its lines.
 """
 
+import json
 from typing import Any
 from uuid import UUID
 
@@ -24,6 +25,8 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import supplier_invoice_underlag
+from api.bookkeeping.delivered_invoice_document import delivered_invoice_document
+from api.bookkeeping.link_basis import scope_free_link_basis_columns
 from api.bookkeeping.rows import pg_error_message
 
 log = structlog.get_logger("customer-invoice-underlag")
@@ -39,11 +42,12 @@ async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[
   return dict(rows[0]) if len(rows) == 1 else None
 
 
-async def anchor_customer_invoice_document(session: AsyncSession, company_id: UUID | str, invoice_id: str) -> str | None:
+async def anchor_customer_invoice_document(session: AsyncSession, company_id: UUID | str, invoice_id: str, user_id: UUID | str) -> str | None:
   """anchorCustomerInvoiceDocument: anchor the invoice's floating archived PDF to one of its own posted verifikat, the
   registration verifikat (faktureringsmetoden) first, then payment verifikat oldest first. Returns the journal entry
   id it was anchored to, or None when nothing needed doing. Never raises: every caller runs after a committed link,
-  so a failure is logged, not surfaced."""
+  so a failure is logged, not surfaced. `user_id` is the member acting: on the service role the delivery history is read
+  in their name (delivered_invoice_document)."""
   company = str(company_id)
   try:
     invoice = await _one(
@@ -54,23 +58,30 @@ async def anchor_customer_invoice_document(session: AsyncSession, company_id: UU
     if invoice is None:
       return None
 
-    # The newest completed send that archived its file. A 'marked_sent' delivery never holds a document (the CHECK
-    # constraint forbids it).
-    delivery = await _one(
-      session,
-      """SELECT document_attachment_id FROM invoice_deliveries
-          WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(CAST(:id AS text) AS uuid) AND status = 'sent'
-            AND document_attachment_id IS NOT NULL
-          ORDER BY sent_at DESC NULLS FIRST LIMIT 1""",
-      {"c": company, "id": invoice_id},
-    )
-    document_id = delivery["document_attachment_id"] if delivery is not None else None
+    # The newest completed send that archived its file, whoever in the company sent it. A 'marked_sent' delivery never
+    # holds a document (the CHECK constraint forbids it).
+    delivered = await delivered_invoice_document(session, company, invoice_id, user_id)
+    if delivered.error is not None:
+      # The last reader's refusal; when the service reader was asked, the session's rides along.
+      refused_session = (
+        {"sessionReadCode": delivered.session_error.code, "sessionReadError": delivered.session_error.message} if delivered.session_error is not None else {}
+      )
+      log.warning(
+        "could not read the delivery history; customer invoice document left floating",
+        companyId=company,
+        invoiceId=invoice_id,
+        code=delivered.error.code,
+        reason=delivered.error.message,
+        **refused_session,
+      )
+      return None
+    document_id = delivered.document_id
     if not document_id:
       return None
 
     doc = await _one(
       session,
-      "SELECT id, journal_entry_id, is_current_version FROM document_attachments WHERE id = :id AND company_id = CAST(:c AS uuid)",
+      "SELECT id, journal_entry_id, is_current_version FROM document_attachments WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)",
       {"id": document_id, "c": company},
     )
     # Already anchored (the faktureringsmetoden case: the registration verifikat holds it), superseded, or gone.
@@ -106,17 +117,20 @@ async def anchor_customer_invoice_document(session: AsyncSession, company_id: UU
       log.warning("customer invoice document is floating but no verifikat can anchor it", companyId=company, invoiceId=invoice_id, documentId=str(doc["id"]))
       return None
 
+    # The invoice's own document anchored on the invoice's verifikat.
+    basis = scope_free_link_basis_columns("system_derived", {"rule_id": "invoice_document_anchor"})
     try:
       async with session.begin_nested():
         # Concurrency guard: never steal a document another writer anchored since the read above.
         updated = (
           await session.execute(
             text("""
-              UPDATE document_attachments SET journal_entry_id = CAST(:je AS uuid)
+              UPDATE document_attachments SET journal_entry_id = CAST(:je AS uuid), link_basis = :link_basis,
+                     link_evidence = CAST(CAST(:link_evidence AS text) AS jsonb)
                WHERE id = :id AND company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL AND is_current_version = true
               RETURNING id
             """),
-            {"je": entry_id, "id": doc["id"], "c": company},
+            {"je": entry_id, "id": doc["id"], "c": company, "link_basis": basis["link_basis"], "link_evidence": json.dumps(basis["link_evidence"])},
           )
         ).all()
     except DBAPIError as e:

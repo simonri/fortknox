@@ -21,7 +21,7 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping import document_service
-from api.bookkeeping.service import is_bookkeeping_error
+from api.bookkeeping.service import is_bookkeeping_error, link_basis_columns
 from api.common.api_schemas.invoices import SendInvoiceSchema
 from api.common.errors import error_response, error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS
@@ -461,7 +461,7 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
   if is_real_invoice and issued_journal_entry_id:
     try:
       async with ctx.session.begin_nested():
-        await document_service.link_to_journal_entry(ctx.session, company_id, result.document_id, issued_journal_entry_id)
+        await document_service.link_to_journal_entry(ctx.session, company_id, result.document_id, issued_journal_entry_id, link_basis_columns("system_derived"))
     except PortStub:
       raise
     except Exception as err:

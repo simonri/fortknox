@@ -17,6 +17,7 @@ import httpx
 import pytest
 from api.bookkeeping import engine
 from api.closing import service as closing
+from api.common.refusal import coded_refusal
 from api.companies import context as company_context
 from api.models.user import User
 from api.money import js_math_round, to_double
@@ -24,6 +25,7 @@ from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -128,6 +130,9 @@ class TestAccrualsPreview:
     assert len(res.json()["data"]["autoDetected"]) == 1
     assert detect.args[0][1:] == (company, "period-1")
     assert detect.kwargs[0] == {"entity_type": "aktiebolag"}
+    # The signed-in member's wizard lists each employee's figures.
+    assert accruals["build"].args[0][1:] == (company, "period-1")
+    assert accruals["build"].kwargs[0] == {"employee_detail": True}
 
   async def test_threads_entity_type_enskild_firma_to_the_detector(
     self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
@@ -324,8 +329,13 @@ class TestDepreciation:
 
 # ── /bokslut-checklist ───────────────────────────────────────────────────────────────────────────────────────
 
+# Route path ids are uuids: the route answers its 404 to anything else before it reads.
+FY_2026 = "bb30235f-5bff-5126-9d29-5a67a835bccb"
+NOPE_ID = "de4ba771-91d4-59ed-8f99-a25a38e6dbeb"
+CHECKLIST_URL = f"/bookkeeping/fiscal-periods/{FY_2026}/bokslut-checklist"
+
 CHECKLIST = {
-  "period": {"id": "fy-2026", "name": "Räkenskapsår 2026", "period_start": "2026-01-01", "period_end": "2026-12-31"},
+  "period": {"id": FY_2026, "name": "Räkenskapsår 2026", "period_start": "2026-01-01", "period_end": "2026-12-31"},
   "items": [],
   "summary": {"total": 0, "done": 0, "not_applicable": 0, "open": 0},
 }
@@ -339,9 +349,6 @@ def checklist(monkeypatch: pytest.MonkeyPatch) -> dict[str, Calls]:
   }
 
 
-CHECKLIST_URL = "/bookkeeping/fiscal-periods/fy-2026/bokslut-checklist"
-
-
 class TestBokslutChecklist:
   async def test_401_without_a_session(self, app: FastAPI, checklist: dict[str, Calls]) -> None:
     assert (await anonymous(app, "GET", CHECKLIST_URL)).status_code == 401
@@ -351,20 +358,20 @@ class TestBokslutChecklist:
   ) -> None:
     res = await client.get(CHECKLIST_URL)
     assert res.status_code == 200
-    assert res.json()["data"]["period"]["id"] == "fy-2026"
-    assert checklist["build"].args[0][1:] == (company, user.id, "fy-2026")
+    assert res.json()["data"]["period"]["id"] == FY_2026
+    assert checklist["build"].args[0][1:] == (company, user.id, FY_2026)
     assert checklist["build"].kwargs[0] == {}
     replace(monkeypatch, closing, "build_bokslut_checklist", returns=None)
-    assert (await client.get("/bookkeeping/fiscal-periods/nope/bokslut-checklist")).status_code == 404
+    assert (await client.get(f"/bookkeeping/fiscal-periods/{NOPE_ID}/bokslut-checklist")).status_code == 404
 
   async def test_patch_validates_the_body_ticks_the_item_as_the_user_and_returns_the_refreshed_checklist(
     self, client: httpx.AsyncClient, user: User, company: UUID, checklist: dict[str, Calls]
   ) -> None:
     res = await client.patch(CHECKLIST_URL, json={"item_key": "inventory_valued", "state": "done", "note": "Inventerat"})
     assert res.status_code == 200
-    assert checklist["set"].args[0][1:] == (company, user.id, "fy-2026", {"item_key": "inventory_valued", "state": "done", "note": "Inventerat"})
-    assert (checklist["build"].args[0][1:], checklist["build"].kwargs[0]) == ((company, user.id, "fy-2026"), {"readiness": None})
-    assert (checklist["build"].args[1][1:], checklist["build"].kwargs[1]) == ((company, user.id, "fy-2026"), {})
+    assert checklist["set"].args[0][1:] == (company, user.id, FY_2026, {"item_key": "inventory_valued", "state": "done", "note": "Inventerat"})
+    assert (checklist["build"].args[0][1:], checklist["build"].kwargs[0]) == ((company, user.id, FY_2026), {"readiness": None})
+    assert (checklist["build"].args[1][1:], checklist["build"].kwargs[1]) == ((company, user.id, FY_2026), {})
     assert (await client.patch(CHECKLIST_URL, json={"item_key": "inventory_valued", "state": "maybe"})).status_code == 400
     assert (await client.patch(CHECKLIST_URL, content=b"{", headers={"content-type": "application/json"})).status_code == 400
 
@@ -376,20 +383,56 @@ class TestBokslutChecklist:
     assert refused.status_code == 400
     assert refused.json()["code"] == "UNKNOWN_ITEM"
     replace(monkeypatch, closing, "build_bokslut_checklist", returns=None)
-    assert (await client.patch("/bookkeeping/fiscal-periods/nope/bokslut-checklist", json={"item_key": "no_drafts", "state": "done"})).status_code == 404
+    assert (await client.patch(f"/bookkeeping/fiscal-periods/{NOPE_ID}/bokslut-checklist", json={"item_key": "no_drafts", "state": "done"})).status_code == 404
     await make_company(session, user, role="viewer")
     assert (await client.patch(CHECKLIST_URL, json={"item_key": "no_drafts", "state": "done"})).status_code == 403
 
 
-# ── /bokslut-readiness (no TS test file) ─────────────────────────────────────────────────────────────────────
+# ── /bokslut-readiness ───────────────────────────────────────────────────────────────────────────────────────
+# Port of src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness/__tests__/route.test.ts (4): a period the
+# active company does not have is a 404 with the Swedish message and nothing at error level; only a real aggregation
+# failure is logged as one.
+
+READINESS_URL = "/bookkeeping/fiscal-periods/period-1/bokslut-readiness"
+
+
+def _errors(logs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """The route's error-level entries (the test settings carry no session-timeout secret, which logs its own)."""
+  return [entry for entry in logs if entry["log_level"] == "error" and not str(entry["event"]).startswith("[session-timeout]")]
 
 
 class TestBokslutReadiness:
-  async def test_maps_not_found_and_other_failures(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, closing, "build_bokslut_readiness_report", raises=ValueError("Fiscal period not found"))
-    assert (await client.get("/bookkeeping/fiscal-periods/p1/bokslut-readiness")).json()["error"]["code"] == "PERIOD_NOT_FOUND"
-    replace(monkeypatch, closing, "build_bokslut_readiness_report", raises=RuntimeError("boom"))
-    res = await client.get("/bookkeeping/fiscal-periods/p1/bokslut-readiness")
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
+    build = replace(monkeypatch, closing, "build_bokslut_readiness_report", returns={"ready": True})
+    assert (await anonymous(app, "GET", READINESS_URL)).status_code == 401
+    assert build.args == []
+
+  async def test_answers_a_period_the_company_does_not_have_with_404_and_no_error_level_log(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "build_bokslut_readiness_report", raises=coded_refusal("PERIOD_NOT_FOUND", "Fiscal period not found"))
+    with capture_logs() as logs:
+      res = await client.get(READINESS_URL)
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
+    assert res.json()["error"]["message"] == "Räkenskapsperioden kunde inte hittas."
+    assert _errors(logs) == []
+
+  async def test_still_logs_a_real_aggregation_failure_at_error_level(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, closing, "build_bokslut_readiness_report", raises=RuntimeError("Fiscal period read failed: statement timeout"))
+    with capture_logs() as logs:
+      res = await client.get(READINESS_URL)
+    assert res.status_code == 400
     assert res.json()["error"]["code"] == "YEAR_END_PREVIEW_FAILED"
-    replace(monkeypatch, closing, "build_bokslut_readiness_report", returns={"ready": True})
-    assert (await client.get("/bookkeeping/fiscal-periods/p1/bokslut-readiness")).json() == {"data": {"ready": True}}
+    assert [entry["event"] for entry in _errors(logs)] == ["bokslut readiness aggregation failed"]
+
+  async def test_returns_the_report_for_a_period_of_the_active_company(
+    self, client: httpx.AsyncClient, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    build = replace(monkeypatch, closing, "build_bokslut_readiness_report", returns={"ready": True, "reminders": []})
+    with capture_logs() as logs:
+      res = await client.get(READINESS_URL)
+    assert res.status_code == 200
+    assert res.json()["data"]["ready"] is True
+    assert build.args[0][1:] == (company, user.id, "period-1")
+    assert _errors(logs) == []

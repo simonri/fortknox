@@ -1,6 +1,7 @@
 """Owner stubs the supplier-invoice payment builders call (bookkeeping.api.07's early port of supplier-invoice-entries.ts
 and supplier-payment-lines.ts), faked with their TS bodies only while they are still PortStubs (fake_while_stubbed):
-purchasing's isSupplierInvoiceRoundingItem and supplierInvoiceDisplayFigures, vat's treatmentDeductsInputVat, plus the
+purchasing's isSupplierInvoiceRoundingItem and supplierInvoiceDisplayFigures, vat's treatmentDeductsInputVat and the
+account-vat-treatment.ts helpers the reverse charge reads a momskod with, plus the
 invoice fakes (ledger's currency helpers and dimension resolver, invoicing's getDisplayTotal)."""
 
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 import pytest
 from api.money import ORE_ROUNDING_ACCOUNT, to_double
 from api.supplier_invoices import service as purchasing
+from api.tests.bookkeeping.booking_template_fakes import fake_vat_treatment_stubs
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs, get_display_total
 from api.tests.tenancy.conftest import fake_while_stubbed
 from api.vat import service as vat
@@ -37,6 +39,7 @@ def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
 
 def fake_supplier_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_invoice_owner_stubs(monkeypatch)
+  fake_vat_treatment_stubs(monkeypatch)
   fake_while_stubbed(monkeypatch, purchasing, "is_supplier_invoice_rounding_item", is_supplier_invoice_rounding_item, {}, 0, "SEK")
   fake_while_stubbed(monkeypatch, purchasing, "supplier_invoice_display_figures", supplier_invoice_display_figures, {"total": 1, "currency": "SEK"})
   fake_while_stubbed(monkeypatch, vat, "treatment_deducts_input_vat", treatment_deducts_input_vat, None)

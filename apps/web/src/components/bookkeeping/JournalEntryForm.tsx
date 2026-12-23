@@ -10,6 +10,7 @@ import {
 } from "@fortknox/ui/components/card";
 import {
   Dialog,
+  DialogConsequence,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -26,6 +27,7 @@ import {
   SelectValue,
 } from "@fortknox/ui/components/select";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { Switch } from "@fortknox/ui/components/switch";
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { ToastAction } from "@fortknox/ui/components/toast";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
@@ -33,28 +35,40 @@ import {
   POPOVER_ENTER_CLASS,
   POPOVER_SURFACE_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
+import { Link } from "@tanstack/react-router";
 import {
-  AlertTriangle,
-  BookmarkPlus,
-  CalendarPlus,
-  Eraser,
-  Loader2,
-  Lock,
-  Plus,
-  Tags,
-  Trash2,
-} from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useLocale, useTranslations } from "use-intl";
-import AccountCombobox from "@/components/bookkeeping/AccountCombobox";
 import { ActivateAccountsDialog } from "@/components/bookkeeping/ActivateAccountsDialog";
 import { AddAccountDialog } from "@/components/bookkeeping/AddAccountDialog";
 import CreatePeriodDialog from "@/components/bookkeeping/CreatePeriodDialog";
 import type { UploadedFile } from "@/components/bookkeeping/DocumentUploadZone";
 import DocumentUploadZone from "@/components/bookkeeping/DocumentUploadZone";
 import { JournalEntryReviewContent } from "@/components/bookkeeping/JournalEntryReviewContent";
+import { KonteringLinesEditor } from "@/components/bookkeeping/KonteringLinesEditor";
+import {
+  LineVatCodeBadge,
+  LineVatCodeMenu,
+} from "@/components/bookkeeping/LineVatCodeMenu";
 import TemplateApplyButton from "@/components/bookkeeping/TemplateApplyButton";
+import VoucherWarningsDialog from "@/components/bookkeeping/VoucherWarningsDialog";
 import LineDimensionFields from "@/components/dimensions/LineDimensionFields";
+import {
+  BackspaceIcon,
+  BookmarkIcon,
+  CalendarIcon,
+  ChatBubbleLeftIcon,
+  ExclamationTriangleIcon,
+  HashtagIcon,
+  LockClosedIcon,
+  SpinnerIcon,
+} from "@/components/icons";
 import { TemplateForm } from "@/components/settings/TemplateForm";
 import DuplicateBookingDialog, {
   type DuplicateMatchTransaction,
@@ -66,19 +80,41 @@ import {
   type CatalogAccount,
   loadBasCatalog,
 } from "@/lib/bookkeeping/bas-catalog-client";
+import {
+  type BookedEntry,
+  bookedEntryOf,
+} from "@/lib/bookkeeping/booking-answer";
 import { splitCreateAccountPrefill } from "@/lib/bookkeeping/create-account-prefill";
+import { sekOfForeign } from "@/lib/bookkeeping/currency-utils";
 import { resolveFxLineSlot } from "@/lib/bookkeeping/fx-line-slot";
-import { deriveTemplateLinesFromBooking } from "@/lib/bookkeeping/template-library";
+import { balancingProposalSide } from "@/lib/bookkeeping/kontering-amount-entry";
+import { lineBalance } from "@/lib/bookkeeping/line-balance";
+import { fiscalYearShortName } from "@/lib/bookkeeping/suggest-fiscal-period";
+import {
+  deriveTemplateLinesFromBooking,
+  templateAccountNames,
+} from "@/lib/bookkeeping/template-library";
 import { sourceTypeForTemplateCategory } from "@/lib/bookkeeping/template-source-type";
 import {
+  isBlankVoucherRow,
   resolveVoucherEnter,
   type VoucherEnterAction,
 } from "@/lib/bookkeeping/voucher-enter-key";
+import {
+  foldGeneratedVatLines,
+  groupVoucherLinesWithVatCodes,
+  type VoucherLineVatCode,
+  vatCodeAfterAccountChange,
+  vatCodeConflictAccounts,
+  vatCodeRuleForAccount,
+} from "@/lib/bookkeeping/voucher-line-vat-code";
+import type { VoucherWarning } from "@/lib/bookkeeping/voucher-plausibility";
 import {
   buildVoucherSeriesOptions,
   formatVoucher,
   resolveDefaultSeriesForSource,
 } from "@/lib/bookkeeping/voucher-series-resolver";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import {
   type DocumentLinkFailure,
   formatFailedDocumentNames,
@@ -92,8 +128,7 @@ import {
   useSubmitWithAccountActivation,
 } from "@/lib/hooks/use-submit-with-account-activation";
 import { useUnsavedChanges } from "@/lib/hooks/use-unsaved-changes";
-import { roundOre } from "@/lib/money";
-import { useAppRouter } from "@/lib/navigation/app-router";
+import { formatAmountInput, roundOre } from "@/lib/money";
 import {
   useAccounts,
   useCompanySettings,
@@ -101,7 +136,8 @@ import {
 } from "@/lib/reference-data/hooks";
 import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
 import type { BookedDuplicateCandidate } from "@/lib/transactions/booking-duplicate-detection";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatAmount, formatCurrency } from "@/lib/utils";
+import { NEEDS_DOC_SOURCE_TYPES } from "@/lib/worklist/types";
 import {
   type BookingTemplateCategory,
   type BookingTemplateLibrary,
@@ -113,12 +149,13 @@ import {
 } from "@/types";
 
 /**
- * Port of Accounted's src/components/bookkeeping/JournalEntryForm.tsx (bookkeeping.web.05), the manual verifikat form.
+ * Port of Accounted's src/components/bookkeeping/JournalEntryForm.tsx (bookkeeping.web.05, brought to the f55bc8614
+ * pin by bookkeeping.delta.06), the manual verifikat form.
  *
  * Fortknox: every `fetch('/api/...')` goes through apiFetch with the path minus `/api` (PLAN §1 decision 4), so
  * `submitUrl` is an API path without the prefix too (EditKonteringDialog passes
  * `/extensions/ext/invoice-inbox/items/{id}/book-direct`), and the default is `/bookkeeping/journal-entries`.
- * next/navigation is the app router, next-intl is use-intl (same keys).
+ * next/link is the TanStack Router Link, next-intl is use-intl (same keys).
  */
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = CURRENCIES.map(
@@ -138,11 +175,18 @@ export interface FormLine {
   tax_code?: string | null;
   /** SIE dimension map {sie_dim_no: object_code}, e.g. {"1":"KS01","6":"P001"}. */
   dimensions?: Record<string, string>;
+  /** The momskod chosen for the line (crm#1096): a reverse-charge purchase whose
+   *  fiktiv-moms and basis lines are generated under it, null when switched
+   *  off, unset when the line follows its account (lib/bookkeeping/voucher-
+   *  line-vat-code.ts). Never sent: the generated lines are what the
+   *  declaration reads. */
+  vat_code?: VoucherLineVatCode | null;
 }
 
 interface Props {
   onCreated?: () => void;
-  onEntryCreated?: (entryId: string) => void;
+  /** Called with the new entry's id and what the booking door answered about it. */
+  onEntryCreated?: (entryId: string, booked: BookedEntry) => void;
   initialLines?: FormLine[];
   initialDate?: string;
   initialDescription?: string;
@@ -156,6 +200,11 @@ interface Props {
   /** Render without the Card chrome (e.g. inside a dialog) but keep the full
    *  non-embedded field set (series, notes, documents, voucher hint). */
   bare?: boolean;
+  /** The form sits on a page (the booking screen), not in a dialog: the
+   *  verifikat header has no raised box of its own (Stil v3: no cards inside
+   *  the panel), only a hairline under it, so its fields share the rows' left
+   *  edge. */
+  onPage?: boolean;
   /** Edit an existing DRAFT in place: the form PATCHes this entry instead of
    *  creating a new one. Only the draft's header + lines are updated. */
   editEntryId?: string;
@@ -187,6 +236,16 @@ interface Props {
   /** Fired after the duplicate guard's match action links the transaction to
    *  the existing voucher (no new entry was created). */
   onDuplicateMatched?: (journalEntryId: string) => void;
+  /** Fired on mount and whenever the form gains or loses unsaved input, so a
+   *  host dialog can let Escape close it only while nothing would be lost. */
+  onHasContentChange?: (hasContent: boolean) => void;
+  /** Fired on mount and whenever the attached files change (a drop, a
+   *  finished upload, a removal, the reset after a save), so a host dialog
+   *  can show the underlag beside the rows. The form keeps the list. */
+  onUploadedFilesChange?: (files: UploadedFile[]) => void;
+  /** A wider surface that also takes a dropped file for the form's own
+   *  upload zone (the booking screen: a drop anywhere on the page). */
+  uploadDropSurfaceRef?: React.RefObject<HTMLElement | null>;
 }
 
 const BLANK_LINE: FormLine = {
@@ -195,6 +254,41 @@ const BLANK_LINE: FormLine = {
   credit_amount: "",
   line_description: "",
 };
+
+/** The header's columns: date (when shown), description, series (when shown). Literal classes for Tailwind. */
+function headerColumns(date: boolean, series: boolean): string {
+  if (date && series) return "sm:grid-cols-[9.5rem_minmax(0,1fr)_14rem]";
+  if (date) return "sm:grid-cols-[9.5rem_minmax(0,1fr)]";
+  if (series) return "sm:grid-cols-[minmax(0,1fr)_14rem]";
+  return "";
+}
+
+/**
+ * What the form holds, for the leave warning and Rensa: its texts and every
+ * row that says something (the trailing blank row says nothing).
+ */
+function formContentKey(
+  description: string,
+  notes: string,
+  lines: FormLine[],
+): string {
+  return JSON.stringify([
+    description,
+    notes,
+    lines
+      .filter((l) => !isBlankVoucherRow(l) || l.line_description !== "")
+      .map((l) => [
+        l.account_number,
+        l.debit_amount,
+        l.credit_amount,
+        l.line_description,
+      ]),
+  ]);
+}
+const BLANK_FORM_CONTENT = formContentKey("", "", []);
+
+/** Source types whose verifikat show "Underlag saknas" until one is attached or waived. */
+const NEEDS_DOC = new Set<string>(NEEDS_DOC_SOURCE_TYPES);
 
 export default function JournalEntryForm({
   onCreated,
@@ -209,6 +303,7 @@ export default function JournalEntryForm({
   submitUrl,
   embedded,
   bare,
+  onPage = false,
   editEntryId,
   initialCurrency,
   initialExchangeRate,
@@ -219,16 +314,21 @@ export default function JournalEntryForm({
   seriesPicker,
   cashAccountId,
   onDuplicateMatched,
+  onHasContentChange,
+  onUploadedFilesChange,
+  uploadDropSurfaceRef,
 }: Props) {
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
-  const router = useAppRouter();
   const { company } = useCompany();
   const t = useTranslations("journal_form");
   // Reused only for the bilingual entity-type labels the shared TemplateForm
   // expects (matches BookingTemplatesPanel); the form itself already pulls its
   // copy from this namespace.
   const tTpl = useTranslations("settings_booking_templates");
+  // The words of the verifikat list's own "Inget underlag krävs" switch
+  // (NoDocRequiredToggle), so both places say the same thing.
+  const tList = useTranslations("journal_list");
   const locale = useLocale();
   // Session-cached reference data (lib/reference-data): seeded by the
   // dashboard layout, so the period select, the account picker and the
@@ -238,7 +338,7 @@ export default function JournalEntryForm({
   const { settings: companySettings } = useCompanySettings();
   const [selectedPeriod, setSelectedPeriod] = useState("");
   const [entryDate, setEntryDate] = useState(
-    initialDate ?? new Date().toISOString().split("T")[0],
+    initialDate ?? todayIsoStockholm(),
   );
   const [description, setDescription] = useState(initialDescription ?? "");
   const [notes, setNotes] = useState(initialNotes ?? "");
@@ -253,7 +353,7 @@ export default function JournalEntryForm({
   // `lines` are the ONE source of truth: this state only drives the header
   // comboboxes; setHeaderDimension writes the default through to the rows.
   const [headerDims, setHeaderDims] = useState<Record<string, string>>({});
-  // Which row's dimension popover is open (desktop table), and its container
+  // Which row's dimension popover is open, and its container
   // for the outside-click close.
   const [dimPopoverRow, setDimPopoverRow] = useState<number | null>(null);
   const dimPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -282,11 +382,6 @@ export default function JournalEntryForm({
   // effect below.
   const seriesMapRef = useRef<Record<string, string> | null>(null);
   const defaultSeriesRef = useRef<string>("A");
-  // Series letters this company has configured beyond the fixed presets. The
-  // dropdown is a closed list, so anything already in use (a legacy letter, an
-  // override in the per-source-type map) has to stay selectable: otherwise the
-  // Select would render blank on a value it does not offer.
-  const [configuredSeries, setConfiguredSeries] = useState<string[]>([]);
   // Mirror of effectiveSourceType for the settings-fetch callback: if a template
   // routed the source type before /api/settings resolved, the late callback must
   // re-apply the series for the ROUTED type, not the mount-time base (otherwise
@@ -309,16 +404,66 @@ export default function JournalEntryForm({
     force: true;
     expected_duplicate_journal_entry_id: string;
   } | null>(null);
+  // Booking-time voucher warnings (VOUCHER_NEEDS_CONFIRMATION): shown in a
+  // dialog; "Bokför ändå" resends with the codes in acknowledged_warnings,
+  // and with the duplicate override of the attempt that met them, if any.
+  const [voucherWarnings, setVoucherWarnings] = useState<
+    VoucherWarning[] | null
+  >(null);
+  const acknowledgedWarningsRef = useRef<{
+    acknowledged_warnings: string[];
+  } | null>(null);
+  const warningsForceRef = useRef<{
+    force: true;
+    expected_duplicate_journal_entry_id: string;
+  } | null>(null);
   const [showReview, setShowReview] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const saveAsDraftRef = useRef(false);
   const [showNoDocWarning, setShowNoDocWarning] = useState(false);
+  // "Inget underlag krävs" in the no-underlag step: off until the person
+  // turns it on, so a verifikat that needs a receipt never leaves the
+  // missing-underlag list by default. Sent with the posting only.
+  const [noDocRequired, setNoDocRequired] = useState(false);
+  const [noDocReason, setNoDocReason] = useState("");
+  const noDocFieldId = useId();
   // The what's-missing lines render only after a submit attempt (error-on-
   // submit), never as standing chrome on an empty form. The buttons stay
   // enabled so the attempt can happen; the handlers gate on validity.
   const [showValidationHints, setShowValidationHints] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-  const { accounts } = useAccounts();
+  // "Inget underlag krävs" is offered where this form creates the verifikat
+  // through the manual journal-entry door (not a draft edit, a bank row or
+  // another door that answers its own way), for a source type that needs
+  // underlag, while none is attached.
+  const offerNoDocChoice =
+    !embedded &&
+    !editEntryId &&
+    !submitUrl &&
+    NEEDS_DOC.has(effectiveSourceType) &&
+    !uploadedFiles.some((f) => f.status === "uploaded");
+  const sendNoDocRequired = offerNoDocChoice && noDocRequired;
+  const {
+    accounts,
+    isLoading: accountsLoading,
+    error: accountsError,
+  } = useAccounts();
+  // Chart row per account number: what a line's momskod may be follows the
+  // account's own momskod (crm#1096). Until the chart is known no line takes
+  // one, so a momskod never books against a guessed account rule.
+  const accountByNumber = useMemo(
+    () => new Map(accounts.map((a) => [a.account_number, a])),
+    [accounts],
+  );
+  const chartReady =
+    !accountsLoading && !(accountsError && accounts.length === 0);
+  const vatRowOf = useMemo(
+    () =>
+      chartReady
+        ? (accountNumber: string) => accountByNumber.get(accountNumber)
+        : null,
+    [chartReady, accountByNumber],
+  );
   // Full BAS catalogue (static reference data, fetched once per session). Lets
   // the account picker surface standard accounts the company hasn't activated
   // yet; picking one activates it at commit via the existing rail.
@@ -358,33 +503,32 @@ export default function JournalEntryForm({
   >(null);
   const [createAccountPrefill, setCreateAccountPrefill] = useState<string>("");
   // Per-row refs to the account/debit/credit inputs so the keyboard flow can
-  // advance focus with Enter: konto → debet → kredit → nästa rads konto. Two
-  // layouts render simultaneously (mobile cards + desktop table); we focus
-  // whichever one is actually visible.
-  const desktopAccountRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const mobileAccountRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const desktopDebitRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const mobileDebitRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const desktopCreditRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const mobileCreditRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // advance focus with Enter: konto → debet → kredit → nästa rads konto.
+  const accountRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const debitRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const creditRefs = useRef<(HTMLInputElement | null)[]>([]);
   // Confirm button in the inline (bare) review, focused on open so Enter posts.
   const bareConfirmRef = useRef<HTMLButtonElement>(null);
 
   const isForeign = entryCurrency !== "SEK";
+  // A bank row's date is the row's: the header shows no date field for it.
+  const showHeaderDate = !(embedded && initialDate);
 
   const isUploading = uploadedFiles.some((f) => f.status === "uploading");
 
-  const hasContent =
-    description !== "" ||
-    notes !== "" ||
-    lines.some(
-      (l) =>
-        l.account_number !== "" ||
-        l.debit_amount !== "" ||
-        l.credit_amount !== "",
-    ) ||
-    uploadedFiles.length > 0;
+  // Unsaved input is a change from how the form opened, or a file: a bank
+  // row's prefilled lines or a copied verifikat are not the person's input,
+  // so leaving one untouched asks nothing and offers nothing to clear.
+  const contentKey = formContentKey(description, notes, lines);
+  const [openedWith, setOpenedWith] = useState(contentKey);
+  const hasContent = contentKey !== openedWith || uploadedFiles.length > 0;
   useUnsavedChanges(hasContent);
+  useEffect(() => {
+    onHasContentChange?.(hasContent);
+  }, [hasContent, onHasContentChange]);
+  useEffect(() => {
+    onUploadedFilesChange?.(uploadedFiles);
+  }, [uploadedFiles, onUploadedFilesChange]);
 
   // Resolve + set the default voucher series for a source type from the cached
   // company config: prefer the per-source-type mapping, fall back to the legacy
@@ -397,18 +541,13 @@ export default function JournalEntryForm({
     );
   }, []);
 
-  // The series picker: the fixed Swedish presets first, then any letter this
-  // company already uses (settings map, global default, or the series a draft
-  // was saved with) so no existing value falls out of the list. Names come
-  // from the company's own voucher_series_labels, preset text as fallback.
+  // The series picker: the Swedish presets first, then every other letter
+  // A-Z. Names come from the company's own voucher_series_labels, preset
+  // text as fallback.
   const seriesLabels = companySettings?.voucher_series_labels ?? null;
   const seriesOptions = useMemo(
-    () =>
-      buildVoucherSeriesOptions(seriesLabels, [
-        ...configuredSeries,
-        voucherSeries,
-      ]),
-    [seriesLabels, configuredSeries, voucherSeries],
+    () => buildVoucherSeriesOptions(seriesLabels),
+    [seriesLabels],
   );
 
   useEffect(() => {
@@ -433,18 +572,6 @@ export default function JournalEntryForm({
         string
       > | null) ?? null;
     defaultSeriesRef.current = companySettings.default_voucher_series || "A";
-    setConfiguredSeries(
-      Array.from(
-        new Set(
-          [
-            ...Object.values(seriesMapRef.current || {}),
-            defaultSeriesRef.current,
-          ].filter(
-            (v): v is string => typeof v === "string" && /^[A-Z]$/.test(v),
-          ),
-        ),
-      ),
-    );
     if (!embedded && !editEntryId) {
       applySeriesForSourceType(effectiveSourceTypeRef.current);
     }
@@ -779,15 +906,39 @@ export default function JournalEntryForm({
     };
   }, [dimPopoverRow]);
 
-  const updateLine = (index: number, field: keyof FormLine, value: string) => {
+  const updateLine = (
+    index: number,
+    field: keyof FormLine,
+    value: string,
+    // An account created a moment ago: not in `accounts` as this closure sees it.
+    createdAccount?: { account_number: string; account_name?: string },
+  ) => {
+    // An amount needs nothing but the row itself, so it is written on the
+    // latest rows: two amount writes in one tick (a minus figure moved to the
+    // other side as the next field proposes its own) both land. A figure on
+    // one side clears the other.
+    if (field === "debit_amount" || field === "credit_amount") {
+      const other = field === "debit_amount" ? "credit_amount" : "debit_amount";
+      setLines((current) =>
+        current.map((line, i) =>
+          i === index
+            ? { ...line, [field]: value, ...(value ? { [other]: "" } : {}) }
+            : line,
+        ),
+      );
+      return;
+    }
+
     const updated = [...lines];
     updated[index] = { ...updated[index], [field]: value };
 
-    // If entering debit, clear credit and vice versa
-    if (field === "debit_amount" && value) {
-      updated[index].credit_amount = "";
-    } else if (field === "credit_amount" && value) {
-      updated[index].debit_amount = "";
+    // A new account decides the momskod again (crm#1096), except that a code
+    // chosen on an ordinary cost account survives a correction to another one.
+    if (field === "account_number" && value !== lines[index]?.account_number) {
+      updated[index].vat_code = vatCodeAfterAccountChange(
+        lines[index]?.vat_code,
+        vatCodeRuleForAccount(value, accountByNumber.get(value)),
+      );
     }
 
     // Auto-fill line description from account name when selecting an account.
@@ -799,8 +950,9 @@ export default function JournalEntryForm({
       // the chosen account isn't in the active chart yet.
       const account =
         accounts.find((a) => a.account_number === value) ??
-        catalog.find((a) => a.account_number === value);
-      if (account) {
+        catalog.find((a) => a.account_number === value) ??
+        (createdAccount?.account_number === value ? createdAccount : undefined);
+      if (account?.account_name) {
         updated[index].line_description = account.account_name;
         // Fortnox-style: seed the verifikationstext from the first row's account
         // when the user hasn't typed one yet. Non-destructive: never overwrites.
@@ -811,6 +963,15 @@ export default function JournalEntryForm({
     }
 
     setLines(updated);
+  };
+
+  const updateLineVatCode = (
+    index: number,
+    code: VoucherLineVatCode | null | undefined,
+  ) => {
+    setLines((ls) =>
+      ls.map((l, i) => (i === index ? { ...l, vat_code: code } : l)),
+    );
   };
 
   // Outstanding imbalance from every line except `excludeIndex`.
@@ -842,7 +1003,7 @@ export default function JournalEntryForm({
     updateLine(
       index,
       side === "debit" ? "debit_amount" : "credit_amount",
-      fill.toFixed(2),
+      formatAmountInput(fill, "."),
     );
   };
 
@@ -850,9 +1011,11 @@ export default function JournalEntryForm({
   // difference, so the closing row of a moms-split voucher fills itself. The
   // proposal is pre-selected: typing replaces it, which keeps a multi-row split
   // exactly as fast as before. Guards: the row must already have an account (so
-  // you can tab through the trailing blank row), both amounts must still be
-  // empty (never overwrite a typed figure), and the difference must belong on
-  // this side.
+  // you can tab through the trailing blank row) and both amounts must still be
+  // empty (never overwrite a typed figure). A difference that belongs in
+  // kredit is proposed there while focus stays in debet, where it lands after
+  // an account is chosen: the figure shows in its own column, a debit typed
+  // instead clears it, and Tab or Enter moves onto it.
   const handleAmountFocus =
     (index: number, side: "debit" | "credit") =>
     (e: React.FocusEvent<HTMLInputElement>) => {
@@ -861,35 +1024,20 @@ export default function JournalEntryForm({
       if (!line?.account_number) return;
       if (line.debit_amount || line.credit_amount) return;
       const diff = computeBalancingDiff(index);
-      const fill = side === "debit" ? diff : -diff;
-      if (fill <= 0) return;
-      updateLine(
-        index,
-        side === "debit" ? "debit_amount" : "credit_amount",
-        fill.toFixed(2),
-      );
+      const focused = side === "debit" ? "debit_amount" : "credit_amount";
+      const proposeIn = balancingProposalSide(focused, diff);
+      if (!proposeIn) return;
+      updateLine(index, proposeIn, formatAmountInput(Math.abs(diff), "."));
       // Select after the controlled re-render has written the value.
-      requestAnimationFrame(() => target.select());
+      if (proposeIn === focused) requestAnimationFrame(() => target.select());
     };
 
   // Move focus to a row's input. Deferred a frame so it runs after any
-  // re-render (e.g. the auto-appended trailing row). offsetParent is null for
-  // display:none elements, so this picks whichever layout is currently visible.
+  // re-render (e.g. the auto-appended trailing row).
   const focusRowInput = useCallback(
-    (
-      desktop: React.RefObject<(HTMLInputElement | null)[]>,
-      mobile: React.RefObject<(HTMLInputElement | null)[]>,
-      index: number,
-    ) => {
+    (refs: React.RefObject<(HTMLInputElement | null)[]>, index: number) => {
       requestAnimationFrame(() => {
-        const d = desktop.current?.[index];
-        const m = mobile.current?.[index];
-        const target =
-          d && d.offsetParent !== null
-            ? d
-            : m && m.offsetParent !== null
-              ? m
-              : (d ?? m);
+        const target = refs.current?.[index];
         target?.focus();
         target?.select?.();
       });
@@ -897,17 +1045,15 @@ export default function JournalEntryForm({
     [],
   );
   const focusAccount = useCallback(
-    (index: number) =>
-      focusRowInput(desktopAccountRefs, mobileAccountRefs, index),
+    (index: number) => focusRowInput(accountRefs, index),
     [focusRowInput],
   );
   const focusDebit = useCallback(
-    (index: number) => focusRowInput(desktopDebitRefs, mobileDebitRefs, index),
+    (index: number) => focusRowInput(debitRefs, index),
     [focusRowInput],
   );
   const focusCredit = useCallback(
-    (index: number) =>
-      focusRowInput(desktopCreditRefs, mobileCreditRefs, index),
+    (index: number) => focusRowInput(creditRefs, index),
     [focusRowInput],
   );
 
@@ -917,15 +1063,22 @@ export default function JournalEntryForm({
   // The guard lives inside the functional updater so chained updates see each
   // other's result, making it idempotent and safe under StrictMode's dev-only
   // double-invoke (no runaway append, no double blank row).
+  //
+  // A blank last row needs nothing, so no update is made then. This effect
+  // runs after every keystroke in a row, and right after a render React does
+  // not drop an update that changes nothing: it leaves one more render
+  // pending behind the keystroke. React counts each commit that leaves one
+  // pending as nested: keystrokes handled before that render ran (fast typing
+  // of a long radtext) added up, and past 50 the next keystroke threw
+  // "Maximum update depth exceeded" (React #185) in its own setLines.
   useEffect(() => {
+    const last = lines[lines.length - 1];
+    if (!last || isBlankVoucherRow(last)) return;
     setLines((prev) => {
-      const last = prev[prev.length - 1];
-      if (!last) return prev;
-      const trailingBlank =
-        last.account_number === "" &&
-        last.debit_amount === "" &&
-        last.credit_amount === "";
-      return trailingBlank ? prev : [...prev, makeBlankLine()];
+      const latest = prev[prev.length - 1];
+      return !latest || isBlankVoucherRow(latest)
+        ? prev
+        : [...prev, makeBlankLine()];
     });
   }, [lines, makeBlankLine]);
 
@@ -953,33 +1106,71 @@ export default function JournalEntryForm({
     // Row counts as incomplete if exactly one of (account, amount) is present.
     return hasAccount !== hasAmount;
   }).length;
-  const totalDebit = submittableLines.reduce(
-    (sum, l) => sum + (Number.parseFloat(l.debit_amount) || 0),
-    0,
-  );
-  const totalCredit = submittableLines.reduce(
-    (sum, l) => sum + (Number.parseFloat(l.credit_amount) || 0),
-    0,
-  );
+  const { totalDebit, balanced } = lineBalance(submittableLines);
   const isBalanced =
-    Math.round((totalDebit - totalCredit) * 100) === 0 &&
-    totalDebit > 0 &&
-    submittableLines.length >= 2 &&
-    incompleteLineCount === 0;
+    balanced && submittableLines.length >= 2 && incompleteLineCount === 0;
 
-  // Account number → BAS name, so derived template lines get meaningful labels.
+  // Each line with the lines its momskod generates (crm#1096). Derived on every
+  // render, never stored, so they follow the line's amount, account and code.
+  // They net to zero, so balance and the FX base above stay on the typed lines;
+  // bookedLines is the verifikat that is shown, saved as mall and posted.
+  const lineGroups = useMemo(
+    () => groupVoucherLinesWithVatCodes(lines, vatRowOf),
+    [lines, vatRowOf],
+  );
+  const bookedLines = useMemo<FormLine[]>(
+    () => lineGroups.flatMap((group) => [group.line, ...group.generated]),
+    [lineGroups],
+  );
+  const generatedTotals = lineGroups.reduce(
+    (sum, group) => {
+      for (const l of group.generated) {
+        sum.debit += Number.parseFloat(l.debit_amount) || 0;
+        sum.credit += Number.parseFloat(l.credit_amount) || 0;
+      }
+      return sum;
+    },
+    { debit: 0, credit: 0 },
+  );
+  // Summa adds up every amount on the rows, so it agrees with what they show
+  // (an amount on a row still without an account counts); whether the
+  // verifikat can be booked stays on the submittable lines above.
+  const shownBalance = lineBalance(lines);
+  const shownTotalDebit = roundOre(
+    shownBalance.totalDebit + generatedTotals.debit,
+  );
+  const shownTotalCredit = roundOre(
+    shownBalance.totalCredit + generatedTotals.credit,
+  );
+  const vatCodeConflicts = vatCodeConflictAccounts(lineGroups);
+  const hasVatCodeConflict = vatCodeConflicts.length > 0;
+
+  // A saved draft or a Kopiera copy of a verifikat this form posted carries
+  // what a momskod generated as ordinary lines, directly under their line:
+  // fold them back into that line's momskod once the chart is known, so they
+  // follow the line again. Lines from bank and inbox proposals are placed
+  // elsewhere and stay as typed. A draft being edited keeps its saved shape.
+  const vatFoldPendingRef = useRef(initialLines !== undefined);
+  useEffect(() => {
+    if (!vatFoldPendingRef.current || !vatRowOf) return;
+    vatFoldPendingRef.current = false;
+    setLines((prev) =>
+      foldGeneratedVatLines(prev, vatRowOf, { stored: !!editEntryId }),
+    );
+  }, [vatRowOf, editEntryId]);
+
+  // Account number → name, so derived template lines get meaningful labels
+  // and the Konto field names the account beside its number: the company's
+  // chart, then BAS for a standard account not activated yet.
   const accountNameMap = useMemo(
-    () =>
-      Object.fromEntries(
-        catalog.map((a) => [a.account_number, a.account_name]),
-      ),
-    [catalog],
+    () => templateAccountNames(accounts, catalog),
+    [accounts, catalog],
   );
   // Template lines derived from the current kontering. Fewer than two usable
   // lines (a 4-digit account + an amount) disables "Spara som mall".
   const derivedTemplateLines = useMemo(
-    () => deriveTemplateLinesFromBooking(lines, accountNameMap),
-    [lines, accountNameMap],
+    () => deriveTemplateLinesFromBooking(bookedLines, accountNameMap),
+    [bookedLines, accountNameMap],
   );
 
   const rate = Number.parseFloat(exchangeRate) || 0;
@@ -996,7 +1187,7 @@ export default function JournalEntryForm({
   // The expected SEK equivalent based on foreign amount × rate
   const computedSekAmount =
     isForeign && rate > 0 && computedForeignAmount > 0
-      ? Math.round(computedForeignAmount * rate * 100) / 100
+      ? sekOfForeign(computedForeignAmount, rate)
       : 0;
 
   // Month/period safety signals surfaced at the review step (not as a blocking
@@ -1054,6 +1245,7 @@ export default function JournalEntryForm({
   // would tag it into the moms series and skip the manual-entry underlag
   // tracking. Posted entries are immutable, so that mistag is storno-only.
   const handleClearAll = () => {
+    setOpenedWith(BLANK_FORM_CONTENT);
     setDescription("");
     setNotes("");
     setUploadedFiles([]);
@@ -1062,6 +1254,8 @@ export default function JournalEntryForm({
     setEntryCurrency("SEK");
     setExchangeRate("");
     setForeignAmount("");
+    setNoDocRequired(false);
+    setNoDocReason("");
     if (!embedded && !editEntryId) {
       const base = sourceType ?? "manual";
       if (base !== effectiveSourceType) {
@@ -1084,13 +1278,22 @@ export default function JournalEntryForm({
   // Only the number is required: the dialog also reaches here after
   // reactivating an existing account, where the rest of the row is whatever
   // the company already had stored and is picked up by fetchAccounts.
-  const handleAccountCreated = async (account: { account_number: string }) => {
+  //
+  // The create path also reports the new account's name. The refreshed chart
+  // is not visible in this closure, so the name is handed to updateLine: a
+  // new own account fills the line description like a BAS account does
+  // (crm#1821).
+  const handleAccountCreated = async (account: {
+    account_number: string;
+    account_name?: string;
+  }) => {
     await invalidateReferenceData("ref:accounts");
     if (creatingAccountForLine != null) {
       updateLine(
         creatingAccountForLine,
         "account_number",
         account.account_number,
+        account,
       );
     }
     setCreatingAccountForLine(null);
@@ -1098,7 +1301,13 @@ export default function JournalEntryForm({
   };
 
   const handleReview = () => {
-    if (!selectedPeriod || !description || !isBalanced || periodMismatch) {
+    if (
+      !selectedPeriod ||
+      !description ||
+      !isBalanced ||
+      periodMismatch ||
+      hasVatCodeConflict
+    ) {
       setShowValidationHints(true);
       return;
     }
@@ -1132,15 +1341,11 @@ export default function JournalEntryForm({
     else focusCredit(action.row);
   };
 
-  // Which konteringsrad's account input (desktop or mobile) an element is,
-  // or -1. The account combobox takes no onKeyDown, so the form-level handler
-  // recognises it by its ref.
-  const accountRowOf = (el: EventTarget) => {
-    const d = desktopAccountRefs.current.indexOf(el as HTMLInputElement);
-    return d !== -1
-      ? d
-      : mobileAccountRefs.current.indexOf(el as HTMLInputElement);
-  };
+  // Which konteringsrad's account input an element is, or -1. The account
+  // combobox takes no onKeyDown, so the form-level handler recognises it by
+  // its ref.
+  const accountRowOf = (el: EventTarget) =>
+    accountRefs.current.indexOf(el as HTMLInputElement);
 
   // Form-level Enter. Inside the konteringsrader Enter moves forward and only
   // an empty row's empty account field opens the review; any other control
@@ -1203,7 +1408,8 @@ export default function JournalEntryForm({
   // Inner submit: builds payload, POSTs, throws a structured error on failure
   // (so the activation hook can intercept ACCOUNTS_NOT_IN_CHART).
   const postJournalEntry = useCallback(async () => {
-    const submittableLines = lines.filter(
+    // bookedLines: the typed lines plus what their momskoder generate.
+    const submittableLines = bookedLines.filter(
       (l) => l.account_number && (l.debit_amount || l.credit_amount),
     );
 
@@ -1317,18 +1523,24 @@ export default function JournalEntryForm({
         // handleBookAnyway). Stripped by schemas that don't declare it, so a
         // stray value never reaches the manual journal-entry endpoint.
         ...(forceDuplicateRef.current ?? {}),
+        // Set only when resending past the booking-time voucher warnings
+        // (handleConfirmWarnings). Same strip-safety as the force fields.
+        ...(acknowledgedWarningsRef.current ?? {}),
+        // "Inget underlag krävs" from the no-underlag step: the route marks the
+        // verifikat it posts. Never with a draft.
+        ...(sendNoDocRequired && !saveAsDraftRef.current
+          ? { no_document_required: { reason: noDocReason.trim() || null } }
+          : {}),
         // Fields only the caller's endpoint knows about. Same safety as above:
         // a schema that does not declare a key strips it, so this cannot leak
         // into the manual journal-entry route.
         ...(extraBody ?? {}),
       }),
     });
-    return (await throwOnStructuredError(res)) as {
-      data?: { id?: string; voucher_series?: string; voucher_number?: number };
-      journal_entry_id?: string;
-    };
+    // Each door answers its own shape (lib/bookkeeping/booking-answer.ts).
+    return bookedEntryOf(await throwOnStructuredError(res));
   }, [
-    lines,
+    bookedLines,
     rate,
     entryCurrency,
     computedForeignAmount,
@@ -1343,6 +1555,8 @@ export default function JournalEntryForm({
     voucherSeries,
     seriesResolved,
     notes,
+    sendNoDocRequired,
+    noDocReason,
     extraBody,
   ]);
 
@@ -1397,10 +1611,10 @@ export default function JournalEntryForm({
     setIsSubmitting(true);
     saveAsDraftRef.current = false;
     try {
-      const result = await runSubmit();
+      const booked = await runSubmit();
 
-      const journalEntryId = result.data?.id ?? result.journal_entry_id;
-      const voucher = formatVoucher(result.data ?? {});
+      const journalEntryId = booked.id ?? undefined;
+      const voucher = formatVoucher(booked);
       const linkFailures = await linkUploadedDocuments(journalEntryId);
 
       if (linkFailures.length > 0) {
@@ -1416,13 +1630,22 @@ export default function JournalEntryForm({
           }),
           variant: "destructive",
           action: journalEntryId ? (
-            <ToastAction
-              altText={t("toast_open_entry")}
-              onClick={() => router.push(`/bookkeeping/${journalEntryId}`)}
-            >
-              {t("toast_open_entry")}
+            <ToastAction altText={t("toast_open_entry")} asChild>
+              <Link to={`/bookkeeping/${journalEntryId}` as string}>
+                {t("toast_open_entry")}
+              </Link>
             </ToastAction>
           ) : undefined,
+        });
+      } else if (booked.no_document_required === false) {
+        // Posted, but "Inget underlag krävs" did not stick: the verifikat
+        // shows as missing underlag until it is marked in the list.
+        toast({
+          title: t("toast_created_no_doc_mark_failed_title"),
+          description: t("toast_created_no_doc_mark_failed_description", {
+            voucher,
+          }),
+          variant: "destructive",
         });
       } else {
         toast({
@@ -1432,6 +1655,7 @@ export default function JournalEntryForm({
       }
       setLastPostedMonth(entryDate.slice(0, 7));
       setShowReview(false);
+      setOpenedWith(BLANK_FORM_CONTENT);
       setDescription("");
       setNotes("");
       setLines([{ ...BLANK_LINE }, { ...BLANK_LINE }]);
@@ -1439,9 +1663,11 @@ export default function JournalEntryForm({
       setEntryCurrency("SEK");
       setExchangeRate("");
       setForeignAmount("");
+      setNoDocRequired(false);
+      setNoDocReason("");
       onCreated?.();
       if (journalEntryId) {
-        onEntryCreated?.(journalEntryId);
+        onEntryCreated?.(journalEntryId, booked);
       }
     } catch (err) {
       if (err instanceof Error && err.message === "cancelled") {
@@ -1451,13 +1677,24 @@ export default function JournalEntryForm({
           body?: {
             error?: {
               code?: string;
-              details?: { candidate?: BookedDuplicateCandidate };
+              details?: {
+                candidate?: BookedDuplicateCandidate;
+                warnings?: VoucherWarning[];
+              };
             };
           };
           status?: number;
         };
         const candidate = anyErr.body?.error?.details?.candidate;
+        const warnings = anyErr.body?.error?.details?.warnings;
         if (
+          anyErr.body?.error?.code === "VOUCHER_NEEDS_CONFIRMATION" &&
+          Array.isArray(warnings)
+        ) {
+          // Keep the duplicate override of this attempt for the resend.
+          warningsForceRef.current = forceDuplicateRef.current;
+          setVoucherWarnings(warnings);
+        } else if (
           anyErr.body?.error?.code === "TRANSACTION_BOOK_POSSIBLE_DUPLICATE" &&
           candidate
         ) {
@@ -1503,8 +1740,34 @@ export default function JournalEntryForm({
     }
   };
 
+  // Resend past the booking-time voucher warnings the person just read: the
+  // server checks again and refuses anything new, so this confirms exactly
+  // what the dialog showed.
+  const handleConfirmWarnings = async () => {
+    const warnings = voucherWarnings;
+    if (!warnings) return;
+    acknowledgedWarningsRef.current = {
+      acknowledged_warnings: warnings.map((w) => w.code),
+    };
+    forceDuplicateRef.current = warningsForceRef.current;
+    setVoucherWarnings(null);
+    try {
+      await handleConfirm();
+    } finally {
+      acknowledgedWarningsRef.current = null;
+      forceDuplicateRef.current = null;
+      warningsForceRef.current = null;
+    }
+  };
+
   const handleSaveDraft = async () => {
-    if (!selectedPeriod || !description || !isBalanced || periodMismatch) {
+    if (
+      !selectedPeriod ||
+      !description ||
+      !isBalanced ||
+      periodMismatch ||
+      hasVatCodeConflict
+    ) {
       setShowValidationHints(true);
       return;
     }
@@ -1512,9 +1775,9 @@ export default function JournalEntryForm({
     setIsSavingDraft(true);
     saveAsDraftRef.current = true;
     try {
-      const result = await runSubmit();
+      const booked = await runSubmit();
 
-      const journalEntryId = result.data?.id ?? result.journal_entry_id;
+      const journalEntryId = booked.id ?? undefined;
       const linkFailures = await linkUploadedDocuments(journalEntryId);
 
       if (linkFailures.length > 0) {
@@ -1528,11 +1791,10 @@ export default function JournalEntryForm({
           }),
           variant: "destructive",
           action: journalEntryId ? (
-            <ToastAction
-              altText={t("toast_open_entry")}
-              onClick={() => router.push(`/bookkeeping/${journalEntryId}`)}
-            >
-              {t("toast_open_entry")}
+            <ToastAction altText={t("toast_open_entry")} asChild>
+              <Link to={`/bookkeeping/${journalEntryId}` as string}>
+                {t("toast_open_entry")}
+              </Link>
             </ToastAction>
           ) : undefined,
         });
@@ -1542,6 +1804,7 @@ export default function JournalEntryForm({
           description: t("toast_draft_saved_description"),
         });
       }
+      setOpenedWith(BLANK_FORM_CONTENT);
       setDescription("");
       setNotes("");
       setLines([{ ...BLANK_LINE }, { ...BLANK_LINE }]);
@@ -1549,9 +1812,11 @@ export default function JournalEntryForm({
       setEntryCurrency("SEK");
       setExchangeRate("");
       setForeignAmount("");
+      setNoDocRequired(false);
+      setNoDocReason("");
       onCreated?.();
       if (journalEntryId) {
-        onEntryCreated?.(journalEntryId);
+        onEntryCreated?.(journalEntryId, booked);
       }
     } catch (err) {
       if (err instanceof Error && err.message === "cancelled") {
@@ -1577,7 +1842,13 @@ export default function JournalEntryForm({
   // editEntryId URL) and keep it a draft. No field reset: the host dialog
   // closes on success via onUpdated.
   const handleSaveEdit = async () => {
-    if (!selectedPeriod || !description || !isBalanced || periodMismatch) {
+    if (
+      !selectedPeriod ||
+      !description ||
+      !isBalanced ||
+      periodMismatch ||
+      hasVatCodeConflict
+    ) {
       setShowValidationHints(true);
       return;
     }
@@ -1609,6 +1880,61 @@ export default function JournalEntryForm({
     }
   };
 
+  // What the primary will make, on the action row's left (Stil v3 footer
+  // anatomy); said only once the next number is known, never guessed.
+  const createsLine =
+    nextVoucherNumber != null ? (
+      <DialogConsequence>
+        {t("consequence_creates_voucher", {
+          voucher: formatVoucher({
+            voucher_series: voucherSeries,
+            voucher_number: nextVoucherNumber,
+          }),
+        })}
+      </DialogConsequence>
+    ) : null;
+
+  // The no-underlag step's "Inget underlag krävs": off by default, with the
+  // same optional reason (max 200 characters) as the list's switch. On, the
+  // posting marks the verifikat, so it never shows as "Underlag saknas".
+  const noDocChoice = offerNoDocChoice ? (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Switch
+          id={`${noDocFieldId}-switch`}
+          checked={noDocRequired}
+          onCheckedChange={setNoDocRequired}
+          disabled={isSubmitting}
+        />
+        <Label
+          htmlFor={`${noDocFieldId}-switch`}
+          className="cursor-pointer text-sm"
+        >
+          {tList("no_doc_required_toggle")}
+        </Label>
+      </div>
+      {noDocRequired && (
+        <div>
+          <Label
+            htmlFor={`${noDocFieldId}-reason`}
+            className="text-xs text-muted-foreground"
+          >
+            {tList("no_doc_required_reason_add")}
+          </Label>
+          <Input
+            id={`${noDocFieldId}-reason`}
+            value={noDocReason}
+            onChange={(e) => setNoDocReason(e.target.value)}
+            placeholder={tList("no_doc_required_reason_placeholder")}
+            maxLength={200}
+            className="mt-1 h-8 max-w-sm"
+            disabled={isSubmitting}
+          />
+        </div>
+      )}
+    </div>
+  ) : null;
+
   // Inline review for the modal (bare): swap the form body to a read-only
   // summary instead of stacking a second dialog over the form dialog. The
   // no-underlag caveat folds in here so there's a single confirm step.
@@ -1632,7 +1958,7 @@ export default function JournalEntryForm({
         >
           ← {t("review_back")}
         </button>
-        <span className="font-display text-lg">
+        <span className="text-[15px] font-medium text-strong">
           {nextVoucherNumber != null
             ? t("review_title_with_voucher", {
                 voucher: formatVoucher({
@@ -1655,7 +1981,7 @@ export default function JournalEntryForm({
       )}
       {selectedPeriodLocked && <AttnLine>{t("review_period_locked")}</AttnLine>}
       {uploadedFiles.filter((f) => f.status === "uploaded").length === 0 && (
-        <AttnLine>{t("no_doc_body")}</AttnLine>
+        <AttnLine>{t("no_doc_attn")}</AttnLine>
       )}
 
       <JournalEntryReviewContent
@@ -1664,9 +1990,7 @@ export default function JournalEntryForm({
         description={description}
         notes={notes || undefined}
         voucherSeries={voucherSeries}
-        lines={lines}
-        totalDebit={totalDebit}
-        totalCredit={totalCredit}
+        lines={bookedLines}
         attachmentCount={
           uploadedFiles.filter((f) => f.status === "uploaded").length
         }
@@ -1674,9 +1998,12 @@ export default function JournalEntryForm({
         hideDate={false}
       />
 
-      <div className="flex justify-end gap-2 pt-2 border-t">
+      {noDocChoice}
+
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t-hairline pt-3">
+        {createsLine}
         <Button
-          variant="outline"
+          variant="ghost"
           onClick={() => setShowReview(false)}
           disabled={isSubmitting}
         >
@@ -1707,9 +2034,23 @@ export default function JournalEntryForm({
           {/* Verifikat metadata: compact bar on top (Fortnox-style). Date, series
           and period are pre-filled; the period derives from the date. The
           konteringsrader below are the focus. */}
-          <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
-            <div className="grid gap-3 grid-cols-1 sm:grid-cols-[1fr_2fr_auto]">
-              {!(embedded && initialDate) && (
+          <div
+            className={
+              onPage
+                ? "space-y-3 border-b-hairline pb-4"
+                : "rounded-lg p-3 space-y-3 bg-control shadow-raised"
+            }
+          >
+            {/* The description takes the width; the date and the series are as
+            wide as what they hold. A bank row's date is the row's and is not
+            shown, and the series then sits beside the description. */}
+            <div
+              className={cn(
+                "grid gap-3 grid-cols-1",
+                headerColumns(showHeaderDate, showSeries),
+              )}
+            >
+              {showHeaderDate && (
                 <div>
                   <Label className="text-xs text-muted-foreground">
                     {t("date")}
@@ -1735,10 +2076,10 @@ export default function JournalEntryForm({
                 />
               </div>
               {showSeries && (
-                // Closed list, not free text: the letters carry fixed meanings
-                // (A = redovisning, B = kundfakturor, ...) and a typo here silently
-                // starts a new series with its own number sequence.
-                <div className="w-full sm:w-72">
+                // A list of single letters A-Z, not free text: a typo in a text
+                // field would silently start a series no picker offers, with its
+                // own number sequence. The named presets come first.
+                <div className="w-full">
                   <Label className="text-xs text-muted-foreground">
                     {t("series")}
                   </Label>
@@ -1779,9 +2120,10 @@ export default function JournalEntryForm({
                 <span className="text-muted-foreground">
                   {t("fiscal_year")}:{" "}
                   <span className="text-foreground">
-                    {selectedPeriodObj.name}
+                    {fiscalYearShortName(selectedPeriodObj.name)}
                   </span>
-                  {nextVoucherNumber != null && (
+                  {/* Creating, the footer states the number (Skapar verifikat). */}
+                  {nextVoucherNumber != null && editEntryId && (
                     <span className="ml-2 font-mono text-foreground">
                       {voucherSeries}
                       {nextVoucherNumber}
@@ -1815,14 +2157,17 @@ export default function JournalEntryForm({
                   </SelectContent>
                 </Select>
               </div>
+              {/* A real control, not muted text: users missed the quiet
+              "+ Intern anteckning" link (accounted#183). */}
               {!embedded && !showNotes && !notes && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => setShowNotes(true)}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  + {t("internal_note")}
-                </button>
+                  <ChatBubbleLeftIcon className="h-4 w-4" />
+                  {t("add_internal_note")}
+                </Button>
               )}
               {dimensionsEnabled && !showDims && (
                 <button
@@ -1852,7 +2197,7 @@ export default function JournalEntryForm({
                       min="0"
                     />
                     {isFetchingRate && (
-                      <Loader2 className="absolute right-2 top-1.5 h-4 w-4 animate-spin text-muted-foreground" />
+                      <SpinnerIcon className="absolute right-2 top-1.5 h-4 w-4 animate-spin text-muted-foreground" />
                     )}
                   </div>
                 </div>
@@ -1865,7 +2210,7 @@ export default function JournalEntryForm({
                     value={
                       foreignAmount ||
                       (computedForeignAmount > 0 && !parsedForeignInput
-                        ? computedForeignAmount.toFixed(2)
+                        ? formatAmountInput(computedForeignAmount, ".")
                         : "")
                     }
                     onChange={(e) => setForeignAmount(e.target.value)}
@@ -1907,6 +2252,7 @@ export default function JournalEntryForm({
                   className="mt-1 resize-none"
                   rows={2}
                   maxLength={2000}
+                  autoFocus={showNotes}
                 />
               </div>
             )}
@@ -1924,8 +2270,8 @@ export default function JournalEntryForm({
             )}
 
             {periodMismatch === "no_period" && (
-              <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-3">
-                <AlertTriangle className="h-5 w-5 text-attn mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3 rounded-lg p-3 bg-control shadow-raised">
+                <ExclamationTriangleIcon className="h-5 w-5 text-attn mt-0.5 shrink-0" />
                 <div className="flex-1 text-sm text-attn">
                   <p className="font-medium">
                     {t("no_period_warning", { date: entryDate })}
@@ -1943,11 +2289,10 @@ export default function JournalEntryForm({
                 {preFyClampTarget ? (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setEntryDate(preFyClampTarget.period_start)}
                     className="shrink-0"
                   >
-                    <CalendarPlus className="h-3.5 w-3.5 mr-1.5" />
+                    <CalendarIcon className="h-3.5 w-3.5" />
                     {t("pre_fy_book_on_first_day", {
                       date: preFyClampTarget.period_start,
                     })}
@@ -1955,11 +2300,10 @@ export default function JournalEntryForm({
                 ) : (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setShowCreatePeriod(true)}
                     className="shrink-0"
                   >
-                    <CalendarPlus className="h-3.5 w-3.5 mr-1.5" />
+                    <CalendarIcon className="h-3.5 w-3.5" />
                     {t("create_period")}
                   </Button>
                 )}
@@ -1967,460 +2311,221 @@ export default function JournalEntryForm({
             )}
           </div>
 
-          {/* Entry lines: mobile cards */}
-          <div className="sm:hidden space-y-3">
-            {lines.map((line, index) => (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys the editable rows by position
-                key={index}
-                className="rounded-lg border bg-card p-3 space-y-2"
-              >
-                <div className="flex items-start gap-2">
-                  <div className="flex-1">
-                    <AccountCombobox
-                      value={line.account_number}
-                      accounts={accounts}
-                      catalog={catalog}
-                      notActivatedLabel={t("account_not_activated")}
-                      onChange={(num) =>
-                        updateLine(index, "account_number", num)
-                      }
-                      onCommit={() => focusDebit(index)}
-                      onCreateAccount={(prefill) =>
-                        handleOpenCreateAccount(index, prefill)
-                      }
-                      inputRef={(el) => {
-                        mobileAccountRefs.current[index] = el;
-                      }}
+          {/* Konteringsrader: one editor on every width. */}
+          <KonteringLinesEditor
+            lines={lines}
+            accounts={accounts}
+            catalog={catalog}
+            notActivatedLabel={t("account_not_activated")}
+            accountName={(num) => accountNameMap[num]}
+            accountNameInline
+            onAccountChange={(index, num) =>
+              updateLine(index, "account_number", num)
+            }
+            onAccountCommit={focusDebit}
+            accountInputRef={(index, el) => {
+              accountRefs.current[index] = el;
+            }}
+            onCreateAccount={handleOpenCreateAccount}
+            onAdd={addLine}
+            onRemove={removeLine}
+            onAmountChange={(index, field, value) =>
+              updateLine(index, field, value)
+            }
+            amountInputRef={(index, field, el) => {
+              const refs = field === "debit_amount" ? debitRefs : creditRefs;
+              refs.current[index] = el;
+            }}
+            amountInputProps={(index, field) => {
+              const side = field === "debit_amount" ? "debit" : "credit";
+              return {
+                onKeyDown: handleAmountKeyDown(index, side),
+                onFocus: handleAmountFocus(index, side),
+                onDoubleClick: () => handleFillBalance(index, side),
+                title: t("fill_balance_tooltip"),
+              };
+            }}
+            onDescriptionChange={(index, value) =>
+              updateLine(index, "line_description", value)
+            }
+            onDescriptionKeyDown={handleLineDescKeyDown}
+            renderDescriptionExtra={(index) => {
+              const line = lines[index];
+              const vatGroup = lineGroups[index];
+              return (
+                <>
+                  {vatGroup?.code && vatGroup.rule.mode !== "none" && (
+                    <LineVatCodeBadge
+                      rule={vatGroup.rule}
+                      code={vatGroup.code}
                     />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => removeLine(index)}
-                    disabled={lines.length <= 2}
-                    className="shrink-0 -mr-1 -mt-1"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-                <Input
-                  value={line.line_description}
-                  onChange={(e) =>
-                    updateLine(index, "line_description", e.target.value)
-                  }
-                  onKeyDown={handleLineDescKeyDown(index)}
-                  placeholder={t("line_description_placeholder")}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">
-                      {t("col_debit")}
-                    </Label>
-                    <Input
-                      ref={(el) => {
-                        mobileDebitRefs.current[index] = el;
-                      }}
-                      type="number"
-                      value={line.debit_amount}
-                      onChange={(e) =>
-                        updateLine(index, "debit_amount", e.target.value)
-                      }
-                      onKeyDown={handleAmountKeyDown(index, "debit")}
-                      onFocus={handleAmountFocus(index, "debit")}
-                      onDoubleClick={() => handleFillBalance(index, "debit")}
-                      title={t("fill_balance_tooltip")}
-                      placeholder="0,00"
-                      className="text-right"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">
-                      {t("col_credit")}
-                    </Label>
-                    <Input
-                      ref={(el) => {
-                        mobileCreditRefs.current[index] = el;
-                      }}
-                      type="number"
-                      value={line.credit_amount}
-                      onChange={(e) =>
-                        updateLine(index, "credit_amount", e.target.value)
-                      }
-                      onKeyDown={handleAmountKeyDown(index, "credit")}
-                      onFocus={handleAmountFocus(index, "credit")}
-                      onDoubleClick={() => handleFillBalance(index, "credit")}
-                      title={t("fill_balance_tooltip")}
-                      placeholder="0,00"
-                      className="text-right"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                    />
-                  </div>
-                </div>
-                {dimensionsEnabled && (
-                  <LineDimensionFields
-                    dimensions={line.dimensions}
-                    onChange={(dimNo, code) =>
-                      updateLineDimension(index, dimNo, code)
-                    }
-                  />
-                )}
-                {/^\d{4}$/.test(line.account_number) && (
-                  <div className="flex justify-end text-xs text-muted-foreground tabular-nums pt-0.5">
-                    {accountBalances[line.account_number] === null ||
-                    accountBalances[line.account_number] === undefined ? (
-                      <Skeleton className="h-3 w-20" />
-                    ) : (
-                      (() => {
-                        const bal = accountBalances[
-                          line.account_number
-                        ] as number;
-                        const delta = draftDeltas[line.account_number];
-                        if (!delta) {
-                          return (
-                            <span>
-                              {t("saldo_label")} {formatCurrency(bal)}
-                            </span>
-                          );
-                        }
-                        const after = roundOre(bal + delta);
-                        return (
-                          <span>
-                            {t("saldo_label")} {formatCurrency(bal)}{" "}
-                            <span className="text-foreground">
-                              → {formatCurrency(after)}
-                            </span>
-                          </span>
-                        );
-                      })()
+                  )}
+                  {line.dimensions &&
+                    Object.keys(line.dimensions).length > 0 &&
+                    (line.account_number ||
+                      line.debit_amount ||
+                      line.credit_amount) && (
+                      <Badge
+                        data-ph-mask=""
+                        variant="outline"
+                        className="font-mono text-xs font-normal"
+                      >
+                        {compactDims(line.dimensions)}
+                      </Badge>
                     )}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {/* Mobile totals */}
-            <div className="flex justify-between items-center px-1 pt-2 font-semibold text-sm">
-              <span>{t("sum")}</span>
-              <div className="flex gap-4">
-                <span
-                  className={isBalanced ? "text-success" : "text-destructive"}
-                >
-                  {t("sum_d", {
-                    amount: totalDebit.toLocaleString("sv-SE", {
-                      minimumFractionDigits: 2,
-                    }),
-                  })}
-                </span>
-                <span
-                  className={isBalanced ? "text-success" : "text-destructive"}
-                >
-                  {t("sum_k", {
-                    amount: totalCredit.toLocaleString("sv-SE", {
-                      minimumFractionDigits: 2,
-                    }),
-                  })}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={addLine}
-                className="flex-1"
-              >
-                <Plus className="h-3 w-3 mr-1" />
-                {t("add_line")}
-              </Button>
-              <TemplateApplyButton
-                onApply={handleTemplateApply}
-                entityType={company?.entity_type}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowSaveTemplate(true)}
-                disabled={derivedTemplateLines.length < 2}
-                title={
-                  derivedTemplateLines.length < 2
-                    ? t("save_template_disabled_hint")
-                    : undefined
+                </>
+              );
+            }}
+            extraColumn={{
+              label: t("col_saldo"),
+              render: (index) => {
+                const accountNumber = lines[index].account_number;
+                if (!/^\d{4}$/.test(accountNumber)) return null;
+                const bal = accountBalances[accountNumber];
+                if (bal === null || bal === undefined) {
+                  return <Skeleton className="ml-auto h-4 w-20" />;
                 }
-              >
-                <BookmarkPlus className="h-3 w-3 mr-1" />
-                {t("save_as_template")}
-              </Button>
-            </div>
-          </div>
-
-          {/* Entry lines: desktop table */}
-          <div className="hidden sm:block">
-            <table className="w-full text-sm">
-              <thead className="[&_th]:font-medium [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted-foreground">
-                <tr className="border-b text-left">
-                  <th className="py-2 w-28">{t("col_account")}</th>
-                  <th className="py-2 px-1">{t("col_description")}</th>
-                  <th className="py-2 w-32 px-1 text-right">
-                    {t("col_debit")}
-                  </th>
-                  <th className="py-2 w-32 px-1 text-right">
-                    {t("col_credit")}
-                  </th>
-                  <th className="py-2 w-28 px-1 text-right">
-                    {t("col_saldo")}
-                  </th>
-                  <th className="py-2 w-10" />
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line, index) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys the editable rows by position
-                  <tr key={index} className="border-b">
-                    <td className="py-1.5">
-                      <AccountCombobox
-                        value={line.account_number}
-                        accounts={accounts}
-                        catalog={catalog}
-                        notActivatedLabel={t("account_not_activated")}
-                        onChange={(num) =>
-                          updateLine(index, "account_number", num)
+                // No "kr" in rows, and no wrap: a long saldo never makes its row
+                // taller than two short lines.
+                const delta = draftDeltas[accountNumber];
+                if (!delta)
+                  return (
+                    <span className="whitespace-nowrap">
+                      {formatAmount(bal)}
+                    </span>
+                  );
+                const after = roundOre(bal + delta);
+                return (
+                  <span className="inline-flex flex-col items-end whitespace-nowrap leading-tight">
+                    <span className="text-xs">{formatAmount(bal)}</span>
+                    <span className="text-foreground">
+                      → {formatAmount(after)}
+                    </span>
+                  </span>
+                );
+              },
+            }}
+            renderRowActions={(index) => {
+              const line = lines[index];
+              const vatGroup = lineGroups[index];
+              return (
+                <>
+                  {/* The momskod menu shows on some rows only: first, so the
+                  dimension button and the bin stay in line on every row. */}
+                  {vatGroup && vatGroup.rule.mode !== "none" && (
+                    <LineVatCodeMenu
+                      rule={vatGroup.rule}
+                      code={vatGroup.code}
+                      onChange={(code) => updateLineVatCode(index, code)}
+                    />
+                  )}
+                  {dimensionsEnabled && (
+                    <div
+                      className="relative"
+                      ref={dimPopoverRow === index ? dimPopoverRef : undefined}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() =>
+                          setDimPopoverRow(
+                            dimPopoverRow === index ? null : index,
+                          )
                         }
-                        onCommit={() => focusDebit(index)}
-                        onCreateAccount={(prefill) =>
-                          handleOpenCreateAccount(index, prefill)
+                        className={
+                          line.dimensions &&
+                          Object.keys(line.dimensions).length > 0
+                            ? "text-foreground"
+                            : "text-muted-foreground"
                         }
-                        inputRef={(el) => {
-                          desktopAccountRefs.current[index] = el;
-                        }}
-                        className="h-8"
-                      />
-                    </td>
-                    <td className="py-1.5 px-1">
-                      <Input
-                        value={line.line_description}
-                        onChange={(e) =>
-                          updateLine(index, "line_description", e.target.value)
-                        }
-                        onKeyDown={handleLineDescKeyDown(index)}
-                        placeholder={t("line_description_placeholder")}
-                        className="h-8"
-                      />
-                      {line.dimensions &&
-                        Object.keys(line.dimensions).length > 0 &&
-                        (line.account_number ||
-                          line.debit_amount ||
-                          line.credit_amount) && (
-                          <Badge
-                            data-ph-mask=""
-                            variant="outline"
-                            className="mt-1 font-mono text-[11px] font-normal"
-                          >
-                            {compactDims(line.dimensions)}
-                          </Badge>
-                        )}
-                    </td>
-                    <td className="py-1.5 px-1">
-                      <Input
-                        ref={(el) => {
-                          desktopDebitRefs.current[index] = el;
-                        }}
-                        type="number"
-                        value={line.debit_amount}
-                        onChange={(e) =>
-                          updateLine(index, "debit_amount", e.target.value)
-                        }
-                        onKeyDown={handleAmountKeyDown(index, "debit")}
-                        onFocus={handleAmountFocus(index, "debit")}
-                        onDoubleClick={() => handleFillBalance(index, "debit")}
-                        title={t("fill_balance_tooltip")}
-                        placeholder="0,00"
-                        className="text-right h-8"
-                        inputMode="decimal"
-                        min="0"
-                        step="0.01"
-                      />
-                    </td>
-                    <td className="py-1.5 px-1">
-                      <Input
-                        ref={(el) => {
-                          desktopCreditRefs.current[index] = el;
-                        }}
-                        type="number"
-                        value={line.credit_amount}
-                        onChange={(e) =>
-                          updateLine(index, "credit_amount", e.target.value)
-                        }
-                        onKeyDown={handleAmountKeyDown(index, "credit")}
-                        onFocus={handleAmountFocus(index, "credit")}
-                        onDoubleClick={() => handleFillBalance(index, "credit")}
-                        title={t("fill_balance_tooltip")}
-                        placeholder="0,00"
-                        className="text-right h-8"
-                        inputMode="decimal"
-                        min="0"
-                        step="0.01"
-                      />
-                    </td>
-                    <td className="py-1.5 px-1 text-right tabular-nums text-muted-foreground">
-                      {(() => {
-                        if (!/^\d{4}$/.test(line.account_number)) return null;
-                        const bal = accountBalances[line.account_number];
-                        if (bal === null || bal === undefined) {
-                          return <Skeleton className="h-4 w-20 ml-auto" />;
-                        }
-                        const delta = draftDeltas[line.account_number];
-                        if (!delta) return formatCurrency(bal);
-                        const after = roundOre(bal + delta);
-                        return (
-                          <span className="inline-flex flex-col items-end leading-tight">
-                            <span className="text-[11px]">
-                              {formatCurrency(bal)}
-                            </span>
-                            <span className="text-foreground">
-                              → {formatCurrency(after)}
-                            </span>
-                          </span>
-                        );
-                      })()}
-                    </td>
-                    <td className="py-1.5">
-                      <div className="flex items-center justify-end">
-                        {dimensionsEnabled && (
-                          <div
-                            className="relative"
-                            ref={
-                              dimPopoverRow === index
-                                ? dimPopoverRef
-                                : undefined
+                        aria-label={t("row_dimensions_aria")}
+                        aria-expanded={dimPopoverRow === index}
+                        title={t("row_dimensions_aria")}
+                      >
+                        <HashtagIcon className="h-3.5 w-3.5" />
+                      </Button>
+                      {dimPopoverRow === index && (
+                        <div
+                          className={cn(
+                            "absolute right-0 top-full z-50 mt-1 w-64 p-3",
+                            POPOVER_SURFACE_CLASS,
+                            POPOVER_ENTER_CLASS,
+                          )}
+                          onKeyDown={(e) => {
+                            // The comboboxes preventDefault their own Escape
+                            // (closing their dropdown): only an unhandled
+                            // Escape closes the popover.
+                            if (e.key === "Escape" && !e.defaultPrevented) {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setDimPopoverRow(null);
                             }
-                          >
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() =>
-                                setDimPopoverRow(
-                                  dimPopoverRow === index ? null : index,
-                                )
-                              }
-                              className={
-                                line.dimensions &&
-                                Object.keys(line.dimensions).length > 0
-                                  ? "text-foreground"
-                                  : "text-muted-foreground"
-                              }
-                              aria-label={t("row_dimensions_aria")}
-                              aria-expanded={dimPopoverRow === index}
-                              title={t("row_dimensions_aria")}
-                            >
-                              <Tags className="h-3.5 w-3.5" />
-                            </Button>
-                            {dimPopoverRow === index && (
-                              <div
-                                className={cn(
-                                  "absolute right-0 top-full z-50 mt-1 w-64 p-3",
-                                  POPOVER_SURFACE_CLASS,
-                                  POPOVER_ENTER_CLASS,
-                                )}
-                                onKeyDown={(e) => {
-                                  // The comboboxes preventDefault their own Escape
-                                  // (closing their dropdown): only an unhandled
-                                  // Escape closes the popover.
-                                  if (
-                                    e.key === "Escape" &&
-                                    !e.defaultPrevented
-                                  ) {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setDimPopoverRow(null);
-                                  }
-                                }}
-                              >
-                                <LineDimensionFields
-                                  stacked
-                                  dimensions={line.dimensions}
-                                  onChange={(dimNo, code) =>
-                                    updateLineDimension(index, dimNo, code)
-                                  }
-                                  inputClassName="h-8"
-                                />
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => removeLine(index)}
-                          disabled={lines.length <= 2}
+                          }}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="font-semibold">
-                  <td colSpan={2} className="py-2 px-1">
-                    {t("sum")}
-                  </td>
-                  <td
-                    className={`py-2 px-1 text-right ${
-                      isBalanced ? "text-success" : "text-destructive"
-                    }`}
+                          <LineDimensionFields
+                            stacked
+                            dimensions={line.dimensions}
+                            onChange={(dimNo, code) =>
+                              updateLineDimension(index, dimNo, code)
+                            }
+                            inputClassName="h-8"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              );
+            }}
+            readOnlyLines={(index) => {
+              // What the line's momskod generates: read-only, follows the line.
+              const vatGroup = lineGroups[index];
+              if (!vatGroup || vatGroup.generated.length === 0)
+                return undefined;
+              return {
+                title: t("vat_code_generated_title", {
+                  account: lines[index].account_number,
+                }),
+                lines: vatGroup.generated,
+              };
+            }}
+            totals={{
+              label: t("sum"),
+              debit: shownTotalDebit.toLocaleString("sv-SE", {
+                minimumFractionDigits: 2,
+              }),
+              credit: shownTotalCredit.toLocaleString("sv-SE", {
+                minimumFractionDigits: 2,
+              }),
+              amountClassName: isBalanced ? "text-success" : undefined,
+            }}
+            toolbar={
+              <>
+                <TemplateApplyButton
+                  onApply={handleTemplateApply}
+                  entityType={company?.entity_type}
+                />
+                {derivedTemplateLines.length >= 2 && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowSaveTemplate(true)}
                   >
-                    {totalDebit.toLocaleString("sv-SE", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </td>
-                  <td
-                    className={`py-2 px-1 text-right ${
-                      isBalanced ? "text-success" : "text-destructive"
-                    }`}
-                  >
-                    {totalCredit.toLocaleString("sv-SE", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </td>
-                  <td />
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-
-            <div className="flex gap-2 mt-2">
-              <Button variant="outline" size="sm" onClick={addLine}>
-                <Plus className="h-3 w-3 mr-1" />
-                {t("add_line")}
-              </Button>
-              <TemplateApplyButton
-                onApply={handleTemplateApply}
-                entityType={company?.entity_type}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowSaveTemplate(true)}
-                disabled={derivedTemplateLines.length < 2}
-                title={
-                  derivedTemplateLines.length < 2
-                    ? t("save_template_disabled_hint")
-                    : undefined
-                }
-              >
-                <BookmarkPlus className="h-3 w-3 mr-1" />
-                {t("save_as_template")}
-              </Button>
-            </div>
-          </div>
+                    <BookmarkIcon className="h-3 w-3" />
+                    {t("save_as_template")}
+                  </Button>
+                )}
+              </>
+            }
+            labels={{
+              account: t("col_account"),
+              description: t("col_description"),
+              descriptionPlaceholder: t("line_description_placeholder"),
+              debit: t("col_debit"),
+              credit: t("col_credit"),
+              addRow: t("add_line"),
+              removeRow: t("remove_line"),
+            }}
+          />
 
           {/* Document attachments: hidden when editing a draft; underlag is
           managed from the verifikat detail page (JournalEntryAttachments). */}
@@ -2430,20 +2535,26 @@ export default function JournalEntryForm({
               <DocumentUploadZone
                 files={uploadedFiles}
                 onFilesChange={setUploadedFiles}
+                dropSurfaceRef={uploadDropSurfaceRef}
+                compact={onPage}
               />
             </div>
           )}
 
-          {!isBalanced && totalDebit > 0 && (
-            <p className="text-sm text-destructive">
+          {shownBalance.difference !== 0 && (
+            <p className="text-sm text-foreground/80">
               {t("difference", {
-                amount: formatCurrency(Math.abs(totalDebit - totalCredit)),
+                amount: formatCurrency(Math.abs(shownBalance.difference)),
               })}
             </p>
           )}
 
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex gap-2">
+          <div className="flex flex-col items-end gap-1 border-t-hairline pt-3">
+            {/* flex-wrap: Rensa + Spara som utkast + Granska & skapa need ~380px,
+            wider than the dialog on a phone, and the items-end column pushed
+            the overflow off the left edge where it cannot be scrolled to. */}
+            <div className="flex w-full flex-wrap items-center justify-end gap-2">
+              {!editEntryId && createsLine}
               {editEntryId ? (
                 <Button
                   onClick={handleSaveEdit}
@@ -2451,19 +2562,19 @@ export default function JournalEntryForm({
                   loading={canWrite && isSavingDraft}
                   title={!canWrite ? t("read_only_tooltip") : undefined}
                 >
-                  {!canWrite && <Lock className="mr-2 h-4 w-4" />}
+                  {!canWrite && <LockClosedIcon className="h-4 w-4" />}
                   {t("save_edit")}
                 </Button>
               ) : (
                 <>
-                  {!embedded && (
+                  {!embedded && hasContent && (
                     <Button
                       variant="ghost"
                       onClick={() => setShowClearConfirm(true)}
-                      disabled={!hasContent || isSubmitting || isSavingDraft}
+                      disabled={isSubmitting || isSavingDraft}
                       title={t("clear_all_tooltip")}
                     >
-                      <Eraser className="mr-2 h-4 w-4" />
+                      <BackspaceIcon className="h-4 w-4" />
                       {t("clear_all")}
                     </Button>
                   )}
@@ -2483,7 +2594,7 @@ export default function JournalEntryForm({
                           : t("save_draft_tooltip")
                       }
                     >
-                      {!canWrite && <Lock className="mr-2 h-4 w-4" />}
+                      {!canWrite && <LockClosedIcon className="h-4 w-4" />}
                       {t("save_draft")}
                     </Button>
                   )}
@@ -2494,7 +2605,7 @@ export default function JournalEntryForm({
                     }
                     title={!canWrite ? t("read_only_tooltip") : undefined}
                   >
-                    {!canWrite && <Lock className="mr-2 h-4 w-4" />}
+                    {!canWrite && <LockClosedIcon className="h-4 w-4" />}
                     {t("review_and_create")}
                   </Button>
                 </>
@@ -2506,7 +2617,8 @@ export default function JournalEntryForm({
                 isUploading ||
                 periodMismatch ||
                 incompleteLineCount > 0 ||
-                (!isBalanced && submittableLines.length < 2)) && (
+                (!isBalanced && submittableLines.length < 2) ||
+                hasVatCodeConflict) && (
                 <div className="text-xs text-destructive space-y-0.5 text-right">
                   {!description && <p>{t("validation_description")}</p>}
                   {!selectedPeriod && <p>{t("validation_period")}</p>}
@@ -2524,6 +2636,13 @@ export default function JournalEntryForm({
                   {submittableLines.length < 2 && incompleteLineCount === 0 && (
                     <p>{t("validation_min_lines")}</p>
                   )}
+                  {hasVatCodeConflict && (
+                    <p>
+                      {t("validation_vat_code_conflict", {
+                        accounts: vatCodeConflicts.join(", "),
+                      })}
+                    </p>
+                  )}
                 </div>
               )}
           </div>
@@ -2535,7 +2654,7 @@ export default function JournalEntryForm({
           the mall later. The shared TemplateForm re-seeds from the derived lines
           each time the dialog opens (Radix unmounts its content when closed). */}
       <Dialog open={showSaveTemplate} onOpenChange={setShowSaveTemplate}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent size="form">
           <DialogHeader>
             <DialogTitle>{t("save_template_dialog_title")}</DialogTitle>
             <DialogDescription>
@@ -2637,9 +2756,7 @@ export default function JournalEntryForm({
           description={description}
           notes={notes || undefined}
           voucherSeries={!embedded ? voucherSeries : undefined}
-          lines={lines}
-          totalDebit={totalDebit}
-          totalCredit={totalCredit}
+          lines={bookedLines}
           attachmentCount={
             uploadedFiles.filter((f) => f.status === "uploaded").length
           }
@@ -2662,7 +2779,12 @@ export default function JournalEntryForm({
         warningText={t("no_doc_dialog_warning")}
         confirmLabel={t("no_doc_confirm")}
       >
-        <div className="text-sm text-muted-foreground">{t("no_doc_body")}</div>
+        <div className="space-y-5">
+          <div className="text-sm text-muted-foreground">
+            {t("no_doc_body")}
+          </div>
+          {noDocChoice}
+        </div>
       </ConfirmationDialog>
 
       <CreatePeriodDialog
@@ -2675,7 +2797,7 @@ export default function JournalEntryForm({
 
       {/* Clear-all confirmation */}
       <Dialog open={showClearConfirm} onOpenChange={setShowClearConfirm}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent size="confirm">
           <DialogHeader>
             <DialogTitle>{t("clear_all_confirm_title")}</DialogTitle>
             <DialogDescription>{t("clear_all_confirm_body")}</DialogDescription>
@@ -2694,12 +2816,22 @@ export default function JournalEntryForm({
                 setShowClearConfirm(false);
               }}
             >
-              <Eraser className="mr-2 h-4 w-4" />
+              <BackspaceIcon className="h-4 w-4" />
               {t("clear_all_confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <VoucherWarningsDialog
+        warnings={voucherWarnings}
+        processing={isSubmitting}
+        onCancel={() => {
+          setVoucherWarnings(null);
+          warningsForceRef.current = null;
+        }}
+        onConfirm={handleConfirmWarnings}
+      />
 
       <DuplicateBookingDialog
         candidate={duplicateCandidate}

@@ -152,7 +152,6 @@ class TestKontantmetodCarry:
     assert await scalar(session, "SELECT amount FROM supplier_invoice_payments WHERE id = :id", id=paid_out) == 500
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link")
   async def test_carry_customer_invoice_marks_and_links_a_live_carry(self, session: AsyncSession) -> None:
     company = await kontantmetod_carry.seed_cash_company(session)
     invoice = await kontantmetod_carry.insert_customer_invoice(session, company)

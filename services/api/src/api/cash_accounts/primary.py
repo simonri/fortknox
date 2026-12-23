@@ -6,7 +6,7 @@ __PRIMARY_SEK__ counter leg and the owner of transactions with no cash_account_i
 or bank account (BAS 1920-1999).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts.invoice_payee import is_bank_cash_account
 from api.common.js_error import database_error_fields
+from api.common.port_stub import PortStub
 from api.companies.permissions import user_is_company_admin
 
 type PrimaryIneligibleReason = Literal["not_found", "forbidden", "disabled", "not_sek", "not_bank_account"]
@@ -46,6 +47,13 @@ def primary_ineligible_reason(account: Mapping[str, Any]) -> Literal["disabled",
   if not is_bank_cash_account(account):
     return "not_bank_account"
   return None
+
+
+def payment_bank_row(rows: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+  """src/lib/cash-accounts/primary.ts paymentBankRow: the UI-side mirror of resolve_primary_bank_account_row
+  (settlement-account.ts) over a list of cash accounts: the primary when it could be made primary today, else the only
+  enabled SEK bank account, else None. Stub (PLAN 4.10) for bookkeeping.delta.14; banking.delta.09 ports it."""
+  raise PortStub("src/lib/cash-accounts/primary.ts:paymentBankRow")
 
 
 async def _current_user_id(session: AsyncSession) -> Any:

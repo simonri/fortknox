@@ -1,9 +1,9 @@
-"""Port of lib/bookkeeping/__tests__/category-mapping.test.ts (80 cases, it.each expanded).
+"""Port of lib/bookkeeping/__tests__/category-mapping.test.ts (96 cases, it.each expanded).
 
 Owner stubs (ledger's resolveSekAmount, buildCurrencyMetadata and dimension resolver) are faked with their TS bodies
 while they are stubs. The "category default -> leaf account" cases read the BAS reference: the TS collected the
 "(gruppkonto)" numbers of BAS_REFERENCE, these look each resolved account up with ledger's getBASReference (the same
-answer, account numbers being unique in BAS_REFERENCE), and are needs_stub until ledger lands.
+answer, account numbers being unique in BAS_REFERENCE).
 """
 
 import re
@@ -20,10 +20,10 @@ from api.bookkeeping.category_mapping import (
   get_expense_account_for_category,
 )
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
+from api.money import js_round2
+from api.reports.service import rutor_from_totals
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
-
-BAS_REFERENCE_STUB = "api.accounts.service.get_bas_reference"
 
 
 @pytest.fixture(autouse=True)
@@ -319,12 +319,21 @@ class TestRepresentationVat:
   def test_mapping_has_vat_treatment_reduced_12_for_representation(self) -> None:
     result = get_category_account_mapping("expense_representation", -500, True, "enskild_firma")
     assert result["vatTreatment"] == "reduced_12"
-    assert result["vatDebitAccount"] == "2641"
 
   def test_build_generates_a_12_percent_vat_line_for_representation(self) -> None:
     result = build_mapping_result_from_category("expense_representation", make_transaction(amount=-500), True, "enskild_firma")
     assert len(result["vat_lines"]) == 1
     assert result["vat_lines"][0]["account_number"] == "2641"
+
+  # accounted#86: the category is a meal nearly always, and a meal is not income-tax deductible since 2017 (IL 16 kap.
+  # 2 §): 6072, not 6071.
+  def test_books_representation_on_6072_representation_ej_avdragsgill_for_every_form(self) -> None:
+    for form in ("enskild_firma", "aktiebolag", "ekonomisk_forening", "ideell_forening"):
+      assert get_default_account_for_category("expense_representation", form) == "6072"
+      assert get_category_account_mapping("expense_representation", -500, True, form)["debitAccount"] == "6072"
+    assert get_expense_account_for_category("expense_representation") == "6072"
+    tx = make_transaction(amount=-500)
+    assert build_mapping_result_from_category("expense_representation", tx, True, "aktiebolag")["debit_account"] == "6072"
 
 
 INCOME_CASES = [
@@ -333,7 +342,7 @@ INCOME_CASES = [
   ("reduced_6", "3003"),
   ("export", "3305"),
   ("reverse_charge", "3308"),
-  ("exempt", "3004"),
+  pytest.param("exempt", "3100"),
 ]
 
 
@@ -342,12 +351,20 @@ class TestIncomeAccountByVatTreatment:
   def test_income_services_maps(self, vat: str, expected_account: str) -> None:
     assert get_category_account_mapping("income_services", 1000, True, "enskild_firma", vat)["creditAccount"] == expected_account
 
-  @pytest.mark.parametrize(("vat", "expected_account"), INCOME_CASES)
+  @pytest.mark.parametrize(
+    ("vat", "expected_account"),
+    [
+      *INCOME_CASES[:3],
+      INCOME_CASES[5],
+      pytest.param("export", "3105"),
+      pytest.param("reverse_charge", "3108"),
+    ],
+  )
   def test_income_products_maps(self, vat: str, expected_account: str) -> None:
     assert get_category_account_mapping("income_products", 1000, True, "enskild_firma", vat)["creditAccount"] == expected_account
 
   def test_income_other_always_returns_3999(self) -> None:
-    for vat, _ in INCOME_CASES:
+    for vat in ("standard_25", "reduced_12", "reduced_6", "export", "reverse_charge", "exempt"):
       assert get_category_account_mapping("income_other", 1000, True, "enskild_firma", vat)["creditAccount"] == "3999"
 
   def test_defaults_to_3001_when_no_vat_treatment_provided(self) -> None:
@@ -379,17 +396,11 @@ class TestIncomingExpenseRefund:
     assert result["debitAccount"] == "1930"
     assert result["creditAccount"] == "5420"
 
-  def test_mapping_sets_vat_credit_account_2641_and_clears_vat_debit_account(self) -> None:
-    result = get_category_account_mapping("expense_software", 500, True, "enskild_firma")
-    assert result["vatDebitAccount"] is None
-    assert result["vatCreditAccount"] == "2641"
-
-  def test_vat_exempt_expense_refund_has_no_vat_accounts(self) -> None:
+  def test_vat_exempt_expense_refund_has_no_vat_treatment(self) -> None:
     result = get_category_account_mapping("expense_bank_fees", 100, True, "enskild_firma")
     assert result["debitAccount"] == "1930"
     assert result["creditAccount"] == "6570"
-    assert result["vatDebitAccount"] is None
-    assert result["vatCreditAccount"] is None
+    assert result["vatTreatment"] is None
 
   def test_build_generates_credit_line_on_2641_for_expense_refund(self) -> None:
     result = build_mapping_result_from_category("expense_software", make_transaction(amount=1000), True, "enskild_firma")
@@ -449,13 +460,11 @@ def _is_group_account(account_number: str) -> bool:
 
 
 class TestLeafAccountGuarantee:
-  @pytest.mark.needs_stub(BAS_REFERENCE_STUB)
   @pytest.mark.parametrize("category", GUARDED_CATEGORIES)
   def test_default_does_not_resolve_to_a_gruppkonto(self, category: str) -> None:
     for entity_type in ("enskild_firma", "aktiebolag", "ideell_forening"):
       assert _is_group_account(get_default_account_for_category(category, entity_type)) is False
 
-  @pytest.mark.needs_stub(BAS_REFERENCE_STUB)
   def test_uncategorized_positive_amount_does_not_credit_a_gruppkonto(self) -> None:
     result = get_category_account_mapping("uncategorized", 1000, True, "enskild_firma")
     assert _is_group_account(result["creditAccount"]) is False
@@ -498,13 +507,12 @@ class TestVatRegistration:
     assert result["vat_lines"] == []
     assert get_category_account_mapping("expense_software", -1250, True, "ideell_forening", None, False)["vatTreatment"] == "exempt"
 
-  def test_a_non_registered_company_books_income_as_a_momsfri_supply(self) -> None:
+  def test_a_non_registered_company_books_income_as_a_momsfri_supply_the_forms_momsfri_account(self) -> None:
     result = build_mapping_result_from_category("income_services", self._income(), True, "ideell_forening", None, None, False)
-    assert result["credit_account"] == "3004"
+    assert result["credit_account"] == "3100"
     assert result["vat_lines"] == []
     mapping = get_category_account_mapping("income_services", 1250, True, "ideell_forening", None, False)
     assert mapping["vatTreatment"] == "exempt"
-    assert mapping["vatCreditAccount"] is None
 
   def test_applies_to_every_legal_form(self) -> None:
     for form in ("enskild_firma", "aktiebolag"):
@@ -531,3 +539,242 @@ class TestVatRegistration:
     assert get_default_vat_treatment_for_category("expense_software") == "standard_25"
     assert get_default_vat_treatment_for_category("expense_bank_fees", False) is None
     assert get_default_vat_treatment_for_category("private", False) is None
+
+
+# crm#1136: money out on an income category is a refund to a customer. It used to book as a sale (debit bank, credit
+# revenue) with no moms, because the income branch never looked at the sign. A refund reverses the original entry
+# (swedish-daily-bookkeeping, payment-providers.md §10: debit 30xx and 26xx, credit the account the money left;
+# swedish-invoice-compliance, invoice-rules.md §5: mirror reversal of the original). The momsdeklaration reads each box
+# off the account balance (ACCOUNT_RUTA), so the debit on 26x1 lowers ruta 10/11/12 and the debit on the revenue account
+# lowers its box.
+
+Line = tuple[str, Decimal, Decimal]
+INCOME_CATEGORIES = ["income_services", "income_products", "income_other"]
+
+
+def _entry_lines(category: str, amount: float, vat: str | None = None, vat_registered: bool | None = None, *, override: Any = None) -> list[Line]:
+  tx = make_transaction(amount=amount)
+  mapping = build_mapping_result_from_category(category, tx, True, "enskild_firma", vat, override, vat_registered)
+  return [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in build_transaction_entry_lines(tx, mapping)]
+
+
+def _assert_balanced(lines: list[Line]) -> None:
+  debit = sum(round(Decimal(d) * 100) for _, d, _ in lines)
+  credit = sum(round(Decimal(c) * 100) for _, _, c in lines)
+  assert debit == credit
+  assert debit > 0
+
+
+def _mirrored(lines: list[Line]) -> list[Line]:
+  """The same lines with debit and credit swapped, in a comparable order."""
+  return sorted((account, credit, debit) for account, debit, credit in lines)
+
+
+def _d(lines: list[tuple[str, Any, Any]]) -> list[Line]:
+  return [(account, Decimal(str(debit)), Decimal(str(credit))) for account, debit, credit in lines]
+
+
+# A refund of 125,00 kr. The revenue account follows the treatment for the services and products categories
+# (3001/3002/3003, 3004 momsfri, 3305 export, 3308 EU services); income_other stays on 3999.
+REFUNDS: list[dict[str, Any]] = [
+  {"vat": "standard_25", "revenue": "3001", "vat_account": "2611", "net": "100", "moms": "25"},
+  {"vat": "reduced_12", "revenue": "3002", "vat_account": "2621", "net": "111.61", "moms": "13.39"},
+  {"vat": "reduced_6", "revenue": "3003", "vat_account": "2631", "net": "117.92", "moms": "7.08"},
+  {"vat": "exempt", "revenue": "3100", "vat_account": None, "net": "125", "moms": "0"},
+  {"vat": "export", "revenue": "3305", "goods": "3105", "vat_account": None, "net": "125", "moms": "0"},
+  {"vat": "reverse_charge", "revenue": "3308", "goods": "3108", "vat_account": None, "net": "125", "moms": "0"},
+]
+
+
+def _refund_params() -> list[Any]:
+  return [pytest.param(category, refund, id=f"{category}-{refund['vat']}") for category in INCOME_CATEGORIES for refund in REFUNDS]
+
+
+class TestRefundToACustomer:
+  @pytest.mark.parametrize(("category", "refund"), _refund_params())
+  def test_debits_revenue_and_the_moms_it_carried_credits_the_bank(self, category: str, refund: dict[str, Any]) -> None:
+    revenue_account = (
+      "3999" if category == "income_other" else (refund.get("goods") or refund["revenue"]) if category == "income_products" else refund["revenue"]
+    )
+    lines = _entry_lines(category, -125, refund["vat"])
+    expected = (
+      _d([(refund["vat_account"], refund["moms"], 0), (revenue_account, refund["net"], 0), ("1930", 0, 125)])
+      if refund["vat_account"]
+      else _d([(revenue_account, 125, 0), ("1930", 0, 125)])
+    )
+    assert lines == expected
+    _assert_balanced(lines)
+    # No reverse-charge self-assessment and no ingående moms on a refund of a sale.
+    assert not any(account in ("2641", "2645", "2614", "4535", "4598") for account, _, _ in lines)
+
+  @pytest.mark.parametrize(("category", "refund"), _refund_params())
+  def test_is_the_sale_of_the_same_amount_with_every_side_swapped(self, category: str, refund: dict[str, Any]) -> None:
+    assert sorted(_entry_lines(category, -125, refund["vat"])) == _mirrored(_entry_lines(category, 125, refund["vat"]))
+
+  @pytest.mark.parametrize("category", INCOME_CATEGORIES)
+  def test_without_a_stated_treatment_refunds_at_the_category_default(self, category: str) -> None:
+    # 25 %
+    assert _entry_lines(category, -125) == _entry_lines(category, -125, "standard_25")
+
+  @pytest.mark.parametrize("category", INCOME_CATEGORIES)
+  def test_a_company_that_is_not_vat_registered_refunds_gross_on_the_momsfri_account_as_it_sold(self, category: str) -> None:
+    lines = _entry_lines(category, -125, "standard_25", False)
+    assert lines == _d([("3999" if category == "income_other" else "3100", 125, 0), ("1930", 0, 125)])
+    assert sorted(lines) == _mirrored(_entry_lines(category, 125, "standard_25", False))
+
+  def test_get_category_account_mapping_puts_revenue_on_the_debit_side(self) -> None:
+    assert get_category_account_mapping("income_services", -125, True, "enskild_firma", "standard_25") == {
+      "debitAccount": "3001",
+      "creditAccount": "1930",
+      "vatTreatment": "standard_25",
+    }
+
+  def test_names_the_moms_line_as_a_reversal_of_utgaende_moms(self) -> None:
+    tx = make_transaction(amount=-125)
+    by_rate = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "reduced_12")
+    assert [
+      {**line, "debit_amount": Decimal(str(line["debit_amount"])), "credit_amount": Decimal(str(line["credit_amount"]))} for line in by_rate["vat_lines"]
+    ] == [{"account_number": "2621", "debit_amount": Decimal("13.39"), "credit_amount": 0, "description": "Återföring utgående moms 12%"}]
+    by_underlag = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "standard_25", 20)
+    assert [
+      {**line, "debit_amount": Decimal(str(line["debit_amount"])), "credit_amount": Decimal(str(line["credit_amount"]))} for line in by_underlag["vat_lines"]
+    ] == [{"account_number": "2611", "debit_amount": 20, "credit_amount": 0, "description": "Återföring utgående moms (enligt underlag)"}]
+    # The revenue line absorbs the difference, so the entry still balances on the gross.
+    assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in build_transaction_entry_lines(tx, by_underlag)] == _d(
+      [("2611", 20, 0), ("3001", 105, 0), ("1930", 0, 125)]
+    )
+
+  def test_takes_the_moms_in_sek_for_a_refund_in_a_foreign_currency(self) -> None:
+    tx = make_transaction(amount=-79.34, currency="USD", amount_sek=-754.52, exchange_rate=9.51)
+    mapping = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "standard_25")
+    lines = [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in build_transaction_entry_lines(tx, mapping)]
+    assert lines == _d([("2611", "150.9", 0), ("3001", "603.62", 0), ("1930", 0, "754.52")])
+    _assert_balanced(lines)
+
+  def test_a_zero_amount_has_no_direction_and_keeps_the_categorys_own_sides(self) -> None:
+    services = get_category_account_mapping("income_services", 0, True, "enskild_firma")
+    assert (services["debitAccount"], services["creditAccount"]) == ("1930", "3001")
+    software = get_category_account_mapping("expense_software", 0, True, "enskild_firma")
+    assert (software["debitAccount"], software["creditAccount"]) == ("5420", "1930")
+
+
+# The momsdeklaration is a projection of account balances (ACCOUNT_RUTA in lib/reports/vat-declaration.ts: a
+# credit-side account counts credit minus debit), with no tag on the line. So the refund's debits must land on the very
+# accounts the sale credited, or the boxes would not come back down.
+RUTOR = "api.reports.service.rutor_from_totals (src/lib/reports/vat-declaration.ts, reports)"
+
+
+def _totals_of(rows: list[tuple[str, float, str]]) -> dict[str, dict[str, Decimal]]:
+  totals: dict[str, dict[str, Decimal]] = {}
+  for category, amount, vat in rows:
+    tx = make_transaction(amount=amount)
+    mapping = build_mapping_result_from_category(category, tx, True, "enskild_firma", vat)
+    for line in build_transaction_entry_lines(tx, mapping):
+      t = totals.setdefault(line["account_number"], {"debit": Decimal(0), "credit": Decimal(0)})
+      t["debit"] = js_round2(t["debit"] + Decimal(str(line["debit_amount"])))
+      t["credit"] = js_round2(t["credit"] + Decimal(str(line["credit_amount"])))
+  return totals
+
+
+class TestTheMomsdeklarationReadsARefundBackOutOfTheBoxesTheSaleFilled:
+  @pytest.mark.parametrize(
+    ("vat", "expected"),
+    [
+      # Each verifikat rounds its own moms: 1 250,00 carries 250,00 / 133,93 / 70,75 and the refund of 125,00 takes
+      # back 25,00 / 13,39 / 7,08.
+      ("standard_25", {"ruta05": 900, "ruta10": 225}),
+      ("reduced_12", {"ruta05": Decimal("1004.46"), "ruta11": Decimal("120.54")}),
+      ("reduced_6", {"ruta05": Decimal("1061.33"), "ruta12": Decimal("63.67")}),
+      ("exempt", {"ruta42": 1125}),
+      ("export", {"ruta40": 1125}),
+      ("reverse_charge", {"ruta39": 1125}),
+    ],
+  )
+  @pytest.mark.needs_stub(RUTOR)
+  def test_a_sale_of_1250_and_a_refund_of_125_leave_only_the_difference(self, vat: str, expected: dict[str, Any]) -> None:
+    rutor = rutor_from_totals(_totals_of([("income_services", 1250, vat), ("income_services", -125, vat)]))
+    filled = {box: Decimal(str(value)) for box, value in rutor.items() if value != 0 and box != "ruta49"}
+    assert filled == expected
+    # Moms att betala follows the output boxes: nothing is claimed in ruta 48.
+    assert rutor["ruta48"] == 0
+    assert Decimal(str(rutor["ruta49"])) == Decimal(str(expected.get("ruta10", 0) + expected.get("ruta11", 0) + expected.get("ruta12", 0)))
+
+  @pytest.mark.parametrize("vat", ["standard_25", "reduced_12", "reduced_6", "exempt", "export", "reverse_charge"])
+  @pytest.mark.needs_stub(RUTOR)
+  def test_a_full_refund_empties_every_box(self, vat: str) -> None:
+    rutor = rutor_from_totals(_totals_of([("income_services", 125, vat), ("income_services", -125, vat)]))
+    assert all(value == 0 for value in rutor.values())
+
+
+# The other three quadrants of the same rule (orientBusinessMapping), pinned line for line as they booked before
+# crm#1136.
+class TestACategoryOnItsOwnDirectionAndARefundFromASupplierBookAsBefore:
+  @pytest.mark.parametrize(
+    ("vat", "expected"),
+    [
+      ("standard_25", [("1930", 125, 0), ("3001", 0, 100), ("2611", 0, 25)]),
+      ("reduced_12", [("1930", 125, 0), ("3002", 0, "111.61"), ("2621", 0, "13.39")]),
+      ("reduced_6", [("1930", 125, 0), ("3003", 0, "117.92"), ("2631", 0, "7.08")]),
+      pytest.param("exempt", [("1930", 125, 0), ("3100", 0, 125)]),
+      ("export", [("1930", 125, 0), ("3305", 0, 125)]),
+      ("reverse_charge", [("1930", 125, 0), ("3308", 0, 125)]),
+    ],
+  )
+  def test_a_sale_money_in_on_income_services(self, vat: str, expected: list[tuple[str, Any, Any]]) -> None:
+    assert _entry_lines("income_services", 125, vat) == _d(expected)
+
+  @pytest.mark.parametrize(
+    ("vat", "expected"),
+    [
+      ("standard_25", [("2641", 25, 0), ("5420", 100, 0), ("1930", 0, 125)]),
+      ("reduced_12", [("2641", "13.39", 0), ("5420", "111.61", 0), ("1930", 0, 125)]),
+      ("reduced_6", [("2641", "7.08", 0), ("5420", "117.92", 0), ("1930", 0, 125)]),
+      ("exempt", [("5420", 125, 0), ("1930", 0, 125)]),
+      ("export", [("5420", 125, 0), ("1930", 0, 125)]),
+      (
+        "reverse_charge",
+        [("2645", "31.25", 0), ("2614", 0, "31.25"), ("4535", 125, 0), ("4598", 0, 125), ("5420", 125, 0), ("1930", 0, 125)],
+      ),
+    ],
+  )
+  def test_a_purchase_money_out_on_expense_software(self, vat: str, expected: list[tuple[str, Any, Any]]) -> None:
+    assert _entry_lines("expense_software", -125, vat) == _d(expected)
+
+  @pytest.mark.parametrize(
+    ("vat", "expected"),
+    [
+      ("standard_25", [("1930", 125, 0), ("5420", 0, 100), ("2641", 0, 25)]),
+      ("reduced_12", [("1930", 125, 0), ("5420", 0, "111.61"), ("2641", 0, "13.39")]),
+      ("reduced_6", [("1930", 125, 0), ("5420", 0, "117.92"), ("2641", 0, "7.08")]),
+      ("exempt", [("1930", 125, 0), ("5420", 0, 125)]),
+      # Unchanged and pinned above ("never adds a basis pair for a refund"): a refund from a supplier under reverse
+      # charge books gross, with no set.
+      ("reverse_charge", [("1930", 125, 0), ("5420", 0, 125)]),
+    ],
+  )
+  def test_a_refund_from_a_supplier_money_in_on_expense_software(self, vat: str, expected: list[tuple[str, Any, Any]]) -> None:
+    assert _entry_lines("expense_software", 125, vat) == _d(expected)
+
+
+# A refund books a category's accounts on the opposite sides. Learned as a "Learned: <merchant>" rule or a
+# counterparty template, that pair would propose the next purchase or sale from the same counterparty backwards.
+class TestARefundIsNeverLearned:
+  @pytest.mark.parametrize(
+    ("category", "amount"),
+    [("income_services", -125), ("income_products", -125), ("income_other", -125), ("expense_software", 125), ("expense_bank_fees", 125)],
+  )
+  def test_carries_the_direction_mismatch_flag(self, category: str, amount: int) -> None:
+    result = build_mapping_result_from_category(category, make_transaction(amount=amount), True, "enskild_firma")
+    assert result.get("direction_mismatch") is True
+    # The person chose the category: mirrored, but not review-gated.
+    assert result["requires_review"] is False
+
+  @pytest.mark.parametrize(("category", "amount"), [("income_services", 125), ("expense_software", -125), ("uncategorized", -125), ("uncategorized", 125)])
+  def test_does_not_carry_the_flag(self, category: str, amount: int) -> None:
+    result = build_mapping_result_from_category(category, make_transaction(amount=amount), True, "enskild_firma")
+    assert "direction_mismatch" not in result
+
+  def test_a_private_row_has_no_category_direction_in_or_out(self) -> None:
+    for amount in (-125, 125):
+      result = build_mapping_result_from_category("private", make_transaction(amount=amount), False, "enskild_firma")
+      assert "direction_mismatch" not in result

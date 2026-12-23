@@ -1,4 +1,4 @@
-"""Retroactive supplier-invoice match (port of lib/bookkeeping/handlers/supplier-invoice-handler.ts).
+"""Retroactive supplier-invoice match (port of lib/invoices/supplier-invoice-handler.ts).
 
 When a supplier invoice is registered or approved, recent unmatched expense transactions are scanned for the bank
 payment that settles it: a Bankgiro payment is often imported before the invoice is registered, and nothing re-matched
@@ -8,6 +8,10 @@ forward match) never score differently.
 Writes a SUGGESTION (potential_supplier_invoice_id), never an auto-link: the user reviews and posts the verifikat.
 This handler never creates a journal entry. No subscriber books on supplier_invoice.confirmed: the registration entry
 is posted by the flow that creates the invoice, and a deferred one by the explicit Bokför step.
+
+Every read and write is scoped by the event's company_id: Accounted runs them on the service-role client, because the
+event fires from whatever registered or approved the invoice (the dashboard, v1, MCP, a webhook). The session is the
+emitting transaction's, whichever of those it is.
 """
 
 from collections.abc import Callable
@@ -110,9 +114,9 @@ async def _retro_match(session: AsyncSession, supplier_invoice: dict[str, Any], 
     for row in (
       await session.execute(
         text("""
-          SELECT * FROM transactions
+          SELECT * FROM open_bank_rows
            WHERE company_id = CAST(:c AS uuid)
-             AND supplier_invoice_id IS NULL AND potential_supplier_invoice_id IS NULL AND journal_entry_id IS NULL
+             AND supplier_invoice_id IS NULL AND potential_supplier_invoice_id IS NULL
              AND amount < 0 AND date >= :low
            ORDER BY date DESC
            LIMIT 200
@@ -141,13 +145,17 @@ async def _retro_match(session: AsyncSession, supplier_invoice: dict[str, Any], 
     return
 
   # Suggestion only; the supplier_invoice_id guard avoids a race with a link made between the scan and this write.
-  await session.execute(
+  suggested = await session.execute(
     text("""
       UPDATE transactions SET potential_supplier_invoice_id = CAST(:inv AS uuid)
        WHERE id = CAST(:tx AS uuid) AND company_id = CAST(:c AS uuid) AND supplier_invoice_id IS NULL
+      RETURNING id
     """),
     {"inv": str(invoice["id"]), "tx": str(best["tx"]["id"]), "c": company_id},
   )
+  # Linked between the scan and the write: nothing was suggested, so nothing is logged as suggested.
+  if suggested.first() is None:
+    return
   await invoicing.log_match_event(
     session,
     user_id,

@@ -5,7 +5,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 """
 
 import dataclasses
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict, cast, get_args
 from uuid import UUID
@@ -808,6 +808,13 @@ def compute_deduction(item: Mapping[str, Any]) -> float:
   from api.invoices.rot_rut_rules import compute_deduction as impl
 
   return impl(item)
+
+
+def compute_line_deductions(items: Sequence[Mapping[str, Any]], currency: str | None) -> list[float]:
+  """src/lib/bookkeeping/rot-rut-rules.ts computeLineDeductions (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import compute_line_deductions as impl
+
+  return impl(items, currency)
 
 
 def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:

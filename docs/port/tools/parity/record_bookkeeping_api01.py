@@ -8,7 +8,7 @@ opening-balance-split.ts' buildOpeningBalanceLines over seeded trial balances (n
 double drift, 26xx accounts whose object parts are ignored, object parts that over- or under-run the total, object
 balances on accounts the rows lack) through bookkeeping_api01_oracle.ts; kontantmetod-cutoff.ts' distributeOre (the
 öre largest-remainder split: negative totals, all-zero and negative weights, ties) over seeded totals and weights;
-and invoice-accounts.ts' getRevenueAccount over every treatment, form and goods delivery country. The inputs are
+and invoice-accounts.ts' getRevenueAccount over every treatment, form and `{ goods }` option. The inputs are
 seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -73,9 +73,11 @@ def main() -> None:
   ore_cases: list[list[object]] = [[t, w] for t in totals for w in ([], [0], [0, 0, 0], [1, 1], [1, 1, 1], [1, 2], [-1, 1], [0.1, 0.2, 0.3])]
   ore_cases += [[rng.choice((*totals, rng.randint(-1_000_000, 1_000_000))), _weights(rng)] for _ in range(500)]
   record("distributeOre", ore_cases, "api01_distribute_ore.expected.json.gz", CUTOFF)
-  treatments = ("standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt", "unknown")
+  treatments = ("standard_25", "reduced_12", "reduced_6", "reverse_charge", "reverse_charge_domestic", "export", "exempt", "outside_scope", "unknown")
   forms = ("aktiebolag", "enskild_firma", "ideell_forening", "ekonomisk_forening", "handelsbolag")
-  revenue = [[t, f, c] for t, f, c in itertools.product(treatments, forms, (None, "", "DE", "NO"))]
+  # f55bc8614 takes `{ goods }` in place of the goods delivery country (bookkeeping.delta.20).
+  revenue = [[t, f, o] for t, f, o in itertools.product(treatments, forms, ({"goods": True}, {"goods": False}, {}))]
+  revenue += [[t, f] for t, f in itertools.product(treatments, forms)]
   revenue += [[t] for t in treatments]
   record("getRevenueAccount", revenue, "api01_get_revenue_account.expected.json.gz", ACCOUNTS)
 

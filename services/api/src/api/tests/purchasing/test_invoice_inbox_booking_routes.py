@@ -62,7 +62,8 @@ class Engine:
       self.entries.append((company_id, user_id, input_))
       return {"id": self.entry_id, "voucher_series": "A", "voucher_number": 42}
 
-    async def link_to_journal_entry(_session: Any, company_id: Any, document_id: Any, journal_entry_id: Any) -> dict[str, Any]:
+    async def link_to_journal_entry(_session: Any, company_id: Any, document_id: Any, journal_entry_id: Any, link_basis: Any) -> dict[str, Any]:
+      assert link_basis == {"link_basis": "user_created", "link_evidence": None}
       self.links.append((company_id, document_id, journal_entry_id))
       return {"id": document_id}
 

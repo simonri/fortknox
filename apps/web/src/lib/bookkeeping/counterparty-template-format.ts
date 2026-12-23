@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/bookkeeping/counterparty-template-format.ts (bookkeeping, bookkeeping.api.14) at the pin, TS body unchanged; the owner's port replaces it.
+// Web copy of Accounted's src/lib/bookkeeping/counterparty-template-format.ts at the pin, TS body unchanged; the API's is api/bookkeeping/counterparty_template_format.py.
 /**
  * Pure counterparty-template helpers: the display form of a normalized
  * counterparty name and the id convention that tells a counterparty template

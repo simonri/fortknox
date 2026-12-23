@@ -7,8 +7,8 @@ the caller's transaction goes on.
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -18,6 +18,9 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.supplier_invoice_rest_status import resolve_unsettled_status
+from api.common.dates import is_past_due, today_iso_stockholm
+from api.invoices import collection_forward_hook
 from api.invoices import service as invoicing
 from api.money import round_ore, sum_ore
 
@@ -39,7 +42,8 @@ def is_customer_payment_source_type(source_type: str | None) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class PaymentEntryLinks:
-  # This invoice's payment rows on the entry (one in practice; summed): {id, amount, transaction_id}.
+  # This invoice's payment rows on the entry (one in practice; summed): {id, amount, transaction_id} and, on a customer
+  # payment, source (who collected it, e.g. 'collections').
   payment_rows: list[dict[str, Any]]
   # Bank rows whose journal_entry_id pointer names the entry.
   transaction_ids: list[str]
@@ -57,7 +61,7 @@ async def load_payment_entry_links(session: AsyncSession, company_id: UUID | str
       (
         await session.execute(
           text(
-            f"SELECT id::text AS id, amount, transaction_id::text AS transaction_id FROM {table}"
+            f"SELECT id::text AS id, amount, transaction_id::text AS transaction_id{'' if is_supplier else ', source'} FROM {table}"
             + f" WHERE journal_entry_id = CAST(:je AS uuid) AND {column} = CAST(:src AS uuid) AND company_id = :c"
           ),
           {"je": str(entry["id"]), "src": str(entry["source_id"]), "c": str(company_id)},
@@ -76,14 +80,6 @@ async def load_payment_entry_links(session: AsyncSession, company_id: UUID | str
   return PaymentEntryLinks(payment_rows=[dict(r) for r in payment_rows], transaction_ids=transaction_ids)
 
 
-def _overdue(due_date: Any) -> bool:
-  # `new Date(due_date) < new Date()`: a date-only string is UTC midnight.
-  if not due_date:
-    return False
-  due = due_date if isinstance(due_date, datetime) else datetime.fromisoformat(str(due_date)).replace(tzinfo=UTC)
-  return due < datetime.now(UTC)
-
-
 async def _single(session: AsyncSession, sql: str, params: dict[str, Any]) -> tuple[dict[str, Any] | None, bool]:
   """(row, failed): `.single()` with PGRST116 (no row) read as no row, any other error as failed."""
   try:
@@ -95,11 +91,18 @@ async def _single(session: AsyncSession, sql: str, params: dict[str, Any]) -> tu
 
 
 async def sync_invoice_status_from_payment_entry(
-  session: AsyncSession, company_id: UUID | str, entry: dict[str, Any], links: PaymentEntryLinks | None = None
+  session: AsyncSession, company_id: UUID | str, entry: dict[str, Any], links: PaymentEntryLinks | None = None, options: Mapping[str, Any] | None = None
 ) -> None:
   """Revert the paid status of the invoice or supplier invoice a payment verifikat was attached to, delete its payment
   rows and release its bank rows. Safe with any entry: a non-payment returns at once. `links` must be loaded before a
-  delete; omitted, they are loaded here (correct while the entry still exists, as for storno)."""
+  delete; omitted, they are loaded here (correct while the entry still exists, as for storno).
+
+  options (the TS object):
+    leaveCollectedPaymentRows: leave the payment rows the collections provider collected (source 'collections'); the
+      collections rebook removes them itself, inside the window block_delete_collected_payment opens for it.
+    requirePaymentRow: change nothing unless a payment row of the invoice names the entry, for the storno of a
+      correction, whose payment rows followed it from the original. A row left on the reversed original means the
+      payment did not follow, and the full paid amount a voucher without a row reverts is not this one's."""
   if not is_payment_source_type(entry.get("source_type")) or not entry.get("source_id"):
     return
   entry_id = str(entry["id"])
@@ -115,6 +118,9 @@ async def sync_invoice_status_from_payment_entry(
       return
   if resolved is None:
     return
+  options = options or {}
+  if options.get("requirePaymentRow") and not resolved.payment_rows:
+    return
   payment_row_ids = [r["id"] for r in resolved.payment_rows]
   reversed_amount = sum_ore(Decimal(str(r["amount"])) for r in resolved.payment_rows) if resolved.payment_rows else None
   release_transaction_ids = [*resolved.transaction_ids, *(r["transaction_id"] for r in resolved.payment_rows)]
@@ -122,7 +128,7 @@ async def sync_invoice_status_from_payment_entry(
 
   if entry["source_type"].startswith("supplier_invoice"):
     supplier_invoice, failed = await _single(
-      session, "SELECT paid_amount, total, due_date FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = :c", params
+      session, "SELECT paid_amount, total, due_date, approved_at FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = :c", params
     )
     if failed:
       log.error(
@@ -137,7 +143,16 @@ async def sync_invoice_status_from_payment_entry(
       payment_amount = reversed_amount if reversed_amount is not None else paid
       new_paid = round_ore(paid - payment_amount)
       new_remaining = round_ore(Decimal(supplier_invoice["total"] or 0) - max(Decimal(0), new_paid))
-      new_status = "partially_paid" if new_paid > 0 else ("overdue" if _overdue(supplier_invoice["due_date"]) else "approved")
+      # Nothing paid: the attest mark decides 'approved', so an invoice paid before anyone attested it waits for attest
+      # again (crm#2165).
+      new_status = (
+        "partially_paid"
+        if new_paid > 0
+        else resolve_unsettled_status(
+          {"due_date": supplier_invoice["due_date"], "remaining_amount": new_remaining, "approved_at": supplier_invoice["approved_at"]},
+          today_iso_stockholm(),
+        )
+      )
       try:
         async with session.begin_nested():
           await session.execute(
@@ -163,13 +178,40 @@ async def sync_invoice_status_from_payment_entry(
 
   customer_invoice, failed = await _single(
     session,
-    "SELECT paid_amount, total, due_date, deduction_total, deduction_reclaimed_total FROM invoices WHERE id = CAST(:id AS uuid) AND company_id = :c",
+    (
+      "SELECT paid_amount, total, due_date, deduction_total, deduction_reclaimed_total, credited_invoice_id FROM invoices"
+      + " WHERE id = CAST(:id AS uuid) AND company_id = :c"
+    ),
     params,
   )
   if failed:
     log.error("Failed to read invoice for payment reversal: aborting status sync", companyId=str(company_id), journalEntryId=entry_id, invoiceId=source_id)
     return
-  if customer_invoice is not None:
+  if customer_invoice is not None and customer_invoice["credited_invoice_id"]:
+    # A refund of a kreditfaktura: the credit note keeps its status, and its paid_amount (negative, like its total)
+    # moves back by the refund's row, so the reskontra shows the credit as owed again exactly when 1510 does. Without a
+    # row there is no refund to undo.
+    if reversed_amount is not None:
+      restored_paid = min(Decimal(0), round_ore(Decimal(customer_invoice["paid_amount"] or 0) - reversed_amount))
+      try:
+        async with session.begin_nested():
+          await session.execute(
+            text("""
+              UPDATE invoices SET paid_amount = :paid, paid_at = NULL
+               WHERE id = CAST(:id AS uuid) AND company_id = :c AND status IN ('sent', 'overdue')
+            """),
+            {**params, "paid": restored_paid},
+          )
+      except DBAPIError as e:
+        log.error(
+          "Failed to restore credit note for refund reversal: aborting status sync",
+          error=repr(e),
+          companyId=str(company_id),
+          journalEntryId=entry_id,
+          invoiceId=source_id,
+        )
+        return
+  elif customer_invoice is not None:
     paid = Decimal(customer_invoice["paid_amount"] or 0)
     payment_amount = reversed_amount if reversed_amount is not None else paid
     new_paid = round_ore(paid - payment_amount)
@@ -183,7 +225,8 @@ async def sync_invoice_status_from_payment_entry(
       safe_paid,
     )
     new_remaining = max(Decimal(0), Decimal(outstanding))
-    revert_status = "partially_paid" if new_paid > 0 else ("overdue" if _overdue(customer_invoice["due_date"]) else "sent")
+    due_date = customer_invoice["due_date"]
+    revert_status = "partially_paid" if new_paid > 0 else ("overdue" if due_date and is_past_due(str(due_date), today_iso_stockholm()) else "sent")
     try:
       async with session.begin_nested():
         await session.execute(
@@ -202,7 +245,13 @@ async def sync_invoice_status_from_payment_entry(
         invoiceId=source_id,
       )
       return
-  await _delete_payment_rows(session, company_id, "invoice_payments", payment_row_ids, entry_id)
+  removed_payment_row_ids = (
+    [r["id"] for r in resolved.payment_rows if r.get("source") != "collections"] if options.get("leaveCollectedPaymentRows") else payment_row_ids
+  )
+  await _delete_payment_rows(session, company_id, "invoice_payments", removed_payment_row_ids, entry_id)
+  # A removed payment on an invoice under collection must be dropped at the provider too.
+  if removed_payment_row_ids:
+    collection_forward_hook.schedule_collection_forward_drain(company_id)
   await _release_linked_transactions(session, company_id, entry_id, release_transaction_ids, "invoice_id")
 
 

@@ -16,10 +16,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
 from api.bookkeeping.entry_lines import fetch_entry_lines
+from api.bookkeeping.link_basis import scope_free_link_basis_columns
 from api.bookkeeping.result_appropriation import PRIOR_RESULT_ACCOUNT, RESULT_ACCOUNT
 from api.bookkeeping.rows import pg_error_message, pg_value
+from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.bookkeeping.year_end_business_events import result_appropriation_business_event
 from api.companies.entity_type import is_entity_type, result_closing_accounts
 from api.money import equal_ore, is_zero_ore, round_ore, sum_ore, to_double
 
@@ -289,7 +292,7 @@ async def assess_historical_result_repair(session: AsyncSession, company_id: UUI
     replace(
       base,
       opening_balance_entry_valid=entry is not None and entry["status"] == "posted" and entry["source_type"] == "opening_balance",
-      opening_balance_voucher_label=f"{entry['voucher_series']}{entry['voucher_number']}"
+      opening_balance_voucher_label=format_voucher(entry)
       if entry is not None and entry["voucher_series"] is not None and entry["voucher_number"] is not None
       else None,
       required_accounts_active=RESULT_ACCOUNT in active and PRIOR_RESULT_ACCOUNT in active,
@@ -330,17 +333,19 @@ async def post_historical_result_repair(
   # BFL 5 kap 6-7 §§: the verifikat must reference its underlag. For this historical repair the underlag is the
   # validated opening-balance entry, linked machine-readably via source_id and human-readably in the note.
   underlag_label = f"verifikat {plan.opening_balance_voucher_label}" if plan.opening_balance_voucher_label else f"verifikat {plan.opening_balance_entry_id}"
-  entry = await engine.create_journal_entry(
+  entry = await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
+    event=lambda: result_appropriation_business_event(
+      fiscal_period_id=str(period_id), period_start=plan.period_start, amount=plan.amount, link_basis=scope_free_link_basis_columns("system_derived")
+    ),
+    input_={
       "fiscal_period_id": str(period_id),
       "entry_date": plan.period_start,
       "description": f"Omföring av föregående års resultat ({RESULT_ACCOUNT} → {PRIOR_RESULT_ACCOUNT})",
       "source_type": "result_appropriation",
       "source_id": plan.opening_balance_entry_id,
-      "voucher_series": "A",
       "notes": (
         f"Underlag: ingående balans, {underlag_label} ({plan.opening_balance_entry_id}). "
         + f"Historisk rättelse av kvarliggande föregående års resultat på {RESULT_ACCOUNT}."

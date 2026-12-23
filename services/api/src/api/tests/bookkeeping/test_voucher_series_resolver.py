@@ -1,8 +1,10 @@
-"""Port of src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts (43 cases): api.bookkeeping.voucher_series_resolver.
+"""Port of src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts (48 cases): api.bookkeeping.voucher_series_resolver.
 
 The TS imports JournalEntrySourceTypeSchema.options from lib/api/schemas; its Python counterpart is
 api.common.api_schemas.enums.JOURNAL_ENTRY_SOURCE_TYPES.
 """
+
+from typing import Any
 
 from api.bookkeeping.voucher_series_resolver import (
   STANDARD_VOUCHER_SERIES_MAP,
@@ -16,7 +18,10 @@ from api.bookkeeping.voucher_series_resolver import (
   voucher_series_label,
 )
 from api.common.api_schemas.enums import JOURNAL_ENTRY_SOURCE_TYPES
-from api.tests.port_manifest import behind_pin
+
+
+def settings_with(**letters: str) -> dict[str, Any]:
+  return {"default_voucher_series_per_source_type": letters}
 
 
 class TestResolveDefaultSeriesForSource:
@@ -37,6 +42,27 @@ class TestResolveDefaultSeriesForSource:
     settings = {"default_voucher_series_per_source_type": {"manual": "A", "supplier_invoice_registered": "B", "salary_payment": "C"}}
     assert resolve_default_series_for_source(settings, "supplier_invoice_registered") == "B"
     assert resolve_default_series_for_source(settings, "salary_payment") == "C"
+
+  def test_resolves_tax_account_from_the_company_map_and_defaults_to_a(self) -> None:
+    assert resolve_default_series_for_source(settings_with(tax_account="S"), "tax_account") == "S"
+    assert resolve_default_series_for_source(None, "tax_account") == "A"
+    assert resolve_default_series_for_source(settings_with(manual="B"), "tax_account") == "A"
+
+  def test_resolves_tax_account_to_the_system_letter_for_a_map_saved_before_tax_account_existed(self) -> None:
+    # Skattekonto bookings were 'system' until #172: a company that moved system to S keeps its skattekonto in S.
+    assert resolve_default_series_for_source(settings_with(manual="A", system="S"), "tax_account") == "S"
+    assert resolve_default_series_for_source({"manual": "A", "system": "S"}, "tax_account") == "S"
+    # An own Skattekonto letter wins over the system one.
+    assert resolve_default_series_for_source(settings_with(system="S", tax_account="T"), "tax_account") == "T"
+    # An invalid own letter falls through to system, an invalid system letter to A.
+    assert resolve_default_series_for_source(settings_with(system="S", tax_account="x"), "tax_account") == "S"
+    assert resolve_default_series_for_source(settings_with(system="ss"), "tax_account") == "A"
+
+  def test_does_not_let_other_source_types_inherit_the_system_letter(self) -> None:
+    legacy = settings_with(system="S")
+    assert resolve_default_series_for_source(legacy, "manual") == "A"
+    assert resolve_default_series_for_source(legacy, "vat_settlement") == "A"
+    assert resolve_default_series_for_source(legacy, "system") == "S"
 
   def test_accepts_a_bare_map(self) -> None:
     assert resolve_default_series_for_source({"manual": "A", "supplier_invoice_registered": "B"}, "supplier_invoice_registered") == "B"
@@ -83,6 +109,13 @@ class TestFormatVoucher:
 
   def test_uppercases_the_series(self) -> None:
     assert format_voucher({"voucher_series": "b", "voucher_number": 3}) == "B3"
+
+
+def test_format_voucher_gives_the_hyphenated_form_only_when_asked() -> None:
+  # For the v1 fields documented as "A-12".
+  assert format_voucher({"voucher_series": "A", "voucher_number": 12}, separator="-") == "A-12"
+  assert format_voucher({"voucher_series": None, "voucher_number": 7}, separator="-") == "A-7"
+  assert format_voucher({"voucher_series": "A", "voucher_number": 0}, separator="-") == "-"
 
 
 class TestParseVoucher:
@@ -162,32 +195,41 @@ def _find(options: list[dict[str, str]], letter: str) -> dict[str, str] | None:
 
 class TestBuildVoucherSeriesOptions:
   def test_offers_the_presets_first_in_their_fixed_order_with_preset_labels(self) -> None:
-    options = build_voucher_series_options(None, [])
-    assert _letters(options) == "ABCDEFGHIJKLM"
+    options = build_voucher_series_options(None)
+    assert options[: len(VOUCHER_SERIES_PRESETS)] == [{"letter": p["letter"], "label": p["label"]} for p in VOUCHER_SERIES_PRESETS]
     assert options[0] == {"letter": "A", "label": "Redovisning"}
 
-  def test_appends_extra_letters_once_sorted_after_the_presets(self) -> None:
-    options = build_voucher_series_options(None, ["Z", "N", "N", "A"])
-    assert _letters(options) == "ABCDEFGHIJKLMNZ"
-    assert _find(options, "N") == {"letter": "N", "label": ""}
+  def test_then_offers_every_other_single_letter_a_to_z_once_each_in_alphabetical_order(self) -> None:
+    letters = [o["letter"] for o in build_voucher_series_options(None)]
+    assert len(letters) == 26
+    assert len(set(letters)) == 26
+    assert "".join(letters[len(VOUCHER_SERIES_PRESETS) :]) == "NOPQRSTUVWXYZ"
+    assert all(len(letter) == 1 and "A" <= letter <= "Z" for letter in letters)
 
-  def test_drops_anything_that_is_not_a_single_uppercase_letter(self) -> None:
-    options = build_voucher_series_options(None, ["", None, None, "ab", "n", 7, " "])
-    assert _letters(options) == "ABCDEFGHIJKLM"
+  def test_leaves_a_letter_without_preset_or_company_name_unlabelled(self) -> None:
+    options = build_voucher_series_options(None)
+    assert _find(options, "S") == {"letter": "S", "label": ""}
+    assert _find(options, "Z") == {"letter": "Z", "label": ""}
 
-  def test_applies_company_names_to_presets_in_place_and_lists_named_non_preset_letters(self) -> None:
-    options = build_voucher_series_options({"L": "Lön", "N": "Utlägg"}, [])
+  def test_applies_company_names_to_presets_and_to_the_other_letters_in_place(self) -> None:
+    options = build_voucher_series_options({"L": "Lön", "S": "Skatteverket"})
     assert _find(options, "L") == {"letter": "L", "label": "Lön"}
     assert _find(options, "K") == {"letter": "K", "label": "Lön"}
-    assert _find(options, "N") == {"letter": "N", "label": "Utlägg"}
-    assert _letters(options) == "ABCDEFGHIJKLMN"
+    assert _find(options, "S") == {"letter": "S", "label": "Skatteverket"}
+    # A name never moves a letter: the order stays presets first, then A-Z.
+    assert _letters(options) == _letters(build_voucher_series_options(None))
 
-  def test_ignores_malformed_keys_in_the_label_map(self) -> None:
-    assert _letters(build_voucher_series_options({"ab": "x", "n": "y", "": "z"}, [])) == "ABCDEFGHIJKLM"
+  def test_never_offers_anything_but_a_single_uppercase_letter_whatever_the_label_map_holds(self) -> None:
+    options = build_voucher_series_options({"ab": "x", "n": "y", "": "z", "SKV": "w"})
+    assert _letters(options) == _letters(build_voucher_series_options(None))
+    assert _find(options, "N") == {"letter": "N", "label": ""}
+
+  def test_offers_every_letter_the_resolver_accepts_as_a_series(self) -> None:
+    for option in build_voucher_series_options(None):
+      assert resolve_default_series_for_source({"manual": option["letter"]}, "manual") == option["letter"]
 
 
 class TestStandardVoucherSeriesMap:
-  @behind_pin("files", "src/lib/bookkeeping/voucher-series-resolver.ts", "the pin's new journal source types (lib/api/schemas.ts)")
   def test_assigns_a_letter_to_every_journal_source_type(self) -> None:
     assert sorted(STANDARD_VOUCHER_SERIES_MAP) == sorted(JOURNAL_ENTRY_SOURCE_TYPES)
 

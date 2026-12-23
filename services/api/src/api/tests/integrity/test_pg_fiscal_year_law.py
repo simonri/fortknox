@@ -2,10 +2,8 @@
 stored year never re-judged.
 
 'counts like exceedsFiscalYearCap on every shape around the line' compares the trigger with
-api.bookkeeping.validate_period_duration.exceeds_fiscal_year_cap, which arrives with that file's delta row
-(src/lib/bookkeeping/validate-period-duration.ts, bookkeeping.delta): the comparison is held behind the pin until then.
-The trigger's own sweep over the shapes, against the SQL month count, runs now. 'holds for a member writing through
-RLS' runs as the signed-in member (app.user_id); there is no RLS hop (PLAN 4.1 step 4).
+api.bookkeeping.validate_period_duration.exceeds_fiscal_year_cap. 'holds for a member writing through RLS' runs
+as the signed-in member (app.user_id); there is no RLS hop (PLAN 4.1 step 4).
 """
 
 from collections.abc import AsyncIterator
@@ -14,18 +12,15 @@ from datetime import date
 from uuid import UUID
 
 import pytest
-from api.bookkeeping import validate_period_duration
+from api.bookkeeping.validate_period_duration import exceeds_fiscal_year_cap
 from api.common.dates import add_days_iso, add_months_iso
 from api.tests.fixtures.pg import as_user, insert_company, insert_company_member, insert_fiscal_period, insert_user, refused
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import Text
 
 pytestmark = pytest.mark.asyncio
-
-EXCEEDS_CAP = behind_pin("files", "src/lib/bookkeeping/validate-period-duration.ts", "exceedsFiscalYearCap")
 
 _INSERT_PERIOD = text("INSERT INTO fiscal_periods (user_id, company_id, name, period_start, period_end) VALUES (:u, :c, :name, :start, :end) RETURNING id")
 
@@ -115,18 +110,15 @@ class TestAtMost18Months:
     async with refused(session, "FISCAL_PERIOD_TOO_LONG"):
       await add_year(session, who, "2024-01-31", "2025-07-31")
 
-  @EXCEEDS_CAP
   async def test_counts_like_exceeds_fiscal_year_cap_on_every_shape_around_the_line(self, session: AsyncSession) -> None:
     who = await company(session, "aktiebolag")
-    exceeds_fiscal_year_cap = validate_period_duration.exceeds_fiscal_year_cap  # type: ignore[attr-defined]
     for start, stop, too_long in await sql_refusals(session, shapes()):
       assert (start, stop, too_long) == (start, stop, exceeds_fiscal_year_cap(start, stop))
     for start, end in shapes():
       await assert_trigger_agrees(session, who, start, end, exceeds_fiscal_year_cap(start, end))
 
   async def test_the_trigger_counts_like_the_month_formula_on_every_shape_around_the_line(self, session: AsyncSession) -> None:
-    # Added in the port: the trigger half of the case above, against the SQL month count, while the TS helper is
-    # behind the pin.
+    # Added in the port: the trigger half of the case above, against the SQL month count.
     who = await company(session, "aktiebolag")
     refusals = await sql_refusals(session, shapes())
     assert {too_long for _, _, too_long in refusals} == {True, False}

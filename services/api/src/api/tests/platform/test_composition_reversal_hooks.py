@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock
 import pytest
 from api.bookkeeping import payment_sync
 from api.bookkeeping.reversal_hooks import REVERSAL_MIRROR_REQUIRED, ReversalHook, ReversalHookContext, select_correction_reversal_hooks
+from api.bookkeeping.voucher_owner import VOUCHER_OWNER_SOURCES
 from api.closing import asset_component_reversal
 from api.common.composition.reversal_hooks import REVERSAL_HOOKS
 from api.expenses import claim_verifikat_reversal
@@ -143,12 +144,8 @@ class TestCompleteness:
   async def test_keeps_the_payment_hook_on_exactly_the_payment_source_types(self) -> None:
     assert list(hook("invoice-payment-status").source_types) == list(payment_sync.PAYMENT_SOURCE_TYPES)
 
-  @pytest.mark.needs_stub("api.bookkeeping.voucher_owner.VOUCHER_OWNER_SOURCES")
   async def test_classifies_every_source_type_the_voucher_owner_names_as_mirrored_or_known_unmirrored(self) -> None:
-    import importlib
-
-    voucher_owner_sources: dict[str, Any] = importlib.import_module("api.bookkeeping.voucher_owner").VOUCHER_OWNER_SOURCES  # bookkeeping.api.17
-    unclassified = [t for t in voucher_owner_sources if t not in ("year_end", "system") and t not in KNOWN_UNMIRRORED and t not in REVERSAL_MIRROR_REQUIRED]
+    unclassified = [t for t in VOUCHER_OWNER_SOURCES if t not in ("year_end", "system") and t not in KNOWN_UNMIRRORED and t not in REVERSAL_MIRROR_REQUIRED]
     assert unclassified == []
 
   async def test_lists_the_known_unmirrored_source_types_apart_from_the_mirrored_ones(self) -> None:
@@ -183,7 +180,7 @@ class TestEachHookWrapsItsFunctionUnchanged:
   async def test_invoice_payment_status_the_collections_rebook_storno_leaves_the_collected_payment_rows(self, leaves: dict[str, AsyncMock]) -> None:
     ctx = _ctx(leave_collected_payment_rows=True)
     await hook("invoice-payment-status").after_reversal(ctx)  # type: ignore[misc]
-    leaves["sync_invoice_status_from_payment_entry"].assert_awaited_once_with(SESSION, "company-1", ctx.entry, None, {"leave_collected_payment_rows": True})
+    leaves["sync_invoice_status_from_payment_entry"].assert_awaited_once_with(SESSION, "company-1", ctx.entry, None, {"leaveCollectedPaymentRows": True})
 
   async def test_rot_rut_reclaim_after_only(self, leaves: dict[str, AsyncMock]) -> None:
     assert hook("rot-rut-reclaim").before_reversal is None
@@ -290,7 +287,6 @@ class TestTheStornoOfACorrection:
       "expense-claim-verifikat",
     ]
 
-  @pytest.mark.needs_stub("api.bookkeeping.reversal_hooks.select_correction_reversal_hooks")
   async def test_selects_by_the_corrected_verifikats_source_type_and_never_throws(self) -> None:
     for t in REVERSAL_MIRROR_REQUIRED:
       selected = select_correction_reversal_hooks(REVERSAL_HOOKS, t)
@@ -308,7 +304,7 @@ class TestTheStornoOfACorrection:
       "company-1",
       {"id": "entry-1", "source_type": "invoice_paid", "source_id": "invoice-1"},
       None,
-      {"require_payment_row": True},
+      {"requirePaymentRow": True},
     )
 
   async def test_supplier_invoice_customer_invoice_and_expense_claim_hooks_by_the_corrections_own_id(self, leaves: dict[str, AsyncMock]) -> None:

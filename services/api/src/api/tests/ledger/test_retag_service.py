@@ -3,8 +3,8 @@ a dimension an active 'required' rule demands for the line's account is never ta
 the lines left untagged (crm#1908). The describe/warning cases are those of src/lib/dimensions/__tests__/
 retag-lock.test.ts ("what a door says about the lines left untagged"); the rest pins the head retag-service.ts.
 
-The lock verdict (period_lock_verdict) is a PortStub of the bookkeeping module, so the retag_lines cases stand an open
-verdict in for it: they test the rule check, not the lock check.
+The retag_lines cases stand an open verdict in for the lock verdict (period_lock_verdict): they test the rule check,
+not the lock check.
 """
 
 from typing import Any

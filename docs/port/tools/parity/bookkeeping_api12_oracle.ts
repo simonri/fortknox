@@ -18,7 +18,8 @@ import {
   documentKeyFromProxyPath,
   inlineSafeMimeType,
   resolveUpstreamStorageUrl,
-  toSameOriginStorageUrl,
+  storageTokenFromAuthorization,
+  toSameOriginStorageRequest,
 } from "@/lib/core/documents/storage-proxy";
 import { DOCUMENT_DELETE_REFUSALS } from "@/lib/documents/deletion";
 import {
@@ -94,9 +95,10 @@ export function resolveUpstream(
   storage: string,
   objectPath: string,
   query: string,
+  token: string | null,
 ): unknown {
   return withEnv(storage, "", () =>
-    resolveUpstreamStorageUrl(objectPath, new URLSearchParams(query)),
+    resolveUpstreamStorageUrl(objectPath, new URLSearchParams(query), token),
   );
 }
 
@@ -104,8 +106,14 @@ export function sameOrigin(
   storage: string,
   app: string,
   signedUrl: string,
-): string {
-  return withEnv(storage, app, () => toSameOriginStorageUrl(signedUrl, app));
+): unknown {
+  return withEnv(storage, app, () =>
+    toSameOriginStorageRequest(signedUrl, app),
+  );
+}
+
+export function headerToken(header: string | null): string | null {
+  return storageTokenFromAuthorization(header);
 }
 
 export function inlineSafe(mime: string | null): string | null {

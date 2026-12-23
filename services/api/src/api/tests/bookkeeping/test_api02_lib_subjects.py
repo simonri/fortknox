@@ -1,14 +1,14 @@
 """Ports of the src/lib/bookkeeping/__tests__ files filed under bookkeeping.api.02 whose subjects are ported in full:
 
-- line-side.test.ts (6) against api.bookkeeping.line_side (bookkeeping.api.01's port)
+- line-side.test.ts (15) against api.bookkeeping.line_side, at f55bc8614
 - cash-account-voucher-series.test.ts (7)
 - no-doc-required.test.ts (5): markEntriesNoDocRequired
 - update-draft-entry.test.ts (3): engine.updateDraftEntry
-- missing-underlag.test.ts (4; 2 here): the two cases on the PostgREST URL shape (the candidate chunk sent once per
-  URL as two .in() lookups, and 150-id chunks per lookup) are dropped: they pin how the ids travel in a GET query
-  string, which a SQL array parameter does not have (DECISIONS 2026-11-16 bookkeeping.api.02).
+- missing-underlag.test.ts (11) at f55bc8614: missingUnderlagOrder, listMissingUnderlagPage and
+  listAllMissingUnderlagIds over the list_verifikat_missing_underlag RPC, faked as the TS queued its answers
 """
 
+import math
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any
@@ -17,13 +17,21 @@ from uuid import uuid4
 import pytest
 from api.bookkeeping import engine, missing_underlag, no_doc_required
 from api.bookkeeping.cash_account_voucher_series import cash_account_series_override, resolve_cash_account_voucher_series
-from api.bookkeeping.line_side import credit_natural, debit_natural
-from api.bookkeeping.missing_underlag import MissingUnderlagQueryError, resolve_missing_underlag_entries
+from api.bookkeeping.line_side import amount_in_currency_to_store, build_storno_lines, credit_natural, debit_natural
+from api.bookkeeping.missing_underlag import (
+  MISSING_UNDERLAG_PAGE_MAX,
+  MissingUnderlagFilters,
+  MissingUnderlagQueryError,
+  list_all_missing_underlag_ids,
+  list_missing_underlag_page,
+  missing_underlag_order,
+  order_tokens,
+)
 from api.bookkeeping.service import CannotEditNonDraftError, JournalEntryNotBalancedError, JournalEntryNotFoundError
+from api.common.error_messages import get_error_message
 from api.money import js_round2
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
-from api.tests.bookkeeping.journal_fixtures import replace
-from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
+from api.tests.fixtures.pg import Seeded, insert_cash_account, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +39,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 D = Decimal
+
+
+def is_positive_zero(x: Any) -> bool:
+  return x == 0 and math.copysign(1, x) > 0
 
 
 # ── line-side ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -48,6 +60,10 @@ class TestLineSide:
 
   async def test_credit_natural_flips_a_negative_amount_to_the_debit_side(self) -> None:
     assert credit_natural(-0.5) == {"debit_amount": D("0.5"), "credit_amount": 0}
+
+  async def test_rounds_exact_ore_halves_up_where_naive_math_round_rounds_them_down(self) -> None:
+    assert debit_natural(1.005) == {"debit_amount": D("1.01"), "credit_amount": 0}
+    assert credit_natural(2.675) == {"debit_amount": 0, "credit_amount": D("2.68")}
 
 
 class TestStornoLineValues:
@@ -85,6 +101,80 @@ class TestStornoLineValues:
         assert r["debit_amount"] >= 0
         assert r["credit_amount"] >= 0
         assert js_round2(r["debit_amount"] - r["credit_amount"]) == sign * js_round2(n)
+
+
+class TestBuildStornoLines:
+  async def test_swaps_the_sides_of_well_formed_lines_like_the_plain_swap(self) -> None:
+    # Parity: for every well-formed line (one positive side) the storno equals the plain swap correctEntry used to write.
+    lines: list[dict[str, Any]] = [
+      {"debit_amount": 1000, "credit_amount": 0, "amount_in_currency": 90.5},
+      {"debit_amount": 0, "credit_amount": 1000, "amount_in_currency": None},
+      {"debit_amount": 0.01, "credit_amount": 0},
+      {"debit_amount": 0, "credit_amount": 12345.67},
+    ]
+    for storno in build_storno_lines(lines):
+      assert {"debit": storno["debit_amount"], "credit": storno["credit_amount"]} == {
+        "debit": js_round2(storno["line"]["credit_amount"] or 0),
+        "credit": js_round2(storno["line"]["debit_amount"] or 0),
+      }
+    assert [s["amount_in_currency"] for s in build_storno_lines(lines)] == [D("-90.5"), None, None, None]
+
+  async def test_reverses_a_legacy_negative_side_line_to_a_positive_line_on_the_opposite_side(self) -> None:
+    # A line booked before the non-negative CHECK: debit -0.25 is a credit of 0.25 in effect. The plain swap wrote
+    # credit -0.25, which the CHECK refuses, so the rättelse of such a verifikat failed while storno succeeded.
+    [storno] = build_storno_lines([{"debit_amount": -0.25, "credit_amount": 0}])
+    assert (storno["debit_amount"], storno["credit_amount"]) == (D("0.25"), 0)
+    [other] = build_storno_lines([{"debit_amount": 0, "credit_amount": -12.5}])
+    assert (other["debit_amount"], other["credit_amount"]) == (0, D("12.5"))
+
+  async def test_reads_numeric_strings_and_nulls(self) -> None:
+    [storno] = build_storno_lines([{"debit_amount": "100.10", "credit_amount": None}])
+    assert (storno["debit_amount"], storno["credit_amount"]) == (0, D("100.1"))
+
+
+class TestAmountInCurrencyToStore:
+  """#3517: a revaluation leg on a USD cash account moves kronor and no dollars: it must stay readable as 0 USD, or the
+  account's reconciliation reports gl_lines_missing_currency_amount for the whole period."""
+
+  async def test_keeps_0_on_a_line_labelled_with_a_foreign_currency(self) -> None:
+    assert amount_in_currency_to_store("USD", 0) == 0
+    assert amount_in_currency_to_store("EUR", "0") == 0
+    assert amount_in_currency_to_store("usd", 0) == 0
+    assert is_positive_zero(amount_in_currency_to_store("USD", -0.0))
+
+  async def test_keeps_null_for_0_on_a_sek_or_unlabelled_line_as_before(self) -> None:
+    assert amount_in_currency_to_store("SEK", 0) is None
+    assert amount_in_currency_to_store(" sek ", 0) is None
+    assert amount_in_currency_to_store(None, 0) is None
+    assert amount_in_currency_to_store("", 0) is None
+
+  async def test_keeps_null_for_missing_empty_and_non_numeric_input(self) -> None:
+    for currency in ("USD", "SEK", None):
+      assert amount_in_currency_to_store(currency, None) is None
+      assert amount_in_currency_to_store(currency, "") is None
+      assert amount_in_currency_to_store(currency, "abc") is None
+      assert amount_in_currency_to_store(currency, float("nan")) is None
+
+  async def test_passes_every_non_zero_amount_through_unchanged_whatever_the_label(self) -> None:
+    assert amount_in_currency_to_store("USD", 1150.5) == D("1150.5")
+    assert amount_in_currency_to_store("USD", "-12.25") == D("-12.25")
+    assert amount_in_currency_to_store("SEK", 100) == 100
+    assert amount_in_currency_to_store(None, 90.5) == D("90.5")
+
+
+class TestBuildStornoLinesAmountInCurrency:
+  async def test_mirrors_a_kept_0_as_0_not_minus_0_not_null_and_negates_the_rest(self) -> None:
+    stornos = build_storno_lines(
+      [
+        {"debit_amount": 812.4, "credit_amount": 0, "currency": "USD", "amount_in_currency": 0},
+        {"debit_amount": 0, "credit_amount": 812.4, "currency": "SEK", "amount_in_currency": 0},
+        {"debit_amount": 1000, "credit_amount": 0, "currency": "EUR", "amount_in_currency": "90.50"},
+        {"debit_amount": 0, "credit_amount": 1000, "currency": "EUR", "amount_in_currency": None},
+      ]
+    )
+    amounts = [s["amount_in_currency"] for s in stornos]
+    assert amounts == [0, None, D("-90.5"), None]
+    assert is_positive_zero(amounts[0])
 
 
 # ── cash-account-voucher-series ──────────────────────────────────────────────────────────────────────────────
@@ -220,30 +310,136 @@ class TestUpdateDraftEntry:
 
 # ── missing-underlag ─────────────────────────────────────────────────────────────────────────────────────────
 
+E1 = "11111111-1111-4111-8111-111111111111"
+E2 = "22222222-2222-4222-8222-222222222222"
 
-class TestMissingUnderlag:
-  async def test_treats_an_anchored_reference_from_either_lookup_as_underlag_unanchored_from_neither(self, session: AsyncSession) -> None:
-    from api.tests.bookkeeping.test_journal_list_routes import supplier_invoice
 
-    s = await seed_company(session)
-    cost = (Line("6110", debit_amount=100), Line("1930", credit_amount=100))
-    await insert_accounts(session, s.company_id, s.user_id, "6110")
-    e = [await insert_posted_journal_entry(session, s, voucher_number=n, lines=cost) for n in (1, 2, 3)]
-    anchored = await insert_document(session, s, e[0])
-    await session.execute(text("UPDATE document_attachments SET is_current_version = false WHERE id = :id"), {"id": anchored})
-    await supplier_invoice(session, s, document_id=anchored, registration=e[0])  # registration lookup
-    await supplier_invoice(session, s, document_id=anchored, payment=e[1])  # payment lookup
-    floating = await insert_document(session, s, None)
-    await supplier_invoice(session, s, document_id=floating, registration=e[2])  # unanchored: neither
-    missing = await resolve_missing_underlag_entries(session, s.company_id, id_only=True)
-    assert [m["id"] for m in missing] == [str(e[2])]
+def queued_rpc(monkeypatch: pytest.MonkeyPatch, *answers: Any) -> list[dict[str, Any]]:
+  """createQueuedMockSupabase for list_verifikat_missing_underlag: each call answers the next result (or raises it)."""
+  calls: list[dict[str, Any]] = []
+  queue = list(answers)
+
+  async def fake(_session: Any, company_id: Any, **kwargs: Any) -> Any:
+    calls.append({"company_id": company_id, **kwargs})
+    answer = queue.pop(0)
+    if isinstance(answer, BaseException):
+      raise answer
+    return answer
+
+  monkeypatch.setattr(missing_underlag, "list_verifikat_missing_underlag", fake)
+  return calls
+
+
+def ids_from(start: int, count: int) -> list[str]:
+  return [f"{start + i:08d}-0000-4000-8000-000000000000" for i in range(count)]
+
+
+class TestMissingUnderlagOrder:
+  async def test_defaults_to_series_number_ascending_with_an_ascending_id_tiebreak(self) -> None:
+    assert order_tokens(missing_underlag_order([], None)) == ["voucher_series.asc", "voucher_number.asc", "id.asc"]
+
+  async def test_maps_the_legacy_sort_date_to_date_series_number_and_id_in_that_direction(self) -> None:
+    assert order_tokens(missing_underlag_order([], "desc")) == ["entry_date.desc", "voucher_series.desc", "voucher_number.desc", "id.desc"]
+
+  async def test_keeps_the_stack_order_sorts_amounts_by_display_amount_and_tiebreaks_in_the_last_direction(self) -> None:
+    assert order_tokens(missing_underlag_order([("total", False), ("description", True)], "desc")) == [
+      "display_amount.desc",
+      "description.asc",
+      "voucher_series.asc",
+      "voucher_number.asc",
+      "id.asc",
+    ]
+
+  async def test_adds_no_second_voucher_tiebreak_when_voucher_is_already_a_key(self) -> None:
+    assert order_tokens(missing_underlag_order([("voucher", False), ("date", True)], None)) == [
+      "voucher_series.desc",
+      "voucher_number.desc",
+      "entry_date.asc",
+      "id.asc",
+    ]
+
+
+class TestListMissingUnderlagPage:
+  async def test_resolves_the_page_and_the_total_in_one_rpc_call_with_no_table_reads(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(monkeypatch, {"ok": True, "total_count": 4600, "ids": [E1, E2]})
+    page = await list_missing_underlag_page(
+      session,
+      "company-1",
+      MissingUnderlagFilters(period_id="period-1", series="A", date_from="2026-01-01", date_to="2026-12-31"),
+      order=missing_underlag_order([("date", False)], None),
+      limit=20,
+      offset=40,
+    )
+    assert (page.total, page.ids) == (4600, [E1, E2])
+    assert calls == [
+      {
+        "company_id": "company-1",
+        "period_id": "period-1",
+        "series": "A",
+        "date_from": "2026-01-01",
+        "date_to": "2026-12-31",
+        "search_pattern": None,
+        "search_voucher_series": None,
+        "search_voucher_number": None,
+        "order": ["entry_date.desc", "voucher_series.desc", "voucher_number.desc", "id.desc"],
+        "limit": 20,
+        "offset": 40,
+      }
+    ]
+
+  async def test_sends_an_escaped_ilike_pattern_plus_series_and_number_for_a_voucher_label(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    calls = queued_rpc(monkeypatch, {"ok": True, "total_count": 0, "ids": []}, {"ok": True, "total_count": 0, "ids": []})
+    await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(search=" a209 "), limit=20)
+    await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(search="50%_off"), limit=20)
+    assert [(c["search_pattern"], c["search_voucher_series"], c["search_voucher_number"]) for c in calls] == [
+      ("%a209%", "A", 209),
+      ("%50\\%\\_off%", None, None),
+    ]
 
   async def test_carries_the_driver_error_as_cause_alongside_the_user_facing_swedish_text(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    s = await seed_company(session)
-    await insert_posted_journal_entry(session, s, voucher_number=1, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
-    driver = DBAPIError("SELECT", {}, Exception("Request-URI Too Large"))
-    replace(monkeypatch, missing_underlag, "get_invoice_references_for_journal_entries", raises=driver)
+    driver = DBAPIError("SELECT", {}, Exception("canceling statement due to statement timeout"))
+    queued_rpc(monkeypatch, driver)
     with pytest.raises(MissingUnderlagQueryError) as raised:
-      await resolve_missing_underlag_entries(session, s.company_id)
+      await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(), limit=20)
+    # The raw driver error survives for the server log, unmapped (#2395).
     assert raised.value.cause is driver
-    assert "Request-URI" not in raised.value.user_message
+    assert raised.value.user_message == str(get_error_message(driver))
+    assert str(raised.value) == raised.value.user_message
+
+  async def test_throws_with_the_refusal_code_as_cause_when_the_rpc_answers_not_ok(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    queued_rpc(monkeypatch, {"ok": False, "code": "LIST_VERIFIKAT_MISSING_UNDERLAG_FORBIDDEN"})
+    with pytest.raises(MissingUnderlagQueryError) as raised:
+      await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(), limit=20)
+    assert raised.value.cause == "LIST_VERIFIKAT_MISSING_UNDERLAG_FORBIDDEN"
+
+
+class TestListAllMissingUnderlagIds:
+  async def test_pages_in_id_order_at_the_rpc_ceiling_one_call_per_1000_missing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(
+      monkeypatch,
+      {"ok": True, "total_count": 2500, "ids": ids_from(0, 1000)},
+      {"ok": True, "total_count": 2500, "ids": ids_from(1000, 1000)},
+      {"ok": True, "total_count": 2500, "ids": ids_from(2000, 500)},
+    )
+    found = await list_all_missing_underlag_ids(session, "company-1", MissingUnderlagFilters(period_id="period-1"))
+    assert len(found) == 2500
+    assert len(set(found)) == 2500
+    assert [c["offset"] for c in calls] == [0, 1000, 2000]
+    for c in calls:
+      assert (c["period_id"], c["order"], c["limit"]) == ("period-1", ["id.asc"], MISSING_UNDERLAG_PAGE_MAX)
+
+  async def test_stops_after_one_call_when_nothing_is_missing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(monkeypatch, {"ok": True, "total_count": 0, "ids": []})
+    assert await list_all_missing_underlag_ids(session, "company-1", MissingUnderlagFilters()) == []
+    assert len(calls) == 1
+
+  async def test_stops_on_a_short_page_even_if_the_set_shrank_under_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(
+      monkeypatch,
+      {"ok": True, "total_count": 1500, "ids": ids_from(0, 1000)},
+      {"ok": True, "total_count": 1200, "ids": ids_from(1000, 200)},
+    )
+    assert len(await list_all_missing_underlag_ids(session, "company-1", MissingUnderlagFilters())) == 1200
+    assert len(calls) == 2

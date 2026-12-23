@@ -16,6 +16,13 @@ export interface ProposeSendLinesInput {
   /** The invoice row with its items, as the dialog holds it. */
   invoice: InvoiceWithRelations;
   entityType: EntityType;
+  /**
+   * A credit note of a kontantmetod ROT/RUT invoice on the two steps: the
+   * kronor of Skatteverket's share its payout booked, 0 before any
+   * (getDeductionShareBookedByPayout). The credit reverses the customer's
+   * share and that part, as issueCreditNote books it.
+   */
+  deductionBookedSek?: number | null;
 }
 
 /**

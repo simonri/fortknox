@@ -10,31 +10,54 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import {
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  Download,
-  FileText,
-  ImageIcon,
-  Inbox,
-  Lock,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "use-intl";
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { DocumentPreview } from "@/components/bookkeeping/DocumentPreview";
 import type { UploadedFile } from "@/components/bookkeeping/DocumentUploadZone";
 import DocumentUploadZone from "@/components/bookkeeping/DocumentUploadZone";
-import InboxDocumentPicker from "@/components/bookkeeping/InboxDocumentPicker";
+import {
+  ArrowDownTrayIcon,
+  ArrowPathIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  DocumentTextIcon,
+  ExclamationTriangleIcon,
+  InboxIcon,
+  LockClosedIcon,
+  PhotoIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@/components/icons";
+import { LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useBranding } from "@/lib/branding/brand-context";
 import { openDeferredTab } from "@/lib/browser/deferred-tab";
-import { useInlineDocumentUrl } from "@/lib/documents/inline-object-url";
+import { useInlineDocument } from "@/lib/documents/inline-object-url";
+import { documentPreviewKind } from "@/lib/documents/preview-kind";
 import { prepareForMultipartUpload } from "@/lib/documents/shrink-image";
+import { DOCUMENT_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn } from "@/lib/utils";
+
+// "Välj från inkorgen": mounted when it is first used, so the picker's code
+// loads then and not with every page that lists verifikat. Fortknox: React.lazy
+// in place of next/dynamic.
+const InboxDocumentPicker = lazy(
+  () => import("@/components/bookkeeping/InboxDocumentPicker"),
+);
 
 interface DocumentRecord {
   id: string;
@@ -44,7 +67,6 @@ interface DocumentRecord {
   storage_path: string;
   created_at: string;
   sha256_hash?: string | null;
-  download_url?: string;
   referenced?: boolean;
 }
 
@@ -67,18 +89,6 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function isImageType(type: string | null): boolean {
-  return type?.startsWith("image/") ?? false;
-}
-
-function isPdfType(type: string | null): boolean {
-  return type === "application/pdf";
-}
-
-function isPreviewable(type: string | null): boolean {
-  return isImageType(type) || isPdfType(type);
-}
-
 export default function JournalEntryAttachments({
   journalEntryId,
   onCountChange,
@@ -88,15 +98,21 @@ export default function JournalEntryAttachments({
   const t = useTranslations("journal_attachments");
   const tCommon = useTranslations("common");
   const { appName } = useBranding();
+  const errorLocale = useLocale() as ErrorLocale;
   const { toast } = useToast();
+  const { canWrite, lockedTitle } = useViewerLock();
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  // The underlag list could not load: said in place with "Försök igen"
+  // (Stil v3 states), never an empty list that reads as "no underlag".
+  const [loadFailed, setLoadFailed] = useState(false);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
-  // Fortknox: the expanded preview reads the API's inline proxy into an object URL (an <img>/<object> src
+  // Fortknox: the expanded preview reads the API's inline proxy into an object URL (an img or object element src
   // cannot carry the bearer token); Accounted pointed the element at its same-origin /api/documents/:id/inline.
-  const expandedInlineUrl = useInlineDocumentUrl(expandedDoc);
+  const expandedInline = useInlineDocument(expandedDoc);
   const [showUpload, setShowUpload] = useState(false);
   const [showInboxPicker, setShowInboxPicker] = useState(false);
+  const [inboxPickerUsed, setInboxPickerUsed] = useState(false);
   const [uploadFiles, setUploadFiles] = useState<UploadedFile[]>([]);
 
   // Docs listed here are filtered by journal_entry_id, so every row is bound
@@ -108,9 +124,22 @@ export default function JournalEntryAttachments({
   const [detachingDocId, setDetachingDocId] = useState<string | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement | null>(null);
   const replaceTargetIdRef = useRef<string | null>(null);
+  // The upload zone's own file input: "Lägg till underlag" opens the OS
+  // picker in the same click. It used to only toggle the zone, so a second
+  // click (the one users made, expecting the picker) closed it again.
+  const addFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const onCountChangeRef = useRef(onCountChange);
   onCountChangeRef.current = onCountChange;
+  // An instance the parent replaced (a list row remounted after a sweep) may
+  // still finish a read: its count is stale and must not reach the parent.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -120,6 +149,10 @@ export default function JournalEntryAttachments({
         ),
         apiFetch(`/bookkeeping/journal-entries/${journalEntryId}/references`),
       ]);
+      if (!documentsRes.ok) {
+        setLoadFailed(true);
+        return;
+      }
       const { data: directDocuments } = await documentsRes.json();
       const direct = (directDocuments || []) as DocumentRecord[];
       const directIds = new Set(direct.map((document) => document.id));
@@ -160,10 +193,12 @@ export default function JournalEntryAttachments({
       }
 
       const allDocuments = [...direct, ...referenced];
+      if (!mountedRef.current) return;
       setDocuments(allDocuments);
       onCountChangeRef.current?.(allDocuments.length);
+      setLoadFailed(false);
     } catch {
-      // Non-critical: silently ignore
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -209,29 +244,17 @@ export default function JournalEntryAttachments({
     }
   };
 
-  const handlePreviewToggle = async (doc: DocumentRecord) => {
-    if (expandedDoc === doc.id) {
-      setExpandedDoc(null);
-      return;
-    }
+  // Opens at once: the preview loads from the same-origin inline route, so
+  // nothing has to be fetched first. A signed-URL round trip used to sit
+  // before the expand with no feedback, and the clicks made while waiting
+  // toggled the preview shut again.
+  const handlePreviewToggle = (doc: DocumentRecord) => {
+    setExpandedDoc((current) => (current === doc.id ? null : doc.id));
+  };
 
-    if (!doc.download_url) {
-      try {
-        const res = await apiFetch(`/documents/${doc.id}`);
-        const { data } = await res.json();
-        if (data?.download_url) {
-          setDocuments((prev) =>
-            prev.map((d) =>
-              d.id === doc.id ? { ...d, download_url: data.download_url } : d,
-            ),
-          );
-        }
-      } catch {
-        return;
-      }
-    }
-
-    setExpandedDoc(doc.id);
+  const handleAddClick = () => {
+    setShowUpload(true);
+    addFileInputRef.current?.click();
   };
 
   const handleRequestRemove = (doc: DocumentRecord) => {
@@ -257,10 +280,13 @@ export default function JournalEntryAttachments({
         method: "POST",
       });
       if (!res.ok) {
-        const { error } = await res.json().catch(() => ({ error: undefined }));
+        const failure = await res.json().catch(() => null);
         toast({
           title: t("detach_failed"),
-          description: typeof error === "string" ? error : undefined,
+          description: getErrorMessage(failure, {
+            statusCode: res.status,
+            locale: errorLocale,
+          }),
           variant: "destructive",
         });
       } else {
@@ -289,6 +315,9 @@ export default function JournalEntryAttachments({
 
     setReplacingDocId(docId);
     try {
+      // Fortknox: head prepares with prepareDocumentUpload and sends with
+      // postDocumentForm (direct-to-storage past the body limit), which are documents' stubs until documents.api.03
+      // lands; the multipart POST the old pin used stays until then, so uploads keep working.
       const prepared = await prepareForMultipartUpload(file);
       if (!prepared.ok) {
         toast({
@@ -305,10 +334,13 @@ export default function JournalEntryAttachments({
         body: fd,
       });
       if (!res.ok) {
-        const { error } = await res.json().catch(() => ({ error: undefined }));
+        const failure = await res.json().catch(() => null);
         toast({
           title: t("replace_failed"),
-          description: error || undefined,
+          description: getErrorMessage(failure, {
+            statusCode: res.status,
+            locale: errorLocale,
+          }),
           variant: "destructive",
         });
       } else {
@@ -324,7 +356,10 @@ export default function JournalEntryAttachments({
 
   if (loading) {
     return (
-      <div className="py-2 text-sm text-muted-foreground">{t("loading")}</div>
+      <LateReveal className="space-y-2 py-2" aria-label={t("loading")}>
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="h-4 w-40" />
+      </LateReveal>
     );
   }
 
@@ -333,7 +368,7 @@ export default function JournalEntryAttachments({
       <input
         ref={replaceFileInputRef}
         type="file"
-        accept="application/pdf,image/jpeg,image/png,image/webp"
+        accept={DOCUMENT_UPLOAD_ACCEPT}
         className="hidden"
         onChange={(e) => handleReplaceFileSelected(e.target.files?.[0] ?? null)}
       />
@@ -352,35 +387,47 @@ export default function JournalEntryAttachments({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            size="sm"
-            onClick={() => setShowInboxPicker(true)}
+            onClick={() => {
+              setInboxPickerUsed(true);
+              setShowInboxPicker(true);
+            }}
+            disabled={!canWrite}
+            title={lockedTitle}
           >
-            <Inbox className="h-3 w-3 mr-1" />
+            <InboxIcon className="h-3 w-3" />
             {t("choose_from_inbox")}
           </Button>
           <Button
             variant="outline"
-            size="sm"
-            onClick={() => setShowUpload(!showUpload)}
+            onClick={handleAddClick}
+            disabled={!canWrite}
+            title={lockedTitle}
           >
-            <Plus className="h-3 w-3 mr-1" />
+            <PlusIcon className="h-3 w-3" />
             {t("add")}
           </Button>
         </div>
       </div>
 
-      {showUpload && (
-        <div className="mb-3">
-          <DocumentUploadZone
-            files={uploadFiles}
-            onFilesChange={setUploadFiles}
-            journalEntryId={journalEntryId}
-            compact
-          />
-        </div>
-      )}
+      {/* Always mounted so the button can reach its file input; shown once
+          the button was used, for drag and drop and the upload progress. */}
+      <div className={showUpload ? "mb-3" : "hidden"}>
+        <DocumentUploadZone
+          files={uploadFiles}
+          onFilesChange={setUploadFiles}
+          journalEntryId={journalEntryId}
+          fileInputRef={addFileInputRef}
+          disabled={!canWrite}
+          compact
+        />
+      </div>
 
-      {documents.length === 0 && !showUpload ? (
+      {loadFailed && documents.length === 0 ? (
+        <LoadError
+          title={t("load_failed")}
+          onRetry={() => void fetchDocuments()}
+        />
+      ) : documents.length === 0 && !showUpload ? (
         !embedded && (
           <p className="text-sm text-muted-foreground py-1">{t("empty")}</p>
         )
@@ -388,34 +435,41 @@ export default function JournalEntryAttachments({
         <div className="space-y-1">
           {documents.map((doc) => {
             const isReplacing = replacingDocId === doc.id;
+            const kind = documentPreviewKind(doc.mime_type, doc.file_name);
+            const previewable = kind === "pdf" || kind === "image";
+            const isExpanded = expandedDoc === doc.id;
             return (
               <div key={doc.id}>
                 <div className="flex items-center gap-2 text-sm py-1.5 px-2 rounded-sm bg-muted/50">
-                  {isPreviewable(doc.mime_type) ? (
+                  {previewable ? (
+                    // The chevron, the icon and the file name are one toggle:
+                    // the 16 px chevron alone was the most rage-clicked target
+                    // on /bookkeeping.
                     <button
                       type="button"
                       onClick={() => handlePreviewToggle(doc)}
-                      className="shrink-0 hover:text-primary transition-colors"
+                      aria-expanded={isExpanded}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-primary transition-colors"
                     >
-                      {expandedDoc === doc.id ? (
-                        <ChevronUp className="h-4 w-4" />
+                      {isExpanded ? (
+                        <ChevronUpIcon className="h-4 w-4 shrink-0" />
                       ) : (
-                        <ChevronDown className="h-4 w-4" />
+                        <ChevronDownIcon className="h-4 w-4 shrink-0" />
                       )}
+                      {!isExpanded &&
+                        (kind === "image" ? (
+                          <PhotoIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                        ) : (
+                          <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                        ))}
+                      <span className="truncate flex-1">{doc.file_name}</span>
                     </button>
                   ) : (
-                    <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <>
+                      <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <span className="truncate flex-1">{doc.file_name}</span>
+                    </>
                   )}
-
-                  {isPreviewable(doc.mime_type) &&
-                    expandedDoc !== doc.id &&
-                    (isImageType(doc.mime_type) ? (
-                      <ImageIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                    ) : (
-                      <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                    ))}
-
-                  <span className="truncate flex-1">{doc.file_name}</span>
                   {doc.referenced && (
                     <Badge variant="secondary" className="shrink-0">
                       {t("via_supplier_invoice")}
@@ -429,80 +483,69 @@ export default function JournalEntryAttachments({
                     <>
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         className="shrink-0"
                         onClick={() => handleOpenReplacePicker(doc.id)}
                         loading={isReplacing}
-                        title={t("replace")}
+                        disabled={!canWrite}
+                        title={lockedTitle ?? t("replace")}
                         aria-label={t("replace")}
                       >
-                        {!isReplacing && <RefreshCw className="h-3 w-3" />}
+                        {!isReplacing && <ArrowPathIcon className="h-3 w-3" />}
                       </Button>
 
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         className="shrink-0"
                         onClick={() => handleRequestRemove(doc)}
-                        title={t("remove")}
+                        disabled={!canWrite}
+                        title={lockedTitle ?? t("remove")}
                         aria-label={t("remove")}
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <TrashIcon className="h-3 w-3" />
                       </Button>
                     </>
                   )}
 
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     className="shrink-0"
                     onClick={() => handleDownload(doc.id)}
                     title={t("download")}
                     aria-label={t("download")}
                   >
-                    <Download className="h-3 w-3" />
+                    <ArrowDownTrayIcon className="h-3 w-3" />
                   </Button>
                 </div>
 
-                {expandedDoc === doc.id &&
-                  doc.download_url &&
-                  isImageType(doc.mime_type) &&
-                  expandedInlineUrl && (
-                    <div className="px-2 py-2">
-                      <img
-                        src={expandedInlineUrl}
-                        alt={doc.file_name}
-                        className="max-h-48 rounded-lg object-contain"
+                {isExpanded && previewable && (
+                  <div className="px-2 py-2">
+                    {expandedInline.url || expandedInline.failed ? (
+                      <DocumentPreview
+                        src={expandedInline.url ?? ""}
+                        kind={expandedInline.url ? kind : null}
+                        label={doc.file_name}
+                        className="h-[60vh] w-full rounded-lg bg-control shadow-raised"
+                        imageClassName="max-h-48 rounded-lg object-contain"
+                        fallback={
+                          <button
+                            type="button"
+                            onClick={() => handleDownload(doc.id)}
+                            className="block px-4 py-2 text-sm text-muted-foreground underline"
+                          >
+                            {t("download")}
+                          </button>
+                        }
                       />
-                    </div>
-                  )}
-
-                {expandedDoc === doc.id &&
-                  doc.download_url &&
-                  isPdfType(doc.mime_type) &&
-                  expandedInlineUrl && (
-                    <div className="px-2 py-2">
-                      {/* <object> + type="application/pdf" invokes Chrome's PDF
-                        plugin directly. <iframe> intermittently surfaced
-                        "Det här innehållet har blockerats" in Chrome even
-                        with a permissive CSP. See crbug.com/271452. */}
-                      <object
-                        data={expandedInlineUrl}
-                        type="application/pdf"
-                        aria-label={doc.file_name}
-                        className="w-full h-[60vh] rounded-lg border"
-                      >
-                        <a
-                          href={doc.download_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block px-4 py-2 text-sm text-muted-foreground underline"
-                        >
-                          {t("download")}
-                        </a>
-                      </object>
-                    </div>
-                  )}
+                    ) : (
+                      <LateReveal>
+                        <Skeleton className="h-48 w-full" />
+                      </LateReveal>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -519,7 +562,7 @@ export default function JournalEntryAttachments({
           <DialogHeader>
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted shrink-0">
-                <Lock className="h-5 w-5 text-attn" />
+                <LockClosedIcon className="h-5 w-5 text-attn" />
               </div>
               <DialogTitle>{t("remove_blocked_title")}</DialogTitle>
             </div>
@@ -528,9 +571,9 @@ export default function JournalEntryAttachments({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
+          <div className="rounded-lg p-3 text-sm bg-control shadow-raised">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+              <ExclamationTriangleIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
               <p className="text-muted-foreground">
                 {blockedDoc !== null && hasDuplicateSibling(blockedDoc)
                   ? t("detach_hint")
@@ -572,12 +615,16 @@ export default function JournalEntryAttachments({
         </DialogContent>
       </Dialog>
 
-      <InboxDocumentPicker
-        open={showInboxPicker}
-        onClose={() => setShowInboxPicker(false)}
-        journalEntryId={journalEntryId}
-        onLinked={fetchDocuments}
-      />
+      {inboxPickerUsed && (
+        <Suspense fallback={null}>
+          <InboxDocumentPicker
+            open={showInboxPicker}
+            onClose={() => setShowInboxPicker(false)}
+            journalEntryId={journalEntryId}
+            onLinked={fetchDocuments}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -40,6 +40,7 @@ class FakeBucket:
     self.ensure_calls = 0
     self.on_download: Callable[[str], Any] | None = None
     self.on_upload: Callable[[str, bytes, str], Any] | None = None
+    self.on_list: Callable[[str], Any] | None = None
 
   async def download(self, path: str) -> tuple[StoredBlob | None, str | None]:
     self.calls["download"].append(path)
@@ -63,8 +64,10 @@ class FakeBucket:
       self.objects.pop(path, None)
     return None
 
-  async def list(self, folder: str, *, limit: int, offset: int = 0) -> tuple[list[ListedObject] | None, str | None]:
-    self.calls["list"].append((folder, limit, offset))
+  async def list(self, folder: str, *, limit: int, offset: int = 0, search: str | None = None) -> tuple[list[ListedObject] | None, str | None]:
+    self.calls["list"].append((folder, limit, offset, search))
+    if self.on_list is not None:
+      return await _maybe(self.on_list(folder)), None
     return self.listing[offset : offset + limit], None
 
   async def exists(self, path: str) -> bool:

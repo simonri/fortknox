@@ -8,8 +8,8 @@ no catalog template to look up by id. Anything missing here surfaces as an undef
 
 from typing import Any
 
-from api.bookkeeping.counterparty_templates import is_counterparty_template_id
-from api.bookkeeping.proposal import categorize_body_for, preview_input_for
+from api.bookkeeping.counterparty_template_format import is_counterparty_template_id
+from api.bookkeeping.proposal import categorize_body_for
 from api.transactions.category_suggestions import build_counterparty_suggestion
 
 
@@ -71,13 +71,11 @@ def test_normalises_an_empty_dimension_bag_to_null() -> None:
 
 
 def test_previews_and_books_as_the_learned_counterpart_never_as_a_bare_category() -> None:
-  # Exactly the reported case: a Bankavgift line, a "Fee" counterparty with four prior bookings. The review previews
-  # the learned pair on the legacy counterparty path and books through the counterparty rule id.
+  # Exactly the reported case: a Bankavgift line, a "Fee" counterparty with four prior bookings. The review previews,
+  # and the booking posts, the learned pair through the counterparty rule id (proposal.ts at f55bc8614).
   s = build_counterparty_suggestion(make_template(), 0.9)
-  preview = preview_input_for(s, {"amount": -100, "amountSek": -100})
-  assert {k: preview[k] for k in ("templateDebitAccount", "templateCreditAccount", "counterpartyLegacy")} == {
-    "templateDebitAccount": "6570",
-    "templateCreditAccount": "1930",
-    "counterpartyLegacy": True,
+  assert categorize_body_for(s) == {
+    "is_business": True,
+    "counterparty_template_id": "11111111-1111-1111-1111-111111111111",
+    "proposal_id": s["template_id"],
   }
-  assert categorize_body_for(s) == {"is_business": True, "counterparty_template_id": "11111111-1111-1111-1111-111111111111"}

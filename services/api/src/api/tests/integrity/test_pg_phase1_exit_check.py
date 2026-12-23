@@ -21,9 +21,7 @@ receipt case also for agent's decision-receipt reader (api.agent.suggestion_log,
 commitPendingOperation. The two crash cases run on a scratch database of their own (api.tests.fixtures.scratch), since
 the `session` fixture never commits, and seed the harness through api.api_keys.service_accounts (create_service_account,
 mint_service_account_key), the services the two v1 routes call, where the TS went through the routes; the commit is
-the commit_journal_entry RPC under the service account as actor, as the TS's COMMIT_SQL. They wait for
-bookkeeping.delta.29: the journal_entry.committed event_log row commit_journal_entry writes in its own transaction
-(Accounted migration 20261016001100) is not in Fortknox's port yet.
+the commit_journal_entry RPC under the service account as actor, as the TS's COMMIT_SQL.
 
 The verified principal (stamp_journal_entry_verified_principal): committed_auth_role is the database role, never
 Supabase's service_role (DECISIONS 2026-12-02), so 4-5 expects session_user; committed_auth_uid stays NULL as the TS has it,
@@ -84,7 +82,6 @@ ENTRY_GET = "route:GET /api/v1/companies/[companyId]/journal-entries/[id]"
 COMMIT_PENDING = "api.agent.service.commit_pending_operation"
 RECEIPTS = "api.agent.suggestion_log.receipts.parse_decision_receipt"
 INPUT_HASH = "api.agent.suggestion_log.provenance.operation_input_hash"
-COMMITTED_EVENT = "db_objects:function:commit_journal_entry"
 
 HARNESS = f"{SA_CREATE}, {SA_MINT}"
 STAGE_AND_APPROVE = f"{HARNESS}, {IB_MANUAL}, {APPROVE}, {COMMIT_PENDING}, {ENTRY_GET}"
@@ -501,7 +498,6 @@ async def events_of(engine: AsyncEngine, entry_id: UUID) -> list[dict[str, Any]]
     return await committed_events(s, entry_id)
 
 
-@pytest.mark.needs_stub(COMMITTED_EVENT)
 class TestTheEventIsWrittenInTheCommitTransaction:
   async def test_5_a_crash_before_commit_loses_verifikat_and_event_together(self, engine: AsyncEngine) -> None:
     h = await seed_crash_harness(engine)

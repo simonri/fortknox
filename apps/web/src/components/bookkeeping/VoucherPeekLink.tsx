@@ -1,21 +1,64 @@
-import type { AnchorHTMLAttributes } from "react";
+"use client";
+
+// Port of Accounted's src/components/bookkeeping/VoucherPeekLink.tsx. Fortknox: next/link is HrefLink, which never prefetches.
+
+import { type ComponentProps, useRef, useState } from "react";
 import { Link } from "@/components/auth/HrefLink";
-import { markPortStub } from "@/lib/port-stub";
+import { VoucherPeek } from "@/components/bookkeeping/VoucherPeek";
+import { opensPeek, voucherPageHref } from "@/lib/bookkeeping/voucher-peek";
+
+type VoucherPeekLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
+  /** The verifikat (journal entry id) the link leads to. */
+  entryId: string;
+};
 
 /**
- * Behaving stub of Accounted's src/components/bookkeeping/VoucherPeekLink.tsx (bookkeeping.web.09), needed by
- * reconciliation.delta.01: the anchor to the verifikat page it is at head, without the side panel (VoucherPeek) a
- * plain click opens there. A plain click opens the page, as these links did at the previous pin.
+ * A link to a verifikat for a list: a plain click reads the verifikat in a
+ * side panel over the list (VoucherPeek), so the list keeps its tab, filters
+ * and scroll. It stays a real anchor to the verifikat page: cmd or ctrl
+ * click, shift click, the middle button and "open in a new tab" open the
+ * page as any link does (opensPeek decides). When the panel closes, focus
+ * returns to the link.
+ *
+ * Use it in place of a Link to the verifikat page, with the entry id for the
+ * href; the other props go to the anchor.
  */
 export function VoucherPeekLink({
   entryId,
+  onClick,
+  children,
   ...anchorProps
-}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
-  /** The verifikat (journal entry id) the link leads to. */
-  entryId: string;
-}) {
-  markPortStub(
-    "src/components/bookkeeping/VoucherPeekLink.tsx:VoucherPeekLink",
+}: VoucherPeekLinkProps) {
+  // The panel mounts at the first open and stays, so it can play its closing motion.
+  const [panel, setPanel] = useState<"unopened" | "open" | "closed">(
+    "unopened",
   );
-  return <Link href={`/bookkeeping/${entryId}`} {...anchorProps} />;
+  const opener = useRef<HTMLAnchorElement | null>(null);
+
+  return (
+    <>
+      <Link
+        href={voucherPageHref(entryId)}
+        aria-haspopup="dialog"
+        {...anchorProps}
+        onClick={(event) => {
+          onClick?.(event);
+          if (!opensPeek(event)) return;
+          event.preventDefault();
+          opener.current = event.currentTarget;
+          setPanel("open");
+        }}
+      >
+        {children}
+      </Link>
+      {panel !== "unopened" && (
+        <VoucherPeek
+          entryId={entryId}
+          open={panel === "open"}
+          onOpenChange={(open) => setPanel(open ? "open" : "closed")}
+          onClosed={() => opener.current?.focus()}
+        />
+      )}
+    </>
+  );
 }

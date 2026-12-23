@@ -4,6 +4,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the vat executor replaces them with the real port and closes the stub rows.
 """
 
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any, Literal, get_args
 from uuid import UUID
@@ -175,6 +176,14 @@ async def get_vat_declaration_totals(
   raise PortStub("function:get_vat_declaration_totals")
 
 
+def momsredovisning_shape_of_lines(lines: Sequence[Mapping[str, Any]], tax_accounts: Sequence[str]) -> Literal["net_account_shape", "tax_account_shape"] | None:
+  """src/lib/vat/voucher-vat-impact.ts momsredovisningShapeOfLines: the momsredovisning shape of a verifikat with these
+  lines ({account_number, debit_amount, credit_amount}), or None when it is an ordinary verifikat the rutor read.
+  `tax_accounts` is skattekonto_shape_accounts for the company. Stub (PLAN 4.10) for bookkeeping.tests.07
+  (tests/pg/voucher-vat-impact-shapes)."""
+  raise PortStub("src/lib/vat/voucher-vat-impact.ts:momsredovisningShapeOfLines")
+
+
 def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:
   """src/lib/vat/account-vat-treatment.ts isVatTreatmentAllowedForAccountClass: a class 3 account takes the revenue
   treatments (REVENUE_RUTA's keys), any other class the treatments resolveVatTreatmentRuta maps to a box.
@@ -265,6 +274,13 @@ async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID 
     if f["period_start"] <= before and (after is None or f["period_end"] > after)
   ]
   return sorted(reopened, key=lambda p: p["period_start"])
+
+
+async def filed_vat_periods_of_dates(session: AsyncSession, company_id: UUID | str, dates: list[str]) -> dict[str, dict[str, str]]:
+  """The filed momsperiod of each date that lies in one, `{date: {tax_period, period_start, period_end, filed_on}}`,
+  in one read of the filing record; a date outside every filed period has no entry. Raises when the record cannot be
+  read."""
+  raise PortStub("src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates")
 
 
 async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dry_run: bool = False) -> Any:

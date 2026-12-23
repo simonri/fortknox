@@ -31,6 +31,9 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  AddRosterCandidatesData,
+  AddRosterCandidatesErrors,
+  AddRosterCandidatesResponses,
   AddRunEmployeeData,
   AddRunEmployeeErrors,
   AddRunEmployeeExpenseClaimsData,
@@ -44,14 +47,15 @@ import type {
   AdmissionResponses,
   AliasesData,
   AliasesResponses,
-  ApplyCashMismatchFixData,
-  ApplyCashMismatchFixResponses,
   ApproveRunData,
   ApproveRunErrors,
   ApproveRunResponses,
   ApproveSupplierInvoiceData,
   ApproveSupplierInvoiceErrors,
   ApproveSupplierInvoiceResponses,
+  ArchiveBlockData,
+  ArchiveBlockErrors,
+  ArchiveBlockResponses,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetErrors,
   ArsredovisningComplianceGetResponses,
@@ -102,6 +106,8 @@ import type {
   AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  AvailableData,
+  AvailableResponses,
   BankConnectionCompanyData,
   BankConnectionCompanyErrors,
   BankConnectionCompanyResponses,
@@ -140,8 +146,12 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookContractRevenueYearData,
+  BookContractRevenueYearResponses,
   BookedCoverageData,
   BookedCoverageResponses,
+  BookFinanceLeaseYearData,
+  BookFinanceLeaseYearResponses,
   BookingPlanData,
   BookingPlanErrors,
   BookingPlanResponses,
@@ -162,6 +172,12 @@ import type {
   BookSetoffData,
   BookSetoffErrors,
   BookSetoffResponses,
+  BookSieFileOpeningBalanceData,
+  BookSieFileOpeningBalanceErrors,
+  BookSieFileOpeningBalanceResponses,
+  BookStockCountData,
+  BookStockCountErrors,
+  BookStockCountResponses,
   BookSupplierInvoiceData,
   BookSupplierInvoiceErrors,
   BookSupplierInvoiceResponses,
@@ -185,12 +201,15 @@ import type {
   CalculateRunData,
   CalculateRunErrors,
   CalculateRunResponses,
+  CancelData,
+  CancelErrors,
   CancelInvoiceData,
   CancelInvoiceErrors,
   CancelInvoiceResponses,
   CancelPaymentBatchData,
   CancelPaymentBatchErrors,
   CancelPaymentBatchResponses,
+  CancelResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -230,6 +249,8 @@ import type {
   CommitJournalEntryData,
   CommitJournalEntryErrors,
   CommitJournalEntryResponses,
+  CommitK3TransitionData,
+  CommitK3TransitionResponses,
   CompanyProfileData,
   CompanyProfileResponses,
   ConfirmSuggestionsData,
@@ -251,6 +272,8 @@ import type {
   CorrectRunResponses,
   CountInvoicesData,
   CountInvoicesResponses,
+  CreateAccrualData,
+  CreateAccrualResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateArticleData,
@@ -263,6 +286,8 @@ import type {
   CreateBenefitData,
   CreateBenefitErrors,
   CreateBenefitResponses,
+  CreateBlockData,
+  CreateBlockResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateByraTaskRulesData,
@@ -271,6 +296,8 @@ import type {
   CreateCashAccountResponses,
   CreateChartAccountData,
   CreateChartAccountResponses,
+  CreateContractData,
+  CreateContractResponses,
   CreateCustomerData,
   CreateCustomerResponses,
   CreateDimensionData,
@@ -284,6 +311,8 @@ import type {
   CreateEmployeeResponses,
   CreateExpenseClaimData,
   CreateExpenseClaimResponses,
+  CreateFinanceLeaseData,
+  CreateFinanceLeaseResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
   CreateInvoiceData,
@@ -321,6 +350,8 @@ import type {
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
+  CreateStockCountData,
+  CreateStockCountResponses,
   CreateSupplierData,
   CreateSupplierInvoiceData,
   CreateSupplierInvoiceResponses,
@@ -370,6 +401,11 @@ import type {
   DeleteCompanyData,
   DeleteCompanyErrors,
   DeleteCompanyResponses,
+  DeleteContractData,
+  DeleteContractErrors,
+  DeleteContractResponses,
+  DeleteContractRevenueData,
+  DeleteContractRevenueResponses,
   DeleteCounterpartyTemplateData,
   DeleteCounterpartyTemplateResponses,
   DeleteCustomerData,
@@ -399,6 +435,9 @@ import type {
   DeleteExtensionDataData,
   DeleteExtensionDataErrors,
   DeleteExtensionDataResponses,
+  DeleteFiscalPeriodData,
+  DeleteFiscalPeriodErrors,
+  DeleteFiscalPeriodResponses,
   DeleteInvoiceData,
   DeleteInvoiceErrors,
   DeleteInvoiceFontData,
@@ -407,6 +446,8 @@ import type {
   DeleteJournalEntryData,
   DeleteJournalEntryErrors,
   DeleteJournalEntryResponses,
+  DeleteK3TransitionData,
+  DeleteK3TransitionResponses,
   DeleteLineData,
   DeleteLineErrors,
   DeleteLineResponses,
@@ -433,6 +474,9 @@ import type {
   DeleteRunEmployeeResponses,
   DeleteRunErrors,
   DeleteRunResponses,
+  DeleteStockCountData,
+  DeleteStockCountErrors,
+  DeleteStockCountResponses,
   DeleteSupplierData,
   DeleteSupplierErrors,
   DeleteSupplierInvoiceData,
@@ -545,6 +589,9 @@ import type {
   FollowCompanionData,
   FollowCompanionErrors,
   FollowCompanionResponses,
+  ForenklatArsbokslutPdfData,
+  ForenklatArsbokslutPdfErrors,
+  ForenklatArsbokslutPdfResponses,
   GetAccountingPoliciesData,
   GetAccountingPoliciesResponses,
   GetAgiXmlData,
@@ -560,10 +607,14 @@ import type {
   GetAssetData,
   GetAssetErrors,
   GetAssetResponses,
+  GetBookingScreenData,
+  GetBookingScreenResponses,
   GetByraBrandData,
   GetByraBrandResponses,
   GetCollectionsSettingsData,
   GetCollectionsSettingsResponses,
+  GetContractRevenueData,
+  GetContractRevenueResponses,
   GetCounterpartsData,
   GetCounterpartsResponses,
   GetCurrentCompanyData,
@@ -573,12 +624,21 @@ import type {
   GetCustomerResponses,
   GetDataSharingData,
   GetDataSharingResponses,
+  GetDecisionReceiptsData,
+  GetDecisionReceiptsErrors,
+  GetDecisionReceiptsResponses,
+  GetDeferredTaxData,
+  GetDeferredTaxErrors,
+  GetDeferredTaxResponses,
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
   GetDossierData,
   GetDossierErrors,
   GetDossierResponses,
+  GetEfDeclarationInputsData,
+  GetEfDeclarationInputsErrors,
+  GetEfDeclarationInputsResponses,
   GetEmployeeData,
   GetEmployeeErrors,
   GetEmployeeResponses,
@@ -587,6 +647,12 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
+  GetFinanceLeaseData,
+  GetFinanceLeaseErrors,
+  GetFinanceLeaseResponses,
+  GetForenklatArsbokslutData,
+  GetForenklatArsbokslutErrors,
+  GetForenklatArsbokslutResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetInkorgPageData,
@@ -610,6 +676,8 @@ import type {
   GetJournalEntryData,
   GetJournalEntryErrors,
   GetJournalEntryResponses,
+  GetK3TransitionData,
+  GetK3TransitionResponses,
   GetKu10Data,
   GetKu10Errors,
   GetKu10Responses,
@@ -688,12 +756,18 @@ import type {
   GetSignupAccessResponses,
   GetSkattekontoAccountData,
   GetSkattekontoAccountResponses,
+  GetStockCountData,
+  GetStockCountErrors,
+  GetStockCountResponses,
   GetSupplierData,
   GetSupplierErrors,
   GetSupplierInvoiceData,
   GetSupplierInvoiceErrors,
   GetSupplierInvoiceResponses,
   GetSupplierResponses,
+  GetTaxLossCarryforwardData,
+  GetTaxLossCarryforwardErrors,
+  GetTaxLossCarryforwardResponses,
   HealthData,
   HealthResponses,
   HealthzData,
@@ -777,12 +851,12 @@ import type {
   ListBenefitsData,
   ListBenefitsErrors,
   ListBenefitsResponses,
+  ListBlocksData,
+  ListBlocksResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
   ListCashAccountsData,
   ListCashAccountsResponses,
-  ListCashMismatchData,
-  ListCashMismatchResponses,
   ListChartAccountsData,
   ListChartAccountsResponses,
   ListCompaniesData,
@@ -812,6 +886,8 @@ import type {
   ListEventsResponses,
   ListExpenseClaimsData,
   ListExpenseClaimsResponses,
+  ListFinanceLeasesData,
+  ListFinanceLeasesResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
   ListInvoiceDeliveriesData,
@@ -843,8 +919,6 @@ import type {
   ListLinkVoucherCandidatesResponses,
   ListMembersData,
   ListMembersResponses,
-  ListNoDocRequiredData,
-  ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
   ListPaymentBatchesData,
@@ -874,10 +948,14 @@ import type {
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
+  ListStockCountsData,
+  ListStockCountsResponses,
   ListSupplierInvoicesData,
   ListSupplierInvoicesResponses,
   ListSuppliersData,
   ListSuppliersResponses,
+  ListTaxLossCarryforwardsData,
+  ListTaxLossCarryforwardsResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
   ListTransactionsData,
@@ -1017,18 +1095,30 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewContractRevenueYearData,
+  PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
   PreviewCreditNoteVoucherResponses,
   PreviewEditorVoucherData,
   PreviewEditorVoucherResponses,
+  PreviewEfDeclarationData,
+  PreviewEfDeclarationErrors,
+  PreviewEfDeclarationResponses,
   PreviewInvoiceEmailData,
   PreviewInvoiceEmailResponses,
   PreviewInvoicePdfData,
   PreviewInvoicePdfResponses,
+  PreviewK3TransitionData,
+  PreviewK3TransitionResponses,
   PreviewNextInvoiceNumberData,
   PreviewNextInvoiceNumberResponses,
   PreviewPaymentBatchData,
   PreviewPaymentBatchResponses,
+  PreviewProposalData,
+  PreviewProposalResponses,
+  PreviewReopenData,
+  PreviewReopenErrors,
+  PreviewReopenResponses,
   PreviewRunData,
   PreviewRunErrors,
   PreviewRunResponses,
@@ -1043,6 +1133,8 @@ import type {
   ProposeInvoicePaymentResponses,
   ProposeInvoiceSendData,
   ProposeInvoiceSendResponses,
+  ProposeTaxLossCarryforwardData,
+  ProposeTaxLossCarryforwardResponses,
   PruneAccountsData,
   PruneAccountsResponses,
   PutAnalyticsConsentData,
@@ -1050,6 +1142,11 @@ import type {
   PutClientNumberData,
   PutClientNumberErrors,
   PutClientNumberResponses,
+  PutContractRevenueData,
+  PutContractRevenueResponses,
+  PutEfDeclarationInputsData,
+  PutEfDeclarationInputsErrors,
+  PutEfDeclarationInputsResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RattelseFlagsData,
@@ -1111,14 +1208,26 @@ import type {
   RemoveTeamMemberResponses,
   RenameCounterpartyTemplateData,
   RenameCounterpartyTemplateResponses,
+  ReopenData,
+  ReopenErrors,
   ReopenExternallyClosedFiscalPeriodData,
   ReopenExternallyClosedFiscalPeriodErrors,
   ReopenExternallyClosedFiscalPeriodResponses,
+  ReopenResponses,
   ReopenSignoffData,
   ReopenSignoffErrors,
   ReopenSignoffResponses,
+  ReplanData,
+  ReplanErrors,
+  ReplanResponses,
+  RequestArsredovisningSignaturesData,
+  RequestArsredovisningSignaturesErrors,
+  RequestArsredovisningSignaturesResponses,
   RequestPeppolAccessData,
   RequestPeppolAccessResponses,
+  RequestStockCountBankidData,
+  RequestStockCountBankidErrors,
+  RequestStockCountBankidResponses,
   ResendInviteData,
   ResendInviteErrors,
   ResendInviteResponses,
@@ -1148,6 +1257,8 @@ import type {
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryErrors,
   RetryWebhookDeliveryResponses,
+  RevalueMonthEndData,
+  RevalueMonthEndResponses,
   RevealPersonalNumberData,
   RevealPersonalNumberErrors,
   RevealPersonalNumberResponses,
@@ -1169,6 +1280,9 @@ import type {
   RevokeTeamInviteData,
   RevokeTeamInviteErrors,
   RevokeTeamInviteResponses,
+  RosterCandidatesData,
+  RosterCandidatesErrors,
+  RosterCandidatesResponses,
   RotRutSignalData,
   RotRutSignalResponses,
   RunRecurringScheduleNowData,
@@ -1176,6 +1290,11 @@ import type {
   RunRecurringScheduleNowResponses,
   SalaryPushData,
   SalaryPushResponses,
+  SaveDeferredTaxData,
+  SaveDeferredTaxErrors,
+  SaveDeferredTaxResponses,
+  SaveTaxLossCarryforwardData,
+  SaveTaxLossCarryforwardResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
   SelectCompanyData,
@@ -1230,6 +1349,12 @@ import type {
   SettlePayoutRequestResponses,
   SetUiStateData,
   SetUiStateResponses,
+  SieFileOpeningBalanceData,
+  SieFileOpeningBalanceErrors,
+  SieFileOpeningBalanceResponses,
+  SignStockCountData,
+  SignStockCountErrors,
+  SignStockCountResponses,
   SignupData,
   SignupResponses,
   SkattekontoTransferDraftData,
@@ -1237,8 +1362,13 @@ import type {
   StagePeppolDocumentData,
   StagePeppolDocumentErrors,
   StagePeppolDocumentResponses,
+  StartK3TransitionData,
+  StartK3TransitionResponses,
   StatusData,
   StatusResponses,
+  StockCountPdfData,
+  StockCountPdfErrors,
+  StockCountPdfResponses,
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
@@ -1343,6 +1473,9 @@ import type {
   UpdateChartAccountResponses,
   UpdateCollectionsSettingsData,
   UpdateCollectionsSettingsResponses,
+  UpdateContractData,
+  UpdateContractErrors,
+  UpdateContractResponses,
   UpdateCustomerData,
   UpdateCustomerErrors,
   UpdateCustomerResponses,
@@ -1363,6 +1496,9 @@ import type {
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
+  UpdateForenklatArsbokslutData,
+  UpdateForenklatArsbokslutErrors,
+  UpdateForenklatArsbokslutResponses,
   UpdateInviteRoleData,
   UpdateInviteRoleErrors,
   UpdateInviteRoleResponses,
@@ -1375,6 +1511,8 @@ import type {
   UpdateJournalEntryNotesErrors,
   UpdateJournalEntryNotesResponses,
   UpdateJournalEntryResponses,
+  UpdateK3TransitionData,
+  UpdateK3TransitionResponses,
   UpdateLineData,
   UpdateLineErrors,
   UpdateLineResponses,
@@ -1404,6 +1542,9 @@ import type {
   UpdateRunResponses,
   UpdateSettingsData,
   UpdateSettingsResponses,
+  UpdateStockCountData,
+  UpdateStockCountErrors,
+  UpdateStockCountResponses,
   UpdateSupplierData,
   UpdateSupplierErrors,
   UpdateSupplierInvoiceData,
@@ -5008,8 +5149,10 @@ export const currencyRate = <ThrowOnError extends boolean = false>(
 /**
  * Accrual schedules with their installments
  *
- * Schedules with their installments for the periodiseringar page, plus a `due_count` of pending installments whose
- * month has begun (drives the "Bokför förfallna" banner).
+ * GET ?status=active|completed|cancelled|all[&supplier_invoice_id=...|&invoice_id=...]: schedules with their
+ * installments for the periodiseringar page and the invoice pages, plus a `due_count` of pending installments whose
+ * day has come (drives the "Bokför förfallna" banner), by the same rule the posting run books by
+ * (installment_due_date).
  */
 export const listAccruals = <ThrowOnError extends boolean = false>(
   options?: Options<ListAccrualsData, ThrowOnError>,
@@ -5023,10 +5166,48 @@ export const listAccruals = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * Create a periodisering by hand (Ny periodisering)
+ *
+ * "Ny periodisering": a periodisering set up by hand from a posted verifikat or the ingående balans.
+ * { dry_run: true } answers the months and what remains to spread, and writes nothing; the dialog shows it before the
+ * user confirms. The rules live in createManualAccrualSchedule, the same service the v1 endpoint and
+ * gnubok_create_accrual_schedule run (operation accrual-schedules.create).
+ */
+export const createAccrual = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateAccrualData, ThrowOnError>,
+): RequestResult<CreateAccrualResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateAccrualResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accruals",
+    ...options,
+  });
+
+/**
+ * What a new periodisering on an interim account may still spread
+ *
+ * GET ?direction=&balance_account=[&origin_journal_entry_id=...][&period_start=...]: the account's balance less the
+ * months not yet posted of its other active plans, never more than the origin verifikat or the ingående balans put there
+ * (read_accrual_room). "Ny periodisering" prefills its amount from it and shows it.
+ */
+export const available = <ThrowOnError extends boolean = false>(
+  options?: Options<AvailableData, ThrowOnError>,
+): RequestResult<AvailableResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<AvailableResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accruals/available",
+    ...options,
+  });
+
+/**
  * Post the due accrual installments now
  *
- * Manual "Bokför förfallna periodiseringar" for the active company: the daily cron's service and CAS idempotency,
- * so nobody waits for the nightly run.
+ * Manual "Bokför förfallna periodiseringar" for the active company: complements the daily cron (same service, so a
+ * click during the cron's run posts nothing twice), so nobody waits for the nightly run after creating a schedule with
+ * elapsed months or after fixing a blocked installment.
  */
 export const postDue = <ThrowOnError extends boolean = false>(
   options?: Options<PostDueData, ThrowOnError>,
@@ -5057,34 +5238,392 @@ export const dissolve = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Payments booked on the cash path for an accrued invoice
+ * Re-plan a schedule's months not yet posted (Ändra periodisering)
+ *
+ * "Ändra periodisering": re-plan the months not yet posted with a new period end and/or the day each month books on.
+ * { dry_run: true } answers the months before and after and writes nothing; the dialog shows it before the user confirms.
+ * The rules live in replan_remaining_installments, the same service the v1 endpoint and gnubok_replan_accrual_schedule
+ * run (operation accrual-schedules.replan).
  */
-export const listCashMismatch = <ThrowOnError extends boolean = false>(
-  options?: Options<ListCashMismatchData, ThrowOnError>,
-): RequestResult<ListCashMismatchResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListCashMismatchResponses,
-    unknown,
-    ThrowOnError
-  >({
+export const replan = <ThrowOnError extends boolean = false>(
+  options: Options<ReplanData, ThrowOnError>,
+): RequestResult<ReplanResponses, ReplanErrors, ThrowOnError> =>
+  (options.client ?? client).patch<ReplanResponses, ReplanErrors, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/bookkeeping/accruals/{schedule_id}",
+      ...options,
+    },
+  );
+
+/**
+ * Undo a periodisering set up by hand (Ångra periodisering)
+ *
+ * "Ångra periodisering" on a periodisering set up by hand: its months not yet posted are cancelled and the months it
+ * posted stornoed, so the amount is back on the balance account. { dry_run: true } lists the months and writes nothing. An
+ * invoice's plan is refused (credit the invoice). The rules live in cancelManualSchedule, the same service the v1
+ * endpoint and gnubok_cancel_accrual_schedule run (operation accrual-schedules.cancel).
+ */
+export const cancel = <ThrowOnError extends boolean = false>(
+  options: Options<CancelData, ThrowOnError>,
+): RequestResult<CancelResponses, CancelErrors, ThrowOnError> =>
+  (options.client ?? client).post<CancelResponses, CancelErrors, ThrowOnError>({
     security: [{ scheme: "bearer", type: "http" }],
-    url: "/bookkeeping/fix-cash-mismatch",
+    url: "/bookkeeping/accruals/{schedule_id}/cancel",
     ...options,
   });
 
 /**
- * Re-book cash-path payments of accrued invoices
+ * The board members and VD not yet on the signer roster
+ *
+ * In office per Styrelse och firmateckning. Outside the Bolaget rollout there is no register to read, so nobody is
+ * missing: an empty list. The årsredovisning page asks on every load and after every signer change, and as a 404 that
+ * was 120 failed requests a week (2026-11). The POST below still refuses.
  */
-export const applyCashMismatchFix = <ThrowOnError extends boolean = false>(
-  options?: Options<ApplyCashMismatchFixData, ThrowOnError>,
-): RequestResult<ApplyCashMismatchFixResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    ApplyCashMismatchFixResponses,
+export const rosterCandidates = <ThrowOnError extends boolean = false>(
+  options: Options<RosterCandidatesData, ThrowOnError>,
+): RequestResult<
+  RosterCandidatesResponses,
+  RosterCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    RosterCandidatesResponses,
+    RosterCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/from-roles",
+    ...options,
+  });
+
+/**
+ * Add them to the roster ("Hämta från styrelsen")
+ *
+ * Each through the roster's own rules.
+ */
+export const addRosterCandidates = <ThrowOnError extends boolean = false>(
+  options: Options<AddRosterCandidatesData, ThrowOnError>,
+): RequestResult<
+  AddRosterCandidatesResponses,
+  AddRosterCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AddRosterCandidatesResponses,
+    AddRosterCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/from-roles",
+    ...options,
+  });
+
+/**
+ * Send the locked annual report version for BankID signing
+ *
+ * To the board: the same service as the v1 operation arsredovisning.request-signatures, plus the optional
+ * personnummer lock only the app may set.
+ */
+export const requestArsredovisningSignatures = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<RequestArsredovisningSignaturesData, ThrowOnError>,
+): RequestResult<
+  RequestArsredovisningSignaturesResponses,
+  RequestArsredovisningSignaturesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RequestArsredovisningSignaturesResponses,
+    RequestArsredovisningSignaturesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/versions/{version_id}/signing-request",
+    ...options,
+  });
+
+/**
+ * The uppskjuten skatt inputs and movements of a K3 year
+ *
+ * K3 kap. 29: the year's inputs, and its movements on 2240/1370 and per kind of temporary difference.
+ */
+export const getDeferredTax = <ThrowOnError extends boolean = false>(
+  options: Options<GetDeferredTaxData, ThrowOnError>,
+): RequestResult<GetDeferredTaxResponses, GetDeferredTaxErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDeferredTaxResponses,
+    GetDeferredTaxErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/deferred-tax",
+    ...options,
+  });
+
+/**
+ * Save the uppskjuten skatt inputs
+ *
+ * Whether the loss carried forward is recognised and why (K3 29.29), and temporary differences entered by hand.
+ * Answers the year-end dispositions as they now stand, as the dispositions PUT does.
+ */
+export const saveDeferredTax = <ThrowOnError extends boolean = false>(
+  options: Options<SaveDeferredTaxData, ThrowOnError>,
+): RequestResult<
+  SaveDeferredTaxResponses,
+  SaveDeferredTaxErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SaveDeferredTaxResponses,
+    SaveDeferredTaxErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/deferred-tax",
+    ...options,
+  });
+
+/**
+ * The year-end wizard's NE-bilaga preview
+ *
+ * Read-only: egenavgifter, räntefördelning, periodiseringsfond and expansionsfond are declaration-only and never
+ * booked. Same computation as the MCP tool gnubok_preview_ef_declaration; a form that does not file NE-bilagan gets
+ * EF_DECLARATION_WRONG_LEGAL_FORM (400) from compute_ef_declaration_preview.
+ */
+export const previewEfDeclaration = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewEfDeclarationData, ThrowOnError>,
+): RequestResult<
+  PreviewEfDeclarationResponses,
+  PreviewEfDeclarationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    PreviewEfDeclarationResponses,
+    PreviewEfDeclarationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/ef-declaration",
+    ...options,
+  });
+
+/**
+ * What the owner entered for the NE-bilaga's sida 2
+ *
+ * Or, with nothing saved yet, what last year's saved inputs hand on (source 'carried'). A form that does not file
+ * NE-bilagan gets EF_DECLARATION_WRONG_LEGAL_FORM.
+ */
+export const getEfDeclarationInputs = <ThrowOnError extends boolean = false>(
+  options: Options<GetEfDeclarationInputsData, ThrowOnError>,
+): RequestResult<
+  GetEfDeclarationInputsResponses,
+  GetEfDeclarationInputsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEfDeclarationInputsResponses,
+    GetEfDeclarationInputsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/ef-declaration/inputs",
+    ...options,
+  });
+
+/**
+ * Replace the NE-bilaga inputs
+ *
+ * In the caller's name. Body: the year-end preview's input. Declaration-only figures: nothing is booked, and the year
+ * may already be closed.
+ */
+export const putEfDeclarationInputs = <ThrowOnError extends boolean = false>(
+  options: Options<PutEfDeclarationInputsData, ThrowOnError>,
+): RequestResult<
+  PutEfDeclarationInputsResponses,
+  PutEfDeclarationInputsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    PutEfDeclarationInputsResponses,
+    PutEfDeclarationInputsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/ef-declaration/inputs",
+    ...options,
+  });
+
+/**
+ * The förenklat årsbokslut of a räkenskapsår
+ *
+ * BFNAR 2010:1: the statements, checks and inputs. The same service answers v1 and MCP
+ * (reports.forenklat-arsbokslut).
+ */
+export const getForenklatArsbokslut = <ThrowOnError extends boolean = false>(
+  options: Options<GetForenklatArsbokslutData, ThrowOnError>,
+): RequestResult<
+  GetForenklatArsbokslutResponses,
+  GetForenklatArsbokslutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetForenklatArsbokslutResponses,
+    GetForenklatArsbokslutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut",
+    ...options,
+  });
+
+/**
+ * Save the förenklat årsbokslut's inputs
+ *
+ * The eligibility confirmation (recorded in the caller's name), the tilläggsupplysningar or the signatories.
+ */
+export const updateForenklatArsbokslut = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateForenklatArsbokslutData, ThrowOnError>,
+): RequestResult<
+  UpdateForenklatArsbokslutResponses,
+  UpdateForenklatArsbokslutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateForenklatArsbokslutResponses,
+    UpdateForenklatArsbokslutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut",
+    ...options,
+  });
+
+/**
+ * The förenklat årsbokslut as a PDF
+ *
+ * As the styrelse signs it; refused with the reasons while the report has blockers. The same service serves the v1
+ * download (GET /api/v1/companies/{id}/reports/forenklat-arsbokslut/pdf).
+ */
+export const forenklatArsbokslutPdf = <ThrowOnError extends boolean = false>(
+  options: Options<ForenklatArsbokslutPdfData, ThrowOnError>,
+): RequestResult<
+  ForenklatArsbokslutPdfResponses,
+  ForenklatArsbokslutPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ForenklatArsbokslutPdfResponses,
+    ForenklatArsbokslutPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut/pdf",
+    ...options,
+  });
+
+/**
+ * The ingående balanser the year's own SIE file stated
+ *
+ * Which its continuation import did not book. The review dialog previews them when the year has no IB verifikat.
+ * `previous_year_booked` says the year before holds bokföring again (it was imported anew after the undo that raised the
+ * review): the year's IB follows it, so the dialog offers no booking and POST refuses one (PH 193).
+ */
+export const sieFileOpeningBalance = <ThrowOnError extends boolean = false>(
+  options: Options<SieFileOpeningBalanceData, ThrowOnError>,
+): RequestResult<
+  SieFileOpeningBalanceResponses,
+  SieFileOpeningBalanceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    SieFileOpeningBalanceResponses,
+    SieFileOpeningBalanceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/opening-balance-review/sie-file",
+    ...options,
+  });
+
+/**
+ * Book the SIE file's ingående balanser
+ *
+ * As the year's IB verifikat, through the same service as the manual IB import, then signs off the review the dialog
+ * showed. The review must still be open and the year still without IB.
+ */
+export const bookSieFileOpeningBalance = <ThrowOnError extends boolean = false>(
+  options: Options<BookSieFileOpeningBalanceData, ThrowOnError>,
+): RequestResult<
+  BookSieFileOpeningBalanceResponses,
+  BookSieFileOpeningBalanceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BookSieFileOpeningBalanceResponses,
+    BookSieFileOpeningBalanceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/opening-balance-review/sie-file",
+    ...options,
+  });
+
+/**
+ * What reopening a closed year would do
+ *
+ * Owner-only preview for reopening a year closed with a bokslut (crm#1290): the gates that refuse it, the verifikat
+ * the reopen reverses by storno and the unsigned årsredovisning it supersedes. The reopen checks every gate again, so
+ * this is informational only.
+ */
+export const previewReopen = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewReopenData, ThrowOnError>,
+): RequestResult<PreviewReopenResponses, PreviewReopenErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    PreviewReopenResponses,
+    PreviewReopenErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/reopen",
+    ...options,
+  });
+
+/**
+ * Reopen a year closed with a bokslut
+ *
+ * The database gate and state change, then the engine's stornos of the bokslut and the detach of the closing entry.
+ * Session only, like the fiscal-year reset: an owner's typed statement about the årsredovisning is not something an API
+ * key or an agent gives.
+ */
+export const reopen = <ThrowOnError extends boolean = false>(
+  options: Options<ReopenData, ThrowOnError>,
+): RequestResult<ReopenResponses, ReopenErrors, ThrowOnError> =>
+  (options.client ?? client).post<ReopenResponses, ReopenErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}/reopen",
+    ...options,
+  });
+
+/**
+ * The bank row the booking screen opens, with the receipt found for it
+ *
+ * `transaktion` names the bank row: a row of another company, or none, is not found. `underlag` names the inbox
+ * document found for it, held and never pinned: only while it is still free (no verifikat, no other bank row) and the
+ * row is open without underlag. A read that fails is said (`found_failed`), so the row is not booked without the
+ * receipt by mistake; one taken meanwhile is simply not held.
+ */
+export const getBookingScreen = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBookingScreenData, ThrowOnError>,
+): RequestResult<GetBookingScreenResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBookingScreenResponses,
     unknown,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
-    url: "/bookkeeping/fix-cash-mismatch",
+    url: "/bookkeeping/booking-screen",
     ...options,
   });
 
@@ -5299,6 +5838,32 @@ export const updateJournalEntry = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * What "Därför bokades den så" shows for one verifikat
+ *
+ * The entry's commit actor (committed_actor_*, commit_method, the entry's user), its decisions (the newest receipt in
+ * full, up to 10 others as when, who and source, and the total; null when they could not be read) and the people the
+ * view names. The verifikat page and the Inkorg read it. Read-only: nothing is written to the entry.
+ *
+ * Private, no-store: the payload carries names and accounts.
+ */
+export const getDecisionReceipts = <ThrowOnError extends boolean = false>(
+  options: Options<GetDecisionReceiptsData, ThrowOnError>,
+): RequestResult<
+  GetDecisionReceiptsResponses,
+  GetDecisionReceiptsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetDecisionReceiptsResponses,
+    GetDecisionReceiptsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/decision-receipts",
+    ...options,
+  });
+
+/**
  * Set the verifikat's internal note
  */
 export const updateJournalEntryNotes = <ThrowOnError extends boolean = false>(
@@ -5451,10 +6016,11 @@ export const explainVoucherGap = <ThrowOnError extends boolean = false>(
 /**
  * The active company's voucher sequences
  *
- * Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
- * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
- * route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
- * `data || []` did.
+ * Fortknox-only: the voucher_sequences reads Accounted made with the browser Supabase client, VoucherSeriesManager's
+ * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`) and the series
+ * filter's readSeriesInUse (lib/bookkeeping/series-filter-letters.ts), as a route over the active company (what RLS scoped
+ * them to). A failed read is an error response: the manager's client reads it as [] (the component's `data || []`), the
+ * filter's throws, as each did.
  */
 export const listVoucherSequences = <ThrowOnError extends boolean = false>(
   options?: Options<ListVoucherSequencesData, ThrowOnError>,
@@ -5482,25 +6048,6 @@ export const nextVoucherNumber = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/voucher-sequences/next",
-    ...options,
-  });
-
-/**
- * The verifikat flagged as needing no underlag
- *
- * The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
- * "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).
- */
-export const listNoDocRequired = <ThrowOnError extends boolean = false>(
-  options?: Options<ListNoDocRequiredData, ThrowOnError>,
-): RequestResult<ListNoDocRequiredResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListNoDocRequiredResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bookkeeping/no-doc-required",
     ...options,
   });
 
@@ -5603,7 +6150,8 @@ export const batchNoDocumentRequired = <ThrowOnError extends boolean = false>(
  *
  * Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,
  * date, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.
- * The predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.
+ * The predicate is the list_verifikat_missing_underlag RPC's, shared with the list's missing_underlag filter. A dry run
+ * reads only the total; marking reads the ids a page of 1,000 at a time (crm#1390).
  */
 export const bulkMissingNoDocumentRequired = <
   ThrowOnError extends boolean = false,
@@ -5621,6 +6169,361 @@ export const bulkMissingNoDocumentRequired = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/no-doc-required/bulk-missing",
+    ...options,
+  });
+
+/**
+ * Stop using pågående arbeten
+ *
+ * The method and account go; the uppdrag stay. The account is released unless a booked year took the adjustment on
+ * it, which keeps it outside the momsdeklaration.
+ */
+export const deleteContractRevenue = <ThrowOnError extends boolean = false>(
+  options?: Options<DeleteContractRevenueData, ThrowOnError>,
+): RequestResult<DeleteContractRevenueResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    DeleteContractRevenueResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue",
+    ...options,
+  });
+
+/**
+ * The method and account for pågående arbeten, and the company's uppdrag
+ */
+export const getContractRevenue = <ThrowOnError extends boolean = false>(
+  options?: Options<GetContractRevenueData, ThrowOnError>,
+): RequestResult<GetContractRevenueResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetContractRevenueResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue",
+    ...options,
+  });
+
+/**
+ * Choose the method and the account of the year's adjustment
+ *
+ * The class 3 account is pinned outside the momsdeklaration (momssats 0, no momskod); one that a ruta reads, or one
+ * with posted lines for something else, is refused.
+ */
+export const putContractRevenue = <ThrowOnError extends boolean = false>(
+  options?: Options<PutContractRevenueData, ThrowOnError>,
+): RequestResult<PutContractRevenueResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutContractRevenueResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue",
+    ...options,
+  });
+
+/**
+ * What booking the year's pågående arbeten would do
+ *
+ * ?fiscal_period_id=: each uppdrag's position on balansdagen, the adjustment's lines against what the ledger holds,
+ * and any open issue.
+ */
+export const previewContractRevenueYear = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<PreviewContractRevenueYearData, ThrowOnError>,
+): RequestResult<PreviewContractRevenueYearResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PreviewContractRevenueYearResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue/year",
+    ...options,
+  });
+
+/**
+ * Book the year's change in the pågående arbeten
+ *
+ * Booked on balansdagen (K3 23.21, 23.27), one year_end verifikat; booking again books only what changed.
+ */
+export const bookContractRevenueYear = <ThrowOnError extends boolean = false>(
+  options?: Options<BookContractRevenueYearData, ThrowOnError>,
+): RequestResult<BookContractRevenueYearResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BookContractRevenueYearResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue/year",
+    ...options,
+  });
+
+/**
+ * Add a pågående uppdrag
+ *
+ * With its figures on a balansdag.
+ */
+export const createContract = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateContractData, ThrowOnError>,
+): RequestResult<CreateContractResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateContractResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue/contracts",
+    ...options,
+  });
+
+/**
+ * Remove an uppdrag
+ *
+ * Its position leaves the next booking: a finished uppdrag goes once its last year is booked; an unfinished one
+ * reverses its position.
+ */
+export const deleteContract = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteContractData, ThrowOnError>,
+): RequestResult<DeleteContractResponses, DeleteContractErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteContractResponses,
+    DeleteContractErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue/contracts/{contract_id}",
+    ...options,
+  });
+
+/**
+ * State an uppdrag's figures anew
+ *
+ * E.g. for the next balansdag.
+ */
+export const updateContract = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateContractData, ThrowOnError>,
+): RequestResult<UpdateContractResponses, UpdateContractErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateContractResponses,
+    UpdateContractErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/contract-revenue/contracts/{contract_id}",
+    ...options,
+  });
+
+/**
+ * The lessee's finansiella leasingavtal
+ *
+ * With their recognised amounts, and whether the company has chosen capitalisation (K3 20.5) over the 20.29 relief.
+ */
+export const listFinanceLeases = <ThrowOnError extends boolean = false>(
+  options?: Options<ListFinanceLeasesData, ThrowOnError>,
+): RequestResult<ListFinanceLeasesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListFinanceLeasesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/finance-leases",
+    ...options,
+  });
+
+/**
+ * Register a finansiellt leasingavtal
+ */
+export const createFinanceLease = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateFinanceLeaseData, ThrowOnError>,
+): RequestResult<CreateFinanceLeaseResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateFinanceLeaseResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/finance-leases",
+    ...options,
+  });
+
+/**
+ * Book one financial year of the finansiella leasingavtal
+ *
+ * The start of each lease that begins in the year (asset and liability, K3 20.5) and the year-end adjustment (20.9,
+ * 20.11). Once per year; refused until the company has chosen capitalisation.
+ */
+export const bookFinanceLeaseYear = <ThrowOnError extends boolean = false>(
+  options?: Options<BookFinanceLeaseYearData, ThrowOnError>,
+): RequestResult<BookFinanceLeaseYearResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BookFinanceLeaseYearResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/finance-leases/book",
+    ...options,
+  });
+
+/**
+ * One finansiellt leasingavtal and its schedule
+ *
+ * Each payment split into interest and amortisation (K3 20.9).
+ */
+export const getFinanceLease = <ThrowOnError extends boolean = false>(
+  options: Options<GetFinanceLeaseData, ThrowOnError>,
+): RequestResult<
+  GetFinanceLeaseResponses,
+  GetFinanceLeaseErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetFinanceLeaseResponses,
+    GetFinanceLeaseErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/finance-leases/{lease_id}",
+    ...options,
+  });
+
+/**
+ * Drop a transition that is not committed
+ *
+ * And that has no component splits left.
+ */
+export const deleteK3Transition = <ThrowOnError extends boolean = false>(
+  options?: Options<DeleteK3TransitionData, ThrowOnError>,
+): RequestResult<DeleteK3TransitionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    DeleteK3TransitionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/k3-transition",
+    ...options,
+  });
+
+/**
+ * The company's transition to K3
+ *
+ * BFNAR 2012:1 kap. 35: the first K3 year, the 35.27 choice and the note facts, and the assets the 35.18 split
+ * concerns. Null transition: not started. With fiscal_period_id, also that year's framework, so the year-end wizard knows
+ * whether to offer it.
+ */
+export const getK3Transition = <ThrowOnError extends boolean = false>(
+  options?: Options<GetK3TransitionData, ThrowOnError>,
+): RequestResult<GetK3TransitionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetK3TransitionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/k3-transition",
+    ...options,
+  });
+
+/**
+ * The 35.27 relief and the transition's note facts
+ *
+ * The relief rules applied (35.31) and the principles changed (35.33).
+ */
+export const updateK3Transition = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateK3TransitionData, ThrowOnError>,
+): RequestResult<UpdateK3TransitionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    UpdateK3TransitionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/k3-transition",
+    ...options,
+  });
+
+/**
+ * Start the transition on the first K3 year
+ *
+ * An open year reported under K3.
+ */
+export const startK3Transition = <ThrowOnError extends boolean = false>(
+  options?: Options<StartK3TransitionData, ThrowOnError>,
+): RequestResult<StartK3TransitionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    StartK3TransitionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/k3-transition",
+    ...options,
+  });
+
+/**
+ * The transition voucher as it would be posted
+ *
+ * K3 35.11: the opening deferred tax with its temporary differences, the stated adjustments, all against equity on
+ * the first day of the first K3 year. Writes nothing.
+ */
+export const previewK3Transition = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewK3TransitionData, ThrowOnError>,
+): RequestResult<PreviewK3TransitionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewK3TransitionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/k3-transition/preview",
+    ...options,
+  });
+
+/**
+ * Commit the transition to K3
+ *
+ * The transition voucher (K3 35.11; none when there is nothing to book) and the transition marked committed, in one
+ * transaction. Reversing the voucher (storno) opens it again.
+ */
+export const commitK3Transition = <ThrowOnError extends boolean = false>(
+  options?: Options<CommitK3TransitionData, ThrowOnError>,
+): RequestResult<CommitK3TransitionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CommitK3TransitionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/k3-transition/commit",
+    ...options,
+  });
+
+/**
+ * Revalue the open foreign-currency items at a month end
+ *
+ * Receivables and payables at a month end inside the financial year, reversed on the next day (#523). Needs
+ * FX_MONTHLY_REVALUATION_ENABLED and the company's own choice (company_settings.fx_revaluation_monthly). Answers the
+ * revaluation and its storno, or null data when nothing in foreign currency is open.
+ */
+export const revalueMonthEnd = <ThrowOnError extends boolean = false>(
+  options?: Options<RevalueMonthEndData, ThrowOnError>,
+): RequestResult<RevalueMonthEndResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RevalueMonthEndResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/currency-revaluation/monthly",
     ...options,
   });
 
@@ -5677,10 +6580,36 @@ export const periodStatus = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * Remove an empty first räkenskapsår
+ *
+ * Remove the company's first räkenskapsår while it holds nothing (crm#1450), e.g. an empty year an older
+ * onboarding seeded before the company existed. Every rule lives in delete_empty_fiscal_period (shared with
+ * fiscal-periods.delete and gnubok_delete_fiscal_period); a refusal names each blocker in Swedish. Ported early by
+ * bookkeeping.delta.02 (the route is bookkeeping.delta.03's row).
+ */
+export const deleteFiscalPeriod = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteFiscalPeriodData, ThrowOnError>,
+): RequestResult<
+  DeleteFiscalPeriodResponses,
+  DeleteFiscalPeriodErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteFiscalPeriodResponses,
+    DeleteFiscalPeriodErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}",
+    ...options,
+  });
+
+/**
  * Rename or re-date an open räkenskapsår
  *
- * Closed/locked years never change, dates never move under posted verifikat, BFL 3 kap. shape, enskild firma
- * calendar year, overlap 409: fiscal_year_service, shared with the v1 operation and the MCP tool.
+ * Closed/locked years never change except the earliest year's start within its month, dates never move under
+ * posted verifikat, BFL 3 kap. shape, enskild firma calendar year, overlap 409: fiscal_year_service, shared with the
+ * v1 operation and the MCP tool.
  */
 export const updateFiscalPeriod = <ThrowOnError extends boolean = false>(
   options: Options<UpdateFiscalPeriodData, ThrowOnError>,
@@ -5801,6 +6730,9 @@ export const entryCount = <ThrowOnError extends boolean = false>(
 
 /**
  * Confirm the manual opening-balance review
+ *
+ * The review dialog's confirmation. An agent's staged proposal (gnubok_acknowledge_opening_balance_review) runs the
+ * same service once a person approves it.
  */
 export const openingBalanceReview = <ThrowOnError extends boolean = false>(
   options: Options<OpeningBalanceReviewData, ThrowOnError>,
@@ -5890,7 +6822,28 @@ export const yearEndExecute = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The verifikat lines a booking proposal posts
+ *
+ * Built by the code that posts them. Read-only: a POST only because the proposal travels as a body.
+ */
+export const previewProposal = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewProposalData, ThrowOnError>,
+): RequestResult<PreviewProposalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewProposalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/proposal-preview",
+    ...options,
+  });
+
+/**
  * The company's rules, most used first
+ *
+ * Every rule of the active company, most used first, with its ladder mode and counters, and the company's one-click
+ * switch the page reads each rule's Ett klick under (ruleOneClick).
  */
 export const listRules = <ThrowOnError extends boolean = false>(
   options?: Options<ListRulesData, ThrowOnError>,
@@ -5902,9 +6855,63 @@ export const listRules = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The company's hard blocks, every version
+ *
+ * booking_review_rules (accounted#130): active and archived, newest first, and whether the caller may add or archive one
+ * (owner or admin). Feeds the Spärrar section of /rules.
+ */
+export const listBlocks = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBlocksData, ThrowOnError>,
+): RequestResult<ListBlocksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListBlocksResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rules/blocks",
+    ...options,
+  });
+
+/**
+ * Add a hard block
+ *
+ * A booking it matches is never booked with one click, in bulk, by a rule for automatic booking or by an agent; a
+ * person books it from its review. Owner or admin. Body: { accounts?, counterparty?, amount_from_sek?, vat_treatment?,
+ * note? }, at least one of the first four.
+ */
+export const createBlock = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateBlockData, ThrowOnError>,
+): RequestResult<CreateBlockResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateBlockResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/rules/blocks",
+      ...options,
+    },
+  );
+
+/**
+ * Archive a hard block
+ *
+ * It stops matching now and its dated history stays in /rules and behandlingshistorik. A rule is never deleted. Owner
+ * or admin.
+ */
+export const archiveBlock = <ThrowOnError extends boolean = false>(
+  options: Options<ArchiveBlockData, ThrowOnError>,
+): RequestResult<ArchiveBlockResponses, ArchiveBlockErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    ArchiveBlockResponses,
+    ArchiveBlockErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rules/blocks/{rule_id}",
+    ...options,
+  });
+
+/**
  * One rule with this year's matches
  *
- * One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias).
+ * One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias), the
+ * company's one-click switch, and the rule's track record from the decision receipts (null when it could not be read:
+ * the page shows the rule without it).
  */
 export const getRule = <ThrowOnError extends boolean = false>(
   options: Options<GetRuleData, ThrowOnError>,
@@ -5918,10 +6925,10 @@ export const getRule = <ThrowOnError extends boolean = false>(
   );
 
 /**
- * Move a rule on the ladder
+ * Move a rule on the ladder, or set whether it always asks for a review
  *
- * Body: { mode: 'propose' | 'paused' }. 'auto' is on the ladder but not settable until the autopilot tier
- * (rule-driven auto-commit under the autonomy envelope) ships.
+ * Body: { mode?: 'propose' | 'paused', always_review?: boolean }, at least one. 'auto' is on the ladder but not
+ * settable until the autopilot tier (rule-driven auto-commit under the autonomy envelope) ships.
  */
 export const patchRule = <ThrowOnError extends boolean = false>(
   options: Options<PatchRuleData, ThrowOnError>,
@@ -5933,6 +6940,258 @@ export const patchRule = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rules/{rule_id}",
+    ...options,
+  });
+
+/**
+ * The company's year-end stock counts, newest first
+ *
+ * Optionally for one fiscal year (?fiscal_period_id=), with their totals.
+ */
+export const listStockCounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListStockCountsData, ThrowOnError>,
+): RequestResult<ListStockCountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListStockCountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts",
+    ...options,
+  });
+
+/**
+ * A new draft count with its rows
+ */
+export const createStockCount = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateStockCountData, ThrowOnError>,
+): RequestResult<CreateStockCountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateStockCountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts",
+    ...options,
+  });
+
+/**
+ * Delete a draft count; a signed count is kept
+ */
+export const deleteStockCount = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteStockCountData, ThrowOnError>,
+): RequestResult<
+  DeleteStockCountResponses,
+  DeleteStockCountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteStockCountResponses,
+    DeleteStockCountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}",
+    ...options,
+  });
+
+/**
+ * One count with its rows and totals
+ *
+ * In step with its BankID signing; a signed count also answers the lagerförändring booking it would make (counted
+ * against the ledger).
+ */
+export const getStockCount = <ThrowOnError extends boolean = false>(
+  options: Options<GetStockCountData, ThrowOnError>,
+): RequestResult<GetStockCountResponses, GetStockCountErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetStockCountResponses,
+    GetStockCountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}",
+    ...options,
+  });
+
+/**
+ * Change a draft count (its rows are replaced)
+ */
+export const updateStockCount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateStockCountData, ThrowOnError>,
+): RequestResult<
+  UpdateStockCountResponses,
+  UpdateStockCountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateStockCountResponses,
+    UpdateStockCountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}",
+    ...options,
+  });
+
+/**
+ * Mark a count signed by hand
+ *
+ * Signed "på heder och samvete" (LIV 2 §) on paper. multipart/form-data: `signer_name`, `signed_on` (YYYY-MM-DD) and
+ * optionally the scanned list as `file`.
+ */
+export const signStockCount = <ThrowOnError extends boolean = false>(
+  options: Options<SignStockCountData, ThrowOnError>,
+): RequestResult<SignStockCountResponses, SignStockCountErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SignStockCountResponses,
+    SignStockCountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}/sign",
+    ...options,
+  });
+
+/**
+ * Send a count for BankID signing
+ *
+ * Signed "på heder och samvete" (LIV 2 §), where BankID signing is open for the company (SIGNING_ENABLED and the plan). The
+ * PDF is archived and the member asking is the signer; the answer carries their link when no mail went out. The count is
+ * frozen while the request runs and signed when it completes.
+ */
+export const requestStockCountBankid = <ThrowOnError extends boolean = false>(
+  options: Options<RequestStockCountBankidData, ThrowOnError>,
+): RequestResult<
+  RequestStockCountBankidResponses,
+  RequestStockCountBankidErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RequestStockCountBankidResponses,
+    RequestStockCountBankidErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}/bankid",
+    ...options,
+  });
+
+/**
+ * Book the lagerförändring of a signed count
+ *
+ * On balansdagen (counted value against the 14xx balances, against 49xx), once per fiscal year. A closed or locked
+ * year refuses with the engine's own error.
+ */
+export const bookStockCount = <ThrowOnError extends boolean = false>(
+  options: Options<BookStockCountData, ThrowOnError>,
+): RequestResult<BookStockCountResponses, BookStockCountErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookStockCountResponses,
+    BookStockCountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}/book",
+    ...options,
+  });
+
+/**
+ * The inventeringslista as a PDF
+ *
+ * With the "på heder och samvete" statement, to print and sign by hand (a signed count prints who signed and
+ * when).
+ */
+export const stockCountPdf = <ThrowOnError extends boolean = false>(
+  options: Options<StockCountPdfData, ThrowOnError>,
+): RequestResult<StockCountPdfResponses, StockCountPdfErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    StockCountPdfResponses,
+    StockCountPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/inventory-counts/{count_id}/pdf",
+    ...options,
+  });
+
+/**
+ * The underskottsregister, every fiscal year oldest first
+ *
+ * IL 40 kap.: each year checked against the year before it.
+ */
+export const listTaxLossCarryforwards = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTaxLossCarryforwardsData, ThrowOnError>,
+): RequestResult<ListTaxLossCarryforwardsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListTaxLossCarryforwardsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards",
+    ...options,
+  });
+
+/**
+ * Save one fiscal year of the underskottsregister
+ *
+ * Insert or replace by fiscal_period_id, its spärrar and carried-forward deficit computed. ?dry_run=true answers what
+ * would be stored and writes nothing.
+ */
+export const saveTaxLossCarryforward = <ThrowOnError extends boolean = false>(
+  options?: Options<SaveTaxLossCarryforwardData, ThrowOnError>,
+): RequestResult<SaveTaxLossCarryforwardResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SaveTaxLossCarryforwardResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards",
+    ...options,
+  });
+
+/**
+ * What the app already knows about a year's deficit
+ *
+ * The previous year in the register, its INK2 underskott, its slutskattebesked, and the year's result before the
+ * deduction. Nothing is written: the user confirms a figure and saves it.
+ */
+export const proposeTaxLossCarryforward = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ProposeTaxLossCarryforwardData, ThrowOnError>,
+): RequestResult<ProposeTaxLossCarryforwardResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ProposeTaxLossCarryforwardResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards/proposal",
+    ...options,
+  });
+
+/**
+ * One fiscal year of the underskottsregister
+ */
+export const getTaxLossCarryforward = <ThrowOnError extends boolean = false>(
+  options: Options<GetTaxLossCarryforwardData, ThrowOnError>,
+): RequestResult<
+  GetTaxLossCarryforwardResponses,
+  GetTaxLossCarryforwardErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTaxLossCarryforwardResponses,
+    GetTaxLossCarryforwardErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/tax-loss-carryforwards/{carryforward_id}",
     ...options,
   });
 

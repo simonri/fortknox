@@ -194,7 +194,7 @@ class TestPaymentProposal:
     response = await client.post("/invoices/payment-proposal", json=body)
     assert response.status_code == 200
     lines = response.json()["data"]
-    assert lines == editor_reads.propose_payment_lines(body)
+    assert lines == editor_reads.propose_payment_lines({**body, "paymentAccount": "1930"})
     assert lines[0]["account_number"] == "1930"
     assert sum(float(line["debit_amount"] or 0) for line in lines) == sum(float(line["credit_amount"] or 0) for line in lines) == 1250
     assert "1510" not in {line["account_number"] for line in lines}

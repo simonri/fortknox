@@ -1,7 +1,7 @@
 """Re-record bookkeeping.api.12's parity fixtures (PLAN §6.2).
 
   docs/port/tools/parity/setup.sh                                  # once: the Accounted copy and node_modules
-  python3 docs/port/tools/parity/record_bookkeeping_api12.py      # writes the *.expected.json.gz files
+  .venv/bin/python docs/port/tools/parity/record_bookkeeping_api12.py   # writes the *.expected.json.gz files
 
 Covers, through bookkeeping_api12_oracle.ts: document-service.ts' detectFileMagic, validateDocumentMagicBytes (strict and
 with the receipt-image allowance), resolveStoredMimeType and validateDocumentFile over seeded byte strings (every
@@ -9,7 +9,7 @@ signature, truncated and shifted ones, PDF preambles around the 1 KB window, ISO
 XML/XHTML/HTML and JSON shapes with BOMs, NUL bytes and invalid UTF-8) and every declared type the archive knows;
 buildDocumentStoragePath (sanitizeFileName) over awkward names (non-ASCII, astral characters, dots, long names);
 isArchivedForOwnJournalEntry over rows whose id is the Python port's deterministic id, so the persisted id derivation
-is pinned; storage-proxy.ts' resolveUpstreamStorageUrl, toSameOriginStorageUrl, inlineSafeMimeType and
+is pinned; storage-proxy.ts' resolveUpstreamStorageUrl, toSameOriginStorageRequest, storageTokenFromAuthorization, inlineSafeMimeType and
 documentKeyFromProxyPath over the evil-path list and real keys; packToLibraryRow over the whole pack catalogue; and the
 documents-owned values copied as stubs. The inputs are seeded, so a re-record against the same Accounted commit
 reproduces the files byte for byte.
@@ -55,6 +55,7 @@ DECLARED = (
   "application/vnd.oasis.opendocument.spreadsheet",
   "application/vnd.oasis.opendocument.presentation",
   "application/octet-stream",
+  "application/zip",
   "",
 )
 
@@ -180,7 +181,9 @@ PROXY_PATHS = (
   "sign/documents/documents/co/u/a b.pdf",
   "sign/documents/x?y",
 )
-QUERIES = ("token=t", "token=eyJ.sig&download=", "", "download=x", "token=a+b&x=%7E*~ !", "token=&x=1", "token=1&token=2")
+QUERIES = ("token=t", "download=", "", "download=x", "x=%7E*~ !", "token=&x=1", "%74oken=1&x=2")
+TOKENS = ("eyJ.sig", "a+b/=~ å", "gnubok_sk_live", "gnubok_rt_1", "GNUBOK_x", "", None)
+BEARERS = ("Bearer eyJ.sig", "bearer  x ", "BEARER x", "Bearer", "Bearer a b", "Basic x", "Bearer\tx", " Bearer x", "", None)
 
 
 def main() -> None:
@@ -214,7 +217,8 @@ def main() -> None:
   storages = ("https://pwxtzglxptnnvjrpixpg.supabase.co", "http://127.0.0.1:8100", "")
   record(
     "resolveUpstream",
-    [[storage, path, query] for storage in storages for path in PROXY_PATHS for query in QUERIES],
+    [[storage, path, query, "eyJ.sig"] for storage in storages for path in PROXY_PATHS for query in QUERIES]
+    + [[storages[0], PROXY_PATHS[1], query, token] for query in QUERIES for token in TOKENS],
     "api12_resolve_upstream_storage_url.expected.json.gz",
     ORACLE,
   )
@@ -222,14 +226,21 @@ def main() -> None:
     f"{origin}/storage/v1/object/{path}?{query}"
     for origin in ("https://pwxtzglxptnnvjrpixpg.supabase.co", "https://other.example")
     for path in PROXY_PATHS[:8]
-    for query in ("token=eyJ.sig", "token=eyJ.sig&download=", "x=1")
+    for query in (
+      "token=eyJ.sig",
+      "token=eyJ.sig&download=",
+      "x=1",
+      "token=",
+      "a=%zz&token=a+b%2B&&download=brev%20maj.eml&%74oken=2&to%zz=1",
+    )
   ] + ["not a url", "https://pwxtzglxptnnvjrpixpg.supabase.co/storage/v1/object/sign/documents/a%20b.pdf?token=t#frag"]
   record(
     "sameOrigin",
     [[storage, app, url] for storage in storages[:1] + ("",) for app in ("https://app.accounted.se", "https://app.accounted.se/", "") for url in urls],
-    "api12_to_same_origin_storage_url.expected.json.gz",
+    "api12_to_same_origin_storage_request.expected.json.gz",
     ORACLE,
   )
+  record("headerToken", [[h] for h in BEARERS], "api12_storage_token_from_authorization.expected.json.gz", ORACLE)
   record(
     "inlineSafe",
     [[m] for m in (None, "", "application/pdf", "APPLICATION/PDF; charset=x", " image/png ", "image/svg+xml", "text/html", "image/heif", "image/gif;x")],

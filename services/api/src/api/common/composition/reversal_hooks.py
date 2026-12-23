@@ -2,8 +2,7 @@
 src/lib/composition/reversal-hooks.ts; contract api.bookkeeping.reversal_hooks). Each hook calls its owner block's
 function unchanged; the before phase refuses before a voucher number is spent.
 
-Not wired into api.bookkeeping.engine yet: reverseEntry's use of the list is bookkeeping's (bookkeeping.api.15), and the
-engine still calls the rot-rut reclaim sync inline (FOLLOWUPS).
+api.bookkeeping.engine.reverse_entry reads REVERSAL_HOOKS off this module at call time.
 """
 
 from api.bookkeeping import payment_sync
@@ -28,11 +27,11 @@ async def _invoice_payment_status_after(ctx: ReversalHookContext) -> None:
   # rows for the rebook to remove.
   if ctx.corrected_original:
     entry = {"id": ctx.entry["id"], "source_type": ctx.corrected_original["source_type"], "source_id": ctx.corrected_original["source_id"]}
-    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, entry, None, {"require_payment_row": True})  # type: ignore[call-arg]
+    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, entry, None, {"requirePaymentRow": True})
   elif ctx.leave_collected_payment_rows:
-    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, ctx.entry, None, {"leave_collected_payment_rows": True})  # type: ignore[call-arg]
+    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, ctx.entry, None, {"leaveCollectedPaymentRows": True})
   else:
-    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, ctx.entry)  # type: ignore[arg-type]
+    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, dict(ctx.entry))
 
 
 async def _rot_rut_reclaim_after(ctx: ReversalHookContext) -> None:

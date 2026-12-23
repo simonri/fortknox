@@ -3,8 +3,9 @@ settlement, widened to kontantmetoden by 20260919110000): a foreign invoice whos
 SEK can be settled by a SEK payment voucher, the FX residual booked to 7960/3960 as its own balanced verifikat (the
 linked voucher is posted and immutable), with match_batch_allocate's cross-currency sign conventions.
 
-link_invoice_to_voucher is invoicing's and link_supplier_invoice_to_voucher purchasing's (python_service, PortStubs
-until those modules land), so every case is needs_stub with its full scenario. The fixture vouchers go through the
+link_invoice_to_voucher is invoicing's (api.invoices.voucher_matching) and link_supplier_invoice_to_voucher purchasing's
+(api.supplier_invoices.voucher_settlement_rpc). The case that reads a booked kontantmetod invoice on its 1510 credit
+waits for invoicing.delta.18, which brings the RPC to f55bc8614. The fixture vouchers go through the
 engine lifecycle (draft, lines, then commit_journal_entry), as the TS's did.
 """
 
@@ -25,8 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-needs_link_invoice = pytest.mark.usefixtures()  # api.invoices.service.link_invoice_to_voucher is ported (invoicing.api.01)
-needs_link_supplier_invoice = pytest.mark.needs_stub("api.supplier_invoices.service.link_supplier_invoice_to_voucher")
+HEAD_SETTLEMENT_SIDE = pytest.mark.needs_stub("api.invoices.voucher_matching.link_invoice_to_voucher_rpc at f55bc8614 (invoicing.delta.18)")
 
 _seq = 0
 
@@ -222,7 +222,6 @@ async def eur_invoice(session: AsyncSession, s: Seeded) -> UUID:
   return await seed_customer_invoice(session, s, currency="EUR", total=1000, total_sek=11500, exchange_rate=Decimal("11.5"))
 
 
-@needs_link_invoice
 class TestLinkInvoiceToVoucherFxResidual:
   async def test_books_the_shortfall_to_7960_loss_and_marks_the_invoice_paid(self, session: AsyncSession) -> None:
     s = await seed_tenant(session)
@@ -339,10 +338,12 @@ class TestLinkInvoiceToVoucherFxResidual:
       (voucher_id, Decimal(1000), Decimal("11.5"), Decimal("11.45"))
     ]
 
-  async def test_refuses_on_kontantmetoden_when_the_invoice_was_booked_at_issue(self, session: AsyncSession) -> None:
-    # A kontantmetod company can still hold an invoice that reached the ledger at issue (a method switch, the explicit
-    # Bokför route, migrated data): it has a 1510 balance at the invoice rate, so a kronor settlement leaves a
-    # kursdifferens the cash branch books none of.
+  @HEAD_SETTLEMENT_SIDE
+  async def test_settles_a_booked_kontantmetod_invoice_on_its_1510_credit_and_books_the_residual(self, session: AsyncSession) -> None:
+    # A kontantmetod company can still hold an invoice that reached the ledger (a year-end carry, #3440; a method switch,
+    # the explicit Bokför route, migrated data). It has a 1510 balance at the invoice rate, so it is read on the 1510
+    # credit like faktureringsmetoden (invoice_settlement_side) and the kronor settlement leaves a kursdifferens that is
+    # booked. Same voucher as the unbooked case above; only journal_entry_id differs.
     s = await seed_tenant(session)
     await use_cash_method(session, s)
     invoice_id = await eur_invoice(session, s)
@@ -350,10 +351,15 @@ class TestLinkInvoiceToVoucherFxResidual:
     await session.execute(text("UPDATE invoices SET journal_entry_id = :e WHERE id = :id"), {"e": registration_id, "id": invoice_id})
     voucher_id = await seed_voucher(session, s, debit_account="1930", credit_account="1510", sek_amount=11450)
     result = await link_invoice(session, s, invoice_id, voucher_id)
-    assert (result["ok"], result["code"]) == (False, "LINK_VOUCHER_CURRENCY_MISMATCH")
+    assert (result["ok"], result["invoice_status"]) == (True, "paid")
+    assert Decimal(str(result["payment_amount"])) == 1000
+    assert Decimal(str(result["fx_settled_sek"])) == 11450
+    assert Decimal(str(result["fx_residual_sek"])) == 50
+    # Booked 11 500 at the invoice rate, settled 11 450: Dr 7960 50 / Cr 1510 50.
+    await assert_fx_entry(session, result["fx_journal_entry_id"], [("7960", 50, 0), ("1510", 0, 50)])
     state = await invoice_state(session, invoice_id)
-    assert (state.status, state.remaining_amount) == ("sent", 1000)
-    assert await scalar(session, "SELECT count(*) FROM invoice_payments WHERE invoice_id = :i", i=invoice_id) == 0
+    assert (state.status, state.remaining_amount) == ("paid", 0)
+    assert await scalar(session, "SELECT count(*) FROM invoice_payments WHERE invoice_id = :i", i=invoice_id) == 1
 
   async def test_still_refuses_on_kontantmetoden_when_the_voucher_is_the_wrong_one(self, session: AsyncSession) -> None:
     # The widened gate must not widen the deviation band: 1 000 kr against a 1 000 EUR remainder is another voucher.
@@ -392,7 +398,6 @@ async def eur_supplier_invoice(session: AsyncSession, s: Seeded) -> UUID:
   return await seed_supplier_invoice(session, s, currency="EUR", total=1000, exchange_rate=Decimal("11.5"))
 
 
-@needs_link_supplier_invoice
 class TestLinkSupplierInvoiceToVoucherFxResidual:
   async def test_books_the_underpayment_to_3960_gain_and_marks_the_invoice_paid(self, session: AsyncSession) -> None:
     s = await seed_tenant(session)

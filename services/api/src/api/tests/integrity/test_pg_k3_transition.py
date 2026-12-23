@@ -19,9 +19,9 @@
 - the transition year must be reported under K3 by its own framework row: a K2 year is refused at the start and at
   the commit.
 
-The two RPCs are python_service and not ported yet: split_asset_at_k3_transition is assets', commit_k3_transition
-bookkeeping's. The cases that call them are written against their stubs and wait for them (needs_stub); the two cases
-that exercise only the kept guard_k3_transitions trigger run. A refusal of either RPC is an RpcError (or the database
+The two RPCs are python_service: commit_k3_transition is bookkeeping's (api.bookkeeping.posting_rpc);
+split_asset_at_k3_transition is assets' and not ported yet, so the cases that call it wait for it (needs_stub).
+A refusal of either RPC is an RpcError (or the database
 error it surfaces) carrying the SQLSTATE and the message the TS matched.
 """
 
@@ -33,7 +33,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.assets.service import commit_asset_depreciation, split_asset_at_k3_transition
-from api.bookkeeping.service import commit_k3_transition
+from api.bookkeeping.posting_rpc import commit_k3_transition
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, refused, scalar, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,7 +41,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 needs_split = pytest.mark.needs_stub("api.assets.service.split_asset_at_k3_transition")
-needs_commit = pytest.mark.needs_stub("api.bookkeeping.service.commit_k3_transition")
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,7 +209,7 @@ def building_item(deferred_tax: int) -> dict[str, Any]:
 
 async def commit(
   session: AsyncSession, seed: Company, entry_id: UUID | None, opening: int, change: int, items: list[dict[str, Any]], equity: str = "2091"
-) -> list[dict[str, Any]]:
+) -> dict[str, Any]:
   return await commit_k3_transition(session, seed.company_id, entry_id, equity, Decimal(opening), Decimal(change), items)
 
 
@@ -386,7 +385,6 @@ class TestSplitAssetAtK3Transition:
 
 class TestCommitK3Transition:
   @needs_split
-  @needs_commit
   async def test_posts_the_voucher_against_equity_on_the_transition_date_and_marks_the_transition_committed(self, session: AsyncSession) -> None:
     seed = await company(session)
     asset_id = await depreciated_building(session, seed)
@@ -424,7 +422,6 @@ class TestCommitK3Transition:
     await storno(session, seed, entry_id)
     assert await commit(session, seed, None, 0, 0, []) is not None
 
-  @needs_commit
   async def test_refuses_a_result_account_another_equity_account_a_change_other_than_stated_and_deferred_tax_under_35_27(self, session: AsyncSession) -> None:
     seed = await company(session)
     transition_id = await start_transition(session, seed)
@@ -440,7 +437,6 @@ class TestCommitK3Transition:
     await refuses(session, commit(session, seed, None, 20_600, 0, [building_item(20_600)]), "23514")
     assert await commit(session, seed, None, 0, 0, []) is not None
 
-  @needs_commit
   async def test_refuses_capitalising_expensed_development_at_the_transition_35_16(self, session: AsyncSession) -> None:
     seed = await company(session)
     await start_transition(session, seed)
@@ -451,7 +447,6 @@ class TestCommitK3Transition:
     other = await insert_draft(session, seed, [("1090", 30_000, 0), ("2091", 0, 30_000)])
     assert await commit(session, seed, other, 0, 0, []) is not None
 
-  @needs_commit
   async def test_wants_the_29_29_reason_for_a_loss_carried_into_the_first_k3_year_and_keeps_it(self, session: AsyncSession) -> None:
     seed = await company(session)
     await start_transition(session, seed)
@@ -480,7 +475,6 @@ class TestTheTransitionYearsOwnFramework:
       await run(session, "INSERT INTO k3_transitions (company_id, fiscal_period_id) VALUES (:c, :fp)", c=seed.company_id, fp=seed.previous_period_id)
     assert k2.sqlstate == "PT409"
 
-  @needs_commit
   async def test_refuses_the_commit_once_the_year_is_no_longer_k3(self, session: AsyncSession) -> None:
     seed = await company(session)
     await start_transition(session, seed)

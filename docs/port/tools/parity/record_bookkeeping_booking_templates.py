@@ -4,7 +4,7 @@
   python3 docs/port/tools/parity/record_bookkeeping_booking_templates.py    # writes the *.expected.json.gz files
 
 Covers src/lib/bookkeeping/booking-templates.ts through bookkeeping_booking_templates_oracle.ts (the catalogue, the
-groups, the lookups, searchTemplates, the curated lists, validateTemplateForEntity, findMatchingTemplates and
+lookup, searchTemplates, the curated lists, validateTemplateForEntity, findMatchingTemplates and
 buildMappingResultFromTemplate) plus stripBankNoise directly, and src/lib/bookkeeping/booking-mode.ts. The inputs are
 derived from the catalogue itself (every keyword, MCC and account, both signs, every form) and from fixed edge
 strings and amounts, so a re-record against the same Accounted commit reproduces the files byte for byte.
@@ -25,7 +25,7 @@ TEMPLATES = "src/lib/bookkeeping/booking-templates.ts"
 BOOKING_MODE = "src/lib/bookkeeping/booking-mode.ts"
 
 UNDEFINED = {"$undefined": True}
-FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening"]
 FORM_ARGS = [UNDEFINED, *FORMS]
 DIRECTIONS = [UNDEFINED, "expense", "income", "transfer"]
 
@@ -88,6 +88,28 @@ EXTRA_DESCRIPTIONS = [
   "ab hyra/el",
   "Ström & el",
   "e.l",
+  "Julklapp till kund restaurang",
+  "Presentkort restaurang lunch",
+  "present kund middag",
+  "presentation lunch",
+  "representationsgåva",
+  "representationsmiddag",
+  "Uber Eats",
+  "UBER TRIP",
+  "HUBER GMBH",
+  "Bolt Food",
+  "Stripe Tax calculation fee",
+  "Stripe: Billing - Usage Fee",
+  "Stripe-betalning Tax AB",
+  "Skatteverket skattekonto",
+  "Wise fee skatt",
+  "GITHUB COPILOT",
+  "Microsoft 365 Copilot",
+  "GOOGLE*ADS1234",
+  "GOOGLE *WORKSPACE",
+  "Telia molnväxel",
+  "Telia fast telefoni",
+  "=uber",
   "Överföring via internet",
   "INTERNET BET 1",
   "",
@@ -163,7 +185,7 @@ def match_cases(templates: list[dict]) -> list[list[object]]:
   ]
   cases: list[list[object]] = []
   for i, t in enumerate(txs):
-    forms = FORM_ARGS if i % 7 == 0 or i >= len(txs) - 60 else [UNDEFINED, FORMS[i % 4]]
+    forms = FORM_ARGS if i % 7 == 0 or i >= len(txs) - 60 else [UNDEFINED, FORMS[i % len(FORMS)]]
     cases += [[t, form] for form in forms]
   return cases
 
@@ -203,6 +225,14 @@ def mapping_cases(templates: list[dict]) -> list[list[object]]:
   for o in overrides:
     for amount in (-1000, 1000):
       cases.append(["it_cloud_hosting", o, tx("Override", amount), "enskild_firma", UNDEFINED])
+  # The company's skattekonto account: a template's 1630 books on it, every other account stays.
+  for template_id in [t["id"] for t in templates if "1630" in (t["debit_account"], t["credit_account"], t.get("debit_account_ab"), t.get("credit_account_ab"))]:
+    for form, account in (("enskild_firma", "2012"), ("enskild_firma", "1630"), ("aktiebolag", "1630")):
+      for amount in (-1000, 1000):
+        cases.append([template_id, {}, tx("Skattekonto", amount), form, UNDEFINED, account])
+  for overrides_1630 in ({"debit_account": "1630"}, {"credit_account": "1630"}, {"debit_account_ab": "1630"}):
+    for form in ("enskild_firma", "aktiebolag"):
+      cases.append(["vehicle_fuel", overrides_1630, tx("Skattekonto", -1000), form, UNDEFINED, "2012"])
   cases.append(["vehicle_fuel", {}, {"amount": -800}, "enskild_firma", UNDEFINED])  # description undefined
   cases.append(["vehicle_fuel", {}, {"amount": -800, "description": None}, "enskild_firma", UNDEFINED])
   return cases
@@ -278,15 +308,10 @@ def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: 
 
 def main() -> None:
   templates = catalogue()
-  groups = sorted({t["group"] for t in templates}) + ["nonexistent"]
-  mccs = sorted({m for t in templates for m in t["mcc_codes"]}) + [0, 9999]
   out = BOOKKEEPING
   with tempfile.TemporaryDirectory() as tmp:
     t = Path(tmp)
     record(ORACLE, "templates", [[]], out / "booking_templates_catalogue.expected.json.gz", t)
-    record(ORACLE, "groups", [[]], out / "booking_templates_groups.expected.json.gz", t)
-    record(ORACLE, "byGroup", [[g] for g in groups], out / "booking_templates_by_group.expected.json.gz", t)
-    record(ORACLE, "byMcc", [[m] for m in mccs], out / "booking_templates_by_mcc.expected.json.gz", t)
     record(ORACLE, "byId", [[x["id"]] for x in templates] + [["nonexistent"], [""]], out / "booking_templates_by_id.expected.json.gz", t)
     record(ORACLE, "search", search_cases(templates), out / "booking_templates_search.expected.json.gz", t)
     curated = [[form, d] for form in FORM_ARGS for d in DIRECTIONS]

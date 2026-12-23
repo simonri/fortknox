@@ -1,9 +1,11 @@
 """Default interim (balance) account per P&L account for a periodisering (port of
 src/lib/bookkeeping/accruals/account-suggestions.ts, bookkeeping.api.02).
 
-Förutbetalda kostnader sit on 17xx interimsfordringar, the specific account following BAS convention by cost type;
-förutbetalda intäkter sit on 2970 (29xx interimsskulder). These are suggestions the user can override; the DB CHECK
-only enforces the 17xx/29xx range.
+Förutbetalda kostnader sit on 17xx interimsfordringar, the specific account following BAS convention by cost type.
+Upplupna kostnader (a cost for months before the invoice month) sit on 29xx interimsskulder, by default 2990.
+Förutbetalda intäkter sit on 2970 (29xx interimsskulder); upplupna intäkter (revenue for months before the invoice
+month) on 17xx interimsfordringar, by default 1790. These are suggestions the user can override; the DB CHECK only
+enforces the 17xx/29xx range. accrualValueAfterEdit is the form's, in the web copy only.
 """
 
 import re
@@ -16,14 +18,13 @@ type AccrualDirection = Literal["expense", "revenue"]
 
 DEFAULT_PREPAID_EXPENSE_ACCOUNT = "1790"  # Övriga förutbetalda kostnader och upplupna intäkter
 DEFAULT_DEFERRED_REVENUE_ACCOUNT = "2970"  # Förutbetalda intäkter
-# The f55bc8614 pin's upplupna accounts and the past-period rule below are ported early by platform.delta.03
-# (lib/api/schemas.ts refines supplier invoice lines with them; stubs/platform.csv).
 DEFAULT_ACCRUED_EXPENSE_ACCOUNT = "2990"  # Övriga upplupna kostnader
 # BAS 1790 serves both kinds of interimsfordran.
 DEFAULT_ACCRUED_REVENUE_ACCOUNT = DEFAULT_PREPAID_EXPENSE_ACCOUNT
 
-_EXPENSE_RANGE = re.compile(r"17[0-9]{2}")
-_REVENUE_RANGE = re.compile(r"29[0-9]{2}")
+_RECEIVABLE_RANGE = re.compile(r"17[0-9]{2}")
+_LIABILITY_RANGE = re.compile(r"29[0-9]{2}")
+_INTERIM_RANGE = re.compile(r"(17|29)[0-9]{2}")
 
 
 def suggest_balance_account(direction: AccrualDirection, target_account: str) -> str:
@@ -45,9 +46,10 @@ def suggest_balance_account(direction: AccrualDirection, target_account: str) ->
   return DEFAULT_PREPAID_EXPENSE_ACCOUNT
 
 
-def is_valid_balance_account(direction: AccrualDirection, account: str) -> bool:
-  """The DB CHECK mirror: 17xx for expense schedules, 29xx for revenue schedules."""
-  return (_EXPENSE_RANGE if direction == "expense" else _REVENUE_RANGE).fullmatch(account) is not None
+def is_valid_balance_account(_direction: AccrualDirection, account: str) -> bool:
+  """The DB CHECK mirror: 17xx or 29xx in both directions. For a cost 17xx is förutbetald and 29xx upplupen; for
+  revenue 29xx is förutbetald and 17xx upplupen."""
+  return _INTERIM_RANGE.fullmatch(account) is not None
 
 
 def item_has_accrual(item: Mapping[str, Any]) -> bool:
@@ -66,12 +68,17 @@ def resolve_booking_account(direction: AccrualDirection, item: Mapping[str, Any]
 
 def is_accrued_cost_account(account: str | None) -> bool:
   """An upplupen kostnad: a 29xx interimsskuld."""
-  return isinstance(account, str) and _REVENUE_RANGE.fullmatch(account) is not None
+  return isinstance(account, str) and _LIABILITY_RANGE.fullmatch(account) is not None
 
 
 def is_accrued_income_account(account: str | None) -> bool:
   """An upplupen intäkt: a 17xx interimsfordran."""
-  return isinstance(account, str) and _EXPENSE_RANGE.fullmatch(account) is not None
+  return isinstance(account, str) and _RECEIVABLE_RANGE.fullmatch(account) is not None
+
+
+def is_interim_balance_account(account: str | None) -> bool:
+  """Any interim account a periodisering can use, 17xx or 29xx."""
+  return is_accrued_cost_account(account) or is_accrued_income_account(account)
 
 
 def is_accrued_balance_account(direction: AccrualDirection, account: str | None) -> bool:

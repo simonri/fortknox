@@ -11,7 +11,14 @@ modules porting those tests compare against, so they stay as recorded. Python ha
 left out is passed as UNDEFINED, so a real None is recorded as null and not as an absent argument.
 """
 
+import re
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any, Final, TypedDict
+
+from sqlalchemy import event as sa_event
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 RECORDED_SUPABASE: Final = "<supabase>"
 RECORDED_UNDEFINED: Final = "<undefined>"
@@ -37,6 +44,23 @@ def record_engine_call(args: list[Any]) -> list[Any]:
   while recorded and recorded[-1] == RECORDED_UNDEFINED:
     recorded.pop()
   return [len(recorded), *recorded]
+
+
+def left_out(args: Sequence[Any]) -> list[Any]:
+  """The arguments of an engine call after the producer's own four, None as UNDEFINED: Python's default for the positions the
+  TS left undefined (the ledger adapter always passes commitMethod and rubricVersion)."""
+  return [UNDEFINED if a is None and i > 3 else a for i, a in enumerate(args)]
+
+
+async def seed_recorded_company(session: AsyncSession, company_id: str, user_id: str) -> None:
+  """The company and the user a fixture names, for the business events written about them (once per test)."""
+  await session.execute(
+    text("INSERT INTO users (id, auth0_sub, email) VALUES (:u, :e, :e) ON CONFLICT DO NOTHING"), {"u": user_id, "e": f"{user_id}@example.com"}
+  )
+  await session.execute(
+    text("INSERT INTO companies (id, name, entity_type, created_by) VALUES (:c, 'Test AB', 'aktiebolag', :u) ON CONFLICT DO NOTHING"),
+    {"c": company_id, "u": user_id},
+  )
 
 
 def _truthy(value: Any) -> bool:
@@ -81,3 +105,19 @@ def calls_without_event_links(calls: dict[str, list[list[Any]]]) -> dict[str, li
 def role_for_kind(kind: Any) -> str:
   """The role a link of an event of this kind carries."""
   return "reversal" if kind == "ledger.storno" else "correction" if kind == "ledger.correction" else "produced"
+
+
+@contextmanager
+def event_inserts(connection: Any) -> Iterator[list[str]]:
+  """The business_events inserts sent on the session's connection, the refused ones included."""
+  seen: list[str] = []
+
+  def on_execute(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
+    if re.match(r'\s*INSERT INTO (public\.)?"?business_events\b', statement, re.IGNORECASE):
+      seen.append(statement)
+
+  sa_event.listen(connection, "before_cursor_execute", on_execute)
+  try:
+    yield seen
+  finally:
+    sa_event.remove(connection, "before_cursor_execute", on_execute)

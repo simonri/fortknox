@@ -6,8 +6,8 @@ The TS faked Date; here `clock.at(instant)` makes every loaded `today_iso_stockh
 that imported it by name) answer the Swedish day of that instant, and the doors that take a `now` get the instant.
 The two storno doors run against real rows (the payment-sync fixtures), where the TS queued Supabase answers.
 
-Each door waits for its subject at the f55bc8614 pin: isPastDue (iso.ts, platform.delta.04) runs; payment-sync.ts
-(bookkeeping's delta) and the supplier-invoice manage port (purchasing's delta) are behind_pin where the previous pin
+Each door waits for its subject at the f55bc8614 pin: isPastDue (iso.ts, platform.delta.04) and payment-sync.ts
+(bookkeeping.delta.21) run; the supplier-invoice manage port (purchasing's delta) is behind_pin where the previous pin
 answers otherwise (isOverduePayable already compares Swedish days); the overdue,
 kundförlust, calendar and reskontra subjects are unported (needs_stub). tests.csv counts 6 cases: the two it.each
 over the six doors are not counted there; every one of the 8 TS cases has its counterpart.
@@ -29,7 +29,6 @@ ON_THE_DUE_DATE = ["2026-11-02T00:30:00Z", "2026-11-02T10:00:00Z"]
 # 00:30 on 3 November in Sweden, still the due date in UTC.
 THE_NIGHT_AFTER = "2026-11-02T23:30:00Z"
 
-PAYMENT_SYNC_AT_PIN = behind_pin("files", "src/lib/bookkeeping/payment-sync.ts", "a storno's overdue status from the Swedish day")
 MANAGE_AT_PIN = behind_pin("files", "src/lib/supplier-invoices/manage.ts", "restoredAfterUncredit from the Swedish day")
 
 
@@ -119,8 +118,8 @@ DOORS: list[tuple[str, Door, list[pytest.MarkDecorator], list[pytest.MarkDecorat
   ),
   ("isOverduePayable", _is_overdue_payable, [], []),
   ("the uncredit of a supplier invoice", _uncredit, [MANAGE_AT_PIN], []),
-  ("a supplier payment storno", _supplier_storno, [PAYMENT_SYNC_AT_PIN], []),
-  ("a customer payment storno", _customer_storno, [PAYMENT_SYNC_AT_PIN], []),
+  ("a supplier payment storno", _supplier_storno, [], []),
+  ("a customer payment storno", _customer_storno, [], []),
 ]
 
 

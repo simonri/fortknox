@@ -100,6 +100,10 @@ def preview_cases(rng: random.Random) -> list[list[object]]:
   for i in range(800):
     lines = balanced_lines(rng) if i % 2 else _lines(rng)
     cases.append([{"fiscal_period_id": f"period-{i}", "entry_date": "2026-03-15", "description": f"Verifikat {i}", "source_type": "manual", "lines": lines}])
+  # f55bc8614: the period is optional (a skattekonto stager previews without resolving it); a falsy one is left out.
+  unresolved = [{"account_number": "1630", "debit_amount": 100, "credit_amount": 0}, {"account_number": "1930", "debit_amount": 0, "credit_amount": 100}]
+  for period in ({}, {"fiscal_period_id": ""}, {"fiscal_period_id": None}):
+    cases.append([{**period, "entry_date": "2026-03-15", "description": "Skattekonto", "source_type": "manual", "lines": unresolved}])
   return cases
 
 
@@ -126,10 +130,12 @@ def gap_cases(rng: random.Random) -> list[list[object]]:
   return cases
 
 
-def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
+def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path, *, server: bool = False) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True)
+  # engine.ts is behind `server-only` at f55bc8614: it loads with the react-server condition, as Next.js resolves it.
+  conditions = ["--conditions", "react-server"] if server else []
+  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), *conditions], check=True)
 
 
 def main() -> None:
@@ -137,8 +143,8 @@ def main() -> None:
   BOOKKEEPING.mkdir(exist_ok=True)
   with tempfile.TemporaryDirectory() as tmp:
     t = Path(tmp)
-    record(ENGINE, "validateBalance", balance_cases(rng), BOOKKEEPING / "engine_validate_balance.expected.json.gz", t)
-    record(PREVIEW, "toEntryPreview", preview_cases(rng), BOOKKEEPING / "entry_preview.expected.json.gz", t)
+    record(ENGINE, "validateBalance", balance_cases(rng), BOOKKEEPING / "engine_validate_balance.expected.json.gz", t, server=True)
+    record(PREVIEW, "toEntryPreview", preview_cases(rng), BOOKKEEPING / "entry_preview.expected.json.gz", t, server=True)
     gaps = gap_cases(rng)
     record(GAPS, "findFiscalYearGaps", gaps, BOOKKEEPING / "fiscal_year_gaps_find.expected.json.gz", t)
     described = [

@@ -1,6 +1,6 @@
-// Types-only stub of Accounted's src/lib/bokslut/enskild-firma/types.ts (closing.api.05): the whole file is types,
-// copied for EfDeclarationSection (bookkeeping.web.02). Closing replaces it with its port.
-// Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Owner-value copy of Accounted's src/lib/bokslut/enskild-firma/types.ts (closing.api.05): the whole file, copied
+// for EfDeclarationSection (bookkeeping.web.02, at f55bc8614 by bookkeeping.delta.08). EF_NE_BOOKED_ROWS is pinned by
+// types.test.ts. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
 
 /**
  * EF tax mechanisms are declaration-only: they NEVER produce journal
@@ -33,4 +33,60 @@ export interface EfDeclarationItem {
   computation: Record<string, unknown>;
   /** Soft warnings. Never blockers. */
   warnings: string[];
+}
+
+/**
+ * NE-bilaga sida 2 (SKV 2161) as the preview fills it, whole kronor, one
+ * definition per ruta. The sums follow the form: R29 = R12 + R13..R28,
+ * R33 = R29 - R30 + R31 + R32, R35 = R33 - R34,
+ * R42 = R35 - R36 + R37 - R38 - R39 + R40 - R41. R12 is the booked result
+ * (R11); R13 and R14 are read from the BAS accounts the chart names as not
+ * deductible and not taxable; R15-R28 and R38-R39 are not computed (0).
+ */
+export interface EfNeRutor {
+  /** Bokfört resultat, carried over from R11. */
+  R12: number;
+  /** Bokförda kostnader som inte ska dras av. */
+  R13: number;
+  /** Bokförda intäkter som inte ska tas upp. */
+  R14: number;
+  R29: number;
+  R30: number;
+  R31: number;
+  R32: number;
+  R33: number;
+  R34: number;
+  R35: number;
+  R36: number;
+  R37: number;
+  R40: number;
+  R41: number;
+  R42: number;
+  R43: number;
+}
+
+/**
+ * R12-R14 as the form names them (Skatteverket's labels, Swedish in every
+ * locale): the booked result and the two adjustments the books give. R12 is
+ * shown like a sum, always.
+ */
+export const EF_NE_BOOKED_ROWS: ReadonlyArray<{
+  ruta: "R12" | "R13" | "R14";
+  label: string;
+  sum?: boolean;
+}> = [
+  { ruta: "R12", label: "Bokfört resultat", sum: true },
+  { ruta: "R13", label: "Bokförda kostnader som inte ska dras av" },
+  { ruta: "R14", label: "Bokförda intäkter som inte ska tas upp" },
+];
+
+/**
+ * A field under "Övriga uppgifter" on NE-bilagan. Named by its SRU fältkod,
+ * which is the same in the 2025P4 and 2026P4 packages, while the punkt
+ * number on the form shifts between years.
+ */
+export interface EfOvrigUppgift {
+  faltkod: "8009" | "8010" | "8011" | "8012";
+  label: string;
+  amount: number;
 }

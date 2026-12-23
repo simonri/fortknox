@@ -8,7 +8,8 @@ non-member. The acting user is the session's (api.common.db context).
 `list_invoice_delivery_summaries_for_service` (20260803224000, ported by invoicing.tests.01) is its service-role
 sibling for the MCP server, which acts for an API key's company on a cookieless client: it takes the acting user
 explicitly and re-verifies the membership (any role, viewers included). Accounted refused a caller whose auth.role()
-was not service_role; the service role here is the user-less server path, so a signed-in session is refused.
+was not service_role; here that caller is a signed-in session (a user actor). Every other door (API key, MCP, agent,
+cron, no context) ran on the service-role client, so it is served even though its context carries the key owner.
 """
 
 from typing import Any
@@ -56,7 +57,7 @@ async def list_invoice_delivery_summaries_for_service(
   ctx = current_db_context(session)
   try:
     async with session.begin_nested():
-      if ctx is not None and ctx.user_id is not None:
+      if ctx is not None and ctx.user_id is not None and ctx.actor_type in (None, "user"):
         raise RpcError("invoice delivery summaries require a server-controlled service role", "42501")
       member = (
         user_id is not None

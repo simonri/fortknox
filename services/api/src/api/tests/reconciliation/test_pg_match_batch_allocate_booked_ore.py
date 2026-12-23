@@ -19,10 +19,10 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from api.bookkeeping.ore_rounding import ore_settlement_residual
-from api.documents.carried_sek import document_carried_sek
+from api.bookkeeping.ledger_carried_sek import carried_sek_of
 from api.invoices.service import build_batch_allocation_preview
 from api.reconciliation.service import match_batch_allocate
+from api.tests.bookkeeping.proposal_preview_fakes import fake_has_ore_to_round
 from api.tests.fixtures.pg import Line, Seeded, as_user, commit_checks, insert_posted_journal_entry, scalar
 from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
@@ -39,6 +39,12 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("bank_booking")]
+
+
+@pytest.fixture(autouse=True)
+def _rounding_owner(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_has_ore_to_round(monkeypatch)
+
 
 D = Decimal
 
@@ -236,13 +242,6 @@ class TestAnInvoiceWhose1510CarriesTheWholeTotalUnchanged:
     assert (await invoice_state(session, normal.invoice_id))[::2] == ("paid", 0)
 
 
-async def carried_sek_of(session: AsyncSession, s: Seeded, invoice: dict[str, Any]) -> Decimal | None:
-  """src/lib/bookkeeping/ledger-carried-sek.ts carriedSekOf (bookkeeping.api.15) for a kronor customer invoice: what 1510
-  carries when the issue verifikat booked the öre, else None."""
-  carried = await document_carried_sek(session, s.company_id, "customer", invoice["id"])
-  return carried["sek"] if carried["ok"] and ore_settlement_residual(invoice["remaining_amount"], carried["sek"]) != 0 else None
-
-
 async def preview(session: AsyncSession, s: Seeded, *allocations: dict[str, Any]) -> list[str]:
   """The staged preview, built as the dry run builds it: carriedSekOf on the real rows."""
   invoices = {}
@@ -252,7 +251,7 @@ async def preview(session: AsyncSession, s: Seeded, *allocations: dict[str, Any]
       "SELECT id, currency, exchange_rate, remaining_amount, total, paid_amount, journal_entry_id FROM invoices WHERE id = CAST(:id AS uuid)",
       id=a["invoice_id"],
     )
-    invoices[a["invoice_id"]] = {**invoice, "carried_sek": await carried_sek_of(session, s, invoice)}
+    invoices[a["invoice_id"]] = {**invoice, "carried_sek": await carried_sek_of(session, s.company_id, "customer", invoice)}
   built = build_batch_allocation_preview(
     {
       "transaction": {"amount": sum(a["amount"] for a in allocations), "currency": "SEK", "date": "2026-06-05"},

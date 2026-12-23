@@ -50,7 +50,11 @@ def _routes(*, write: bool) -> list[tuple[str, str]]:
   return out
 
 
-WRITE_ROUTES = _routes(write=True)
+# POSTs that write nothing and have no requireWrite in the TS: a viewer may ask for the K3 transition's preview and for the
+# lines a booking proposal posts.
+_READ_POSTS = {("POST", "/bookkeeping/k3-transition/preview"), ("POST", "/bookkeeping/proposal-preview")}
+
+WRITE_ROUTES = [r for r in _routes(write=True) if r not in _READ_POSTS]
 ID_ROUTES = [r for r in _routes(write=True) + _routes(write=False) if "{" in r[1]]
 
 
@@ -217,7 +221,6 @@ _QUERIES: dict[str, str] = {
   "/bookkeeping/voucher-sequences/next": "date=2026-06-01&period_id={period_id}",
   "/bookkeeping/fiscal-periods/period-status": "date=2026-06-01",
   "/bookkeeping/accruals": "status=all",
-  "/bookkeeping/fix-cash-mismatch": "period_id={period_id}",
 }
 
 
@@ -236,7 +239,7 @@ async def test_a_member_of_another_company_never_sees_its_rows_in_a_list(client:
 
 
 def test_the_list_route_table_holds_the_main_reads() -> None:
-  assert {"/bookkeeping/journal-entries", "/bookkeeping/fiscal-periods", "/bookkeeping/accruals", "/rules", "/bookkeeping/no-doc-required"} <= set(LIST_ROUTES)
+  assert {"/bookkeeping/journal-entries", "/bookkeeping/fiscal-periods", "/bookkeeping/accruals", "/rules"} <= set(LIST_ROUTES)
 
 
 # ── booking_template_library: btl_insert / btl_update / btl_delete (company or the caller's team, never system) ──

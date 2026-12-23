@@ -23,6 +23,7 @@ from api.common.js_error import UNDEFINED
 from api.common.route_context import request_user
 from api.models.user import User
 from api.tests.bookkeeping.invoice_fakes import Captured, make_captured
+from api.tests.fixtures.pg import insert_company, insert_user
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -51,6 +52,12 @@ def _session_door(monkeypatch: pytest.MonkeyPatch) -> None:
 async def company(session: AsyncSession, user: User) -> UUID:
   """The test user's active company (an aktiebolag), which they own."""
   return await make_company(session, user)
+
+
+@pytest_asyncio.fixture
+async def viewer_company(session: AsyncSession, user: User) -> UUID:
+  """An active company in which the test user may only read."""
+  return await make_company(session, user, role="viewer")
 
 
 async def insert_period(
@@ -90,8 +97,26 @@ async def insert_period(
   return period_id
 
 
+@pytest_asyncio.fixture
+async def other_company_period(session: AsyncSession, company: UUID) -> UUID:
+  """The 2025 of a company the test user is not a member of."""
+  owner = await insert_user(session)
+  return await insert_period(session, await insert_company(session, owner), owner, "2025-01-01", "2025-12-31", name="2025")
+
+
 async def period_row(session: AsyncSession, period_id: UUID | str) -> Any:
   return (await session.execute(text("SELECT * FROM fiscal_periods WHERE id = CAST(:id AS uuid)"), {"id": str(period_id)})).mappings().one()
+
+
+async def refuse_writes(session: AsyncSession, table: str, *, column: str | None = None) -> None:
+  """From here on in the test's transaction, an insert into `table` (or an update of `column`, or of any column) is
+  refused with 42501, as the TS mocks answered a refused write: a fault injected without naming the code that writes."""
+  name = f"refuse_{uuid4().hex}"
+  await session.execute(
+    text(f"CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused' USING ERRCODE = '42501'; END $$")
+  )
+  of = f" OF {column}" if column else ""
+  await session.execute(text(f"CREATE TRIGGER {name} BEFORE INSERT OR UPDATE{of} ON {table} FOR EACH ROW EXECUTE FUNCTION {name}()"))
 
 
 async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
@@ -109,3 +134,24 @@ def captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
   """bookkeeping.api.06's invoice-entry tests: the engine's find_fiscal_period / create_journal_entry replaced as the TS
   mocked findFiscalPeriod / createJournalEntry, the inputs recorded."""
   return make_captured(monkeypatch)
+
+
+def answers(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, *results: Any) -> list[tuple[Any, ...]]:
+  """vi.mocked(fn): `module.name` replaced by one that returns (or raises, for an exception) the results in turn, the
+  last one from then on. The recorded calls are the positional arguments after the session, keyword ones as a last
+  dict."""
+  calls: list[tuple[Any, ...]] = []
+
+  async def fake(*args: Any, **kwargs: Any) -> Any:
+    calls.append((*args[1:], kwargs) if kwargs else args[1:])
+    result = results[min(len(calls), len(results)) - 1] if results else None
+    if isinstance(result, BaseException):
+      raise result
+    return result
+
+  monkeypatch.setattr(module, name, fake)
+  return calls
+
+
+def error_code(res: httpx.Response) -> str:
+  return str(res.json()["error"]["code"])

@@ -1,4 +1,6 @@
-// Web copy of Accounted's src/lib/bookkeeping/proposal-lines.ts, whole (bookkeeping.web.01 copied staticTemplateToFormLines' part; banking.web.02 completed it for the transactions page's proposal preview and hand-off; server port services/api/src/api/bookkeeping/proposal_lines.py).
+// Web copy of Accounted's src/lib/bookkeeping/proposal-lines.ts at f55bc8614 (bookkeeping.delta.21). Upstream builds the
+// lines on the server there (POST /bookkeeping/proposal-preview); computeProposalLines, ProposalLinesInput and
+// applyVatAmountToLines stay from b0b481b9d until their last callers move to it (docs/port/FOLLOWUPS.md).
 /**
  * Proposed-kontering line computation, shared by the proposal preview and the
  * "Andra rader" hand-off into the manual booking dialog.
@@ -22,9 +24,7 @@
  *
  * That is why VAT is single-rounded and the net leg is ALWAYS gross minus the
  * rounded VAT (never independently rounded: at 12% both halves round up for
- * gross = 14 mod 28 ore and the entry goes off by 1 ore), why the fiktiv-moms
- * pair uses the engine's plain rounding (roundOre takes exact-half floats like
- * 8.62 * 0.25 up where plain rounding takes them down), and why sign-mismatched
+ * gross = 14 mod 28 ore and the entry goes off by 1 ore), and why sign-mismatched
  * counterparty matches are mirrored exactly as the server mirrors them. The
  * 3740 rounding leg follows the engine's sign rule too: business side when the
  * ratios under-allocate, opposite side when they over-allocate (#1898).
@@ -34,26 +34,35 @@
  */
 
 import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
-import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
-import { getCategoryAccountMapping } from "@/lib/bookkeeping/category-mapping";
+import { isCashLedger } from "@/lib/bookkeeping/bank-leg";
+import {
+  booksReverseChargePurchase,
+  getCategoryAccountMapping,
+  isCategoryReversal,
+} from "@/lib/bookkeeping/category-mapping";
 import {
   legacyTemplateDirection as legacyDirection,
   patternDirection,
 } from "@/lib/bookkeeping/counterparty-templates";
 import { buildCurrencyMetadata } from "@/lib/bookkeeping/currency-utils";
+import { grossVat } from "@/lib/bookkeeping/gross-split";
 import {
+  type BankRowNature,
+  bankRowVatLines,
   costAccountReportsRcBasis,
   DEFAULT_REVERSE_CHARGE_KIND,
   generateReverseChargePurchaseLines,
   getVatRate,
-  isGeneratedVatAccount,
-  isReverseChargeBasisLeg,
   type ReverseChargeKind,
   type ReverseChargePurchase,
   reverseChargeKindForSupplierType,
 } from "@/lib/bookkeeping/vat-entries";
 import { templateAccountForForm } from "@/lib/company/entity-type";
 import { roundOre } from "@/lib/money";
+import {
+  type SkattekontoLedgerAccount,
+  templateSkattekontoAccount,
+} from "@/lib/skatteverket/skattekonto-account";
 import type {
   EntityType,
   LinePatternEntry,
@@ -153,7 +162,9 @@ export interface ProposalLinesInput {
  * Resolve a static template's accounts for the company's entity type: the
  * same substitution buildMappingResultFromTemplate performs before booking.
  * Exposed so the proposal dialog resolves the accounts it shows and hands
- * over, instead of previewing EF accounts to an aktiebolag.
+ * over, instead of previewing EF accounts to an aktiebolag. With the
+ * company's skattekonto account, a template's 1630 becomes that account
+ * (2012 for an enskild firma that runs it there, PH 175), as at booking.
  */
 export function resolveTemplateAccountsForEntity(
   template: {
@@ -163,22 +174,30 @@ export function resolveTemplateAccountsForEntity(
     credit_account_ab?: string;
   },
   entityType: EntityType | undefined,
+  skattekontoAccount?: SkattekontoLedgerAccount,
 ): { debitAccount?: string; creditAccount?: string } {
-  if (!entityType)
+  const forCompany = (a: string | undefined) =>
+    a ? templateSkattekontoAccount(a, skattekontoAccount) : a;
+  if (!entityType) {
     return {
-      debitAccount: template.debit_account,
-      creditAccount: template.credit_account,
+      debitAccount: forCompany(template.debit_account),
+      creditAccount: forCompany(template.credit_account),
     };
+  }
   return {
-    debitAccount: templateAccountForForm(
-      entityType,
-      template.debit_account,
-      template.debit_account_ab,
+    debitAccount: forCompany(
+      templateAccountForForm(
+        entityType,
+        template.debit_account,
+        template.debit_account_ab,
+      ),
     ),
-    creditAccount: templateAccountForForm(
-      entityType,
-      template.credit_account,
-      template.credit_account_ab,
+    creditAccount: forCompany(
+      templateAccountForForm(
+        entityType,
+        template.credit_account,
+        template.credit_account_ab,
+      ),
     ),
   };
 }
@@ -537,8 +556,7 @@ function computeRateLines(input: ProposalLinesInput): ProposalLine[] {
     // as gross minus that VAT (transaction-entries.ts). Independently rounding
     // net and VAT (the old extractNet/extractVat pair) goes off by 1 ore at
     // 12% whenever gross = 14 mod 28 ore.
-    const vatAmt =
-      vatRate > 0 ? engineRound((absAmount * vatRate) / (1 + vatRate)) : 0;
+    const vatAmt = grossVat(absAmount, vatRate);
     const netAmt = vatAmt > 0 ? engineRound(absAmount - vatAmt) : absAmount;
     const isReverseCharge =
       templateVatTreatment === "reverse_charge" && !isIncome;
@@ -629,65 +647,74 @@ function computeRateLines(input: ProposalLinesInput): ProposalLine[] {
     resolvedVat,
   );
 
-  const debitAccount =
-    accountOverride && amount < 0 ? accountOverride : mapping.debitAccount;
-  const creditAccount =
-    accountOverride && amount > 0 ? accountOverride : mapping.creditAccount;
-
-  const treatment = mapping.vatTreatment as VatTreatment | null;
-  const vatRate = treatment ? getVatRate(treatment) : 0;
-  // buildMappingResultFromCategory computes the VAT leg with roundOre and the
-  // net as gross minus that leg (transaction-entries.ts).
-  const vatAmt =
-    vatRate > 0 ? roundOre((absAmount * vatRate) / (1 + vatRate)) : 0;
+  // A row with money out debits the business account, money in credits it,
+  // whatever the category's own direction: the booking is the category's or
+  // its reversal (category-mapping.ts isCategoryReversal).
+  const businessSide = amount < 0 ? "debet" : "kredit";
+  const businessAccount =
+    accountOverride ||
+    (amount < 0 ? mapping.debitAccount : mapping.creditAccount);
+  const treatment = mapping.vatTreatment;
+  const nature: BankRowNature | null = category.startsWith("expense_")
+    ? "expense"
+    : category.startsWith("income_")
+      ? "income"
+      : null;
+  const vatLines =
+    nature && treatment !== "reverse_charge"
+      ? bankRowVatLines({
+          treatment,
+          absSek: absAmount,
+          nature,
+          reversal: isCategoryReversal(category, amount),
+        })
+      : [];
+  const vatAmt = vatLines.reduce(
+    (sum, l) => sum + l.debit_amount + l.credit_amount,
+    0,
+  );
+  const business: ProposalLine = {
+    side: businessSide,
+    account: businessAccount,
+    amount: vatLines.length > 0 ? engineRound(absAmount - vatAmt) : absAmount,
+  };
+  const moms: ProposalLine[] = vatLines.map((l) => ({
+    side: businessSide,
+    account: l.account_number,
+    amount: vatAmt,
+  }));
 
   if (amount < 0) {
-    // Expense: Debit expense + VAT, Credit bank. The net leg carries the full
-    // gross when no VAT line is emitted (matches the engine's no-VAT branch).
-    const hasVatLine = vatAmt > 0 && !!mapping.vatDebitAccount;
-    const netAmt = hasVatLine ? engineRound(absAmount - vatAmt) : absAmount;
-    result.push({ side: "debet", account: debitAccount, amount: netAmt });
-    if (hasVatLine && mapping.vatDebitAccount) {
-      result.push({
-        side: "debet",
-        account: mapping.vatDebitAccount,
-        amount: vatAmt,
-      });
-    }
-    result.push({
+    result.push(business, ...moms, {
       side: "kredit",
-      account: creditAccount,
+      account: mapping.creditAccount,
       amount: absAmount,
       settlement: true,
     });
   } else {
-    // Income: Debit bank, Credit revenue + VAT
-    const hasVatLine = vatAmt > 0 && !!mapping.vatCreditAccount;
-    const netAmt = hasVatLine ? engineRound(absAmount - vatAmt) : absAmount;
-    result.push({
-      side: "debet",
-      account: debitAccount,
-      amount: absAmount,
-      settlement: true,
-    });
-    if (hasVatLine && mapping.vatCreditAccount) {
-      result.push({
-        side: "kredit",
-        account: mapping.vatCreditAccount,
-        amount: vatAmt,
-      });
-    }
-    result.push({ side: "kredit", account: creditAccount, amount: netAmt });
+    result.push(
+      {
+        side: "debet",
+        account: mapping.debitAccount,
+        amount: absAmount,
+        settlement: true,
+      },
+      ...moms,
+      business,
+    );
   }
 
   // Reverse charge: the complete set (fiktiv moms + basbelopp pair), as
   // buildMappingResultFromCategory books it on the final cost account.
-  if (treatment === "reverse_charge" && amount < 0) {
+  if (
+    treatment === "reverse_charge" &&
+    booksReverseChargePurchase(category, amount)
+  ) {
     result.push(
       ...reverseChargeProposalLines({
         base: absAmount,
         kind: reverseChargeKind ?? DEFAULT_REVERSE_CHARGE_KIND,
-        basisBase: costAccountReportsRcBasis(debitAccount) ? 0 : absAmount,
+        basisBase: costAccountReportsRcBasis(businessAccount) ? 0 : absAmount,
       }),
     );
   }
@@ -696,20 +723,21 @@ function computeRateLines(input: ProposalLinesInput): ProposalLine[] {
 }
 
 /**
- * Convert computed proposal lines into JournalEntryForm prefill lines: the
- * same hand-off shape buildInitialLinesFromTemplate produces for library
- * templates. Amounts arrive already ore-rounded from computeProposalLines;
- * toFixed(2) here only formats the input-field string (same pattern as
- * applyTemplate / buildInitialLines), it is not money math.
+ * Convert proposal lines into JournalEntryForm prefill lines: the same
+ * hand-off shape buildInitialLinesFromTemplate produces for library
+ * templates. Amounts arrive already öre-rounded from the preview; toFixed(2)
+ * here only formats the input-field string (same pattern as applyTemplate /
+ * buildInitialLines), it is not money math.
  */
 export function proposalLinesToFormLines(
   lines: ProposalLine[],
   opts: {
     /**
-     * Resolved cash account: replaces the settlement leg's account ONLY when
-     * that leg is the literal default '1930', mirroring the engine's
-     * applySettlementAccount. A learned non-1930 money leg (1510, 2440,
-     * 2890, another 19xx) is authoritative and is never rewritten.
+     * Resolved cash account: replaces the settlement leg's account when that
+     * leg is a cash ledger (the 1930 default, or the 19xx ledger a template
+     * was learned on), mirroring the engine's applySettlementAccount. A
+     * learned non-cash money leg (1510, 2440, 2890) is authoritative and is
+     * never rewritten.
      */
     settlementAccount?: string;
     currency?: string | null;
@@ -717,11 +745,16 @@ export function proposalLinesToFormLines(
     foreignAmount?: number | null;
     exchangeRate?: number | null;
     /**
-     * Radtext for the business lines: what the money was for, in the words
-     * the review used. The money leg keeps the bank text and the moms legs
-     * are named by their accounts, so neither needs it.
+     * Radtext for every line but the bank leg, the moms and reverse-charge
+     * basis legs too: what the money was for, in the words the review used.
      */
-    businessLineDescription?: string;
+    lineDescription?: string;
+    /**
+     * Radtext for the money leg when it lands on the bank: the bank text a
+     * bank row opens with (bankRowInitialLines), so using a proposal does
+     * not empty it.
+     */
+    settlementLineDescription?: string;
   } = {},
 ): FormLine[] {
   const currencyMeta = buildCurrencyMetadata(
@@ -735,72 +768,24 @@ export function proposalLinesToFormLines(
     const amountStr = amount.toFixed(2);
     const isSettlement = line.settlement === true;
     const swapAccount =
-      isSettlement && line.account === "1930" && !!opts.settlementAccount;
-    // The line that says what the money was for: not the money leg, not a
-    // moms or reverse-charge basis leg.
-    const isBusinessLine =
-      !isSettlement &&
-      !isGeneratedVatAccount(line.account) &&
-      !isReverseChargeBasisLeg(line.account);
+      isSettlement && isCashLedger(line.account) && !!opts.settlementAccount;
+    const account =
+      swapAccount && opts.settlementAccount
+        ? opts.settlementAccount
+        : line.account;
+    // The bank text only on a money leg that lands on the bank: a learned
+    // non-cash leg (1510, 2440, 2890) is not the bank account.
+    const isBankLeg = isSettlement && isCashLedger(account);
     return {
-      account_number:
-        swapAccount && opts.settlementAccount
-          ? opts.settlementAccount
-          : line.account,
+      account_number: account,
       debit_amount: line.side === "debet" ? amountStr : "",
       credit_amount: line.side === "kredit" ? amountStr : "",
-      line_description: isBusinessLine
-        ? (opts.businessLineDescription ?? "")
-        : "",
+      line_description: isBankLeg
+        ? (opts.settlementLineDescription ?? "")
+        : (opts.lineDescription ?? ""),
       // Currency metadata belongs on the money leg only, mirroring
       // buildTransactionEntryLines' settlement handling.
       ...(isSettlement ? currencyMeta : {}),
     };
   });
-}
-
-/**
- * The verifikat a static catalog template books for a total (incl. VAT), as
- * form lines: the same computation the transactions review shows, so Ny
- * verifikation and Bokför från mall apply a template exactly the way a bank
- * row would be booked with it. Expense templates are booked as a payment
- * out (negative amount); income templates as money in; a transfer books the
- * template's own debit and credit legs as written.
- */
-export function staticTemplateToFormLines(
-  template: BookingTemplate,
-  totalAmount: number,
-  entityType?: EntityType,
-): FormLine[] {
-  const accounts = resolveTemplateAccountsForEntity(template, entityType);
-  const abs = Math.abs(totalAmount);
-  if (!(abs > 0) || !accounts.debitAccount || !accounts.creditAccount)
-    return [];
-  if (template.direction === "transfer") {
-    const amount = roundOre(abs).toFixed(2);
-    return [
-      {
-        account_number: accounts.debitAccount,
-        debit_amount: amount,
-        credit_amount: "",
-        line_description: "",
-      },
-      {
-        account_number: accounts.creditAccount,
-        debit_amount: "",
-        credit_amount: amount,
-        line_description: "",
-      },
-    ];
-  }
-  const lines = computeProposalLines({
-    amount: template.direction === "income" ? abs : -abs,
-    entityType,
-    templateDebitAccount: accounts.debitAccount,
-    templateCreditAccount: accounts.creditAccount,
-    templateVatRate: template.vat_rate,
-    templateVatTreatment: template.vat_treatment,
-    templateSupplierType: template.reverse_charge_supplier_type,
-  });
-  return proposalLinesToFormLines(lines);
 }

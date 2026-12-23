@@ -1,5 +1,5 @@
 """Database round trips of ledger services the ported route tests do not reach (their own Accounted tests are rows of
-later chunks: riksbanken.test.ts in ledger.api.08, the account-* lib tests in bookkeeping.api.02). Not case ports:
+later chunks: riksbanken.test.ts in ledger.api.08). Not case ports, but for TestBackfillAndValidation:
 they guard the SQL the services run, which swallow or skip errors by design and would otherwise fail silently, and the
 create services' `created` flag. TestConvertAndFormat is the exception: riksbanken.test.ts's convertToSEK and
 formatCurrencyAmount cases, ported early with the parity fixture of the same functions."""
@@ -52,6 +52,36 @@ class TestBackfillAndValidation:
     assert await find_missing_active_accounts(session, company, numbers) == ["3740", "6580", "0000"]
     # 3740 is in BAS and absent: the engine seeds it, so it is resolvable.
     assert await find_unresolvable_accounts(session, company, numbers) == ["6580", "0000"]
+
+  # src/lib/bookkeeping/__tests__/account-backfill.test.ts and account-validation.test.ts, at f55bc8614. The TS queued the
+  # database's answers; here the rows are real, and the two insert errors are raised by the insert itself.
+
+  async def test_backfill_seeds_full_reference_metadata(self, session: AsyncSession, company: UUID, user: User) -> None:
+    assert await backfill_standard_bas_accounts(session, company, user.id, ["3740"]) == ["3740"]
+    row = await account_row(session, company, "3740")
+    assert (row["user_id"], row["account_class"], row["account_group"], row["is_system_account"]) == (user.id, 3, "37", False)
+
+  async def test_backfill_skips_numbers_that_are_not_standard_bas_accounts(self, session: AsyncSession, company: UUID, user: User) -> None:
+    assert await backfill_standard_bas_accounts(session, company, user.id, ["9999"]) == []
+    assert (await session.execute(text("SELECT count(*) FROM chart_of_accounts WHERE company_id = :c"), {"c": company})).scalar_one() == 0
+
+  @pytest.mark.parametrize(("sqlstate", "expected"), [("23505", ["3740"]), ("42501", [])], ids=["a concurrent duplicate is success", "any other error is []"])
+  async def test_backfill_answers_an_insert_error(self, session: AsyncSession, company: UUID, user: User, sqlstate: str, expected: list[str]) -> None:
+    await session.execute(
+      text(f"""
+        CREATE FUNCTION pg_temp.refuse_account() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN RAISE EXCEPTION 'refused by the test' USING ERRCODE = '{sqlstate}'; END $$
+      """)
+    )
+    await session.execute(text("CREATE TRIGGER refuse_account BEFORE INSERT ON chart_of_accounts FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_account()"))
+    assert await backfill_standard_bas_accounts(session, company, user.id, ["3740"]) == expected
+
+  async def test_validation_of_no_numbers_or_active_numbers_finds_nothing(self, session: AsyncSession, company: UUID, user: User) -> None:
+    for number in ("1930", "5410"):
+      await insert_account(session, company, user.id, number)
+    assert await find_missing_active_accounts(session, company, []) == []
+    assert await find_missing_active_accounts(session, company, ["5420", "1930", "5420", "3740"]) == ["5420", "3740"]
+    assert await find_unresolvable_accounts(session, company, ["1930", "5410"]) == []
 
 
 @pytest.mark.asyncio

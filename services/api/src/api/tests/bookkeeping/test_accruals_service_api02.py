@@ -3,10 +3,8 @@ lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts (2), 
 ported engine.
 
 service.test.ts: the expense and revenue line shapes, the dimensions bag on both dissolution lines (and none when the
-bag is empty), the three CAS-claim loss cases, the closed-period clamp, the last_error when no open period exists, and
-dissolveScheduleNow's incomplete claim. A concurrent runner is a wrapper around the real createJournalEntry that
-claims the month first; a claim UPDATE that errors is a trigger raising on it; a failing storno replaces reverseEntry
-as the TS mocked it.
+bag is empty), the closed-period clamp and the last_error when no open period exists. The cases of the claim the service
+made itself before f55bc8614 (compare-and-set, storno when lost) left with it; test_accruals_service_head.py has theirs.
 
 dissolution-dimension-exemption.test.ts: ledger's validateEntryDimensions (a stub) is faked strictly here, refusing
 a tag whose value is archived or gone from the registry, so the cases fail if the engine's accrual exemption goes.
@@ -103,44 +101,6 @@ async def installment(session: AsyncSession, schedule_id: UUID) -> tuple[str, st
   return row[0], row[1]
 
 
-async def entry_statuses(session: AsyncSession, s: Seeded) -> list[tuple[str, str]]:
-  rows = await session.execute(text("SELECT source_type, status FROM journal_entries WHERE company_id = :c ORDER BY voucher_number"), {"c": s.company_id})
-  return [tuple(r) for r in rows]  # type: ignore[misc]
-
-
-def claim_first(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, how_many: int = 1) -> None:
-  """A concurrent runner: right after this run's entry is committed, `how_many` pending months are claimed by it."""
-  real = engine.create_journal_entry
-
-  async def racing(*args: Any, **kwargs: Any) -> Any:
-    entry = await real(*args, **kwargs)
-    await session.execute(
-      text("""
-        UPDATE accrual_schedule_installments SET status = 'posted', posted_at = now(), journal_entry_id = CAST(:je AS uuid)
-         WHERE id IN (SELECT id FROM accrual_schedule_installments WHERE status = 'pending' ORDER BY period_month LIMIT :n)
-      """),
-      # The other runner's verifikat (any posted entry satisfies the row's consistency CHECK).
-      {"n": how_many, "je": entry["id"]},
-    )
-    return entry
-
-  monkeypatch.setattr(engine, "create_journal_entry", racing)
-
-
-async def failing_claim(session: AsyncSession) -> None:
-  """The claim UPDATE (pending → posted) itself errors."""
-  await session.execute(
-    text("""
-      CREATE OR REPLACE FUNCTION pg_temp.refuse_claim() RETURNS trigger LANGUAGE plpgsql AS $$
-      BEGIN
-        IF NEW.status = 'posted' THEN RAISE EXCEPTION 'connection reset'; END IF;
-        RETURN NEW;
-      END $$
-    """)
-  )
-  await session.execute(text("CREATE TRIGGER refuse_claim BEFORE UPDATE ON accrual_schedule_installments FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_claim()"))
-
-
 class TestPostDueInstallments:
   async def test_posts_a_due_expense_installment_with_dr_target_cr_balance(self, session: AsyncSession) -> None:
     s = await seeded(session)
@@ -168,46 +128,16 @@ class TestPostDueInstallments:
     s = await seeded(session)
     await schedule(session, s, [("2026-01-01", 1000)])
     created: list[dict[str, Any]] = []
-    real = engine.create_journal_entry
+    real = engine.create_draft_entry
 
     async def spy(*args: Any, **kwargs: Any) -> Any:
       created.append(args[3])
       return await real(*args, **kwargs)
 
-    monkeypatch.setattr(engine, "create_journal_entry", spy)
+    monkeypatch.setattr(engine, "create_draft_entry", spy)
     await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
     assert len(created[0]["lines"]) == 2
     assert all("dimensions" not in line for line in created[0]["lines"])
-
-  async def test_reverses_its_own_entry_when_the_cas_claim_is_lost(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    s = await seeded(session)
-    await schedule(session, s, [("2026-01-01", 1000)])
-    claim_first(monkeypatch, session)
-    result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
-    assert (result.posted, result.skipped, result.failed) == (0, 1, 0)
-    assert await entry_statuses(session, s) == [("accrual", "reversed"), ("storno", "posted")]
-
-  async def test_reverses_its_own_entry_when_the_cas_claim_update_itself_errors(self, session: AsyncSession) -> None:
-    s = await seeded(session)
-    schedule_id = await schedule(session, s, [("2026-01-01", 1000)])
-    await failing_claim(session)
-    result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
-    assert (result.posted, result.skipped, result.failed) == (0, 0, 1)
-    assert result.errors[0]["message"].startswith("Failed to mark installment posted: ")
-    assert "connection reset" in result.errors[0]["message"]
-    # Without the storno the next cron run would double-book the month.
-    assert await entry_statuses(session, s) == [("accrual", "reversed"), ("storno", "posted")]
-    assert await installment(session, schedule_id) == ("pending", result.errors[0]["message"])
-
-  async def test_records_the_reversal_failure_too_when_storno_after_claim_error_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    s = await seeded(session)
-    await schedule(session, s, [("2026-01-01", 1000)])
-    await failing_claim(session)
-    replace(monkeypatch, engine, "reverse_entry", raises=RuntimeError("Bokföringen är låst"))
-    result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
-    assert result.failed == 1
-    assert "misslyckades också" in result.errors[0]["message"]
-    assert "Bokföringen är låst" in result.errors[0]["message"]
 
   async def test_clamps_the_posting_date_to_the_next_open_fiscal_period_when_the_date_falls_in_a_closed_one(self, session: AsyncSession) -> None:
     s = await seeded(session, is_closed=True)
@@ -230,26 +160,13 @@ class TestPostDueInstallments:
   ) -> None:
     s = await seeded(session, is_closed=True)
     schedule_id = await schedule(session, s, [("2026-01-01", 1000)])
-    created = replace(monkeypatch, engine, "create_journal_entry", returns={"id": str(uuid4())})
+    created = replace(monkeypatch, engine, "create_draft_entry", returns={"id": str(uuid4())})
     result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
     assert (result.posted, result.failed) == (0, 1)
     message = result.errors[0]["message"]
     assert "eller senare" in message and "skapa nästa räkenskapsår" in message
     assert created.args == []
     assert await installment(session, schedule_id) == ("pending", message)
-
-
-class TestDissolveScheduleNow:
-  async def test_reverses_the_combined_entry_when_the_claim_is_incomplete(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    s = await seeded(session)
-    schedule_id = await schedule(session, s, [("2026-11-01", 1000), ("2026-12-01", 1000)])
-    claim_first(monkeypatch, session)  # only one of the two months is still pending when the claim runs
-    with pytest.raises(Exception, match="(?i)ändrades samtidigt"):
-      await accruals_service.dissolve_schedule_now(session, s.company_id, s.user_id, str(schedule_id), today="2026-10-15")
-    assert await entry_statuses(session, s) == [("accrual", "reversed"), ("storno", "posted")]
-
-
-# ── dissolution-dimension-exemption.test.ts ──────────────────────────────────────────────────────────────────────
 
 
 async def strict_validate_entry_dimensions(session: AsyncSession, company_id: Any, lines: list[Any]) -> None:
@@ -297,6 +214,27 @@ class TestPostDueInstallmentsWithAnArchivedDimensionValue:
       ("1730", Decimal("0.00"), Decimal("1000.00"), {"6": "P001"}),
     ]
     # Claimed, not parked with a last_error for the cron to retry forever.
+    assert await installment(session, schedule_id) == ("posted", None)
+
+  async def test_posts_the_month_together_with_its_draft(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first case's head assertion: the month is posted in one step with its draft, not claimed after it."""
+    s = await seeded(session)
+    await project_p001(session, s, archived=True)
+    schedule_id = await schedule(session, s, [("2026-07-01", 1000)], bag={"6": "P001"})
+    month = await scalar(session, "SELECT id::text FROM accrual_schedule_installments WHERE schedule_id = :s", s=schedule_id)
+    calls: list[tuple[Any, ...]] = []
+    real = engine.commit_accrual_installment
+
+    async def spy(*args: Any, **kwargs: Any) -> Any:
+      calls.append((*args[1:], *kwargs.values()))
+      return await real(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "commit_accrual_installment", spy)
+    result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-07-20")
+    assert (result.posted, result.failed, result.skipped, result.errors) == (1, 0, 0, [])
+    entry = await scalar(session, "SELECT journal_entry_id::text FROM accrual_schedule_installments WHERE id = CAST(:m AS uuid)", m=month)
+    [(company, _, draft, installment_id)] = calls
+    assert (str(company), draft["id"], installment_id) == (str(s.company_id), entry, month)
     assert await installment(session, schedule_id) == ("posted", None)
 
   async def test_posts_the_dissolution_when_the_tagged_value_is_gone_from_the_registry(self, session: AsyncSession) -> None:

@@ -15,7 +15,9 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.bas_data.result_accounts import is_arets_resultat_account
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.companies.entity_type import EntityType, result_closing_accounts, retained_result_account
 from api.money import round_ore_double
 from api.reports import service as reports
@@ -78,17 +80,12 @@ def over_moved_carry(ib_net: float, hand_booked_net: float) -> float:
   return left
 
 
-def _is_arets_resultat_account(account: str) -> bool:
-  """BAS 899x, Årets resultat: where an owner closes the year's result by hand."""
-  return "8990" <= account <= "8999"
-
-
 def result_account_residual(rows: list[dict[str, Any]], result_account: str) -> float:
   """What the result account holds besides this year's result, credit-positive (0 within ORE_TOLERANCE): its balance
   before the closing entry less the year's result already closed onto it by hand through 899x."""
   net = 0.0
   for row in rows:
-    if row["account_number"] == result_account or _is_arets_resultat_account(row["account_number"]):
+    if row["account_number"] == result_account or is_arets_resultat_account(row["account_number"]):
       net += _num(row["closing_credit"]) - _num(row["closing_debit"])
   residual = round_ore_double(net)
   return 0 if abs(residual) < ORE_TOLERANCE else residual
@@ -234,9 +231,7 @@ async def _fetch_carry_entries(session: AsyncSession, company_id: UUID | str, pe
     line = pg_row(raw)
     entry = by_entry.get(line["journal_entry_id"])
     if entry is None:
-      series = line["voucher_series"] if line["voucher_series"] is not None else ""
-      number = line["voucher_number"] if line["voucher_number"] is not None else ""
-      entry = CarryEntry(source_type=line["source_type"], voucher=f"{series}{number}")
+      entry = CarryEntry(source_type=line["source_type"], voucher=format_voucher(line))
       by_entry[line["journal_entry_id"]] = entry
     entry.lines.append({"account_number": line["account_number"], "debit_amount": line["debit_amount"], "credit_amount": line["credit_amount"]})
   return list(by_entry.values())

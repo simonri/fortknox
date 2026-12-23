@@ -8,9 +8,8 @@ so that one definition is pinned here to the TS answers over the same table, rec
 (platform/tests09_values, platform_tests09_oracle.ts). The doors hand it numeric column values, so the amounts go in
 as Decimal.
 
-fxDeviationTooLarge (src/lib/bookkeeping/fx-settlement.ts) is bookkeeping.api.14's: its two cases run against the stub
-api.bookkeeping.fx_settlement.fx_deviation_too_large (needs_stub) with the recorded TS answers; FX_SAME_DOCUMENT_LIMIT
-is pinned now.
+fxDeviationTooLarge (src/lib/bookkeeping/fx-settlement.ts) is api.bookkeeping.fx_settlement.fx_deviation_too_large, pinned
+to the recorded TS answers with its FX_SAME_DOCUMENT_LIMIT.
 """
 
 from decimal import Decimal
@@ -42,7 +41,6 @@ class TestOreSettlementResidual:
     assert [over, under] == [0, 0] == [VALUES["oreEdge"]["over"], VALUES["oreEdge"]["under"]]
 
 
-@pytest.mark.needs_stub("api.bookkeeping.fx_settlement.fx_deviation_too_large")
 class TestFxDeviationTooLarge:
   @pytest.mark.parametrize("case", VALUES["fx"], ids=lambda c: f"{c['sek']} against {c['booked']} booked")
   def test_against_booked(self, case: dict[str, object]) -> None:

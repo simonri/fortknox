@@ -26,13 +26,6 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCashAccounts } from "@/lib/reference-data/hooks";
 import type { CashAccount, CompanySettings } from "@/types";
 
-/**
- * Every letter a series can be. The pin's buildVoucherSeriesOptions(labels) lists the presets, then every other
- * letter A-Z; the web copy (bookkeeping.delta.23 brings it to the pin) still takes the letters to add, and given all
- * of them answers the same list.
- */
-const ALL_SERIES_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
 // Sentinel for "no override" in the <select>: an empty option value renders
 // as the placeholder in some browsers, so use an explicit token instead.
 const FOLLOW_DEFAULT = "__default__";
@@ -98,11 +91,7 @@ export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
   // Presets first, then every other letter A-Z. Names come from the
   // company's own voucher_series_labels, presets as fallback.
   const seriesOptions = useMemo(
-    () =>
-      buildVoucherSeriesOptions(
-        settings.voucher_series_labels,
-        ALL_SERIES_LETTERS,
-      ),
+    () => buildVoucherSeriesOptions(settings.voucher_series_labels),
     [settings.voucher_series_labels],
   );
 

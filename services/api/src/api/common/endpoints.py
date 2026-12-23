@@ -17,7 +17,7 @@ from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.logging import Logger
 from api.postgres import DBSession
-from api.reports.service import record_app_release
+from api.reports.service import current_app_version, record_app_release
 from api.settings import settings
 
 router = APIRouter(tags=["platform"])
@@ -29,10 +29,8 @@ version_log: Logger = structlog.get_logger("version")
 
 
 def app_version() -> str | None:
-  """The running build (reports' currentAppVersion: the commit SHA's first 12 characters), None off a deploy. The
-  deployed commit is FORTKNOX_RELEASE where Accounted read VERCEL_GIT_COMMIT_SHA."""
-  sha = settings.RELEASE
-  return sha[:12] if sha else None
+  """The running build (reports' currentAppVersion), None off a deploy."""
+  return current_app_version()
 
 
 # ── GET /health ─────────────────────────────────────────────────────────────────────────────────────────────────

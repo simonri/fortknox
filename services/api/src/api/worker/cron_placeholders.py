@@ -84,7 +84,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
   _route("/api/billing/usage/cron", "0 6 1 * *", "billing", "billing.usage"),
-  _route("/api/bookkeeping/auto-lock/cron", "40 1 * * *", "bookkeeping", "bookkeeping.auto_lock"),
   _route("/api/collections/ladder/cron", "15 6 * * *", "invoicing", "invoices.collections_ladder"),
   _route("/api/collections/sync/cron", "*/10 * * * *", "invoicing", "invoices.collections_sync"),
   _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),
@@ -99,13 +98,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/reports/ledger-account-days/build/cron", "*/10 * * * *", "reports", "reports.ledger_account_days_build"),
   _route("/api/supplier-invoices/attest-mail/cron", "*/5 * * * *", "purchasing", "supplier_invoices.attest_mail"),
   _route("/api/supplier-invoices/attest-mail/follow-up/cron", "15 6 * * *", "purchasing", "supplier_invoices.attest_mail_follow_up"),
-  CronPlaceholder(
-    "SELECT public.delete_expired_rattelse_actor_names()",
-    "45 3 * * *",
-    "bookkeeping",
-    "bookkeeping.delete_expired_rattelse_actor_names",
-    "supabase/migrations/20261123180000_rattelse_actor_names.sql:delete_expired_rattelse_actor_names",
-  ),
 )
 
 

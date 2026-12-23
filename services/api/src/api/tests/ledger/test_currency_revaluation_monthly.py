@@ -9,7 +9,6 @@ from uuid import UUID
 
 import pytest
 from api.bookkeeping import engine
-from api.bookkeeping import service as bookkeeping_service
 from api.currency import revaluation
 from api.currency.revaluation import ClosingRateUnavailableError
 from api.currency.revaluation_monthly import MonthlyRevaluationError, assert_month_end_inside_period, execute_monthly_currency_revaluation, is_month_end
@@ -50,7 +49,7 @@ class Port:
     self.preview_calls.append((company_id, closing_date, scope))
     return self.previews.pop(0) if self.previews else PREVIEW
 
-  async def post(self, _session: Any, _company_id: Any, _user_id: Any, input_: dict[str, Any]) -> dict[str, Any]:
+  async def post(self, _session: Any, _company_id: Any, _user_id: Any, input_: dict[str, Any], *_: Any) -> dict[str, Any]:
     self.posted.append(input_)
     return {"id": "reval-1"}
 
@@ -64,7 +63,7 @@ def port(monkeypatch: pytest.MonkeyPatch) -> Port:
   fake = Port()
   monkeypatch.setattr(revaluation, "require_fx_exposure_scope", fake.scope)
   monkeypatch.setattr(revaluation, "preview_currency_revaluation", fake.preview)
-  monkeypatch.setattr(bookkeeping_service, "create_journal_entry", fake.post)
+  monkeypatch.setattr(engine, "create_journal_entry", fake.post)
   monkeypatch.setattr(engine, "reverse_entry", fake.reverse)
   return fake
 

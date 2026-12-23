@@ -1,5 +1,6 @@
 """Supplier-invoice lifecycle helpers for the 'overdue' label: port of src/lib/supplier-invoices/lifecycle.ts (ported
-early by purchasing.api.01).
+early by purchasing.api.01). The rest status and the overdue predicate live in the ledger kernel
+(api.bookkeeping.supplier_invoice_rest_status), re-exported here as in the TS.
 
 'overdue' is derived state (an unpaid payable past its due date) stored as a lifecycle status: the daily
 update_overdue_supplier_invoices job flips 'registered'/'approved' rows there, so every path that changes due_date or
@@ -9,13 +10,10 @@ gates on the status uses the same predicate as the cron.
 from collections.abc import Mapping
 from typing import Any
 
-from api.money import to_double
-
-# "Nothing left to pay" threshold, mirroring the cron and the payment/match paths.
-FULLY_PAID_EPSILON = 0.005
-
-# Statuses the overdue flip/un-flip owns; exactly the statuses in which metadata editing is allowed.
-UNSETTLED_SUPPLIER_INVOICE_STATUSES = ("registered", "approved", "overdue")
+from api.bookkeeping.supplier_invoice_rest_status import FULLY_PAID_EPSILON as FULLY_PAID_EPSILON
+from api.bookkeeping.supplier_invoice_rest_status import UNSETTLED_SUPPLIER_INVOICE_STATUSES as UNSETTLED_SUPPLIER_INVOICE_STATUSES
+from api.bookkeeping.supplier_invoice_rest_status import is_overdue_payable as is_overdue_payable
+from api.bookkeeping.supplier_invoice_rest_status import resolve_unsettled_status as resolve_unsettled_status
 
 # Statuses in which "Inlagd i banken" (#2220) can be recorded.
 BANK_ENTERED_SUPPLIER_INVOICE_STATUSES = ("approved", "overdue", "partially_paid")
@@ -26,24 +24,6 @@ VERIFIKAT_CRITICAL_SUPPLIER_INVOICE_FIELDS = ("invoice_date", "supplier_invoice_
 
 def is_unsettled_supplier_invoice_status(status: str | None) -> bool:
   return status in UNSETTLED_SUPPLIER_INVOICE_STATUSES
-
-
-def is_overdue_payable(facts: Mapping[str, Any], today: str) -> bool:
-  """The exact predicate update_overdue_supplier_invoices() flips on: not a credit note, money left, due before
-  today."""
-  if facts.get("is_credit_note"):
-    return False
-  if to_double(facts["remaining_amount"]) <= FULLY_PAID_EPSILON:
-    return False
-  return str(facts["due_date"]) < today
-
-
-def resolve_unsettled_status(facts: Mapping[str, Any], today: str) -> str:
-  """The status an unsettled invoice should rest at right now: 'overdue' when it has fallen due, else 'approved' when
-  approved_at is set, else 'registered'."""
-  if is_overdue_payable(facts, today):
-    return "overdue"
-  return "approved" if facts.get("approved_at") else "registered"
 
 
 def can_approve_supplier_invoice(invoice: Mapping[str, Any]) -> bool:

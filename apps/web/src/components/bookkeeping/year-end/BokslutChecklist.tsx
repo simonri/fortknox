@@ -9,12 +9,14 @@ import {
   HOVER_REVEAL_CLASS,
   QUIET_LINK_CLASS,
 } from "@fortknox/ui/components/dry-table";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Link } from "@tanstack/react-router";
-import { ClipboardCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { ClipboardDocumentCheckIcon } from "@/components/icons";
+import { LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import type {
   BokslutChecklist as Checklist,
   ChecklistGroup,
@@ -47,6 +49,7 @@ interface BokslutChecklistProps {
 
 export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
   const t = useTranslations("bokslut_checklist");
+  const { canWrite, lockedTitle } = useViewerLock();
   const locale = useLocale();
   const { toast } = useToast();
   const [checklist, setChecklist] = useState<Checklist | null>(null);
@@ -96,14 +99,15 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
     }
   }
 
-  if (failed) return null;
+  if (failed && !checklist)
+    return <LoadError title={t("load_failed")} onRetry={() => void load()} />;
   if (!checklist) {
     return (
-      <section aria-busy className="space-y-2">
+      <LateReveal className="space-y-2">
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
-      </section>
+      </LateReveal>
     );
   }
 
@@ -113,15 +117,15 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
   return (
     <section>
       <div className="mb-1 flex items-center gap-2 px-1">
-        <ClipboardCheck
+        <ClipboardDocumentCheckIcon
           className="h-3.5 w-3.5 text-muted-foreground"
           aria-hidden="true"
         />
-        <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <h3 className="font-sans text-xs font-medium text-muted-foreground">
           {t("heading")}
         </h3>
         <span
-          className="text-[11px] tabular-nums text-muted-foreground"
+          className="text-xs tabular-nums text-muted-foreground"
           data-ph-mask
         >
           {t("progress", {
@@ -136,7 +140,7 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
         if (items.length === 0) return null;
         return (
           <div key={group} className="px-1 pt-2">
-            <p className="text-[11px] font-medium text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               {t(`group_${group}`)}
             </p>
             <ul>
@@ -149,15 +153,17 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                 return (
                   <li
                     key={item.key}
-                    className="group flex items-start gap-3 border-b border-border py-2.5 text-[13px] leading-5 last:border-b-0"
+                    className="group flex items-start gap-3 border-b-hairline py-2.5 text-[13px] leading-5 last:border-b-0"
                   >
                     <Checkbox
                       checked={done}
                       disabled={
+                        !canWrite ||
                         busy !== null ||
                         na ||
                         (item.auto && item.stored_state == null)
                       }
+                      title={lockedTitle}
                       onCheckedChange={(v) =>
                         void set(item, v === true ? "done" : "open")
                       }
@@ -172,12 +178,12 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                     >
                       {label(item)}
                       {item.auto && item.stored_state == null && (
-                        <span className="ml-1.5 rounded-full bg-muted px-1.5 py-px text-[11px] text-muted-foreground no-underline">
+                        <span className="ml-1.5 rounded-md bg-muted px-1.5 py-px text-xs text-muted-foreground no-underline">
                           {t("auto_chip")}
                         </span>
                       )}
                       {item.done_at && !item.auto && (
-                        <span className="ml-1.5 text-[11px] text-muted-foreground">
+                        <span className="ml-1.5 text-xs text-muted-foreground">
                           {t("done_at", { date: formatDate(item.done_at) })}
                         </span>
                       )}
@@ -195,7 +201,8 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                         <button
                           type="button"
                           onClick={() => void set(item, "open")}
-                          disabled={busy !== null}
+                          disabled={!canWrite || busy !== null}
+                          title={lockedTitle}
                           className={QUIET_LINK_CLASS}
                         >
                           {t("reopen")}
@@ -204,7 +211,8 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                         <button
                           type="button"
                           onClick={() => void set(item, "not_applicable")}
-                          disabled={busy !== null}
+                          disabled={!canWrite || busy !== null}
+                          title={lockedTitle}
                           className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
                         >
                           {t("not_applicable")}
@@ -217,7 +225,8 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                           <button
                             type="button"
                             onClick={() => void set(item, "open")}
-                            disabled={busy !== null}
+                            disabled={!canWrite || busy !== null}
+                            title={lockedTitle}
                             className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
                           >
                             {t("use_auto")}

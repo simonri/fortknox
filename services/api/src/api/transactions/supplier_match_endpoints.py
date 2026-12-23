@@ -21,7 +21,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
-from api.bookkeeping import engine
+from api.bookkeeping import chart_vat_treatments, engine
 from api.bookkeeping import supplier_bank_match_entry as bank_match
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
 from api.bookkeeping.invoice_entries import bank_booking_context
@@ -142,8 +142,15 @@ async def match_supplier_invoice_preview(request: Request, ctx: RouteContext, tr
     return error_response_from_code(planned["code"], log, request_id=ctx.request_id, details=planned["details"])
   plan = planned["plan"]
 
+  # The momskoder the cash booking reads for a reverse-charge invoice.
+  treatments = (
+    await chart_vat_treatments.fetch_chart_vat_treatments(ctx.session, ctx.company_id)
+    if plan["booking"]["kind"] == "cash" and invoice.get("reverse_charge")
+    else None
+  )
+
   try:
-    built = bank_match.build_supplier_bank_match_lines(invoice, plan["booking"], payment_account)
+    built = bank_match.build_supplier_bank_match_lines(invoice, plan["booking"], payment_account, treatments)
   except Exception as err:
     # The cash builder refuses a foreign invoice with no usable rate rather than posting it at 1 EUR = 1 SEK; the POST
     # answers the same code for the same row.

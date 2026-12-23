@@ -1,31 +1,24 @@
-import type { LinePatternEntry } from "@/types";
+import {
+  type LinePatternEntry,
+  TRANSACTION_FALLBACK_DESCRIPTION,
+} from "@/types";
+import { stripBankNoise as stripBankMethodPhrases } from "./booking-templates";
+import {
+  type ReverseChargeKind,
+  reverseChargeKindForBasisAccount,
+} from "./vat-entries";
 
 /**
  * Browser half of Accounted's src/lib/bookkeeping/counterparty-templates.ts (bookkeeping.api.04): the display
  * formatter the settings counterparty templates panel (CounterpartyTemplatesPanel) and BookDirectlyDialog render
  * learned counterparty names with; and the normalization and the counterparty template id convention, which the
- * transactions page's suggestions (category-suggestions.ts) and TemplatePicker need (copied by banking.web.02). The
+ * transactions page's suggestions (category-suggestions.ts) and TemplatePicker need (copied by banking.web.02);
+ * namesCounterparty, which the block matching (lib/booking-review/match.ts) needs (bookkeeping.web.11). The
  * matcher, the MappingResult builders and the learning path read categorization_templates rows and stay the API's
- * (services/api/src/api/bookkeeping/counterparty_templates.py, which carries the same functions).
+ * (services/api/src/api/bookkeeping/counterparty_templates.py, which carries the same functions). The direction
+ * helpers are at the f55bc8614 pin (bookkeeping.delta.19): the card ledgers settle, and a pattern's reverse-charge
+ * basis pair (patternReplayPlan) carries no direction.
  */
-
-/** Swedish company suffixes that should be uppercased */
-const UPPER_SUFFIXES = new Set(["ab", "hb", "kb", "ek", "ef", "uf"]);
-
-/**
- * Capitalize a normalized counterparty name for display.
- * "telia sverige ab" → "Telia Sverige AB"
- */
-export function formatCounterpartyName(name: string): string {
-  return name
-    .split(" ")
-    .map((w) =>
-      UPPER_SUFFIXES.has(w)
-        ? w.toUpperCase()
-        : w.charAt(0).toUpperCase() + w.slice(1),
-    )
-    .join(" ");
-}
 
 // Copied by banking.web.02.
 
@@ -181,18 +174,39 @@ export function normalizeCounterpartyName(raw: string): string {
   return normalizeMerchantName(stripTrailingNoiseTokens(cleaned));
 }
 
-// ── Counterparty Template ID Convention ──────────────────────
+/**
+ * Whether a bank descriptor names a counterparty at all. Some lines carry
+ * only the bank's payment-method wording and a number: Handelsbanken writes
+ * "INTERNET BET 4" on every internet-bank payment, whoever was paid. Such a
+ * line is neither learned as a counterparty nor matched against one: a
+ * template learned from "INTERNET BET 1" sits one edit away from every other
+ * internet payment, so the fuzzy tier offered its account for unrelated
+ * suppliers (PostHog PH 118). The phrases are the catalog matcher's list
+ * (stripBankNoise in ./booking-templates), not a second one; the persisted
+ * key (normalizeCounterpartyName) is untouched.
+ *
+ * Nor does the title a row is stored with when the bank sent no text at all
+ * (TRANSACTION_FALLBACK_DESCRIPTION, "Okänd transaktion"): every such row
+ * carries it, whoever was paid, so one booking of it was proposed for all
+ * of them. A template already learned under it (its key is the same text)
+ * is skipped by the matcher like any other key that names no one.
+ */
+export function namesCounterparty(raw: string): boolean {
+  if (
+    raw.trim().toLowerCase() === TRANSACTION_FALLBACK_DESCRIPTION.toLowerCase()
+  )
+    return false;
+  return /\p{L}/u.test(stripBankMethodPhrases(raw.toLowerCase()));
+}
 
-export const COUNTERPARTY_PREFIX = "counterparty:";
-export function isCounterpartyTemplateId(id: string): boolean {
-  return id.startsWith(COUNTERPARTY_PREFIX);
-}
-export function extractCounterpartyId(id: string): string {
-  return id.slice(COUNTERPARTY_PREFIX.length);
-}
-export function toCounterpartyTemplateId(id: string): string {
-  return COUNTERPARTY_PREFIX + id;
-}
+// ── Display and Counterparty Template ID Convention ──────────
+
+export {
+  COUNTERPARTY_PREFIX,
+  formatCounterpartyName,
+  isCounterpartyTemplateId,
+  toCounterpartyTemplateId,
+} from "./counterparty-template-format";
 
 /** Which side of a template the money settles on. */
 export type TemplateDirection = "expense" | "income" | "unknown";
@@ -205,19 +219,135 @@ export type TemplateDirection = "expense" | "income" | "unknown";
 export function legacyTemplateDirection(
   debitAccount: string,
   creditAccount: string,
+  /** The company's card ledgers, which settle like 2890 does. */
+  moneyLedgers: readonly string[] = [],
 ): TemplateDirection {
-  const debitSettles = isSettlementAccount(debitAccount);
-  const creditSettles = isSettlementAccount(creditAccount);
+  const debitSettles = isSettlementAccount(debitAccount, moneyLedgers);
+  const creditSettles = isSettlementAccount(creditAccount, moneyLedgers);
   if (creditSettles && !debitSettles) return "expense";
   if (debitSettles && !creditSettles) return "income";
   return "unknown";
+}
+
+/**
+ * A reverse-charge basis pair inside a learned line pattern: the basis leg
+ * (4531, 4535, 4515 and so on; ruta 20-24) and its offset (4598, or a
+ * company's own 4599) on opposite sides with the same ratio, beside the cost
+ * lines. SIE learning keeps both legs as business lines, since the basis
+ * account is what tells EU from non-EU, and drops the fiktiv moms. Shared out
+ * like cost lines they shrank every real line to a fraction of the purchase
+ * and left the entry unbalanced, so a replay books them apart
+ * (patternReverseChargeLines).
+ */
+export interface PatternReverseChargePair {
+  basis: LinePatternEntry;
+  offset: LinePatternEntry;
+  kind: ReverseChargeKind;
+  rate: number;
+}
+
+/** What a replay shares the payment over, and the basis pair it books apart. */
+export interface PatternReplayPlan {
+  /** The VAT, business and tax entries of the pattern, without the basis pair. */
+  entries: LinePatternEntry[];
+  /**
+   * Scales each business/tax ratio so the remaining ones net to one again: 1
+   * for a one-sided pattern without a pair.
+   */
+  ratioScale: number;
+  rcPair: PatternReverseChargePair | null;
+  /**
+   * The side the business and tax lines net on when they sit on both sides
+   * (twoSidedNet), null for a one-sided pattern.
+   */
+  netSide: "debit" | "credit" | null;
+}
+
+/**
+ * The net of a pattern's business and tax ratios when they sit on both
+ * sides. Ratios are stored normalized over every line whichever side it is on
+ * (normalizeRatios), so a pattern with an offsetting pair beside its cost,
+ * such as tjänstepension on 7412 with its särskild löneskatt on 7533 against
+ * 2514, shared the payment over the pair too: replayed at those ratios the
+ * pension took two thirds of the payment and the entry did not balance. The
+ * payment is what the larger side covers beyond the other, so a replay scales
+ * by that net (crm#1746). null for a one-sided pattern, which replays exactly
+ * as before.
+ */
+function twoSidedNet(
+  entries: readonly LinePatternEntry[],
+): { net: number; side: "debit" | "credit" } | null {
+  let debit = 0;
+  let credit = 0;
+  for (const e of entries) {
+    if ((e.type !== "business" && e.type !== "tax") || e.ratio === undefined)
+      continue;
+    if (e.side === "debit") debit += e.ratio;
+    else credit += e.ratio;
+  }
+  if (debit === 0 || credit === 0) return null;
+  return debit >= credit
+    ? { net: debit - credit, side: "debit" }
+    : { net: credit - debit, side: "credit" };
+}
+
+export function patternReplayPlan(
+  pattern: readonly LinePatternEntry[],
+): PatternReplayPlan {
+  for (const basis of pattern) {
+    const basisRatio = basis.ratio;
+    if (basis.type !== "business" || basisRatio === undefined) continue;
+    const kindAndRate = reverseChargeKindForBasisAccount(basis.account);
+    if (!kindAndRate) continue;
+    const offset = pattern.find(
+      (e) =>
+        e !== basis &&
+        e.type === "business" &&
+        e.side !== basis.side &&
+        e.ratio !== undefined &&
+        Math.abs(e.ratio - basisRatio) <= 0.0002 &&
+        // 4598 (BAS) or a company's own 4599; no basis account ends in 9x.
+        /^4[45]9\d$/.test(e.account),
+    );
+    if (!offset) continue;
+    const entries = pattern.filter((e) => e !== basis && e !== offset);
+    const twoSided = twoSidedNet(entries);
+    const shared = twoSided
+      ? twoSided.net
+      : entries
+          .filter((e) => e.type === "business" || e.type === "tax")
+          .reduce((sum, e) => sum + (e.ratio ?? 0), 0);
+    // A pair with no cost line beside it has nothing to book the payment on.
+    if (shared <= 0) break;
+    return {
+      entries,
+      ratioScale: 1 / shared,
+      rcPair: { basis, offset, ...kindAndRate },
+      netSide: twoSided?.side ?? null,
+    };
+  }
+  const twoSided = twoSidedNet(pattern);
+  // Lines that cancel out entirely book nothing for the payment: left as stored.
+  if (twoSided && twoSided.net > 0) {
+    return {
+      entries: [...pattern],
+      ratioScale: 1 / twoSided.net,
+      rcPair: null,
+      netSide: twoSided.side,
+    };
+  }
+  return { entries: [...pattern], ratioScale: 1, rcPair: null, netSide: null };
 }
 
 /** Learned direction of a multi-line pattern: read off the business sides. */
 export function patternDirection(
   pattern: LinePatternEntry[],
 ): TemplateDirection {
-  const business = pattern.filter((e) => e.type === "business");
+  // A reverse-charge basis pair has a leg on each side; the cost lines beside
+  // it carry the direction.
+  const business = patternReplayPlan(pattern).entries.filter(
+    (e) => e.type === "business",
+  );
   if (business.length === 0) return "unknown";
   const debitCount = business.filter((b) => b.side === "debit").length;
   if (debitCount === business.length) return "expense";
@@ -225,12 +355,20 @@ export function patternDirection(
   return "unknown";
 }
 
-/** Settlement accounts: bank/cash (19xx), receivables (1510), payables (2440), credit card (2890) */
-export function isSettlementAccount(account: string): boolean {
+/**
+ * Settlement accounts: bank/cash (19xx), receivables (1510), payables (2440),
+ * credit card (2890), and the company's own card ledgers when the caller
+ * knows them (moneyLedgers: a card on 2899 or 2480 settles like 2890).
+ */
+export function isSettlementAccount(
+  account: string,
+  moneyLedgers: readonly string[] = [],
+): boolean {
   return (
     account.startsWith("19") ||
     account === "1510" ||
     account === "2440" ||
-    account === "2890"
+    account === "2890" ||
+    moneyLedgers.includes(account)
   );
 }

@@ -2,8 +2,7 @@
 
 The Supabase stub of resolveCompanyEntityType becomes rows in the test database; the creation-flag env stubs are the
 settings fields FORTKNOX_IDEELL_FORENING_ENABLED / FORTKNOX_EKONOMISK_FORENING_ENABLED. The cross-module parts of two
-cases (the BAS reference check, ledger's; the revenue and category resolvers, bookkeeping's) are their own
-needs_stub cases, so the tenancy assertions run now.
+cases (the BAS reference check, ledger's; the revenue and category resolvers, bookkeeping's) are their own cases.
 """
 
 import json
@@ -151,7 +150,6 @@ class TestDomainFacts:
     # The ideell förening keeps its base-account behaviour.
     assert template_account_for_form("ideell_forening", "3100", "3004") == "3100"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.get_revenue_account")
   def test_the_three_account_resolvers_agree_for_the_same_posting(self) -> None:
     # The cross-module half of the case above: bookkeeping's resolvers.
     assert bookkeeping_service.get_revenue_account("exempt", "ekonomisk_forening") == "3004"

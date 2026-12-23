@@ -253,7 +253,7 @@ async def document_counts(request: Request, ctx: RouteContext) -> Response:
     counted = await bookkeeping.count_underlag_for_journal_entries(ctx.session, ctx.company_id, ids)
   except Exception as err:
     return _error(_message(err), 500)
-  return _json({"data": counted["counts"], "invoice_references": counted["invoice_references"], "no_doc_required": counted["no_doc_required"]})
+  return _json({"data": counted.counts, "invoice_references": counted.invoice_references, "no_doc_required": counted.no_doc_required})
 
 
 @router.get("/documents/inbox-available", summary="Inbox documents available as underlag", response_model=None)
@@ -614,7 +614,7 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
         },
       )
 
-  stored = await bookkeeping.download_document_object_of_company(doc["storage_path"], ctx.company_id)
+  stored = await bookkeeping.download_document_object(doc["storage_path"], ctx.company_id)
   if stored.error is not None or stored.data is None:
     # `getUserErrorMessage(downloadError) ?? 'unknown error'`: the message always gives a string (its generic Swedish
     # sentence for a missing or unknown error), so the fallback never shows.
@@ -676,7 +676,7 @@ async def integrity(ctx: RouteContext, id: str) -> Response:
   if not doc["mime_type"]:
     return _json({"data": {"valid": True}})
 
-  stored = await bookkeeping.download_document_object_of_company(doc["storage_path"], doc["company_id"])
+  stored = await bookkeeping.download_document_object(doc["storage_path"], doc["company_id"])
   if stored.error is not None or stored.data is None:
     ctx.log.error("storage download failed for integrity check", error=stored.error, documentId=id, companyId=str(doc["company_id"]))
     return _error("Integrity check unavailable", 500)

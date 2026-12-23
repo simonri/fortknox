@@ -1,22 +1,24 @@
 "use client";
 
 // Port of Accounted's src/components/bookkeeping/TemplateApplyButton.tsx (bookkeeping.web.07). Fortknox: next-intl is
-// use-intl. CategoryPopover (banking.web.03) and TemplatePicker (banking.web.05) are stubs until banking lands, so the
-// button renders and a click throws.
+// use-intl.
 
 import { Button } from "@fortknox/ui/components/button";
 import { Input } from "@fortknox/ui/components/input";
-import { BookOpen } from "lucide-react";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
+import { BookOpenIcon } from "@/components/icons";
 import { CategoryPopover } from "@/components/transactions/CategoryPopover";
 import TemplatePicker from "@/components/transactions/TemplatePicker";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
-import { staticTemplateToFormLines } from "@/lib/bookkeeping/proposal-lines";
+import { proposalLinesToFormLines } from "@/lib/bookkeeping/proposal-lines";
 import { applyTemplate } from "@/lib/bookkeeping/template-library";
-import { roundOre } from "@/lib/money";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { fetchProposalPreview } from "@/lib/hooks/use-proposal-preview";
+import { formatAmountInput, parseAmountInput } from "@/lib/money";
 import type {
   BookingTemplateCategory,
   BookingTemplateLibrary,
@@ -40,8 +42,8 @@ type Picked =
   | { kind: "static"; template: BookingTemplate };
 
 function parseAmount(raw: string): number {
-  const n = Number.parseFloat(raw.replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? roundOre(n) : 0;
+  const n = parseAmountInput(raw);
+  return n !== null && n > 0 ? n : 0;
 }
 
 /**
@@ -59,9 +61,11 @@ export default function TemplateApplyButton({
 }: Props) {
   const t = useTranslations("tx_template_picker");
   const { company } = useCompany();
+  const { toast } = useToast();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [amount, setAmount] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [applying, setApplying] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const resolvedEntity = entityType ?? company?.entity_type;
 
@@ -72,34 +76,47 @@ export default function TemplateApplyButton({
     setPicked(null);
     setAmount(
       defaultAmount != null && defaultAmount > 0
-        ? String(roundOre(defaultAmount))
+        ? formatAmountInput(defaultAmount)
         : "",
     );
     setAnchor(button);
   };
 
   const apply = useCallback(
-    (choice: Picked, total: number) => {
+    async (choice: Picked, total: number) => {
       if (choice.kind === "library") {
         onApply(
           applyTemplate(choice.raw.lines, total),
           choice.raw.name,
           choice.raw.category,
         );
-      } else {
-        onApply(
-          staticTemplateToFormLines(choice.template, total, resolvedEntity),
-          choice.template.name_sv,
-        );
+        setAnchor(null);
+        return;
       }
-      setAnchor(null);
+      // A catalog template books the total the way a bank row of that total
+      // is booked with it: the server builds the lines with the booking's
+      // own builders (moms, omvänd skattskyldighet settled with the company's
+      // momskoder), and the form posts them as they are.
+      setApplying(true);
+      try {
+        const lines = await fetchProposalPreview({
+          amount: total,
+          template_id: choice.template.id,
+        });
+        onApply(proposalLinesToFormLines(lines), choice.template.name_sv);
+        setAnchor(null);
+      } catch (err) {
+        toast({ title: getErrorMessage(err), variant: "destructive" });
+      } finally {
+        setApplying(false);
+      }
     },
-    [onApply, resolvedEntity],
+    [onApply, toast],
   );
 
   const choose = (choice: Picked) => {
     const total = parseAmount(amount);
-    if (total > 0) return apply(choice, total);
+    if (total > 0) return void apply(choice, total);
     setPicked(choice);
     amountRef.current?.focus();
     amountRef.current?.select();
@@ -107,7 +124,7 @@ export default function TemplateApplyButton({
 
   const submit = () => {
     const total = parseAmount(amount);
-    if (picked && total > 0) apply(picked, total);
+    if (picked && total > 0) void apply(picked, total);
   };
 
   const pickedId = picked
@@ -121,11 +138,10 @@ export default function TemplateApplyButton({
       <Button
         type="button"
         variant="outline"
-        size="sm"
         disabled={disabled}
         onClick={(e) => (anchor ? close() : open(e.currentTarget))}
       >
-        <BookOpen className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+        <BookOpenIcon className="h-3.5 w-3.5" aria-hidden />
         {t("use_template")}
       </Button>
       {anchor && (
@@ -143,7 +159,7 @@ export default function TemplateApplyButton({
             />
           </div>
           <form
-            className="flex items-center gap-2 border-t border-border bg-background px-3 py-2"
+            className="flex items-center gap-2 border-t-hairline bg-background px-3 py-2"
             onSubmit={(e) => {
               e.preventDefault();
               submit();
@@ -151,7 +167,7 @@ export default function TemplateApplyButton({
           >
             <label
               htmlFor="template-apply-amount"
-              className="shrink-0 text-[12.5px] text-muted-foreground"
+              className="shrink-0 text-xs text-muted-foreground"
             >
               {t("amount_label")}
             </label>
@@ -166,8 +182,7 @@ export default function TemplateApplyButton({
             />
             <Button
               type="submit"
-              size="sm"
-              disabled={!picked || parseAmount(amount) <= 0}
+              disabled={!picked || applying || parseAmount(amount) <= 0}
             >
               {t("apply")}
             </Button>

@@ -5,7 +5,7 @@ The TS mocked Supabase. Here the reads run against Postgres; the branches real r
 without ledger_account, which the NOT NULL / length >= 4 constraints forbid) replace the module's read helper, as the
 TS queued a `{data, error}` result. The TS's filter assertions (findCalls) are covered by rows the filter must skip.
 
-banking's primaryIneligibleReason is faked with its TS body while it is a PortStub.
+banking's primaryIneligibleReason and paymentBankRow are faked with their TS bodies while they are PortStubs.
 """
 
 import re
@@ -16,6 +16,7 @@ import pytest
 from api.bookkeeping import settlement_account
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.bookkeeping.settlement_account import resolve_primary_bank_account, resolve_settlement_account
+from api.cash_accounts import primary
 from api.cash_accounts import service as cash_accounts
 from api.common.errors import error_response, get_structured_error
 from api.common.structured_errors import get_error_entry
@@ -26,6 +27,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
 
 _BANK_ACCOUNT = re.compile(r"19[2-9][0-9]")
 
@@ -41,8 +43,18 @@ def primary_ineligible_reason(account: Any) -> str | None:
   return None
 
 
+def payment_bank_row(rows: Any) -> Any:
+  """cash-accounts/primary.ts paymentBankRow (with currencies.ts isLedgerCurrency)."""
+  primary_row = next((row for row in rows if row.get("is_primary")), None)
+  if primary_row is not None and primary_ineligible_reason(primary_row) is None:
+    return primary_row
+  banks = [row for row in rows if row["enabled"] and (row.get("kind") or "bank") == "bank" and (row.get("currency") or "SEK") == "SEK"]
+  return banks[0] if len(banks) == 1 else None
+
+
 @pytest.fixture(autouse=True)
 def _banking_stub(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_while_stubbed(monkeypatch, primary, "payment_bank_row", payment_bank_row, [])
   fake_while_stubbed(monkeypatch, cash_accounts, "primary_ineligible_reason", primary_ineligible_reason, {"enabled": True})
 
 
@@ -60,14 +72,23 @@ async def company(session: AsyncSession) -> UUID:
   return (await seed_company(session)).company_id
 
 
-async def cash_row(session: AsyncSession, company_id: UUID, ledger: str, *, currency: str = "SEK", enabled: bool = True, is_primary: bool = False) -> str:
+async def cash_row(
+  session: AsyncSession,
+  company_id: UUID,
+  ledger: str,
+  *,
+  currency: str = "SEK",
+  enabled: bool = True,
+  is_primary: bool = False,
+  kind: str = "bank",
+) -> str:
   row_id = uuid4()
   await session.execute(
     text("""
-      INSERT INTO cash_accounts (id, company_id, ledger_account, currency, is_primary, enabled, source)
-      VALUES (:id, :c, :l, :cur, :p, :en, 'manual')
+      INSERT INTO cash_accounts (id, company_id, ledger_account, currency, is_primary, enabled, source, kind)
+      VALUES (:id, :c, :l, :cur, :p, :en, 'manual', :kind)
     """),
-    {"id": row_id, "c": company_id, "l": ledger, "cur": currency, "p": is_primary, "en": enabled},
+    {"id": row_id, "c": company_id, "l": ledger, "cur": currency, "p": is_primary, "en": enabled, "kind": kind},
   )
   return str(row_id)
 
@@ -99,6 +120,14 @@ async def test_resolves_the_single_enabled_account_for_the_currency_instead_of_1
   await cash_row(session, c, "1939", currency="EUR")
   await cash_row(session, await company(session), "1950")
   assert await resolve_settlement_account(session, c, None, Log()) == "1920"
+
+
+async def test_counts_bank_accounts_only_so_a_company_card_never_makes_the_only_bank_ambiguous(session: AsyncSession) -> None:
+  # A company with one 1940 account and a SEK card on 2890: the card is not a second candidate (20261028090000).
+  c = await company(session)
+  await cash_row(session, c, "1940")
+  await cash_row(session, c, "2890", kind="card")
+  assert await resolve_settlement_account(session, c, None, Log(), "SEK") == "1940"
 
 
 async def test_filters_candidates_by_the_currency_argument(session: AsyncSession) -> None:
@@ -272,3 +301,68 @@ async def test_throws_on_a_failed_primary_lookup_instead_of_booking_on_1930(sess
   assert raised.value.name == "BookkeepingDatabaseError"
   assert raised.value.operation == "resolve_settlement_account"
   assert "boom" in str(raised.value)
+
+
+# ── resolvePrimaryBankAccountRow (crm#1483): the payment files pay from the row the salary is booked on ─────────
+
+
+async def resolve_row(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+  return await settlement_account.resolve_primary_bank_account_row(session, company_id, Log())
+
+
+async def test_row_is_the_eligible_primarys_id_with_its_ledger_account(session: AsyncSession) -> None:
+  c = await company(session)
+  ca = await cash_row(session, c, "1931", is_primary=True)
+  assert await resolve_row(session, c) == {"id": ca, "ledger_account": "1931"}
+
+
+async def test_row_is_the_only_enabled_sek_account_with_its_id_when_the_primary_cannot_carry_a_payment(session: AsyncSession) -> None:
+  c = await company(session)
+  await cash_row(session, c, "1930", enabled=False, is_primary=True)
+  ca = await cash_row(session, c, "1931")
+  assert await resolve_row(session, c) == {"id": ca, "ledger_account": "1931"}
+
+
+async def test_row_is_1930_with_no_id_when_nothing_answers_exactly_what_resolve_primary_bank_account_books_on(session: AsyncSession) -> None:
+  c = await company(session)
+  assert await resolve_row(session, c) == {"id": None, "ledger_account": "1930"}
+  assert await resolve_primary_bank_account(session, c, Log()) == "1930"
+
+
+# ── paymentBankRow mirrors resolvePrimaryBankAccountRow: a dialog names the account from the list it holds, the
+# booking reads it. One row set must give one answer, or the preview shows one bank account and the verifikat another.
+
+_ROW_SETS: list[tuple[str, list[tuple[str, dict[str, Any]]], str | None]] = [
+  ("a usable primary", [("1930", {}), ("1931", {"is_primary": True})], "1931"),
+  ("a primary on another currency", [("1932", {"is_primary": True, "currency": "EUR"}), ("1931", {})], "1931"),
+  ("a disabled primary", [("1930", {"is_primary": True, "enabled": False}), ("1931", {})], "1931"),
+  # Enabled, SEK and of kind bank: the listing counts it beside the bank account.
+  ("a primary off 19xx", [("1686", {"is_primary": True}), ("1931", {})], None),
+  (
+    "no primary and one enabled SEK row",
+    [("1931", {}), ("1932", {"currency": "EUR"}), ("1940", {"enabled": False}), ("2890", {"kind": "card"})],
+    "1931",
+  ),
+  ("no primary and two enabled SEK rows", [("1931", {}), ("1940", {})], None),
+  ("no rows at all", [], None),
+]
+
+
+@pytest.mark.parametrize(("rows", "expected"), [(rows, expected) for _, rows, expected in _ROW_SETS], ids=[name for name, *_ in _ROW_SETS])
+async def test_payment_bank_row_mirrors_resolve_primary_bank_account_row(
+  session: AsyncSession, rows: list[tuple[str, dict[str, Any]]], expected: str | None
+) -> None:
+  c = await company(session)
+  ids = {ledger: await cash_row(session, c, ledger, **overrides) for ledger, overrides in rows}
+  held = await session.execute(
+    text("SELECT id::text AS id, ledger_account, enabled, currency, is_primary, kind FROM cash_accounts WHERE company_id = :c"), {"c": c}
+  )
+  listed = [dict(row) for row in held.mappings()]
+
+  server = await resolve_row(session, c)
+  client = primary.payment_bank_row(listed)
+
+  # No row answers: the booking keeps the 1930 fallback, the dialog names none.
+  assert server == ({"id": ids[expected], "ledger_account": expected} if expected else {"id": None, "ledger_account": "1930"})
+  assert (client["ledger_account"] if client else None) == expected
+  assert (client["id"] if client else None) == server["id"]

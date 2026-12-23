@@ -63,13 +63,13 @@ def tracker(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) -> Tracker:
   t = Tracker()
   real_reverse = t.real_reverse
 
-  async def reverse(s: AsyncSession, company_id: Any, user_id: Any, entry_id: str) -> Any:
+  async def reverse(s: AsyncSession, company_id: Any, user_id: Any, entry_id: str, **options: Any) -> Any:
     t.reverse_calls.append((company_id, user_id, entry_id))
     if t.reverse_overrides:
       override = t.reverse_overrides.pop(0)
       if override is not None:
         raise override
-    result = await real_reverse(s, company_id, user_id, entry_id)
+    result = await real_reverse(s, company_id, user_id, entry_id, **options)
     t.order.append(f"reverse:{entry_id}")
     return result
 
@@ -311,7 +311,7 @@ class TestLive:
     # An earlier call reversed the first entry and then failed further down: the entry is now 'reversed', which the
     # engine reports as CannotReverseNonPostedError. The retry must treat it as done.
     run_id, ids = await booked_run(session, user, company, entries=2)
-    await tracker.real_reverse(session, company, user.id, ids[0])
+    await tracker.real_reverse(session, company, user.id, ids[0], salary_run_correction=True)
     with pytest.raises(CannotReverseNonPostedError) as refused:
       await tracker.real_reverse(session, company, user.id, ids[0])
     assert refused.value.currentStatus == "reversed"

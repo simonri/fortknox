@@ -48,6 +48,7 @@ from api.common.api_schemas.salary import AttachDocumentSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code, get_structured_error
 from api.common.format import format_currency
+from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
@@ -458,7 +459,10 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
       lines="multi" if match.template.get("line_pattern") else "simple",
     )
   elif template is not None:
-    mapping_result = build_mapping_result_from_template(template, transaction, entity_type, vat_registered)
+    # Bridge until banking.delta.17 ports head's reconcileRcBasisWithChart call: the template always books the basis pair,
+    # also beside a cost account that reports ruta 20-24 itself (4515).
+    built = build_mapping_result_from_template(template, transaction, entity_type, vat_registered)
+    mapping_result = reconcile_rc_basis_with_cost_account(dict(built), transaction["amount"], built["debit_account"], UNDEFINED)
     if vat_amount is not None:
       try:
         mapping_result = apply_vat_amount_override(mapping_result, transaction, template.get("vat_treatment"), vat_amount)
@@ -481,7 +485,7 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
       )
 
   settlement_account = await resolve_settlement_account(session, company_id, transaction.get("cash_account_id"), tx_log, transaction.get("currency"))
-  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account))
+  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account, transaction["amount"]))
   tx_log.info(
     "mapping resolved",
     debit=mapping_result.get("debit_account"),

@@ -3,13 +3,14 @@ early by bookkeeping.api.02 for /rules). The rows are categorization_templates; 
 the MCP surface read the same columns and match query.
 
 The TS read the pre-ladder columns (is_active) when the ladder migration had not run (42703); Fortknox's schema has
-the ladder columns from its baseline, so that fallback has nothing to do and is not ported.
+the ladder columns from its baseline, so that fallback has nothing to do and is not ported. The same holds for the always_review fallback.
 """
 
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -18,6 +19,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.dates import stockholm_year_month
 from api.common.zod import js_trim
 
 type RuleMode = Literal["proposed", "propose", "auto", "paused"]
@@ -42,6 +44,7 @@ RULE_COLUMNS = ", ".join(
     "source",
     "mode",
     "paused_at",
+    "always_review",
     "created_at",
     "updated_at",
   )
@@ -89,9 +92,9 @@ def alias_patterns(row: dict[str, Any]) -> list[str]:
 
 
 async def list_rules(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  """Every rule of the company, most used first."""
+  """Every rule of the company, most used first; id breaks the occurrence_count/updated_at ties."""
   rows = await session.execute(
-    text(f"SELECT {RULE_COLUMNS} FROM categorization_templates WHERE company_id = :c ORDER BY occurrence_count DESC, updated_at DESC"),
+    text(f"SELECT {RULE_COLUMNS} FROM categorization_templates WHERE company_id = :c ORDER BY occurrence_count DESC, updated_at DESC, id"),
     {"c": company_id},
   )
   return [pg_row(r) for r in rows.mappings()]
@@ -118,7 +121,7 @@ async def list_rule_matches(
   patterns = alias_patterns(rule)
   if not patterns:
     return []
-  year_start = f"{(now or datetime.now(UTC)).year}-01-01"
+  year_start = f"{stockholm_year_month(now)['year']}-01-01"
   rows = await session.execute(
     text("""
       SELECT id, date, description, amount, currency, journal_entry_id FROM transactions
@@ -130,14 +133,17 @@ async def list_rule_matches(
   return [pg_row(r) for r in rows.mappings()]
 
 
-async def set_rule_mode(session: AsyncSession, company_id: UUID, rule_id: str, mode: RuleMode) -> dict[str, Any] | None:
-  """Change the ladder position. The BEFORE trigger on the table keeps is_active in step, so the booking engine sees
-  the change immediately."""
+async def update_rule(session: AsyncSession, company_id: UUID, rule_id: str, change: Mapping[str, Any]) -> dict[str, Any] | None:
+  """updateRule (ported early by bookkeeping.delta.05 for PATCH /rules/{id}): move a rule on the ladder and/or set
+  whether it always asks for a review. Only the keys present in `change` (mode, always_review) are written; the BEFORE
+  trigger keeps is_active in step with mode and the audit trigger logs both."""
+  sets = [f"{key} = :{key}" for key in ("mode", "always_review") if key in change]
+  params: dict[str, Any] = {key: change[key] for key in ("mode", "always_review") if key in change}
   row = (
     (
       await session.execute(
-        text(f"UPDATE categorization_templates SET mode = :m WHERE company_id = :c AND id = CAST(:id AS uuid) RETURNING {RULE_COLUMNS}"),
-        {"m": mode, "c": company_id, "id": rule_id},
+        text(f"UPDATE categorization_templates SET {', '.join(sets)} WHERE company_id = :c AND id = CAST(:id AS uuid) RETURNING {RULE_COLUMNS}"),
+        {**params, "c": company_id, "id": rule_id},
       )
     )
     .mappings()
@@ -145,10 +151,6 @@ async def set_rule_mode(session: AsyncSession, company_id: UUID, rule_id: str, m
   )
   return pg_row(row) if row is not None else None
 
-
-# counterpartyTemplateKey and renameCounterpartyTemplate (the pin's lib/rules/service.ts), ported ahead by
-# tenancy.delta.02 for PATCH /settings/counterparty-templates (stubs/tenancy.csv): upstream moved the route's own
-# rename here, its logic unchanged.
 
 type RenameRefusal = Literal["NAME_TOO_SHORT", "NOT_FOUND", "NAME_TAKEN"]
 

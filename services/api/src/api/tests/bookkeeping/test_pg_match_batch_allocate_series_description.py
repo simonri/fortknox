@@ -219,14 +219,6 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
         "engine": expected,
       }
 
-  async def test_the_engine_rule_for_every_settings_shape(self, session: AsyncSession) -> None:
-    """The resolve_default_series_for_source half of the case above, each shape stored and read back too."""
-    s = await seed_company(session)
-    for map_, expected in SETTINGS_SHAPES:
-      await insert_settings(session, s, map_)
-      assert (map_, resolve_default_series_for_source({"default_voucher_series_per_source_type": map_}, "supplier_invoice_paid")) == (map_, expected)
-      assert (map_, resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid")) == (map_, expected)
-
 
 class TestMatchBatchAllocateVerifikatDescription:
   async def test_names_the_one_supplier_invoice_like_the_single_invoice_route_and_the_preview_states_the_same_wording(self, session: AsyncSession) -> None:

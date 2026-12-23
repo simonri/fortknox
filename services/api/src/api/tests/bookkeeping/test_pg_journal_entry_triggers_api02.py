@@ -2,8 +2,8 @@
 
 - src/lib/bookkeeping/__tests__/journal-entry-notes-immutability.pg.test.ts (6): the notes-only carve-out of
   enforce_journal_entry_immutability.
-- src/lib/bookkeeping/__tests__/commit-actor.pg.test.ts (6; 5 here): commit_journal_entry's actor attribution
-  (committed_actor_* and the COMMIT audit row). The sixth case ("exactly one commit_journal_entry signature, no
+- src/lib/bookkeeping/__tests__/commit-actor.pg.test.ts (7; 6 here): commit_journal_entry's actor attribution
+  (committed_actor_* and the COMMIT audit row). The seventh case ("exactly one commit_journal_entry signature, no
   PostgREST overload ambiguity") is dropped: the RPC is a Python service in Fortknox (db_objects python_service), so
   there is no SQL overload for PostgREST to resolve.
 - src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts (3): company_settings'
@@ -30,7 +30,6 @@ from api.tests.fixtures.pg import (
   refused,
   seed_company,
 )
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -150,6 +149,69 @@ class TestCommitActor:
     async with refused(session, "(?i)Cannot modify a posted journal entry"):
       await session.execute(text("UPDATE journal_entries SET committed_actor_label = 'tampered' WHERE id = :id"), {"id": entry_id})
 
+  async def test_stamps_a_storno_and_its_rattelse_with_the_correcting_actor_and_leaves_the_original_alone(self, session: AsyncSession) -> None:
+    # The storno paths insert their storno and rättelse as unnumbered drafts and post them through this RPC; the new
+    # verifikat carry the correcting actor, the original keeps its own stamp and is never re-stamped.
+    s, original_id = await seed_draft(session)
+    await journal_rpc.commit_journal_entry(session, s.company_id, original_id)
+
+    async def draft(source_type: str, link: UUID) -> UUID:
+      return (
+        await session.execute(
+          text("""
+            INSERT INTO journal_entries
+              (user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date,
+               description, source_type, status, reverses_id, correction_of_id)
+            VALUES (:u, :c, :fp, 0, 'A', '2026-06-15', :st, :st, 'draft', :rev, :corr)
+            RETURNING id
+          """),
+          {
+            "u": s.user_id,
+            "c": s.company_id,
+            "fp": s.fiscal_period_id,
+            "st": source_type,
+            "rev": link if source_type == "storno" else None,
+            "corr": link if source_type == "correction" else None,
+          },
+        )
+      ).scalar_one()
+
+    async def commit_as(entry_id: UUID) -> int:
+      result = await run_with_actor(
+        CommitActor("mcp_oauth", "Claude (Anthropic)"), lambda: journal_rpc.commit_journal_entry(session, s.company_id, entry_id, "api_key")
+      )
+      return result["voucher_number"]
+
+    storno_id = await draft("storno", original_id)
+    await session.execute(
+      text(
+        "INSERT INTO journal_entry_lines (journal_entry_id, account_number, debit_amount, credit_amount)"
+        + " VALUES (:id, '1930', 0, 1000), (:id, '3001', 1000, 0)"
+      ),
+      {"id": storno_id},
+    )
+    storno_number = await commit_as(storno_id)
+    correction_id = await draft("correction", original_id)
+    await insert_balanced_lines(session, correction_id, 1200)
+    correction_number = await commit_as(correction_id)
+    await session.execute(
+      text("UPDATE journal_entries SET status = 'reversed', reversed_by_id = :storno WHERE id = :id AND status = 'posted'"),
+      {"id": original_id, "storno": storno_id},
+    )
+
+    assert correction_number == storno_number + 1
+    rows = await session.execute(
+      text("SELECT id, status, commit_method, committed_actor_type, committed_actor_label FROM journal_entries WHERE id = ANY(:ids)"),
+      {"ids": [original_id, storno_id, correction_id]},
+    )
+    by_id = {r[0]: tuple(r[1:]) for r in rows}
+    assert by_id[original_id][0] == "reversed"
+    assert by_id[original_id][1] is None
+    assert by_id[original_id][2] is None
+    for entry_id in (storno_id, correction_id):
+      assert by_id[entry_id] == ("posted", "api_key", "mcp_oauth", "Claude (Anthropic)")
+      assert await commit_audit(session, entry_id) == [("mcp_oauth", "Claude (Anthropic)")]
+
 
 # ── voucher-series-defaults.pg ───────────────────────────────────────────────────────────────────────────────
 
@@ -179,7 +241,6 @@ class TestVoucherSeriesDefaults:
     for needle in ("jsonb", "manual", "supplier_invoice_registered", "salary_payment"):
       assert needle in value
 
-  @behind_pin("files", "src/lib/bookkeeping/voucher-series-resolver.ts", "the default series map changed")
   async def test_a_freshly_inserted_company_settings_row_gets_the_standard_series_set(self, session: AsyncSession) -> None:
     company_id = await settings_company(session)
     mapping = (

@@ -13,8 +13,9 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping.live_journal_entry import live_journal_entry
 from api.companies.scoping import company_scope
-from api.documents.carried_sek import _live_journal_entry, document_carried_sek
+from api.documents.carried_sek import document_carried_sek
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, refused, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -303,11 +304,11 @@ class TestLiveJournalEntry:
     original, first, second = [await voucher(session, company, "customer", "100", "registration") for _ in range(3)]
     await reverse(session, original, first)
     await reverse(session, original, second)
-    assert await _live_journal_entry(session, company.company_id, original) == (None, False)
+    assert await live_journal_entry(session, company.company_id, original) == (None, False)
 
   async def test_follows_ten_corrections_and_calls_an_eleventh_exhausted(self, session: AsyncSession, company: Seeded) -> None:
     chain = [await voucher(session, company, "customer", "100", "registration") for _ in range(12)]
     for entry, correction in zip(chain, chain[1:], strict=False):
       await reverse(session, entry, correction)
-    assert await _live_journal_entry(session, company.company_id, chain[1]) == (chain[-1], False)
-    assert await _live_journal_entry(session, company.company_id, chain[0]) == (None, True)
+    assert await live_journal_entry(session, company.company_id, chain[1]) == (chain[-1], False)
+    assert await live_journal_entry(session, company.company_id, chain[0]) == (None, True)

@@ -161,7 +161,7 @@ class TestAmountsNonNegative:
 
 
 # The balance trigger and line_balance give one answer: the amounts are the lines as journal_entry_lines stores them
-# (stored_line_amount, to the öre). line-balance.ts is bookkeeping's (bookkeeping.api.15): needs_stub.
+# (stored_line_amount, to the öre).
 BALANCE_CASES: list[tuple[str, list[str], list[str]]] = [
   ("even lines", ["100"], ["60", "40"]),
   ("one öre apart", ["100"], ["100.01"]),
@@ -172,7 +172,6 @@ BALANCE_CASES: list[tuple[str, list[str], list[str]]] = [
 ]
 
 
-@pytest.mark.needs_stub("api.bookkeeping.line_balance.line_balance")
 class TestTheBalanceTriggerAndLineBalanceGiveOneAnswer:
   @pytest.mark.parametrize(("name", "debits", "credit_amounts"), BALANCE_CASES, ids=[c[0] for c in BALANCE_CASES])
   async def test_case(self, session: AsyncSession, name: str, debits: list[str], credit_amounts: list[str]) -> None:

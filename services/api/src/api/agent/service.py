@@ -2,27 +2,18 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, NoReturn, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.accruals_accounts import is_interim_balance_account
+from api.bookkeeping.result_account_ranges import is_bas_result_account
+from api.common.invariants.zod import AccountNumberSchema as AccountNumber
+from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
-
-# src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
-# missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
-# stub (RULINGS ruling 1): agent owns the worklist and replaces this line when it ports types.ts.
-NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
-  "manual",
-  "bank_transaction",
-  "supplier_invoice_registered",
-  "supplier_invoice_paid",
-  "supplier_invoice_cash_payment",
-  "import",
-  "webshop_order",
-  "inbox_item",
-)
-
+from api.common.structured_errors import get_error_entry
+from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
 
 # src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
 # (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
@@ -62,10 +53,11 @@ async def ensure_tic_snapshot(
   upgrade_v1: bool = False,
   timeout_ms: int = 5_000,
   purpose: str | None = None,
+  require_keys: Sequence[str] = (),
 ) -> TicSnapshotResult:
   """src/lib/agent/composer/tic-fetch.ts ensureTicSnapshot: the cached companies.tic_snapshot while fresher than 7
-  days (and not a v1 shape when upgrade_v1), else a live TIC /profile fetch persisted on the company ('fetched'), else
-  'fallback' with whatever was cached. Accounted's cookieHeader/origin self-fetch parameters have no counterpart: the
+  days (and not a v1 shape when upgrade_v1, and holding every key of require_keys), else a live TIC /profile fetch
+  persisted on the company ('fetched'), else 'fallback' with whatever was cached. Accounted's cookieHeader/origin self-fetch parameters have no counterpart: the
   agent module calls the TIC service directly. Accounted passed the caller's RLS-scoped client, which the port must
   replace with predicates on user_id: the companies read finds the row only when user_id is a member of the company
   (caller_is_company_member; otherwise 'fallback' with no cache and no fetch), and the tic_snapshot persist matches
@@ -88,7 +80,7 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
 
 
 # src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned
-# by tests/parity/bookkeeping/test_parity_owner_values.py): the source types whose posted verifikat need an underlag.
+# by tests/documents/test_agent_stub_values.py): the source types whose posted verifikat need an underlag.
 NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "manual",
   "bank_transaction",
@@ -97,6 +89,7 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "supplier_invoice_cash_payment",
   "import",
   "webshop_order",
+  "pos_daily_sales",
   "inbox_item",
 )
 
@@ -282,6 +275,79 @@ class OperationStub:
 PACKAGES_ENABLE = OperationStub("packages.enable", "src/lib/operations/packages.ts:packagesEnable")
 PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/packages.ts:packagesDisable")
 
+# src/lib/operations/journal-entries.ts journalEntriesStrikeLines / journalEntriesCorrectMetadata (agent.api.08): the
+# inline rättelse behind v1 and an approved proposal, on {journal_entry_id, ...the route's body}. Needed by
+# bookkeeping.tests.07.
+JOURNAL_ENTRIES_STRIKE_LINES = OperationStub("journal-entries.strike-lines", "src/lib/operations/journal-entries.ts:journalEntriesStrikeLines")
+JOURNAL_ENTRIES_CORRECT_METADATA = OperationStub("journal-entries.correct-metadata", "src/lib/operations/journal-entries.ts:journalEntriesCorrectMetadata")
+
+
+# src/lib/operations/accrual-schedules.ts (agent.api.17): the "Ny periodisering" create fields, their period refine
+# and the operation. Owner-value stubs (RULINGS ruling 1, pinned by tests/bookkeeping/test_accrual_create_route.py):
+# the dashboard route POST /bookkeeping/accruals validates its body with them before agent lands. agent replaces them
+# when it ports accrual-schedules.ts; ACCRUAL_SCHEDULES_CREATE.run is createManualAccrualSchedule (bookkeeping.api.14)
+# with manualResult on the created row.
+class CreateManualAccrualFields(ZodModel):
+  direction: Literal["expense", "revenue"]
+  amount_sek: Annotated[ZMoney, gt(0), lte(99999999)]
+  balance_account: Annotated[AccountNumber, refine(is_interim_balance_account, "Balanskontot måste vara ett 17xx- eller 29xx-konto.")]
+  target_account: Annotated[AccountNumber, refine(is_bas_result_account, "Resultatkontot måste vara ett konto i klass 3-8.")]
+  period_start: SaneIsoDate
+  months: Annotated[ZInt, gte(1), lte(120)] = OMIT
+  period_end: SaneIsoDate = OMIT
+  description: Annotated[ZString, trim(), min_len(1), max_len(500)]
+  dimensions: dict[str, ZString] = OMIT
+  origin_journal_entry_id: Annotated[ZString, uuid()] = OMIT
+
+
+def create_names_period(value: Any) -> bool:
+  """createNamesPeriod: the input gives months or period_end."""
+  return getattr(value, "months", None) is not None or getattr(value, "period_end", None) is not None
+
+
+CREATE_NEEDS_A_PERIOD = {"message": "Ange antal månader eller ett slutdatum.", "path": ["months"]}
+
+ACCRUAL_SCHEDULES_CREATE = OperationStub("accrual-schedules.create", "src/lib/operations/accrual-schedules.ts:accrualSchedulesCreate")
+
+
+# The same file's "Ändra periodisering" fields and "Ångra periodisering" operation, for PATCH /bookkeeping/accruals/{id}
+# and POST .../cancel (bookkeeping.api.13; pinned by tests/bookkeeping/test_accrual_plan_routes.py).
+# ACCRUAL_SCHEDULES_CANCEL.run is cancelManualSchedule (bookkeeping.api.14) on {accrual_schedule_id}.
+class ReplanAccrualFields(ZodModel):
+  period_end: SaneIsoDate = OMIT
+  release_day: Annotated[ZInt, gte(1), lte(31)] | None = None
+
+
+def replan_changes_something(value: Any) -> bool:
+  """replanChangesSomething: the body names period_end or release_day (an explicit null release_day is a change)."""
+  return bool({"period_end", "release_day"} & value.model_fields_set)
+
+
+REPLAN_NEEDS_A_CHANGE = {"error": "Ange ett nytt slutdatum, en ny bokföringsdag eller båda.", "path": ["period_end"]}
+
+ACCRUAL_SCHEDULES_CANCEL = OperationStub("accrual-schedules.cancel", "src/lib/operations/accrual-schedules.ts:accrualSchedulesCancel")
+
+
+class OperationError(Exception):
+  """src/lib/operations/errors.ts OperationError: a failed operation outcome as a raised value, for the doors that report
+  failures by raising. The registry code rides on `code`, the outcome's own next step on `remediation`. Ported ahead with
+  throw_outcome_failure by bookkeeping.api.13 (the automatic lock); agent moves both when it ports the file."""
+
+  def __init__(self, code: str, *, details: Any = None, message_sv: str | None = None, remediation: Any = None) -> None:
+    entry = get_error_entry(code)
+    super().__init__(message_sv if message_sv is not None else entry.message_sv if entry is not None else code)
+    self.code = code
+    self.details = details
+    if remediation:
+      self.remediation = remediation
+
+
+def throw_outcome_failure(outcome: Any) -> NoReturn:
+  """src/lib/operations/errors.ts throwOutcomeFailure: raise the failure of an outcome; a wrapped error is re-raised as is."""
+  if outcome.error:
+    raise outcome.error
+  raise OperationError(outcome.code, details=outcome.details, message_sv=outcome.message_sv, remediation=getattr(outcome, "remediation", None))
+
 
 async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool) -> Any:
   """src/lib/operations/stage.ts stageOperation (agent.api.23): the operation's dry run, then a pending_operations row
@@ -324,6 +390,30 @@ async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id:
   PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
   inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
   raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
+
+
+async def insert_staged_operation(session: AsyncSession, input_: Mapping[str, Any], log: Any = None) -> dict[str, Any]:
+  """src/lib/pending-operations/stage.ts insertStagedOperation: a pending_operations row outside MCP's staging path.
+  `input_` is the TS's StagedOperationInsert in snake_case (company_id, user_id, operation_type, title, params,
+  preview_data, actor: {type, id?, label?}, date_for_period_check?, compliance_note?, agent_reason?); answers
+  `{row, periodStatus?}`. Stub (PLAN 4.10), needed by bookkeeping.api.13 (booking_review_stage)."""
+  raise PortStub("src/lib/pending-operations/stage.ts:insertStagedOperation")
+
+
+async def staged_booking_review(session: AsyncSession, company_id: UUID | str, op: Mapping[str, Any]) -> Any:
+  """src/lib/pending-operations/staged-booking-review.ts stagedBookingReview: the block a staged supplier invoice from the
+  Inkorg matches, any other operation through api.bookkeeping.booking_review_operation_gate.operation_booking_review;
+  answers its OperationBookingReview or None. Stub (PLAN 4.10), needed by bookkeeping.api.13
+  (test_booking_review_supplier_invoices.py)."""
+  raise PortStub("src/lib/pending-operations/staged-booking-review.ts:stagedBookingReview")
+
+
+async def apply_company_grant(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/grants/enforce.ts applyCompanyGrant: whether a company grant approves the key's staged operation. `input_` is
+  `{company_id, user_id, operation_id, credential: {actor_type, api_key_id, unattended_commit_limit}, user_email?, log}`;
+  answers `{applied: true, ...}` or `{applied: false, reason}`. Stub (PLAN 4.10), needed by bookkeeping.api.13
+  (test_booking_review_approval_gate.py)."""
+  raise PortStub("src/lib/grants/enforce.ts:applyCompanyGrant")
 
 
 async def commit_pending_operation(
@@ -575,3 +665,11 @@ async def record_inbox_decision(
   deletion keeps the item's row as it was, so it can be put back). Behaving PortStub (PLAN 4.10), needed by
   documents.delta.01 (deleteInboxItem): records nothing and never raises, as the TS never throws; agent.api.26 ports
   it."""
+
+
+async def get_booking_why_data(session: AsyncSession, company_id: UUID, journal_entry_id: str, *, log: Any) -> dict[str, Any] | None:
+  """src/lib/suggestion-log/receipt-display-data.ts getBookingWhyData: what "Därför bokades den så" renders for one
+  verifikat (its commit actor, its decisions, the people the view names), or None when the company has no such verifikat.
+  Accounted's profilesClient (the service client past `profiles` RLS) has no counterpart: the port reads the names itself.
+  Stub (PLAN 4.10), needed by bookkeeping.api.13."""
+  raise PortStub("src/lib/suggestion-log/receipt-display-data.ts:getBookingWhyData")

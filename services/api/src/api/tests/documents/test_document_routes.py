@@ -12,14 +12,13 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from api.bookkeeping import document_service
+from api.bookkeeping import documents_bucket
 from api.bookkeeping import service as bookkeeping
 from api.documents import preview
 from api.events import bus
 from api.tests.documents.conftest import anonymous, insert_doc, make_viewer, seed
 from api.tests.documents.test_document_collection_routes import StagedBucket, inbox_item
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,10 +28,6 @@ pytestmark = pytest.mark.asyncio
 JE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 PDF = b"%PDF-1.4\nreceipt\n%%EOF\n"
 UPLOAD_ID = "33333333-3333-4333-8333-333333333333"
-
-FILE_CLEANUP = behind_pin(
-  "files", "src/lib/core/documents/document-service.ts", "delete_document removes the files without the head's still-named and company checks"
-)
 
 
 class UploadRecorder:
@@ -235,7 +230,7 @@ class TestPostDocuments:
     self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     staged = StagedBucket()
-    monkeypatch.setattr(document_service, "bucket", lambda: staged)
+    monkeypatch.setattr(documents_bucket, "documents_bucket", lambda: staged)
     bytes_ = b"%PDF-1.4\nbig scan\n%%EOF\n"
     path = f"documents/{tenant.company_id}/{tenant.user_id}/pending/{UPLOAD_ID}_skanning.pdf"
     staged.objects[path] = bytes_
@@ -250,7 +245,7 @@ class TestPostDocuments:
   async def test_returns_404_when_the_staged_file_is_not_in_storage(
     self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setattr(document_service, "bucket", lambda: StagedBucket())
+    monkeypatch.setattr(documents_bucket, "documents_bucket", lambda: StagedBucket())
     res = await client.post("/documents", data={"upload_id": UPLOAD_ID, "file_name": "skanning.pdf", "mime_type": "application/pdf"})
     assert (res.status_code, res.json()["error"]["code"]) == (404, "DOCUMENT_UPLOAD_NOT_FOUND")
     assert upload.calls == []
@@ -261,7 +256,7 @@ class Signer:
     self.calls: list[tuple[str, int]] = []
     self.answer: tuple[str | None, str | None] = ("https://example.com/signed", None)
 
-  async def __call__(self, storage_path: str, expires_in: int) -> tuple[str | None, str | None]:
+  async def __call__(self, _bucket: Any, storage_path: str, expires_in: int) -> tuple[str | None, str | None]:
     self.calls.append((storage_path, expires_in))
     return self.answer
 
@@ -269,7 +264,7 @@ class Signer:
 @pytest.fixture
 def signer(monkeypatch: pytest.MonkeyPatch) -> Signer:
   fake = Signer()
-  monkeypatch.setattr(bookkeeping, "sign_documents_bucket_url", fake)
+  monkeypatch.setattr(documents_bucket, "create_signed_url", fake)
   return fake
 
 
@@ -532,17 +527,14 @@ class RemovingBucket:
 
 @pytest.fixture
 def removing(monkeypatch: pytest.MonkeyPatch) -> RemovingBucket:
-  from api.bookkeeping import document_service
-
   fake = RemovingBucket()
-  monkeypatch.setattr(document_service, "bucket", lambda: fake)
+  monkeypatch.setattr(documents_bucket, "documents_bucket", lambda: fake)
   return fake
 
 
 class TestDeleteDocumentFiles:
   """deleteDocument's file cleanup after the row is gone (document-service.ts at f55bc8614, bookkeeping.delta.28)."""
 
-  @FILE_CLEANUP
   async def test_keeps_a_file_another_row_still_names_and_removes_the_rest(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket
   ) -> None:
@@ -564,7 +556,6 @@ class TestDeleteDocumentFiles:
     assert (await client.delete(f"/documents/{doc}")).status_code == 200
     assert removing.removed == [[repointed, f"documents/{tenant.user_id}/kvitto.pdf", preview.preview_path(str(tenant.company_id), str(doc))]]
 
-  @FILE_CLEANUP
   async def test_removes_only_keys_inside_the_company(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket) -> None:
     """A row whose key is in another company's folder loses its row, not that file."""
     doc = await insert_doc(session, tenant, file_name="faktura.pdf", storage_path=f"documents/{uuid4()}/user-9/1767000000000_faktura.pdf")

@@ -17,30 +17,51 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine, journal_entry_edits, journal_queries, journal_rpc, payment_sync, supplier_invoice_underlag
+from api.bookkeeping import (
+  engine,
+  journal_entry_edits,
+  journal_queries,
+  journal_rpc,
+  payment_sync,
+  posting_port,
+  supplier_invoice_underlag,
+  voucher_delete_guard,
+  voucher_gaps,
+  voucher_owner,
+  voucher_warnings_guard,
+)
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.fiscal_year_service import OperationContext
+from api.bookkeeping.ledger_business_events import voucher_storno_business_event
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_error_code, pg_row
 from api.bookkeeping.service import bookkeeping_error_response
 from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_source
 from api.common.api_schemas.enums import VoucherSequenceNextQuerySchema
-from api.common.api_schemas.journal import CreateJournalEntrySchema, RetagLineDimensionsSchema
+from api.common.api_schemas.journal import DASHBOARD_VOUCHER_SOURCE_TYPES, CommitJournalEntryDraftSchema, CreateJournalEntrySchema, RetagLineDimensionsSchema
 from api.common.api_schemas.periods import SaveGapExplanationSchema, VoucherGapQuerySchema
-from api.common.dates import today_iso_utc
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response
+from api.common.errors import error_response, error_response_from_code
+from api.common.http import PRIVATE_NO_STORE_HEADERS
+from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
+from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, safe_parse, zod_output
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, safe_parse, uuid, zod_output
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryDeleted, event
+from api.reconciliation import voucher_bank_link
 
 _PREFIX = "/bookkeeping/journal-entries"
 
 _NOT_FOUND = "Verifikationen kunde inte hittas."
+
+# lib/bookkeeping/rattelse-flags.ts: what one rattelse-flags request may ask about; the list asks in batches of this size.
+RATTELSE_FLAGS_MAX_IDS = 200
 
 
 def _operation_context(ctx: RouteContext) -> OperationContext:
@@ -57,8 +78,8 @@ async def rattelse_flags(request: Request, ctx: RouteContext) -> Response:
   ids = [js_trim(s) for s in (values[0] if values else "").split(",") if js_trim(s)]
   if not ids:
     return JSONResponse({"data": []})
-  if len(ids) > 200:
-    return JSONResponse({"error": "Högst 200 verifikat per anrop."}, status_code=400)
+  if len(ids) > RATTELSE_FLAGS_MAX_IDS:
+    return JSONResponse({"error": f"Högst {RATTELSE_FLAGS_MAX_IDS} verifikat per anrop."}, status_code=400)
   try:
     async with ctx.session.begin_nested():
       rows = (
@@ -106,7 +127,10 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
       row = (
         (
           await session.execute(
-            text("SELECT id, source_type, source_id FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"),
+            text(
+              "SELECT id, source_type, source_id, import_batch_id, reverses_id FROM journal_entries"
+              + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
+            ),
             {"id": entry_id, "c": company_id},
           )
         )
@@ -116,6 +140,13 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
     entry_before = pg_row(row) if row is not None else None
   except DBAPIError:
     entry_before = None
+
+  # An SIE-imported verifikat, or the storno of an undone SIE import, is never deletable: the database refuses it
+  # (retain_sie_batch_entry, retain_sie_undo_reversal). Refuse here, before anything is read or reverted, with a typed
+  # 409 that names the way out (PH 212, crm#1438).
+  sie_block = await voucher_delete_guard.read_sie_delete_block(session, company_id, entry_before) if entry_before else None
+  if sie_block:
+    return error_response_from_code(voucher_delete_guard.SIE_DELETE_BLOCK_CODE[sie_block], ctx.log, request_id=ctx.request_id, details={"entry_id": entry_id})
 
   customer_payment_entry = entry_before if entry_before and payment_sync.is_customer_payment_source_type(entry_before["source_type"]) else None
   # Read now: after the delete the FKs are cleared and the rows can no longer be found by entry id. A failed read
@@ -137,6 +168,13 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
   try:
     data = await engine.delete_last_voucher(session, company_id, entry_id)
   except journal_rpc.RpcError as error:
+    # The same refusals raised by the triggers themselves (the state changed since the read above): an expected
+    # answer, not a failure.
+    raised_block = voucher_delete_guard.sie_delete_block_from_db_error(error)
+    if raised_block:
+      return error_response_from_code(
+        voucher_delete_guard.SIE_DELETE_BLOCK_CODE[raised_block], ctx.log, request_id=ctx.request_id, details={"entry_id": entry_id}
+      )
     ctx.log.error("delete_last_voucher failed", entryId=entry_id, error=error.message)
     return JSONResponse({"error": get_error_message(error, context="journal_entry", status_code=400)}, status_code=400)
 
@@ -164,6 +202,27 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
     session=session,
   )
   return JSONResponse({"data": data})
+
+
+# ── GET /bookkeeping/journal-entries/{id}/decision-receipts ──────────────────────────────────────────────────
+
+
+@router.get(f"{_PREFIX}/{{entry_id}}/decision-receipts", summary='What "Därför bokades den så" shows for one verifikat', response_model=None)
+@with_route_context("bookkeeping.journal_entry.decision_receipts")
+async def get_decision_receipts(ctx: RouteContext, entry_id: str) -> Response:
+  """The entry's commit actor (committed_actor_*, commit_method, the entry's user), its decisions (the newest receipt in
+  full, up to 10 others as when, who and source, and the total; null when they could not be read) and the people the
+  view names. The verifikat page and the Inkorg read it. Read-only: nothing is written to the entry.
+
+  Private, no-store: the payload carries names and accounts."""
+  if not safe_parse(Annotated[ZString, uuid()], entry_id).success:
+    return error_response_from_code(
+      "VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"field": "id", "message": "Journal entry id must be a UUID."}
+    )
+  data = await operations.get_booking_why_data(ctx.session, ctx.company_id, entry_id, log=ctx.log)
+  if not data:
+    return error_response_from_code("JOURNAL_ENTRY_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  return JSONResponse({"data": data}, headers=PRIVATE_NO_STORE_HEADERS)
 
 
 # ── PATCH /bookkeeping/journal-entries/{id} ──────────────────────────────────────────────────────────────────
@@ -307,16 +366,114 @@ async def journal_entry_chain(ctx: RouteContext, entry_id: str) -> Response:
       max_number = None
     is_last_in_series = max_number is not None and max_number == entry["voucher_number"]
 
-  return JSONResponse({"data": {"entry": entry, "chain": chain, "is_last_in_series": is_last_in_series}})
+  # Where the page would offer "Radera verifikat", whether the database refuses that delete whatever the user does:
+  # an SIE-imported verifikat or the storno of an undone SIE import (PH 212, crm#1438). The page then offers no
+  # delete. The reversed original is in the chain already.
+  delete_block: str | None = None
+  if entry["status"] == "draft" or is_last_in_series:
+    original = next((linked for linked in chain if linked["id"] == entry["reverses_id"]), None) if entry["reverses_id"] else None
+    # `chain.find` answered undefined when the original is not in it: the guard reads it then.
+    delete_block = (
+      await voucher_delete_guard.read_sie_delete_block(ctx.session, ctx.company_id, entry, original)
+      if original is not None
+      else await voucher_delete_guard.read_sie_delete_block(ctx.session, ctx.company_id, entry)
+    )
+
+  return JSONResponse({"data": {"entry": entry, "chain": chain, "is_last_in_series": is_last_in_series, "delete_block": delete_block}})
 
 
 # ── POST /bookkeeping/journal-entries/{id}/commit ────────────────────────────────────────────────────────────
 
 
+async def _draft_for_commit(ctx: RouteContext, entry_id: str) -> dict[str, Any] | None:
+  """`.select('entry_date, description, source_type, lines:journal_entry_lines(account_number, debit_amount,
+  credit_amount)').maybeSingle()`, whose error the TS ignored (the commit answers for a draft that is not there)."""
+  try:
+    async with ctx.session.begin_nested():
+      head = (
+        (
+          await ctx.session.execute(
+            text("""
+              SELECT id, entry_date, description, source_type FROM journal_entries
+               WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+            """),
+            {"id": entry_id, "c": ctx.company_id},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+      if head is None:
+        return None
+      lines = (
+        await ctx.session.execute(
+          text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = :id"), {"id": head["id"]}
+        )
+      ).mappings()
+      draft = pg_row(head)
+      del draft["id"]
+      return {**draft, "lines": [pg_row(line) for line in lines]}
+  except DBAPIError:
+    return None
+
+
 @router.post(f"{_PREFIX}/{{entry_id}}/commit", summary="Commit a draft verifikat", response_model=None)
-@with_route_context("bookkeeping.journal-entry.commit", require_write=True)
-async def commit_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
-  posted = await engine.commit_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id, "user_accept")
+@with_route_context("bookkeeping.journal-entry.commit", require_write=True, uuid_params={"entry_id": "JOURNAL_ENTRY_NOT_FOUND"})
+async def commit_journal_entry(request: Request, ctx: RouteContext, entry_id: str) -> Response:
+  # The body is optional (older callers POST none): its one field is the warnings the person confirmed. Malformed
+  # JSON is a caller bug: 400.
+  acknowledged: list[str] | None = None
+  raw_text = (await request.body()).decode("utf-8", errors="replace")
+  if raw_text.strip():
+    try:
+      parsed_json = json_parse(raw_text)
+    except (ValueError, RecursionError):
+      return error_response_from_code(
+        "VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, message_sv="Ogiltig JSON i förfrågan.", message_en="Body is not valid JSON."
+      )
+    parsed = safe_parse(CommitJournalEntryDraftSchema, parsed_json)
+    if not parsed.success:
+      assert parsed.error is not None
+      issues = [{"code": i.code, **i.params, "path": list(i.path), "message": i.message} for i in parsed.error.issues]
+      return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"issues": issues})
+    acknowledged = zod_output(parsed.data).get("acknowledged_warnings")
+
+  # A typed draft (the voucher form's "spara som utkast", an agent's or an API draft) meets the same booking-time
+  # warnings as a direct posting; drafts other flows generate keep their own checks.
+  draft = await _draft_for_commit(ctx, entry_id)
+  typed = draft is not None and draft["source_type"] in DASHBOARD_VOUCHER_SOURCE_TYPES
+  guard = (
+    await voucher_warnings_guard.run_voucher_warnings_guard(
+      ctx.session,
+      ctx.company_id,
+      {"entry_date": draft["entry_date"], "description": draft["description"] or "", "lines": draft["lines"]},
+      ctx.log,
+      acknowledged=acknowledged,
+      exclude_journal_entry_id=entry_id,
+    )
+    if draft is not None and typed
+    else None
+  )
+  if guard is not None and not guard["ok"]:
+    return error_response_from_code(guard["code"], ctx.log, details=guard["details"], request_id=ctx.request_id)
+
+  # A draft made through the posting port carries its event link already: the commit records nothing in any mode.
+  posted = await posting_port.commit_journal_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id=entry_id, commit_method="user_accept")
+  if guard is not None and guard["ok"] and guard["acknowledged"]:
+    await voucher_warnings_guard.record_voucher_warnings_acknowledged(
+      ctx.session,
+      company_id=ctx.company_id,
+      user_id=ctx.user.id,
+      journal_entry_id=entry_id,
+      warnings=guard["acknowledged"],
+      door="dashboard_draft_commit",
+      log=ctx.log,
+    )
+  # A posted typed verifikat meets the open bank row it books.
+  if draft is not None and typed:
+    await voucher_bank_link.link_open_bank_rows_to_voucher(
+      ctx.session, ctx.company_id, ctx.user.id, {"journal_entry_id": entry_id, "entry_date": draft["entry_date"], "lines": draft["lines"]}, ctx.log
+    )
   return JSONResponse({"data": posted})
 
 
@@ -359,8 +516,18 @@ async def reverse_journal_entry(request: Request, ctx: RouteContext, entry_id: s
         status_code=400,
       )
     allow_deep_chain = parsed.data.allow_deep_chain is True
-  reversal = await engine.reverse_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id, None, allow_deep_chain=allow_deep_chain)
-  return JSONResponse({"data": reversal})
+  reversal = await posting_port.reverse_journal_entry(
+    ctx.session,
+    ctx.company_id,
+    ctx.user.id,
+    entry_id=entry_id,
+    options={"allowDeepChain": allow_deep_chain},
+    event=lambda: voucher_storno_business_event(entry_id=entry_id, occurred_on=today_iso_stockholm(), link_basis=link_basis_columns("user_created")),
+  )
+  # The object the verifikat books, if any: a storno leaves it as it was (an invoice stays open), so the answer names
+  # it and its own action.
+  owned_by = await voucher_owner.voucher_owner_or_null(ctx.session, ctx.company_id, {"id": entry_id})
+  return JSONResponse({"data": reversal, "owned_by": owned_by})
 
 
 # ── GET /bookkeeping/journal-entries/{id}/retag-log ──────────────────────────────────────────────────────────
@@ -369,6 +536,10 @@ async def reverse_journal_entry(request: Request, ctx: RouteContext, entry_id: s
 @router.get(f"{_PREFIX}/{{entry_id}}/retag-log", summary="The verifikat's dimension retag history", response_model=None)
 @with_route_context("bookkeeping.journal_entry.retag_log")
 async def retag_log(ctx: RouteContext, entry_id: str) -> Response:
+  # An id that is not a uuid names no verifikat: 404 before the query, which Postgres refused with a uuid parse error
+  # (answered as a 500).
+  if not is_uuid(entry_id):
+    return error_response_from_code("JOURNAL_ENTRY_NOT_FOUND", ctx.log, request_id=ctx.request_id)
   try:
     async with ctx.session.begin_nested():
       rows = (
@@ -435,65 +606,31 @@ async def list_voucher_gaps(request: Request, ctx: RouteContext) -> Response:
     query = validate_query(request.query_params, VoucherGapQuerySchema, log=ctx.log, operation="voucher_gaps.list")
   except ValidationFailed as e:
     return e.response
-  fiscal_period_id = str(query.fiscal_period_id)
-  voucher_series = query.voucher_series or None
 
+  # The listing every door shares (voucher_gaps): series A is checked when the year has no sequence row, and any
+  # failed read is a 500, never "no gaps" on a compliance view whose check did not run.
   try:
-    async with ctx.session.begin_nested():
-      series_rows = (
-        await ctx.session.execute(
-          text(
-            "SELECT voucher_series FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:fp AS uuid)"
-            + (" AND voucher_series = :s" if voucher_series else "")
-          ),
-          {"c": ctx.company_id, "fp": fiscal_period_id, **({"s": voucher_series} if voucher_series else {})},
-        )
-      ).all()
-  except DBAPIError as e:
-    ctx.log.error("voucher series lookup failed", error=repr(e))
-    return JSONResponse({"error": get_error_message(e)}, status_code=500)
+    listing = await voucher_gaps.list_voucher_gaps(
+      ctx.session, ctx.company_id, str(query.fiscal_period_id), series=query.voucher_series or None, with_cancelled=True
+    )
+  except voucher_gaps.VoucherGapCheckError as err:
+    ctx.log.error("voucher gap listing failed", error=str(err))
+    return JSONResponse({"error": get_error_message(err)}, status_code=500)
 
-  if not series_rows:
-    return JSONResponse({"data": {"gaps": [], "totalGaps": 0, "unexplainedGaps": 0}})
-
-  all_gaps: list[dict[str, Any]] = []
-  for (series,) in series_rows:
-    try:
-      gaps = await journal_rpc.detect_voucher_gaps(ctx.session, ctx.company_id, fiscal_period_id, series)
-    except journal_rpc.RpcError as e:
-      # A failing detection MUST surface: dropping the series would render "no gaps" on a compliance view when the
-      # check did not run.
-      ctx.log.error("detect_voucher_gaps failed", error=e.message, series=series)
-      return JSONResponse({"error": get_error_message(e)}, status_code=500)
-    all_gaps.extend({"series": series, "gap_start": g["gap_start"], "gap_end": g["gap_end"], "explanation": None} for g in gaps)
-
-  if all_gaps:
-    try:
-      async with ctx.session.begin_nested():
-        explanations = (
-          (
-            await ctx.session.execute(
-              text("""
-                SELECT id, voucher_series, gap_start, gap_end, explanation, user_id, created_at FROM voucher_gap_explanations
-                 WHERE company_id = :c AND fiscal_period_id = CAST(:fp AS uuid)
-              """),
-              {"c": ctx.company_id, "fp": fiscal_period_id},
-            )
-          )
-          .mappings()
-          .all()
-        )
-    except DBAPIError:
-      explanations = []
-    # new Map(entries): a later row with the same key wins.
-    by_key = {f"{e['voucher_series']}:{e['gap_start']}:{e['gap_end']}": pg_row(e) for e in explanations}
-    for gap in all_gaps:
-      match = by_key.get(f"{gap['series']}:{gap['gap_start']}:{gap['gap_end']}")
-      if match:
-        gap["explanation"] = {k: match[k] for k in ("id", "explanation", "user_id", "created_at")}
-
+  all_gaps = listing.gaps
   unexplained = sum(1 for g in all_gaps if not g["explanation"])
-  return JSONResponse({"data": {"gaps": all_gaps, "totalGaps": len(all_gaps), "unexplainedGaps": unexplained}})
+  return JSONResponse(
+    {
+      "data": {
+        "gaps": all_gaps,
+        "totalGaps": len(all_gaps),
+        "unexplainedGaps": unexplained,
+        # Numbers held by a cancelled verifikat: used, so no gap, but shown in no journal list; the gap notice lists
+        # them as makulerade.
+        "cancelled": listing.cancelled or [],
+      }
+    }
+  )
 
 
 async def _is_team_admin(ctx: RouteContext) -> bool:
@@ -520,39 +657,22 @@ async def explain_voucher_gap(request: Request, ctx: RouteContext) -> Response:
   except ValidationFailed as e:
     return e.response
 
-  # What RLS enforced (owner/admin of the company's team): its refusal was 42501.
-  if not await _is_team_admin(ctx):
-    return JSONResponse({"error": "Only company owners and admins can document gap explanations"}, status_code=403)
-
-  try:
-    async with ctx.session.begin_nested():
-      row = (
-        (
-          await ctx.session.execute(
-            text("""
-              INSERT INTO voucher_gap_explanations (company_id, user_id, fiscal_period_id, voucher_series, gap_start, gap_end, explanation)
-              VALUES (:c, :u, CAST(:fp AS uuid), :s, :gs, :ge, :ex)
-              ON CONFLICT (company_id, fiscal_period_id, voucher_series, gap_start, gap_end)
-              DO UPDATE SET user_id = EXCLUDED.user_id, explanation = EXCLUDED.explanation
-              RETURNING *
-            """),
-            {
-              "c": ctx.company_id,
-              "u": ctx.user.id,
-              "fp": str(body.fiscal_period_id),
-              "s": body.voucher_series,
-              "gs": body.gap_start,
-              "ge": body.gap_end,
-              "ex": body.explanation,
-            },
-          )
-        )
-        .mappings()
-        .one()
-      )
-  except DBAPIError as e:
-    return JSONResponse({"error": get_error_message(e)}, status_code=500)
-  return JSONResponse({"data": pg_row(row)})
+  # Insert only, through the write every door shares: an explanation is write-once (DECISIONS 2026-10-01), so an
+  # explained gap answers 409 instead of being overwritten without a trace. The service also refuses a series outside
+  # A-Z and a reversed range. What RLS enforced on the insert (owner/admin of the company's team, its refusal 42501)
+  # is the write_allowed flag.
+  result = await voucher_gaps.save_voucher_gap_explanation(ctx.session, ctx.company_id, ctx.user.id, zod_output(body), write_allowed=await _is_team_admin(ctx))
+  if not result["ok"]:
+    if result["code"] == "FORBIDDEN":
+      return JSONResponse({"error": "Only company owners and admins can document gap explanations"}, status_code=403)
+    if result["status"] == 500:
+      ctx.log.error("voucher gap explanation save failed", details=result.get("details"))
+    entry = get_error_entry(result["code"])
+    return JSONResponse(
+      {"error": entry.message_sv if entry is not None else get_error_message(result["code"]), "code": result["code"], "details": result.get("details")},
+      status_code=result["status"],
+    )
+  return JSONResponse({"data": result["data"]})
 
 
 # ── GET /bookkeeping/voucher-sequences ───────────────────────────────────────────────────────────────────────
@@ -561,25 +681,21 @@ async def explain_voucher_gap(request: Request, ctx: RouteContext) -> Response:
 @router.get("/bookkeeping/voucher-sequences", summary="The active company's voucher sequences", response_model=None)
 @with_route_context("voucher_sequence.list")
 async def list_voucher_sequences(ctx: RouteContext) -> Response:
-  """Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
-  (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
-  route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
-  `data || []` did."""
-  try:
-    rows = (
-      await ctx.session.execute(
-        text("""
-          SELECT voucher_series, last_number, fiscal_period_id FROM voucher_sequences
-          WHERE company_id = :c ORDER BY voucher_series
-        """),
-        {"c": ctx.company_id},
-      )
-    ).mappings()
-    data = [pg_row(row) for row in rows]
-  except DBAPIError as e:
-    ctx.log.error("voucher_sequences read failed", error=get_error_message(e))
-    data = []
-  return JSONResponse({"data": data})
+  """Fortknox-only: the voucher_sequences reads Accounted made with the browser Supabase client, VoucherSeriesManager's
+  (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`) and the series
+  filter's readSeriesInUse (lib/bookkeeping/series-filter-letters.ts), as a route over the active company (what RLS scoped
+  them to). A failed read is an error response: the manager's client reads it as [] (the component's `data || []`), the
+  filter's throws, as each did."""
+  rows = (
+    await ctx.session.execute(
+      text("""
+        SELECT voucher_series, last_number, fiscal_period_id FROM voucher_sequences
+        WHERE company_id = :c ORDER BY voucher_series
+      """),
+      {"c": ctx.company_id},
+    )
+  ).mappings()
+  return JSONResponse({"data": [pg_row(row) for row in rows]})
 
 
 # ── GET /bookkeeping/voucher-sequences/next ──────────────────────────────────────────────────────────────────
@@ -597,9 +713,9 @@ async def next_voucher_number(request: Request, ctx: RouteContext) -> Response:
   source_type = query.source_type or None
   cash_account_id = str(query.cash_account_id) if query.cash_account_id else None
 
-  # new Date().toISOString(): the UTC date. Vouchers are numbered per fiscal period, so the preview reflects the
-  # period of the entry's date (a back-dated payment, say), not today's.
-  date = query.date or today_iso_utc()
+  # todayIsoStockholm(): the Swedish calendar day. Vouchers are numbered per fiscal period, so the preview reflects
+  # the period of the entry's date (a back-dated payment, say), not today's.
+  date = query.date or today_iso_stockholm()
 
   try:
     async with ctx.session.begin_nested():
@@ -684,20 +800,3 @@ class _MultipleRows(Exception):
 
   def __init__(self) -> None:
     super().__init__(self.message)
-
-
-# ── GET /bookkeeping/no-doc-required ─────────────────────────────────────────────────────────────────────────
-
-
-@router.get("/bookkeeping/no-doc-required", summary="The verifikat flagged as needing no underlag", response_model=None)
-@with_route_context("journal_entry.no_doc_required.list")
-async def list_no_doc_required(ctx: RouteContext) -> Response:
-  """The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
-  "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap)."""
-  rows = (
-    await ctx.session.execute(
-      text("SELECT journal_entry_id, reason FROM journal_entry_no_doc_required WHERE company_id = :c ORDER BY journal_entry_id ASC"),
-      {"c": ctx.company_id},
-    )
-  ).mappings()
-  return JSONResponse({"data": [pg_row(r) for r in rows]})

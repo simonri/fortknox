@@ -17,7 +17,7 @@ from api.accounts.ops import attempt, db_message, sqlstate
 from api.bookkeeping import accruals_accounts, accruals_from_invoices, booking_mode, document_service, engine, slp_lines, vat_registration
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.rows import pg_row
-from api.bookkeeping.service import is_bookkeeping_error
+from api.bookkeeping.service import is_bookkeeping_error, link_basis_columns
 from api.bookkeeping.supplier_invoice_description import build_supplier_description
 from api.common.error_messages import get_error_message
 from api.companies.entity_type import parse_entity_type
@@ -561,7 +561,7 @@ async def create_supplier_invoice(
   primary_journal_entry_id = payment_journal_entry_id or registration_journal_entry_id
   if document_id and primary_journal_entry_id and not paid_privately:
     try:
-      await document_service.link_to_journal_entry(session, company, document_id, primary_journal_entry_id)
+      await document_service.link_to_journal_entry(session, company, document_id, primary_journal_entry_id, link_basis_columns("user_created"))
     except Exception as err:
       log.warning(
         "supplier invoice document could not be linked to journal entry", documentId=document_id, journalEntryId=primary_journal_entry_id, error=str(err)

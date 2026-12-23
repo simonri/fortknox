@@ -12,7 +12,8 @@ from typing import Any, TypedDict
 
 from api.bookkeeping.booking_templates import BOOKING_TEMPLATES, find_matching_templates, get_template_by_id, template_applies_to_form
 from api.bookkeeping.category_mapping import get_expense_account_for_category
-from api.bookkeeping.counterparty_templates import format_counterparty_name, normalize_counterparty_name, to_counterparty_template_id
+from api.bookkeeping.counterparty_template_format import format_counterparty_name, to_counterparty_template_id
+from api.bookkeeping.counterparty_templates import normalize_counterparty_name
 from api.bookkeeping.proposal import proposal_from_template
 from api.common.zod import compile_js_regex
 from api.tax import service as tax

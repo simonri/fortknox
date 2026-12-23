@@ -1,180 +1,152 @@
 """Posted verifikat that lack underlag, scoped by the journal list's filters (port of
-src/lib/bookkeeping/missing-underlag.ts, ported early by bookkeeping.api.02 for the journal list's missing_underlag
-filter and the bulk "Inget underlag krävs" route, so the two can never disagree).
+src/lib/bookkeeping/missing-underlag.ts at f55bc8614, ported early by bookkeeping.delta.04 for the journal list's
+missing_underlag filter and the bulk "Inget underlag krävs" route, so the two can never disagree).
 
-The predicate mirrors the verifikat_without_documents RPC: posted + document-requiring source type, no
-current-version document, no BFL 5 kap 7 § hänvisning (a supplier invoice whose retained document is anchored to a
-journal entry, or a customer invoice that points at the entry), no journal_entry_no_doc_required exemption.
-
-Accounted chunked the id lookups (150 per PostgREST .in(), for URL length); here each lookup carries the whole
-candidate list as one array parameter, which has no URL to outgrow.
+Resolved by list_verifikat_missing_underlag (api.bookkeeping.verifikat_list_rpc) in ONE statement: the
+verifikat_without_documents predicate (posted + document-requiring source type, no current-version document, no BFL 5
+kap 7 § hänvisning via a supplier invoice whose retained document is anchored or via an issued customer invoice that
+points at the entry, no journal_entry_no_doc_required exemption), narrowed by the list's filters, sorted and paged in
+SQL (crm#1390).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import literal_column, text
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent.service import NEEDS_DOC_SOURCE_TYPES
-from api.bookkeeping.journal_entry_references import get_invoice_references_for_journal_entries
-from api.bookkeeping.rows import pg_value
+from api.auth.like_pattern import escape_like_pattern
+from api.bookkeeping.verifikat_list_rpc import list_verifikat_missing_underlag
 from api.bookkeeping.voucher_series_resolver import parse_voucher
 from api.common.error_messages import get_error_message
-from api.common.journal_total import journal_entry_total_amount
 from api.common.zod import js_trim
-from api.invoices import service as invoicing
-
-
-def total_amount_sql(alias: str) -> str:
-  """The total_amount computed column (api.common.journal_total) as SQL text over `<alias>.id`."""
-  expr = journal_entry_total_amount(literal_column(f"{alias}.id"))
-  return str(expr.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
-
-
-_TOTAL = total_amount_sql("je")
 
 
 @dataclass(frozen=True, slots=True)
 class MissingUnderlagFilters:
   period_id: str | None = None
+  # Single uppercase verifikationsserie (A-Z); None = all.
   series: str | None = None
   date_from: str | None = None
   date_to: str | None = None
+  # Free-text ilike over the voucher description; a voucher label also matches series + number.
   search: str | None = None
 
 
-class MissingUnderlagQueryError(Exception):
-  """A sub-query failed. `user_message` is already mapped through get_error_message (user-facing Swedish), never a
-  raw driver message; `cause` is the driver error for the server log."""
+MissingUnderlagOrderColumn = Literal["entry_date", "voucher_series", "voucher_number", "description", "display_amount", "id"]
 
-  def __init__(self, user_message: str, cause: BaseException | None) -> None:
+
+@dataclass(frozen=True, slots=True)
+class MissingUnderlagOrderTerm:
+  column: MissingUnderlagOrderColumn
+  ascending: bool
+
+
+# The journal list's sort keys, as the list route parses `sort_by`: (column, ascending), column one of date, voucher,
+# total, description.
+JournalListSortKey = tuple[str, bool]
+
+
+def missing_underlag_order(sort_keys: Sequence[JournalListSortKey], legacy_sort_date: str | None) -> list[MissingUnderlagOrderTerm]:
+  """missingUnderlagOrder: the complete order of the missing set for the list's sort, with the same key semantics as
+  the list's direct query: the sort stack in priority order, a series+number tiebreak in the last key's direction
+  unless voucher is already a key, and a final id tiebreak so pages never overlap. Amount keys order by
+  display_amount (crm#1280). No keys: the legacy `sort_date`, else series+number ascending."""
+  keys: list[JournalListSortKey] = list(sort_keys) if sort_keys else [("date", legacy_sort_date == "asc")] if legacy_sort_date in ("asc", "desc") else []
+  terms: list[MissingUnderlagOrderTerm] = []
+  for column, ascending in keys:
+    match column:
+      case "date":
+        terms.append(MissingUnderlagOrderTerm("entry_date", ascending))
+      case "voucher":
+        terms += [MissingUnderlagOrderTerm("voucher_series", ascending), MissingUnderlagOrderTerm("voucher_number", ascending)]
+      case "total":
+        terms.append(MissingUnderlagOrderTerm("display_amount", ascending))
+      case "description":
+        terms.append(MissingUnderlagOrderTerm("description", ascending))
+  last_ascending = keys[-1][1] if keys else True
+  if not any(column == "voucher" for column, _ in keys):
+    terms += [MissingUnderlagOrderTerm("voucher_series", last_ascending), MissingUnderlagOrderTerm("voucher_number", last_ascending)]
+  terms.append(MissingUnderlagOrderTerm("id", last_ascending))
+  return terms
+
+
+def order_tokens(order: Sequence[MissingUnderlagOrderTerm]) -> list[str]:
+  """The RPCs' p_order tokens: `${column}.${asc|desc}`."""
+  return [f"{t.column}.{'asc' if t.ascending else 'desc'}" for t in order]
+
+
+class MissingUnderlagQueryError(Exception):
+  """Query failure. `user_message` is already mapped through get_error_message (user-facing Swedish), never a raw
+  driver message; `cause` is the driver error (or the RPC's refusal code) for the server log (#2395)."""
+
+  def __init__(self, user_message: str, cause: object) -> None:
     super().__init__(user_message)
     self.user_message = user_message
     self.cause = cause
 
 
-async def _candidates(
-  session: AsyncSession, company_id: str, f: MissingUnderlagFilters, extra: str, params: dict[str, Any], *, id_only: bool
-) -> list[dict[str, Any]]:
-  columns = "je.id" if id_only else f"je.id, je.entry_date, je.voucher_series, je.voucher_number, je.description, {_TOTAL} AS total_amount"
-  where = ["je.company_id = :c", "je.status = 'posted'", "je.source_type = ANY(:needs_doc)"]
-  if f.period_id:
-    where.append("je.fiscal_period_id = CAST(:period AS uuid)")
-  if f.series:
-    where.append("je.voucher_series = :series")
-  if f.date_from:
-    where.append("je.entry_date >= CAST(CAST(:date_from AS text) AS date)")
-  if f.date_to:
-    where.append("je.entry_date <= CAST(CAST(:date_to AS text) AS date)")
-  if extra:
-    where.append(extra)
-  rows = await session.execute(
-    text(f"SELECT {columns} FROM journal_entries je WHERE {' AND '.join(where)} ORDER BY je.id"),
-    {
-      "c": company_id,
-      "needs_doc": list(NEEDS_DOC_SOURCE_TYPES),
-      "period": f.period_id,
-      "series": f.series,
-      "date_from": f.date_from,
-      "date_to": f.date_to,
-      **params,
-    },
-  )
-  return [{k: pg_value(v) for k, v in dict(r).items()} for r in rows.mappings()]
+# Most ids one call returns: the RPC clamps p_limit to the same ceiling.
+MISSING_UNDERLAG_PAGE_MAX = 1000
 
 
-async def resolve_missing_underlag_entries(
-  session: AsyncSession, company_id: UUID | str, filters: MissingUnderlagFilters | None = None, *, id_only: bool = False
-) -> list[dict[str, Any]]:
-  """Every posted, document-requiring entry matching the filters that has neither an underlag nor an exemption, in id
-  order (callers sort and page). Each is `{id}` with `id_only`, else also entry_date, voucher_series, voucher_number,
-  description and total_amount (the sum of debit lines). Raises MissingUnderlagQueryError when a lookup fails."""
-  f = filters or MissingUnderlagFilters()
-  search = js_trim(f.search) if f.search else ""
-  c = str(company_id)
+@dataclass(frozen=True, slots=True)
+class MissingUnderlagPage:
+  # The full filtered total, over every page.
+  total: int
+  # One page of verifikat ids, in the requested order.
+  ids: list[str]
+
+
+async def list_missing_underlag_page(
+  session: AsyncSession,
+  company_id: UUID | str,
+  filters: MissingUnderlagFilters,
+  *,
+  limit: int,
+  order: Sequence[MissingUnderlagOrderTerm] = (),
+  offset: int = 0,
+) -> MissingUnderlagPage:
+  """listMissingUnderlagPage: one page of the missing set plus its full total, in one RPC call. Raises
+  MissingUnderlagQueryError when the RPC fails or refuses."""
+  search = (js_trim(filters.search) if filters.search else "") or None
+  # This path reads the needle itself, as text and as a voucher label; the list's direct query reads more
+  # (verifikat_search), which the RPC takes none of.
+  voucher = parse_voucher(search) if search else None
   try:
     async with session.begin_nested():
-      if search:
-        # The journal list's search semantics: a voucher-label needle ("A209") also matches series+number.
-        needle = f"%{invoicing.escape_like_pattern(search)}%"
-        voucher = parse_voucher(search)
-        by_description = await _candidates(session, c, f, "je.description ILIKE :needle", {"needle": needle}, id_only=id_only)
-        if voucher:
-          by_label = await _candidates(
-            session, c, f, "je.voucher_series = :vs AND je.voucher_number = :vn", {"vs": voucher[0], "vn": voucher[1]}, id_only=id_only
-          )
-          merged: dict[str, dict[str, Any]] = {}
-          for e in (*by_description, *by_label):
-            merged.setdefault(e["id"], e)
-          candidates = sorted(merged.values(), key=lambda e: e["id"])
-        else:
-          candidates = by_description
-      else:
-        candidates = await _candidates(session, c, f, "", {}, id_only=id_only)
+      result = await list_verifikat_missing_underlag(
+        session,
+        company_id,
+        period_id=filters.period_id,
+        series=filters.series,
+        date_from=filters.date_from,
+        date_to=filters.date_to,
+        search_pattern=f"%{escape_like_pattern(search)}%" if search else None,
+        search_voucher_series=voucher[0] if voucher else None,
+        search_voucher_number=voucher[1] if voucher else None,
+        order=order_tokens(order),
+        limit=limit,
+        offset=offset,
+      )
   except DBAPIError as e:
-    raise MissingUnderlagQueryError(get_error_message(e), e) from e
+    raise MissingUnderlagQueryError(str(get_error_message(e)), e) from e
+  if not result.get("ok"):
+    code = result.get("code") or "LIST_VERIFIKAT_MISSING_UNDERLAG_NO_RESULT"
+    raise MissingUnderlagQueryError(str(get_error_message(Exception(code))), code)
+  return MissingUnderlagPage(total=int(result.get("total_count") or 0), ids=list(result.get("ids") or []))
 
-  if not candidates:
-    return []
 
-  ids = [e["id"] for e in candidates]
-  params = {"c": c, "ids": ids}
-  try:
-    async with session.begin_nested():
-      with_doc = {
-        str(r[0])
-        for r in await session.execute(
-          text("""
-            SELECT journal_entry_id FROM document_attachments
-             WHERE company_id = :c AND is_current_version = true AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
-          """),
-          params,
-        )
-      }
-      # BFL 5 kap 7 § hänvisning: an entry referenced by a supplier invoice whose source document is retained AND
-      # anchored to a journal entry (only anchored docs sit behind the WORM deletion guards).
-      for column in ("registration_journal_entry_id", "payment_journal_entry_id"):
-        with_doc |= {
-          str(r[0])
-          for r in await session.execute(
-            text(f"""
-              SELECT si.{column} FROM supplier_invoices si JOIN document_attachments da ON da.id = si.document_id
-               WHERE si.company_id = :c AND si.document_id IS NOT NULL AND da.journal_entry_id IS NOT NULL
-                 AND si.{column} = ANY(CAST(:ids AS uuid[]))
-            """),
-            params,
-          )
-        }
-      with_doc |= {
-        str(r[0])
-        for r in await session.execute(
-          text("""
-            SELECT p.journal_entry_id FROM supplier_invoice_payments p
-              JOIN supplier_invoices si ON si.id = p.supplier_invoice_id
-              JOIN document_attachments da ON da.id = si.document_id
-             WHERE p.company_id = :c AND p.journal_entry_id = ANY(CAST(:ids AS uuid[])) AND da.journal_entry_id IS NOT NULL
-          """),
-          params,
-        )
-      }
-      exempt = {
-        str(r[0])
-        for r in await session.execute(
-          text("SELECT journal_entry_id FROM journal_entry_no_doc_required WHERE company_id = :c AND journal_entry_id = ANY(CAST(:ids AS uuid[]))"),
-          params,
-        )
-      }
-  except DBAPIError as e:
-    raise MissingUnderlagQueryError(get_error_message(e), e) from e
-  # The customer side (#2298): an entry a register invoice points at is backed by that invoice.
-  try:
-    async with session.begin_nested():
-      with_doc |= set(await get_invoice_references_for_journal_entries(session, c, ids))
-  except DBAPIError as e:
-    raise MissingUnderlagQueryError(get_error_message(e), e) from e
-
-  return [e for e in candidates if e["id"] not in with_doc and e["id"] not in exempt]
+async def list_all_missing_underlag_ids(session: AsyncSession, company_id: UUID | str, filters: MissingUnderlagFilters) -> list[str]:
+  """listAllMissingUnderlagIds: every id in the missing set, for the bulk action that marks them all. Pages through
+  the RPC in id order at its ceiling, so the call count follows the size of the answer. Raises
+  MissingUnderlagQueryError when a page fails."""
+  order = [MissingUnderlagOrderTerm("id", True)]
+  ids: list[str] = []
+  while True:
+    page = await list_missing_underlag_page(session, company_id, filters, order=order, limit=MISSING_UNDERLAG_PAGE_MAX, offset=len(ids))
+    ids += page.ids
+    if len(page.ids) < MISSING_UNDERLAG_PAGE_MAX or len(ids) >= page.total:
+      return ids

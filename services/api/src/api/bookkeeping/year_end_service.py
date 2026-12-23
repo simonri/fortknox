@@ -2,50 +2,82 @@
 readiness validation, the preview, the close itself and the next year's opening balances.
 
 Its same-module closure is ported with it (api.bookkeeping.kontantmetod_cutoff, prior_result, result_appropriation,
-opening_balance_split, period_service.create_next_period, journal_rpc.detect_voucher_gaps). The trial balance, the
+opening_balance_split, period_service.create_next_period, voucher_gaps). The trial balance, the
 continuity check, the reskontra as-of helpers (reports), the currency revaluation and the dimension carry (ledger)
 are other modules' and called through their stubs until those land (RULINGS 14).
 
 Amounts are the TS's doubles; the blocker and warning strings are Swedish and render verbatim in the bokslut wizard,
 numbers printed as JS prints them. The thrown errors keep the TS's English keywords the route maps.
+
+Every verifikat of the close goes through api.bookkeeping.posting_port, which hands the engine its input unchanged and,
+only while POSTING_EVENTS is on, records one business event per verifikat. `posting` is what the door saw: its link basis.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 # ruff: noqa: E501 - the Swedish blocker and warning texts are kept on one line, verbatim from the TS
 
 import math
+from collections.abc import Sequence
+from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine, journal_rpc
+from api.accounts.bas_data.result_accounts import is_arets_resultat_account
+from api.bookkeeping import posting_port
 from api.bookkeeping.kontantmetod_cutoff import (
+  KontantmetodCutoffAssessment,
   assess_kontantmetod_cutoff,
-  is_kontantmetod_cutoff_suspended,
-  kontantmetod_cutoff_suspended_message_sv,
+  rowless_supplier_invoices_message,
   undated_settlements_note,
 )
+from api.bookkeeping.kontantmetod_cutoff_texts import legacy_kontantmetod_vandning_warning
+from api.bookkeeping.line_balance import line_balance
 from api.bookkeeping.opening_balance_split import build_opening_balance_lines, fetch_object_closing_balances
-from api.bookkeeping.period_service import close_period, count_unbooked_in_period, create_next_period, fetch_period, find_next_period, lock_period
+from api.bookkeeping.period_service import (
+  close_period,
+  count_unbooked_in_period,
+  create_next_period,
+  fetch_period,
+  find_next_period,
+  fiscal_year_in_the_way,
+  lock_period,
+  resolve_previous_fiscal_period,
+)
+from api.bookkeeping.period_status import resolve_period_lock_for_date
 from api.bookkeeping.prior_result import over_disposed_amount, prior_result_carry, result_account_leftover, result_account_residual
-from api.bookkeeping.result_appropriation import generate_result_appropriation, preview_result_appropriation
+from api.bookkeeping.result_appropriation import Posting, generate_result_appropriation, preview_result_appropriation
 from api.bookkeeping.rows import pg_error_message, pg_row
-from api.bookkeeping.service import BookkeepingDatabaseError
-from api.common.dates import today_iso_utc
+from api.bookkeeping.service import BookkeepingDatabaseError, UnattendedCommitLimitExceededError
+from api.bookkeeping.sie_import_hold import unfinished_sie_import_message
+from api.bookkeeping.suggest_fiscal_period import next_fiscal_year_range
+from api.bookkeeping.unattended_ceiling import actor_unattended_ceiling
+from api.bookkeeping.validate_period_duration import check_period_duration
+from api.bookkeeping.voucher_gaps import list_voucher_gaps
+from api.bookkeeping.year_end_business_events import (
+  opening_balance_business_event,
+  system_derived_link_basis,
+  year_end_closing_business_event,
+  year_end_storno_business_event,
+)
+from api.common.dates import has_ended, today_iso_stockholm
 from api.common.format import format_currency
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number
 from api.common.port_stub import PortStub
-from api.companies.entity_type import ENTITY_TYPES, resolve_company_entity_type, result_closing_accounts
+from api.common.structured_errors import get_error_entry
+from api.companies.entity_type import ENTITY_TYPES, fiscal_year_locked_to_calendar, resolve_company_entity_type, result_closing_accounts
 from api.currency import revaluation
 from api.events.bus import event_bus
 from api.events.types import PeriodYearClosed, event
-from api.money import round_ore_double
+from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
+from api.money import round_ore_double, to_double
 from api.reports import service as reports
+from api.sie.opening_balance_existing import assert_no_opening_balance, find_existing_opening_balance, link_opening_balance
 
 log = structlog.get_logger("year-end-service")
 
@@ -71,6 +103,11 @@ def _js(value: Any) -> str:
   return js_number(_num(value))
 
 
+def _plain(value: Decimal) -> str:
+  """`${n}` of an öre-rounded sum."""
+  return js_number(to_double(value))
+
+
 async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
   """A `.single()` / `.maybeSingle()` read whose error the TS left unread: the row, or None (none, several, or a
   refused query)."""
@@ -80,6 +117,13 @@ async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[
   except DBAPIError:
     return None
   return pg_row(rows[0]) if len(rows) == 1 else None
+
+
+async def _one_or_raise(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
+  """A read of at most one row whose failure the caller answers."""
+  async with session.begin_nested():
+    row = (await session.execute(text(sql), params)).mappings().one_or_none()
+  return pg_row(row) if row is not None else None
 
 
 async def _count(session: AsyncSession, sql: str, params: dict[str, Any]) -> int | None:
@@ -109,6 +153,93 @@ def _reraise_stub(err: BaseException) -> None:
 # ── validateYearEndReadiness ───────────────────────────────────────────────────────────────────────────────────────
 
 
+# At most this many invoice references are named in one readiness message.
+CUTOFF_REFERENCES_NAMED = 10
+
+
+def _named_references(references: Sequence[str]) -> str:
+  shown = ", ".join(references[:CUTOFF_REFERENCES_NAMED])
+  rest = len(references) - min(len(references), CUTOFF_REFERENCES_NAMED)
+  return f"{shown} och {rest} till" if rest > 0 else shown
+
+
+def _registry_text(code: str, references: Sequence[str]) -> str:
+  """The registry's Swedish sentence for a code, naming the invoices it is about."""
+  entry = get_error_entry(code)
+  return f"{entry.message_sv if entry is not None else ''} Fakturor: {_named_references(references)}.".strip()
+
+
+def kontantmetod_cutoff_blockers(assessment: KontantmetodCutoffAssessment, *, has_next_period: bool) -> list[dict[str, str]]:
+  """kontantmetodCutoffBlockers: the year-end blockers of a kontantmetoden cut-off (BFL 5 kap 2 §), one per thing left
+  to do, all under KONTANTMETOD_CUTOFF_REQUIRED (the readiness tool's kind contract). Per invoice (#3440) there is no
+  next-period requirement and no vändning; a legacy period keeps its own messages. Pure."""
+  collection = assessment.collection
+  messages: list[str] = []
+
+  invalid_count = len(collection.unknown_vat_treatment) + len(collection.stray_vat_on_zero_rate)
+  if invalid_count > 0:
+    messages.append(
+      f"{invalid_count} fakturor kan inte tas med i kontantmetodens bokslutsavgränsning på grund av saknad eller oförenlig momsinställning. "
+      + "Rätta fakturorna och bokför avgränsningen innan bokslut."
+    )
+  elif assessment.complete:
+    pass
+  elif assessment.mode == "legacy":
+    messages.append(
+      "En tidigare kontantmetodavgränsning stämmer inte längre med reskontran. Kontrollera och rätta verifikaten innan bokslut."
+      if has_next_period
+      else "Perioden har en äldre kontantmetodavgränsning med vändning, och den kan inte bedömas förrän nästa räkenskapsår är upplagt. Skapa nästa period innan bokslut."
+    )
+  else:
+    if assessment.plans:
+      messages.append(
+        f"{len(assessment.plans)} fakturor var obetalda vid periodens slut och ska årsomföras: kontantmetodens bokslutsavgränsning bokför en verifikation per faktura på räkenskapsårets sista dag (BFL 5 kap 2 §). "
+        + "Förhandsgranska och bokför avgränsningen innan bokslut."
+      )
+    if collection.rowless_supplier_invoices:
+      messages.append(rowless_supplier_invoices_message(collection.rowless_supplier_invoices))
+    if collection.paid_before_posting:
+      refs = list(dict.fromkeys(p.reference for p in collection.paid_before_posting))
+      messages.append(
+        f"{len(refs)} fakturor som var obetalda vid periodens slut har betalats efter det med en kontantverifikation som bokförde intäkt eller kostnad och moms: {_named_references(refs)}. "
+        + "Bokslutsavgränsningen rättar dem (storno och rättelse mot kund- eller leverantörsreskontran). "
+        + "Kör avgränsningen igen."
+      )
+    if collection.paid_before_posting_manual:
+      refs = list(dict.fromkeys(p.reference for p in collection.paid_before_posting_manual))
+      messages.append(_registry_text("KONTANTMETOD_CUTOFF_PAID_BEFORE_POSTING_MANUAL", refs))
+    if collection.rot_partial_manual:
+      messages.append(_registry_text("KONTANTMETOD_CUTOFF_ROT_PARTIAL_MANUAL", collection.rot_partial_manual))
+    if collection.legacy_covered:
+      messages.append(_registry_text("KONTANTMETOD_LEGACY_COVERED", [c.reference for c in collection.legacy_covered]))
+  return [{"code": "KONTANTMETOD_CUTOFF_REQUIRED", "message": m} for m in messages]
+
+
+async def _next_year_blocker(session: AsyncSession, company_id: UUID | str, period_end: str, entity_type_hint: Any) -> dict[str, str] | None:
+  """nextYearBlocker: why the year after one ending on `period_end` cannot be created, or None. The closing entry is
+  posted before that year is created, so a year that would be refused stops the close here: an enskild firma imported on
+  broken years has no lawful twelve months to chain, and a later year starting inside those twelve months leaves a
+  shorter year in between, whose length a person decides."""
+  following = next_fiscal_year_range(period_end)
+  if check_period_duration(following["start"], following["end"], calendar_year_only=True) and fiscal_year_locked_to_calendar(
+    await resolve_company_entity_type(session, company_id, entity_type_hint)
+  ):
+    return {
+      "code": "NEXT_PERIOD_NOT_CALENDAR_YEAR",
+      "message": "Nästa räkenskapsår kan inte skapas: en enskild firma har räkenskapsår till 31 december, och det här året slutar inte där",
+    }
+  later_start = await fiscal_year_in_the_way(session, company_id, following)
+  if later_start is None:
+    return None
+  return {
+    "code": "NEXT_PERIOD_OVERLAPS",
+    "message": (
+      f"Nästa räkenskapsår kan inte skapas: tolv månader från {following['start']} går in i räkenskapsåret som börjar {later_start}. "
+      + "Lägg till året mellan dem under Inställningar → Bokföring → Räkenskapsår, så att det slutar dagen före."
+    ),
+  }
+
+
 async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """YearEndValidation {ready, blockers, errors, warnings, draftCount, voucherGaps, unexplainedGaps,
   sequenceMismatches, trialBalanceBalanced, unbookedTransactionCount}: whether the period is ready for year-end
@@ -134,7 +265,7 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
   period_id = period["id"]
 
   # The period must have ended (BFNAR 2017:3 / ÅRL 2:1).
-  if period["period_end"] > today_iso_utc():
+  if not has_ended(period["period_end"], today_iso_stockholm()):
     blockers.append({"code": "PERIOD_NOT_ENDED", "message": "Perioden kan inte stängas: slutdatumet har inte passerat ännu"})
 
   if period["is_closed"]:
@@ -149,6 +280,29 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
       }
     )
 
+  # The closing entry is dated period_end, so a company lock date on or after it fails the first posting. The verdict is
+  # the triggers' own and fails closed. A closed year is PERIOD_ALREADY_CLOSED's to report.
+  if not period["is_closed"]:
+    lock = await resolve_period_lock_for_date(session, company_id, period["period_end"])
+    if lock.layer == "company_lock_date":
+      blockers.append(
+        {
+          "code": "COMPANY_LOCK_DATE",
+          "message": (
+            f"Bokföringen är låst till och med {lock.status.lock_date}, och bokslutet bokförs på räkenskapsårets sista dag ({period['period_end']}). "
+            + "Flytta först tillbaka låsdatumet under Inställningar → Bokföring. "
+            + "Om automatisk låsning är på: stäng av den medan bokslutet görs, annars kan datumet låsas igen nästa natt"
+          ),
+        }
+      )
+    elif lock.status.lookup_failed:
+      blockers.append({"code": "COMPANY_LOCK_DATE_CHECK_FAILED", "message": "Det gick inte att kontrollera om räkenskapsårets sista dag är låst. Försök igen"})
+
+  # An SIE import or undo still holding the year refuses the closing entry, but only after step 2 has posted the currency
+  # revaluation, and the lock in step 7: say so before anything runs.
+  if period["import_hold"]:
+    blockers.append({"code": "SIE_IMPORT_UNFINISHED", "message": unfinished_sie_import_message(period["name"], "year_end")})
+
   if period["closing_entry_id"]:
     blockers.append({"code": "CLOSING_ENTRY_EXISTS", "message": "Bokslutsverifikation finns redan för perioden"})
 
@@ -157,31 +311,25 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
     session, "SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND status = 'draft'", params
   )
   drafts = draft_count or 0
-  if drafts > 0:
+  if draft_count is None:
+    # Fails closed: a failed count is not 0 drafts.
+    log.error("year-end readiness: draft count failed, blocking", companyId=company, fiscalPeriodId=str(fiscal_period_id))
+    blockers.append({"code": "DRAFT_CHECK_FAILED", "message": "Kontrollen av utkast i perioden kunde inte genomföras: försök igen"})
+  elif drafts > 0:
     blockers.append({"code": "DRAFT_ENTRIES", "message": f"{drafts} utkast måste bokföras eller raderas innan bokslut"})
 
-  # Voucher continuity across all series.
+  # Voucher continuity across all series. Unexplained gaps block year-end (BFNAR 2013:2 punkt 5.8), and so does a check
+  # that did not complete.
   voucher_gaps: list[dict[str, Any]] = []
-  series_rows = await _all(session, "SELECT voucher_series FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid", params)
-  series_to_check = [r["voucher_series"] for r in series_rows] if series_rows else ["A"]
-  for series in series_to_check:
-    try:
-      gaps = await journal_rpc.detect_voucher_gaps(session, company_id, period_id, series)
-    except journal_rpc.RpcError:
-      gaps = []
-    voucher_gaps.extend({**gap, "series": series} for gap in gaps)
-
-  # Unexplained gaps block year-end (BFNAR 2013:2 punkt 5.8).
   unexplained_gaps: list[dict[str, Any]] = []
-  if voucher_gaps:
-    explanations = await _all(
-      session,
-      "SELECT voucher_series, gap_start, gap_end FROM voucher_gap_explanations WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid",
-      params,
-    )
-    explained = {f"{e['voucher_series']}:{e['gap_start']}:{e['gap_end']}" for e in explanations or []}
-    for gap in voucher_gaps:
-      if f"{gap['series']}:{gap['gap_start']}:{gap['gap_end']}" in explained:
+  sequence_series: list[str] = []
+  try:
+    listing = await list_voucher_gaps(session, company_id, period_id)
+    sequence_series = listing.sequence_series
+    for listed in listing.gaps:
+      gap = {k: listed[k] for k in ("series", "gap_start", "gap_end")}
+      voucher_gaps.append(gap)
+      if listed["explanation"]:
         warnings.append(f"Verifikationsnummerglapp i serie {gap['series']} ({gap['gap_start']}-{gap['gap_end']}): dokumenterat")
       else:
         unexplained_gaps.append(gap)
@@ -191,26 +339,41 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
             "message": f"Oförklarat verifikationsnummerglapp i serie {gap['series']}: {gap['gap_start']}-{gap['gap_end']}",
           }
         )
+  except Exception as err:
+    _reraise_stub(err)
+    log.error("year-end readiness: voucher gap check failed, blocking", error=str(err), companyId=company, fiscalPeriodId=str(fiscal_period_id))
+    blockers.append({"code": "VOUCHER_GAP_CHECK_FAILED", "message": "Kontrollen av luckor i verifikationsnummerserierna kunde inte genomföras: försök igen"})
 
-  # Sequence counter reconciliation.
+  # Sequence counter reconciliation, failing closed like the gap check.
   sequence_mismatches: list[dict[str, Any]] = []
-  for row in series_rows or []:
-    series = row["voucher_series"]
+  unchecked_series: list[str] = []
+  for series in sequence_series:
     series_params = {**params, "s": series}
-    seq = await _one(
-      session,
-      "SELECT last_number FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND voucher_series = :s",
-      series_params,
-    )
-    top = await _one(
-      session,
-      """
-        SELECT voucher_number FROM journal_entries
-         WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND voucher_series = :s AND status != 'draft'
-         ORDER BY voucher_number DESC NULLS FIRST LIMIT 1
-      """,
-      series_params,
-    )
+    try:
+      seq = await _one_or_raise(
+        session,
+        "SELECT last_number FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND voucher_series = :s",
+        series_params,
+      )
+      top = await _one_or_raise(
+        session,
+        """
+          SELECT voucher_number FROM journal_entries
+           WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND voucher_series = :s AND status != 'draft'
+           ORDER BY voucher_number DESC NULLS FIRST LIMIT 1
+        """,
+        series_params,
+      )
+    except DBAPIError as err:
+      log.error(
+        "year-end readiness: sequence counter check failed, blocking",
+        error=pg_error_message(err),
+        companyId=company,
+        fiscalPeriodId=str(fiscal_period_id),
+        series=series,
+      )
+      unchecked_series.append(series)
+      continue
     sequence_counter = seq["last_number"] if seq is not None and seq["last_number"] is not None else 0
     actual_max = top["voucher_number"] if top is not None and top["voucher_number"] is not None else 0
     if sequence_counter != actual_max:
@@ -226,6 +389,14 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
         warnings.append(
           f"Nummerräknaren ligger före bokförda verifikationer i serie {series}: räknare={sequence_counter}, högsta verifikationsnummer={actual_max}"
         )
+
+  if unchecked_series:
+    blockers.append(
+      {
+        "code": "VOUCHER_GAP_CHECK_FAILED",
+        "message": f"Kontrollen av nummerräknaren i serie {', '.join(unchecked_series)} kunde inte genomföras: försök igen",
+      }
+    )
 
   # The trial balance is balanced.
   trial_balance = await reports.generate_trial_balance(session, company_id, period_id, closing_entry="include")
@@ -330,10 +501,31 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
   if period["continuity_verified"] is False:
     blockers.append({"code": "CONTINUITY_MISMATCH", "message": "IB/UB-kontinuiteten stämmer inte för perioden: åtgärda avvikelserna innan bokslut"})
 
-  # The next period: reused when it exists, but one with opening balances already booked blocks.
+  # The year before no longer takes verifikat: this year's opening balances are its closing balances, and nothing carries
+  # a verifikat posted there after this close into them. A warning, never a blocker, by the write verdict for that year's
+  # last day; only the adjacent year counts. A check that could not be made says so.
+  previous_year_check_failed = "Kontrollen av om föregående räkenskapsår är stängt eller låst kunde inte genomföras: kontrollera det manuellt innan bokslut"
+  try:
+    previous = await resolve_previous_fiscal_period(session, company_id, period)
+    if previous is not None:
+      status = (await resolve_period_lock_for_date(session, company_id, previous["period_end"])).status
+      if status.lookup_failed:
+        warnings.append(previous_year_check_failed)
+      elif status.status == "open":
+        warnings.append(
+          f"Föregående räkenskapsår ({previous['period_start']} till {previous['period_end']}) är varken stängt eller låst: verifikat som bokförs där ändrar det här årets ingående balanser efter bokslutet. "
+          + "Stäng eller lås det året först, eller klarmarkera det om bokslutet gjordes i ett tidigare program."
+        )
+  except Exception as err:
+    _reraise_stub(err)
+    log.error("year-end readiness: previous fiscal year check failed", error=str(err), companyId=company, fiscalPeriodId=str(fiscal_period_id))
+    warnings.append(previous_year_check_failed)
+
+  # The next period: reused when it exists, but one with opening balances already booked blocks. "Already booked" is the
+  # pointer or a posted IB verifikat without one: an IB booked as a voucher carries no pointer.
   next_period = await find_next_period(session, company_id, period_id)
   if next_period is not None:
-    if next_period["opening_balance_entry_id"]:
+    if await find_existing_opening_balance(session, company_id, next_period["id"]) is not None:
       blockers.append({"code": "NEXT_PERIOD_HAS_IB", "message": "Nästa räkenskapsperiod har redan ingående balanser bokförda"})
     else:
       warnings.append("Nästa räkenskapsperiod finns redan: ingående balanser bokförs i den")
@@ -352,54 +544,33 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
       if len(settings_rows) > 1:
         raise YearEndError("JSON object requested, multiple (or no) rows returned")
 
+      if next_period is None:
+        blocker = await _next_year_blocker(session, company_id, period["period_end"], settings["entity_type"] if settings else None)
+        if blocker is not None:
+          blockers.append(blocker)
+
       if settings is not None and settings["accounting_method"] == "cash":
-        # #3440: while the cut-off is suspended the blocker stays, but no message may send the user to post it.
-        suspended = is_kontantmetod_cutoff_suspended()
-        if next_period is None:
-          blockers.append(
-            {
-              "code": "KONTANTMETOD_CUTOFF_REQUIRED",
-              "message": (
-                f"Kontantmetodens bokslutsavgränsning kan inte bedömas förrän nästa räkenskapsår är upplagt. {kontantmetod_cutoff_suspended_message_sv()}"
-                if suspended
-                else "Kontantmetodens bokslutsavgränsning kan inte bokföras förrän nästa räkenskapsår är upplagt. Skapa nästa period, förhandsgranska och bokför avgränsningen innan bokslut."
-              ),
-            }
-          )
-        else:
-          assessment = await assess_kontantmetod_cutoff(
-            session, company_id, period, next_period["id"], await resolve_company_entity_type(session, company_id, settings["entity_type"])
-          )
-          collection = assessment.collection
-          invalid_count = len(collection.unknown_vat_treatment) + len(collection.stray_vat_on_zero_rate)
-          outstanding_count = len(collection.receivables) + len(collection.payables)
+        assessment = await assess_kontantmetod_cutoff(
+          session,
+          company_id,
+          period,
+          next_period["id"] if next_period is not None else None,
+          await resolve_company_entity_type(session, company_id, settings["entity_type"]),
+        )
+        blockers.extend(kontantmetod_cutoff_blockers(assessment, has_next_period=next_period is not None))
 
-          # A warning, never a blocker: the assumption is the reskontra's own as-of rule.
-          undated_note = undated_settlements_note(len(collection.undated_settlements), period["period_end"])
-          if undated_note:
-            warnings.append(undated_note)
+        # A warning, never a blocker: the assumption is the reskontra's own as-of rule.
+        undated_note = undated_settlements_note(len(assessment.collection.undated_settlements), period["period_end"])
+        if undated_note:
+          warnings.append(undated_note)
 
-          if invalid_count > 0:
-            blockers.append(
-              {
-                "code": "KONTANTMETOD_CUTOFF_REQUIRED",
-                "message": (
-                  f"{invalid_count} fakturor kan inte tas med i kontantmetodens bokslutsavgränsning på grund av saknad eller oförenlig momsinställning. Rätta fakturorna. {kontantmetod_cutoff_suspended_message_sv()}"
-                  if suspended
-                  else f"{invalid_count} fakturor kan inte tas med i kontantmetodens bokslutsavgränsning på grund av saknad eller oförenlig momsinställning. Rätta fakturorna och bokför avgränsningen innan bokslut."
-                ),
-              }
-            )
-          elif not assessment.postings.complete:
-            if outstanding_count > 0:
-              message = (
-                f"{outstanding_count} obetalda fakturor var utestående vid periodens slut och ska tas med i kontantmetodens bokslutsavgränsning (BFL 5 kap 2 §). {kontantmetod_cutoff_suspended_message_sv()}"
-                if suspended
-                else f"{outstanding_count} obetalda fakturor var utestående vid periodens slut. Förhandsgranska och bokför kontantmetodens bokslutsavgränsning med vändningar innan bokslut (BFL 5 kap 2 §)."
-              )
-            else:
-              message = "En tidigare kontantmetodavgränsning stämmer inte längre med reskontran. Kontrollera och rätta verifikaten innan bokslut."
-            blockers.append({"code": "KONTANTMETOD_CUTOFF_REQUIRED", "message": message})
+        # A year end closed with a legacy cut-off with vändning: its figures stand, its vändningar must not be stornoed.
+        legacy_ends = [ref.period_end for ref in assessment.legacy_cutoffs]
+        if assessment.mode == "legacy":
+          legacy_ends.append(period["period_end"])
+        legacy_warning = legacy_kontantmetod_vandning_warning(legacy_ends)
+        if legacy_warning:
+          warnings.append(legacy_warning)
     except Exception as err:
       _reraise_stub(err)
       log.warning("kontantmetoden cut-off readiness check failed", error=str(err))
@@ -515,8 +686,9 @@ async def preview_year_end_closing(
     if len(reval_preview["items"]) > 0:
       currency_revaluation = reval_preview
 
-  # Advisory: an AB closing a profit year normally booked bolagsskatt (89xx, 8999 excluded).
-  has_tax_account = any(a["account_number"].startswith("89") and a["account_number"] != "8999" for a in summary)
+  # Advisory: an AB closing a profit year normally booked bolagsskatt (89xx, årets resultat 8990-8999
+  # excluded: it holds manual result closings, not tax).
+  has_tax_account = any(a["account_number"].startswith("89") and not is_arets_resultat_account(a["account_number"]) for a in summary)
   bolagsskatt_missing = closing_account == "2099" and net_result > ORE_TOLERANCE and not has_tax_account
 
   # The omföring the close books in the next period (feedback seq 707985).
@@ -547,12 +719,20 @@ async def preview_year_end_closing(
 # ── executeYearEndClosing ──────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
-  """YearEndResult: 1 validate readiness, 2 currency revaluation, 3 the closing preview with its öre-balance check,
+async def execute_year_end_closing(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, fiscal_period_id: str, posting: Posting | None = None
+) -> dict[str, Any]:
+  """YearEndResult: 1 validate readiness, 2 currency revaluation, 2a its återföring on the next year's first day, 3 the closing preview with its öre-balance check,
   4 the closing entry (zeros class 3-8), 5 closing_entry_id on the period, 6 the next period (reused or created),
   7 lock, 8 close (irreversible), 9 opening balances in the next period, 10 the IB/UB continuity check, 11 the
   omföring of the prior result (non-fatal)."""
   company = str(company_id)
+
+  # An API key with an unattended ceiling never closes a year: the close posts the year's whole result and the next
+  # year's IB, and step 8 closes the year before the IB is posted. A person closes the year in the app.
+  ceiling = actor_unattended_ceiling()
+  if ceiling is not None:
+    raise UnattendedCommitLimitExceededError(None, ceiling)
 
   # 1. Validate readiness.
   validation = await validate_year_end_readiness(session, company_id, user_id, fiscal_period_id)
@@ -567,34 +747,53 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
   # 2. The currency revaluation BEFORE the closing entry (it posts to 3960/7960, which the close then zeros).
   revaluation_result = await revaluation.execute_currency_revaluation(session, company_id, period["period_end"], period_id, user_id)
 
+  # 2a. Turn the revaluation back on the next year's first day (accounted#58): left standing it reached 3960/7960 a
+  # second time. The next period is resolved only when there is a revaluation to turn back; step 6 then finds it. Before
+  # the closing entry, so a refusal stops the close while this year is open and the revaluation can be stornoed in it.
+  async def next_period_to_open() -> Any:
+    found = await find_next_period(session, company_id, period_id)
+    return found if found is not None else await create_next_period(session, company_id, user_id, period_id)
+
+  try:
+    await revaluation.sync_currency_revaluation_reversals(
+      session,
+      company_id,
+      user_id,
+      period_id,
+      next_period_to_open,
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    )
+  except Exception:
+    if revaluation_result and revaluation_result.get("entry"):
+      await _safe_reverse(session, company_id, user_id, revaluation_result["entry"]["id"], "currency revaluation", period_id, posting)
+    raise
+
   # 3. The closing preview (revaluation included), without the omföring disclosure.
   preview = await preview_year_end_closing(session, company_id, user_id, period_id, result_appropriation=False)
   if len(preview["closingLines"]) == 0:
     raise YearEndError("No result accounts to close: period has no activity")
 
   # 3a. INVARIANT: the closing entry balances to the öre before commit.
-  pre_debit = 0.0
-  pre_credit = 0.0
-  for line in preview["closingLines"]:
-    pre_debit += line["debit_amount"]
-  for line in preview["closingLines"]:
-    pre_credit += line["credit_amount"]
-  pre_commit_debit = round_ore_double(pre_debit)
-  pre_commit_credit = round_ore_double(pre_credit)
-  if abs(pre_commit_debit - pre_commit_credit) > ORE_TOLERANCE:
-    raise YearEndError(f"Bokslutsverifikationen balanserar inte: debet={js_number(pre_commit_debit)}, kredit={js_number(pre_commit_credit)}")
+  closing_balance = line_balance(preview["closingLines"])
+  if closing_balance.difference != 0:
+    raise YearEndError(f"Bokslutsverifikationen balanserar inte: debet={_plain(closing_balance.total_debit)}, kredit={_plain(closing_balance.total_credit)}")
 
-  # 4. The closing entry via the journal engine.
-  closing_entry = await engine.create_journal_entry(
+  # 4. The closing entry via the journal engine, in the company's series for year_end.
+  closing_entry = await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
+    event=lambda: year_end_closing_business_event(
+      fiscal_period_id=period_id,
+      period_end=period["period_end"],
+      net_result=preview["netResult"],
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    ),
+    input_={
       "fiscal_period_id": period_id,
       "entry_date": period["period_end"],
       "description": f"Årsbokslut {period['name']}",
       "source_type": "year_end",
-      "voucher_series": "A",
       "lines": preview["closingLines"],
     },
   )
@@ -610,7 +809,7 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
     if abs(result_net) > ORE_TOLERANCE:
       raise YearEndError(f"Resultatkonton (klass 3-8) saknar nollställning efter bokslut: nettot är {js_number(result_net)} SEK")
   except Exception:
-    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry")
+    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry", period_id, posting)
     raise
 
   # 5. closing_entry_id on the period.
@@ -626,7 +825,8 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
   # 6. The next period, BEFORE locking/closing this one (a stable English error, no DB-sourced data).
   existing_next = await find_next_period(session, company_id, period_id)
   if existing_next is not None:
-    if existing_next["opening_balance_entry_id"]:
+    # The pointer or a posted IB without one, as in readiness.
+    if await find_existing_opening_balance(session, company_id, existing_next["id"]) is not None:
       raise YearEndError("Next fiscal period already has opening balance entry posted; reverse it before re-running year-end")
     next_period = existing_next
   else:
@@ -637,7 +837,7 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
   await close_period(session, company_id, user_id, period_id)
 
   # 9. Opening balances in the next period.
-  opening_balance_entry = await generate_opening_balances(session, company_id, user_id, period_id, next_period["id"])
+  opening_balance_entry = await generate_opening_balances(session, company_id, user_id, period_id, next_period["id"], posting)
 
   # 10. IB/UB continuity, persisted; any account off by more than ORE_TOLERANCE reverses both entries (best effort).
   continuity = await reports.validate_balance_continuity(session, company_id, next_period["id"])
@@ -651,8 +851,8 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
     pass  # the TS left this update's error unread
   over_tolerance = [d for d in continuity["discrepancies"] if abs(_num(d["difference"])) > ORE_TOLERANCE]
   if over_tolerance:
-    await _safe_reverse(session, company_id, user_id, opening_balance_entry["id"], "opening balance entry")
-    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry")
+    await _safe_reverse(session, company_id, user_id, opening_balance_entry["id"], "opening balance entry", next_period["id"], posting)
+    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry", period_id, posting)
     details = "; ".join(
       f"{d['account_number']}: UB={_js(d['previous_ub_net'])}, IB={_js(d['current_ib_net'])}, diff={_js(d['difference'])}" for d in over_tolerance
     )
@@ -662,7 +862,7 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
   result_appropriation_entry = None
   result_appropriation_failed = False
   try:
-    result_appropriation_entry = await generate_result_appropriation(session, company_id, user_id, next_period["id"])
+    result_appropriation_entry = await generate_result_appropriation(session, company_id, user_id, next_period["id"], posting)
   except Exception as err:
     _reraise_stub(err)
     result_appropriation_failed = True
@@ -695,11 +895,14 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
 
 
 async def generate_opening_balances(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, closed_period_id: str, next_period_id: str
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, closed_period_id: str, next_period_id: str, posting: Posting | None = None
 ) -> dict[str, Any]:
   """The next period's opening balance entry from the closed period's balance-sheet accounts (class 1-2), each split
-  per project (issue #3313) with the VAT accounts unsplit; the entry must balance."""
+  per project (issue #3313) with the VAT accounts unsplit; the entry must balance.
+
+  One IB per year (ÅRL 2:4): refused before anything is read or posted, since a second IB doubles every balance."""
   company = str(company_id)
+  await assert_no_opening_balance(session, company_id, next_period_id)
   next_period = await fetch_period(session, company_id, next_period_id)
   if next_period is None:
     raise YearEndError("Next fiscal period not found")
@@ -731,16 +934,9 @@ async def generate_opening_balances(
   if not opening_lines:
     raise YearEndError("No balance sheet accounts with non-zero closing balance")
 
-  total_debit = 0.0
-  total_credit = 0.0
-  for line in opening_lines:
-    total_debit += _num(line["debit_amount"])
-  for line in opening_lines:
-    total_credit += _num(line["credit_amount"])
-  if abs(total_debit - total_credit) > ORE_TOLERANCE:
-    raise YearEndError(
-      f"Ingående balanser balanserar inte: debet={js_number(round_ore_double(total_debit))}, kredit={js_number(round_ore_double(total_credit))}"
-    )
+  opening_balance = line_balance(opening_lines)
+  if opening_balance.difference != 0:
+    raise YearEndError(f"Ingående balanser balanserar inte: debet={_plain(opening_balance.total_debit)}, kredit={_plain(opening_balance.total_credit)}")
 
   def entry_input(lines: list[dict[str, Any]]) -> dict[str, Any]:
     return {
@@ -748,13 +944,25 @@ async def generate_opening_balances(
       "entry_date": next_period["period_start"],
       "description": f"Ingående balans {next_period['name']}",
       "source_type": "opening_balance",
-      "voucher_series": "A",
       "lines": lines,
     }
 
+  # One event for the IB, whichever attempt posts it: its id is made once.
+  event_id = str(uuid4())
+
+  def opening_event() -> dict[str, Any]:
+    return opening_balance_business_event(
+      event_id=event_id,
+      fiscal_period_id=next_period_id,
+      period_start=next_period["period_start"],
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    )
+
   # The project bags are copied from posted history, so the registry must not refuse them (replay_dimensions).
   try:
-    opening_entry = await engine.create_journal_entry(session, company_id, user_id, entry_input(opening_lines), replay_dimensions=True)
+    opening_entry = await posting_port.post_journal_entry(
+      session, company_id, user_id, event=opening_event, input_=entry_input(opening_lines), options={"replayDimensions": True}
+    )
   except Exception as err:
     # Retry per account only when nothing can have been posted: the draft never reached commit, or the commit was
     # refused with a Postgres code (its transaction rolled back), and a re-read finds no posted IB.
@@ -775,19 +983,13 @@ async def generate_opening_balances(
       entityType="fiscal_period",
       entityId=str(next_period_id),
     )
-    opening_entry = await engine.create_journal_entry(session, company_id, user_id, entry_input(build_opening_balance_lines(account_totals, {})))
+    opening_entry = await posting_port.post_journal_entry(
+      session, company_id, user_id, event=opening_event, input_=entry_input(build_opening_balance_lines(account_totals, {}))
+    )
 
-  try:
-    async with session.begin_nested():
-      await session.execute(
-        text("""
-          UPDATE fiscal_periods SET opening_balance_entry_id = CAST(:e AS text)::uuid, opening_balances_set = true
-           WHERE id = CAST(:p AS text)::uuid AND company_id = :c
-        """),
-        {"e": opening_entry["id"], "p": str(next_period_id), "c": company},
-      )
-  except DBAPIError as e:
-    raise YearEndError(f"Failed to set opening_balance_entry_id: {pg_error_message(e)}") from e
+  update_error = await link_opening_balance(session, company_id, next_period_id, opening_entry["id"])
+  if update_error is not None:
+    raise YearEndError(f"Failed to set opening_balance_entry_id: {update_error}")
 
   return opening_entry
 
@@ -824,15 +1026,12 @@ async def _count_open_fx_items_at_balansdagen(session: AsyncSession, company_id:
   OF balansdagen (a historical balansdagen widens the population to invoices dated on or before it and walks the
   outstanding back through the payment history). Not gated by fxExposureScope: an unbooked FX row is exactly the case
   worth warning about."""
-  is_historical = balansdagen < reports.today_iso_date()
+  is_historical = balansdagen < today_iso_stockholm()
   columns = "id, status, currency, exchange_rate, total, paid_amount, remaining_amount, paid_at"
   params: dict[str, Any] = {"c": str(company_id), "d": balansdagen}
 
-  receivable_scope = (
-    "status IN ('sent', 'overdue', 'partially_paid', 'paid') AND invoice_date <= CAST(:d AS text)::date"
-    if is_historical
-    else "status IN ('sent', 'overdue', 'partially_paid')"
-  )
+  params["owed"] = [*OWED_INVOICE_STATUSES, *(("paid",) if is_historical else ())]
+  receivable_scope = "status = ANY(CAST(:owed AS text[]))" + (" AND invoice_date <= CAST(:d AS text)::date" if is_historical else "")
   receivables = await _rows_or_raise(
     session,
     f"SELECT {columns} FROM invoices WHERE company_id = :c AND document_type = 'invoice' AND currency <> 'SEK' AND {receivable_scope} ORDER BY id",
@@ -883,11 +1082,23 @@ async def _rows_or_raise(session: AsyncSession, sql: str, params: dict[str, Any]
     return [pg_row(r) for r in (await session.execute(text(sql), params)).mappings().all()]
 
 
-async def _safe_reverse(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, label: str) -> None:
+async def _safe_reverse(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, label: str, fiscal_period_id: str, posting: Posting | None
+) -> None:
   """Best-effort storno for the rollback paths: a failure is logged and swallowed so the caller re-raises the
   original invariant error."""
   try:
-    await engine.reverse_entry(session, company_id, user_id, entry_id)
+    await posting_port.reverse_journal_entry(
+      session,
+      company_id,
+      user_id,
+      entry_id=entry_id,
+      event=lambda: year_end_storno_business_event(
+        fiscal_period_id=fiscal_period_id,
+        occurred_on=today_iso_stockholm(),
+        link_basis=system_derived_link_basis(posting() if posting is not None else None),
+      ),
+    )
   except Exception as err:
     _reraise_stub(err)
     log.error(

@@ -1,23 +1,21 @@
 """Port of the pure cases of src/lib/core/documents/__tests__/document-service.test.ts against
 api.bookkeeping.document_content: the magic-byte describes (XHTML, HTML, JSON, PDF preamble, HEIC/HEIF), the storage
-key layout helpers and resolveStoredMimeType (33 of the file's 92 cases; the rest, which touch the database and the
+key layout helpers and resolveStoredMimeType (31 of the file's 102 cases; the rest, which touch the database and the
 bucket, are test_document_service.py).
 """
 
 import re
 
+import pytest
 from api.bookkeeping.document_content import (
   build_document_storage_path,
   build_pending_document_storage_path,
   build_reserved_document_storage_path,
-  company_scoped_document_path,
   detect_file_magic,
-  document_storage_path_candidates,
-  is_company_scoped_document_path,
-  legacy_document_path,
   resolve_stored_mime_type,
   validate_document_magic_bytes,
 )
+from api.bookkeeping.document_service import document_storage_path_candidates
 
 BOM = "﻿"
 
@@ -157,6 +155,7 @@ class TestHeicHeif:
 
 COMPANY = "11111111-1111-4111-8111-111111111111"
 USER = "22222222-2222-4222-8222-222222222222"
+UPLOAD_ID = "33333333-3333-4333-8333-333333333333"
 
 
 class TestStorageKeyLayoutHelpers:
@@ -165,33 +164,23 @@ class TestStorageKeyLayoutHelpers:
     assert build_document_storage_path(COMPANY, USER, "faktura 2026-05.pdf", 1700000000000) == f"documents/{COMPANY}/{USER}/1700000000000_faktura_2026-05.pdf"
 
   def test_builds_deterministic_pending_and_permanent_keys_for_a_reserved_upload(self) -> None:
-    upload_id = "33333333-3333-4333-8333-333333333333"
-    assert build_pending_document_storage_path(COMPANY, USER, upload_id, "faktura 1.pdf") == f"documents/{COMPANY}/{USER}/pending/{upload_id}_faktura_1.pdf"
-    assert build_reserved_document_storage_path(COMPANY, USER, upload_id, "faktura 1.pdf") == f"documents/{COMPANY}/{USER}/{upload_id}_faktura_1.pdf"
+    assert build_pending_document_storage_path(COMPANY, USER, UPLOAD_ID, "faktura 1.pdf") == f"documents/{COMPANY}/{USER}/pending/{UPLOAD_ID}_faktura_1.pdf"
+    assert build_reserved_document_storage_path(COMPANY, USER, UPLOAD_ID, "faktura 1.pdf") == f"documents/{COMPANY}/{USER}/{UPLOAD_ID}_faktura_1.pdf"
 
-  def test_recognises_company_scoped_keys(self) -> None:
-    assert is_company_scoped_document_path(f"documents/{COMPANY}/{USER}/1_a.pdf", COMPANY) is True
-    assert is_company_scoped_document_path(f"documents/{USER}/1_a.pdf", COMPANY) is False
+  @pytest.mark.parametrize("given", ["upload-1", "", f"{UPLOAD_ID} ", f"{UPLOAD_ID}_x", f"{UPLOAD_ID}/x", f"x{UPLOAD_ID}"])
+  def test_builds_a_pending_or_permanent_key_only_for_an_upload_id_in_the_form_the_server_issues(self, given: str) -> None:
+    for build in (build_pending_document_storage_path, build_reserved_document_storage_path):
+      with pytest.raises(Exception) as refused:
+        build(COMPANY, USER, given, "faktura.pdf")
+      assert getattr(refused.value, "code", None) == "DOCUMENT_UPLOAD_NOT_FOUND"
 
-  def test_translates_legacy_to_company_scoped_and_back(self) -> None:
-    legacy = f"documents/{USER}/1_a.pdf"
-    scoped = f"documents/{COMPANY}/{USER}/1_a.pdf"
-    assert company_scoped_document_path(legacy, COMPANY) == scoped
-    assert legacy_document_path(scoped, COMPANY) == legacy
-    assert company_scoped_document_path(scoped, COMPANY) is None
-    assert legacy_document_path(legacy, COMPANY) is None
-
-  def test_offers_no_alternate_for_keys_outside_the_documents_root(self) -> None:
-    foreign = f"{USER}/audit-packages/1_archive.zip"
-    assert company_scoped_document_path(foreign, COMPANY) is None
-    assert document_storage_path_candidates(foreign, COMPANY) == [foreign]
-
-  def test_lists_the_stored_pointer_first_then_the_alternate_layout(self) -> None:
+  def test_re_exports_the_stored_key_rule_of_storage_key(self) -> None:
     legacy = f"documents/{USER}/1_a.pdf"
     scoped = f"documents/{COMPANY}/{USER}/1_a.pdf"
     assert document_storage_path_candidates(legacy, COMPANY) == [legacy, scoped]
-    assert document_storage_path_candidates(scoped, COMPANY) == [scoped, legacy]
-    assert document_storage_path_candidates(legacy, None) == [legacy]
+    assert document_storage_path_candidates(scoped, COMPANY) == [scoped]
+    # A key outside the documents/ root (the MCP audit-package keys) is never a document's.
+    assert document_storage_path_candidates(f"{USER}/audit-packages/1_archive.zip", COMPANY) == []
 
 
 PNG_BYTES = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])

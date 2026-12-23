@@ -1,9 +1,9 @@
 """Ports of the verifikat route tests that read and move single entries (bookkeeping.api.02):
 
-- journal-entries/[id]/chain/__tests__/route.test.ts (4)
-- journal-entries/[id]/commit/__tests__/route.test.ts (4)
-- journal-entries/[id]/reverse/__tests__/route.test.ts (6)
-- journal-entries/[id]/retag-log/__tests__/route.test.ts (3)
+- journal-entries/[id]/chain/__tests__/route.test.ts (6)
+- journal-entries/[id]/commit/__tests__/route.test.ts (13)
+- journal-entries/[id]/reverse/__tests__/route.test.ts (8)
+- journal-entries/[id]/retag-log/__tests__/route.test.ts (4)
 - journal-entries/rattelse-flags/__tests__/route.test.ts (5)
 - journal-entry-lines/[lineId]/retag/__tests__/route.test.ts (9: the it.each is 4)
 - voucher-gaps/__tests__/route.test.ts (9)
@@ -21,10 +21,11 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine, journal_rpc
-from api.bookkeeping.service import EntryAlreadyReversedError, JournalEntryNotBalancedError
+from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_gaps, voucher_owner
+from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError, JournalEntryNotBalancedError
 from api.dimensions import service as dimensions
 from api.models.user import User
+from api.reconciliation import voucher_bank_link
 from api.tests.bookkeeping.conftest import anonymous
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
@@ -87,6 +88,35 @@ class TestChain:
     assert len(data["chain"]) == 2
     # A reversed entry is not "posted": the last-in-series probe does not run.
     assert data["is_last_in_series"] is False
+    assert data["delete_block"] is None
+
+  # PH 212, crm#1438: "Radera verifikat" is offered on the last verifikat of a series, but the database never deletes
+  # an SIE-imported one. The page reads delete_block and offers no delete then.
+  async def test_flags_an_sie_imported_verifikat_that_is_last_in_its_series(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    batch = (
+      await session.execute(
+        text("""
+          INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, status)
+          VALUES (:c, :u, 'chain.se', md5(gen_random_uuid()::text), 4, 'completed') RETURNING id
+        """),
+        {"c": s.company_id, "u": s.user_id},
+      )
+    ).scalar_one()
+    sie_columns: dict[str, Any] = {"import_batch_id": batch, "source_ordinal": 0, "source_content_hash": "a" * 64}
+    entry_id = await entry(session, s, number=1, source_type="import", **sie_columns)
+
+    res = await client.get(f"{URL}/{entry_id}/chain")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["is_last_in_series"] is True
+    assert data["delete_block"] == "sie_batch_entry"
+
+  async def test_leaves_delete_block_empty_for_an_ordinary_last_verifikat(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    res = await client.get(f"{URL}/{entry_id}/chain")
+    data = res.json()["data"]
+    assert data["is_last_in_series"] is True
+    assert data["delete_block"] is None
 
 
 # ── commit ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -125,6 +155,124 @@ class TestCommit:
     res = await client.post(f"{URL}/{uuid4()}/commit")
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_BALANCED"
+
+  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_it_reads_or_commits(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """The draft read and the commit both filter a uuid column: Postgres refused `new` there (a 500)."""
+    reads = replace(monkeypatch, journal_entry_endpoints, "_draft_for_commit", returns=None)
+    calls = replace(monkeypatch, engine, "commit_entry", returns={})
+    res = await client.post(f"{URL}/new/commit")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
+    assert reads.args == []
+    assert calls.args == []
+
+  async def test_refuses_a_periodisering_draft_with_409_and_the_swedish_reason(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """A draft a killed accrual run left behind: the engine's generic commit refuses it (bookkeeping.delta.20 ports
+    the error and the refusal)."""
+    draft = await entry(session, s, number=0, status="draft", source_type="accrual", description="Periodisering 2026-03")
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE"
+    assert error["message"].startswith("Periodiseringens verifikat bokförs av periodiseringen själv")
+    assert error["details"] == {"journal_entry_id": str(draft)}
+
+  async def test_answers_a_bank_row_draft_without_its_bank_link_with_409_and_where_to_book_it(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """2026-11-16: guard_bank_booking_context refused it (23514) and the person read "Verifikationen kunde inte
+    sparas. Försök igen.", twice."""
+    draft = await entry(session, s, number=0, status="draft", source_type="bank_transaction", description="Kortköp")
+    replace(monkeypatch, engine, "commit_entry", raises=BookkeepingDatabaseError("commit_entry", "BANK_BOOKING_CONTEXT_REQUIRED", "23514"))
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "BANK_BOOKING_CONTEXT_REQUIRED"
+    assert error["message"] == (
+      "Utkastet kommer från en banktransaktion men saknar kopplingen till den, så det kan inte bokföras härifrån. "
+      + "Öppna transaktionen under Transaktioner och bokför den där. Är den redan bokförd behövs inte utkastet."
+    )
+
+
+TYPED_LINES = (Line("5460", debit_amount="195.7"), Line("2641", debit_amount="135.3"), Line("1930", credit_amount=331))
+
+
+class TestCommitVoucherWarnings:
+  """Booking-time voucher warnings on a typed draft: a receipt's discount total typed as VAT."""
+
+  async def test_refuses_with_the_warnings_and_commits_nothing(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=0, status="draft", entry_date="2026-07-05", description="Dryck till kontoret", lines=TYPED_LINES)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "VOUCHER_NEEDS_CONFIRMATION"
+    assert [w["code"] for w in error["details"]["warnings"]] == ["INPUT_VAT_ABOVE_RATE"]
+    status = (await session.execute(text("SELECT status FROM journal_entries WHERE id = :id"), {"id": draft})).scalar_one()
+    assert status == "draft"
+
+  async def test_commits_once_the_warnings_are_confirmed_and_records_it(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=0, status="draft", entry_date="2026-07-05", description="Dryck till kontoret", lines=TYPED_LINES)
+    res = await client.post(f"{URL}/{draft}/commit", json={"acknowledged_warnings": ["INPUT_VAT_ABOVE_RATE"]})
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "posted"
+    recorded = (
+      await session.execute(
+        text("SELECT event_type, aggregate_id::text, payload FROM processing_history WHERE company_id = :c AND aggregate_id = :id"),
+        {"c": s.company_id, "id": draft},
+      )
+    ).one()
+    assert recorded[0] == "VoucherWarningsAcknowledged"
+    assert recorded[1] == str(draft)
+    assert recorded[2]["door"] == "dashboard_draft_commit"
+    assert recorded[2]["codes"] == ["INPUT_VAT_ABOVE_RATE"]
+
+  async def test_leaves_a_draft_another_flow_generated_to_its_own_checks(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=0, status="draft", source_type="system", lines=TYPED_LINES)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 200
+
+  async def test_answers_400_to_a_body_that_is_not_json(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, engine, "commit_entry", returns={})
+    res = await client.post(f"{URL}/{uuid4()}/commit", content=b"{nope", headers={"Content-Type": "application/json"})
+    assert res.status_code == 400
+    assert res.json()["error"]["message"] == "Ogiltig JSON i förfrågan."
+    assert calls.args == []
+
+
+BANK_PAYMENT = (Line("1930", credit_amount="61.25"), Line("2890", debit_amount="61.25"))
+
+
+class TestCommitMeetsItsBankRow:
+  """A committed typed draft meets its open bank row (crm#1958). The matcher is reconciliation's; the
+  cases watch what the route hands it, as the TS mocked it."""
+
+  async def test_hands_the_posted_verifikat_its_date_and_its_lines_to_the_bank_matcher(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    s = await ledger(session, user, company, "2890")
+    link = replace(monkeypatch, voucher_bank_link, "link_open_bank_rows_to_voucher", returns={"linked": 0, "suggested": 0})
+    draft = await entry(session, s, number=0, status="draft", entry_date="2026-09-01", description="Bank till kortskuld", lines=BANK_PAYMENT)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 200
+    assert len(link.args) == 1
+    _, company_id, user_id, voucher, _ = link.args[0]
+    assert (str(company_id), str(user_id)) == (str(s.company_id), str(s.user_id))
+    assert voucher["journal_entry_id"] == str(draft)
+    assert voucher["entry_date"] == "2026-09-01"
+    assert sorted((ln["account_number"], ln["debit_amount"], ln["credit_amount"]) for ln in voucher["lines"]) == [("1930", 0, 61.25), ("2890", 61.25, 0)]
+
+  async def test_leaves_a_draft_another_flow_generated_alone(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """That flow anchors its own bank row."""
+    s = await ledger(session, user, company, "2890")
+    link = replace(monkeypatch, voucher_bank_link, "link_open_bank_rows_to_voucher", returns={"linked": 0, "suggested": 0})
+    draft = await entry(session, s, number=0, status="draft", source_type="system", lines=BANK_PAYMENT)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 200
+    assert link.args == []
 
 
 # ── reverse ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -177,8 +325,7 @@ class TestReverse:
     entry_id = str(uuid4())
     res = await client.post(f"{URL}/{entry_id}/reverse", json={"allow_deep_chain": True})
     assert res.status_code == 200
-    assert calls.args[0][1:] == (s.company_id, s.user_id, entry_id, None)
-    assert calls.kwargs[0] == {"allow_deep_chain": True}
+    assert calls.args[0][1:] == (s.company_id, s.user_id, entry_id, None, {"allowDeepChain": True})
 
   async def test_tests_an_empty_body_with_the_js_whitespace_set(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fortknox-only: JS .trim() keeps \\x1c (not JSON: 400) and strips U+FEFF (empty body: reverse)."""
@@ -188,7 +335,31 @@ class TestReverse:
     assert calls.args == []
     res = await client.post(f"{URL}/{uuid4()}/reverse", content="\ufeff\ufeff".encode())
     assert res.status_code == 200
-    assert calls.kwargs[0] == {"allow_deep_chain": False}
+    assert calls.args[0][5] == {"allowDeepChain": False}
+
+  # Advice, never a refusal: an agent or a bulk flow may mean to reverse an invoice's verifikat on its own, so the storno
+  # is posted and the answer names the invoice and its own action.
+  async def test_reverses_an_owned_verifikat_and_names_its_owner_in_owned_by(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "reverses_id": "entry-1", "source_type": "storno"})
+    owner = replace(
+      monkeypatch, voucher_owner, "voucher_owner_or_null", returns={"kind": "supplier_invoice", "owner_id": "si-1", "action": "credit_supplier_invoice"}
+    )
+    res = await client.post(f"{URL}/entry-1/reverse")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["data"]["id"] == "reversal-1"
+    assert body["owned_by"]["kind"] == "supplier_invoice"
+    assert body["owned_by"]["owner_id"] == "si-1"
+    assert [a[1:] for a in owner.args] == [(s.company_id, {"id": "entry-1"})]
+
+  async def test_answers_owned_by_null_for_a_verifikat_no_object_owns(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "reverses_id": "entry-1", "source_type": "storno"})
+    replace(monkeypatch, voucher_owner, "voucher_owner_or_null", returns=None)
+    res = await client.post(f"{URL}/entry-1/reverse")
+    assert res.status_code == 200
+    assert res.json()["owned_by"] is None
 
   async def test_maps_a_typed_concurrent_reversal_error_to_the_canonical_envelope_409(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
@@ -224,8 +395,27 @@ class TestRetagLog:
     assert set(data[0]) == {"id", "line_id", "old_dimensions", "new_dimensions", "actor", "reason", "created_at"}
     assert data[0]["new_dimensions"] == {"6": "P002"}
 
-  async def test_returns_500_with_a_swedish_message_when_the_query_fails(self, client: httpx.AsyncClient, s: Seeded) -> None:
-    res = await client.get(f"{URL}/not-a-uuid/retag-log")
+  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_any_query(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    """/bookkeeping/new opened by hand: Postgres refused the id with a uuid parse error, which the route answered as a
+    500."""
+    queried: list[str] = []
+    real_text = journal_entry_endpoints.text
+
+    def watch(sql: str) -> Any:
+      queried.append(sql)
+      return real_text(sql)
+
+    monkeypatch.setattr(journal_entry_endpoints, "text", watch)
+    res = await client.get(f"{URL}/new/retag-log")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
+    assert queried == []
+
+  async def test_returns_500_with_a_swedish_message_when_the_query_fails(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    real_text = journal_entry_endpoints.text
+    # The query fails: its table stops resolving, as the TS mocked a query error.
+    monkeypatch.setattr(journal_entry_endpoints, "text", lambda sql: real_text(sql.replace("dimension_retag_log", "no_such_retag_log")))
+    res = await client.get(f"{URL}/{uuid4()}/retag-log")
     assert res.status_code == 500
     assert "historik" in res.json()["error"]
 
@@ -390,6 +580,24 @@ async def sequence(session: AsyncSession, s: Seeded, series: str = "A", last_num
   )
 
 
+def failing_read(monkeypatch: pytest.MonkeyPatch, marker: str) -> None:
+  """The voucher_gaps read whose SQL holds `marker` fails in the database, as the TS queued an error result for it."""
+
+  def fake(sql: str) -> Any:
+    return text("SELECT 1 / 0") if marker in sql else text(sql)
+
+  monkeypatch.setattr(voucher_gaps, "text", fake)
+
+
+async def cancelled_entry(session: AsyncSession, s: Seeded, number: int, description: str) -> UUID:
+  """A numbered verifikat later made cancelled (cancel_orphaned_entry's end state), written past the triggers."""
+  entry_id = await entry(session, s, number=number, entry_date="2026-05-12", description=description)
+  await session.execute(text("SET LOCAL session_replication_role = replica"))
+  await session.execute(text("UPDATE journal_entries SET status = 'cancelled' WHERE id = :id"), {"id": entry_id})
+  await session.execute(text("SET LOCAL session_replication_role = origin"))
+  return entry_id
+
+
 class TestVoucherGapsList:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", f"{GAPS}?fiscal_period_id={uuid4()}")).status_code == 401
@@ -397,10 +605,31 @@ class TestVoucherGapsList:
   async def test_returns_400_when_fiscal_period_id_is_missing(self, client: httpx.AsyncClient, s: Seeded) -> None:
     assert (await client.get(GAPS)).status_code == 400
 
-  async def test_returns_empty_result_when_no_voucher_sequences_exist(self, client: httpx.AsyncClient, s: Seeded) -> None:
+  async def test_checks_series_a_when_the_year_has_no_voucher_sequence(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A year with vouchers but no voucher_sequences row was reported as having no gaps without being checked.
+    detect = replace(monkeypatch, journal_rpc, "detect_voucher_gaps", returns=[{"gap_start": 2, "gap_end": 2}])
     res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
     assert res.status_code == 200
-    assert res.json() == {"data": {"gaps": [], "totalGaps": 0, "unexplainedGaps": 0}}
+    assert detect.args[0][3] == "A"
+    assert res.json()["data"]["totalGaps"] == 1
+    assert res.json()["data"]["unexplainedGaps"] == 1
+
+  async def test_returns_500_when_the_explanations_cannot_be_read_instead_of_calling_every_gap_unexplained(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await sequence(session, s)
+    replace(monkeypatch, journal_rpc, "detect_voucher_gaps", returns=[{"gap_start": 5, "gap_end": 7}])
+    failing_read(monkeypatch, "FROM voucher_gap_explanations")
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 500
+
+  async def test_returns_500_when_gap_detection_fails(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await sequence(session, s)
+    replace(monkeypatch, journal_rpc, "detect_voucher_gaps", raises=journal_rpc.RpcError("statement timeout", "57014"))
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 500
 
   async def test_returns_gaps_with_explanations(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     await sequence(session, s)
@@ -430,6 +659,34 @@ class TestVoucherGapsList:
     assert data["totalGaps"] == 1
     assert data["unexplainedGaps"] == 1
     assert data["gaps"] == [{"series": "A", "gap_start": 3, "gap_end": 5, "explanation": None}]
+    assert data["cancelled"] == []
+
+  async def test_returns_the_numbers_held_by_a_cancelled_verifikat_apart_from_the_gaps(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
+  ) -> None:
+    # A cancelled numbered verifikat is no gap (the detection counts its number as used) and the journal list hides it.
+    await entry(session, s, number=97)
+    cancelled = await cancelled_entry(session, s, 98, "Betalning")
+    await entry(session, s, number=0, status="draft")
+    for number in range(1, 97):
+      await entry(session, s, number=number)
+    await sequence(session, s, last_number=98)
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["totalGaps"] == 0
+    assert data["cancelled"] == [
+      {"id": str(cancelled), "series": "A", "voucher_number": 98, "entry_date": "2026-05-12", "description": "Betalning", "explanation": None}
+    ]
+
+  async def test_returns_500_when_the_cancelled_verifikat_cannot_be_read(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await sequence(session, s)
+    replace(monkeypatch, journal_rpc, "detect_voucher_gaps", returns=[])
+    failing_read(monkeypatch, "status = 'cancelled'")
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 500
 
 
 @pytest_asyncio.fixture
@@ -441,6 +698,10 @@ async def admin_s(session: AsyncSession, user: User) -> Seeded:
 
 
 GAP_BODY = {"gap_start": 5, "gap_end": 7, "explanation": "Failed commit during bank sync"}
+
+
+async def explanations(session: AsyncSession, s: Seeded) -> list[Any]:
+  return list((await session.execute(text("SELECT explanation FROM voucher_gap_explanations WHERE company_id = :c"), {"c": s.company_id})).all())
 
 
 class TestVoucherGapsExplain:
@@ -457,17 +718,39 @@ class TestVoucherGapsExplain:
     assert res.status_code == 200
     data = res.json()["data"]
     assert data["explanation"] == "Failed commit during bank sync"
-    assert (data["voucher_series"], data["gap_start"], data["gap_end"]) == ("A", 5, 7)
-    # The upsert: a second save of the same gap replaces the text.
-    again = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), **GAP_BODY, "explanation": "Ny text"})
-    assert again.json()["data"]["id"] == data["id"]
-    assert again.json()["data"]["explanation"] == "Ny text"
+    assert (data["fiscal_period_id"], data["voucher_series"], data["gap_start"], data["gap_end"]) == (str(admin_s.fiscal_period_id), "A", 5, 7)
 
   async def test_returns_403_when_user_lacks_permission(self, client: httpx.AsyncClient, s: Seeded) -> None:
     # A company member who is not an owner/admin of the company's team (here: the company has no team).
     res = await client.post(GAPS, json={"fiscal_period_id": str(s.fiscal_period_id), **GAP_BODY})
     assert res.status_code == 403
     assert "owners and admins" in res.json()["error"]
+
+  async def test_returns_409_for_a_gap_that_already_has_an_explanation_and_never_upserts(
+    self, client: httpx.AsyncClient, admin_s: Seeded, session: AsyncSession
+  ) -> None:
+    # Förklara is write-once (DECISIONS 2026-10-01): the route used to upsert, overwriting a saved explanation.
+    first = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), **GAP_BODY})
+    assert first.status_code == 200
+    res = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), **GAP_BODY, "explanation": "A second explanation"})
+    assert res.status_code == 409
+    assert res.json()["code"] == "VOUCHER_GAP_ALREADY_EXPLAINED"
+    assert await explanations(session, admin_s) == [("Failed commit during bank sync",)]
+
+  async def test_returns_400_for_a_series_outside_a_z_or_a_reversed_range_before_any_write(
+    self, client: httpx.AsyncClient, admin_s: Seeded, session: AsyncSession
+  ) -> None:
+    for patch in ({"voucher_series": "a1"}, {"gap_start": 9, "gap_end": 7}):
+      res = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), "voucher_series": "A", **GAP_BODY, **patch})
+      assert res.status_code == 400, patch
+    assert await explanations(session, admin_s) == []
+
+  async def test_returns_404_for_a_year_that_is_not_the_company_s(self, client: httpx.AsyncClient, admin_s: Seeded, session: AsyncSession) -> None:
+    """Extra: the year's ownership, checked before the write (the foreign key alone accepted another company's year)."""
+    other = await seed_company(session)
+    res = await client.post(GAPS, json={"fiscal_period_id": str(other.fiscal_period_id), **GAP_BODY})
+    assert res.status_code == 404
+    assert res.json()["code"] == "NOT_FOUND"
 
 
 # ── voucher-sequences/next ───────────────────────────────────────────────────────────────────────────────────
@@ -516,6 +799,15 @@ class TestVoucherSequenceList:
         {"voucher_series": "B", "last_number": 2, "fiscal_period_id": fp},
       ]
     }
+
+  async def test_answers_a_failed_read_with_an_error_not_an_empty_list(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The series filter offers A-Z only when this read fails (series-filter-letters.ts); an empty list would hide the failure.
+    real_text = journal_entry_endpoints.text
+    monkeypatch.setattr(journal_entry_endpoints, "text", lambda sql: real_text(sql.replace("SELECT voucher_series", "SELECT 1 / 0")))
+    res = await client.get("/bookkeeping/voucher-sequences")
+    assert res.status_code == 500
+    assert "data" not in res.json()
+    assert res.json()["error"]["code"] == "INTERNAL_ERROR"
 
 
 class TestVoucherSequenceNext:
@@ -593,24 +885,3 @@ class TestVoucherSequenceNext:
 
   async def test_rejects_a_malformed_series_with_400(self, client: httpx.AsyncClient, s: Seeded) -> None:
     assert (await client.get(f"{NEXT}?series=AB")).status_code == 400
-
-
-# ── GET /no-doc-required ─────────────────────────────────────────────────────────────────────────────────────
-
-
-class TestNoDocRequiredList:
-  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "GET", "/bookkeeping/no-doc-required")).status_code == 401
-
-  async def test_lists_exemptions_with_a_stable_paging_order(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
-    ids = [await entry(session, s, number=n, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100))) for n in (1, 2, 3)]
-    for entry_id, reason in zip(ids, ("Bankavgift", None, "Ränta"), strict=True):
-      await session.execute(
-        text("INSERT INTO journal_entry_no_doc_required (company_id, journal_entry_id, reason, user_id) VALUES (:c, :e, :r, :u)"),
-        {"c": s.company_id, "e": entry_id, "r": reason, "u": s.user_id},
-      )
-    res = await client.get("/bookkeeping/no-doc-required")
-    assert res.status_code == 200
-    data = res.json()["data"]
-    assert [r["journal_entry_id"] for r in data] == sorted(str(i) for i in ids)
-    assert {r["journal_entry_id"]: r["reason"] for r in data}[str(ids[1])] is None

@@ -454,7 +454,7 @@ async def _book_fx_residual(
     # The SQL copied the invoice's stored bag (coerced); no registry validation ran on it.
     replay_dimensions=True,
   )
-  committed = await engine.commit_entry(session, company, str(acting_user), str(draft["id"]))
+  committed = await engine.commit_entry(session, company, str(acting_user), str(draft["id"]), function_commit=True)
   return {"id": str(draft["id"]), "voucher_number": committed["voucher_number"]}
 
 

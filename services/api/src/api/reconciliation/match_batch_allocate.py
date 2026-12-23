@@ -725,7 +725,7 @@ async def _match_batch_allocate(
   )
   journal_entry_id = str(draft["id"])
   await link_business_events_to_draft(session, company, journal_entry_id, extras.event_ids, "produced", extras.event_mode)
-  committed = await engine.commit_entry(session, company, caller, journal_entry_id)
+  committed = await engine.commit_entry(session, company, caller, journal_entry_id, function_commit=True)
   voucher_number = committed["voucher_number"]
 
   paid_at = datetime.combine(tx_date, time(12), tzinfo=UTC)

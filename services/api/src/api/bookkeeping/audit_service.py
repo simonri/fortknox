@@ -28,6 +28,18 @@ class AuditLogFilters:
   page_size: int | None = None
   # Full exports can skip the expensive exact count and stop on a short page.
   include_count: bool | None = None
+  # Keyset cursor: only the rows after this one in the newest-first order, and `page` is ignored. A reader that walks
+  # the whole log (the full archive export) passes the last row it got; an OFFSET fetches and discards every earlier
+  # row, past the statement timeout on a large company.
+  after: "AuditLogCursor | None" = None
+
+
+@dataclass(frozen=True, slots=True)
+class AuditLogCursor:
+  """A position in the newest-first (created_at, id) order: a row's own two values."""
+
+  created_at: str
+  id: str
 
 
 def _filter_sql(filters: Any, params: dict[str, Any]) -> str:
@@ -45,12 +57,22 @@ def _filter_sql(filters: Any, params: dict[str, Any]) -> str:
     sql += " AND record_id = CAST(:record_id AS uuid)"
     params["record_id"] = filters.record_id
   if filters.from_date:
-    sql += " AND created_at >= CAST(:from_date AS timestamptz)"
+    sql += " AND created_at >= CAST(CAST(:from_date AS text) AS timestamptz)"
     params["from_date"] = filters.from_date
   if filters.to_date:
-    sql += " AND created_at <= CAST(:to_date AS timestamptz)"
+    sql += " AND created_at <= CAST(CAST(:to_date AS text) AS timestamptz)"
     params["to_date"] = filters.to_date
   return sql
+
+
+def _after_cursor_sql(cursor: AuditLogCursor, params: dict[str, Any]) -> str:
+  """applyAfterCursor: rows strictly after `cursor` in the (created_at DESC, id DESC) order. The OR alone is exact but
+  no index bound: a btree scan cannot start from an OR across two columns. The redundant `created_at <= ts` is the
+  bound it starts from; the OR then only drops the rows sharing the cursor's timestamp."""
+  params["cursor_ts"] = cursor.created_at
+  params["cursor_id"] = cursor.id
+  ts, id_ = "CAST(CAST(:cursor_ts AS text) AS timestamptz)", "CAST(CAST(:cursor_id AS text) AS uuid)"
+  return f" AND created_at <= {ts} AND (created_at < {ts} OR (created_at = {ts} AND id < {id_}))"
 
 
 async def get_audit_log(session: AsyncSession, company_id: UUID | str, filters: AuditLogFilters | None = None) -> tuple[list[dict[str, Any]], int]:
@@ -61,10 +83,12 @@ async def get_audit_log(session: AsyncSession, company_id: UUID | str, filters: 
   page = filters.page if filters.page is not None else 1
   page_size = filters.page_size if filters.page_size is not None else 50
   include_count = filters.include_count if filters.include_count is not None else True
-  offset = (page - 1) * page_size
+  offset = 0 if filters.after else (page - 1) * page_size
 
   params: dict[str, Any] = {"company_id": str(company_id), "limit": page_size, "offset": offset}
   where = "company_id = CAST(:company_id AS uuid)" + _filter_sql(filters, params)
+  if filters.after:
+    where += _after_cursor_sql(filters.after, params)
   try:
     async with session.begin_nested():
       rows = (
@@ -101,9 +125,7 @@ async def list_audit_log_page(ctx: OperationContext, filters: AuditLogPageFilter
   params: dict[str, Any] = {"company_id": str(ctx.company_id), "limit": limit + 1}
   where = "company_id = CAST(:company_id AS uuid)" + _filter_sql(filters, params)
   if decoded:
-    where += " AND (created_at < CAST(:cursor_ts AS timestamptz) OR (created_at = CAST(:cursor_ts AS timestamptz) AND id < CAST(:cursor_id AS uuid)))"
-    params["cursor_ts"] = decoded["ts"]
-    params["cursor_id"] = decoded["id"]
+    where += _after_cursor_sql(AuditLogCursor(created_at=decoded["ts"], id=decoded["id"]), params)
   try:
     async with ctx.session.begin_nested():
       rows = (await ctx.session.execute(text(f"SELECT * FROM audit_log WHERE {where} ORDER BY created_at DESC, id DESC LIMIT :limit"), params)).mappings().all()

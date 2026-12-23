@@ -67,3 +67,18 @@ export function useFiscalScope(
   }, [companyId, periods, ready, allowAll, hideFuture]);
   return { ...pick, periods, ready, setPeriodId: () => {} };
 }
+
+/**
+ * Non-throwing stub of useUrlFiscalPeriod (bookkeeping.delta.01, the årsredovisning page calls it on every render):
+ * the URL's period id, which the page fetches, without syncing it with the sidebar year.
+ */
+export function useUrlFiscalPeriod(
+  urlPeriodId: string | null,
+  _basePath: string,
+  _options: EffectiveScopeOptions = {},
+): string | null {
+  markPortStub(
+    "src/components/providers/FiscalScopeProvider.tsx:useUrlFiscalPeriod",
+  );
+  return urlPeriodId;
+}

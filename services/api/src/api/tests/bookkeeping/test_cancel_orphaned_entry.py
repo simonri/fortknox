@@ -130,8 +130,8 @@ class TestCancelOrphanedPaymentEntry:
 
   async def test_never_throws_when_the_cleanup_is_refused(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, engine, "cancel_orphaned_entry", returns={"message": "was not posted within the last 15 minutes", "code": "55000"})
-    assert await cancel_orphaned_payment_entry(session, uuid4(), uuid4(), "je-1", "x") is None
+    assert await cancel_orphaned_payment_entry(session, uuid4(), uuid4(), "je-1", "x") is False
 
   async def test_never_throws_even_when_the_helper_rejects_unexpectedly(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, engine, "cancel_orphaned_entry", raises=RuntimeError("network blip"))
-    assert await cancel_orphaned_payment_entry(session, uuid4(), uuid4(), "je-1", "x") is None
+    assert await cancel_orphaned_payment_entry(session, uuid4(), uuid4(), "je-1", "x") is False

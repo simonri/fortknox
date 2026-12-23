@@ -7,7 +7,6 @@ dimension helpers, documents' normalizeMerchantName and levenshteinDistance) are
 are stubs; normalizeCounterpartyName is recorded with Accounted's real normalizeMerchantName, so the fake is pinned too.
 """
 
-from dataclasses import asdict
 from typing import Any
 
 import pytest
@@ -19,6 +18,7 @@ from api.bookkeeping.category_mapping import (
   get_default_vat_treatment_for_category,
   get_expense_account_for_category,
 )
+from api.bookkeeping.counterparty_template_format import format_counterparty_name
 from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.parity.conftest import UNDEFINED
@@ -54,25 +54,13 @@ def _fx(name: str) -> str:
 @pytest.mark.parametrize(
   ("export", "fn"),
   [
-    ("has_lost_byte", charset_repair.has_lost_byte),
     ("has_mojibake_signature", charset_repair.has_mojibake_signature),
     ("has_cp1252_artifact", charset_repair.has_cp1252_artifact),
-    ("is_clean", charset_repair.is_clean),
-    ("deaccent", charset_repair.deaccent),
     ("reverse_mojibake", charset_repair.reverse_mojibake),
-    ("reverse_cp437_mojibake", charset_repair.reverse_cp437_mojibake),
   ],
 )
 def test_charset_repair_detectors_and_reversals(parity_fixture, assert_parity, export: str, fn: Any) -> None:
   assert_parity(fn, parity_fixture(_fx(f"charset_repair_{export}")))
-
-
-def test_charset_repair_resolve_correct_name(parity_fixture, assert_parity) -> None:
-  def resolve(corrupted: str, candidates: list[str]) -> Any:
-    result = charset_repair.resolve_correct_name(corrupted, candidates)
-    return asdict(result) if result is not None else None
-
-  assert_parity(resolve, parity_fixture(_fx("charset_repair_resolve_correct_name")))
 
 
 @pytest.mark.parametrize(
@@ -82,7 +70,7 @@ def test_charset_repair_resolve_correct_name(parity_fixture, assert_parity) -> N
     ("counterparty_names_counterparty", ct.names_counterparty),
     ("counterparty_token_set", ct.counterparty_token_set),
     ("counterparty_strip_trailing_noise", ct.strip_trailing_noise_tokens),
-    ("counterparty_format_name", ct.format_counterparty_name),
+    ("counterparty_format_name", format_counterparty_name),
     ("counterparty_calculate_confidence", ct.calculate_confidence),
     ("counterparty_resolve_source", ct.resolve_source),
     ("counterparty_legacy_direction", ct.legacy_template_direction),

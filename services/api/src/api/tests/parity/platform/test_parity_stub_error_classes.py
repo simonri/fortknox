@@ -7,12 +7,11 @@ bookkeeping_errors_oracle.ts).
 
 For every Error subclass errors.ts exports, Node recorded `name`, `code`, Object.keys of an instance (what
 getErrorMessage spreads into details) and isBookkeepingError. Here:
-- every Python class of a recorded name has that `code` and `FIELDS` equal to its keys without code/name (in order);
-  a ported class takes those fields in snake_case, a stub (_BookkeepingErrorStub) raises PortStub when constructed;
-- every class isBookkeepingError accepts has a Python class, except the ones listed in NOT_STUBBED that
-  bookkeeping.delta.20 brings, and every stub class is a recorded one;
-- is_bookkeeping_error agrees with isBookkeepingError per class: run on an instance made without the raising
-  __init__. The stubs are not in its isinstance list until bookkeeping ports them (behind_pin on errors.ts);
+- every Python class of a recorded name has that `code` and `FIELDS` equal to its keys without code/name (in order),
+  and takes those fields in snake_case (CONSTRUCTOR_PARAMS lists the classes whose TS constructor takes other
+  arguments);
+- every recorded class has a Python class (bookkeeping.delta.20 ported the last of the stubs);
+- is_bookkeeping_error agrees with isBookkeepingError per class, on an instance made without __init__;
 - DeferralPeriodPastError's per-direction code, and the details deferralPeriodPastDetails returns;
 - BookkeepingDatabaseError's code for a PT409 cause is conflict_code(cause), else BOOKKEEPING_DATABASE_ERROR.
 """
@@ -22,42 +21,23 @@ import re
 
 import pytest
 from api.bookkeeping import service as bookkeeping
-from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
 from api.dimensions import service as dimensions
 from api.tests.parity.conftest import load_parity
-from api.tests.port_manifest import behind_pin
 
-# Accepted by isBookkeepingError at the pin with no Fortknox class yet: bookkeeping.delta.20 adds them.
-NOT_STUBBED = frozenset(
-  {
-    "SupplierInvoiceRegistrationHasPaymentsError",
-    "IssuedInvoiceStornoError",
-    "BookedSalaryRunStornoError",
-    "WithdrawnInvoiceStornoError",
-    "SupplierInvoiceRegistrationCreditedError",
-    "RegisteredExpenseClaimStornoError",
-    "PaidExpenseClaimStornoError",
-    "CutoffCarryReversalDateError",
-    "KontantmetodCarryHasSettlementsError",
-    "CutoffCarryCorrectionRefusedError",
-    "SIESourceVoucherTakenError",
-  }
-)
-
-STUBS_BEHIND_PIN = behind_pin(
-  "files",
-  "src/lib/bookkeeping/errors.ts",
-  "is_bookkeeping_error accepts the stubbed classes once bookkeeping ports them (bookkeeping.delta.20)",
-)
+# The classes whose TS constructor takes arguments other than its own keys: a Swedish message, a reason that becomes
+# the code, a cause the base class stores.
+CONSTRUCTOR_PARAMS = {
+  "AssetComponentRefusedError": ("reason",),
+  "K3TransitionInvalidError": ("message",),
+  "ImportVatWithoutBaseError": ("importVatAccounts", "messageSv"),
+  "CorrectionBankAccountChangedError": ("bankAccount", "movedTo", "messageSv"),
+  "SIESourceVoucherTakenError": ("cause", "voucherRef"),
+}
 
 
 def _stub(name: str) -> type[Exception] | None:
   return getattr(bookkeeping, name, None) or getattr(dimensions, name, None)
-
-
-def _is_stub(cls: type[Exception]) -> bool:
-  return issubclass(cls, bookkeeping._BookkeepingErrorStub)
 
 
 def _camel(snake: str) -> str:
@@ -85,36 +65,22 @@ def test_every_python_class_carries_the_ts_code_and_fields() -> None:
     assert cls.FIELDS == _fields(record), record["className"]  # type: ignore[attr-defined]
     if cls is bookkeeping.DeferralPeriodPastError:
       assert cls.CODES["expense"] == record["code"]
+    elif cls is bookkeeping.AssetComponentRefusedError:
+      # Its code is the reason it was built with (the sample's ASSET_LAST_COMPONENT).
+      assert cls(record["code"]).code == record["code"]
     else:
       assert cls.code == record["code"], record["className"]  # type: ignore[attr-defined]
-    if _is_stub(cls):
-      with pytest.raises(PortStub, match=f"src/lib/bookkeeping/errors.ts:{record['className']}"):
-        cls()
-    else:
-      params = [p for p in inspect.signature(cls.__init__).parameters if p != "self"]
-      assert tuple(_camel(p) for p in params) == _fields(record), record["className"]
-  assert pinned == 44
+    params = [p for p in inspect.signature(cls.__init__).parameters if p != "self"]
+    assert tuple(_camel(p) for p in params) == CONSTRUCTOR_PARAMS.get(record["className"], _fields(record)), record["className"]
+  assert pinned == len(_records())
 
 
-def test_every_bookkeeping_error_class_has_a_python_class_or_waits_for_bookkeeping() -> None:
-  records = _records()
-  missing = {r["className"] for r in records if r["isBookkeepingError"] and _stub(r["className"]) is None}
-  assert missing == NOT_STUBBED
-  recorded = {r["className"] for r in records}
-  stubs = {name for name, value in vars(bookkeeping).items() if isinstance(value, type) and value is not bookkeeping._BookkeepingErrorStub and _is_stub(value)}
-  assert len(stubs) == 19
-  assert stubs <= recorded
+def test_every_recorded_class_has_a_python_class() -> None:
+  assert [r["className"] for r in _records() if _stub(r["className"]) is None] == []
 
 
 def _membership_cases() -> list[object]:
-  cases: list[object] = []
-  for record in _records():
-    cls = _stub(record["className"])
-    if cls is None:
-      continue
-    marks = [STUBS_BEHIND_PIN] if _is_stub(cls) else []
-    cases.append(pytest.param(cls, record["isBookkeepingError"], id=record["className"], marks=marks))
-  return cases
+  return [pytest.param(_stub(r["className"]), r["isBookkeepingError"], id=r["className"]) for r in _records()]
 
 
 @pytest.mark.parametrize(("cls", "accepted"), _membership_cases())
@@ -136,8 +102,10 @@ def test_deferral_period_past_code_and_details_match_ts() -> None:
     assert cls.CODES[direction] == case.result["code"]
     assert cls.FIELDS == tuple(k for k in case.result["keys"] if k not in ("code", "name"))
     assert tuple(case.result["details"]) == tuple(f for f in cls.FIELDS if f != "direction")
-  with pytest.raises(PortStub, match="deferralPeriodPastDetails"):
-    bookkeeping.deferral_period_past_details(cls.__new__(cls))
+    err = cls(direction, "2026-01-01", "2026-01-31", "2026-03-15", None, "2990" if direction == "expense" else "1790")
+    assert err.code == case.result["code"]
+    assert tuple(vars(err)) == tuple(case.result["keys"])
+    assert tuple(bookkeeping.deferral_period_past_details(err)) == tuple(case.result["details"])
 
 
 def test_bookkeeping_database_error_code_matches_ts() -> None:

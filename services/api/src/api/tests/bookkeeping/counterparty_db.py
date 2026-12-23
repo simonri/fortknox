@@ -27,6 +27,7 @@ _COLUMNS = (
   "is_active",
   "default_dimensions",
   "corrections",
+  "mode",
 )
 _CASTS = {
   "counterparty_aliases": "CAST(:counterparty_aliases AS text[])",
@@ -43,6 +44,8 @@ async def insert_template(session: AsyncSession, company_id: UUID, **overrides: 
   values = {c: template.get(c) for c in _COLUMNS}
   values["line_pattern"] = json.dumps(values["line_pattern"]) if values["line_pattern"] is not None else None
   values["default_dimensions"] = json.dumps(template.get("default_dimensions") or {})
+  # The rules ladder's mode ('auto' is a rule the person set to book on its own); the column default otherwise.
+  values["mode"] = template.get("mode") or "propose"
   row = (
     (
       await session.execute(

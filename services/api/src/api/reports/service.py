@@ -9,6 +9,14 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.settings import settings
+
+
+def current_app_version() -> str | None:
+  """src/lib/reports/app-version.ts currentAppVersion (behaving stub until reports.api.02): the running software version,
+  stamped on räkenskapsinformation that BFNAR 2013:2 p. 9.16 wants dated. The commit SHA's first 12 characters, None
+  off a deploy. The deployed commit is FORTKNOX_RELEASE where Accounted read VERCEL_GIT_COMMIT_SHA."""
+  return settings.RELEASE[:12] if settings.RELEASE else None
 
 
 async def record_app_release(raw_version: str | None) -> str | None:
@@ -196,9 +204,10 @@ def resolve_outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outs
   raise PortStub("src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf")
 
 
-async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
+async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str], company_id: UUID | str) -> dict[str, str]:
   """src/lib/reports/behandlingshistorik.ts resolveUserLabelsFromProfiles: each user's label (email, else full name)
-  by user id, for the users that have one. Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
+  by user id, for the users that have one; an id without one is looked up in rattelse_actor_names next, the name
+  erasure kept for this company only (BFL 5 kap. 5 §, 7 kap. 2 §). Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
   raise PortStub("src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles")
 
 
@@ -214,7 +223,6 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "2614": {"box": "ruta30", "side": "credit"},
   "2615": {"box": "ruta60", "side": "credit"},
   "2616": {"box": "ruta10", "side": "credit"},
-  "2618": {"box": "ruta10", "side": "credit"},
   "2620": {"box": "ruta11", "side": "credit"},
   "2621": {"box": "ruta11", "side": "credit"},
   "2622": {"box": "ruta11", "side": "credit"},
@@ -222,7 +230,6 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "2624": {"box": "ruta31", "side": "credit"},
   "2625": {"box": "ruta61", "side": "credit"},
   "2626": {"box": "ruta11", "side": "credit"},
-  "2628": {"box": "ruta11", "side": "credit"},
   "2630": {"box": "ruta12", "side": "credit"},
   "2631": {"box": "ruta12", "side": "credit"},
   "2632": {"box": "ruta12", "side": "credit"},
@@ -230,14 +237,12 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "2634": {"box": "ruta32", "side": "credit"},
   "2635": {"box": "ruta62", "side": "credit"},
   "2636": {"box": "ruta12", "side": "credit"},
-  "2638": {"box": "ruta12", "side": "credit"},
   "2640": {"box": "ruta48", "side": "debit"},
   "2641": {"box": "ruta48", "side": "debit"},
   "2642": {"box": "ruta48", "side": "debit"},
   "2645": {"box": "ruta48", "side": "debit"},
   "2646": {"box": "ruta48", "side": "debit"},
   "2647": {"box": "ruta48", "side": "debit"},
-  "2648": {"box": "ruta48", "side": "debit"},
   "2649": {"box": "ruta48", "side": "debit"},
   "3000": {"box": "ruta05", "side": "credit"},
   "3001": {"box": "ruta05", "side": "credit"},
@@ -257,6 +262,7 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "3402": {"box": "ruta06", "side": "credit"},
   "3403": {"box": "ruta06", "side": "credit"},
   "3404": {"box": "ruta42", "side": "credit"},
+  "3913": {"box": "ruta08", "side": "credit"},
   "3980": {"box": "ruta42", "side": "credit"},
   "3994": {"box": "ruta42", "side": "credit"},
   "4415": {"box": "ruta23", "side": "debit"},
@@ -385,3 +391,18 @@ async def generate_behandlingshistorik(session: AsyncSession, company_id: UUID |
   period (`events`: code, category, event, object, actor). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
   check)."""
   raise PortStub("src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik")
+
+
+async def generate_ink2_declaration(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/ink2/ink2-engine.ts generateINK2Declaration: the declaration, its `ink2s` keyed by SRU code. Stub
+  (PLAN 4.10), needed by bookkeeping.delta.24 (the loss-carryforward proposal reads it)."""
+  raise PortStub("src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration")
+
+
+async def generate_kassaflodesanalys_with_statement(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, include_previous_year: bool = False
+) -> dict[str, Any]:
+  """src/lib/reports/kassaflodesanalys.ts generateKassaflodesanalysWithStatement: the summary sections and the K3
+  chapter 7 `statement`, whose previous_status says what the comparison column shows. Stub (PLAN 4.10), needed by
+  bookkeeping.delta.24."""
+  raise PortStub("src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement")

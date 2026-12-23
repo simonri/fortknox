@@ -4,7 +4,9 @@ undo-year-end-closing` (api.cli.bookkeeping).
 
 Restores a company to the state just before "Verkställ bokslut" so the dispositions/preview step can be re-run,
 WITHOUT violating verifikat immutability: every journal change is a storno posted through the bookkeeping engine
-(BFL 5 kap 5 §). Nothing is edited or deleted.
+(BFL 5 kap 5 §), reached through the posting port as the owner's in-app reopen (lib/core/bookkeeping/
+fiscal-year-reopen.ts) reaches it: while POSTING_EVENTS is shadow or strict each storno records the same ledger.storno
+event, the year reopened as its subject, the owner's request (user_created) as its basis. Nothing is edited or deleted.
 
 What it does, in order:
   1. Preconditions: the period has a closing entry; the årsredovisning has no legal weight yet (no submission, no
@@ -34,7 +36,7 @@ closing entry and the two auto-generated new-year entries are reversed.
 """
 
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, TypedDict
 from uuid import UUID
@@ -43,9 +45,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.engine import get_swedish_local_date, is_uuid, reverse_entry
+from api.bookkeeping import posting_port
+from api.bookkeeping.engine import Entry, is_uuid
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_message
-from api.common.dates import add_days_iso
+from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.db import DBContext, set_session_context
 
 ACTOR_LABEL = "cli:undo-year-end-closing"
@@ -196,6 +200,39 @@ _PERIOD_COLUMNS = """
 """
 
 
+def reopen_storno_business_event(*, period_id: str, occurred_on: str, link_basis: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """The event of one storno the reopen makes (kind ledger.storno, linked with role reversal), dated the day it is made:
+  the subject is the year reopened, as for the stornos the year-end close makes of its own verifikat. One event per
+  storno, each verifikat posted on its own. Built only while POSTING_EVENTS is on."""
+  basis = link_basis or {}
+  link_evidence = basis.get("link_evidence")
+  return {
+    "kind": "ledger.storno",
+    "category": None,
+    "occurredOn": occurred_on,
+    "subject": {"type": "fiscal_period", "id": period_id},
+    "evidence": {"link_basis": basis.get("link_basis"), "link_evidence": link_evidence},
+    "pendingOperationId": (link_evidence or {}).get("pending_operation_id"),
+    "mappingVersion": None,
+    "jurisdiction": "SE",
+  }
+
+
+async def reverse_through_port(
+  session: AsyncSession, company_id: str, user_id: str, entry_id: str, *, period_id: str, link_basis: Callable[[], Mapping[str, Any] | None]
+) -> Entry:
+  """reverseThroughPort: the storno of one verifikat through the posting port: reverseEntry gets the call it always
+  got, and while POSTING_EVENTS is on the storno's event (the period as subject, today in Stockholm, the door's basis) is
+  linked before its number."""
+  return await posting_port.reverse_journal_entry(
+    session,
+    company_id,
+    user_id,
+    entry_id=entry_id,
+    event=lambda: reopen_storno_business_event(period_id=period_id, occurred_on=today_iso_stockholm(), link_basis=link_basis()),
+  )
+
+
 def label(e: dict[str, Any]) -> str:
   number = "null" if e["voucher_number"] is None else str(e["voucher_number"])
   return f'{e["voucher_series"] or "A"}{number} {e["entry_date"]} "{e["description"]}" [{e["source_type"]}/{e["status"]}]'
@@ -287,7 +324,7 @@ async def undo_year_end_closing(
       signature_requests=signature_requests,  # type: ignore[arg-type]
       versions=versions,  # type: ignore[arg-type]
       agm_date=narratives[0]["agm_date"] if narratives else None,
-      today=get_swedish_local_date(),
+      today=today_iso_stockholm(),
     )
   )
   if gate.blockers:
@@ -449,7 +486,7 @@ async def undo_year_end_closing(
   result.superseded_version_ids = [v["id"] for v in superseded]
 
   async def storno(entry: dict[str, Any]) -> dict[str, Any]:
-    reversal = await reverse_entry(session, company_id, user_id, entry["id"])
+    reversal = await reverse_through_port(session, company_id, user_id, entry["id"], period_id=period_id, link_basis=lambda: link_basis_columns("user_created"))
     await checkpoint()
     result.storno_ids.append(str(reversal["id"]))
     return dict(reversal)

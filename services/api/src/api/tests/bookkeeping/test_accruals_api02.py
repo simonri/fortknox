@@ -2,18 +2,33 @@
 
 - lib/bookkeeping/accruals/__tests__/service.test.ts: the createAccrualSchedule (4) and cancelSchedulesForSource (4)
   cases (its postDueInstallments / dissolveScheduleNow cases are in test_accruals_service.py, bookkeeping.api.01).
-- lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts (3).
-- lib/bookkeeping/__tests__/bank-booking-context.test.ts (4).
+- lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts (18 of 26: the 8 accrualValueAfterEdit cases are the
+  form's, run against the web copy in apps/web/src/lib/bookkeeping/accruals/account-suggestions.test.ts).
+- lib/bookkeeping/__tests__/bank-booking-context.test.ts (15).
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
 import pytest
 from api.bookkeeping import accruals_service, engine
-from api.bookkeeping.accruals_accounts import is_valid_balance_account, resolve_booking_account, suggest_balance_account
+from api.bookkeeping.accruals_accounts import (
+  is_accrued_balance_account,
+  is_accrued_cost_account,
+  is_accrued_income_account,
+  is_valid_balance_account,
+  past_period_deferral_suggestion,
+  period_ends_before_invoice_month,
+  resolve_booking_account,
+  suggest_balance_account,
+  suggest_expense_balance_account,
+  suggest_revenue_balance_account,
+)
 from api.bookkeeping.accruals_service import AccrualScheduleSpec, cancel_schedules_for_source, create_accrual_schedule
-from api.bookkeeping.invoice_entries import books_bank_line_in_bank_direction
+from api.bookkeeping.invoice_entries import books_bank_line_in_bank_direction, books_foreign_amount_as_kronor, with_bank_leg_currency
+from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines
+from api.bookkeeping.ledger_line_amount import ledger_line_amount_in
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import replace
@@ -184,10 +199,93 @@ class TestSuggestBalanceAccount:
     assert resolve_booking_account("expense", {"accrual_balance_account": "1790"}, "5010") == "5010"
 
   async def test_is_valid_balance_account_mirrors_the_db_check_ranges(self) -> None:
-    cases = [("expense", "1730", True), ("expense", "1790", True), ("expense", "2970", False), ("expense", "5010", False)]
-    cases += [("revenue", "2970", True), ("revenue", "2990", True), ("revenue", "1790", False)]
-    for direction, account, expected in cases:
-      assert is_valid_balance_account(direction, account) is expected  # type: ignore[arg-type]
+    cases = [("expense", "1730", True), ("expense", "1790", True)]
+    # Upplupen kostnad (20261016004700): any 29xx on an expense schedule.
+    cases += [("expense", "2990", True), ("expense", "2960", True), ("expense", "1510", False), ("expense", "5010", False)]
+    cases += [("revenue", "2970", True), ("revenue", "2990", True)]
+    # Upplupen intäkt (20261021002400): any 17xx on a revenue schedule.
+    cases += [("revenue", "1790", True), ("revenue", "1750", True), ("revenue", "1510", False), ("revenue", "3001", False), ("revenue", "179", False)]
+    assert [(d, a, is_valid_balance_account(d, a)) for d, a, _ in cases] == cases  # type: ignore[arg-type]
+
+
+class TestAccruedIncome:
+  """upplupen intäkt (17xx)"""
+
+  async def test_recognises_a_17xx_account_and_nothing_else(self) -> None:
+    assert [is_accrued_income_account(a) for a in ("1790", "1750", "2970", "179", None)] == [True, True, False, False, False]
+
+  async def test_reads_upplupen_per_direction_29xx_on_a_cost_17xx_on_revenue(self) -> None:
+    assert is_accrued_balance_account("expense", "2990") is True
+    assert is_accrued_balance_account("expense", "1790") is False
+    assert is_accrued_balance_account("revenue", "1790") is True
+    assert is_accrued_balance_account("revenue", "2970") is False
+
+  async def test_suggests_1790_for_a_period_wholly_before_the_invoice_month(self) -> None:
+    assert suggest_revenue_balance_account("2026-09-30", "2026-10-15") == "1790"
+    assert suggest_revenue_balance_account("2025-12-31", "2026-01-20") == "1790"
+
+  async def test_keeps_2970_when_the_period_reaches_the_invoice_month_or_a_date_is_missing(self) -> None:
+    assert suggest_revenue_balance_account("2026-10-31", "2026-10-15") == "2970"
+    assert suggest_revenue_balance_account("2026-12-31", "2026-10-15") == "2970"
+    assert suggest_revenue_balance_account("", "2026-10-15") == "2970"
+    assert suggest_revenue_balance_account("2026-09-30", None) == "2970"
+
+
+class TestAccruedCost:
+  """upplupen kostnad (29xx)"""
+
+  async def test_recognises_a_29xx_account_and_nothing_else(self) -> None:
+    assert [is_accrued_cost_account(a) for a in ("2990", "2960", "1790", "299", None)] == [True, True, False, False, False]
+
+  async def test_needs_the_period_to_end_before_the_invoice_month(self) -> None:
+    assert period_ends_before_invoice_month("2026-09-30", "2026-10-05") is True
+    assert period_ends_before_invoice_month("2025-12-31", "2026-01-20") is True
+    assert period_ends_before_invoice_month("2026-10-01", "2026-10-05") is False
+    assert period_ends_before_invoice_month("2026-10-31", "2026-10-05") is False
+    assert period_ends_before_invoice_month("2026-11-30", "2026-10-05") is False
+
+  async def test_suggests_2990_or_2960_for_interest_for_a_period_wholly_before_the_invoice_month(self) -> None:
+    assert suggest_expense_balance_account("5020", "2026-09-30", "2026-10-05") == "2990"
+    assert suggest_expense_balance_account("8410", "2026-09-30", "2026-10-05") == "2960"
+    assert suggest_expense_balance_account("", "2026-09-30", "2026-10-05") == "2990"
+
+  async def test_keeps_the_17xx_suggestion_when_the_period_reaches_the_invoice_month_or_a_date_is_missing(self) -> None:
+    assert suggest_expense_balance_account("6310", "2026-12-31", "2026-10-05") == "1730"
+    assert suggest_expense_balance_account("6540", "2026-10-31", "2026-10-05") == "1790"
+    assert suggest_expense_balance_account("6540", "", "2026-10-05") == "1790"
+    assert suggest_expense_balance_account("6540", "2026-09-30", None) == "1790"
+
+
+class TestPastPeriodDeferralSuggestion:
+  """accounted#113: a deferral (17xx cost, 29xx revenue) of months that ended before the invoice month books them all
+  on the invoice date."""
+
+  async def test_names_1790_for_a_29xx_revenue_period_wholly_before_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2026-09-30", "2026-10-26") == "1790"
+
+  async def test_names_2990_or_2960_for_rantekostnader_for_a_17xx_cost_period_wholly_before_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("expense", "6540", "1790", "2026-09-30", "2026-10-08") == "2990"
+    assert past_period_deferral_suggestion("expense", "8410", "1740", "2026-09-30", "2026-10-08") == "2960"
+
+  async def test_treats_a_missing_account_as_the_deferral_the_booking_falls_back_to(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, None, "2026-09-30", "2026-10-26") == "1790"
+    assert past_period_deferral_suggestion("expense", "5020", None, "2026-09-30", "2026-10-26") == "2990"
+
+  async def test_leaves_a_period_that_overlaps_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2026-11-30", "2026-10-26") is None
+    assert past_period_deferral_suggestion("expense", "5020", "1790", "2026-11-30", "2026-10-26") is None
+
+  async def test_leaves_a_period_after_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2027-03-31", "2026-10-26") is None
+    assert past_period_deferral_suggestion("expense", "6310", "1730", "2027-09-30", "2026-10-26") is None
+
+  async def test_leaves_an_upplupen_post_which_is_the_right_kind_for_past_months(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "1790", "2026-09-30", "2026-10-26") is None
+    assert past_period_deferral_suggestion("expense", "5020", "2990", "2026-09-30", "2026-10-26") is None
+
+  async def test_answers_none_for_a_date_that_is_not_iso_shaped(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2026-09-30", "") is None
+    assert past_period_deferral_suggestion("revenue", None, "2970", None, "2026-10-26") is None
 
 
 def line(account: str, debit: int, credit: int) -> dict[str, Any]:
@@ -208,3 +306,107 @@ class TestBooksBankLineInBankDirection:
 
   async def test_leaves_a_zero_amount_to_the_database(self) -> None:
     assert books_bank_line_in_bank_direction([line("6200", 0, 0)], "1930", 0) is True
+
+
+NO_RATE: dict[str, Any] = {"amount": -100, "currency": "EUR", "amount_sek": None, "exchange_rate": None}
+
+
+class TestBooksForeignAmountAsKronor:
+  # accounted#58
+  async def test_catches_the_prefill_that_books_a_rate_less_eur_row_1_to_1_on_the_bank_ledger(self) -> None:
+    assert books_foreign_amount_as_kronor([line("6200", 100, 0), line("1930", 0, 100)], "1930", NO_RATE) is True
+    assert books_foreign_amount_as_kronor([line("1930", 250, 0), line("3001", 0, 250)], "1930", {**NO_RATE, "amount": 250}) is True
+
+  async def test_lets_kronor_typed_from_the_bank_statement_through(self) -> None:
+    assert books_foreign_amount_as_kronor([line("6200", 1150, 0), line("1930", 0, 1150)], "1930", NO_RATE) is False
+
+  async def test_never_fires_for_a_row_that_carries_a_sek_value_or_is_in_sek(self) -> None:
+    lines = [line("6200", 100, 0), line("1930", 0, 100)]
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "amount_sek": -1150}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "exchange_rate": 11.5}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "currency": "SEK"}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "currency": None}) is False
+
+  async def test_looks_only_at_the_bank_ledger_line(self) -> None:
+    assert books_foreign_amount_as_kronor([line("6200", 100, 0), line("1930", 0, 1150), line("3740", 0, -1050)], "1930", NO_RATE) is False
+
+
+def _ctx(**over: Any) -> dict[str, Any]:
+  return {
+    "transaction_id": "tx-1",
+    "cash_account_id": "cash-1",
+    "settlement_account": "1940",
+    "date": "2026-10-20",
+    "amount": 2200,
+    "currency": "EUR",
+    **over,
+  }
+
+
+def _sek_line(account_number: str, debit_amount: float, credit_amount: float) -> dict[str, Any]:
+  return {"account_number": account_number, "debit_amount": debit_amount, "credit_amount": credit_amount}
+
+
+class TestWithBankLegCurrency:
+  # crm#1590
+  async def test_stamps_a_eur_deposit_on_its_bank_debit_line_kronor_untouched(self) -> None:
+    lines = [_sek_line("1940", 24470.6, 0), _sek_line("1510", 0, 24470.6)]
+    out = with_bank_leg_currency(lines, [_ctx()])
+    assert out[0] == {**lines[0], "currency": "EUR", "amount_in_currency": 2200}
+    assert out[1] is lines[1]
+    # The caller's lines are not mutated.
+    assert "currency" not in lines[0]
+
+  async def test_stamps_a_withdrawal_on_its_bank_credit_line_as_a_magnitude(self) -> None:
+    lines = [_sek_line("2440", 618.75, 0), _sek_line("1932", 0, 622.18), _sek_line("7960", 3.43, 0)]
+    out = with_bank_leg_currency(lines, [_ctx(settlement_account="1932", amount=-56.75)])
+    assert {k: out[1][k] for k in ("credit_amount", "currency", "amount_in_currency")} == {
+      "credit_amount": 622.18,
+      "currency": "EUR",
+      "amount_in_currency": 56.75,
+    }
+    assert ledger_line_amount_in(out[1], "EUR") == Decimal("-56.75")
+
+  async def test_returns_the_same_lines_for_a_sek_row_no_context_or_a_zero_amount(self) -> None:
+    lines = [_sek_line("1930", 100, 0), _sek_line("3001", 0, 100)]
+    assert with_bank_leg_currency(lines, [_ctx(currency="SEK", settlement_account="1930", amount=100)]) is lines
+    assert with_bank_leg_currency(lines, None) is lines
+    assert with_bank_leg_currency(lines, []) is lines
+    assert with_bank_leg_currency(lines, [_ctx(settlement_account="1930", amount=0)]) is lines
+
+  async def test_keeps_a_figure_the_builder_stamped_itself_the_categorize_path(self) -> None:
+    lines = [
+      {"account_number": "1940", "debit_amount": 6800, "credit_amount": 0, "currency": "EUR", "amount_in_currency": 611.67, "exchange_rate": 11.117},
+      _sek_line("3001", 0, 6800),
+    ]
+    assert with_bank_leg_currency(lines, [_ctx(amount=611.67)]) is lines
+
+  async def test_stamps_nothing_when_the_bank_side_is_split_over_two_lines(self) -> None:
+    lines = [_sek_line("1940", 12000, 0), _sek_line("1940", 12470.6, 0), _sek_line("1510", 0, 24470.6)]
+    assert with_bank_leg_currency(lines, [_ctx()]) is lines
+
+  async def test_stamps_nothing_when_two_foreign_rows_share_the_account_and_side(self) -> None:
+    lines = [_sek_line("1940", 24470.6, 0), _sek_line("1510", 0, 24470.6)]
+    assert with_bank_leg_currency(lines, [_ctx(), _ctx(transaction_id="tx-2", amount=100)]) is lines
+
+  async def test_the_matched_eur_payment_reads_2200_eur_on_the_eur_account_after_the_stamp(self) -> None:
+    # The reported symptom.
+    lines = build_invoice_match_clearing_lines(
+      {"amount": 2200, "amount_sek": 24470.6, "currency": "EUR", "exchange_rate": 11.123},
+      {
+        "currency": "EUR",
+        "exchange_rate": 11.1765,
+        "remaining_amount": 2200,
+        "total": 2200,
+        "paid_amount": 0,
+        "invoice_number": "1001",
+        "customer": None,
+      },
+      None,
+      "1940",
+    )["lines"]
+    bank_before = next(entry for entry in lines if entry["account_number"] == "1940")
+    assert ledger_line_amount_in(bank_before, "EUR") is None
+    bank_after = next(entry for entry in with_bank_leg_currency(lines, [_ctx()]) if entry["account_number"] == "1940")
+    assert ledger_line_amount_in(bank_after, "EUR") == Decimal(2200)
+    assert bank_after["debit_amount"] == Decimal("24470.6")

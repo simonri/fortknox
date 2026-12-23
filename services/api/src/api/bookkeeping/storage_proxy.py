@@ -2,9 +2,11 @@
 
 Agent sandboxes only allow network egress to the host the MCP server lives on. These helpers rewrite a signed URL
 onto the API's own `/storage/...` route and resolve it back to the upstream signed URL inside the proxy route
-(api/storage/endpoints.py). The signed token travels unchanged and is the only credential on both sides: the proxy
-grants nothing the storage host did not already grant, and it refuses every path that is not a signed object path on
-the documents bucket.
+(api/storage/endpoints.py). The signed token is the only credential on both sides: the proxy grants nothing the storage
+host did not already grant, and it refuses every path that is not a signed object path on the documents bucket. The
+token never rides in the proxy URL (CASA 2.1.1): the rewrite moves it into an `Authorization: Bearer` header the caller
+sends, and the proxy refuses a request that still carries `token` in its query. Only the proxy's own server-to-server
+request puts it back in the query, because that is storage's contract. Without a public URL the rewrite is a no-op.
 
 Fortknox: Accounted's upstream was NEXT_PUBLIC_SUPABASE_URL, the Supabase Storage host. Fortknox signs documents-bucket
 URLs itself in Supabase's shape on the API origin (RULINGS 7: the Supabase URL becomes FORTKNOX_API_BASE_URL;
@@ -16,11 +18,10 @@ public URL, where Accounted used NEXT_PUBLIC_APP_URL (the Next app served /api/s
 import re
 from collections.abc import AsyncIterable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import parse_qsl, quote_plus
 
 from api.common.content_disposition import decode_uri_component
-from api.common.port_stub import PortStub
 from api.common.whatwg_url import url_origin, url_pathname, url_search
 from api.settings import settings
 
@@ -87,8 +88,6 @@ def is_allowed_object_path(object_path: str) -> bool:
 class StorageProxyResolution:
   ok: bool
   url: str | None = None
-  # token_in_url and api_key_as_token are the f55bc8614 pin's (the header token), named early for the platform
-  # storage route's stub below; bookkeeping.delta.28 brings the code that returns them.
   reason: Literal["unsupported_path", "missing_token", "token_in_url", "api_key_as_token", "storage_unconfigured"] | None = None
 
 
@@ -124,29 +123,59 @@ def upstream_storage_origin() -> str | None:
   return origin
 
 
-def _query_has(search: str, name: str) -> bool:
-  return any(key == name for key, _ in parse_qsl(search.lstrip("?"), keep_blank_values=True))
+# Name of the query parameter storage's own signed URLs carry the token in.
+TOKEN_PARAM = "token"
+
+# Prefix of every credential Fortknox issues (API keys gnubok_sk_, MCP refresh tokens gnubok_rt_). MCP clients send those
+# to this same host in the same header, so one that lands here by mistake is refused, never relayed inside a URL.
+APP_CREDENTIAL_PREFIX = "gnubok_"
 
 
-def to_same_origin_storage_url(signed_url: str, app_base_url: str | None = None) -> str:
-  """Rewrite a signed documents-bucket URL onto the proxy route. The input unchanged when it is not a signed
-  documents-bucket URL on our storage host, or when no public URL is configured."""
+def storage_token_from_authorization(header: str | None) -> str | None:
+  """The signed storage token from an `Authorization: Bearer <token>` header, None when it is absent or not a Bearer."""
+  match = re.fullmatch(r"Bearer +(\S+)", (header or "").strip(_JS_WS), re.IGNORECASE)
+  return match.group(1) if match else None
+
+
+def _query_key(pair: str) -> str:
+  """The decoded name of one raw `name=value` query pair; a malformed escape cannot spell `token`, so it is compared
+  as written."""
+  raw = pair.split("=")[0].replace("+", " ")
+  try:
+    return decode_uri_component(raw)
+  except ValueError:
+    return raw
+
+
+def to_same_origin_storage_request(signed_url: str, app_base_url: str | None = None) -> dict[str, Any]:
+  """Rewrite a signed documents-bucket URL onto the proxy route as the `{url, headers}` a client requests: the proxy
+  URL without the token, the token in an `Authorization: Bearer` header, every other query parameter as storage encoded
+  it. The input unchanged, with no headers, when it is not a signed documents-bucket URL on our storage host or when
+  no public URL is configured."""
+  unchanged = {"url": signed_url, "headers": {}}
   base = (settings.API_BASE_URL if app_base_url is None else app_base_url).strip(_JS_WS)
   upstream = upstream_storage_origin()
   if not base or not upstream:
-    return signed_url
+    return unchanged
   origin = url_origin(signed_url)
   pathname = url_pathname(signed_url)
   search = url_search(signed_url)
   if origin is None or pathname is None or search is None:
-    return signed_url
+    return unchanged
   if origin != upstream or not pathname.startswith(UPSTREAM_OBJECT_PREFIX):
-    return signed_url
+    return unchanged
   # Keep the pathname exactly as storage encoded it: the token was signed over the real key.
   object_path = pathname[len(UPSTREAM_OBJECT_PREFIX) :]
-  if not is_allowed_object_path(object_path) or not _query_has(search, "token"):
-    return signed_url
-  return f"{_trim_trailing_slash(base)}{STORAGE_PROXY_ROUTE}/{object_path}{search}"
+  if not is_allowed_object_path(object_path):
+    return unchanged
+  token = next((value for key, value in parse_qsl(search[1:], keep_blank_values=True) if key == TOKEN_PARAM), None)
+  if not token:
+    return unchanged
+  rest = "&".join(pair for pair in search[1:].split("&") if pair != "" and _query_key(pair) != TOKEN_PARAM)
+  return {
+    "url": f"{_trim_trailing_slash(base)}{STORAGE_PROXY_ROUTE}/{object_path}{f'?{rest}' if rest else ''}",
+    "headers": {"Authorization": f"Bearer {token}"},
+  }
 
 
 def _form_encode(value: str) -> str:
@@ -160,18 +189,24 @@ def search_params_to_string(query: list[tuple[str, str]]) -> str:
   return "&".join(f"{_form_encode(k)}={_form_encode(v)}" for k, v in query)
 
 
-def resolve_upstream_storage_url(object_path: str, query: list[tuple[str, str]]) -> StorageProxyResolution:
-  """The upstream signed URL for a proxied path (everything after `/storage/`, still percent-encoded) and its query.
-  Fails closed on anything outside the signed documents-bucket paths."""
+def resolve_upstream_storage_url(object_path: str, query: list[tuple[str, str]], token: str | None) -> StorageProxyResolution:
+  """The upstream signed URL for a proxied path (everything after `/storage/`, still percent-encoded), its query and
+  the token from the request's Authorization header. Fails closed on anything outside the signed documents-bucket
+  paths, on a token sent in the query string, and on one of Fortknox's own credentials sent as the token."""
   upstream = upstream_storage_origin()
   if not upstream:
     return StorageProxyResolution(ok=False, reason="storage_unconfigured")
   if not is_allowed_object_path(object_path) or not has_only_plain_segments(object_path):
     return StorageProxyResolution(ok=False, reason="unsupported_path")
-  if not next((v for k, v in query if k == "token"), None):
+  if any(key == TOKEN_PARAM for key, _ in query):
+    return StorageProxyResolution(ok=False, reason="token_in_url")
+  if not token:
     return StorageProxyResolution(ok=False, reason="missing_token")
-  search = search_params_to_string(query)
-  url = f"{upstream}{UPSTREAM_OBJECT_PREFIX}{object_path}{f'?{search}' if search else ''}"
+  if token.startswith(APP_CREDENTIAL_PREFIX):
+    return StorageProxyResolution(ok=False, reason="api_key_as_token")
+  # Storage reads the token from the query string and nowhere else. The proxy requests this URL itself, server to
+  # server; it is never logged or sent back to the client.
+  url = f"{upstream}{UPSTREAM_OBJECT_PREFIX}{object_path}?{search_params_to_string([(TOKEN_PARAM, token), *query])}"
   # Belt and braces: whatever the request actually asks for, after URL normalisation, must sit inside the allowlist.
   normalised = url_pathname(url)
   if normalised is None:
@@ -203,17 +238,3 @@ async def read_body_with_cap(chunks: AsyncIterable[bytes] | None, max_bytes: int
       except Exception:
         pass
   return bytes(out)
-
-
-def storage_token_from_authorization(header: str | None) -> str | None:
-  """Stub (platform.delta.01, PLAN 4.10): src/lib/core/documents/storage-proxy.ts storageTokenFromAuthorization at the
-  f55bc8614 pin, the signed storage token from an `Authorization: Bearer <token>` header. bookkeeping.delta.28 ports it."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:storageTokenFromAuthorization")
-
-
-def resolve_upstream_storage_url_with_token(object_path: str, query: list[tuple[str, str]], token: str | None) -> StorageProxyResolution:
-  """Stub (platform.delta.01, PLAN 4.10): src/lib/core/documents/storage-proxy.ts resolveUpstreamStorageUrl at the
-  f55bc8614 pin, which takes the header token as its third argument, refuses `token` in the query (token_in_url) and
-  an app credential as the token (api_key_as_token), and puts the token first in the upstream query.
-  bookkeeping.delta.28 brings resolve_upstream_storage_url to the pin and folds this name into it."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl")

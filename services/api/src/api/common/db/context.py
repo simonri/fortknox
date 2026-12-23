@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session, SessionTransaction
 
 # The values audit_log.actor_type accepts (its CHECK constraint). RequestContext's `mcp` and `agent` actors are
 # `mcp_oauth` and `agent_chat` here.
-type ActorType = Literal["user", "api_key", "mcp_oauth", "cron", "system", "agent_chat"]
+type ActorType = Literal["user", "api_key", "mcp_oauth", "cron", "system", "agent_chat", "service_account"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +99,8 @@ SANCTION_FLAGS: dict[str, str] = {
   "gnubok.allow_correction_relink": "true",
   "gnubok.sandbox_cleanup": "true",
   "accounted.peppol_projection_update": "1",
+  "gnubok.asset_component_derecognition": "on",
+  "gnubok.k3_transition_commit": "on",
 }
 
 

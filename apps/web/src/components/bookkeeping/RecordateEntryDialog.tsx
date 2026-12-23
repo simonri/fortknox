@@ -11,14 +11,20 @@ import {
 } from "@fortknox/ui/components/dialog";
 import { Input } from "@fortknox/ui/components/input";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { AlertTriangle, ArrowRight, Lock } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import RattelseExplainer from "@/components/bookkeeping/RattelseExplainer";
+import {
+  ArrowRightIcon,
+  ExclamationTriangleIcon,
+  LockClosedIcon,
+} from "@/components/icons";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { getErrorEntry } from "@/lib/errors/structured-errors";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { useAppRouter } from "@/lib/navigation/app-router";
 import { formatDate } from "@/lib/utils";
 import type { JournalEntry } from "@/types";
 
@@ -34,6 +40,8 @@ type PeriodStatus = {
   period_id: string | null;
   lock_date: string | null;
   period_name: string | null;
+  /** The filed momsperiod the date lies in, when the record has one. */
+  filed_vat?: { tax_period: string; filed_on: string } | null;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,7 +53,6 @@ export default function RecordateEntryDialog({
   onMoved,
 }: Props) {
   const { toast } = useToast();
-  const router = useAppRouter();
   const t = useTranslations("journal_detail");
   const [newDate, setNewDate] = useState(entry.entry_date);
   const [preview, setPreview] = useState<PeriodStatus | null>(null);
@@ -107,7 +114,7 @@ export default function RecordateEntryDialog({
   const noCoveringPeriod = preview?.status === "open" && !preview?.period_id;
   // Soft, non-blocking advisory when moving into a past date: the moms for
   // that period may already have been filed.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoStockholm();
   const movingIntoPast = dateChanged && newDate < today;
 
   const canSubmit = dateChanged && targetOpen && !isSubmitting;
@@ -154,12 +161,10 @@ export default function RecordateEntryDialog({
         title: "Verifikationen flyttad",
         description: "En storno och en rättelse med rätt datum har bokförts.",
         action: correctedId ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push(`/bookkeeping/${correctedId}`)}
-          >
-            Visa rättelsen
+          <Button variant="outline" asChild>
+            <Link to={`/bookkeeping/${correctedId}` as string}>
+              Visa rättelsen
+            </Link>
           </Button>
         ) : undefined,
       });
@@ -182,7 +187,7 @@ export default function RecordateEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="form">
         <DialogHeader>
           {/* Convention 7: the how-it-works copy lives behind the "?", not in
               the dialog flow. */}
@@ -239,14 +244,14 @@ export default function RecordateEntryDialog({
 
               {!previewLoading && previewError && (
                 <span className="inline-flex items-center gap-1.5 text-destructive">
-                  <AlertTriangle className="h-4 w-4" />
+                  <ExclamationTriangleIcon className="h-4 w-4" />
                   {previewError}
                 </span>
               )}
 
               {!previewLoading && !previewError && targetOpen && (
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRightIcon className="h-4 w-4" />
                   Flyttas till {preview?.period_name ?? "rätt räkenskapsår"}
                 </span>
               )}
@@ -260,14 +265,16 @@ export default function RecordateEntryDialog({
 
               {!previewLoading && preview?.status === "closed" && (
                 <span className="text-destructive">
-                  Räkenskapsåret är stängt (bokslut) och kan inte återöppnas.
-                  Bokför rättelsen i innevarande period istället.
+                  {/* The registry's answer, as the refused move would give it:
+                      not "kan inte återöppnas", which is untrue while the
+                      årsredovisning is unsigned (crm#1290). */}
+                  {getErrorEntry("TARGET_PERIOD_CLOSED")?.message_sv}
                 </span>
               )}
 
               {!previewLoading && preview?.status === "locked" && (
                 <span className="inline-flex items-center gap-1.5 text-destructive">
-                  <Lock className="h-4 w-4" />
+                  <LockClosedIcon className="h-4 w-4" />
                   Perioden är låst
                   {preview?.lock_date
                     ? ` t.o.m. ${formatDate(preview.lock_date)}`
@@ -278,16 +285,28 @@ export default function RecordateEntryDialog({
             </div>
           )}
 
-          {/* Soft advisory: moving into a past period */}
-          {targetOpen && movingIntoPast && (
-            <p className="inline-flex items-start gap-1.5 text-sm text-muted-foreground">
-              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+          {/* The target date lies in a momsperiod on record as filed: said as
+              the fact it is. Without a record, the soft advisory for a past
+              date stays (a filing made elsewhere may not be on record). */}
+          {targetOpen && preview?.filed_vat ? (
+            <div className="inline-flex items-start gap-1.5 text-sm text-muted-foreground">
+              <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
+              <span>
+                {t("recordate_period_filed", {
+                  period: preview.filed_vat.tax_period,
+                  date: formatDate(preview.filed_vat.filed_on),
+                })}
+              </span>
+            </div>
+          ) : targetOpen && movingIntoPast ? (
+            <div className="inline-flex items-start gap-1.5 text-sm text-muted-foreground">
+              <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
               <span>
                 Om momsen för perioden redan är inlämnad kan du behöva lämna en
                 rättad momsdeklaration.
               </span>
-            </p>
-          )}
+            </div>
+          ) : null}
         </div>
 
         <DialogFooter>
@@ -312,7 +331,7 @@ export default function RecordateEntryDialog({
             if (!next) setDeepChainDepth(null);
           }}
         >
-          <DialogContent className="sm:max-w-md">
+          <DialogContent size="confirm">
             <DialogHeader>
               <DialogTitle>{t("deep_chain_title")}</DialogTitle>
             </DialogHeader>

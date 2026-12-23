@@ -799,7 +799,7 @@ async def _link_invoice_to_voucher(
       replay_dimensions=True,
     )
     fx_entry_id = str(draft["id"])
-    committed = await engine.commit_entry(session, company, entry_actor, fx_entry_id)
+    committed = await engine.commit_entry(session, company, entry_actor, fx_entry_id, function_commit=True)
     fx_voucher_number = committed["voucher_number"]
 
   # 5. The advance.
@@ -916,7 +916,7 @@ async def link_invoice_to_voucher(
       },
     )
 
-  await anchor_customer_invoice_document(session, company_id, invoice_id)
+  await anchor_customer_invoice_document(session, company_id, invoice_id, str(user_id))
 
   reconciled_transaction_id: str | None = None
   try:

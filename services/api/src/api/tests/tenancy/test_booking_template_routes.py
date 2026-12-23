@@ -8,9 +8,6 @@
 
 The routes run against the migrated database; Accounted's queued Supabase results are rows inserted per test, and a
 failing query is a statement the database refuses.
-
-A line's `dimensions` bag is the pin's BookingTemplateLineSchema (lib/bookkeeping/booking-template-schemas.ts,
-bookkeeping.delta.18): the cases that need the schema to carry it are behind_pin on that row.
 """
 
 import json
@@ -25,7 +22,6 @@ from api.companies import jobs as company_jobs
 from api.models.user import User
 from api.skatteverket import service as skatteverket
 from api.tests.fixtures.pg import insert_user
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -42,10 +38,6 @@ SKV_LINES = [
   {"account": "1630", "label": "Skattekonto", "side": "debit", "type": "business", "ratio": 1},
   {"account": "1930", "label": "Företagskonto", "side": "credit", "type": "settlement", "ratio": 1},
 ]
-
-LINE_DIMENSIONS_AT_PIN = behind_pin(
-  "files", "src/lib/bookkeeping/booking-template-schemas.ts", "a template line's dimensions bag is the pin's BookingTemplateLineSchema"
-)
 
 
 async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
@@ -209,7 +201,6 @@ class TestCreateBookingTemplate:
     assert (await client.post("/settings/booking-templates", json={"name": "Hyra", "lines": VALID_LINES[:1]})).status_code == 400
     assert (await session.execute(text("SELECT count(*) FROM booking_template_library WHERE company_id = :c"), {"c": company})).scalar_one() == 0
 
-  @LINE_DIMENSIONS_AT_PIN
   async def test_keeps_a_company_templates_dimensions(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     response = await client.post("/settings/booking-templates", json={"name": "Hyra", "lines": TAGGED_LINES})
     assert response.status_code == 201
@@ -332,7 +323,6 @@ class TestUpdateBookingTemplate:
     assert after["lines"] == VALID_LINES
     assert after["name"] == "Hyra"
 
-  @LINE_DIMENSIONS_AT_PIN
   async def test_stores_the_dimensions_a_line_carries(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     tpl = await insert_template(session, company_id=company)
     assert (await client.put(f"/settings/booking-templates/{tpl}", json={"lines": TAGGED_LINES})).status_code == 200
@@ -357,7 +347,6 @@ class TestUpdateBookingTemplate:
     after = await template(session, tpl)
     assert (after["description"], after["lines"]) == ("Delad mall", lines)
 
-  @LINE_DIMENSIONS_AT_PIN
   async def test_returns_400_for_a_dimensions_bag_a_journal_line_could_not_carry(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     tpl = await insert_template(session, company_id=company)
     lines = [{**VALID_LINES[0], "dimensions": {"projekt": "P001"}}, VALID_LINES[1]]

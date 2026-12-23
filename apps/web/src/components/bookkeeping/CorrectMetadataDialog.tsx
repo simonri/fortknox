@@ -13,9 +13,13 @@ import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
 import RattelseExplainer from "@/components/bookkeeping/RattelseExplainer";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useFiledVatPeriod } from "@/lib/hooks/use-filed-vat-period";
+import { ISO_DATE_RE } from "@/lib/invariants/iso-date";
+import { formatDate } from "@/lib/utils";
 import type { JournalEntry } from "@/types";
 
 interface Props {
@@ -23,22 +27,30 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCorrected: () => void;
+  /** The filed momsperiod the verifikat is dated in, when its date is open and the record has one. */
+  filedVat?: {
+    tax_period: string;
+    filed_on: string;
+    period_start: string;
+    period_end: string;
+  } | null;
 }
 
 /**
  * Metadata rättelse (BFL 5 kap 9 §): correct the verifikationstext and/or
  * the date (within the same fiscal period) of a posted verifikat without an
  * ändringsverifikation. Who/when is recorded in the immutable rättelse log
- * and shown in the verifikat's history. Stays Swedish (verifikat surface,
- * .claude/rules/i18n.md).
+ * and shown in the verifikat's history. Stays Swedish (verifikat surface).
  */
 export default function CorrectMetadataDialog({
   entry,
   open,
   onOpenChange,
   onCorrected,
+  filedVat,
 }: Props) {
   const { toast } = useToast();
+  const t = useTranslations("journal_detail");
   const [description, setDescription] = useState("");
   const [entryDate, setEntryDate] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,6 +65,33 @@ export default function CorrectMetadataDialog({
 
   const descriptionChanged = description.trim() !== (entry.description || "");
   const dateChanged = entryDate !== (entry.entry_date?.slice(0, 10) || "");
+  // A date moved across a momsperiod boundary changes the declarations on
+  // both sides. Only a filed one is worth a line: the period the verifikat
+  // lands in, else the one it leaves. Inside its own period nothing changes,
+  // and that is known without asking.
+  const dateMoved = dateChanged && ISO_DATE_RE.test(entryDate);
+  const staysInOwnPeriod =
+    !!filedVat &&
+    entryDate >= filedVat.period_start &&
+    entryDate <= filedVat.period_end;
+  const movedInto = useFiledVatPeriod(
+    entryDate,
+    open && dateMoved && !staysInOwnPeriod,
+  );
+  const filedDateHint =
+    !dateMoved || staysInOwnPeriod
+      ? null
+      : movedInto
+        ? t("recordate_period_filed", {
+            period: movedInto.tax_period,
+            date: formatDate(movedInto.filed_on),
+          })
+        : filedVat
+          ? t("correct_menu_period_filed", {
+              period: filedVat.tax_period,
+              date: formatDate(filedVat.filed_on),
+            })
+          : null;
   const hasChange =
     (descriptionChanged && description.trim().length > 0) ||
     (dateChanged && entryDate.length > 0);
@@ -107,7 +146,7 @@ export default function CorrectMetadataDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="confirm">
         <DialogHeader>
           {/* Convention 7: the how-it-works copy lives behind the "?", not in
               the dialog flow. */}
@@ -161,6 +200,9 @@ export default function CorrectMetadataDialog({
               <p className="text-xs text-muted-foreground">
                 Datumet på den här verifikationstypen kan inte ändras.
               </p>
+            )}
+            {filedDateHint && (
+              <p className="text-xs text-muted-foreground">{filedDateHint}</p>
             )}
           </div>
         </div>

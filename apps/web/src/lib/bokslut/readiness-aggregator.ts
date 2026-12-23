@@ -59,6 +59,10 @@ export interface BokslutReadinessReport {
     | "handelsbolag"
     | "kommanditbolag"
     | "ekonomisk_forening";
+  /** The period holds history imported from a previous bookkeeping system
+   *  (an imported verifikat or a completed SIE import for the year). The
+   *  wizard asks "bokslutet redan gjort i ett tidigare program?" only then. */
+  holdsImportedHistory: boolean;
   /** The full raw validation, for callers that want every field. */
   rawValidation: YearEndValidation;
 }

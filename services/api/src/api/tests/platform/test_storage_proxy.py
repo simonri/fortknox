@@ -1,64 +1,27 @@
 """Port of src/app/api/storage/__tests__/route.test.ts: the same-origin storage proxy.
 
 Storage is faked with an httpx.MockTransport (Accounted stubbed fetch). The document rows are real
-document_attachments rows, and the path helpers bookkeeping already ported (lib/core/documents/storage-proxy.ts at
-b0b481b9d) are the real ones, resolving onto settings.API_BASE_URL.
-
-The header token (storageTokenFromAuthorization and the three-argument resolveUpstreamStorageUrl of the f55bc8614
-pin) is still a bookkeeping stub until bookkeeping.delta.28. Every case that goes through the route runs twice: the
-`storage` fixture's "double" variant stands both in with the head contract, so the route is tested now; the "real"
-variant runs the same case against bookkeeping's own functions and is behind_pin on storage-proxy.ts, so its executor
-makes them pass.
+document_attachments rows, and the path and header-token helpers are bookkeeping's own (storage_proxy.py), resolving
+onto settings.API_BASE_URL.
 """
 
 import json
-import re
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
-from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
 import pytest
-from api.bookkeeping.service import StorageProxyResolution
 from api.common.observability.sink import ObservabilityContext, ObservabilityLevel, register_observability_sink, reset_observability_sink
 from api.settings import settings
 from api.storage import endpoints
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 STORAGE = "https://storage.test"
 OPAQUE_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:"
 TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJkb2N1bWVudHMveCJ9.c2ln"
-ALLOWED = re.compile(r"^(sign|upload/sign)/documents/[^/]+")
-
-REAL = pytest.param(
-  "real",
-  marks=behind_pin(
-    "files", "src/lib/core/documents/storage-proxy.ts", "the header token (storageTokenFromAuthorization, resolveUpstreamStorageUrl(path, search, token))"
-  ),
-)
-
-
-def token_from(header: str | None) -> str | None:
-  """storageTokenFromAuthorization at the pin."""
-  match = re.match(r"^Bearer +(\S+)$", (header or "").strip(), re.IGNORECASE)
-  return match.group(1) if match else None
-
-
-def resolve(object_path: str, query: list[tuple[str, str]], token: str | None) -> StorageProxyResolution:
-  """resolveUpstreamStorageUrl at the pin, onto the fake storage host."""
-  if not ALLOWED.match(object_path):
-    return StorageProxyResolution(ok=False, reason="unsupported_path")
-  if any(name == "token" for name, _ in query):
-    return StorageProxyResolution(ok=False, reason="token_in_url")
-  if not token:
-    return StorageProxyResolution(ok=False, reason="missing_token")
-  if token.startswith("gnubok_"):
-    return StorageProxyResolution(ok=False, reason="api_key_as_token")
-  return StorageProxyResolution(ok=True, url=f"{STORAGE}/storage/v1/object/{object_path}?{urlencode([('token', token), *query])}")
 
 
 class Storage:
@@ -75,13 +38,10 @@ class Storage:
     return self.response
 
 
-@pytest.fixture(params=["double", REAL])
-def storage(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Storage:
+@pytest.fixture
+def storage(monkeypatch: pytest.MonkeyPatch) -> Storage:
   fake = Storage()
   monkeypatch.setattr(settings, "API_BASE_URL", STORAGE)
-  if request.param == "double":
-    monkeypatch.setattr(endpoints, "storage_token_from_authorization", token_from)
-    monkeypatch.setattr(endpoints, "resolve_upstream_storage_url_with_token", resolve)
   monkeypatch.setattr(endpoints, "upstream_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)))
   return fake
 

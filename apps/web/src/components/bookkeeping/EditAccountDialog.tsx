@@ -21,7 +21,6 @@ import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { Switch } from "@fortknox/ui/components/switch";
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccountVatBoxSelect } from "@/components/bookkeeping/AccountVatBoxSelect";
 import DimensionCombobox from "@/components/dimensions/DimensionCombobox";
@@ -30,6 +29,7 @@ import type {
   DimensionDto,
   DimensionRuleType,
 } from "@/components/dimensions/types";
+import { PlusIcon, XMarkIcon } from "@/components/icons";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { fetchDimensions } from "@/lib/reference-data/fetchers";
@@ -60,9 +60,9 @@ const RULE_TYPE_LABELS: Record<DimensionRuleType, string> = {
 };
 
 const RULE_TYPE_HELP: Record<DimensionRuleType, string> = {
-  required: "Krävs — verifikat på kontot kan inte bokföras utan värde",
-  default: "Förval — värdet föreslås men kan ändras",
-  fixed: "Låst — värdet sätts alltid automatiskt",
+  required: "Krävs: verifikat på kontot kan inte bokföras utan värde",
+  default: "Förval: värdet föreslås men kan ändras",
+  fixed: "Låst: värdet sätts alltid automatiskt",
 };
 
 export function EditAccountDialog({
@@ -96,7 +96,7 @@ export function EditAccountDialog({
   const [isActive, setIsActive] = useState(account.is_active);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Dimension rules ("Dimensionsregler") — visible only when the company has
+  // Dimension rules ("Dimensionsregler") - visible only when the company has
   // dimensions enabled (same /api/settings gate as JournalEntryForm). Rule
   // mutations apply immediately via their own fetches + toasts; they are
   // deliberately independent of the account PUT below.
@@ -215,7 +215,7 @@ export function EditAccountDialog({
     checked: boolean,
   ) {
     const ruleId = rule.account_dimension_rule_id;
-    // Optimistic — the switch flips immediately and reverts on failure.
+    // Optimistic - the switch flips immediately and reverts on failure.
     setRules((prev) =>
       prev.map((r) =>
         r.account_dimension_rule_id === ruleId
@@ -324,7 +324,7 @@ export function EditAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             Redigera konto <span data-ph-mask="">{account.account_number}</span>
@@ -414,10 +414,9 @@ export function EditAccountDialog({
                       </p>
                       <Button
                         variant="ghost"
-                        size="sm"
                         onClick={() => setAddRuleOpen(true)}
                       >
-                        <Plus className="mr-1 h-3.5 w-3.5" />
+                        <PlusIcon className="h-3.5 w-3.5" />
                         Lägg till regel
                       </Button>
                     </div>
@@ -426,7 +425,7 @@ export function EditAccountDialog({
                   {rules.map((rule) => (
                     <div
                       key={rule.account_dimension_rule_id}
-                      className="flex items-center gap-3 rounded-lg border p-3"
+                      className="flex items-center gap-3 rounded-lg p-3 bg-control shadow-raised"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium truncate">
@@ -461,7 +460,7 @@ export function EditAccountDialog({
                         aria-label={`Ta bort regel för ${rule.dimension_name}`}
                         onClick={() => handleDeleteRule(rule)}
                       >
-                        <X className="h-4 w-4" />
+                        <XMarkIcon className="h-4 w-4" />
                       </Button>
                     </div>
                   ))}
@@ -538,14 +537,12 @@ export function EditAccountDialog({
                       <div className="flex justify-end gap-2">
                         <Button
                           variant="ghost"
-                          size="sm"
                           disabled={isAddingRule}
                           onClick={resetAddRuleForm}
                         >
                           Avbryt
                         </Button>
                         <Button
-                          size="sm"
                           disabled={
                             !newRuleDim ||
                             (newRuleNeedsValue && !newRuleValueCode)
@@ -561,10 +558,9 @@ export function EditAccountDialog({
                     rules.length > 0 && (
                       <Button
                         variant="ghost"
-                        size="sm"
                         onClick={() => setAddRuleOpen(true)}
                       >
-                        <Plus className="mr-1 h-3.5 w-3.5" />
+                        <PlusIcon className="h-3.5 w-3.5" />
                         Lägg till regel
                       </Button>
                     )
@@ -574,7 +570,7 @@ export function EditAccountDialog({
             </div>
           )}
 
-          <div className="flex items-center justify-between rounded-lg border p-3">
+          <div className="flex items-center justify-between rounded-lg p-3 bg-control shadow-raised">
             <div>
               <p className="text-sm font-medium">Aktivt konto</p>
               <p className="text-xs text-muted-foreground">

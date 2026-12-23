@@ -1,6 +1,6 @@
 /**
- * Oracle for bookkeeping.api.07: the proposed-kontering lines (lib/bookkeeping/proposal-lines.ts: computeProposalLines,
- * proposalLinesToFormLines, staticTemplateToFormLines), the SLP pair (lib/bookkeeping/slp-lines.ts), the fiscal-period
+ * Oracle for bookkeeping.api.07: the proposal lines handed to the manual form (lib/bookkeeping/proposal-lines.ts:
+ * proposalLinesToFormLines), the SLP pair (lib/bookkeeping/slp-lines.ts), the fiscal-period
  * suggestions (lib/bookkeeping/suggest-fiscal-period.ts), the supplier payment builders the bank match dispatches to
  * (lib/bookkeeping/supplier-payment-lines.ts buildSupplierPaymentClearingLines and
  * lib/bookkeeping/supplier-bank-match-entry.ts buildSupplierBankMatchLines), and reconciliation's RESIDUAL_KINDS
@@ -9,13 +9,9 @@
  * throws is recorded as the throw. Recorded by docs/port/tools/parity/record_bookkeeping_api07.py.
  */
 
-import { getTemplateById } from "@/lib/bookkeeping/booking-templates";
 import {
-  computeProposalLines,
   type ProposalLine,
-  type ProposalLinesInput,
   proposalLinesToFormLines,
-  staticTemplateToFormLines,
 } from "@/lib/bookkeeping/proposal-lines";
 import { generateSlpLines } from "@/lib/bookkeeping/slp-lines";
 import {
@@ -25,9 +21,10 @@ import {
 } from "@/lib/bookkeeping/suggest-fiscal-period";
 import { buildSupplierBankMatchLines } from "@/lib/bookkeeping/supplier-bank-match-entry";
 import { buildSupplierPaymentClearingLines } from "@/lib/bookkeeping/supplier-payment-lines";
+import type { ChartVatCode } from "@/lib/bookkeeping/vat-entries";
 import type { SupplierBankMatchBooking } from "@/lib/invoices/apply-supplier-payment";
 import { RESIDUAL_KINDS } from "@/lib/reconciliation/residual";
-import type { EntityType, FiscalPeriod, SupplierInvoice } from "@/types";
+import type { FiscalPeriod, SupplierInvoice } from "@/types";
 
 function dropNulls<T extends object>(input: T): T {
   return Object.fromEntries(
@@ -35,28 +32,11 @@ function dropNulls<T extends object>(input: T): T {
   ) as T;
 }
 
-export function proposalLines(input: ProposalLinesInput): unknown {
-  return computeProposalLines(dropNulls(input));
-}
-
 export function formLines(
-  input: ProposalLinesInput,
+  lines: ProposalLine[],
   opts: Parameters<typeof proposalLinesToFormLines>[1],
 ): unknown {
-  const lines: ProposalLine[] = computeProposalLines(dropNulls(input));
   return proposalLinesToFormLines(lines, dropNulls(opts ?? {}));
-}
-
-export function staticTemplate(
-  templateId: string,
-  total: number,
-  entityType: EntityType | null,
-): unknown {
-  return staticTemplateToFormLines(
-    getTemplateById(templateId)!,
-    total,
-    entityType ?? undefined,
-  );
 }
 
 export function slp(base: number): unknown {
@@ -87,11 +67,13 @@ export function bankMatch(
   invoice: SupplierInvoice,
   booking: SupplierBankMatchBooking,
   paymentAccount: string,
+  momskoder: Record<string, ChartVatCode>,
 ): unknown {
   return buildSupplierBankMatchLines(
     invoice,
     dropNulls(booking),
     paymentAccount,
+    new Map(Object.entries(momskoder)),
   );
 }
 

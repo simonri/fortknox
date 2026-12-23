@@ -198,7 +198,7 @@ class TestReverseEntry:
       await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
     assert again.value.currentStatus == "reversed"
 
-  async def test_a_missing_account_carries_the_unused_voucher_number(self, session: AsyncSession) -> None:
+  async def test_a_missing_account_refuses_before_any_voucher_number_is_drawn(self, session: AsyncSession) -> None:
     s = await seeded_with_accounts(session)
     original = await engine.create_journal_entry(session, s.company_id, s.user_id, entry_input(s))
     # The chart row gone behind the engine's back (only a deleted row still fails a storno).
@@ -207,9 +207,9 @@ class TestReverseEntry:
     await session.execute(text("SET LOCAL session_replication_role = origin"))
     with pytest.raises(AccountsNotInChartError) as raised:
       await engine.reverse_entry(session, s.company_id, s.user_id, original["id"])
-    allocation = get_unused_voucher_allocation(raised.value)
-    assert allocation is not None
-    assert (allocation.voucherSeries, allocation.voucherNumber) == ("A", 2)
+    # At f55bc8614 the storno's number is drawn by its commit (bookkeeping.delta.20): a refusal before it burns none.
+    assert get_unused_voucher_allocation(raised.value) is None
+    assert await session.scalar(text("SELECT last_number FROM voucher_sequences WHERE company_id = :c"), {"c": s.company_id}) == 1
 
   async def test_the_chain_depth_guard_and_its_bypass(self, session: AsyncSession) -> None:
     s = await seeded_with_accounts(session)

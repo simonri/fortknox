@@ -54,14 +54,12 @@ import {
   loadBasCatalog,
 } from "@/lib/bookkeeping/bas-catalog-client";
 import {
-  bankRowSekAmount,
-  bookDirectDocumentCurrency,
-  bookDirectFxRefusal,
-} from "@/lib/bookkeeping/book-direct-fx";
-import {
   applyCostAccountSuggestion,
   type BookDirectFormLine,
   type BookDirectLineRole,
+  bankRowSekAmount,
+  bookDirectDocumentCurrency,
+  bookDirectFxRefusal,
   buildBookDirectPrefillLines,
   manualBookDirectLines,
   reconcileBookDirectLines,

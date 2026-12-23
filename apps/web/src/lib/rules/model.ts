@@ -1,7 +1,17 @@
 // Web copy of Accounted's src/lib/rules/model.ts (bookkeeping.api.12; the API's port is
-// services/api/src/api/bookkeeping/rules_model.py), copied whole by bookkeeping.web.02 for the Regler pages.
+// services/api/src/api/bookkeeping/rules_model.py), copied whole by bookkeeping.web.02 for the Regler pages;
+// always_review, RuleOneClick and ruleOneClick at f55bc8614 by bookkeeping.delta.08 for the Ett klick column.
 
-import type { CategorizationTemplateSource, VatTreatment } from "@/types";
+import {
+  COUNTERPART_SEEN_FOR_DIRECT,
+  type DirectBookingSettings,
+  reviewReason,
+  ruleReviewFlags,
+} from "@/lib/transactions/direct-booking";
+import type {
+  CategorizationTemplateSource,
+  TemplateVatTreatment,
+} from "@/types";
 
 /**
  * Regler (UI v2 PR 5): the pure view of a
@@ -33,7 +43,7 @@ export interface RuleRow {
   counterparty_aliases: string[] | null;
   debit_account: string;
   credit_account: string;
-  vat_treatment: VatTreatment | null;
+  vat_treatment: TemplateVatTreatment | null;
   vat_account: string | null;
   category: string | null;
   occurrence_count: number;
@@ -43,6 +53,8 @@ export interface RuleRow {
   source: CategorizationTemplateSource;
   mode: RuleMode;
   paused_at: string | null;
+  /** A person set the rule to ask for a review on every booking (accounted#130). */
+  always_review: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -138,6 +150,59 @@ export function hitsUntilAuto(
   threshold = AUTO_THRESHOLD,
 ): number {
   return Math.max(0, threshold - (row.occurrence_count - row.corrections));
+}
+
+/**
+ * Whether a hit of the rule books with the row's one click, and if not why,
+ * by the same decision the transactions page and the categorize route make
+ * (lib/transactions/direct-booking.ts reviewReason), read for the rule
+ * alone. A row can still ask on its own evidence (a contested match, a
+ * reverse-charge box the read disputes); the rule cannot tell that.
+ */
+export type RuleOneClick =
+  | { kind: "yes" }
+  | {
+      kind:
+        | "company_off"
+        | "always_review"
+        | "import"
+        | "paused"
+        | "proposed"
+        | "vat_unknown";
+    }
+  | { kind: "hits"; remaining: number };
+
+export function ruleOneClick(
+  row: Pick<RuleRow, "mode" | "occurrence_count" | "source" | "always_review"> &
+    Partial<Pick<RuleRow, "vat_treatment">>,
+  settings: DirectBookingSettings,
+): RuleOneClick {
+  // Moms of no one rate (stored 'unknown'): the rule books none of its own,
+  // and every hit is reviewed for the underlag's moms.
+  const vatUnknown = row.vat_treatment === "unknown";
+  const reason = reviewReason(
+    {
+      source: "counterparty",
+      confidence: 1,
+      seen_count: row.occurrence_count,
+      rule_mode: row.mode,
+      ...ruleReviewFlags(row),
+      ...(vatUnknown ? { vat_unknown: true } : {}),
+    },
+    settings,
+  );
+  if (reason === null) return { kind: "yes" };
+  if (reason === "company_off") return { kind: "company_off" };
+  if (reason === "rule_always_review") return { kind: "always_review" };
+  if (reason === "rule_import_unconfirmed") return { kind: "import" };
+  if (vatUnknown) return { kind: "vat_unknown" };
+  // The evidence: not yet on the ladder's propose step, or not booked enough times.
+  if (row.mode === "paused" || row.mode === "proposed")
+    return { kind: row.mode };
+  return {
+    kind: "hits",
+    remaining: Math.max(1, COUNTERPART_SEEN_FOR_DIRECT - row.occurrence_count),
+  };
 }
 
 /** Modes a user may set from the UI today. 'auto' waits for the autopilot tier. */

@@ -1,14 +1,16 @@
 /**
  * Pure helpers for proposing a new fiscal period (räkenskapsår) in the
- * "Skapa räkenskapsår" dialog. Port of Accounted's
- * src/lib/bookkeeping/suggest-fiscal-period.ts (bookkeeping.api.07; the
- * server-side twin is services/api/src/api/bookkeeping/suggest_fiscal_period.py).
+ * "Skapa räkenskapsår" dialog. Copy of Accounted's src/lib/bookkeeping/suggest-fiscal-period.ts at f55bc8614 (server
+ * port services/api/src/api/bookkeeping/suggest_fiscal_period.py). Kept framework-free so they can be unit-tested
+ * in isolation (component code itself is not under test per the project's
+ * lib/ + app/api/ test scope).
  *
  * All date math runs in UTC. Local-time `Date` arithmetic combined with
  * `toISOString()` shifts dates by the timezone offset (e.g. CET turns
  * 2024-12-31 into 2025-12-30), which silently corrupts period boundaries.
  */
 
+import { addDaysIso as addDays, addMonthsIso } from "@/lib/dates/iso";
 import type { FiscalPeriod } from "@/types";
 
 /** Minimal shape needed for the date math: `FiscalPeriod` satisfies it. */
@@ -26,18 +28,20 @@ export interface SuggestedPeriod {
   period_end: string;
 }
 
-/** Add `days` to a `YYYY-MM-DD` string in pure UTC (lib/dates/iso.ts addDaysIso). */
-function addDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+/** A räkenskapsår's first and last day. */
+export interface FiscalYearRange {
+  start: string;
+  end: string;
 }
 
 /**
  * A fiscal-year name: `Räkenskapsår 2025`, or `Räkenskapsår 2024/2025` when it
  * straddles two calendar years. Swedish by default to match the app's existing
  * fiscal-year naming (Swedish-first); the field stays editable in the dialog.
- * Callers pass full YYYY-MM-DD strings.
+ * Exported so the create dialog can keep the name in step with the dates the
+ * user actually types: a suggested "Räkenskapsår 2027" must not survive the
+ * user re-dating the year to 2022-07-01..2023-12-31. Callers pass full
+ * YYYY-MM-DD strings.
  */
 export function fiscalYearName(start: string, end: string): string {
   const startYear = start.slice(0, 4);
@@ -52,8 +56,9 @@ const periodName = fiscalYearName;
 /**
  * True when `name` has the shape fiscalYearName() produces ("Räkenskapsår
  * 2025", "Räkenskapsår 2024/2025"), whatever the years say. The edit dialog
- * lets such a name follow the dates the user types; a hand-written name is
- * left alone.
+ * lets such a name follow the dates the user types, so a seed name that never
+ * matched its dates (the "Räkenskapsår 2027" on a 2022/2023 year of #2286) is
+ * corrected together with them; a hand-written name is left alone.
  */
 export function isDerivedFiscalYearName(name: string): boolean {
   return /^Räkenskapsår \d{4}(\/\d{4})?$/.test(name.trim());
@@ -70,11 +75,6 @@ export function isDerivedFiscalYearName(name: string): boolean {
  * the label as is, they read "Räkenskapsår: Räkenskapsår 2026" (crm#1380), and
  * in English the Swedish noun sits next to "Fiscal year". Those shapes give
  * "2026" or "2025/2026"; a name the user wrote stays whole.
- *
- * Copied from the pin's suggest-fiscal-period.ts by tenancy.delta.03 for FiscalYearsManager (bookkeeping brings
- * the rest of the file to the pin).
- * Accounted's head fiscalYearShortName, verbatim, added ahead of bookkeeping.delta.22 for FyPicker's chip
- * (web_shell.delta.02; stub row web:apps/web/src/lib/bookkeeping/suggest-fiscal-period.ts fiscalYearShortName).
  */
 export function fiscalYearShortName(name: string): string {
   const trimmed = name.trim();
@@ -86,12 +86,39 @@ export function fiscalYearShortName(name: string): string {
 }
 
 /**
+ * The räkenskapsår after one ending on `latestPeriodEnd`: it starts the next
+ * day and runs twelve months. A year on record decides the next one, also
+ * after a broken or re-laid first year; fiscal_year_start_month only fills
+ * what nothing records. A first or re-laid year of another length is recorded
+ * by whoever decides it, never derived here.
+ */
+export function nextFiscalYearRange(latestPeriodEnd: string): FiscalYearRange {
+  const start = addDays(latestPeriodEnd, 1);
+  return { start, end: addDays(addMonthsIso(start, 12), -1) };
+}
+
+/**
+ * The twelve-month räkenskapsår holding `date` on a start month (1-12): the
+ * schedule for a company with no recorded year.
+ */
+export function scheduledFiscalYear(
+  date: string,
+  startMonth: number,
+): FiscalYearRange {
+  const year = Number(date.slice(0, 4));
+  const startYear = Number(date.slice(5, 7)) >= startMonth ? year : year - 1;
+  const start = `${startYear}-${String(startMonth).padStart(2, "0")}-01`;
+  return { start, end: addDays(addMonthsIso(start, 12), -1) };
+}
+
+/**
  * Suggest a fiscal period for the create dialog, given the date the user is
- * trying to book and the company's existing periods:
+ * trying to book and the company's existing periods. Three cases:
  *  - No periods yet → a calendar year around the entry date.
  *  - Entry date before the earliest period → a year ending the day before it (backfill).
  *  - Entry date inside an interior gap → a year filling the hole, starting the day
- *    after the left neighbour and capped so it never overlaps the right neighbour.
+ *    after the left neighbour and capped so it never overlaps the right neighbour
+ *    (a clean one-year hole yields exactly that year, e.g. 2025 between 2024 and 2026).
  *  - Otherwise → the next year chaining forward off the latest period.
  */
 export function computeSuggestedPeriod(
@@ -99,6 +126,7 @@ export function computeSuggestedPeriod(
   periods: PeriodRange[],
 ): SuggestedPeriod {
   if (periods.length === 0) {
+    // No periods at all: suggest a calendar year period around the entry date.
     const year = entryDate.split("-")[0];
     return {
       name: `Räkenskapsår ${year}`,
@@ -116,7 +144,7 @@ export function computeSuggestedPeriod(
   if (entryDate < earliest.period_start) {
     // Backward: end = day before earliest start, start = 12 months back, 1st of month.
     const endStr = addDays(earliest.period_start, -1);
-    const start = new Date(`${endStr}T00:00:00Z`);
+    const start = new Date(endStr + "T00:00:00Z");
     start.setUTCMonth(start.getUTCMonth() - 11);
     start.setUTCDate(1);
     const startStr = start.toISOString().split("T")[0];
@@ -138,17 +166,13 @@ export function computeSuggestedPeriod(
       .find((p) => p.period_end < entryDate)!;
     const rightNeighbour = sorted.find((p) => p.period_start > entryDate)!;
 
-    const startStr = addDays(leftNeighbour.period_end, 1);
-
-    // Tentative end: 12 months after start, last day of the prior month.
-    const end = new Date(`${startStr}T00:00:00Z`);
-    end.setUTCMonth(end.getUTCMonth() + 12);
-    end.setUTCDate(0);
-    let endStr = end.toISOString().split("T")[0];
+    const { start: startStr, end: yearEnd } = nextFiscalYearRange(
+      leftNeighbour.period_end,
+    );
 
     // Cap at the day before the right neighbour starts so we never overlap it.
     const gapEnd = addDays(rightNeighbour.period_start, -1);
-    if (gapEnd < endStr) endStr = gapEnd;
+    const endStr = gapEnd < yearEnd ? gapEnd : yearEnd;
 
     return {
       name: periodName(startStr, endStr),
@@ -157,12 +181,10 @@ export function computeSuggestedPeriod(
     };
   }
 
-  // Forward: start = day after latest end, end = 12 months later (last day of month).
-  const startStr = addDays(latest.period_end, 1);
-  const end = new Date(`${startStr}T00:00:00Z`);
-  end.setUTCMonth(end.getUTCMonth() + 12);
-  end.setUTCDate(0);
-  const endStr = end.toISOString().split("T")[0];
+  // Forward: the next year in the chain.
+  const { start: startStr, end: endStr } = nextFiscalYearRange(
+    latest.period_end,
+  );
   return {
     name: periodName(startStr, endStr),
     period_start: startStr,
@@ -171,10 +193,32 @@ export function computeSuggestedPeriod(
 }
 
 /**
+ * The räkenskapsår missing up to `entryDate`, oldest first: each chained from
+ * the one before, so the last one holds the date. For a date after the first
+ * recorded year and in no recorded year. `limit` caps the walk: more than that
+ * many years ahead is a mistyped date, answered with an empty list.
+ */
+export function missingFiscalYears(
+  entryDate: string,
+  periods: PeriodRange[],
+  limit: number,
+): FiscalYearRange[] {
+  const known = [...periods];
+  const missing: FiscalYearRange[] = [];
+  while (missing.length < limit) {
+    const next = computeSuggestedPeriod(entryDate, known);
+    missing.push({ start: next.period_start, end: next.period_end });
+    if (entryDate <= next.period_end) return missing;
+    known.push(next);
+  }
+  return [];
+}
+
+/**
  * Seed date for the settings "Skapa räkenskapsår" dialog. Prefers the start of the
  * earliest gap between consecutive periods so the dialog proposes a missing year
- * instead of jumping to the next forward year. Falls back to the day after the
- * latest period ends, or today when there are none.
+ * (e.g. 2025 between 2024 and 2026) instead of jumping to the next forward year.
+ * Falls back to the day after the latest period ends, or today when there are none.
  */
 export function suggestSeedDate(periods: PeriodRange[], today: string): string {
   if (periods.length === 0) return today;
@@ -193,12 +237,18 @@ export function suggestSeedDate(periods: PeriodRange[], today: string): string {
 
 /**
  * Resolve which fiscal period a period-scoped view (e.g. the verifikat list)
- * should default to: the räkenskapsår the user is currently in (BFL 5 kap 7§
- * numbers run per year, so a period-oriented view lands on a single year).
+ * should default to: the räkenskapsår the user is currently in.
  *
+ * Verifikationsnummer run as an unbroken series *per räkenskapsår* (BFL 5 kap
+ * 7§), so the same number (e.g. A42) legitimately recurs once per year. Showing
+ * every year at once makes those look like duplicates and makes a bare "A42"
+ * reference ambiguous: a period-oriented view should land on a single year.
+ *
+ * Resolution, given `today` (YYYY-MM-DD):
  *  1. The period that contains today.
- *  2. Else the most recent period that has already started.
- *  3. Else the earliest period.
+ *  2. Else the most recent period that has already started (period_start ≤ today):
+ *     covers a gap after the last year before the next one is created.
+ *  3. Else the earliest period (a company whose only/first year is still upcoming).
  *  4. Else null (no periods at all → caller falls back to "all years").
  */
 export function resolveCurrentPeriodId(
