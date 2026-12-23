@@ -3,7 +3,11 @@ import { isLinkBasis, LINK_BASES, RULE_LINK_BASES } from "./link-basis";
 
 describe("link basis vocabulary", () => {
   it("is Accounted's", () => {
-    expect(RULE_LINK_BASES).toEqual(["rule_ocr_reference", "rule_amount_date", "rule_counterparty"]);
+    expect(RULE_LINK_BASES).toEqual([
+      "rule_ocr_reference",
+      "rule_amount_date",
+      "rule_counterparty",
+    ]);
     expect(LINK_BASES).toHaveLength(10);
     expect(LINK_BASES).toEqual(expect.arrayContaining([...RULE_LINK_BASES]));
   });

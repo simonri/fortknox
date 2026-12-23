@@ -25,5 +25,8 @@ export const RULE_LINK_BASES = [
 ] as const;
 
 export function isLinkBasis(value: unknown): value is LinkBasis {
-  return typeof value === "string" && (LINK_BASES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (LINK_BASES as readonly string[]).includes(value)
+  );
 }
