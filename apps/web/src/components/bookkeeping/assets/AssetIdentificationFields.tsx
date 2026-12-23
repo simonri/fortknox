@@ -13,10 +13,6 @@ import { parseAmountInput } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import type { Asset, AssetCategory } from "@/types";
 
-// The web AssetCategory is held at b0b481b9d (no 'land') until assets.delta.01 brings the assets page's
-// Record<AssetCategory> labels to the pin; this file is at f55bc8614 and offers Mark, so it widens the type here.
-type AssetCategoryAtPin = AssetCategory | "land";
-
 /**
  * What identifies a building or a vehicle in the asset register: a
  * building's fastighetsbeteckning and taxeringsvärde, a vehicle's
@@ -41,7 +37,7 @@ interface CarBenefitOption {
 }
 
 const RELEVANT: Partial<
-  Record<AssetCategoryAtPin, ReadonlyArray<keyof IdentificationState>>
+  Record<AssetCategory, ReadonlyArray<keyof IdentificationState>>
 > = {
   building: ["fastighetsbeteckning", "taxeringsvarde"],
   vehicle: ["registration_number", "employee_benefit_id"],
@@ -64,7 +60,7 @@ export function identificationFrom(
  * unparseable taxeringsvärde answers 'invalid'.
  */
 export function identificationPayload(
-  category: AssetCategoryAtPin,
+  category: AssetCategory,
   value: IdentificationState,
   initial: IdentificationState,
 ): Record<string, string | number | null> | null | "invalid" {
@@ -101,7 +97,7 @@ export async function saveAssetIdentification(
 }
 
 /** Whether the fields are offered for this category and company, and the bilförmåner a vehicle can be linked to. */
-export function useAssetIdentification(category: AssetCategoryAtPin): {
+export function useAssetIdentification(category: AssetCategory): {
   available: boolean;
   benefits: CarBenefitOption[];
 } {
@@ -139,7 +135,7 @@ export function AssetIdentificationFields({
   idPrefix,
   disabled = false,
 }: {
-  category: AssetCategoryAtPin;
+  category: AssetCategory;
   value: IdentificationState;
   onChange: (next: IdentificationState) => void;
   available: boolean;

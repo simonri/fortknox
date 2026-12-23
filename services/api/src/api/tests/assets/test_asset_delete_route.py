@@ -23,9 +23,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-URL = "/assets/asset-1"
+# Route path ids are uuids: the route answers its 404 to anything else before it reads.
+ASSET_1 = "050c55e7-6819-5316-bf30-fea729a331a0"
+URL = f"/assets/{ASSET_1}"
 ASSET = {
-  "id": "asset-1",
+  "id": ASSET_1,
   "company_id": "company-1",
   "name": "Testrad",
   "acquisition_cost": 12000,
@@ -73,8 +75,8 @@ class TestDeleteAsset:
     delete = replace(monkeypatch, closing, "delete_never_posted_asset", returns=ASSET)
     response = await client.delete(URL)
     assert response.status_code == 200
-    assert response.json()["data"] == {"id": "asset-1", "deleted": True}
-    assert [args[1:] for args in delete.args] == [(company, "asset-1")]
+    assert response.json()["data"] == {"id": ASSET_1, "deleted": True}
+    assert [args[1:] for args in delete.args] == [(company, ASSET_1)]
 
 
 async def _insert_asset(session: AsyncSession, user_id: UUID, company_id: UUID, name: str) -> UUID:
@@ -138,10 +140,10 @@ class TestDeletableAnnotation:
 
     assert response.status_code == 200
     data = response.json()["data"]
-    assert data["id"] == "asset-1"
+    assert data["id"] == ASSET_1
     assert data["has_posted_depreciation"] is True
     assert data["deletable"] is False
-    assert [args[1:] for args in has_posted.args] == [(company, "asset-1")]
+    assert [args[1:] for args in has_posted.args] == [(company, ASSET_1)]
 
   async def test_get_assets_id_marks_a_never_posted_row_deletable(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, closing, "get_asset", returns=ASSET)

@@ -3,18 +3,23 @@ rules the asset route tests run as TS bodies (api.tests.assets.closing_fakes) wh
 docs/port/tools/parity/record_assets.py (parity:assets_oracle.ts).
 
 - owner_values: ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
-  BAS_RANGES_BY_CATEGORY and DEFAULT_ACCOUNTS_BY_CATEGORY (entries in key order).
-- errors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError.
-- schemas: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema over 942 bodies (success, the parsed data as
+  ASSET_ACQUISITION_TYPES, BAS_RANGES_BY_CATEGORY and DEFAULT_ACCOUNTS_BY_CATEGORY (entries in key order).
+- errors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError,
+  AssetComponentsInvalidError, AssetOwnDevelopmentAccountError.
+- schemas: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema over 956 bodies (success, the parsed data as
   JSON text, every issue's code, path and message in order). CreateAssetSchema's refinement runs the rules below.
-- rules: inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, validateComponents,
-  validateOpeningDepreciation and the K2 guard over 893 cases.
+- rules: inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, landRowValid,
+  validateComponents, validateOpeningDepreciation and the K2 guard over 940 cases.
+- door_schemas, door_errors, preview_views (assets.api.02): the schemas and error classes behind the component,
+  value-adjustment, tax-plan, transition-split and identification routes, and the two dry_run views.
 """
 
+import re
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.closing import asset_building_tax, asset_components, asset_identification, asset_transition_split
 from api.closing import service as closing
 from api.common.js_json import js_stringify, json_parse
 from api.common.zod import safe_parse, zod_output
@@ -41,6 +46,7 @@ def _doubles(value: Any) -> Any:
 def owner_values() -> dict[str, Any]:
   return {
     "ASSET_CATEGORIES": list(closing.ASSET_CATEGORIES),
+    "ASSET_ACQUISITION_TYPES": list(closing.ASSET_ACQUISITION_TYPES),
     "DEPRECIATION_METHODS": list(closing.DEPRECIATION_METHODS),
     "ASSET_DISPOSAL_TYPES": list(closing.ASSET_DISPOSAL_TYPES),
     "ASSET_DISPOSAL_VAT_TREATMENTS": list(closing.ASSET_DISPOSAL_VAT_TREATMENTS),
@@ -62,11 +68,42 @@ def asset_errors() -> dict[str, Any]:
     "delete_disposed": shape(closing.AssetDeleteBlockedError("disposed")),
     "delete_posted": shape(closing.AssetDeleteBlockedError("depreciation_posted")),
     "opening_invalid": shape(closing.AssetOpeningDepreciationInvalidError(issues)),
+    "components_invalid": shape(closing.AssetComponentsInvalidError(["Första.", "Andra."])),
+    "own_development": shape(closing.AssetOwnDevelopmentAccountError()),
   }
 
 
+def door_errors() -> dict[str, Any]:
+  def shape(e: Any) -> dict[str, Any]:
+    return {"code": e.code, "message": str(e), "name": e.name, "reason": getattr(e, "reason", None)}
+
+  return {
+    "component_not_found": shape(asset_components.AssetComponentNotFoundError()),
+    "replacement_blocked": shape(asset_components.AssetComponentReplacementBlockedError("year_depreciated")),
+    "tax_plan_invalid": shape(asset_building_tax.AssetTaxPlanInvalidError("Regeln.")),
+    "tax_plan_locked": shape(asset_building_tax.AssetTaxPlanLockedError()),
+  }
+
+
+def preview_view(kind: str, preview: Any) -> dict[str, Any]:
+  def snake(value: Any) -> Any:
+    if isinstance(value, dict):
+      return {re.sub("[A-Z]", lambda m: "_" + m[0].lower(), k): snake(v) for k, v in value.items()}
+    return [snake(v) for v in value] if isinstance(value, list) else value
+
+  view = closing.replacement_preview_view if kind == "replacement" else closing.value_adjustment_preview_view
+  return view(snake(preview))
+
+
+_DOOR_SCHEMAS = {
+  "TaxPlanSchema": asset_building_tax.TaxPlanSchema,
+  "TransitionSplitSchema": asset_transition_split.TransitionSplitSchema,
+  "AssetIdentificationSchema": asset_identification.AssetIdentificationSchema,
+}
+
+
 def schema_issues(name: str, body: str) -> dict[str, Any]:
-  result = safe_parse(getattr(closing, name), json_parse(body))
+  result = safe_parse(_DOOR_SCHEMAS.get(name) or getattr(closing, name), json_parse(body))
   if result.success:
     return {"success": True, "data": js_stringify(_doubles(zod_output(result.data))), "issues": []}
   assert result.error is not None
@@ -80,9 +117,11 @@ def rule(kind: str, *raw: Any) -> Any:
   if kind == "inBasRange":
     return closing.in_bas_range(args[0], tuple(args[1]))
   if kind == "defaultAccountsForCategory":
-    return closing.default_accounts_for_category(args[0], args[1])
+    return closing.default_accounts_for_category(args[0], args[1], internally_generated=args[2])
   if kind == "assetDeleteBlockReason":
     return closing.asset_delete_block_reason(args[0], args[1])
+  if kind == "landRowValid":
+    return closing.land_row_valid(args[0])
   if kind == "validateComponents":
     return closing.validate_components(args[0])
   if kind == "validateOpeningDepreciation":
@@ -106,11 +145,23 @@ def test_error_classes_match_ts(parity_fixture, assert_parity) -> None:
 
 def test_asset_schemas_match_zod(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("assets/schemas.expected.json.gz")
-  assert len(fixture.cases) == 942
+  assert len(fixture.cases) == 956
   assert_parity(schema_issues, fixture)
 
 
 def test_closing_rules_match_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("assets/rules.expected.json.gz")
-  assert len(fixture.cases) == 893
+  assert len(fixture.cases) == 940
   assert_parity(rule, fixture)
+
+
+def test_door_schemas_match_zod(parity_fixture, assert_parity) -> None:
+  assert_parity(schema_issues, parity_fixture("assets/door_schemas.expected.json.gz"))
+
+
+def test_door_error_classes_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(door_errors, parity_fixture("assets/door_errors.expected.json.gz"))
+
+
+def test_preview_views_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(preview_view, parity_fixture("assets/preview_views.expected.json.gz"))

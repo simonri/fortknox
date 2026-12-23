@@ -544,7 +544,8 @@ async def test_retries_delivery_for_an_already_issued_credit_note_after_provider
   assert res.status_code == 200
   assert len(email_service.sent) == 1
   # Issued once: the retry re-reads the credit note's verifikat instead of posting a second one.
-  assert [e["source_type"] for e in await posted_entries(session, company)] == ["invoice_created", "credit_note"]
+  # created_at ties within the test's one transaction, so the entries come in no order.
+  assert sorted(e["source_type"] for e in await posted_entries(session, company)) == ["credit_note", "invoice_created"]
   assert (await row(session, CREDIT_ID))["journal_entry_id"] == issued["journal_entry_id"]
 
 
