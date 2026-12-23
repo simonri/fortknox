@@ -33,3 +33,6 @@ api.notifications.digital_mailboxes.phone_to_e164,channels,salary.delta.03,src/l
 api.billing.service.billed_usage_kinds,billing,salary.delta.03,src/lib/usage/kinds.ts:billedUsageKinds (api.salary.payslips.send)
 api.billing.service.usage_gate_refusal,billing,salary.delta.03,src/lib/usage/gate.ts:usageGateRefusal (api.salary.payslips.send)
 web:apps/web/src/components/payments/PayDeclarationViaBankButton.tsx,banking,salary.delta.04,"src/components/payments/PayDeclarationViaBankButton.tsx:PayDeclarationViaBankButton (banking.web.10; markPortStub, renders nothing, as the original does where bank payments are off; waits for PaySkattekontoViaBankDialog. SkattekontoPaymentSourceInput moves to payments-client.ts with the port)"
+api.tax.agi_period_filed.agi_period_filed,tax,salary.delta.05,src/lib/deadlines/agi-period-filed.ts:agiPeriodFiled (api.salary.agi.generate_declaration; tax.api.04)
+api.tax.agi_period_runs.read_other_runs_paid_in_period,tax,salary.delta.05,src/lib/deadlines/agi-period-runs.ts:readOtherRunsPaidInPeriod (api.salary.agi.generate_declaration; tax.api.04)
+api.tax.agi_period_runs.agi_period_conflict_details,tax,salary.delta.05,src/lib/deadlines/agi-period-runs.ts:agiPeriodConflictDetails (api.salary.agi.generate_declaration; tax.api.04)

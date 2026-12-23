@@ -4304,7 +4304,7 @@ src/lib/rules/__tests__/track-record.test.ts,test,bookkeeping,6,90,done,services
 src/lib/salary/__tests__/absence.test.ts,test,salary,29,637,done,cases 29/29 (test_absence.py)
 src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,done,cases 17/17 (test_account_mapping.py; the backfill migration's two value lists copied in)
 src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,salary,13,158,todo,
-src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,106,2563,delta,delta b0b481b9d..f55bc8614: +1847/-48; cases 25/25 (test_agi_generate_declaration.py)
+src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,106,2563,done,"cases 111/111 (test_agi_generate_declaration.py; 106 it() declarations, 3 of them it.each)"
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,salary,5,53,done,cases 5/5 (test_agi_reporting_period.py)
 src/lib/salary/__tests__/agi-submission-state.test.ts,test,salary,34,551,delta,delta b0b481b9d..f55bc8614: +50/-1; cases 30/30 (test_agi_submission_state.py)
 src/lib/salary/__tests__/agi-xml.test.ts,test,salary,85,978,delta,delta b0b481b9d..f55bc8614: +432/-20; cases 56/56 (test_agi_xml.py; Programnamn stays the gnubok wire identifier)

@@ -27,7 +27,7 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | effective_net_payout.expected.json.gz         | src/lib/salary/payment/effective-net.ts#effectiveNetPayout   | api.salary.payment.effective_net.effective_net_payout_double |
 | resolve_taxable_benefits.expected.json.gz     | src/lib/salary/benefit-payments.ts#resolveTaxableBenefits    | api.salary.benefit_payments.resolve_taxable_benefits    |
 | salary_run_entry_lines.expected.json.gz       | parity:salary_entries_oracle.ts#salaryRunEntryLines          | api.salary.salary_entries.build_salary_run_entry_lines  |
-| ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
+| ku10_xml.expected.json.gz                     | parity:salary_ku10_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | agi_xml.expected.json.gz                      | parity:salary_declarations_oracle.ts#agiXmlAt (generateAGIXml) | api.salary.agi.xml_generator.generate_agi_xml         |
 | individuppgifter_snapshot.expected.json.gz    | parity:salary_declarations_oracle.ts#individuppgifterSnapshot | api.salary.agi.xml_generator.build_individuppgifter_snapshot |
 | declared_avgifter_*.expected.json.gz          | src/lib/salary/declared-avgifter.ts (each export)            | api.salary.declared_avgifter                            |
@@ -601,12 +601,14 @@ def agi_employee(rng: random.Random, i: int) -> dict[str, object]:
   }
   if rng.random() < 0.1:
     emp["removed"] = True
-  if rng.random() < 0.2:
-    emp["fSkattPayment"] = agi_amount(rng)
-    emp["benefitsExcludedFromSAUnderlag"] = rng.choice([True, True, False])
-  for key in ("benefitCar", "benefitFuel", "benefitMeals", "benefitOther"):
+  if rng.random() < 0.4:
+    emp["underlag"] = rng.choice(["arbetsgivaravgifter", "egenavgifter", "ej_socialavgifter", UNDEFINED])
+  for key in ("benefitCar", "benefitFuel", "benefitOther"):
     if rng.random() < 0.3:
-      emp[key] = agi_amount(rng)
+      emp[key] = agi_amount(rng) if rng.random() < 0.8 else 0
+  for key in ("mileageAllowancePaid", "traktamentePaid"):
+    if rng.random() < 0.2:
+      emp[key] = rng.choice([True, False])
   if rng.random() < 0.25:
     emp["housingBenefit"] = rng.choice(["smahus", "ej_smahus"])
   if rng.random() < 0.2:
@@ -630,6 +632,7 @@ def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
   while len(out) < n:
     company = {
       "orgNumber": rng.choice(AGI_ORGS) if rng.random() < 0.1 else rng.choice(AGI_ORGS[:5]),
+      "entityType": rng.choice(["aktiebolag", "enskild_firma"]),
       "companyName": rng.choice(NAMES[:6]),
       "periodYear": rng.choice([2026, 2026, 2026, 2025, 2025, 2024, 2018]) if rng.random() < 0.97 else rng.choice([2017, 2026.5]),
       "periodMonth": rng.choice([1, 2, 7, 9, 12, 12, 0, 13]) if rng.random() < 0.05 else rng.randint(1, 12),
@@ -638,6 +641,8 @@ def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
       "contactEmail": rng.choice(["agi@test.se", "a&b@test.se"]) if rng.random() < 0.97 else "",
     }
     totals = {"totalTax": agi_amount(rng), "totalAvgifterBasis": agi_amount(rng), "totalAvgifterAmount": agi_amount(rng), "avgifterByCategory": {}}
+    if rng.random() < 0.3:
+      totals["regionalSupport"] = rng.choice([None, {"underlag": rng.randint(0, 200_000), "deduction": rng.choice([0, 1, 6000, 7100])}])
     employees = [agi_employee(rng, i) for i in range(rng.randint(0, 5))]
     out.append([rng.choice(nows), company, employees, totals, rng.choice([False, True])])
   return out
@@ -647,7 +652,8 @@ def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: 
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
   # The KU10/AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
-  env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox"}
+  # A localhost Supabase URL lets the personnummer helpers use their dev key (required since f55bc8614).
+  env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox", "NEXT_PUBLIC_SUPABASE_URL": "http://localhost:54321"}
   subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=env)
 
 
@@ -711,7 +717,7 @@ def main() -> None:
     record(
       "src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t
     )
-    record("parity:salary_declarations_oracle.ts", "ku10Xml", ku10_cases(rng, 400), SALARY / "ku10_xml.expected.json.gz", t)
+    record("parity:salary_ku10_oracle.ts", "ku10Xml", ku10_cases(rng, 400), SALARY / "ku10_xml.expected.json.gz", t)
     employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
     record(
       "src/lib/salary/account-mapping.ts",
@@ -725,13 +731,18 @@ def main() -> None:
     record_booking(t)
 
 
-def record_booking(t: Path) -> None:
-  rng = random.Random(f"{SEED}:booking")
-  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", entry_line_cases(rng, 1_000), SALARY / "salary_run_entry_lines.expected.json.gz", t)
+def record_agi(t: Path) -> None:
+  """The AGI generator (re-recorded at f55bc8614 by salary.delta.05)."""
   agi_rng = random.Random(f"{SEED}:agi")
   record("parity:salary_declarations_oracle.ts", "agiXmlAt", agi_cases(agi_rng, 800), SALARY / "agi_xml.expected.json.gz", t)
   snapshots = [[[agi_employee(agi_rng, i) for i in range(agi_rng.randint(0, 4))]] for _ in range(200)]
   record("parity:salary_declarations_oracle.ts", "individuppgifterSnapshot", snapshots, SALARY / "individuppgifter_snapshot.expected.json.gz", t)
+
+
+def record_booking(t: Path) -> None:
+  rng = random.Random(f"{SEED}:booking")
+  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", entry_line_cases(rng, 1_000), SALARY / "salary_run_entry_lines.expected.json.gz", t)
+  record_agi(t)
   da = "src/lib/salary/declared-avgifter.ts"
   da_rng = random.Random(f"{SEED}:declared-avgifter")
   da_rates: list[object] = [0.3142, 0.3142, 0.1021, 0.2081, 0.2032, 0.1549, 0, 0.3142000001, 0.10215, 0.2082, 0.2083]

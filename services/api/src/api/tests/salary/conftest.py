@@ -22,6 +22,7 @@ from api.public_v1 import service as public_v1
 from api.reports import service as reports_service
 from api.salary import book_run, tax_tables
 from api.salary.personnummer import encrypt_personnummer
+from api.tax import agi_period_filed, agi_period_runs
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.salary import owner_fakes as salary_fakes
 from api.tests.salary.owner_fakes import validate_swedish_account_checksum
@@ -46,6 +47,10 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, reports_service, "salary_journal_totals", salary_fakes.salary_journal_totals)
   # public_api: src/lib/api/v1/check-period-lock.ts, an open period (test_book_run.py sets the locked verdict).
   fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", _open_period)
+  # tax: src/lib/deadlines/agi-period-filed.ts and agi-period-runs.ts (the AGI generator's reads of its month).
+  fake_if_stubbed(monkeypatch, agi_period_filed, "agi_period_filed", salary_fakes.agi_period_filed)
+  fake_if_stubbed(monkeypatch, agi_period_runs, "read_other_runs_paid_in_period", salary_fakes.read_other_runs_paid_in_period)
+  fake_if_stubbed(monkeypatch, agi_period_runs, "agi_period_conflict_details", salary_fakes.agi_period_conflict_details)
 
 
 async def _open_period(session: AsyncSession, company_id: Any, day: str) -> dict[str, Any]:

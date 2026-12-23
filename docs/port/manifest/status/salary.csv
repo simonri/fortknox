@@ -195,14 +195,14 @@ files,src/lib/salary/vaxa-stod.ts,done,ported early by salary.api.01: services/a
 files,src/lib/salary/payslips/send.ts,done,"services/api/src/api/salary/payslips/send.py; at f55bc8614, ported early by salary.delta.03"
 files,src/lib/salary/payslips/email-template.ts,delta,delta b0b481b9d..f55bc8614: +4/-8; ported early by salary.api.01: services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service)
 stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/api/salary/payslips/email_template.py (salary.api.01; re-exported from api.salary.service)
-files,src/lib/salary/declared-avgifter.ts,delta,"delta b0b481b9d..f55bc8614: +67/-0; ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines); also web at f55bc8614: apps/web/src/lib/salary/declared-avgifter.ts"
+files,src/lib/salary/declared-avgifter.ts,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines); also web at f55bc8614: apps/web/src/lib/salary/declared-avgifter.ts; ported early by salary.delta.05 at f55bc8614 (declared_avgifter_for_run, declared_avgifter_rows_for_run)"
 files,src/lib/salary/salary-entries.ts,delta,delta b0b481b9d..f55bc8614: +297/-128; ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch); salary.delta.02 skips text rows in the salary lines; salary.delta.03 books the remeasurement lines under 'remeasure' (not the stored underlag); the rest of the diff is open
 files,src/lib/salary/book-run.ts,delta,"delta b0b481b9d..f55bc8614: +389/-86; ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE; advance_and_book_salary_run tested in test_run_book_route.py TestAdvanceAndBook and test_book_run.py); brought to f55bc8614 by salary.delta.02 but for previewPaidSalaryRunBooking (the v1 dry run), which is open"
 db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 events,salary_run.approved,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
-files,src/lib/salary/agi/xml-generator.ts,delta,"delta b0b481b9d..f55bc8614: +319/-160; ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot)"
-files,src/lib/salary/agi/generate-declaration.ts,delta,delta b0b481b9d..f55bc8614: +742/-260; ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
+files,src/lib/salary/agi/xml-generator.ts,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot); ported early by salary.delta.05 at f55bc8614 (parity fixtures re-recorded)"
+files,src/lib/salary/agi/generate-declaration.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py; ported early by salary.delta.05 at f55bc8614
 files,src/lib/salary/agi/reporting-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*)
 stubs,api.salary.service.generate_agi_xml,done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
 events,agi.generated,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)
@@ -245,8 +245,8 @@ routes,src/app/api/salary/tax-tables/status/route.ts,done,GET /salary/tax-tables
 events,salary_run.created,done,emitted by POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
 files,src/lib/salary/__tests__/absence.test.ts,done,services/api/src/api/tests/salary/test_absence.py; at f55bc8614 by salary.delta.01
 tests,src/lib/salary/__tests__/absence.test.ts,done,cases 29/29 (test_absence.py)
-files,src/lib/salary/__tests__/agi-generate-declaration.test.ts,delta,delta b0b481b9d..f55bc8614: +1847/-48; services/api/src/api/tests/salary/test_agi_generate_declaration.py
-tests,src/lib/salary/__tests__/agi-generate-declaration.test.ts,delta,delta b0b481b9d..f55bc8614: +1847/-48; cases 25/25 (test_agi_generate_declaration.py)
+files,src/lib/salary/__tests__/agi-generate-declaration.test.ts,done,services/api/src/api/tests/salary/test_agi_generate_declaration.py
+tests,src/lib/salary/__tests__/agi-generate-declaration.test.ts,done,"cases 111/111 (test_agi_generate_declaration.py; 106 it() declarations, 3 of them it.each)"
 files,src/lib/salary/__tests__/agi-reporting-period.test.ts,done,services/api/src/api/tests/salary/test_agi_reporting_period.py
 tests,src/lib/salary/__tests__/agi-reporting-period.test.ts,done,cases 5/5 (test_agi_reporting_period.py)
 files,src/lib/salary/__tests__/agi-submission-state.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/salary/test_agi_submission_state.py
@@ -266,7 +266,7 @@ tests,src/lib/salary/__tests__/salary-absence-days.pg.test.ts,done,"cases 3/3 (t
 files,src/lib/salary/__tests__/salary-worked-days.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
 tests,src/lib/salary/__tests__/salary-worked-days.pg.test.ts,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
 files,src/lib/salary/agi/kontrollera-schemas.ts,delta,delta b0b481b9d..f55bc8614: +16/-11; services/api/src/api/salary/agi/kontrollera_schemas.py
-files,src/lib/salary/agi-submission-state.ts,delta,delta b0b481b9d..f55bc8614: +74/-2; services/api/src/api/salary/agi_submission_state.py; also web: apps/web/src/lib/salary/agi-submission-state.ts (replaces the web_shell stub)
+files,src/lib/salary/agi-submission-state.ts,delta,delta b0b481b9d..f55bc8614: +74/-2; services/api/src/api/salary/agi_submission_state.py; also web: apps/web/src/lib/salary/agi-submission-state.ts (replaces the web_shell stub); left for salary.delta.05 part 2 or delta.12: the receipts half (agi_filed_for_run is ported)
 files,src/lib/salary/benefits.ts,delta,"delta b0b481b9d..f55bc8614: +0/-141; services/api/src/api/salary/benefits.py (bike early by salary.api.01; car, meal, wellness by salary.api.02; parity calculate_*_benefit, get_meal_benefit_value)"
 files,src/lib/salary/create-run.ts,done,"services/api/src/api/salary/create_run.py; at f55bc8614, ported early by salary.delta.03"
 files,src/lib/salary/__tests__/create-run.test.ts,done,"services/api/src/api/tests/salary/test_create_run.py; at f55bc8614, ported early by salary.delta.03"
@@ -654,7 +654,7 @@ chunks,salary.delta.03,done,"all 31 rows closed over three parts (30 done, tax-t
 files,src/lib/salary/run-row-vacation.ts,done,ported early by salary.delta.04: apps/web/src/lib/salary/run-row-vacation.ts (only RunEmployeesTable reads it)
 files,src/lib/salary/__tests__/run-row-vacation.test.ts,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
 tests,src/lib/salary/__tests__/run-row-vacation.test.ts,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
-files,src/lib/salary/regional-support.ts,todo,"also web: apps/web/src/lib/salary/regional-support.ts (salary.delta.04, RunEmployeesTable); left: the server port"
+files,src/lib/salary/regional-support.ts,done,"ported early by salary.delta.05: services/api/src/api/salary/regional_support.py; also web: apps/web/src/lib/salary/regional-support.ts (salary.delta.04, RunEmployeesTable)"
 files,src/lib/salary/__tests__/account-mapping.test.ts,done,services/api/src/api/tests/salary/test_account_mapping.py
 tests,src/lib/salary/__tests__/account-mapping.test.ts,done,cases 17/17 (test_account_mapping.py; the backfill migration's two value lists copied in)
 files,src/lib/salary/__tests__/__snapshots__/run-calculation-golden.test.ts.snap,done,"services/api/src/api/tests/parity/salary/run_calculation_golden.expected.json.gz, converted by docs/port/tools/parity/convert_payroll_golden.py (scenarios A-D); read by run-calculation-golden.test.ts (salary.delta.08)"

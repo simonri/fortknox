@@ -1,10 +1,17 @@
 """AGI XML generator, arbetsgivardeklaration på individnivå (port of src/lib/salary/agi/xml-generator.ts).
 
 Skatteverket's schema http://xmls.skatteverket.se/se/skatteverket/da/instans/schema/1.1: one HU (FK497 SummaSkatteavdr,
-FK487 SummaArbAvgSlf), one IU per employee (FK215, FK570, FK011, FK001, the benefit fields or their F-skatt "ej
-UlagSA" variants, FK205 Borttag tombstones) and, from period 202501, one Frånvarouppgift per VAB/parental day. The
-inputs keep the TS interfaces' camelCase keys (AGICompanyData, AGIEmployeeData, AGITotals). Amounts are whole kronor
-with the öre dropped. Byte-exact against the TS (tests/parity/salary/agi_xml).
+FK487 SummaArbAvgSlf, FK471/FK476 regionalt stöd), one IU per employee (FK215, FK570, the cash and benefit fields of
+its underlag family, FK001 on every IU that is not a borttag (kontroll S_183), FK205 Borttag tombstones) and, from
+period 202501, one Frånvarouppgift per VAB/parental day in the period's first declaration only (ba_824). The inputs
+keep the TS interfaces' camelCase keys (AGICompanyData, AGIEmployeeData, AGITotals). Amounts are whole kronor with the
+öre dropped. Byte-exact against the TS (tests/parity/salary/agi_xml).
+
+An employee's `underlag` names what cash and benefits are underlag for: 'arbetsgivaravgifter' (the default),
+'egenavgifter' (a mottagare med F-skatt, SAL 3 kap. 8 §) or 'ej_socialavgifter' (pay that is no underlag for
+socialavgifter, e.g. under 1 000 kr in the year, SAL 2 kap. 14 §). `benefitCar` and `benefitOther` are declared even
+at 0: a benefit the employee paid in full is still reported (Teknisk beskrivning 1.1.18.2 avsnitt 5.3). Kostförmån has
+no field of its own and belongs in `benefitOther` (FK012).
 
 FK570 (specifikationsnummer) must stay constant per employee: Skatteverket matches corrections on it. FK499
 TotalSjuklonekostnad and the växa-stöd fields FK062/FK063 are never emitted (no valid period for a run made here).
@@ -12,16 +19,18 @@ TotalSjuklonekostnad and the växa-stöd fields FK062/FK063 are never emitted (n
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import structlog
 
-from api.common.invariants.org_number import is_org_number_shaped
+from api.common.invariants.org_number import FilingIdentityError, is_org_number_shaped, to_redovisare12
 from api.common.js_error import UNDEFINED, js_str, js_trim
 from api.common.js_json import js_number
 from api.common.xml import escape_xml
+from api.companies.service import EntityType
 from api.money import js_math_round, to_double, truncate_to_whole_kronor
 from api.salary.js_format import js_to_fixed
 from api.salary.payment.pain001_generator import js_to_fixed2
@@ -68,7 +77,20 @@ def _now_iso() -> str:
   return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def _assert_required_company_data(company: Mapping[str, Any]) -> None:
+# Where each required field is filled in, by the labels the settings pages show. The kontaktperson for skatteärenden
+# is what the AGI files with; telefon and e-post fall back to the company's own.
+_COMPANY_FIELD_PLACES: dict[str, str] = {
+  "organisationsnummer": "organisationsnummer under Inställningar → Företagsuppgifter",
+  "kontaktperson (namn)": "namn under Inställningar → Moms och skatt → Kontaktperson för skatteärenden",
+  "telefon": "telefon under Inställningar → Moms och skatt → Kontaktperson för skatteärenden (eller Telefon under Inställningar → Företagsuppgifter)",
+  "e-post": "e-post under Inställningar → Moms och skatt → Kontaktperson för skatteärenden (eller E-post under Inställningar → Företagsuppgifter)",
+}
+
+
+def find_missing_company_data(company: Mapping[str, Any]) -> AGIIncompleteDataError | None:
+  """The company data an AGI cannot be filed without, as the error naming each missing field and where to fill it in;
+  None when nothing is missing. Generation raises it; the staging doors answer it before anyone is asked to approve a
+  generation that would fail (crm#1435)."""
   missing: list[str] = []
   if not is_org_number_shaped(company["orgNumber"]):
     missing.append("organisationsnummer")
@@ -78,11 +100,16 @@ def _assert_required_company_data(company: Mapping[str, Any]) -> None:
     missing.append("telefon")
   if not js_trim(company["contactEmail"]):
     missing.append("e-post")
-  if missing:
-    raise AGIIncompleteDataError(
-      f"AGI kan inte genereras, följande uppgifter saknas: {', '.join(missing)}. Fyll i dem under Inställningar → Företag och Inställningar → Lön.",
-      missing,
-    )
+  if not missing:
+    try:
+      _to_identitet(company["orgNumber"], company["entityType"])
+    except AGIIncompleteDataError as err:
+      return err
+    return None
+  return AGIIncompleteDataError(
+    f"AGI kan inte genereras, följande uppgifter saknas: {', '.join(missing)}. Fyll i {'; '.join(_COMPANY_FIELD_PLACES[f] for f in missing)}.",
+    missing,
+  )
 
 
 def _is_js_integer(value: Any) -> bool:
@@ -151,28 +178,58 @@ IDENTITET_PATTERN = re.compile(
 )
 
 
-def _to_identitet(raw: str) -> str:
-  """An org number or personnummer as the 12-character IDENTITET: 10 digits get the "16" prefix, 12 stay."""
-  digits = re.sub(r"\D", "", raw, flags=re.ASCII)
-  if len(digits) == 12:
-    candidate = digits
-  elif len(digits) == 10:
-    candidate = f"16{digits}"
-  else:
-    raise AGIIncompleteDataError(
-      f"Ogiltigt organisations-/personnummer ({len(digits)} siffror). "
-      + "Ange ett giltigt svenskt organisationsnummer (10 siffror, t.ex. 556123-4567) "
-      + "eller fullständigt personnummer (12 siffror, YYYYMMDD-XXXX) under Inställningar → Företag.",
-      ["organisationsnummer"],
-    )
-  if not IDENTITET_PATTERN.search(candidate):
-    raise AGIIncompleteDataError(
-      f'Ogiltigt organisationsnummer "{raw}": värdet är inte ett svenskt organisationsnummer eller personnummer enligt Skatteverkets format. '
-      + "Kontrollera värdet under Inställningar → Företag. För AB ska det vara 10 siffror (t.ex. 556123-4567). "
-      + "För enskild firma ska det vara ett fullständigt 12-siffrigt personnummer (YYYYMMDD-XXXX).",
-      ["organisationsnummer"],
-    )
-  return candidate
+def _to_identitet(raw: str, entity_type: EntityType) -> str:
+  """The company's identity as the 12-character IDENTITET: to_redovisare12, the conversion every filing shares, so an
+  enskild firma stored in 10-digit form takes the owner's birth century here as on the VAT return."""
+  try:
+    candidate = to_redovisare12(raw, entity_type)
+    if IDENTITET_PATTERN.search(candidate):
+      return candidate
+    raise FilingIdentityError()
+  except FilingIdentityError as err:
+    raise AGIIncompleteDataError(str(err), ["organisationsnummer"]) from err
+
+
+# Each underlag's field family, (faltkod, XML element), per Bilaga Fältlista 1.1.18.1.
+type _Field = tuple[str, str]
+_UNDERLAG_FIELDS: dict[str, dict[str, _Field]] = {
+  "arbetsgivaravgifter": {
+    "cash": ("011", "KontantErsattningUlagAG"),
+    "other": ("012", "SkatteplOvrigaFormanerUlagAG"),
+    "car": ("013", "SkatteplBilformanUlagAG"),
+    "fuel": ("018", "DrivmVidBilformanUlagAG"),
+    "smahus": ("041", "BostadsformanSmahusUlagAG"),
+    "ej_smahus": ("043", "BostadsformanEjSmahusUlagAG"),
+  },
+  "egenavgifter": {
+    "cash": ("125", "KontantErsattningUlagEA"),
+    "other": ("126", "SkatteplOvrigaFormanerUlagEA"),
+    "car": ("127", "SkatteplBilformanUlagEA"),
+    "fuel": ("128", "DrivmVidBilformanUlagEA"),
+    "smahus": ("123", "BostadsformanSmahusUlagEA"),
+    "ej_smahus": ("124", "BostadsformanEjSmahusUlagEA"),
+  },
+  "ej_socialavgifter": {
+    "cash": ("131", "KontantErsattningEjUlagSA"),
+    "other": ("132", "SkatteplOvrigaFormanerEjUlagSA"),
+    "car": ("133", "SkatteplBilformanEjUlagSA"),
+    "fuel": ("134", "DrivmVidBilformanEjUlagSA"),
+    "smahus": ("137", "BostadsformanSmahusEjUlagSA"),
+    "ej_smahus": ("138", "BostadsformanEjSmahusEjUlagSA"),
+  },
+}
+
+# The first redovisningsperiod that takes Frånvarouppgift (Bilaga Kontroller 1.1.18.1, ba_820).
+FRANVARO_FIRST_PERIOD = 202501
+
+
+def franvarouppgift_count(period_year: int, period_month: int, employees: Sequence[Mapping[str, Any]]) -> int:
+  """How many Frånvarouppgift elements the period's first declaration carries for these IUs: none before
+  FRANVARO_FIRST_PERIOD and none for a removed IU. generate_agi_xml emits exactly these, unless that first declaration
+  is filed."""
+  if period_year * 100 + period_month < FRANVARO_FIRST_PERIOD:
+    return 0
+  return sum(0 if emp.get("removed") else len(emp.get("absenceEvents") or []) for emp in employees)
 
 
 def _present(value: Any) -> bool:
@@ -182,6 +239,11 @@ def _present(value: Any) -> bool:
 def _gt0(value: Any) -> bool:
   """`value > 0` (and `value && value > 0`) of a JS number: undefined, null and NaN are not."""
   return _present(value) and to_double(value) > 0
+
+
+def _declared_at_zero(value: Any) -> bool:
+  """`typeof value === 'number' && value >= 0`."""
+  return isinstance(value, int | float | Decimal) and not isinstance(value, bool) and to_double(value) >= 0
 
 
 def format_amount(amount: Any) -> str:
@@ -214,17 +276,21 @@ def generate_agi_xml(
   company: Mapping[str, Any],
   employees: list[Mapping[str, Any]],
   totals: Mapping[str, Any],
-  is_correction: bool = False,
+  first_declaration_filed: bool = False,
   *,
   now: Callable[[], str] = _now_iso,
 ) -> str:
   """The AGI XML for one period. Raises AGIIncompleteDataError for a missing org number, contact detail, period or
-  FK570; never emits partial XML Skatteverket would reject."""
-  del is_correction  # Corrections are the same file: Skatteverket matches on FK570.
-  _assert_required_company_data(company)
+  FK570; never emits partial XML Skatteverket would reject.
+
+  `first_declaration_filed`: the period's first declaration is already filed, so this one is a rättelse and carries no
+  Frånvarouppgift. A file that breaks ba_824 (Bilaga Kontroller 1.1.18.1) is not uploaded at all."""
+  missing = find_missing_company_data(company)
+  if missing is not None:
+    raise missing
   _assert_required_period(company["periodYear"], company["periodMonth"])
 
-  org = _to_identitet(company["orgNumber"])
+  org = _to_identitet(company["orgNumber"], company["entityType"])
   period = f"{js_str(company['periodYear'])}{js_str(company['periodMonth']).rjust(2, '0')}"
   created_at = now()
 
@@ -277,6 +343,12 @@ def generate_agi_xml(
     lines.append(f'        <gem:SummaSkatteavdr faltkod="497">{format_amount(totals["totalTax"])}</gem:SummaSkatteavdr>')
   if _gt0(totals.get("totalAvgifterAmount")):
     lines.append(f'        <gem:SummaArbAvgSlf faltkod="487">{format_amount(totals["totalAvgifterAmount"])}</gem:SummaArbAvgSlf>')
+  # FK471/FK476 regionalt stöd, both or neither (kontroll S_106/S_108). FK487 already carries the avgift after the
+  # avdrag (IK587, B_006).
+  regional = totals.get("regionalSupport")
+  if regional and _gt0(regional["deduction"]):
+    lines.append(f'        <gem:UlagRegionaltStod faltkod="471">{format_amount(regional["underlag"])}</gem:UlagRegionaltStod>')
+    lines.append(f'        <gem:AvdragRegionaltStod faltkod="476">{format_amount(regional["deduction"])}</gem:AvdragRegionaltStod>')
   lines.append("      </gem:HU>")
   close_blankett()
 
@@ -316,39 +388,41 @@ def generate_agi_xml(
       close_blankett()
       continue
 
+    fields = _UNDERLAG_FIELDS[emp.get("underlag") or "arbetsgivaravgifter"]
+
+    def emit(key: str, value: str, fields: dict[str, _Field] = fields) -> None:
+      code, elem = fields[key]
+      lines.append(f'        <gem:{elem} faltkod="{code}">{value}</gem:{elem}>')
+
     if _gt0(emp.get("grossSalary")):
-      lines.append(f'        <gem:KontantErsattningUlagAG faltkod="011">{format_amount(emp["grossSalary"])}</gem:KontantErsattningUlagAG>')
-    if _gt0(emp.get("taxWithheld")):
-      lines.append(f'        <gem:AvdrPrelSkatt faltkod="001">{format_amount(emp["taxWithheld"])}</gem:AvdrPrelSkatt>')
-
-    excl_sa = emp.get("benefitsExcludedFromSAUnderlag") is True
-
-    def amount_field(value: Any, ulag: tuple[str, str], ej_ulag: tuple[str, str], *, sa: bool = excl_sa) -> None:
-      if _gt0(value):
-        elem, code = ej_ulag if sa else ulag
-        lines.append(f'        <gem:{elem} faltkod="{code}">{format_amount(value)}</gem:{elem}>')
-
-    amount_field(emp.get("benefitCar"), ("SkatteplBilformanUlagAG", "013"), ("SkatteplBilformanEjUlagSA", "133"))
-    amount_field(emp.get("benefitFuel"), ("DrivmVidBilformanUlagAG", "018"), ("DrivmVidBilformanEjUlagSA", "134"))
-    amount_field(emp.get("benefitMeals"), ("KostformanUlagAG", "015"), ("KostformanEjUlagSA", "139"))
-    # Housing FLAGS (KRYSS): the krona-amount is in benefitOther (FK012/FK132).
-    housing = emp.get("housingBenefit")
-    if housing == "smahus":
-      elem, code = ("BostadsformanSmahusEjUlagSA", "137") if excl_sa else ("BostadsformanSmahusUlagAG", "041")
-      lines.append(f'        <gem:{elem} faltkod="{code}">1</gem:{elem}>')
-    elif housing == "ej_smahus":
-      elem, code = ("BostadsformanEjSmahusEjUlagSA", "138") if excl_sa else ("BostadsformanEjSmahusUlagAG", "043")
-      lines.append(f'        <gem:{elem} faltkod="{code}">1</gem:{elem}>')
-    amount_field(emp.get("benefitOther"), ("SkatteplOvrigaFormanerUlagAG", "012"), ("SkatteplOvrigaFormanerEjUlagSA", "132"))
-    if _gt0(emp.get("fSkattPayment")):
-      lines.append(f'        <gem:KontantErsattningEjUlagSA faltkod="131">{format_amount(emp["fSkattPayment"])}</gem:KontantErsattningEjUlagSA>')
-    if emp.get("benefitsAdjusted"):
+      emit("cash", format_amount(emp["grossSalary"]))
+    # FK001 on every IU that is not a borttag, 0 when no tax was withheld (kontroll S_183, crm#1265).
+    lines.append(f'        <gem:AvdrPrelSkatt faltkod="001">{format_amount(emp["taxWithheld"])}</gem:AvdrPrelSkatt>')
+    has_car = _declared_at_zero(emp.get("benefitCar"))
+    if has_car:
+      emit("car", format_amount(emp["benefitCar"]))
+    if _gt0(emp.get("benefitFuel")):
+      emit("fuel", format_amount(emp["benefitFuel"]))
+    # Housing FLAGS (KRYSS): the krona-amount is in benefitOther.
+    if emp.get("housingBenefit") in ("smahus", "ej_smahus"):
+      emit(emp["housingBenefit"], "1")
+    has_other = _declared_at_zero(emp.get("benefitOther"))
+    if has_other:
+      emit("other", format_amount(emp["benefitOther"]))
+    # Kontroll S_017 rejects FK048 without an övriga-förmåner or bilförmån amount on the IU (#82).
+    if emp.get("benefitsAdjusted") and (has_other or has_car):
       lines.append('        <gem:FormanHarJusterats faltkod="048">1</gem:FormanHarJusterats>')
+    # The only trace a tax-free milersättning or traktamente leaves in the AGI.
+    if emp.get("mileageAllowancePaid"):
+      lines.append('        <gem:Bilersattning faltkod="050">1</gem:Bilersattning>')
+    if emp.get("traktamentePaid"):
+      lines.append('        <gem:Traktamente faltkod="051">1</gem:Traktamente>')
     lines.append("      </gem:IU>")
     close_blankett()
 
-  # Frånvarouppgifter (VAB/parental per day, FK820-827), accepted from period 202501.
-  if to_double(company["periodYear"]) * 100 + to_double(company["periodMonth"]) >= 202501:
+  # Frånvarouppgifter (VAB/parental per day, FK821-827): from period 202501 (ba_820), only with the period's first
+  # declaration (ba_824). Every field is a direct child: the schema has no wrapper element (PH 217).
+  if to_double(company["periodYear"]) * 100 + to_double(company["periodMonth"]) >= FRANVARO_FIRST_PERIOD and not first_declaration_filed:
     for emp in employees:
       events = emp.get("absenceEvents")
       if not events or emp.get("removed"):
@@ -369,9 +443,7 @@ def generate_agi_xml(
         lines.append(f'    <gem:FranvaroDatum faltkod="821">{ev["date"]}</gem:FranvaroDatum>')
         lines.append(f'    <gem:BetalningsmottagarId faltkod="215">{pnr}</gem:BetalningsmottagarId>')
         lines.append(f'    <gem:FranvaroSpecifikationsnummer faltkod="822">{js_str(ev["specifikationsnummer"])}</gem:FranvaroSpecifikationsnummer>')
-        lines.append("    <gem:FranvaroChoice>")
-        lines.append(f'      <gem:FranvaroTyp faltkod="823">{franvaro_typ}</gem:FranvaroTyp>')
-        lines.append("    </gem:FranvaroChoice>")
+        lines.append(f'    <gem:FranvaroTyp faltkod="823">{franvaro_typ}</gem:FranvaroTyp>')
         lines.append(f'    <gem:{hours_element} faltkod="{hours_code}">{format_hours(ev["hours"])}</gem:{hours_element}>')
         lines.append("  </gem:Franvarouppgift>")
 
@@ -381,23 +453,16 @@ def generate_agi_xml(
   return xml
 
 
-def build_individuppgifter_snapshot(employees: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
-  """agi_declarations.individuppgifter: the (personnummer -> FK570) binding and the headline totals, nothing more
-  (GDPR Art. 25: xml_content is the record of what was filed)."""
-  out = []
-  for emp in employees:
-    try:
-      pnr = _decrypt(emp)
-    except Exception:
-      pnr = "DECRYPTION_FAILED"
-    out.append(
-      {
-        "personnummer": pnr,
-        "specificationNumber": emp.get("specificationNumber"),
-        "grossSalary": emp.get("grossSalary"),
-        "taxWithheld": emp.get("taxWithheld"),
-        "avgifterBasis": emp.get("avgifterBasis"),
-        "removed": emp.get("removed") if emp.get("removed") is not None else False,
-      }
-    )
-  return out
+def build_individuppgifter_snapshot(employees: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """agi_declarations.individuppgifter: per IU its FK570, the headline amounts and the borttag flag, no personnummer in
+  clear or sealed (GDPR Art. 25: xml_content is the record of what was filed)."""
+  return [
+    {
+      "specificationNumber": emp.get("specificationNumber"),
+      "grossSalary": emp.get("grossSalary"),
+      "taxWithheld": emp.get("taxWithheld"),
+      "avgifterBasis": emp.get("avgifterBasis"),
+      "removed": emp.get("removed") if emp.get("removed") is not None else False,
+    }
+    for emp in employees
+  ]

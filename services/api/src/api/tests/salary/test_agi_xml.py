@@ -1,5 +1,5 @@
 """Port of src/lib/salary/__tests__/agi-xml.test.ts (56 cases): generate_agi_xml (root, Avsandare, Blankettgemensamt,
-HU, IU, the F-skatt FK131 IU, fail-fast on missing data, Frånvarouppgift, nolldeklaration) and
+HU, IU, the F-skatt FK125 IU, fail-fast on missing data, Frånvarouppgift, nolldeklaration) and
 build_individuppgifter_snapshot. The TS mocked decryptPersonnummer; here the generator's decrypt is faked the same way.
 Byte-exact output over random inputs is pinned separately by tests/parity/salary/agi_xml."""
 
@@ -19,6 +19,7 @@ def _decrypt(monkeypatch: pytest.MonkeyPatch) -> None:
 
 COMPANY: dict[str, Any] = {
   "orgNumber": "556123-4567",
+  "entityType": "aktiebolag",
   "companyName": "Test AB",
   "periodYear": 2026,
   "periodMonth": 4,
@@ -199,21 +200,22 @@ class TestIndividuppgift:
 F_SKATT_EMPLOYEE: dict[str, Any] = {
   "personnummer": "emp2_encrypted",
   "specificationNumber": 3,
-  "grossSalary": 0,
+  "grossSalary": 15000,
   "taxWithheld": 0,
   "avgifterBasis": 0,
-  "fSkattPayment": 15000,
+  "underlag": "egenavgifter",
 }
 
 
 class TestFSkattPayeeIu:
-  def test_emits_kontant_ersattning_ej_ulag_sa_fk131(self) -> None:
-    assert '<gem:KontantErsattningEjUlagSA faltkod="131">15000</gem:KontantErsattningEjUlagSA>' in xml(employees=[F_SKATT_EMPLOYEE])
+  def test_emits_kontant_ersattning_ulag_ea_fk125(self) -> None:
+    assert '<gem:KontantErsattningUlagEA faltkod="125">15000</gem:KontantErsattningUlagEA>' in xml(employees=[F_SKATT_EMPLOYEE])
 
-  def test_does_not_emit_fk011_or_fk001_for_the_f_skatt_payment(self) -> None:
+  def test_emits_no_fk011_or_fk131_and_fk001_as_0_for_the_f_skatt_payment(self) -> None:
     out = xml(employees=[F_SKATT_EMPLOYEE])
     assert 'faltkod="011"' not in out
-    assert 'faltkod="001"' not in out
+    assert 'faltkod="131"' not in out
+    assert '<gem:AvdrPrelSkatt faltkod="001">0</gem:AvdrPrelSkatt>' in out
 
 
 class TestFailFastOnMissingData:
@@ -240,10 +242,10 @@ class TestFailFastOnMissingData:
 
 
 class TestBuildIndividuppgifterSnapshot:
-  def test_builds_the_snapshot_with_the_decrypted_personnummer(self) -> None:
+  def test_builds_the_snapshot_without_a_personnummer(self) -> None:
     snapshot = build_individuppgifter_snapshot(EMPLOYEES)
     assert len(snapshot) == 2
-    assert [s["personnummer"] for s in snapshot] == ["199001011234", "198506159876"]
+    assert all("personnummer" not in s for s in snapshot)
 
   def test_preserves_specification_number_for_correction_reference(self) -> None:
     assert [s["specificationNumber"] for s in build_individuppgifter_snapshot(EMPLOYEES)] == [1, 2]
@@ -344,7 +346,8 @@ class TestFranvarouppgift:
     block = out[out.index("<gem:Franvarouppgift>") : out.index("</gem:Franvarouppgift>")]
     for code in ("201", "006", "821", "215", "822", "823"):
       assert f'faltkod="{code}"' in block
-    assert "<gem:FranvaroChoice>" in block
+    # The element group is not an element of the schema.
+    assert "FranvaroChoice" not in block
 
   def test_omits_the_section_when_no_employee_has_absence_events(self) -> None:
     assert "Franvarouppgift" not in xml()

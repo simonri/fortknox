@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from typing import Any, Literal
 
 from api.common.pdf.number_text import js_date_parse_ms
+from api.tax.agi_filed import AGI_RECEIPT_STATUSES
 
 type AgiSubmissionState = Mapping[str, Any]
 type AgiFilingState = Literal["none", "generated", "underlag_submitted", "awaiting_signing", "signed"]
@@ -29,6 +30,21 @@ def _epoch(value: Any) -> int | None:
   if not value or not isinstance(value, str):
     return None
   return js_date_parse_ms(value)
+
+
+def agi_filed_for_run(run: Mapping[str, Any], declaration: Mapping[str, Any] | None) -> bool:
+  """Whether the run's declaration is already filed: the one rule for every writer, so a filed declaration is never
+  rewritten. The run's own kvittens stamp (agi_submitted_at) is authoritative. Without it, a receipt on the row
+  (`status`, `submitted_at`) counts only when it is not older than the run's XML: a correction run that took over the
+  original's filed row before the generator reset its filing state kept that original's status and kvittens, and its
+  own declaration is still unfiled."""
+  if run.get("agi_submitted_at"):
+    return True
+  if not declaration or declaration["status"] not in AGI_RECEIPT_STATUSES:
+    return False
+  receipt_at = _epoch(declaration.get("submitted_at"))
+  generated_at = _epoch(run.get("agi_generated_at"))
+  return receipt_at is None or generated_at is None or receipt_at >= generated_at
 
 
 def resolve_run_agi_submission(run: AgiFilingRun, submission: AgiSubmissionState | None) -> AgiSubmissionState | None:

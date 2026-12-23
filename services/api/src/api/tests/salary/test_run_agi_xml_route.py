@@ -121,7 +121,7 @@ async def test_generates_the_declaration_for_the_payout_month_and_stores_it(
   assert '<gem:AvdrPrelSkatt faltkod="001">7000</gem:AvdrPrelSkatt>' in xml
   assert '<gem:SummaSkatteavdr faltkod="497">7000</gem:SummaSkatteavdr>' in xml
   assert '<gem:SummaArbAvgSlf faltkod="487">9426</gem:SummaArbAvgSlf>' in xml
-  assert '<gem:KostformanUlagAG faltkod="015">1200</gem:KostformanUlagAG>' in xml
+  assert '<gem:SkatteplOvrigaFormanerUlagAG faltkod="012">1200</gem:SkatteplOvrigaFormanerUlagAG>' in xml
   assert '<gem:FranvaroDatum faltkod="821">2026-08-12</gem:FranvaroDatum>' in xml
   assert '<gem:FranvaroTimmarTFP faltkod="825">4.5</gem:FranvaroTimmarTFP>' in xml
 
@@ -130,7 +130,7 @@ async def test_generates_the_declaration_for_the_payout_month_and_stores_it(
   assert (stored["total_tax"], stored["total_avgifter"], stored["total_avgifter_basis"]) == (Decimal("7000"), Decimal("9426"), Decimal("30000"))
   assert stored["xml_content"] == xml
   assert stored["individuppgifter"] == [
-    {"personnummer": "190203040000", "specificationNumber": 7, "grossSalary": 30000.99, "taxWithheld": 7000.75, "avgifterBasis": 30000.99, "removed": False}
+    {"specificationNumber": 7, "grossSalary": 30000.99, "taxWithheld": 7000.75, "avgifterBasis": 30000.99, "removed": False}
   ]
   assert (await row(session, "salary_runs", run_id))["agi_generated_at"] is not None
   generated = [e for e in emitted if e["type"] == "agi.generated"]
@@ -168,14 +168,14 @@ async def test_an_empty_roster_files_a_nolldeklaration(client: httpx.AsyncClient
   assert "<gem:HU>" in res.text
 
 
-async def test_f_skatt_pay_is_filed_on_fk131_without_avgifter(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+async def test_f_skatt_pay_is_filed_on_fk125_without_avgifter(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
   await employer(session, user, company)
   run_id = await insert_run(session, company, user.id, period_month=9, payment_date="2026-09-25", status="approved")
   eid = await insert_employee(session, company, user.id, specification_number=3, f_skatt_status="f_skatt")
   # An avgifter override set during review must not resurrect social charges on F-skatt pay.
   await insert_run_employee(session, company, run_id, eid, **{**CALC, "tax_withheld": 0, "avgifter_amount_override": 5000, "override_reason": "FoU"})
   xml = (await client.get(URL.format(run_id))).text
-  assert '<gem:KontantErsattningEjUlagSA faltkod="131">30000</gem:KontantErsattningEjUlagSA>' in xml
+  assert '<gem:KontantErsattningUlagEA faltkod="125">30000</gem:KontantErsattningUlagEA>' in xml
   assert "faltkod=\"011\"" not in xml
   assert "faltkod=\"487\"" not in xml
 

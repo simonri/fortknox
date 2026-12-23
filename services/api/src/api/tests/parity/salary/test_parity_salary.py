@@ -276,11 +276,11 @@ def test_salary_run_entry_lines(parity_fixture: Callable[[str], ParityFixture], 
 def test_agi_xml(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   fixture = parity_fixture("salary/agi_xml.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 400
-  assert sum(1 for case in fixture.cases if isinstance(case.result, str) and "Franvarouppgift" in case.result) > 100
+  assert sum(1 for case in fixture.cases if isinstance(case.result, str) and "Franvarouppgift" in case.result) > 50
 
-  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], totals: dict[str, Any], is_correction: bool) -> str:
+  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], totals: dict[str, Any], first_filed: bool) -> str:
     created = re.sub(r"\.\d+Z$", "", now_iso)
-    return agi_xml_generator.generate_agi_xml(company, _encrypted(employees), totals, is_correction, now=lambda: created)
+    return agi_xml_generator.generate_agi_xml(company, _encrypted(employees), totals, first_filed, now=lambda: created)
 
   assert_parity(call, fixture, args=_plain_args)
 
