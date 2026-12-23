@@ -820,11 +820,16 @@ def _utf16_len(value: Any) -> int:
   return len(value)
 
 
+def _size(value: Any) -> int:
+  """What zod 4.6 measures: code points of a string (codePointLength), items of an array."""
+  return len(value)
+
+
 def min_len(n: int, message: str | None = None) -> AfterValidator:
-  """.min(n) on a string (UTF-16 length, as JS) or an array."""
+  """.min(n) on a string or an array."""
 
   def check(value: Any) -> Any:
-    if _utf16_len(value) < n:
+    if _size(value) < n:
       raise zod_issue("too_small", message or _too_small(n, True, value), minimum=n, inclusive=True, origin=_kind(value))
     return value
 
@@ -833,7 +838,7 @@ def min_len(n: int, message: str | None = None) -> AfterValidator:
 
 def max_len(n: int, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
-    if _utf16_len(value) > n:
+    if _size(value) > n:
       raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin=_kind(value))
     return value
 
@@ -842,7 +847,7 @@ def max_len(n: int, message: str | None = None) -> AfterValidator:
 
 def length(n: int, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
-    size = _utf16_len(value)
+    size = _size(value)
     if size > n:
       raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin=_kind(value))
     if size < n:

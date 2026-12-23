@@ -27,6 +27,21 @@ class TestReadUploadedFile:
     assert await read({"file": file}) == UploadedFileResult(ok=True, file=UploadedFile("kvitto.pdf", b"%PDF-1.4", "application/pdf"))
     assert dict(bucket.calls) == {}
 
+  @pytest.mark.parametrize(
+    ("sent", "expected"),
+    [("Application/PDF", "application/pdf"), ("application/pdf\u00e9", ""), (None, "text/plain")],
+    ids=["upper case", "not ASCII", "no type"],
+  )
+  async def test_an_inline_files_type_is_the_one_a_file_object_carries(self, bucket: FakeBucket, sent: str | None, expected: str) -> None:
+    headers = Headers({} if sent is None else {"content-type": sent})
+    result = await read({"file": UploadFile(BytesIO(b"%PDF-1.4"), filename="kvitto.pdf", headers=headers)})
+    assert result.file is not None and result.file.type == expected
+
+  async def test_a_staged_files_type_is_lower_cased(self, bucket: FakeBucket) -> None:
+    bucket.objects[PENDING_KEY] = StoredBlob(b"%PDF-1.4", "application/octet-stream")
+    result = await read({**STAGED, "mime_type": "Application/PDF"})
+    assert result.file is not None and result.file.type == "application/pdf"
+
   async def test_answers_doc_upload_no_file_when_neither_a_file_nor_a_valid_reference_is_sent(self, bucket: FakeBucket) -> None:
     assert await read({}) == NO_FILE
     assert await read({"upload_id": "not-a-uuid", "file_name": "x.pdf"}) == NO_FILE
