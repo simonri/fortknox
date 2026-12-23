@@ -2,6 +2,7 @@
 candidates.ts at f55bc8614), installed while api.agent.service still raises PortStub (fake_if_stubbed), so the cases run the
 real port once agent.api.04 lands."""
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -29,6 +30,11 @@ def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:
   }
 
 
+def _first_sentence(reasoning: str) -> str:
+  match = re.match(r"^.*?[.!?](?=\s|$)", reasoning.strip())
+  return match[0] if match else reasoning.strip()
+
+
 def assistant_suggestion_from_read(read: Mapping[str, Any], tx: Mapping[str, Any], entity_type: str | None = None) -> dict[str, Any] | None:
   """Without the parts no case here reads: categoryForAccount's own category and withUnknownVat."""
   account = read.get("account")
@@ -46,7 +52,7 @@ def assistant_suggestion_from_read(read: Mapping[str, Any], tx: Mapping[str, Any
       "reverse_charge_kind": read.get("reverse_charge_kind"),
       "amount": tx["amount"],
       "confidence": read["confidence"],
-      "description": read["reasoning"],
+      "description": _first_sentence(read["reasoning"]),
       "has_underlag": read["has_underlag"],
     }
   )
