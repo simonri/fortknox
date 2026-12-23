@@ -4,7 +4,8 @@ be on an account and the lines a code generates on a voucher line.
 The other half is the manual verifikat form's: the groups of lines as the form edits them, an account's own code
 switching itself on, vatCodeAfterAccountChange and foldGeneratedVatLines run against the web copy in
 apps/web/src/lib/bookkeeping/voucher-line-vat-code.test.ts. The rutor a verifikat fills (rutorFromTotals,
-rcBasisTotalsByRate) and resolveEffectiveVatRate are reports': those assertions are sibling cases waiting for them.
+rcBasisTotalsByRate) and resolveEffectiveVatRate are reports': those assertions are sibling cases waiting for them. The
+form's cases that assert rutor have that half here too, on the lines the form posts.
 """
 
 from collections.abc import Sequence
@@ -12,6 +13,10 @@ from typing import Any
 
 import pytest
 from api.bookkeeping.category_mapping import build_mapping_result_from_category
+from api.bookkeeping.proposal_lines import proposal_lines_to_form_lines
+from api.bookkeeping.proposal_preview import to_proposal_lines
+from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_cost_lines
+from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.bookkeeping.vat_entries import chart_vat_treatments_of, cost_account_rc_basis_rate
 from api.bookkeeping.voucher_line_vat_code import (
   VoucherLineVatCode,
@@ -25,6 +30,7 @@ from api.reports.service import rutor_from_totals
 from api.reports.vat_filing_gate import rc_basis_totals_by_rate
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs, fake_vat_treatment_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
+from api.vat import service as vat
 
 RUTOR = "api.reports.service.rutor_from_totals"
 NON_EU_25: VoucherLineVatCode = {"kind": "non_eu_services", "rate": 0.25}
@@ -53,9 +59,18 @@ def totals_of(lines: Sequence[dict[str, Any]]) -> dict[str, dict[str, float]]:
   totals: dict[str, dict[str, float]] = {}
   for ln in lines:
     total = totals.setdefault(ln["account_number"], {"debit": 0, "credit": 0})
-    total["debit"] += ln["debit_amount"]
-    total["credit"] += ln["credit_amount"]
+    total["debit"] += float(ln["debit_amount"] or 0)
+    total["credit"] += float(ln["credit_amount"] or 0)
   return totals
+
+
+def dynamic_for(account: str, row: dict[str, Any] | None) -> dict[str, Any]:
+  """The declaration's own view of a chart row (fetch_dynamic_vat_accounts, reduced to one account)."""
+  configured = (row or {}).get("default_vat_treatment")
+  if not vat.is_account_vat_treatment(configured):
+    return {"mappingByAccount": {}, "explicitAccounts": set()}
+  mapping = vat.resolve_vat_treatment_ruta(configured, int(account[0]), account)
+  return {"mappingByAccount": {account: mapping} if mapping else {}, "explicitAccounts": {account}}
 
 
 class TestVatCodeLinesForLineOnAnOrdinaryCostAccount:
@@ -177,13 +192,13 @@ class TestVatCodeRuleForAccount:
   def test_gives_an_account_no_momskod(self, account: str, row: dict[str, Any] | None) -> None:
     assert vat_code_rule_for_account(account, row) == {"mode": "none"}
 
-  AGREE = [
-    *((account, None) for account in ("6540", "4010", "4531", "4416", "4425")),
+  FIXED = [
+    *((account, None) for account in ("4531", "4416", "4425")),
     ("6540", treatment("reverse_charge_eu_services")),
     ("4010", treatment("reverse_charge_domestic")),
     ("5420", treatment("reverse_charge_non_eu_services", 0.12)),
-    ("4535", treatment("standard_25")),
   ]
+  AGREE = [("6540", None), ("4010", None), *FIXED, ("4535", treatment("standard_25"))]
 
   @pytest.mark.parametrize(("account", "row"), AGREE)
   def test_agrees_with_the_producers_basis_rule(self, account: str, row: dict[str, Any] | None) -> None:
@@ -193,10 +208,11 @@ class TestVatCodeRuleForAccount:
     assert (rule["code"]["rate"] if rule["mode"] == "fixed" else None) == cost_account_rc_basis_rate(account, code)
 
   @pytest.mark.needs_stub(RUTOR)
-  @pytest.mark.parametrize("account", ["4531", "4416", "4425"])
-  def test_agrees_with_the_box_the_declaration_fills(self, account: str) -> None:
-    rule = vat_code_rule_for_account(account, None)
-    assert rutor_from_totals(totals_of([line(account, 1000)]))[rule["box"]] == 1000
+  @pytest.mark.parametrize(("account", "row"), FIXED)
+  def test_agrees_with_the_box_the_declaration_fills(self, account: str, row: dict[str, Any] | None) -> None:
+    rule = vat_code_rule_for_account(account, row)
+    assert rule["mode"] == "fixed"
+    assert rutor_from_totals(totals_of([line(account, 1000)]), dynamic_for(account, row))[rule["box"]] == 1000
 
 
 class TestReverseChargeAccountConflict:
@@ -247,3 +263,68 @@ class TestAnAccountWithItsOwnBoxKeepsThePerRateIdentity:
     rutor = rutor_from_totals(totals)
     assert [rutor[f"ruta{n}"] for n in ("22", "21", "30", "31")] == [1000, 0, 250, 0]
     assert rc_basis_totals_by_rate(totals, {}) == {"r25": 1000, "r12": 0, "r6": 0}
+
+  @pytest.mark.needs_stub(RUTOR)
+  def test_keeps_the_base_of_an_account_set_to_eu_services_in_ruta_21(self) -> None:
+    """The declaration half of "... when another kind was chosen": the form posts the account's own code."""
+    row = treatment("reverse_charge_eu_services")
+    rule = vat_code_rule_for_account("6540", row)
+    booked = [line("6540", 1000), *vat_code_lines_for_line(line("6540", 1000), rule, rule["code"]), line("1930", 0, 1000)]
+    rutor = rutor_from_totals(totals_of(booked), dynamic_for("6540", row))
+    assert [rutor[f"ruta{n}"] for n in ("21", "22", "30", "48")] == [1000, 0, 250, 250]
+
+
+class TestAPurchaseIsDeclaredOnce:
+  """The declaration half of the form's cases: ruta 22 / 30 / 48 of the verifikat the web copy's cases hold."""
+
+  @staticmethod
+  def declared(lines: Sequence[dict[str, Any]]) -> list[Any]:
+    rutor = rutor_from_totals(totals_of(lines))
+    return [rutor[f"ruta{n}"] for n in ("22", "30", "48")]
+
+  @staticmethod
+  def categorised_lines() -> list[dict[str, Any]]:
+    tx = make_transaction(amount=-1000)
+    mapping = build_mapping_result_from_category("expense_software", tx, True, "aktiebolag", "reverse_charge", None, None, "non_eu_services")
+    return build_transaction_entry_lines(tx, mapping)
+
+  @staticmethod
+  def bank_proposal(cost_account: str | None) -> list[dict[str, Any]]:
+    tx = make_transaction(amount=-1000, amount_sek=-1000, currency="SEK", exchange_rate=1)
+    mapping = build_mapping_result_from_category("expense_software", tx, True, "aktiebolag", "reverse_charge", None, None, "non_eu_services")
+    if cost_account:
+      mapping["debit_account"] = cost_account
+    lines = build_transaction_entry_lines(tx, reconcile_rc_basis_with_cost_lines(mapping, chart_vat_treatments_of([])))
+    return proposal_lines_to_form_lines(to_proposal_lines(tx, lines), {"settlementAccount": "1930"})
+
+  @pytest.mark.needs_stub(RUTOR)
+  @pytest.mark.parametrize("counter", ["1930", "2440", "2018", "2893"])
+  def test_switches_on_for_a_purchase_on_4531(self, counter: str) -> None:
+    generated = vat_code_lines_for_line(line("4531", 1000), vat_code_rule_for_account("4531", None), NON_EU_25)
+    assert self.declared([line("4531", 1000), *generated, line(counter, 0, 1000)]) == [1000, 250, 250]
+
+  @pytest.mark.needs_stub(RUTOR)
+  def test_accepts_the_bas_shape_with_a_typed_4531_4598_pair_and_4531s_own_code(self) -> None:
+    generated = vat_code_lines_for_line(line("4531", 1000), vat_code_rule_for_account("4531", None), NON_EU_25)
+    booked = [line("6540", 1000), line("1930", 0, 1000), line("4531", 1000), *generated, line("4598", 0, 1000)]
+    assert self.declared(booked) == [1000, 250, 250]
+
+  def test_the_producers_store_the_lines_the_web_cases_write_out(self) -> None:
+    pair = [("2645", 250, 0), ("2614", 0, 250)]
+    basis = [("4531", 1000, 0), ("4598", 0, 1000)]
+    assert triples(self.categorised_lines()) == [*pair, *basis, ("5420", 1000, 0), ("1930", 0, 1000)]
+
+    def numbers(lines: Sequence[dict[str, Any]]) -> list[tuple[str, float, float]]:
+      return [(a, float(d or 0), float(c or 0)) for a, d, c in triples(lines)]
+
+    assert numbers(self.bank_proposal(None)) == [*pair, *basis, ("5420", 1000, 0), ("1930", 0, 1000)]
+    assert numbers(self.bank_proposal("4531")) == [*pair, ("4531", 1000, 0), ("1930", 0, 1000)]
+
+  @pytest.mark.needs_stub(RUTOR)
+  def test_counts_a_categorised_verifikats_purchase_once(self) -> None:
+    assert self.declared(self.categorised_lines()) == [1000, 250, 250]
+
+  @pytest.mark.needs_stub(RUTOR)
+  @pytest.mark.parametrize("cost_account", [None, "4531"])
+  def test_counts_a_bank_proposals_purchase_once(self, cost_account: str | None) -> None:
+    assert self.declared(self.bank_proposal(cost_account)) == [1000, 250, 250]
