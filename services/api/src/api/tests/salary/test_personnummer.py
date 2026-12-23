@@ -1,10 +1,13 @@
-"""Port of src/lib/salary/__tests__/personnummer.test.ts (43 cases): validation (samordningsnummer included), the
+"""Port of src/lib/salary/__tests__/personnummer.test.ts (56 cases) at f55bc8614: validation (samordningsnummer included), the
 agreement with the AGI generator's IDENTITET pattern, birth date and age, masking and formatting, AES-GCM encryption
-with its production key guard, and the 10-to-12 digit expansion.
+with its key guard, and the 10-to-12 digit expansion.
 
 The TS lifted IDENTITET_PATTERN out of the generator's source text because the const was module-private; the port
 exports it, so the sweep imports the generator's own compiled pattern (the drift the test exists to catch is still
 caught: there is no copy here). JS RegExp.test is `search`, as the generator calls it.
+
+Accounted's dev-key rule asked for a local NEXT_PUBLIC_SUPABASE_URL; here the shared store is the database, so it asks
+for a local FORTKNOX_POSTGRES_HOST. The expansion's clock is an instant, read on the Swedish calendar.
 """
 
 from datetime import datetime
@@ -204,6 +207,16 @@ class TestMaskPersonnummer:
   def test_strips_non_digits_before_masking(self) -> None:
     assert mask_personnummer("19900101-9802") == "19900101-XXXX"
 
+  def test_masks_the_10_digit_form_without_showing_any_serial_digit(self) -> None:
+    # An enskild firma's org number. The 8-digit slice used to show '90010198-XXXX': two serial digits.
+    assert mask_personnummer("9001019802") == "900101-XXXX"
+    assert mask_personnummer("900101-9802") == "900101-XXXX"
+
+  def test_redacts_a_value_of_any_other_length_whole(self) -> None:
+    assert mask_personnummer("199001019") == "XXXXXXXX-XXXX"
+    assert mask_personnummer("") == "XXXXXXXX-XXXX"
+    assert mask_personnummer(None) == "XXXXXXXX-XXXX"
+
 
 class TestFormatPersonnummer:
   def test_formats_with_dash(self) -> None:
@@ -253,11 +266,65 @@ class TestEncryptionKeyConfigurationGuard:
       decrypt_personnummer(ciphertext)
     assert caught.value.code == PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED
 
-  def test_falls_back_to_the_deterministic_dev_key_outside_production(self, monkeypatch: pytest.MonkeyPatch) -> None:
+  def test_falls_back_to_the_deterministic_dev_key_under_the_test_runner(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "ENV", Environment.testing)
     _no_key(monkeypatch)
     encrypted = encrypt_personnummer("199001019802")
     assert decrypt_personnummer(encrypted) == "199001019802"
+
+
+def _outside_test_runner(monkeypatch: pytest.MonkeyPatch, host: str) -> None:
+  """A dev server or a script: ENV development, no key, the database on `host`."""
+  _no_key(monkeypatch)
+  monkeypatch.setattr(settings, "ENV", Environment.development)
+  monkeypatch.setattr(settings, "POSTGRES_HOST", host)
+
+
+HOSTED = "fortknox.cluster-abcdefg.eu-north-1.rds.amazonaws.com"
+
+
+class TestDevKeyOnlyWhereItCannotReachASharedDatabase:
+  """accounted#5: the dev key is public, so a value sealed with it in a shared database can never be opened by the real
+  key. Outside the test runner it is allowed only against a local database."""
+
+  @pytest.mark.parametrize("host", [HOSTED, "not a host", ""])
+  def test_refuses_to_seal_against_a_database_that_is_not_local(self, monkeypatch: pytest.MonkeyPatch, host: str) -> None:
+    _outside_test_runner(monkeypatch, host)
+    with pytest.raises(PersonnummerEncryptionNotConfiguredError) as caught:
+      encrypt_personnummer("199001019802")
+    assert caught.value.code == PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED
+
+  def test_refuses_to_open_with_the_dev_key_against_a_hosted_database(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    ciphertext = encrypt_personnummer("199001019802")
+    _outside_test_runner(monkeypatch, HOSTED)
+    with pytest.raises(PersonnummerEncryptionNotConfiguredError):
+      decrypt_personnummer(ciphertext)
+
+  def test_names_the_variable_and_the_way_out_in_the_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    _outside_test_runner(monkeypatch, HOSTED)
+    with pytest.raises(PersonnummerEncryptionNotConfiguredError, match=r"PERSONNUMMER_ENCRYPTION_KEY.*local database"):
+      encrypt_personnummer("199001019802")
+
+  @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "::1"])
+  def test_uses_the_dev_key_against_a_local_database(self, monkeypatch: pytest.MonkeyPatch, host: str) -> None:
+    _outside_test_runner(monkeypatch, host)
+    assert decrypt_personnummer(encrypt_personnummer("199001019802")) == "199001019802"
+
+  def test_never_uses_the_dev_key_in_production_even_against_a_local_database(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    _outside_test_runner(monkeypatch, "127.0.0.1")
+    monkeypatch.setattr(settings, "ENV", Environment.production)
+    with pytest.raises(PersonnummerEncryptionNotConfiguredError):
+      encrypt_personnummer("199001019802")
+
+  def test_uses_a_configured_key_against_a_hosted_database(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    _outside_test_runner(monkeypatch, HOSTED)
+    monkeypatch.setenv("PERSONNUMMER_ENCRYPTION_KEY", "a-real-key")
+    assert decrypt_personnummer(encrypt_personnummer("199001019802")) == "199001019802"
+
+  def test_keeps_the_dev_key_under_the_test_runner_whatever_the_host_says(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    _outside_test_runner(monkeypatch, HOSTED)
+    monkeypatch.setattr(settings, "ENV", Environment.testing)
+    assert decrypt_personnummer(encrypt_personnummer("199001019802")) == "199001019802"
 
 
 class TestDecryptToleranceForUnencryptedRows:

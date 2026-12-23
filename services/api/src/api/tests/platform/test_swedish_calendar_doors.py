@@ -163,7 +163,6 @@ class TestThisYear:
     assert resolve_sandbox_salary_periods(NEW_YEAR_NIGHT)["booked"]["year"] == 2027
     assert "2027" in build_sandbox_vat_deadline(NEW_YEAR_NIGHT)["period"]
 
-  @behind_pin("files", "src/lib/salary/rates-calendar.ts", "the rate years from the Swedish year")
   def test_the_years_the_rate_tables_must_cover(self) -> None:
     from api.salary.rates_calendar import PAYROLL_RATES_DUE, required_years
 
@@ -316,7 +315,6 @@ class TestToday:
     info = build_info_sru({"identity12": "165566778899", "name": "Test AB"}, NEW_YEAR_NIGHT)
     assert "#SKAPAD 20270101 003000" in info
 
-  @behind_pin("files", "src/lib/salary/personnummer-format.ts", "the century of a ten-digit personnummer from the Swedish day")
   def test_a_ten_digit_personnummer_born_today_is_this_century(self) -> None:
     from api.salary.personnummer import expand_personnummer_to_12
 

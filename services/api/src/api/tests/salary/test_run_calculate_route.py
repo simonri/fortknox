@@ -237,6 +237,17 @@ class TestCalculateRoute:
     assert [li["benefit_type"] for li in await line_items(session, sre) if li["item_type"] == "net_deduction_benefit_payment"] == ["car"]
     assert (await row(session, "salary_run_employees", sre))["benefit_values"] == 281
 
+  async def test_a_recurring_text_row_is_copied_as_words_only(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, eid, sre = await draft(session, company, user)
+    owner = {"employee_id": eid, "company_id": company, "user_id": user.id, "valid_from": date(2026, 1, 1)}
+    await insert_row(session, "employee_recurring_lines", {**owner, "item_type": "text", "description": "Lönen enligt avtal", "amount": 0})
+    result = await run_salary_calculation(session, company_id=company, salary_run_id=str(run_id), log=structlog.get_logger("test"), request_id="r")
+    assert result.ok, result
+    line = next(li for li in await line_items(session, sre) if li["item_type"] == "text")
+    assert (line["description"], line["quantity"], line["amount"], line["account_number"], line["sort_order"]) == ("Lönen enligt avtal", None, 0, None, 10)
+    assert not any(line[flag] for flag in ("is_taxable", "is_avgift_basis", "is_vacation_basis", "is_gross_deduction", "is_net_deduction"))
+    assert (await row(session, "salary_run_employees", sre))["net_deductions"] == 0
+
   async def test_refuses_a_stored_policy_that_does_not_parse(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     run_id, _, _ = await draft(session, company, user)
     # A JSON null passes the table's CHECK (->> is NULL) but not the schema: only direct SQL can store it.

@@ -33,13 +33,13 @@ from api.salary.calculation_engine import calculate_salary, monthly_base_salary
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
 from api.salary.derive_absence_line_items import AbsenceInputError, load_and_derive_absence
 from api.salary.deviation_period import month_window, run_deviation_window
-from api.salary.line_item_roles import is_base_salary_display_line
+from api.salary.line_item_roles import is_base_salary_display_line, payslip_line_flags
 from api.salary.one_off_tax import validate_one_off_tax_line
 from api.salary.payroll_config import PayrollConfigMissingError, load_payroll_config, serialize_payroll_config
-from api.salary.recurring_lines import recurring_line_flags
 from api.salary.rows import attempt, insert_many_returning, json_row, json_rows, update_returning
 from api.salary.shift_premium_engine import compute_premium_lines, premium_pay_basis
 from api.salary.tax_tables import TaxTableUnavailableError, fetch_all_tax_table_rates_for_run
+from api.salary.text_rows import RECURRING_TEXT_SORT_ORDER, is_text_row
 from api.salary.vaxa_stod import vaxa_stod_refund_warning
 from api.salary.work_schedule import daily_divisor, degree_adjusted_monthly_salary, scheduled_hours_per_day
 from api.salary.ytd import compute_prior_ytd, load_opening_balances
@@ -263,6 +263,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
   lakarintyg_employees: list[str] = []
   fk_reporting_employees: list[str] = []
   double_benefit_adjustments: list[str] = []
+  line_flag_fixes: list[tuple[str, dict[str, bool]]] = []
   vaxa_stod_refund_employees: list[str] = []
 
   # 8. Per employee.
@@ -454,8 +455,8 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       if error is not None:
         return _db_error(error)
 
-    # 8d3. Recurring rows from employee_recurring_lines (flags from the item type, so a stored row cannot contradict
-    # the payslip math); valid_to is filtered here, as in the TS.
+    # 8d3. Recurring rows from employee_recurring_lines; valid_to is filtered here, as in the TS. A text row is copied
+    # as words only and sorts directly under the base salary row.
     recurring = await attempt(
       session,
       "SELECT id, item_type, description, amount, account_number, benefit_type, valid_to FROM employee_recurring_lines "
@@ -469,24 +470,26 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     if error is not None:
       return _db_error(error)
     derived_recurring_rows: list[dict[str, Any]] = []
+    text_idx = 0
     for idx, r in enumerate(active_recurring):
-      flags = recurring_line_flags(r["item_type"])
+      is_text = is_text_row(r)
       derived_recurring_rows.append(
         {
           "salary_run_employee_id": sre_id,
           "company_id": str(company_id),
           "item_type": r["item_type"],
           "description": r["description"],
-          "quantity": 1,
-          "amount": round_ore_double(_num(r["amount"])),
-          **flags,
-          "account_number": r.get("account_number") or get_line_item_account(r["item_type"], employment_type),
+          "quantity": None if is_text else 1,
+          "amount": 0 if is_text else round_ore_double(_num(r["amount"])),
+          **payslip_line_flags(r["item_type"]),
+          "account_number": None if is_text else r.get("account_number") or get_line_item_account(r["item_type"], employment_type),
           # The benefit a payment row pays for travels with the payslip row: the engine and the AGI read it there.
           "benefit_type": r.get("benefit_type"),
-          "sort_order": 250 + idx,
+          "sort_order": RECURRING_TEXT_SORT_ORDER + text_idx if is_text else 250 + idx,
           "source_recurring_line_id": r["id"],
         }
       )
+      text_idx += is_text
     if derived_recurring_rows:
       error = await _insert(session, derived_recurring_rows)
       if error is not None:
@@ -560,19 +563,25 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     # 8e. The line items fed to the engine: the manual rows (everything the calculation derives was re-derived
     # above) plus the fresh derivations.
     stored_lines: list[dict[str, Any]] = sre.get("line_items") or []
-    # A base salary line of the row's pay type, or of the one it had before a switch, is display only.
+    # A base salary line of the row's pay type, or of the one it had before a switch, is display only; a text row is
+    # words only and never reaches the engine.
     pay_types = [emp["salary_type"], sre.get("salary_type")]
-    manual_line_items = [
-      {**_line_input(li), "oneOffTaxPercent": li.get("one_off_tax_percent")}
-      for li in stored_lines
-      if not is_calculated_line(li) and not is_base_salary_display_line(li["item_type"], pay_types)
-    ]
+    manual_line_items: list[dict[str, Any]] = []
+    for li in stored_lines:
+      if is_calculated_line(li) or is_text_row(li) or is_base_salary_display_line(li["item_type"], pay_types):
+        continue
+      # The type's flags, not the stored ones: a row written before the line commands derived them keeps its type's
+      # meaning, and is stored right again (step 8j) for the booking and the reports that read the row.
+      flags = payslip_line_flags(li["item_type"])
+      if any(li.get(flag) is not value for flag, value in flags.items()):
+        line_flag_fixes.append((li["id"], flags))
+      manual_line_items.append({**_line_input({**li, **flags}), "oneOffTaxPercent": li.get("one_off_tax_percent")})
     line_items = [
       *manual_line_items,
       *({**_line_input({**li, "is_net_deduction": False})} for li in absence["lineItems"]),
       *(_line_input(row) for row in derived_benefit_rows),
       *(_line_input(row) for row in derived_premium_rows),
-      *(_line_input(row) for row in derived_recurring_rows),
+      *(_line_input(row) for row in derived_recurring_rows if not is_text_row(row)),
     ]
 
     # 8e2. An employee's payment for a benefit lowers the taxable förmånsvärde; a payslip that cannot say which
@@ -746,6 +755,12 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     total_avgifter += result["avgifterAmount"]
     total_vacation_accrual += result["vacationAccrual"]
     total_employer_cost += result["totalEmployerCost"]
+
+  # 8j. Stored flags that were not the type's. The booking reads them, so a row that stays wrong fails the calculation.
+  for line_id, flags in line_flag_fixes:
+    fixed = await update_returning(session, "salary_line_items", flags, {"id": line_id, "company_id": company_id}, returning="id")
+    if fixed.error is not None:
+      return _db_error(fixed.error)
 
   # 9. Run totals and the frozen calculation_params, with the conventions the run was calculated with.
   updated_run = await update_returning(

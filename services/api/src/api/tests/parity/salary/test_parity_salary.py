@@ -120,6 +120,7 @@ def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], a
   ("name", "fn"),
   [
     ("mask_personnummer", personnummer.mask_personnummer),
+    ("mask_personnummer_in_text", personnummer.mask_personnummer_in_text),
     ("format_personnummer", personnummer.format_personnummer),
     ("extract_last4", personnummer.extract_last4),
     ("extract_birth_date", personnummer.extract_birth_date),

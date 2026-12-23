@@ -34,3 +34,4 @@ web:apps/web/src/components/payments/PayDeclarationViaBankButton.tsx,banking,sal
 api.tax.agi_period_filed.agi_period_filed,tax,salary.delta.05,src/lib/deadlines/agi-period-filed.ts:agiPeriodFiled (api.salary.agi.generate_declaration; tax.api.04)
 api.tax.agi_period_runs.read_other_runs_paid_in_period,tax,salary.delta.05,src/lib/deadlines/agi-period-runs.ts:readOtherRunsPaidInPeriod (api.salary.agi.generate_declaration; tax.api.04)
 api.tax.agi_period_runs.agi_period_conflict_details,tax,salary.delta.05,src/lib/deadlines/agi-period-runs.ts:agiPeriodConflictDetails (api.salary.agi.generate_declaration; tax.api.04)
+api.invoices.late_payment_interest.has_referensranta_for,invoicing,salary.delta.07,src/lib/invoices/late-payment-interest.ts:hasReferensrantaFor (lib/salary/__tests__/rates-calendar.test.ts tripwire)

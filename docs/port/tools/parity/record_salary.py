@@ -13,6 +13,7 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | is_swedish_holiday_iso.expected.json.gz       | src/lib/tax/swedish-holidays.ts#isSwedishHolidayISO          | (the tax stub; the premium test fakes it with this)     |
 | compute_premium_lines.expected.json.gz        | src/lib/salary/shift-premium-engine.ts#computePremiumLines   | api.salary.shift_premium_engine.compute_premium_lines   |
 | mask_personnummer.expected.json.gz            | src/lib/salary/personnummer-format.ts#maskPersonnummer       | api.salary.personnummer.mask_personnummer               |
+| mask_personnummer_in_text.expected.json.gz    | src/lib/salary/personnummer-format.ts#maskPersonnummerInText | api.salary.personnummer.mask_personnummer_in_text       |
 | format_personnummer.expected.json.gz          | src/lib/salary/personnummer-format.ts#formatPersonnummer     | api.salary.personnummer.format_personnummer             |
 | extract_last4.expected.json.gz                | src/lib/salary/personnummer-format.ts#extractLast4           | api.salary.personnummer.extract_last4                   |
 | extract_birth_date.expected.json.gz           | src/lib/salary/personnummer-format.ts#extractBirthDate       | api.salary.personnummer.extract_birth_date              |
@@ -660,7 +661,7 @@ def main() -> None:
 
     fmt = "src/lib/salary/personnummer-format.ts"
     corpus = pnr_corpus(rng, 2_000)
-    record(fmt, "maskPersonnummer", [[v] for v in corpus], SALARY / "mask_personnummer.expected.json.gz", t)
+    record_masks(t)
     record(fmt, "formatPersonnummer", [[v] for v in corpus], SALARY / "format_personnummer.expected.json.gz", t)
     record(fmt, "extractLast4", [[v] for v in corpus], SALARY / "extract_last4.expected.json.gz", t)
     births = birth_corpus(rng, 1_500)
@@ -715,6 +716,17 @@ def main() -> None:
     # Fixtures added after the first recording draw from their own seeded stream, so adding one never reshuffles
     # the inputs (and so the bytes) of the fixtures above.
     record_booking(t)
+
+
+def record_masks(t: Path) -> None:
+  """The personnummer display forms (recorded at f55bc8614 by salary.delta.07): one value, and every one in a text."""
+  fmt = "src/lib/salary/personnummer-format.ts"
+  rng = random.Random(f"{SEED}:masks")
+  corpus = pnr_corpus(rng, 2_000)
+  record(fmt, "maskPersonnummer", [[v] for v in [*corpus, None]], SALARY / "mask_personnummer.expected.json.gz", t)
+  glue = [" ", ", ", "-", "", ".", "\n", " och ", "å", "٣", " 165560000000 ", " 556000-0000 ", "1"]
+  texts = ["".join(rng.choice(glue) + rng.choice(corpus) for _ in range(rng.randint(1, 4))) + rng.choice(glue) for _ in range(2_000)]
+  record(fmt, "maskPersonnummerInText", [[v] for v in texts], SALARY / "mask_personnummer_in_text.expected.json.gz", t)
 
 
 def record_pain001(t: Path) -> None:
