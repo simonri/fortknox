@@ -1,4 +1,4 @@
-"""Re-record the assets module's parity fixtures (assets.api.01, assets.delta.01) from Accounted (PLAN §6.2).
+"""Re-record the assets module's parity fixtures (assets.api.01, assets.api.02, assets.delta.01) from Accounted (PLAN §6.2).
 
   docs/port/tools/parity/setup.sh                      # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_assets.py   # writes the *.expected.json.gz files
@@ -9,6 +9,9 @@
 | assets/errors.expected.json.gz           | assetErrors (the error classes)                    | api.closing.service error class stubs      |
 | assets/schemas.expected.json.gz          | schemaIssues (Create/Update/DisposeAssetSchema)    | api.closing.service schema stubs           |
 | assets/rules.expected.json.gz            | rule (the pure rules the route tests run for real) | api.tests.assets.closing_fakes             |
+| assets/door_schemas.expected.json.gz     | schemaIssues (the subroutes' schemas)              | api.closing.service, api.closing.asset_*   |
+| assets/door_errors.expected.json.gz      | doorErrors (the subroutes' error classes)          | api.closing.asset_*                        |
+| assets/preview_views.expected.json.gz    | previewView (the two dry_run views)                | api.tests.assets.closing_fakes             |
 
 The inputs are hand-picked plus seeded variants, so a re-record against the same Accounted commit reproduces the files
 byte for byte. Opening-depreciation dates stay far from today (<= 2025 or 2999), so the schema cases do not age.
@@ -294,6 +297,95 @@ def rule_cases(rng: random.Random) -> list[list[object]]:
   return out
 
 
+DOOR_VALUES: dict[str, dict[str, list[object]]] = {
+  "AddComponentSchema": {
+    "name": ["Hiss", "", " ", 5],
+    "cost": [50_000, 0, -1, 0.01, "1"],
+    "useful_life_months": [300, None, 0, 2.5, -1],
+    "salvage_value": [0, 1000, 50_001, -1],
+    "acquisition_date": list(COMPONENT_DATES),
+    "depreciation_start_date": list(COMPONENT_DATES),
+    "opening_accumulated_depreciation": [0, 10, 60_000, -1],
+    "opening_depreciation_date": list(COMPONENT_DATES),
+    "component_id": list(COMPONENT_IDS),
+  },
+  "ValueAdjustmentSchema": {
+    "kind": ["impairment", "impairment_reversal", "revaluation"],
+    "fiscal_period_id": [COMPONENT_IDS[0], "x"],
+    "recoverable_amount": [0, 600_000.5, -1, "1", None],
+    "reason": ["Marknadsvärdet", "  ", "", " ok ", "x" * 2000, "x" * 2001],
+  },
+  "TaxPlanSchema": {
+    "tax_depreciation_rate": [2, 0, 100, 100.5, 0.01, None, "2"],
+    "tax_depreciation_from": ["2020-01-01", "2020-1-1", None],
+    "tax_primary_allowance": [True, False, "ja", None],
+    "extra": [True],
+  },
+  "AssetIdentificationSchema": {
+    "fastighetsbeteckning": ["Sörby 1:2", " Sörby ", "", "x" * 120, "x" * 121, None, 5],
+    "taxeringsvarde": [0, 1_000_000.55, -1, 100_000_000_000, 100_000_000_001, None],
+    "registration_number": ["abc123", " ABC123 ", "", "x" * 21, None],
+    "employee_benefit_id": [COMPONENT_IDS[1], "x", None],
+    "acquisition_cost": [1],
+  },
+}  # fmt: skip
+
+
+def door_schema_cases(rng: random.Random) -> list[list[object]]:
+  def pick(values: dict[str, list[object]], keep: float) -> dict[str, object]:
+    # The first value is always valid: weighted, so most bodies fail in few places.
+    return {k: v[0] if rng.random() < 0.6 else rng.choice(v) for k, v in values.items() if rng.random() < keep}
+
+  component = DOOR_VALUES["AddComponentSchema"]
+  out: list[list[object]] = [[name, json.dumps(raw)] for name in (*DOOR_VALUES, "UpdateComponentSchema", "ReplaceComponentSchema", "TransitionSplitSchema")
+                             for raw in ({}, None, [])]  # fmt: skip
+  for name, values in DOOR_VALUES.items():
+    out += [[name, json.dumps({"name": "Hiss", "cost": 50_000, "useful_life_months": 300} | pick(values, 0.5) if name == "AddComponentSchema" else pick(values, 0.8))]
+            for _ in range(120)]  # fmt: skip
+  out += [["UpdateComponentSchema", json.dumps(pick(component, 0.3))] for _ in range(120)]
+  for _ in range(80):
+    body = pick({"replaced_at": ["2026-06-30", "2026-6-30"], "fiscal_period_id": [COMPONENT_IDS[0], "x"]}, 0.95)
+    if rng.random() < 0.8:
+      body["new_component"] = rng.choice([None, pick(component, 0.8), pick(component, 0.95)])
+    out.append(["ReplaceComponentSchema", json.dumps(body)])
+  split = {
+    "name": ["Stomme", " Tak ", " ", "x" * 201],
+    "carrying_amount": [600_000, 0, -1, 1_000_000_000_001],
+    "useful_life_months": [480, None, 1200, 1201, 0, 1.5],
+    "salvage_value": [0, 5.5, -1],
+    "extra": [1],
+  }  # fmt: skip
+  for _ in range(80):
+    rows = [pick({k: v for k, v in split.items() if k != "extra" or rng.random() < 0.1}, 0.95) for _ in range(rng.choice([0, 1, 2, 3, 21]))]
+    out.append(["TransitionSplitSchema", json.dumps({"components": rows} | ({"extra": True} if rng.random() < 0.1 else {}))])
+  return out
+
+
+def preview_cases() -> list[list[object]]:
+  lines: list[object] = [
+    {"account_number": "7720", "debit_amount": 180_000.5, "credit_amount": 0, "line_description": "Nedskrivning"},
+    {"account_number": "1118", "debit_amount": 0, "credit_amount": 180_000.5},
+  ]
+  plan = {"lines": lines, "componentName": "Tak", "cost": 200_000, "depreciationToDate": 1.5, "accumulatedCleared": 40_000, "carryingAmount": 160_000}
+  adjustment = {
+    "asset": {"name": "Kontorshus"},
+    "fiscalPeriod": {"id": COMPONENT_IDS[0]},
+    "kind": "impairment",
+    "adjustmentDate": "2026-12-31",
+    "recoverableAmount": 600_000,
+    "carryingAmountBefore": 780_000.5,
+    "amount": 180_000.5,
+    "carryingAmountAfter": 600_000,
+    "lines": lines,
+  }
+  new_component = {"name": "Nytt tak", "cost": 250_000, "useful_life_months": 360}
+  return [
+    *(["replacement", {"asset": {"name": "Hus"}, "fiscalPeriod": {"id": COMPONENT_IDS[0]}, "plan": {**plan, "newComponent": new}}] for new in (None, new_component)),
+    ["value_adjustment", adjustment],
+    ["value_adjustment", {**adjustment, "components": [{"component_id": COMPONENT_IDS[1], "name": "Tak", "amount": 180_000.5}], "lines": []}],
+  ]
+
+
 def record(export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
@@ -314,6 +406,9 @@ def main() -> None:
     )
     record("schemaIssues", schema_cases, ASSETS / "schemas.expected.json.gz", t)
     record("rule", rule_cases(rng), ASSETS / "rules.expected.json.gz", t)
+    record("schemaIssues", door_schema_cases(random.Random(SEED + 2)), ASSETS / "door_schemas.expected.json.gz", t)
+    record("doorErrors", [[]], ASSETS / "door_errors.expected.json.gz", t)
+    record("previewView", preview_cases(), ASSETS / "preview_views.expected.json.gz", t)
 
 
 if __name__ == "__main__":

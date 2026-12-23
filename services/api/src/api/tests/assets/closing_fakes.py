@@ -8,6 +8,7 @@ the ports with no edit.
 - k3-components.ts: validateComponents
 - opening-depreciation.ts: validateOpeningDepreciation
 - k2-account-guard.ts: findK2ExcludedAccount, k2ExcludedAccountMessages
+- asset-api.ts: replacementPreviewView, valueAdjustmentPreviewView
 """
 
 import math
@@ -250,6 +251,72 @@ def k2_excluded_account_messages(account: Any, entity_type: str | None = None) -
   }
 
 
+def _voucher_lines_view(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  return [
+    {
+      "account_number": line["account_number"],
+      "debit": line["debit_amount"],
+      "credit": line["credit_amount"],
+      "description": line.get("line_description"),
+    }
+    for line in lines
+  ]
+
+
+def replacement_preview_view(preview: dict[str, Any]) -> dict[str, Any]:
+  plan = preview["plan"]
+  return {
+    "asset_name": preview["asset"]["name"],
+    "component_name": plan["component_name"],
+    "fiscal_period_id": preview["fiscal_period"]["id"],
+    "cost": plan["cost"],
+    "depreciation_to_date": plan["depreciation_to_date"],
+    "accumulated_depreciation_cleared": plan["accumulated_cleared"],
+    "carrying_amount_loss": plan["carrying_amount"],
+    "new_component": plan["new_component"],
+    "lines": _voucher_lines_view(plan["lines"]),
+  }
+
+
+def value_adjustment_preview_view(preview: dict[str, Any]) -> dict[str, Any]:
+  return {
+    "asset_name": preview["asset"]["name"],
+    "kind": preview["kind"],
+    "fiscal_period_id": preview["fiscal_period"]["id"],
+    "adjustment_date": preview["adjustment_date"],
+    "recoverable_amount": preview["recoverable_amount"],
+    "carrying_amount_before": preview["carrying_amount_before"],
+    "amount": preview["amount"],
+    "carrying_amount_after": preview["carrying_amount_after"],
+    "components": preview.get("components"),
+    "lines": _voucher_lines_view(preview["lines"]),
+  }
+
+
+_PROBE_REPLACEMENT = {
+  "asset": {"name": ""},
+  "fiscal_period": {"id": ""},
+  "plan": {
+    "lines": [],
+    "component_name": "",
+    "cost": 0,
+    "depreciation_to_date": 0,
+    "accumulated_cleared": 0,
+    "carrying_amount": 0,
+    "new_component": None,
+  },
+}
+_PROBE_VALUE_ADJUSTMENT = {
+  "asset": {"name": ""},
+  "fiscal_period": {"id": ""},
+  "kind": "impairment",
+  "adjustment_date": "",
+  "recoverable_amount": 0,
+  "carrying_amount_before": 0,
+  "amount": 0,
+  "carrying_amount_after": 0,
+  "lines": [],
+}
 _PROBE_ACCOUNT = {"account_number": "1010", "account_name": "", "account_class": 1, "account_group": "10", "k2_excluded": True}
 
 
@@ -266,3 +333,5 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   )
   fake_while_stubbed(monkeypatch, closing, "find_k2_excluded_account", find_k2_excluded_account, [])
   fake_while_stubbed(monkeypatch, closing, "k2_excluded_account_messages", k2_excluded_account_messages, _PROBE_ACCOUNT, None)
+  fake_while_stubbed(monkeypatch, closing, "replacement_preview_view", replacement_preview_view, _PROBE_REPLACEMENT)
+  fake_while_stubbed(monkeypatch, closing, "value_adjustment_preview_view", value_adjustment_preview_view, _PROBE_VALUE_ADJUSTMENT)

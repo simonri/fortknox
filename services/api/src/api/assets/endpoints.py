@@ -1,5 +1,5 @@
 """Fixed-asset register routes (ports of src/app/api/assets/route.ts, [id]/route.ts and [id]/dispose/route.ts,
-assets.api.01):
+assets.api.01, and of the [id] subroutes and car-benefits/route.ts, assets.api.02):
 
   GET    /assets                 the register (`?active=true`: not disposed), each row annotated with
                                  has_posted_depreciation and deletable
@@ -8,12 +8,22 @@ assets.api.01):
   PATCH  /assets/{id}            update an asset (the same gates, judged on the row as it will end up)
   DELETE /assets/{id}            remove a register row that never reached the books
   POST   /assets/{id}/dispose    sell, scrap or transfer an asset (one atomic disposal voucher)
+  POST   /assets/{id}/components                          register a tillkommande K3 component (no voucher)
+  PATCH  /assets/{id}/components/{component_id}           change a component
+  DELETE /assets/{id}/components/{component_id}           remove a component that never reached the books
+  POST   /assets/{id}/components/{component_id}/replace   derecognise a component, register the replacing one
+  POST   /assets/{id}/value-adjustments                   nedskrivning or its reversal, on a balansdag
+  PUT    /assets/{id}/tax-plan                            the tax depreciation plan of a building
+  PUT    /assets/{id}/transition-split                    the K3 35.18 split on components
+  PATCH  /assets/{id}/identification                      fastighetsbeteckning, registration number and the like
+  GET    /assets/car-benefits                             the bilförmåner a vehicle can be linked to
 
 The register's contracts, rules and service are the closing module's (api.closing.service: asset-api.ts,
-asset-service.ts, k3-components.ts, k2-account-guard.ts); until closing lands its functions are stubs. The gates are
-the route files' own inline code, not asset-api.ts' checkCreateAssetGates/checkUpdateAssetGates: their bodies differ
-(no message_en on K3_REQUIRED_FOR_COMPONENTS, no details on K2_EXCLUDED_ACCOUNT). Accounted's ensureInitialized() has
-no counterpart: event handlers register at import (PLAN 4.5).
+asset-service.ts, k3-components.ts, k2-account-guard.ts; the subroutes' services are api.closing.asset_*); until
+closing lands its functions are stubs. The gates are the route files' own inline code, not asset-api.ts'
+checkCreateAssetGates/checkUpdateAssetGates: their bodies differ (no message_en on K3_REQUIRED_FOR_COMPONENTS, no
+details on K2_EXCLUDED_ACCOUNT). Accounted's ensureInitialized() has no counterpart: event handlers register at import
+(PLAN 4.5).
 """
 
 from typing import Any
@@ -26,20 +36,34 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
+from api.agent import service as operations
 from api.assets import repository
+from api.closing import asset_building_tax, asset_components, asset_identification, asset_transition_split, asset_value_adjustments
 from api.closing import service as closing
 from api.common.errors import error_response
 from api.common.js_json import to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import zod_output
+from api.common.zod import OMIT, ZBool, zod_output
 from api.companies.accounting_framework import framework_on_date
 
 router = APIRouter(tags=["assets"])
 
 _ASSET_ID_PARAMS = {"asset_id": "ASSET_NOT_FOUND"}
 
+_COMPONENT_ID_PARAMS = {"asset_id": "ASSET_NOT_FOUND", "component_id": "ASSET_COMPONENT_NOT_FOUND"}
+
 _K3_REQUIRED_MESSAGE = "Komponentuppdelning (k3_components) kräver att företaget tillämpar K3 (BFNAR 2012:1)."
+
+
+class ReplaceComponentBody(closing.ReplaceComponentSchema):
+  # True: answer the voucher the replacement would post, post nothing.
+  dry_run: ZBool = OMIT
+
+
+class ValueAdjustmentBody(closing.ValueAdjustmentSchema):
+  # True: answer the voucher the write-down would post, post nothing.
+  dry_run: ZBool = OMIT
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -57,6 +81,12 @@ def _k3_required() -> JSONResponse:
 def _k2_excluded(excluded: Any, entity_type: str | None) -> JSONResponse:
   messages = closing.k2_excluded_account_messages(excluded, entity_type)
   return _json({"error": {"code": "K2_EXCLUDED_ACCOUNT", "message": messages["message_sv"], "message_en": messages["message_en"]}}, 422)
+
+
+def _outcome(outcome: Any, ctx: RouteContext) -> Response:
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return _json({"data": outcome.preview if outcome.dry_run else outcome.data})
 
 
 async def _entity_type(session: AsyncSession, company_id: UUID) -> str | None:
@@ -141,6 +171,14 @@ async def create_asset(request: Request, ctx: RouteContext) -> Response:
     return _json({"data": asset})
   except Exception as err:
     return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+# Declared before /assets/{asset_id}, which would match it.
+@router.get("/assets/car-benefits", summary="List the car benefits a vehicle can be linked to", response_model=None)
+@with_route_context("assets.car-benefits.list")
+async def list_car_benefits(ctx: RouteContext) -> Response:
+  """Behind the Bolaget rollout (404 COMMITMENTS_UNAVAILABLE outside it)."""
+  return _outcome(await asset_identification.list_car_benefits(ctx.session, ctx.company_id), ctx)
 
 
 @router.get("/assets/{asset_id}", summary="Get an asset", response_model=None)
@@ -251,3 +289,134 @@ async def dispose_asset(request: Request, ctx: RouteContext, asset_id: str) -> R
     return _json({"data": result})
   except Exception as err:
     return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.post("/assets/{asset_id}/components", summary="Register a component on a K3 component asset", response_model=None)
+@with_route_context("assets.components.add", require_write=True)
+async def add_component(request: Request, ctx: RouteContext, asset_id: str) -> Response:
+  """Register a tillkommande component on a K3 component asset (BFNAR 2012:1 17.5). No voucher: the expenditure is
+  already on the asset account."""
+  try:
+    body = zod_output(await validate_body(request, closing.AddComponentSchema))
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    asset = await asset_components.add_asset_component(ctx.session, ctx.company_id, ctx.user.id, asset_id, body)
+    return _json({"data": asset})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.patch("/assets/{asset_id}/components/{component_id}", summary="Update a component", response_model=None)
+@with_route_context("assets.components.update", require_write=True, uuid_params=_COMPONENT_ID_PARAMS)
+async def update_component(request: Request, ctx: RouteContext, asset_id: str, component_id: str) -> Response:
+  """Name, useful life and salvage value always (a changed estimate applies from now on); cost, dates and opening only
+  until the component's depreciation has posted (409 ASSET_CORRECTION_BLOCKED)."""
+  try:
+    body = zod_output(await validate_body(request, closing.UpdateComponentSchema))
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    asset = await asset_components.update_asset_component(ctx.session, ctx.company_id, asset_id, component_id, body)
+    return _json({"data": asset})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.delete("/assets/{asset_id}/components/{component_id}", summary="Delete a never-posted component", response_model=None)
+@with_route_context("assets.components.delete", require_write=True, uuid_params=_COMPONENT_ID_PARAMS)
+async def delete_component(ctx: RouteContext, asset_id: str, component_id: str) -> Response:
+  """Remove a component that never reached the books."""
+  try:
+    asset = await asset_components.delete_asset_component(ctx.session, ctx.company_id, asset_id, component_id)
+    return _json({"data": asset})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.post("/assets/{asset_id}/components/{component_id}/replace", summary="Replace a component", response_model=None)
+@with_route_context("assets.components.replace", require_write=True)
+async def replace_component(request: Request, ctx: RouteContext, asset_id: str, component_id: str) -> Response:
+  """Replace a component (K3 17.5, 17.21A): one voucher takes the replaced component's carrying amount off the books
+  (its depreciation to date, its accumulated depreciation and cost, the rest as a loss) and the replacing component is
+  registered. dry_run answers the plan the confirm dialog shows."""
+  try:
+    body = zod_output(await validate_body(request, ReplaceComponentBody))
+  except ValidationFailed as failed:
+    return failed.response
+  dry_run = body.pop("dry_run", False)
+  try:
+    if dry_run:
+      preview = await asset_components.preview_component_replacement(ctx.session, ctx.company_id, asset_id, component_id, body)
+      return _json({"data": closing.replacement_preview_view(preview)})
+    result = await asset_components.replace_asset_component(ctx.session, ctx.company_id, ctx.user.id, asset_id, component_id, body)
+    return _json({"data": {"asset": result["asset"], "journal_entry_id": result["entry"]["id"], "new_component_id": result["new_component_id"]}})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.post("/assets/{asset_id}/value-adjustments", summary="Write an asset down or reverse a write-down", response_model=None)
+@with_route_context("assets.value_adjustments.create", require_write=True)
+async def create_value_adjustment(request: Request, ctx: RouteContext, asset_id: str) -> Response:
+  """Write an asset down to its recoverable amount, or reverse an earlier write-down (ÅRL 4 kap. 5 §, K3 27), on a
+  balansdag: one voucher (77xx against 12x8) and the register rows in one transaction. dry_run answers the plan the
+  confirm dialog shows."""
+  try:
+    body = zod_output(await validate_body(request, ValueAdjustmentBody))
+  except ValidationFailed as failed:
+    return failed.response
+  dry_run = body.pop("dry_run", False)
+  try:
+    if dry_run:
+      preview = await asset_value_adjustments.preview_value_adjustment(ctx.session, ctx.company_id, asset_id, body)
+      return _json({"data": closing.value_adjustment_preview_view(preview)})
+    result = await asset_value_adjustments.post_value_adjustment(ctx.session, ctx.company_id, ctx.user.id, asset_id, body)
+    return _json({"data": {"asset": result["asset"], "journal_entry_id": result["entry"]["id"], "amount": result["preview"]["amount"]}})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.put("/assets/{asset_id}/tax-plan", summary="Set the tax depreciation plan of a building", response_model=None)
+@with_route_context("assets.tax_plan.update", require_write=True)
+async def set_tax_plan(request: Request, ctx: RouteContext, asset_id: str) -> Response:
+  """State the tax depreciation plan of a building or markanläggning (IL 19 kap. 5-5 a §§, 20 kap. 5 §): the
+  percentage a year, the day it starts and the primäravdrag. It drives INK2S 4.9 and the K3 deferred tax; a null rate
+  clears it."""
+  try:
+    body = zod_output(await validate_body(request, asset_building_tax.TaxPlanSchema))
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    asset = await asset_building_tax.set_asset_tax_plan(ctx.session, ctx.company_id, asset_id, body)
+    return _json({"data": asset})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.put("/assets/{asset_id}/transition-split", summary="Split an asset on components at the K3 transition", response_model=None)
+@with_route_context("assets.transition_split", require_write=True)
+async def split_at_transition(request: Request, ctx: RouteContext, asset_id: str) -> Response:
+  """Split a plain asset on significant components at the transition to K3 (K3 35.18): each component's carrying
+  amount at the transition date and its useful life. The split books nothing. An empty list undoes it while nothing is
+  posted per component."""
+  try:
+    body = zod_output(await validate_body(request, asset_transition_split.TransitionSplitSchema))
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    asset = await asset_transition_split.split_asset_at_transition(ctx.session, ctx.company_id, asset_id, body)
+    return _json({"data": asset})
+  except Exception as err:
+    return error_response(err, ctx.log, request_id=ctx.request_id)
+
+
+@router.patch("/assets/{asset_id}/identification", summary="Update what identifies a building or a vehicle", response_model=None)
+@with_route_context("assets.identification.update", require_write=True)
+async def update_identification(request: Request, ctx: RouteContext, asset_id: str) -> Response:
+  """A building's fastighetsbeteckning and taxeringsvärde, a vehicle's registration number and bilförmån. Never part of
+  the depreciation basis. Behind the Bolaget rollout."""
+  try:
+    body = zod_output(await validate_body(request, asset_identification.AssetIdentificationSchema))
+  except ValidationFailed as failed:
+    return failed.response
+  return _outcome(await asset_identification.update_asset_identification(ctx.session, ctx.company_id, asset_id, body), ctx)

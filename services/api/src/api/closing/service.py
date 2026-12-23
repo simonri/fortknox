@@ -6,7 +6,7 @@ from api.common.api_schemas.enums import K3ComponentSchema
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.port_stub import PortStub
-from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, min_len, regex, uuid, zod_refine
+from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, uuid, zod_refine
 
 # src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS 2026-11-15 ruling 1:
 # copied verbatim for bookkeeping.api.03's template-accounts-exist check, pinned by
@@ -728,6 +728,86 @@ class DisposeAssetSchema(ZodModel):
       )
     ctx.done()
     return self
+
+
+# asset-api.ts' component register and nedskrivning contracts (assets.api.02), over component-service.ts
+# (api.closing.asset_components) and value-adjustment-service.ts (api.closing.asset_value_adjustments).
+type _ComponentLife = Annotated[ZInt, gt(0, "Nyttjandeperioden måste vara ett positivt heltal månader.")]
+
+
+class ComponentFieldsSchema(ZodModel):
+  """asset-api.ts ComponentFieldsSchema: K3ComponentSchema without component_id (value stub)."""
+
+  name: Annotated[ZString, min_len(1, "Komponentens namn krävs.")]
+  cost: Annotated[ZMoney, gt(0, "Anskaffningsvärdet måste vara större än 0.")]
+  # Months; None for a component that is not depreciated (mark, K3 17.13).
+  useful_life_months: _ComponentLife | None
+  salvage_value: Annotated[ZMoney, gte(0)] = OMIT
+  acquisition_date: _IsoDate | None = None
+  depreciation_start_date: _IsoDate | None = None
+  opening_accumulated_depreciation: Annotated[ZMoney, gte(0)] = OMIT
+  opening_depreciation_date: _IsoDate | None = None
+
+
+class AddComponentSchema(ComponentFieldsSchema):
+  """asset-api.ts AddComponentSchema (value stub)."""
+
+  @zod_refine
+  def _refine(self) -> "AddComponentSchema":
+    ctx = RefineCtx()
+    value = _plain(self)
+    for message in validate_components({"acquisition_cost": value.get("cost"), "k3_components": [value]})["errors"]:
+      ctx.add(message, ["cost"])
+    ctx.done()
+    return self
+
+
+class UpdateComponentSchema(ZodModel):
+  """asset-api.ts UpdateComponentSchema: ComponentFieldsSchema.partial() (value stub)."""
+
+  name: Annotated[ZString, min_len(1, "Komponentens namn krävs.")] = OMIT
+  cost: Annotated[ZMoney, gt(0, "Anskaffningsvärdet måste vara större än 0.")] = OMIT
+  useful_life_months: _ComponentLife | None = None
+  salvage_value: Annotated[ZMoney, gte(0)] = OMIT
+  acquisition_date: _IsoDate | None = None
+  depreciation_start_date: _IsoDate | None = None
+  opening_accumulated_depreciation: Annotated[ZMoney, gte(0)] = OMIT
+  opening_depreciation_date: _IsoDate | None = None
+
+
+class ReplaceComponentSchema(ZodModel):
+  """asset-api.ts ReplaceComponentSchema (value stub)."""
+
+  # The derecognition date: the voucher date.
+  replaced_at: _IsoDate
+  # The open fiscal period containing replaced_at.
+  fiscal_period_id: Annotated[ZString, uuid()]
+  # The replacing component (K3 17.5), registered with no voucher; omitted or None derecognises only.
+  new_component: ComponentFieldsSchema | None = None
+
+
+class ValueAdjustmentSchema(ZodModel):
+  """asset-api.ts ValueAdjustmentSchema (value stub)."""
+
+  # Nedskrivning (K3 27.2) or its återföring (27.15; never for goodwill).
+  kind: Literal["impairment", "impairment_reversal"]
+  # The open fiscal year whose balansdag (last day) the recoverable amount is assessed on.
+  fiscal_period_id: Annotated[ZString, uuid()]
+  # Återvinningsvärde on the balansdag, for the asset as a whole (K3 27.5).
+  recoverable_amount: Annotated[ZMoney, gte(0)]
+  reason: Annotated[ZString, trim(), min_len(1), max_len(2000)]
+
+
+def replacement_preview_view(preview: dict[str, Any]) -> dict[str, Any]:
+  """asset-api.ts replacementPreviewView: the plan of api.closing.asset_components.preview_component_replacement as an
+  approver sees it."""
+  raise PortStub(_ASSETS + "asset-api.ts:replacementPreviewView")
+
+
+def value_adjustment_preview_view(preview: dict[str, Any]) -> dict[str, Any]:
+  """asset-api.ts valueAdjustmentPreviewView: the plan of api.closing.asset_value_adjustments.preview_value_adjustment
+  as an approver sees it."""
+  raise PortStub(_ASSETS + "asset-api.ts:valueAdjustmentPreviewView")
 
 
 # src/lib/bokslut/assets/development-model.ts (closing.api.11): the K3 punkt 18.7 model for internally generated

@@ -53,3 +53,32 @@ mcp_tools,gnubok_update_asset,todo,"blocked by open stub mcp:src/extensions/gene
 stubs,api.bookkeeping.engine.commit_asset_depreciation(components) (assets.delta.01),done,ported by assets.delta.01: the engine door passes the split to api.assets.service.commit_asset_depreciation
 stubs,web:apps/web/src/types/index.ts#AssetCategory,done,"closed by assets.delta.01: 'land' is in the web type, the AssetCategoryAtPin aliases are gone"
 chunks,assets.delta.01,done,"11 files (pages, routes, tests), 2 RPCs"
+files,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,done,services/api/src/api/assets/endpoints.py (POST /assets/{asset_id}/components/{component_id}/replace); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/components/[componentId]/route.ts,done,services/api/src/api/assets/endpoints.py (PATCH/DELETE /assets/{asset_id}/components/{component_id}); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/components/route.ts,done,services/api/src/api/assets/endpoints.py (POST /assets/{asset_id}/components); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/identification/route.ts,done,services/api/src/api/assets/endpoints.py (PATCH /assets/{asset_id}/identification); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/tax-plan/route.ts,done,services/api/src/api/assets/endpoints.py (PUT /assets/{asset_id}/tax-plan); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/transition-split/route.ts,done,services/api/src/api/assets/endpoints.py (PUT /assets/{asset_id}/transition-split); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/value-adjustments/route.ts,done,services/api/src/api/assets/endpoints.py (POST /assets/{asset_id}/value-adjustments); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/car-benefits/route.ts,done,services/api/src/api/assets/endpoints.py (GET /assets/car-benefits); the service behind it is closing's stub (stubs/assets.csv)
+files,src/app/api/assets/[id]/identification/__tests__/route.test.ts,done,services/api/src/api/tests/assets/test_asset_identification_routes.py; cases 7/7
+files,src/app/api/assets/__tests__/components.test.ts,done,services/api/src/api/tests/assets/test_asset_component_routes.py; cases 16/16
+files,src/app/api/assets/__tests__/tax-plan.test.ts,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
+files,src/app/api/assets/__tests__/transition-split.test.ts,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
+files,src/app/api/assets/__tests__/value-adjustments.test.ts,done,services/api/src/api/tests/assets/test_asset_value_adjustment_route.py; cases 7/7
+tests,src/app/api/assets/[id]/identification/__tests__/route.test.ts,done,services/api/src/api/tests/assets/test_asset_identification_routes.py; cases 7/7
+tests,src/app/api/assets/__tests__/components.test.ts,done,services/api/src/api/tests/assets/test_asset_component_routes.py; cases 16/16
+tests,src/app/api/assets/__tests__/tax-plan.test.ts,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
+tests,src/app/api/assets/__tests__/transition-split.test.ts,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
+tests,src/app/api/assets/__tests__/value-adjustments.test.ts,done,services/api/src/api/tests/assets/test_asset_value_adjustment_route.py; cases 7/7
+routes,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/components/{component_id}/replace (assets.components.replace require_write)
+routes,src/app/api/assets/[id]/components/[componentId]/route.ts,done,"services/api/src/api/assets/endpoints.py: PATCH/DELETE /assets/{asset_id}/components/{component_id} (assets.components.update, assets.components.delete require_write)"
+routes,src/app/api/assets/[id]/components/route.ts,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/components (assets.components.add require_write)
+routes,src/app/api/assets/[id]/identification/route.ts,done,services/api/src/api/assets/endpoints.py: PATCH /assets/{asset_id}/identification (assets.identification.update require_write)
+routes,src/app/api/assets/[id]/tax-plan/route.ts,done,services/api/src/api/assets/endpoints.py: PUT /assets/{asset_id}/tax-plan (assets.tax_plan.update require_write)
+routes,src/app/api/assets/[id]/transition-split/route.ts,done,services/api/src/api/assets/endpoints.py: PUT /assets/{asset_id}/transition-split (assets.transition_split require_write)
+routes,src/app/api/assets/[id]/value-adjustments/route.ts,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/value-adjustments (assets.value_adjustments.create require_write)
+routes,src/app/api/assets/car-benefits/route.ts,done,services/api/src/api/assets/endpoints.py: GET /assets/car-benefits (assets.car-benefits.list)
+stubs,web:apps/web/src/components/bookkeeping/assets asset routes at f55bc8614,done,"ported by assets.api.02: value-adjustments, components/replace, tax-plan, identification and car-benefits exist (services/api/src/api/assets/endpoints.py); the services behind them are closing's stubs until closing.api.10/11"
+stubs,web:apps/web/src/components/bookkeeping/year-end/TransitionSplitDialog.tsx route,done,ported by assets.api.02: PUT /assets/{asset_id}/transition-split (services/api/src/api/assets/endpoints.py); the service behind it is closing's stub until closing.api.11
+chunks,assets.api.02,done,8 routes + 5 test files (39 cases); 24 closing stubs (stubs/assets.csv)

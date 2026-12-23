@@ -7,21 +7,29 @@
  *   BAS_RANGES_BY_CATEGORY (entries in key order) and DEFAULT_ACCOUNTS_BY_CATEGORY.
  * - assetErrors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError,
  *   AssetComponentsInvalidError, AssetOwnDevelopmentAccountError.
- * - schemaIssues: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema safeParse (success, data as JSON text,
+ * - schemaIssues: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema and the subroutes' schemas, safeParse (success, data as JSON text,
  *   every issue's code, path and message).
  * - rule: the pure rules (inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, landRowValid,
  *   validateComponents, validateOpeningDepreciation with an explicit today, findK2ExcludedAccount + k2ExcludedAccountMessages).
+ * - doorErrors: the error classes of component-service.ts and building-tax-service.ts (assets.api.02).
+ * - previewView: replacementPreviewView / valueAdjustmentPreviewView of a TS-shaped preview (assets.api.02).
  */
 
 import { ASSET_ACQUISITION_TYPES } from "@/lib/bokslut/assets/acquisition-type";
 import {
+  AddComponentSchema,
   ASSET_CATEGORIES,
   ASSET_DISPOSAL_TYPES,
   ASSET_DISPOSAL_VAT_TREATMENTS,
   CreateAssetSchema,
   DEPRECIATION_METHODS,
   DisposeAssetSchema,
+  ReplaceComponentSchema,
+  replacementPreviewView,
   UpdateAssetSchema,
+  UpdateComponentSchema,
+  ValueAdjustmentSchema,
+  valueAdjustmentPreviewView,
 } from "@/lib/bokslut/assets/asset-api";
 import {
   AssetComponentsInvalidError,
@@ -36,6 +44,16 @@ import {
   landRowValid,
 } from "@/lib/bokslut/assets/asset-service";
 import {
+  AssetTaxPlanInvalidError,
+  AssetTaxPlanLockedError,
+  TaxPlanSchema,
+} from "@/lib/bokslut/assets/building-tax-service";
+import {
+  AssetComponentNotFoundError,
+  AssetComponentReplacementBlockedError,
+} from "@/lib/bokslut/assets/component-service";
+import { AssetIdentificationSchema } from "@/lib/bokslut/assets/identification";
+import {
   findK2ExcludedAccount,
   k2ExcludedAccountMessages,
 } from "@/lib/bokslut/assets/k2-account-guard";
@@ -44,6 +62,7 @@ import {
   AssetOpeningDepreciationInvalidError,
   validateOpeningDepreciation,
 } from "@/lib/bokslut/assets/opening-depreciation";
+import { TransitionSplitSchema } from "@/lib/bokslut/assets/transition-split-service";
 
 export function ownerValues(): Record<string, unknown> {
   return {
@@ -92,10 +111,44 @@ export function assetErrors(): Record<string, unknown> {
   };
 }
 
+export function doorErrors(): Record<string, unknown> {
+  const shape = (e: Error & { code?: string; reason?: string }) => ({
+    code: e.code,
+    message: e.message,
+    name: e.name,
+    reason: e.reason ?? null,
+  });
+  return {
+    component_not_found: shape(new AssetComponentNotFoundError()),
+    replacement_blocked: shape(
+      new AssetComponentReplacementBlockedError("year_depreciated"),
+    ),
+    tax_plan_invalid: shape(new AssetTaxPlanInvalidError("Regeln.")),
+    tax_plan_locked: shape(new AssetTaxPlanLockedError()),
+  };
+}
+
+export function previewView(
+  kind: "replacement" | "value_adjustment",
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  preview: any,
+): unknown {
+  return kind === "replacement"
+    ? replacementPreviewView(preview)
+    : valueAdjustmentPreviewView(preview);
+}
+
 const SCHEMAS = {
   CreateAssetSchema,
   UpdateAssetSchema,
   DisposeAssetSchema,
+  AddComponentSchema,
+  UpdateComponentSchema,
+  ReplaceComponentSchema,
+  ValueAdjustmentSchema,
+  TaxPlanSchema,
+  TransitionSplitSchema,
+  AssetIdentificationSchema,
 } as const;
 
 export function schemaIssues(

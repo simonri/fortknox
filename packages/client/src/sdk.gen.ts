@@ -31,6 +31,9 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  AddComponentData,
+  AddComponentErrors,
+  AddComponentResponses,
   AddRosterCandidatesData,
   AddRosterCandidatesErrors,
   AddRosterCandidatesResponses,
@@ -360,6 +363,9 @@ import type {
   CreateTransactionResponses,
   CreateTripData,
   CreateTripResponses,
+  CreateValueAdjustmentData,
+  CreateValueAdjustmentErrors,
+  CreateValueAdjustmentResponses,
   CreateVersionData,
   CreateVersionErrors,
   CreateVersionResponses,
@@ -401,6 +407,9 @@ import type {
   DeleteCompanyData,
   DeleteCompanyErrors,
   DeleteCompanyResponses,
+  DeleteComponentData,
+  DeleteComponentErrors,
+  DeleteComponentResponses,
   DeleteContractData,
   DeleteContractErrors,
   DeleteContractResponses,
@@ -855,6 +864,8 @@ import type {
   ListBlocksResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
+  ListCarBenefitsData,
+  ListCarBenefitsResponses,
   ListCashAccountsData,
   ListCashAccountsResponses,
   ListChartAccountsData,
@@ -1217,6 +1228,9 @@ import type {
   ReopenSignoffData,
   ReopenSignoffErrors,
   ReopenSignoffResponses,
+  ReplaceComponentData,
+  ReplaceComponentErrors,
+  ReplaceComponentResponses,
   ReplanData,
   ReplanErrors,
   ReplanResponses,
@@ -1344,6 +1358,9 @@ import type {
   SetRemindersExclusionResponses,
   SetSkattekontoAccountData,
   SetSkattekontoAccountResponses,
+  SetTaxPlanData,
+  SetTaxPlanErrors,
+  SetTaxPlanResponses,
   SettlePayoutRequestData,
   SettlePayoutRequestErrors,
   SettlePayoutRequestResponses,
@@ -1359,6 +1376,9 @@ import type {
   SignupResponses,
   SkattekontoTransferDraftData,
   SkattekontoTransferDraftResponses,
+  SplitAtTransitionData,
+  SplitAtTransitionErrors,
+  SplitAtTransitionResponses,
   StagePeppolDocumentData,
   StagePeppolDocumentErrors,
   StagePeppolDocumentResponses,
@@ -1473,6 +1493,9 @@ import type {
   UpdateChartAccountResponses,
   UpdateCollectionsSettingsData,
   UpdateCollectionsSettingsResponses,
+  UpdateComponentData,
+  UpdateComponentErrors,
+  UpdateComponentResponses,
   UpdateContractData,
   UpdateContractErrors,
   UpdateContractResponses,
@@ -1499,6 +1522,9 @@ import type {
   UpdateForenklatArsbokslutData,
   UpdateForenklatArsbokslutErrors,
   UpdateForenklatArsbokslutResponses,
+  UpdateIdentificationData,
+  UpdateIdentificationErrors,
+  UpdateIdentificationResponses,
   UpdateInviteRoleData,
   UpdateInviteRoleErrors,
   UpdateInviteRoleResponses,
@@ -13249,6 +13275,24 @@ export const createAsset = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * List the car benefits a vehicle can be linked to
+ *
+ * Behind the Bolaget rollout (404 COMMITMENTS_UNAVAILABLE outside it).
+ */
+export const listCarBenefits = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCarBenefitsData, ThrowOnError>,
+): RequestResult<ListCarBenefitsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCarBenefitsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/car-benefits",
+    ...options,
+  });
+
+/**
  * Delete a never-posted asset
  *
  * Remove a register row that never reached the books. The service refuses (409 ASSET_DELETE_BLOCKED) once
@@ -13313,5 +13357,184 @@ export const disposeAsset = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/assets/{asset_id}/dispose",
+    ...options,
+  });
+
+/**
+ * Register a component on a K3 component asset
+ *
+ * Register a tillkommande component on a K3 component asset (BFNAR 2012:1 17.5). No voucher: the expenditure is
+ * already on the asset account.
+ */
+export const addComponent = <ThrowOnError extends boolean = false>(
+  options: Options<AddComponentData, ThrowOnError>,
+): RequestResult<AddComponentResponses, AddComponentErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AddComponentResponses,
+    AddComponentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/components",
+    ...options,
+  });
+
+/**
+ * Delete a never-posted component
+ *
+ * Remove a component that never reached the books.
+ */
+export const deleteComponent = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteComponentData, ThrowOnError>,
+): RequestResult<
+  DeleteComponentResponses,
+  DeleteComponentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteComponentResponses,
+    DeleteComponentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/components/{component_id}",
+    ...options,
+  });
+
+/**
+ * Update a component
+ *
+ * Name, useful life and salvage value always (a changed estimate applies from now on); cost, dates and opening only
+ * until the component's depreciation has posted (409 ASSET_CORRECTION_BLOCKED).
+ */
+export const updateComponent = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateComponentData, ThrowOnError>,
+): RequestResult<
+  UpdateComponentResponses,
+  UpdateComponentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateComponentResponses,
+    UpdateComponentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/components/{component_id}",
+    ...options,
+  });
+
+/**
+ * Replace a component
+ *
+ * Replace a component (K3 17.5, 17.21A): one voucher takes the replaced component's carrying amount off the books
+ * (its depreciation to date, its accumulated depreciation and cost, the rest as a loss) and the replacing component is
+ * registered. dry_run answers the plan the confirm dialog shows.
+ */
+export const replaceComponent = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceComponentData, ThrowOnError>,
+): RequestResult<
+  ReplaceComponentResponses,
+  ReplaceComponentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReplaceComponentResponses,
+    ReplaceComponentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/components/{component_id}/replace",
+    ...options,
+  });
+
+/**
+ * Write an asset down or reverse a write-down
+ *
+ * Write an asset down to its recoverable amount, or reverse an earlier write-down (ÅRL 4 kap. 5 §, K3 27), on a
+ * balansdag: one voucher (77xx against 12x8) and the register rows in one transaction. dry_run answers the plan the
+ * confirm dialog shows.
+ */
+export const createValueAdjustment = <ThrowOnError extends boolean = false>(
+  options: Options<CreateValueAdjustmentData, ThrowOnError>,
+): RequestResult<
+  CreateValueAdjustmentResponses,
+  CreateValueAdjustmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateValueAdjustmentResponses,
+    CreateValueAdjustmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/value-adjustments",
+    ...options,
+  });
+
+/**
+ * Set the tax depreciation plan of a building
+ *
+ * State the tax depreciation plan of a building or markanläggning (IL 19 kap. 5-5 a §§, 20 kap. 5 §): the
+ * percentage a year, the day it starts and the primäravdrag. It drives INK2S 4.9 and the K3 deferred tax; a null rate
+ * clears it.
+ */
+export const setTaxPlan = <ThrowOnError extends boolean = false>(
+  options: Options<SetTaxPlanData, ThrowOnError>,
+): RequestResult<SetTaxPlanResponses, SetTaxPlanErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    SetTaxPlanResponses,
+    SetTaxPlanErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/tax-plan",
+    ...options,
+  });
+
+/**
+ * Split an asset on components at the K3 transition
+ *
+ * Split a plain asset on significant components at the transition to K3 (K3 35.18): each component's carrying
+ * amount at the transition date and its useful life. The split books nothing. An empty list undoes it while nothing is
+ * posted per component.
+ */
+export const splitAtTransition = <ThrowOnError extends boolean = false>(
+  options: Options<SplitAtTransitionData, ThrowOnError>,
+): RequestResult<
+  SplitAtTransitionResponses,
+  SplitAtTransitionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SplitAtTransitionResponses,
+    SplitAtTransitionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/transition-split",
+    ...options,
+  });
+
+/**
+ * Update what identifies a building or a vehicle
+ *
+ * A building's fastighetsbeteckning and taxeringsvärde, a vehicle's registration number and bilförmån. Never part of
+ * the depreciation basis. Behind the Bolaget rollout.
+ */
+export const updateIdentification = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateIdentificationData, ThrowOnError>,
+): RequestResult<
+  UpdateIdentificationResponses,
+  UpdateIdentificationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateIdentificationResponses,
+    UpdateIdentificationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/identification",
     ...options,
   });

@@ -356,25 +356,25 @@ src/app/api/articles/__tests__/article-doors.parity.test.ts,test,api,170,parties
 src/app/api/articles/__tests__/id.test.ts,test,api,226,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/route.ts,route,api,60,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); at the pin (POST on api.articles.commands.create_article since parties.delta.01)
-src/app/api/assets/[id]/components/[componentId]/replace/route.ts,route,api,51,assets,assets.api.02,todo,
-src/app/api/assets/[id]/components/[componentId]/route.ts,route,api,46,assets,assets.api.02,todo,
-src/app/api/assets/[id]/components/route.ts,route,api,27,assets,assets.api.02,todo,
+src/app/api/assets/[id]/components/[componentId]/replace/route.ts,route,api,51,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (POST /assets/{asset_id}/components/{component_id}/replace); the service behind it is closing's stub (stubs/assets.csv)
+src/app/api/assets/[id]/components/[componentId]/route.ts,route,api,46,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (PATCH/DELETE /assets/{asset_id}/components/{component_id}); the service behind it is closing's stub (stubs/assets.csv)
+src/app/api/assets/[id]/components/route.ts,route,api,27,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (POST /assets/{asset_id}/components); the service behind it is closing's stub (stubs/assets.csv)
 src/app/api/assets/[id]/dispose/route.ts,route,api,23,assets,assets.api.01,done,"assets.delta.01 b0b481b9d..f55bc8614: +0/-3; services/api/src/api/assets/endpoints.py (POST /assets/{id}/dispose); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
-src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,api,72,assets,assets.api.02,todo,
-src/app/api/assets/[id]/identification/route.ts,route,api,24,assets,assets.api.02,todo,
+src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,api,72,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_identification_routes.py; cases 7/7
+src/app/api/assets/[id]/identification/route.ts,route,api,24,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (PATCH /assets/{asset_id}/identification); the service behind it is closing's stub (stubs/assets.csv)
 src/app/api/assets/[id]/route.ts,route,api,213,assets,assets.api.01,done,"assets.delta.01 b0b481b9d..f55bc8614: +48/-42; services/api/src/api/assets/endpoints.py (GET/PATCH/DELETE /assets/{id}; the route files' inline K3/K2 gates, not asset-api.ts' checkCreate/UpdateAssetGates); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14); uuid_params ASSET_NOT_FOUND, framework_on_date, plan_component_patch (closing stub), user_id to update_asset"
-src/app/api/assets/[id]/tax-plan/route.ts,route,api,30,assets,assets.api.02,todo,
-src/app/api/assets/[id]/transition-split/route.ts,route,api,30,assets,assets.api.02,todo,
-src/app/api/assets/[id]/value-adjustments/route.ts,route,api,51,assets,assets.api.02,todo,
-src/app/api/assets/__tests__/components.test.ts,test,api,248,assets,assets.api.02,todo,
+src/app/api/assets/[id]/tax-plan/route.ts,route,api,30,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (PUT /assets/{asset_id}/tax-plan); the service behind it is closing's stub (stubs/assets.csv)
+src/app/api/assets/[id]/transition-split/route.ts,route,api,30,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (PUT /assets/{asset_id}/transition-split); the service behind it is closing's stub (stubs/assets.csv)
+src/app/api/assets/[id]/value-adjustments/route.ts,route,api,51,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (POST /assets/{asset_id}/value-adjustments); the service behind it is closing's stub (stubs/assets.csv)
+src/app/api/assets/__tests__/components.test.ts,test,api,248,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_component_routes.py; cases 16/16
 src/app/api/assets/__tests__/delete.test.ts,test,api,184,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8 (the list's depreciation_schedules read on real rows)
 src/app/api/assets/__tests__/dispose.test.ts,test,api,132,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 5/5
 src/app/api/assets/__tests__/id.test.ts,test,api,718,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 26/26 (the it.each parametrized over its 6 accounts; the pure closing rules as TS bodies in closing_fakes.py while stubbed)
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,254,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 10/10 (the it.each parametrized over its 5 bodies)
-src/app/api/assets/__tests__/tax-plan.test.ts,test,api,79,assets,assets.api.02,todo,
-src/app/api/assets/__tests__/transition-split.test.ts,test,api,83,assets,assets.api.02,todo,
-src/app/api/assets/__tests__/value-adjustments.test.ts,test,api,136,assets,assets.api.02,todo,
-src/app/api/assets/car-benefits/route.ts,route,api,12,assets,assets.api.02,todo,
+src/app/api/assets/__tests__/tax-plan.test.ts,test,api,79,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
+src/app/api/assets/__tests__/transition-split.test.ts,test,api,83,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
+src/app/api/assets/__tests__/value-adjustments.test.ts,test,api,136,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_value_adjustment_route.py; cases 7/7
+src/app/api/assets/car-benefits/route.ts,route,api,12,assets,assets.api.02,done,services/api/src/api/assets/endpoints.py (GET /assets/car-benefits); the service behind it is closing's stub (stubs/assets.csv)
 src/app/api/assets/route.ts,route,api,124,assets,assets.api.01,done,"assets.delta.01 b0b481b9d..f55bc8614: +17/-30; services/api/src/api/assets/endpoints.py (GET/POST /assets; the posted-depreciation read in services/api/src/api/assets/repository.py); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14); framework_on_date of the acquisition date; loadPostedDepreciationAssetIds is repository.posted_depreciation_asset_ids, which closing.api.03 calls instead of porting a second one"
 src/app/api/attest/[token]/decision/route.ts,route,api,53,purchasing,purchasing.api.07,todo,
 src/app/api/attest/[token]/document/route.ts,route,api,10,purchasing,purchasing.api.07,todo,

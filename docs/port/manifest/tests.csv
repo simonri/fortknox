@@ -86,15 +86,15 @@ src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,5,124,todo,
 src/app/api/articles/__tests__/article-doors.parity.test.ts,test,parties,4,170,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
 src/app/api/articles/__tests__/id.test.ts,test,parties,11,226,done,services/api/src/api/tests/parties/test_article_routes.py; cases 11/11
 src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
-src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,assets,7,72,todo,
-src/app/api/assets/__tests__/components.test.ts,test,assets,16,248,todo,
+src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,assets,7,72,done,services/api/src/api/tests/assets/test_asset_identification_routes.py; cases 7/7
+src/app/api/assets/__tests__/components.test.ts,test,assets,16,248,done,services/api/src/api/tests/assets/test_asset_component_routes.py; cases 16/16
 src/app/api/assets/__tests__/delete.test.ts,test,assets,8,184,done,assets.delta.01 b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
 src/app/api/assets/__tests__/dispose.test.ts,test,assets,5,132,done,assets.delta.01 b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 5/5
 src/app/api/assets/__tests__/id.test.ts,test,assets,26,718,done,assets.delta.01 b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 26/26
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,10,254,done,assets.delta.01 b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 10/10
-src/app/api/assets/__tests__/tax-plan.test.ts,test,assets,5,79,todo,
-src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,todo,
-src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,todo,
+src/app/api/assets/__tests__/tax-plan.test.ts,test,assets,5,79,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
+src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
+src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,done,services/api/src/api/tests/assets/test_asset_value_adjustment_route.py; cases 7/7
 src/app/api/attest/__tests__/batch-routes.test.ts,test,purchasing,14,344,todo,
 src/app/api/attest/__tests__/routes.test.ts,test,purchasing,11,202,todo,
 src/app/api/auth/anonymous/__tests__/route.test.ts,test,auth,4,59,dropped,cases 0/4: the route is replaced (no anonymous sign-in under Auth0)
