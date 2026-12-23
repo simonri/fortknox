@@ -1,7 +1,7 @@
 "use client";
 
 // Port of Accounted's src/app/(dashboard)/supplier-invoices/page.tsx (purchasing.web.02); its loading.tsx is the
-// route's pendingComponent (SupplierInvoicesLoading, verbatim). Fortknox: Accounted's /api fetches go through apiFetch
+// route's pendingComponent (SupplierInvoicesLoading, at f55bc8614). Fortknox: Accounted's /api fetches go through apiFetch
 // (the API path minus /api), next/navigation's router is useAppRouter and its useSearchParams the raw-query twin,
 // next/link is HrefLink, next/dynamic is lib/dynamic, next-intl is use-intl.
 
@@ -23,7 +23,6 @@ import {
   TD_CLASS,
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
-import { PageHeader } from "@fortknox/ui/components/page-header";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
@@ -42,6 +41,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
 import { ContextPicker } from "@/components/common/ContextPicker";
 import { FyPicker } from "@/components/common/FyPicker";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import { useCompanySettings } from "@/components/settings/useSettings";
 import { DialogLoadingSkeleton } from "@/components/ui/dialog-loading-skeleton";
 import { HelpPopover } from "@/components/ui/help-popover";
@@ -234,42 +234,7 @@ export const Route = createFileRoute("/_app/supplier-invoices/")({
 });
 
 function SupplierInvoicesLoading() {
-  return (
-    <div className="space-y-8">
-      {/* Title (24px) + single "Registrera" action (pill) */}
-      <PageHeader
-        title={<Skeleton className="h-4 w-48" />}
-        action={<Skeleton className="h-9 w-36 rounded-full" />}
-      />
-
-      {/* Toolbar: status picker chip + search + fiscal-year picker */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Skeleton className="h-9 w-28 rounded-full" />
-        <Skeleton className="h-9 flex-1" />
-        <Skeleton className="h-9 w-28 rounded-full" />
-      </div>
-
-      {/* Borderless table: header row + single-line rows */}
-      <div>
-        <div className="flex h-10 items-center gap-4 border-b border-border px-4">
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="ml-auto h-3 w-14" />
-        </div>
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0"
-          >
-            <Skeleton className="h-4 w-44" />
-            <div className="flex items-center gap-6">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <ListPageSkeleton />;
 }
 
 function SupplierInvoicesPage() {

@@ -706,7 +706,7 @@ invoicing.delta.15,invoicing,delta,3,30,3357,src/lib/invoices/ensure-invoice-num
 invoicing.delta.16,invoicing,delta,3,28,3326,src/lib/invoices/pdf-template.tsx,src/lib/invoices/recurring-schedule-service.ts,todo,
 invoicing.delta.17,invoicing,delta,3,24,3476,src/lib/invoices/reminder-processor.ts,src/lib/invoices/transports/connector.ts,todo,
 invoicing.delta.18,invoicing,delta,3,29,2970,src/lib/invoices/transports/index.ts,policy:invoice_deliveries.invoice_deliveries_select,todo,
-purchasing.delta.01,purchasing,delta,3,6,2923,src/app/(dashboard)/expenses/new/page.tsx,src/app/(dashboard)/supplier-invoices/loading.tsx,todo,
+purchasing.delta.01,purchasing,delta,3,6,2923,src/app/(dashboard)/expenses/new/page.tsx,src/app/(dashboard)/supplier-invoices/loading.tsx,done,"all 6 delta rows closed in 3 parts (expenses/new dropped upstream, purchases re-homed to its redirect); attest-steps-render.test.ts stays open with purchasing.web.05"
 purchasing.delta.02,purchasing,delta,3,43,3315,src/app/(dashboard)/supplier-invoices/page.tsx,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.ts,todo,
 purchasing.delta.03,purchasing,delta,3,23,3248,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,src/components/expenses/__tests__/learned-account-prefill.test.ts,todo,
 purchasing.delta.04,purchasing,delta,3,10,3377,src/components/inbox/TransactionMatchPicker.tsx,src/components/supplier-invoices/supplier-invoice-cells.tsx,todo,
