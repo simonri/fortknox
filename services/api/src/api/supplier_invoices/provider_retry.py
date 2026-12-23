@@ -1,8 +1,11 @@
 """Readings the AI provider could not take, and when the inbox sweep reads them again
 (src/extensions/general/invoice-inbox/lib/provider-retry.ts). Only what the Inkorg says about an empty reading is ported
-here, for GET /items (purchasing.delta.06); the sweep's retry itself is purchasing.api.07's."""
+here, for GET /items (purchasing.delta.06), with the sweep's call to the retry; the retry itself is purchasing.api.07's."""
 
 import time
+from typing import TypedDict
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.pdf.number_text import js_date_parse_ms
 from api.documents.inkorg_items import ReadingRetry
@@ -34,3 +37,18 @@ def reading_retry_of(stamp: str | None, item_created_at: str | None, now: float 
   if attempt >= PROVIDER_RETRY_MAX_ATTEMPTS or filed_at is None or filed_at <= at - PROVIDER_RETRY_WINDOW_MS:
     return "exhausted"
   return "scheduled" if attempt == 1 else "scheduled_later"
+
+
+class ProviderRetrySummary(TypedDict):
+  attempted: int
+  """Documents claimed and read again."""
+  read: int
+  """Of those, the ones that gave a reading."""
+  unavailable: int
+  """Of those, the ones the provider still could not take."""
+
+
+async def retry_provider_unavailable_readings(session: AsyncSession) -> ProviderRetrySummary:
+  """retryProviderUnavailableReadings: read again the documents stamped failed:provider_unavailable that are due. Never
+  raises. Behaving stub (PLAN 4.10): nothing is read again until purchasing.api.07 ports the retry."""
+  return {"attempted": 0, "read": 0, "unavailable": 0}

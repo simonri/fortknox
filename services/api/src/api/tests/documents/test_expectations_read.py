@@ -157,9 +157,6 @@ class TestReadDocumentEvidence:
     assert expectations_read.ID_CHUNK == 100
 
 
-NEEDS_PORTALS = pytest.mark.needs_stub("api.expenses.receipt_hunt.company_portals_read.read_company_portals (purchasing.api.08)")
-
-
 async def charge(session: AsyncSession, s: Seeded, day: str, description: str, amount: int, document_id: UUID | None = None) -> UUID:
   tx_id = uuid4()
   await session.execute(
@@ -173,7 +170,6 @@ async def charge(session: AsyncSession, s: Seeded, day: str, description: str, a
 
 
 class TestLoadExpectations:
-  @NEEDS_PORTALS
   async def test_reads_documents_only_for_the_regular_counterparties_it_found(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -208,7 +204,6 @@ class TestLoadExpectations:
     assert str(one_off) not in asked_for
     assert len(asked_for) == 6
 
-  @NEEDS_PORTALS
   async def test_reads_the_companys_portals_once_and_lets_them_name_a_portal_for_a_series_that_never_had_an_underlag(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -233,7 +228,6 @@ class TestLoadExpectations:
     assert expectation["portal"] == {"vendor": "Telia", "url": "https://minasidor.telia.se/foretag"}
     assert reads == [seeded.company_id]
 
-  @NEEDS_PORTALS
   async def test_reads_no_documents_when_no_counterparty_bills_regularly(self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     doc = await insert_doc(session, seeded, file_name="kvitto.pdf")
     await charge(session, seeded, "2026-10-04", "KIOSKEN", -10, doc)

@@ -24,7 +24,6 @@ from api.documents.expectations import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-NEEDS_PORTALS = pytest.mark.needs_stub("api.expenses.receipt_hunt.company_portals.resolve_portal (purchasing.api.08)")
 
 TODAY = "2026-10-16"
 
@@ -204,14 +203,12 @@ class TestFindPatterns:
     ]
     assert find_patterns(history(transactions=rows), TODAY) == []
 
-  @NEEDS_PORTALS
   def test_leaves_out_a_bank_series_that_never_had_an_underlag_unless_the_portal_directory_knows_where_it_is(self) -> None:
     bare = [tx(date=date, description="MANADSAVGIFT KONTO") for date in monthly("2026-10", 6)]
     assert find_patterns(history(transactions=bare), TODAY) == []
     portal = [tx(date=date, description="HETZNER ONLINE GMBH") for date in monthly("2026-10", 6)]
     assert [p["key"] for p in find_patterns(history(transactions=portal), TODAY)] == ["bank:hetzner online"]
 
-  @NEEDS_PORTALS
   def test_keeps_a_bank_series_that_never_had_an_underlag_when_the_company_added_a_portal_for_it(self) -> None:
     # A supplier the shared directory does not know, so only the company's portal keeps it.
     rows = [tx(date=date, description="ELLEVIO AB AUTOGIRO") for date in monthly("2026-10", 6)]
@@ -283,7 +280,6 @@ DOC_IDS = [f"doc-{d}" for d in DATES]
 
 
 class TestExpectationsFrom:
-  @NEEDS_PORTALS
   def test_names_the_door_most_of_the_latest_documents_came_through_and_how_long_they_take_after_the_bank_row(self) -> None:
     evidence = evidence_for(DOC_IDS, "intake_email", 1)
     evidence[DOC_IDS[0]] = {"door": "upload", "arrived_on": DATES[0]}
@@ -293,20 +289,17 @@ class TestExpectationsFrom:
     assert e["wait_days"] == 3
     assert e["portal"] is None
 
-  @NEEDS_PORTALS
   def test_names_no_door_when_no_door_carries_most_of_them(self) -> None:
     evidence = {**evidence_for(DOC_IDS[:2], "intake_email"), **evidence_for(DOC_IDS[2:4], "whatsapp"), **evidence_for(DOC_IDS[4:], "upload")}
     [e] = expectations_of(history(transactions=subscription_rows(DATES)), evidence)
     assert e["door"] is None
     assert e["wait_days"] is None
 
-  @NEEDS_PORTALS
   def test_needs_two_documents_through_a_door_before_it_is_the_usual_one(self) -> None:
     rows = [{**r, "document_id": None} if i < 5 else r for i, r in enumerate(subscription_rows(DATES))]
     [e] = expectations_of(history(transactions=rows), evidence_for([DOC_IDS[5]], "intake_email"))
     assert e["door"] is None
 
-  @NEEDS_PORTALS
   def test_says_portal_for_a_supplier_the_portal_directory_knows_when_its_documents_are_uploaded_by_hand(self) -> None:
     rows = subscription_rows(DATES, description="HETZNER ONLINE GMBH")
     [e] = expectations_of(history(transactions=rows), evidence_for(DOC_IDS, "upload"))
@@ -314,7 +307,6 @@ class TestExpectationsFrom:
     assert e["portal"] == {"vendor": "Hetzner", "url": "https://accounts.hetzner.com/invoice"}
     assert e["wait_days"] is None
 
-  @NEEDS_PORTALS
   def test_says_portal_for_a_supplier_the_company_added_a_portal_for_the_companys_link_before_the_directorys(self) -> None:
     rows = subscription_rows(DATES, description="TELIA SVERIGE AB AUTOGIRO")
     telia: Any = {"id": "p-telia", "counterparty_key": "telia sverige", "vendor_name": "Telia", "url": "https://minasidor.telia.se/foretag"}
@@ -327,13 +319,11 @@ class TestExpectationsFrom:
     [h] = expectations_from(find_patterns(history(transactions=own), TODAY, [hetzner]), evidence_for(DOC_IDS, "upload"), [hetzner])
     assert h["portal"] == {"vendor": "Hetzner", "url": "https://accounts.hetzner.com/invoice/list"}
 
-  @NEEDS_PORTALS
   def test_waits_the_default_five_days_for_a_door_that_delivers_by_itself_when_no_delay_was_ever_measured(self) -> None:
     invoices = [invoice(invoice_date=date, document_id=f"doc-{date}") for date in monthly("2026-10", 6, 1)]
     [e] = expectations_of(history(supplierInvoices=invoices), evidence_for([i["document_id"] for i in invoices], "peppol"))
     assert (e["door"], e["wait_days"], e["bank_keys"]) == ("peppol", 5, [])
 
-  @NEEDS_PORTALS
   def test_does_not_wait_for_documents_that_usually_come_weeks_after_the_bank_row(self) -> None:
     """A person sends those on."""
     [e] = expectations_of(history(transactions=subscription_rows(DATES)), evidence_for(DOC_IDS, "intake_email", 30))
@@ -349,7 +339,6 @@ class TestExpectationsFrom:
 
 @pytest.mark.asyncio
 class TestUpcomingExpectations:
-  @NEEDS_PORTALS
   async def test_lists_the_next_documents_due_within_45_days_soonest_first(self, session: AsyncSession) -> None:
     rows = [
       *subscription_rows(monthly("2026-10", 6, 4)),
@@ -363,18 +352,15 @@ class TestUpcomingExpectations:
     first = upcoming[0]
     assert (first["cadence"], first["occurrences"], first["last_seen"], first["amount"]["usual"]) == ("monthly", 6, "2026-10-04", 699)  # type: ignore[index]
 
-  @NEEDS_PORTALS
   async def test_leaves_out_one_whose_window_has_passed_it_is_late_not_later(self, session: AsyncSession) -> None:
     expectations = expectations_of(history(transactions=subscription_rows(monthly("2026-09", 6))))
     assert len(expectations) == 1
     assert await upcoming_expectations(session, expectations, TODAY) == []
 
-  @NEEDS_PORTALS
   async def test_keeps_one_whose_window_is_still_open(self, session: AsyncSession) -> None:
     expectations = expectations_of(history(transactions=subscription_rows(monthly("2026-09", 6, 14))))
     assert [e["expected_on"] for e in await upcoming_expectations(session, expectations, TODAY)] == ["2026-10-14"]
 
-  @NEEDS_PORTALS
   async def test_lists_a_supplier_once_under_its_own_name_when_its_bank_text_also_bills_on_its_own(self, session: AsyncSession) -> None:
     invoices = [invoice(invoice_date=date) for date in monthly("2026-10", 6, 1)]
     paid = tx(date="2026-06-30", description="ELBOLAGET NORR", amount=Decimal(-1250))
@@ -394,30 +380,25 @@ OPEN = [{"id": "open-1", "date": "2026-10-15", "merchant_name": None, "descripti
 
 
 class TestPurchasesOnTheWay:
-  @NEEDS_PORTALS
   def test_puts_a_purchase_on_its_way_while_its_receipt_is_due_through_the_intake_address(self) -> None:
     expectations = expectations_of(history(transactions=OTW_ROWS), evidence_for(OTW_DOC_IDS, "intake_email", 1))
     assert purchases_on_the_way(OPEN, expectations, TODAY) == [
       {"transaction_id": "open-1", "expectation_key": "bank:molntjansten", "counterparty": "MOLNTJANSTEN", "door": "intake_email", "expected_by": "2026-10-18"}
     ]
 
-  @NEEDS_PORTALS
   def test_gives_it_back_to_the_person_once_its_receipt_is_overdue(self) -> None:
     expectations = expectations_of(history(transactions=OTW_ROWS), evidence_for(OTW_DOC_IDS, "intake_email", 1))
     assert purchases_on_the_way(OPEN, expectations, "2026-10-19") == []
 
-  @NEEDS_PORTALS
   def test_never_puts_a_purchase_on_its_way_when_its_documents_are_uploaded_by_hand(self) -> None:
     expectations = expectations_of(history(transactions=OTW_ROWS), evidence_for(OTW_DOC_IDS, "upload"))
     assert purchases_on_the_way(OPEN, expectations, TODAY) == []
 
-  @NEEDS_PORTALS
   def test_leaves_a_purchase_from_a_counterparty_with_no_cadence_to_the_person(self) -> None:
     lone = [{"id": "open-2", "date": "2026-10-15", "merchant_name": None, "description": "BYGGHANDELN"}]
     expectations = expectations_of(history(transactions=OTW_ROWS), evidence_for(OTW_DOC_IDS, "intake_email"))
     assert purchases_on_the_way(lone, expectations, TODAY) == []
 
-  @NEEDS_PORTALS
   def test_finds_a_peppol_supplier_by_the_bank_text_its_earlier_payments_carried(self) -> None:
     # Invoices on the 28th, paid by autogiro 17 days later; September's has not come yet.
     invoices = [invoice(invoice_date=date, document_id=f"doc-{date}") for date in monthly("2026-08", 6, 28)]
@@ -435,7 +416,6 @@ class TestPurchasesOnTheWay:
     [found] = purchases_on_the_way(autogiro, expectations, TODAY)
     assert (found["transaction_id"], found["expectation_key"], found["door"], found["expected_by"]) == ("open-3", "supplier:sup-el", "peppol", "2026-10-17")
 
-  @NEEDS_PORTALS
   def test_finds_a_supplier_no_payment_was_ever_linked_to_by_every_word_of_its_name_in_the_bank_text(self) -> None:
     invoices = [invoice(invoice_date=date, document_id=f"doc-{date}") for date in monthly("2026-10", 6, 1)]
     expectations = expectations_of(history(supplierInvoices=invoices), evidence_for([i["document_id"] for i in invoices], "peppol"))
@@ -444,7 +424,6 @@ class TestPurchasesOnTheWay:
     assert [p["transaction_id"] for p in purchases_on_the_way(named, expectations, TODAY)] == ["open-4"]
     assert purchases_on_the_way(other, expectations, TODAY) == []
 
-  @NEEDS_PORTALS
   def test_ignores_a_purchase_dated_after_today(self) -> None:
     expectations = expectations_of(history(transactions=OTW_ROWS), evidence_for(OTW_DOC_IDS, "intake_email", 1))
     assert purchases_on_the_way([{**OPEN[0], "date": "2026-10-17"}], expectations, TODAY) == []

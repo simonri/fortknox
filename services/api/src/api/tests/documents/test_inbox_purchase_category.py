@@ -32,8 +32,6 @@ READING: dict[str, Any] = {
   "totals": {"total": 125},
 }
 
-RESOLVER_STUB = pytest.mark.needs_stub("api.supplier_invoices.inbox_purchase_category.resolve_inbox_purchase_categories (purchasing.api.07)")
-
 
 class TestWithPurchaseCategory:
   def test_sets_the_choice_beside_everything_else_on_the_reading(self) -> None:
@@ -216,7 +214,6 @@ class TestSetInboxItemPurchaseCategory:
     }
     assert any(st.startswith("UPDATE invoice_inbox_items") and "AND updated_at = " in st for st in spy.statements)
 
-  @RESOLVER_STUB
   async def test_answers_the_stored_choice_as_ditt_val(self, session: AsyncSession) -> None:
     s = await seed(session)
     item = await _item(session, s)
@@ -233,7 +230,6 @@ class TestSetInboxItemPurchaseCategory:
     assert out["ok"] is True
     assert "purchaseCategory" not in await _reading(session, item)
 
-  @RESOLVER_STUB
   async def test_clearing_answers_the_proposal_again(self, session: AsyncSession) -> None:
     s = await seed(session)
     item = await _item(session, s, {**READING, "merchantCategory": "taxi", "purchaseCategory": {"code": "expense.equipment.hardware", "source": "person"}})
@@ -291,7 +287,6 @@ class TestEveryTime:
     }
     assert spy.writes() == ["suppliers", "invoice_inbox_items"]
 
-  @RESOLVER_STUB
   async def test_answers_the_choice_as_ditt_val(self, session: AsyncSession) -> None:
     s = await seed(session)
     supplier = await _supplier(session, s)

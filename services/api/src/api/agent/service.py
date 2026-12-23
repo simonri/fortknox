@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.result_account_ranges import is_bas_result_account
 from api.common.invariants.zod import AccountNumberSchema as AccountNumber
@@ -14,6 +15,7 @@ from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
+from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
 
 # src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
 # (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
@@ -356,17 +358,27 @@ async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, An
 
 
 async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_id: str, transactions: list[dict[str, Any]]) -> None:
-  """src/lib/operations/inbox-bank-match.ts proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox
-  items they could pay, as proposals. Stub (PLAN 4.10), needed by events.api.03 (the inbox-bank-match consumer of
-  transaction.synced)."""
-  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows")
+  """proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox items they could pay, as proposals
+  (api.agent.inbox_bank_match)."""
+  from api.agent.inbox_bank_match import propose_bank_matches_for_arrived_rows as propose
+
+  await propose(session, company_id, transactions)
 
 
 async def propose_bank_match_for_inbox_item(session: AsyncSession, company_id: UUID | str, inbox_item_id: UUID | str, log: Any = None) -> None:
-  """src/lib/operations/inbox-bank-match.ts proposeBankMatchForInboxItem: match on arrival's look in the bank for
-  one inbox item, never throwing. Stub (PLAN 4.10), needed by platform.tests.12 (suggestion-log-removed-item, which
-  replaces it in the restore)."""
-  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem")
+  """proposeBankMatchForInboxItem: match on arrival's look in the bank for one inbox item, never raising
+  (api.agent.inbox_bank_match)."""
+  from api.agent.inbox_bank_match import propose_bank_match_for_inbox_item as propose
+
+  await propose(session, company_id, inbox_item_id, log)
+
+
+async def check_never_checked_inbox_items(session: AsyncSession, company_id: UUID | str, item_ids: Sequence[str], log: Any = None) -> list[str]:
+  """checkNeverCheckedInboxItems: the same look for items never checked under the rules in force, claimed first; answers
+  the ids it checked, never raising (api.agent.inbox_bank_match)."""
+  from api.agent.inbox_bank_match import check_never_checked_inbox_items as check
+
+  return await check(session, company_id, item_ids, log)
 
 
 async def list_removed_inbox_items(ctx: Any) -> dict[str, Any]:
@@ -673,3 +685,15 @@ async def get_booking_why_data(session: AsyncSession, company_id: UUID, journal_
   Accounted's profilesClient (the service client past `profiles` RLS) has no counterpart: the port reads the names itself.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/suggestion-log/receipt-display-data.ts:getBookingWhyData")
+
+
+def cost_account_for(category: PurchaseCategoryCode, counterparty_account: str | None, supplier_default_account: str | None) -> str | None:
+  """src/lib/operations/inkorg-one-click.ts costAccountFor: the cost account of the category, the counterparty's booked
+  account when the category lists it, else the supplier's default account when it does, else the category's usual account;
+  None for a category with no account in the chart. Behaving stub, the TS body (PLAN 4.10), needed by purchasing.delta.06
+  (invoice_words_account); agent.api.21 ports the file."""
+  for account in (counterparty_account, supplier_default_account):
+    if account and category in SE_PURCHASE_CATEGORY_PACK.categories_for(account):
+      return account
+  accounts = SE_PURCHASE_CATEGORY_PACK.accounts_for(category)
+  return accounts[0] if accounts else None

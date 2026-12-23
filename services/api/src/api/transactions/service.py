@@ -225,3 +225,36 @@ async def stamp_inbox_items_for_linked_document(
       documentId=document_id,
       journalEntryId=journal_entry_id,
     )
+
+
+async def stamp_new_inbox_item_if_document_linked(session: AsyncSession, company_id: Any, document_id: str) -> str | None:
+  """stampNewInboxItemIfDocumentLinked (src/lib/transactions/inbox-underlag.ts, new upstream in f55bc8614): an inbox item
+  filed for a document a verifikat already holds is booked at birth; answers that verifikat. Behaving stub (PLAN 4.10)
+  placed by purchasing.delta.06 for the inbox upload until banking's delta of inbox-underlag.ts lands."""
+  import structlog
+
+  from api.documents import repository
+
+  read = await repository.fetch(
+    session,
+    "SELECT journal_entry_id FROM document_attachments WHERE id = CAST(CAST(:d AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)",
+    {"d": document_id, "c": str(company_id)},
+  )
+  if read.error is not None:
+    structlog.get_logger("transactions/inbox-underlag").warning(
+      "Failed to read document link after inbox item insert", documentId=document_id, error=read.error.get("message")
+    )
+    return None
+  journal_entry_id = read.first.get("journal_entry_id") if read.first is not None else None
+  if not journal_entry_id:
+    return None
+  await stamp_inbox_items_for_linked_document(session, company_id, document_id, str(journal_entry_id))
+  return str(journal_entry_id)
+
+
+async def locked_journal_entry_ids(session: AsyncSession, company_id: Any, entry_ids: list[str]) -> set[str]:
+  """lockedJournalEntryIds (src/lib/transactions/inbox-underlag.ts, exported upstream in f55bc8614): which verifikat sit
+  in a closed or locked fiscal period; an empty set on a read error."""
+  from api.transactions import inbox_underlag
+
+  return await inbox_underlag._resolve_locked_journal_entry_ids(session, company_id, entry_ids)

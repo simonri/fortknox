@@ -238,16 +238,6 @@ def resolve_kind_hint_for_tags(tags: list[str]) -> tuple[InboxKindHint | None, b
   return (hints[0] if hints else None), False
 
 
-def parse_recipients(recipients: list[str]) -> list[tuple[str, str]]:
-  """Every parseable recipient as (local part, domain), lowercased, in order."""
-  parsed: list[tuple[str, str]] = []
-  for addr in recipients:
-    match = _ADDRESS.match(addr)
-    if match:
-      parsed.append((match.group(1).lower(), match.group(2).lower()))
-  return parsed
-
-
 def is_email_received_event(event: Any) -> bool:
   return isinstance(event, dict) and event.get("type") == "email.received"
 

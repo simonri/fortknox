@@ -89,6 +89,10 @@ type PurchaseCategoryCode = Literal[
   "expense.fees.royalties",
   "expense.fees.patents_trademarks",
 ]
+
+# PURCHASE_CATEGORY_VERSION: bumped when codes are added or deprecated.
+PURCHASE_CATEGORY_VERSION = "pc-2026-10"
+
 PURCHASE_CATEGORY_CODES: tuple[PurchaseCategoryCode, ...] = get_args(PurchaseCategoryCode.__value__)
 
 

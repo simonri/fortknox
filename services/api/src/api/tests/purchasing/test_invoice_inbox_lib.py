@@ -1,10 +1,11 @@
-"""Ports of the invoice inbox's pure lib tests (purchasing.api.03): resend-inbound.test.ts (25 cases),
+"""Ports of the invoice inbox's pure lib tests (purchasing.api.03): resend-inbound.test.ts at f55bc8614 (29 cases),
 html-mail.test.ts at f55bc8614 (23), fallback-kontering.test.ts (6) and slice-pdf.test.ts (7). pdf-lib becomes pypdfium2, as in
 upload_and_extract; the backend the AWS keys selected is the OpenRouter key here (native PDF reading)."""
 
 import io
 import time
 from collections.abc import Iterator
+from datetime import UTC, datetime
 
 import pypdfium2 as pdfium
 import pytest
@@ -15,13 +16,16 @@ from api.settings import settings
 from api.supplier_invoices.extract_invoice_fields import html_to_text
 from api.supplier_invoices.fallback_kontering import build_fallback_kontering_lines
 from api.supplier_invoices.resend_inbound import (
+  MINUTE_CAP_REDELIVERY_WINDOW_MS,
   SharedInboxRecipient,
   SharedInboxTarget,
   extract_local_part_for_domain,
   extract_shared_recipients_for_domain,
   group_shared_recipients_by_inbox,
+  is_mail_machinery_part,
+  is_plain_text_part,
   kind_hint_from_tag,
-  parse_recipients,
+  may_redeliver_over_minute_cap,
   resolve_kind_hint_for_tags,
   split_known_inbox_tags,
 )
@@ -42,6 +46,64 @@ from api.tests.platform.ai_fakes import clean_ai_settings
 R = SharedInboxRecipient
 
 # ── resend-inbound.test.ts ────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestMayRedeliverOverMinuteCap:
+  NOW = datetime(2026, 11, 10, 13, 20, 30, tzinfo=UTC).timestamp() * 1000
+
+  def test_hands_back_a_mail_inside_the_first_hour_where_resend_retries_at_5_s_5_min_and_30_min(self) -> None:
+    assert may_redeliver_over_minute_cap("2026-11-10T13:20:10Z", self.NOW) is True
+    assert may_redeliver_over_minute_cap("2026-11-10T12:50:30Z", self.NOW) is True
+
+  def test_drops_a_mail_still_over_the_cap_after_that_window_as_a_flood(self) -> None:
+    an_hour_ago = datetime.fromtimestamp((self.NOW - MINUTE_CAP_REDELIVERY_WINDOW_MS) / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    assert may_redeliver_over_minute_cap(an_hour_ago, self.NOW) is False
+    assert may_redeliver_over_minute_cap("2026-11-10T10:00:00Z", self.NOW) is False
+
+  def test_treats_a_missing_or_unreadable_receive_time_as_too_old_so_the_mail_ends_in_a_record(self) -> None:
+    assert may_redeliver_over_minute_cap(None, self.NOW) is False
+    assert may_redeliver_over_minute_cap("not a date", self.NOW) is False
+
+
+class TestIsPlainTextPart:
+  def test_reads_text_plain_with_or_without_parameters_and_in_any_case(self) -> None:
+    for content_type in ("text/plain", "text/plain; charset=utf-8", "Text/Plain"):
+      assert is_plain_text_part(content_type) is True
+
+  def test_leaves_every_other_type_alone(self) -> None:
+    for content_type in ("text/html", "application/pdf", None):
+      assert is_plain_text_part(content_type) is False
+
+
+class TestIsMailMachineryPart:
+  def test_reads_invites_mail_signatures_contact_cards_and_delivery_reports_with_parameters_and_in_any_case(self) -> None:
+    for content_type in (
+      "text/calendar",
+      "Text/Calendar; method=REQUEST; charset=UTF-8",
+      "application/ics",
+      'application/pkcs7-signature; name="smime.p7s"',
+      "application/pgp-signature",
+      "text/vcard",
+      "message/delivery-status",
+    ):
+      assert is_mail_machinery_part(content_type) is True, content_type
+
+  def test_leaves_anything_that_can_be_a_document_in_a_format_the_inbox_takes_or_not(self) -> None:
+    for content_type in (
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/gif",
+      "image/tiff",
+      "text/html",
+      "text/plain",
+      "application/zip",
+      "application/xml",
+      "application/octet-stream",
+      "message/rfc822",
+      None,
+    ):
+      assert is_mail_machinery_part(content_type) is False, content_type
 
 
 class TestExtractLocalPartForDomain:
@@ -89,22 +151,6 @@ class TestKindHintFromTag:
   def test_returns_null_for_unknown_empty_or_missing_tags(self) -> None:
     for tag in ("faktura", "lev+extra", "", None):
       assert kind_hint_from_tag(tag) is None
-
-
-class TestParseRecipients:
-  def test_splits_recipients_into_lowercased_local_part_domain_pairs_in_order(self) -> None:
-    assert parse_recipients(["Faktura@HansBolag.SE", "billing@acme.se"]) == [("faktura", "hansbolag.se"), ("billing", "acme.se")]
-
-  def test_skips_malformed_addresses(self) -> None:
-    assert parse_recipients(["not-an-email", "@x.se", "foo@", "ok@a.se"]) == [("ok", "a.se")]
-
-  def test_returns_an_empty_array_for_no_recipients(self) -> None:
-    assert parse_recipients([]) == []
-
-  def test_trims_js_whitespace_only(self) -> None:
-    # Python-only: JS's \\s takes U+FEFF but not U+001C or U+0085 (expected values from Node).
-    recipients = ["\ufeffok@a.se\ufeff", "\x1cok@a.se", "ok@a.se\x85"]
-    assert parse_recipients(recipients) == [("ok", "a.se"), ("\x1cok", "a.se"), ("ok", "a.se\x85")]
 
 
 class TestExtractSharedRecipientsForDomain:
