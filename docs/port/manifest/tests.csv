@@ -5641,13 +5641,13 @@ tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,todo,
 tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
 tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,bookkeeping,12,428,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_list_amount_sort.py; cases 10/12 (dropped: 2 EXECUTE grants cases)
-tests/pg/verifikat-meets-open-bank-row.pg.test.ts,pg_test,bookkeeping,5,411,todo,
+tests/pg/verifikat-meets-open-bank-row.pg.test.ts,pg_test,bookkeeping,5,411,done,"services/api/src/api/tests/bookkeeping/test_pg_verifikat_meets_open_bank_row.py; cases 6/6 (3 run through the voucher page: the line rättelse, the date rättelse, the unlinked verifikat (the latter two are operation-only in the TS); needs_stub: the 3 Bokför direkt cases and the operation halves, checked once against stand-ins)"
 tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,bookkeeping,15,358,done,delta b0b481b9d..f55bc8614: +145/-4; services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 15/15; at f55bc8614 by bookkeeping.delta.29: the until filter and gross_amount under reverse charge and import
 tests/pg/voucher-delete-registers.pg.test.ts,pg_test,bookkeeping,13,528,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_delete_registers.py; cases 13/13 (against api.bookkeeping.journal_rpc.delete_last_voucher through the engine)
-tests/pg/voucher-number-peek.pg.test.ts,pg_test,bookkeeping,3,107,todo,
+tests/pg/voucher-number-peek.pg.test.ts,pg_test,bookkeeping,3,107,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_number_peek.py; cases 3/3
 tests/pg/voucher-series-labels.pg.test.ts,pg_test,bookkeeping,7,113,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_series_labels.py; cases 7/7
 tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,bookkeeping,3,99,done,"delta b0b481b9d..f55bc8614: +6/-3; services/api/src/api/tests/bookkeeping/test_pg_voucher_series_standard_default.py; cases 3/3 (the migration re-run re-applies the column's current SET DEFAULT, DECISIONS); at f55bc8614 by bookkeeping.delta.29: the default covers every source type to tax_account, no code change"
-tests/pg/voucher-vat-impact-shapes.pg.test.ts,pg_test,bookkeeping,2,125,todo,
+tests/pg/voucher-vat-impact-shapes.pg.test.ts,pg_test,bookkeeping,2,125,done,"services/api/src/api/tests/bookkeeping/test_pg_voucher_vat_impact_shapes.py; cases 2/2 (needs_stub: vat's restatement and totals, tax's skattekonto_shape_accounts; checked once against the SQL functions)"
 tests/pg/webhook-event-types.pg.test.ts,pg_test,events,12,174,done,services/api/src/api/tests/events/test_pg_webhook_event_types.py; cases 11/12
 tests/pg/webshop-orders-kustom-platform.pg.test.ts,pg_test,webshops,3,64,todo,
 tests/pg/webshop-orders-voided-mark.pg.test.ts,pg_test,webshops,6,160,todo,

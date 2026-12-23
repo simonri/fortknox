@@ -275,6 +275,12 @@ class OperationStub:
 PACKAGES_ENABLE = OperationStub("packages.enable", "src/lib/operations/packages.ts:packagesEnable")
 PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/packages.ts:packagesDisable")
 
+# src/lib/operations/journal-entries.ts journalEntriesStrikeLines / journalEntriesCorrectMetadata (agent.api.08): the
+# inline rättelse behind v1 and an approved proposal, on {journal_entry_id, ...the route's body}. Needed by
+# bookkeeping.tests.07.
+JOURNAL_ENTRIES_STRIKE_LINES = OperationStub("journal-entries.strike-lines", "src/lib/operations/journal-entries.ts:journalEntriesStrikeLines")
+JOURNAL_ENTRIES_CORRECT_METADATA = OperationStub("journal-entries.correct-metadata", "src/lib/operations/journal-entries.ts:journalEntriesCorrectMetadata")
+
 
 # src/lib/operations/accrual-schedules.ts (agent.api.17): the "Ny periodisering" create fields, their period refine
 # and the operation. Owner-value stubs (RULINGS ruling 1, pinned by tests/bookkeeping/test_accrual_create_route.py):

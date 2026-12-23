@@ -4,6 +4,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the vat executor replaces them with the real port and closes the stub rows.
 """
 
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any, Literal, get_args
 from uuid import UUID
@@ -173,6 +174,14 @@ async def get_vat_declaration_totals(
   reversals and settlement-shaped entries (a ruta account with 2650/1650, or a pure 26xx movement against 1630).
   Stub (PLAN 4.10) for reconciliation.tests.01 (tests/pg/vat-ruta-drilldown-reconcile)."""
   raise PortStub("function:get_vat_declaration_totals")
+
+
+def momsredovisning_shape_of_lines(lines: Sequence[Mapping[str, Any]], tax_accounts: Sequence[str]) -> Literal["net_account_shape", "tax_account_shape"] | None:
+  """src/lib/vat/voucher-vat-impact.ts momsredovisningShapeOfLines: the momsredovisning shape of a verifikat with these
+  lines ({account_number, debit_amount, credit_amount}), or None when it is an ordinary verifikat the rutor read.
+  `tax_accounts` is skattekonto_shape_accounts for the company. Stub (PLAN 4.10) for bookkeeping.tests.07
+  (tests/pg/voucher-vat-impact-shapes)."""
+  raise PortStub("src/lib/vat/voucher-vat-impact.ts:momsredovisningShapeOfLines")
 
 
 def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:
