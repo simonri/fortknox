@@ -4,7 +4,8 @@
 // bookkeeping.web.02 for the year-end wizard and brought to f55bc8614 by bookkeeping.delta.08. Fortknox:
 // fetch('/api/...') goes through apiFetch (the API path minus /api), next-intl is use-intl. The NE-bilaga SRU link is
 // a fetched download (lib/bookkeeping/api-file): a link carries no bearer token. The ef-declaration and
-// ef-declaration/inputs routes are bookkeeping.api.13's (not ported yet).
+// ef-declaration/inputs routes are in services/api/src/api/bookkeeping/bokslut_endpoints.py; the values behind them are
+// closing's (api.closing.ne_declaration_inputs, stubs until that module lands).
 
 import { Button } from "@fortknox/ui/components/button";
 import {
