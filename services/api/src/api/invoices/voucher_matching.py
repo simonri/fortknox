@@ -45,6 +45,7 @@ from api.integrations.js_date import js_date_ms
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
 from api.invoices.invoice_matching import CONFIDENCE, amounts_match_exact, amounts_match_fuzzy, customer_name_matches, description_mentions_reference
 from api.invoices.paid_events import emit_invoice_paid_if_settled
+from api.invoices.voucher_label import VoucherNumber
 from api.money import js_round2, to_double
 from api.reconciliation.bank_reconciliation import auto_reconcile_transaction_for_linked_voucher
 
@@ -135,11 +136,26 @@ def compute_remaining(invoice: Mapping[str, Any]) -> float:
 
 
 async def find_matching_vouchers_for_invoice(
-  session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], *, limit: int = 10, date_window_days: int = DEFAULT_DATE_WINDOW_DAYS
+  session: AsyncSession,
+  company_id: Any,
+  invoice: Mapping[str, Any],
+  *,
+  limit: int = 10,
+  date_window_days: int = DEFAULT_DATE_WINDOW_DAYS,
+  include_shared: bool = False,
+  voucher: VoucherNumber | None = None,
 ) -> list[dict[str, Any]]:
   """Posted journal entries that could plausibly be the payment for this invoice, up to `limit` ranked candidates.
   Ranking mirrors findMatchingInvoices: exact amount + customer wins, then exact, then fuzzy (±1% capped at 500),
-  with a small bump for date proximity to the due date."""
+  with a small bump for date proximity to the due date.
+
+  `voucher` reads only the verifikat a person named by its number, at any date: a PortStub until invoicing.delta.18 brings
+  the matcher to head. `include_shared` also offers a verifikat with more left than the invoice needs; until then none is
+  offered, as its link takes a stated share (link_invoice_to_voucher's `amount`, the same chunk's)."""
+  if voucher is not None:
+    raise PortStub("src/lib/invoices/voucher-matching.ts:findMatchingVouchersForInvoice (options.voucher)")
+  if include_shared:
+    log.debug("shared vouchers are not offered yet", companyId=str(company_id), invoiceId=str(invoice.get("id")))
   remaining_amount = compute_remaining(invoice)
   if remaining_amount <= AMOUNT_TOLERANCE:
     return []

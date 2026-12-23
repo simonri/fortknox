@@ -238,6 +238,12 @@ def is_eu_goods_destination(code: str) -> bool:
   raise PortStub("src/lib/vat/country-codes.ts:isEuGoodsDestination")
 
 
+def is_eu_vat_area_country(code: str) -> bool:
+  """isEuVatAreaCountry: whether the ISO code is an EU country for VAT. Stub (PLAN 4.10), needed by invoicing.delta.03
+  (lib/invoices/invoice-parties.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:isEuVatAreaCountry")
+
+
 def is_eu_trade_vat_prefix(prefix: str | None) -> bool:
   """src/lib/vat/country-codes.ts isEuTradeVatPrefix: a VAT-number prefix of a member state other than SE (EL, XI
   included). Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""

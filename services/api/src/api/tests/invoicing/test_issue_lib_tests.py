@@ -110,6 +110,7 @@ class IssueWorld:
       class Created:
         created = 0
         failed = 0
+        releases_failed = 0
 
       return Created()
 
@@ -383,6 +384,7 @@ class CreditWorld:
       original_invoice=original,
       entity_type="enskild_firma",
       accounting_method=accounting_method,
+      defer_invoice_booking=False,
     )
 
 
@@ -407,7 +409,7 @@ class TestIssueCreditNote:
       False,
       [],
     )
-    [(company_id, user_id, issued, entity_type, customer_name, voucher_ref)] = credit_world.calls.of("create_credit_note_journal_entry")
+    [(company_id, user_id, issued, entity_type, customer_name, voucher_ref, posting, options)] = credit_world.calls.of("create_credit_note_journal_entry")
     assert (company_id, user_id, issued["id"], issued["status"], entity_type, customer_name, voucher_ref) == (
       company,
       user.id,
@@ -417,6 +419,8 @@ class TestIssueCreditNote:
       "Testkund",
       "A-42",
     )
+    assert posting()["linkBasis"]["link_basis"] == "user_created"
+    assert options == {"deductionBookedSek": None}
     assert credit_world.calls.of("cancel_schedules_for_source") == [(company, user.id, {"invoice_id": original["id"], "reversal_date": "2026-07-14"})]
     assert await invoice_status(session, credit_note["id"]) == ("sent", credit_je)
     assert (await invoice_status(session, original["id"]))[0] == "credited"

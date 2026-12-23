@@ -62,6 +62,7 @@ FAKES = {
   "is_assigned_country_code": is_assigned_country_code,
   "country_permits_reverse_charge": country_permits_reverse_charge,
   "is_eu_goods_destination": is_eu_goods_destination,
+  "is_eu_vat_area_country": parties_fakes._is_eu_vat_area_country,
   "is_eu_trade_vat_prefix": is_eu_trade_vat_prefix,
   "vat_number_country_prefix": vat_number_country_prefix,
 }
@@ -137,6 +138,14 @@ def generate_ocr_reference(invoice_number: str) -> str:
   return digits + str(luhn_check_digit(digits))
 
 
+def generate_length_digit_ocr_reference(invoice_number: str) -> str | None:
+  digits = re.sub(r"\D", "", invoice_number)
+  if len(digits) == 0 or len(digits) > 23:
+    return None
+  payload = digits + str((len(digits) + 2) % 10)
+  return payload + str(luhn_check_digit(payload))
+
+
 def validate_ocr_reference(ocr: str) -> bool:
   if not re.fullmatch(r"[0-9]+", ocr):
     return False
@@ -199,6 +208,7 @@ LUHN_FAKES = {
   "format_bankgiro_number": format_bankgiro_number,
   "format_plusgiro_number": format_plusgiro_number,
   "generate_ocr_reference": generate_ocr_reference,
+  "generate_length_digit_ocr_reference": generate_length_digit_ocr_reference,
   "validate_ocr_reference": validate_ocr_reference,
   "luhn_validate": luhn_validate,
   "validate_bankgiro_number": validate_bankgiro_number,

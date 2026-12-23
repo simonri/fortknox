@@ -16,7 +16,7 @@ from api.common.format import format_org_number
 from api.common.js_json import js_stringify
 from api.common.zod import js_trim
 from api.invoices.amount_due import is_invoice_payable_status
-from api.invoices.payment_rows import invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_shows_ocr_reference
+from api.invoices.payment_rows import invoice_ocr_reference, invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_shows_ocr_reference
 from api.invoices.qr_code import QrDataTooLongError, create_byte_qr
 from api.money import round_ore_double, to_double
 from api.payment_files import service as luhn
@@ -73,7 +73,7 @@ def build_bank_payment_qr_payload(*, company: Mapping[str, Any], invoice: Mappin
   account = _payee_account(company)
   if not name or not org_number or not (isinstance(invoice_number, str) and js_trim(invoice_number)) or not due_date or not account:
     return None
-  reference = luhn.generate_ocr_reference(invoice_number) if invoice_shows_ocr_reference(company, lang) else js_trim(invoice_number)
+  reference = invoice_ocr_reference(company, invoice_number) if invoice_shows_ocr_reference(company, lang) else js_trim(invoice_number)
   invoice_date = _compact_date(invoice.get("invoice_date"))
   payload: dict[str, Any] = {"uqr": USINGQR_VERSION, "tp": 1, "nme": name, "cid": format_org_number(org_number), "iref": reference}
   if invoice_date:

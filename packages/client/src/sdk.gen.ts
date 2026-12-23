@@ -10658,6 +10658,11 @@ export const convertInvoice = <ThrowOnError extends boolean = false>(
  *
  * Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
  * PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.
+ *
+ * A person picks here, so a verifikat that settles several invoices is offered too, with what it has left after the
+ * invoices already linked to it (crm#1434): such a candidate carries `link_amount`, the share the dialog proposes, and
+ * `already_linked` when other invoices use part of it. `?voucher=A17` returns only the verifikat named by that number, at
+ * any date: a konstaterad kundförlust or a late payment can be booked long after the window the suggestions search.
  */
 export const listInvoiceVoucherCandidates = <
   ThrowOnError extends boolean = false,
@@ -11229,7 +11234,7 @@ export const getInvoiceRegisterCoverage = <
 /**
  * Mark an invoice as sent without emailing it
  *
- * {success, status: 'sent', journal_entry_id, partial?, partial_failures?}.
+ * {success, status: 'sent' | 'paid', journal_entry_id, original_journal_entry_id?, partial?, partial_failures?}.
  */
 export const markInvoiceSent = <ThrowOnError extends boolean = false>(
   options: Options<MarkInvoiceSentData, ThrowOnError>,

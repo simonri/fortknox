@@ -31,10 +31,9 @@ from api.common.zod import ZodValidationError, js_trim, safe_parse, zod_output
 from api.companies.capabilities import require_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.companies.entity_type import resolve_company_entity_type
-from api.events.bus import event_bus
-from api.events.types import InvoiceSent, event
 from api.integrations.payment_links import apply_payment_link_to_invoice
 from api.invoices import service as invoices_service
+from api.invoices.collection_forward_hook import schedule_collection_forward_drain
 from api.invoices.email_recipients import (
   EMAIL_PATTERN,
   exceeds_invoice_email_recipient_limit,
@@ -44,23 +43,26 @@ from api.invoices.email_recipients import (
   resolve_invoice_reply_to,
 )
 from api.invoices.endpoints import router
+from api.invoices.invoice_attachments import load_invoice_email_attachments
 from api.invoices.invoice_customer import invoice_lacks_customer
 from api.invoices.invoice_deliveries import reserve_invoice_delivery, send_tracked_invoice_email
+from api.invoices.invoice_sent_event import emit_invoice_sent
 from api.invoices.issue_and_book import (
   InvoiceDeliverySnapshotError,
   IssuePartialFailure,
   archive_issued_invoice_pdf,
+  email_refusal,
+  issuable,
   mark_invoice_sent_and_book,
   restore_unbooked_draft,
 )
-from api.invoices.issue_credit_note import issue_credit_note
-from api.invoices.numbering import ensure_invoice_number
+from api.invoices.issue_credit_note import credit_issue_failure_code, issue_credit_note
+from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure
 from api.invoices.payee import snapshot_invoice_payee
-from api.invoices.payment_accounts import has_required_invoice_payment_account, invoice_requires_payment_account
+from api.invoices.payment_accounts import invoice_requires_payment_account
 from api.invoices.pdf_filename import invoice_pdf_filename
 from api.invoices.render_invoice_pdf import render_invoice_pdf_buffer
 from api.invoices.rows import select_invoice_with_customer_and_items, select_one
-from api.invoices.seller_vat_number import has_required_seller_vat_number
 from api.mailer.invoice_sender import resolve_invoice_sender
 from api.mailer.invoice_templates import (
   InvoiceEmailData,
@@ -143,6 +145,10 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
   if invoice.get("status") == "cancelled":
     return error_response_from_code("INVOICE_SEND_CANCELLED", op_log, request_id=rid)
 
+  not_emailed = email_refusal(invoice)
+  if not_emailed:
+    return error_response_from_code(not_emailed.code, op_log, request_id=rid)
+
   # Only drafts enter the send pipeline: a re-send of an issued invoice would email the customer again and post a
   # second revenue verifikat.
   if invoice.get("status") != "draft" and not is_credit_delivery_retry:
@@ -181,16 +187,16 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
   if company is None:
     return error_response_from_code("INVOICE_SEND_COMPANY_SETTINGS_MISSING", op_log, request_id=rid)
 
-  payment_account_required = invoice_requires_payment_account(invoice)
   # Freeze the chosen bank account's payee at issue (no-op without a choice).
   payee_snapshot = await snapshot_invoice_payee(ctx.session, company_id, invoice)
   if not payee_snapshot.ok:
     return error_response_from_code(payee_snapshot.code or "INTERNAL_ERROR", op_log, request_id=rid, details=payee_snapshot.details)
   invoice["payment_details"] = payee_snapshot.payee
-  if not has_required_invoice_payment_account(company, invoice):
-    return error_response_from_code("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING", op_log, request_id=rid, details={"currency": invoice.get("currency")})
-  if not has_required_seller_vat_number(company, invoice):
-    return error_response_from_code("INVOICE_SEND_VAT_NUMBER_MISSING", op_log, request_id=rid)
+  # A linked credit note takes its own issue step below.
+  refused = None if is_credit_note else issuable(invoice, company)
+  if refused:
+    return error_response_from_code(refused.code, op_log, request_id=rid, details=refused.details)
+  payment_account_required = invoice_requires_payment_account(invoice)
 
   additional_cc = data.get("additional_cc")
   additional_bcc = data.get("additional_bcc")
@@ -266,6 +272,12 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
       op_log.error("preflight PDF render failed before invoice number assignment", error=repr(err))
       return error_response_from_code("INVOICE_SEND_PDF_RENDER_FAILED", op_log, request_id=rid)
 
+  # The files the invoice carries (crm#1269), read before a number is allocated or anything is issued: a missing or oversized
+  # file stops the send while nothing irreversible has happened.
+  extra_attachments = await load_invoice_email_attachments(ctx.session, company_id, invoice_id)
+  if isinstance(extra_attachments, str):
+    return error_response_from_code(extra_attachments, op_log, request_id=rid)
+
   try:
     delivery_id = await reserve_invoice_delivery(ctx.session, company_id=company_id, user_id=user_id, invoice_id=invoice_id)
   except PortStub:
@@ -283,8 +295,10 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
   except PortStub:
     raise
   except Exception as err:
+    # A series refusal used up nothing; the reservation above is reused by this user's retry once the company has set where
+    # its series continues.
     op_log.error("failed to assign invoice number on send", error=repr(err))
-    return error_response_from_code("INVOICE_SEND_NUMBER_ASSIGN_FAILED", op_log, request_id=rid)
+    return invoice_numbering_failure(err, "INVOICE_SEND_NUMBER_ASSIGN_FAILED").response(op_log, rid)
 
   # An online payment link (extension-provided) now that the number exists; a failure degrades to PARTIAL.
   payment_link_failure = None
@@ -357,8 +371,11 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
       original_invoice=original_invoice,
       entity_type=await resolve_company_entity_type(ctx.session, company_id, company.get("entity_type")),
       accounting_method=company.get("accounting_method") or "accrual",
+      defer_invoice_booking=bool(company.get("defer_invoice_booking")),
       log=op_log,
     )
+    # Issued: when the credited invoice is under collection, a database trigger queued the credit note for the provider.
+    schedule_collection_forward_drain(company_id)
     issued_journal_entry_id = issue_result.journal_entry_id
     if not issue_result.complete:
       if issue_result.journal_entry_required and not issue_result.journal_entry_id:
@@ -370,12 +387,8 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
             """),
             {"i": invoice_id, "c": str(company_id)},
           )
-      return error_response_from_code(
-        "INVOICE_CREDIT_REPAIR_REQUIRED" if issue_result.repair_required else "INVOICE_CREDIT_ISSUE_INCOMPLETE",
-        op_log,
-        request_id=rid,
-        details={"failure_steps": [failure.step for failure in issue_result.failures]},
-      )
+      code, failure_details = credit_issue_failure_code(issue_result)
+      return error_response_from_code(code, op_log, request_id=rid, details=failure_details)
 
   # An invoice is issued the same way before delivery (status sent and its revenue verifikat): a refused verifikat
   # stops the send with the invoice back as a draft, and the compare-and-set stops a concurrent send too.
@@ -407,7 +420,7 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
       if is_real_invoice
       else None
     )
-    await event_bus.emit(event(InvoiceSent(invoice={**invoice, "status": "sent"}, company_id=str(company_id), user_id=str(user_id))), session=ctx.session)
+    await emit_invoice_sent(ctx.session, company_id=company_id, user_id=user_id, invoice=invoice, settings=company, log=op_log)
     details: dict[str, Any] = {"journal_entry_id": issued_journal_entry_id}
     if archive_failure is not None:
       details["failure_steps"] = [archive_failure.step]
@@ -436,6 +449,7 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
       from_=await resolve_invoice_sender(ctx.session, company_id, company.get("company_name")),
       filename=filename,
       pdf_buffer=rendered.buffer,
+      extra_attachments=extra_attachments,
     )
   except PortStub:
     raise
@@ -469,7 +483,7 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
       partial_failures.append(IssuePartialFailure(step="pdf_link", reason="Fakturans arkiverade PDF kunde inte kopplas till verifikationen."))
 
   if not is_credit_note:
-    await event_bus.emit(event(InvoiceSent(invoice={**invoice, "status": "sent"}, company_id=str(company_id), user_id=str(user_id))), session=ctx.session)
+    await emit_invoice_sent(ctx.session, company_id=company_id, user_id=user_id, invoice=invoice, settings=company, log=op_log)
 
   if partial_failures:
     op_log.warning(
@@ -485,9 +499,10 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
     recipientCounts={"to": len(recipients["to"]), "cc": len(recipients["cc"])},
   )
 
+  document_noun = "Kreditfakturan" if is_credit_note else "Offerten" if invoice.get("document_type") == "quote" else "Fakturan"
   body: dict[str, Any] = {
     "success": True,
-    "message": f"{'Kreditfakturan' if is_credit_note else 'Fakturan'} har skickats till {customer_email}",
+    "message": f"{document_noun} har skickats till {customer_email}",
     "messageId": result.message_id,
     "deliveryId": result.delivery_id,
     "recipient_counts": {"to": len(recipients["to"]), "cc": len(recipients["cc"])},

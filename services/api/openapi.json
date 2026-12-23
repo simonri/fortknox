@@ -16373,7 +16373,7 @@
           "invoices"
         ],
         "summary": "Posted verifikat that could be this invoice's payment",
-        "description": "Posted verifikat candidates that could be linked as payment for this invoice (\"Befintlig verifikation\" in\nPaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.",
+        "description": "Posted verifikat candidates that could be linked as payment for this invoice (\"Befintlig verifikation\" in\nPaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.\n\nA person picks here, so a verifikat that settles several invoices is offered too, with what it has left after the\ninvoices already linked to it (crm#1434): such a candidate carries `link_amount`, the share the dialog proposes, and\n`already_linked` when other invoices use part of it. `?voucher=A17` returns only the verifikat named by that number, at\nany date: a konstaterad kundf\u00f6rlust or a late payment can be booked long after the window the suggestions search.",
         "operationId": "list_invoice_voucher_candidates",
         "security": [
           {
@@ -16389,6 +16389,24 @@
               "type": "string",
               "title": "Invoice Id"
             }
+          },
+          {
+            "name": "voucher",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A verifikat's number, such as A17",
+              "title": "Voucher"
+            },
+            "description": "A verifikat's number, such as A17"
           }
         ],
         "responses": {
@@ -17335,7 +17353,7 @@
           "invoices"
         ],
         "summary": "Mark an invoice as sent without emailing it",
-        "description": "{success, status: 'sent', journal_entry_id, partial?, partial_failures?}.",
+        "description": "{success, status: 'sent' | 'paid', journal_entry_id, original_journal_entry_id?, partial?, partial_failures?}.",
         "operationId": "mark_invoice_sent",
         "security": [
           {

@@ -24,13 +24,13 @@ pytestmark = pytest.mark.asyncio
 
 INVOICE_ID = UUID("21111111-1111-4111-8111-111111111111")
 URL = f"/invoices/{INVOICE_ID}/pdf"
-FILENAME = "Oppy Sverige x Kund ÅÄÖ AB Faktura nr 2621 20260721.pdf"
+FILENAME = "Exempelbolaget Sverige x Kund ÅÄÖ AB Faktura nr 2621 20260721.pdf"
 
 
 async def seed(session: AsyncSession, company: UUID, user: User, *, settings: dict[str, Any] | None = None, **invoice: Any) -> None:
-  """makeCompanySettings({company_name: 'Oppy Sverige', bankgiro: '123-4567'}), makeCustomer({name: 'Kund ÅÄÖ AB'}) and
+  """makeCompanySettings({company_name: 'Exempelbolaget Sverige', bankgiro: '123-4567'}), makeCustomer({name: 'Kund ÅÄÖ AB'}) and
   makeInvoice({invoice_number: '2621', invoice_date: '2026-07-21', items: []})."""
-  await upsert_settings(session, company, user.id, **{"company_name": "Oppy Sverige", "bankgiro": "123-4567", **(settings or {})})
+  await upsert_settings(session, company, user.id, **{"company_name": "Exempelbolaget Sverige", "bankgiro": "123-4567", **(settings or {})})
   customer_id = invoice.pop("customer_id", ...)
   if customer_id is ...:
     customer_id = await insert_customer(session, company, user.id, "Kund ÅÄÖ AB")

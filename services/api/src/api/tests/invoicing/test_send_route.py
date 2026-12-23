@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/[id]/send/__tests__/route.test.ts (39 cases, each it.each row counted): POST
+"""Port of src/app/api/invoices/[id]/send/__tests__/route.test.ts (45 cases, each it.each row counted): POST
 /invoices/{id}/send.
 
 The TS queued the Supabase reads and mocked react-pdf, the email service, the tracked delivery, the journal generator,
@@ -15,6 +15,7 @@ from uuid import UUID
 
 import httpx
 import pytest
+from api.bookkeeping import document_service
 from api.dimensions.errors import MandatoryDimensionMissingError
 from api.events.bus import event_bus
 from api.invoices import issue_and_book, numbering, send_endpoints
@@ -213,6 +214,10 @@ async def documents(session: AsyncSession, company: UUID) -> list[dict[str, Any]
     text("SELECT id, file_name, journal_entry_id, upload_source FROM document_attachments WHERE company_id = :c ORDER BY created_at"), {"c": company}
   )
   return [dict(r) for r in rows.mappings().all()]
+
+
+async def link_basis(session: AsyncSession, document_id: Any) -> str | None:
+  return (await session.execute(text("SELECT link_basis FROM document_attachments WHERE id = :d"), {"d": document_id})).scalar_one()
 
 
 def code(res: httpx.Response) -> str:
@@ -480,6 +485,7 @@ async def test_sends_the_invoice_email_issues_it_and_books_it_for_accrual(
   assert body["deliveryId"] is not None
   [document] = await documents(session, company)
   assert document["journal_entry_id"] == invoice["journal_entry_id"]
+  assert await link_basis(session, document["id"]) == "system_derived"
   assert await deliveries(session) == [{"channel": "email", "status": "sent"}]
   assert "invoice.sent" in emitted
 
@@ -818,3 +824,100 @@ async def test_renders_the_final_pdf_as_if_already_sent(
   assert len(render_spy.calls) == 1
   assert render_spy.last.invoice["status"] == "sent"
   assert render_spy.last.invoice["invoice_number"] == "F-2024001"
+
+
+async def test_refuses_a_delivery_note_before_anything_is_issued(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService
+) -> None:
+  """It is marked sent, never emailed."""
+  await seed(session, company, user, document_type="delivery_note")
+  res = await client.post(URL)
+  assert res.status_code == 400
+  assert code(res) == "INVOICE_SEND_DELIVERY_NOTE"
+  assert await deliveries(session) == []
+  assert email_service.sent == []
+
+
+async def test_refuses_a_credit_note_imported_without_a_link_before_a_number_is_taken(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService, numbers: list[Any]
+) -> None:
+  await seed(session, company, user, invoice_number=None, total=-500)
+  res = await client.post(URL)
+  assert res.status_code == 400
+  assert code(res) == "INVOICE_CREDIT_NOTE_NOT_ISSUABLE"
+  assert numbers == []
+  assert await deliveries(session) == []
+  assert email_service.sent == []
+
+
+async def test_refuses_a_deferred_credit_with_the_original_booking_code_and_emails_nothing(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService
+) -> None:
+  """accounted#45: the unbooked original has no räkenskapsår of its own, so it cannot be booked before the credit."""
+  await seed_credit(session, company, user, period=False)
+  await insert_fiscal_period(session, user.id, company, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
+  await session.execute(text("UPDATE invoices SET invoice_date = '2025-02-01' WHERE id = :i"), {"i": CREDIT_ID})
+  await upsert_settings(session, company, user.id, defer_invoice_booking=True)
+  res = await client.post(CREDIT_URL)
+  assert res.status_code == 400
+  assert code(res) == "INVOICE_CREDIT_ORIGINAL_BOOK_FAILED"
+  assert res.json()["error"]["details"]["original_booking_code"] == "INVOICE_BOOK_NO_FISCAL_PERIOD"
+  assert (await row(session, CREDIT_ID))["status"] == "draft"
+  assert await posted_entries(session, company) == []
+  assert email_service.sent == []
+
+
+async def test_sends_a_quote_as_a_quote(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService) -> None:
+  """crm#1202: it never books, its decision (quote_status) is left alone, and the reply names it."""
+  await seed(session, company, user, document_type="quote", invoice_number="OF-001", quote_status="open", valid_until=date(2024, 7, 15))
+  res = await client.post(URL)
+  assert res.status_code == 200
+  assert res.json()["message"] == "Offerten har skickats till kund@test.se"
+  assert len(email_service.sent) == 1
+  assert await posted_entries(session, company) == []
+  quote = await row(session)
+  assert (quote["status"], quote["quote_status"]) == ("sent", "open")
+
+
+async def attach(session: AsyncSession, company: UUID, user: User, name: str, content: bytes) -> UUID:
+  document = await document_service.upload_document(
+    session, user.id, company, {"name": name, "buffer": content, "type": "application/pdf"}, {"upload_source": "file_upload"}
+  )
+  await session.execute(
+    text("INSERT INTO invoice_attachments (company_id, invoice_id, document_id, created_at) VALUES (:c, :i, CAST(:d AS uuid), clock_timestamp())"),
+    {"c": company, "i": INVOICE_ID, "d": str(document["id"])},
+  )
+  return UUID(str(document["id"]))
+
+
+async def test_emails_the_invoices_own_attachments_with_the_delivery(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService
+) -> None:
+  """crm#1269: after the invoice's own PDF, in the order they were added."""
+  await seed(session, company, user)
+  await attach(session, company, user, "tidrapport-juli.pdf", b"%PDF-1.7 time report")
+  await attach(session, company, user, "avtal.pdf", b"%PDF-1.7 contract")
+  res = await client.post(URL)
+  assert res.status_code == 200
+  [sent] = email_service.sent
+  assert [(a.filename, a.content, a.content_type) for a in sent.attachments[1:]] == [
+    ("tidrapport-juli.pdf", b"%PDF-1.7 time report", "application/pdf"),
+    ("avtal.pdf", b"%PDF-1.7 contract", "application/pdf"),
+  ]
+  assert sent.attachments[0].filename.startswith("Test Firma x Test AB Faktura nr F-2024001")
+
+
+async def test_refuses_attachments_over_the_size_limit_before_a_number_is_allocated_or_anything_issued(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService, numbers: list[Any]
+) -> None:
+  await seed(session, company, user, invoice_number=None)
+  document = await attach(session, company, user, "ritning.pdf", b"%PDF-1.7 drawing")
+  await session.execute(text("UPDATE document_attachments SET file_size_bytes = 26214401 WHERE id = :d"), {"d": document})
+  res = await client.post(URL)
+  assert res.status_code == 400
+  assert code(res) == "INVOICE_ATTACHMENTS_TOO_LARGE"
+  assert "25 MB" in res.json()["error"]["message"]
+  assert await deliveries(session) == []
+  assert numbers == []
+  assert await posted_entries(session, company) == []
+  assert email_service.sent == []

@@ -108,6 +108,37 @@ def invoice_shows_ocr_reference(company: Mapping[str, Any], lang: str) -> bool:
   return _show(company.get("invoice_show_ocr"), True) and lang == "sv" and (invoice_prints_bankgiro(company) or invoice_prints_plusgiro(company))
 
 
+def invoice_ocr_reference(company: Mapping[str, Any], invoice_number: str) -> str:
+  """invoiceOcrReference: the invoice number's digits and a Luhn (10-modulen) check digit, with Bankgirot's length digit
+  between the two when the company has switched it on (company_settings.invoice_ocr_length_digit). Which form a bankgiro
+  accepts is set in the company's agreement with its bank, so the form is the company's to choose. A number the
+  length-digit form cannot carry (more than 23 digits) keeps the plain form."""
+  if company.get("invoice_ocr_length_digit"):
+    with_length = luhn.generate_length_digit_ocr_reference(invoice_number)
+    return luhn.generate_ocr_reference(invoice_number) if with_length is None else with_length
+  return luhn.generate_ocr_reference(invoice_number)
+
+
+type InvoicePaymentReferenceType = Literal["ocr", "invoice_number"]
+
+
+@dataclass(frozen=True, slots=True)
+class InvoicePaymentReference:
+  """`reference` is what the payer writes with the payment; None while the invoice has no number."""
+
+  type: InvoicePaymentReferenceType
+  reference: str | None
+
+
+def invoice_payment_reference(company: Mapping[str, Any], invoice_number: str | None, lang: str) -> InvoicePaymentReference:
+  """invoicePaymentReference: the reference an invoice asks the payer to quote, the OCR reference when the invoice shows
+  one, otherwise its number. The one place that chooses between the two. `company` has the invoice's payee applied."""
+  number = js_trim(invoice_number or "") or None
+  if invoice_shows_ocr_reference(company, lang):
+    return InvoicePaymentReference("ocr", invoice_ocr_reference(company, number) if number else None)
+  return InvoicePaymentReference("invoice_number", number)
+
+
 # ── payment-rows.ts ──
 
 
@@ -173,9 +204,7 @@ def build_invoice_payment_rows(*, company: Mapping[str, Any], invoice: Mapping[s
   push(bank_code_label_key(invoice.get("currency") or "SEK"), _clean(company.get("bank_code")))
   push("payment_link", _clean(invoice.get("payment_link_url")))
 
-  invoice_number = _clean(invoice.get("invoice_number"))
-  if invoice_shows_ocr_reference(company, lang):
-    reference = InvoicePaymentRow(key="ocr", label=labels["ocr"], value=luhn.generate_ocr_reference(invoice_number) if invoice_number else "-", emphasis=True)
-  else:
-    reference = InvoicePaymentRow(key="message", label=labels["message"], value=invoice_number or "-", emphasis=True)
+  asked = invoice_payment_reference(company, invoice.get("invoice_number"), lang)
+  key = "ocr" if asked.type == "ocr" else "message"
+  reference = InvoicePaymentRow(key=key, label=labels[key], value=asked.reference or "-", emphasis=True)
   return [*methods[: INVOICE_PAYMENT_ROW_LIMIT - 1], reference]

@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/bulk-book/__tests__/route.test.ts (14): POST /invoices/bulk-book.
+"""Port of src/app/api/invoices/bulk-book/__tests__/route.test.ts (15): POST /invoices/bulk-book.
 
 The TS mocked issueAndBookInvoice and bookInvoiceDeferred. Here both run for real (the F-number, the verifikat
 through the engine, the archived PDF with the template as `render_spy`, the manual delivery), wrapped by `calls` so a
@@ -217,6 +217,17 @@ async def test_skips_already_booked_sent_invoices_without_touching_the_engine(
   [item] = res.json()["data"]["results"]
   assert (item["status"], item["error_code"]) == ("failed", "INVOICE_BOOK_ALREADY_BOOKED")
   assert calls.book == []
+
+
+async def test_rejects_a_credit_note_imported_without_a_link_per_item_before_anything_is_issued(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, calls: Calls
+) -> None:
+  await settings(session, company, user)
+  await draft(session, company, user, UUID_1, total=-500)
+  res = await client.post(URL, json={"ids": [str(UUID_1)]})
+  [item] = res.json()["data"]["results"]
+  assert (item["id"], item["status"], item["error_code"]) == (str(UUID_1), "failed", "INVOICE_BOOK_NOT_BOOKABLE")
+  assert calls.issue == []
 
 
 async def test_rejects_credit_notes_and_non_invoice_document_types_per_item(

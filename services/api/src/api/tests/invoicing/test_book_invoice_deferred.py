@@ -34,7 +34,7 @@ class Fakes:
   entry: Any = None
   entry_error: BaseException | None = None
   document_id: Any = "document-1"
-  schedules: Any = field(default_factory=lambda: type("Accrual", (), {"created": 0, "failed": 0})())
+  schedules: Any = field(default_factory=lambda: type("Accrual", (), {"created": 0, "failed": 0, "releases_failed": 0})())
   create_calls: list[tuple[Any, ...]] = field(default_factory=list)
   cancel_calls: list[tuple[Any, ...]] = field(default_factory=list)
   link_calls: list[tuple[Any, ...]] = field(default_factory=list)
@@ -160,7 +160,7 @@ async def test_reports_accrual_schedule_failures_as_warnings_not_errors(session:
   fakes.entry = {"id": str(entry_id)}
   # No delivered PDF found.
   fakes.document_id = None
-  fakes.schedules = type("Accrual", (), {"created": 0, "failed": 1})()
+  fakes.schedules = type("Accrual", (), {"created": 0, "failed": 1, "releases_failed": 0})()
 
   result = await book(session, company, user, invoice)
 

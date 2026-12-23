@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import TypeAdapter, ValidationError
@@ -35,7 +35,7 @@ from starlette.responses import Response
 from api.bookkeeping import period_service
 from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.rows import pg_error_code, pg_error_message
-from api.common.api_schemas.banking import LinkInvoiceToVoucherSchema
+from api.common.api_schemas.banking import LinkInvoiceToVoucherSchema, VoucherCandidatesQuerySchema
 from api.common.api_schemas.invoices import ConvertQuotePartSchema, SetQuoteStatusSchema, UpdateInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
@@ -43,10 +43,11 @@ from api.common.http import PRIVATE_NO_STORE_HEADERS, private_no_store
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
-from api.common.validate import ValidationFailed, validate_body
+from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import js_trim, safe_parse, zod_output
 from api.common.zod import uuid as zod_uuid
 from api.currency import riksbanken
+from api.currency.currency_utils import sek_of_foreign
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.invoices import build_invoice_write, convert_to_invoice, drafts, payee, voucher_matching
@@ -55,12 +56,14 @@ from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient_statuses
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
 from api.invoices.invoice_customer import invoice_lacks_customer
+from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES
 from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure, peek_next_invoice_number
 from api.invoices.peppol_failed_invoices import list_peppol_failed_invoice_ids
 from api.invoices.quote_partial_invoice import QuoteInvoicePart
 from api.invoices.quote_status import format_quote_number
 from api.invoices.rows import select_invoice_columns, select_invoice_with_customer_and_items, select_one
-from api.money import from_double, round_ore, to_double
+from api.invoices.voucher_label import parse_voucher_number
+from api.money import Number, from_double, to_double
 from api.onboarding import service as onboarding_service
 from api.sales_orders.convert import convert_to_sales_order
 from api.sales_orders.result import service_failure_response
@@ -475,8 +478,8 @@ async def refresh_invoice_exchange_rate(ctx: RouteContext, invoice_id: str) -> R
   if stored_rate is not None and to_double(stored_rate) == rate_value and invoice["exchange_rate_date"] == rate["date"]:
     return _json({"data": invoice})
 
-  def to_sek(amount: Any) -> Decimal:
-    return refresh_fx_to_sek(amount, rate_value)
+  def to_sek(amount: Any) -> Number:
+    return sek_of_foreign(from_double(to_double(amount)), from_double(rate_value))
 
   try:
     async with ctx.session.begin_nested():
@@ -590,11 +593,6 @@ async def convert_invoice(request: Request, ctx: RouteContext, invoice_id: str) 
   return _json({"data": result.invoice})
 
 
-def refresh_fx_to_sek(amount: Any, rate: float) -> Decimal:
-  """The refresh's SEK twin, `roundOre(amount * rate.rate)` over the PostgREST double (parity: invoicing/refresh_fx_to_sek)."""
-  return round_ore(to_double(amount) * rate)
-
-
 def _numeric_or_none(value: Any) -> Decimal | None:
   return None if value is None else from_double(to_double(value))
 
@@ -603,16 +601,30 @@ def _numeric_or_none(value: Any) -> Decimal | None:
 
 
 _VOUCHER_CANDIDATE_COLUMNS = (
-  "i.id, i.invoice_number, i.status, i.currency, i.total, i.paid_amount, i.remaining_amount, i.due_date, i.paid_at, i.exchange_rate, i.customer_id,"
+  "i.id, i.invoice_number, i.status, i.currency, i.total, i.paid_amount, i.remaining_amount, i.due_date, i.paid_at, i.exchange_rate, i.journal_entry_id,"
+  + " i.customer_id,"
   + " (SELECT jsonb_build_object('id', cu.id, 'name', cu.name) FROM customers cu WHERE cu.id = i.customer_id) AS customer"
 )
 
 
 @router.get("/invoices/{invoice_id}/voucher-candidates", summary="Posted verifikat that could be this invoice's payment", response_model=None)
 @with_route_context("invoice.voucher_candidates")
-async def list_invoice_voucher_candidates(ctx: RouteContext, invoice_id: str) -> Response:
+async def list_invoice_voucher_candidates(
+  request: Request, ctx: RouteContext, invoice_id: str, voucher: Annotated[str | None, Query(description="A verifikat's number, such as A17")] = None
+) -> Response:
   """Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
-  PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak."""
+  PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.
+
+  A person picks here, so a verifikat that settles several invoices is offered too, with what it has left after the
+  invoices already linked to it (crm#1434): such a candidate carries `link_amount`, the share the dialog proposes, and
+  `already_linked` when other invoices use part of it. `?voucher=A17` returns only the verifikat named by that number, at
+  any date: a konstaterad kundförlust or a late payment can be booked long after the window the suggestions search."""
+  try:
+    query = validate_query(request.query_params, VoucherCandidatesQuerySchema, log=ctx.log, operation="invoice.voucher_candidates")
+  except ValidationFailed as failed:
+    return failed.response
+  voucher_text = zod_output(query).get("voucher")
+  named = parse_voucher_number(voucher_text) if voucher_text else None
   try:
     async with ctx.session.begin_nested():
       invoice = await select_invoice_columns(
@@ -625,9 +637,12 @@ async def list_invoice_voucher_candidates(ctx: RouteContext, invoice_id: str) ->
     invoice = None
   if invoice is None:
     return error_response_from_code("LINK_VOUCHER_INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
-  if invoice["status"] not in ("sent", "overdue", "partially_paid"):
+  if invoice["status"] not in MATCHABLE_INVOICE_STATUSES:
     return _json({"data": {"candidates": [], "invoice_status": invoice["status"]}})
-  candidates = await voucher_matching.find_matching_vouchers_for_invoice(ctx.session, ctx.company_id, invoice)
+  # A search text that names no voucher number has nothing to look up.
+  if voucher_text and named is None:
+    return _json({"data": {"candidates": []}})
+  candidates = await voucher_matching.find_matching_vouchers_for_invoice(ctx.session, ctx.company_id, invoice, include_shared=True, voucher=named)
   return _json({"data": {"candidates": candidates}})
 
 

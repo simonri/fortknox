@@ -20,9 +20,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.accruals_from_invoices import create_schedules_for_customer_invoice
+from api.bookkeeping.accruals_from_invoices import ACCRUAL_RELEASE_FAILED_WARNING, create_schedules_for_customer_invoice
 from api.bookkeeping.booking_mode import books_invoices_on_issue
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.delivered_invoice_document import delivered_invoice_document
 from api.bookkeeping.document_service import link_to_journal_entry
 from api.bookkeeping.entry_preview import to_entry_preview
@@ -33,10 +34,8 @@ from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.companies.entity_type import resolve_company_entity_type
-from api.invoices.issue_and_book import issue_and_book_invoice
-from api.invoices.payment_accounts import has_required_invoice_payment_account
+from api.invoices.issue_and_book import issuable, issue_and_book_invoice
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_one
-from api.invoices.seller_vat_number import has_required_seller_vat_number
 from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
 
@@ -81,8 +80,15 @@ class DeferredResult:
   details: dict[str, Any] | None = None
 
 
+def _warning_en(code: str) -> str | None:
+  """The English twin; the release warning's own text is read when it occurs."""
+  if code == "ACCRUAL_RELEASE_FAILED":
+    return ACCRUAL_RELEASE_FAILED_WARNING["message_en"]
+  return _WARNING_EN.get(code)
+
+
 def to_operation_warnings(warnings: Sequence[Mapping[str, str]]) -> list[dict[str, str]]:
-  return [{"code": w["code"], "message_sv": w["message"], "message_en": _WARNING_EN.get(w["code"], w["message"])} for w in warnings]
+  return [{"code": w["code"], "message_sv": w["message"], "message_en": _warning_en(w["code"]) or w["message"]} for w in warnings]
 
 
 def _customer_name(invoice: Mapping[str, Any]) -> str | None:
@@ -182,6 +188,8 @@ async def book_invoice_deferred(
           "message": "Fakturan bokfördes, men en eller flera periodiseringar kunde inte skapas. Kontrollera under Bokföring → Periodiseringar.",
         }
       )
+    if accrual.releases_failed > 0:
+      warnings.append({"code": ACCRUAL_RELEASE_FAILED_WARNING["code"], "message": ACCRUAL_RELEASE_FAILED_WARNING["message_sv"]})
   except PortStub:
     raise
   except Exception as err:
@@ -237,7 +245,7 @@ async def book_invoice(session: AsyncSession, *, company_id: UUID | str, user_id
     return Outcome(ok=False, code="INVOICE_NOT_FOUND")
   if invoice.get("journal_entry_id"):
     return Outcome(ok=False, code="INVOICE_BOOK_ALREADY_BOOKED")
-  if not _is_real_invoice(invoice) or invoice.get("credited_invoice_id"):
+  if not _is_real_invoice(invoice) or is_credit_note_document(invoice):
     return Outcome(ok=False, code="INVOICE_BOOK_NOT_BOOKABLE")
   if invoice.get("status") not in INVOICE_BOOKABLE_STATUSES:
     return Outcome(ok=False, code="INVOICE_BOOK_INVALID_STATUS", details={"currentStatus": invoice.get("status")})
@@ -361,7 +369,7 @@ async def bulk_book_invoices(
     if invoice is None:
       out.append(_fail_item(item_id, "INVOICE_NOT_FOUND"))
       continue
-    if not _is_real_invoice(invoice) or invoice.get("credited_invoice_id"):
+    if not _is_real_invoice(invoice) or is_credit_note_document(invoice):
       out.append(_fail_item(item_id, "INVOICE_BOOK_NOT_BOOKABLE"))
       continue
     if invoice.get("status") == "draft":
@@ -384,11 +392,9 @@ async def bulk_book_invoices(
       continue
 
     if dry_run:
-      if action == "issue_and_book" and not has_required_invoice_payment_account(settings, invoice):
-        previews.append(_fail_item(item_id, "INVOICE_SEND_PAYMENT_ACCOUNT_MISSING"))
-        continue
-      if action == "issue_and_book" and not has_required_seller_vat_number(settings, invoice):
-        previews.append(_fail_item(item_id, "INVOICE_SEND_VAT_NUMBER_MISSING"))
+      refused = issuable(invoice, settings) if action == "issue_and_book" else None
+      if refused:
+        previews.append(_fail_item(item_id, refused.code))
         continue
       preview = await _preview_invoice_entry(session, company_id, invoice, entity_type, log)
       if not preview.ok:

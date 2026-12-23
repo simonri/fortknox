@@ -10347,7 +10347,14 @@ export type ListInvoiceVoucherCandidatesData = {
      */
     invoice_id: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Voucher
+     *
+     * A verifikat's number, such as A17
+     */
+    voucher?: string | null;
+  };
   url: "/invoices/{invoice_id}/voucher-candidates";
 };
 

@@ -7,7 +7,7 @@ ported in here (db_objects python_service). Each re-authorizes the actor as a wr
 enforce_invoice_delivery_immutability trigger stays the backstop for the row's lifecycle.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -203,9 +203,11 @@ async def send_tracked_invoice_email(
   text_body: str,
   filename: str,
   pdf_buffer: bytes,
+  extra_attachments: Sequence[EmailAttachment] = (),
 ) -> TrackedInvoiceEmailResult:
   """Archive the PDF, capture the delivery snapshot, send, and record the terminal state. A snapshot that cannot be
-  persisted blocks the send (InvoiceDeliverySnapshotError)."""
+  persisted blocks the send (InvoiceDeliverySnapshotError). `extra_attachments` are the invoice's own attachments
+  (invoice_attachments.py), emailed after the PDF in this order with their original file names."""
   document = await document_service.upload_document(
     session, user_id, company_id, {"name": filename, "buffer": pdf_buffer, "type": PDF_CONTENT_TYPE}, {"upload_source": "system"}
   )
@@ -260,7 +262,7 @@ async def send_tracked_invoice_email(
       from_name=from_name,
       from_address=brand_sender.from_address or None,
       from_=from_,
-      attachments=[EmailAttachment(filename=filename, content=pdf_buffer, content_type=PDF_CONTENT_TYPE)],
+      attachments=[EmailAttachment(filename=filename, content=pdf_buffer, content_type=PDF_CONTENT_TYPE), *extra_attachments],
     )
   )
   document_id = str(document["id"])

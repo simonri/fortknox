@@ -19,7 +19,6 @@ from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.invoices.customer_share import invoice_customer_outstanding
 from api.invoices.editor_payment_summary import build_editor_payment_summary, describe_editor_payment_summary, payment_reason, payment_terms_texts
 from api.invoices.editor_voucher_preview import propose_credit_note_send_lines, propose_draft_send_lines
-from api.invoices.endpoints import refresh_fx_to_sek
 from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
 from api.invoices.late_payment_interest import calculate_late_payment_interest
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
@@ -62,11 +61,6 @@ def test_peppol_bis_billing(parity_fixture, assert_parity, monkeypatch: pytest.M
     lambda case: generate_peppol_bis_billing_invoice(case["invoice"], case["customer"], case["items"], case["company"]),
     parity_fixture("invoicing/peppol_bis_billing.expected.json.gz"),
   )
-
-
-def test_refresh_fx_to_sek(parity_fixture, assert_parity) -> None:
-  # The amount is the PostgREST double and the rate Riksbanken's double: both arrive as JSON numbers.
-  assert_parity(refresh_fx_to_sek, parity_fixture("invoicing/refresh_fx_to_sek.expected.json.gz"), args=lambda a: [Decimal(str(a[0])), float(a[1])])
 
 
 class _NestedSession:
