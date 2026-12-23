@@ -96,17 +96,17 @@ api.vat.service.is_account_vat_treatment,vat,banking.api.01,src/lib/vat/account-
 api.vat.service.resolve_vat_treatment_ruta,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (categorize account_override: reconcileRcBasisWithCostAccount),done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
 api.mcp.service.bank_connector_mode,mcp,banking.api.01,src/lib/connect/instance/upstreams.ts:bankConnectorMode (Enable Banking requests via the hosted connector),todo,
 api.mcp.service.get_authorization_header,mcp,banking.api.01,src/lib/connect/upstreams/enable-banking-jwt.ts:getAuthorizationHeader (the Enable Banking API JWT),todo,
-api.mcp.service.with_connector_auth,mcp,banking.api.01,"src/lib/connect/hosted/with-connector-auth.ts:withConnectorAuth (+ ConnectorContext, ValidatedConnectorKey owner values; the /connect/bank proxy)",todo,
-api.mcp.service.reserve_upstream,mcp,banking.api.01,src/lib/connect/hosted/upstream-budget.ts:reserveUpstream (/connect/bank proxy),todo,
-api.mcp.service.count_held_connections,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:countHeldConnections (/connect/bank proxy),todo,
-api.mcp.service.delete_pending_connection_by_id,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:deletePendingConnectionById (/connect/bank proxy),todo,
-api.mcp.service.create_pending_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:createPendingConnection (/connect/bank proxy),todo,
-api.mcp.service.find_pending_by_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findPendingByState (/connect/bank proxy),todo,
-api.mcp.service.activate_by_pending_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:activateByPendingState (/connect/bank proxy),todo,
-api.mcp.service.find_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByHandle (/connect/bank proxy),todo,
-api.mcp.service.find_by_account_uid,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByAccountUid (/connect/bank proxy),todo,
-api.mcp.service.touch_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:touchConnection (/connect/bank proxy),todo,
-api.mcp.service.revoke_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:revokeByHandle (/connect/bank proxy),todo,
+api.mcp.service.with_connector_auth,mcp,banking.api.01,"src/lib/connect/hosted/with-connector-auth.ts:withConnectorAuth (+ ConnectorContext, ValidatedConnectorKey owner values; the /connect/bank proxy)",dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.reserve_upstream,mcp,banking.api.01,src/lib/connect/hosted/upstream-budget.ts:reserveUpstream (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.count_held_connections,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:countHeldConnections (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.delete_pending_connection_by_id,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:deletePendingConnectionById (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.create_pending_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:createPendingConnection (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.find_pending_by_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findPendingByState (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.activate_by_pending_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:activateByPendingState (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.find_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByHandle (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.find_by_account_uid,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByAccountUid (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.touch_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:touchConnection (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
+api.mcp.service.revoke_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:revokeByHandle (/connect/bank proxy),dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
 api.mcp.service.sign_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:signConnectorState (/connect/bank proxy),todo,
 api.mcp.service.verify_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:verifyConnectorState (/connect/bank proxy; the Enable Banking callback's connector bounce),todo,
 api.mcp.service.is_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:isConnectorState (the Enable Banking callback's connector bounce),todo,

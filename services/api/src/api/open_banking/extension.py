@@ -81,7 +81,6 @@ from api.open_banking.bank_sync import (
   persist_bank_sync_failure,
 )
 from api.open_banking.claimed_accounts import has_selectable_accounts
-from api.open_banking.connect_proxy import hosted_eb_callback
 from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_INCOMPLETE
 from api.open_banking.mirror_card_account import is_mirror_card_account, is_synced_account
 from api.open_banking.open_payments_sibling import find_open_payments_sibling, open_payments_sibling_message
@@ -92,6 +91,7 @@ from api.open_banking.run_connection_sync import run_connection_sync
 from api.open_banking.sync_all import CONTINUE_INITIAL_BACKFILL_ACTOR
 from api.open_banking.sync_failure_event import emit_bank_sync_failed
 from api.open_banking.trigger_sync import trigger_connection_sync
+from api.settings import settings
 from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR, aggregator_of
 from api.transactions.bank_feed_switch_campaign import (
   ENABLE_BANKING_SUNSET_MESSAGE,
@@ -419,6 +419,14 @@ async def attach_session(request: Request, ctx: ExtensionContext | None) -> Resp
     return _error(ctx, error)
 
 
+def eb_callback_url() -> str:
+  """The Enable Banking redirect_url: the web app's /extensions/enable-banking/callback on FRONTEND_BASE_URL
+  (Accounted's `${NEXT_PUBLIC_APP_URL}/api/extensions/enable-banking/callback`; PLAN 1 decision 4 drops /api). The
+  bank's redirect carries no bearer, so the web page is the hop that calls the API route with one (DECISIONS banking
+  gate)."""
+  return f"{re.sub(r'/+$', '', settings.FRONTEND_BASE_URL)}/extensions/enable-banking/callback"
+
+
 # ── POST /connect ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -653,7 +661,7 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
             409,
           )
 
-    redirect_url = hosted_eb_callback()
+    redirect_url = eb_callback_url()
 
     # The host the user started from: the callback reads it back to return the browser home. An unregistered Host
     # header, or a failed lookup, collapses to the canonical origin.

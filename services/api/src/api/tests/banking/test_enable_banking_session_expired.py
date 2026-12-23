@@ -27,7 +27,7 @@ from api.open_banking.api_client import (
   is_session_expired_response,
   start_authorization,
 )
-from api.open_banking.connect_proxy import hosted_eb_callback
+from api.open_banking.extension import eb_callback_url
 from api.settings import settings
 from api.tests.banking import test_enable_banking_connect_route as connect_suite
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
@@ -223,7 +223,7 @@ class TestConnectPsuTypePersistence:
     # The provider-facing redirect URI is untouched: Enable Banking keeps sending the browser to the one registered
     # callback.
     [start_args] = h.start_calls
-    assert start_args[2] == hosted_eb_callback()
+    assert start_args[2] == eb_callback_url()
 
   async def test_never_records_an_unregistered_request_host_it_collapses_to_the_canonical_origin(
     self, h: connect_suite.Harness, session: AsyncSession, company: UUID, user: User

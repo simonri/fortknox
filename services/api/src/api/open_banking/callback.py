@@ -7,9 +7,9 @@ cash-account mirroring), then streams a client-side redirect. The finalize work 
 cancels the stream, not the task, so the session persistence, the mirror and the consent_granted audit event are
 not lost.
 
-The connector branch: a self-hosted instance started the authorization through /connect/bank, which replaced the
-upstream state with a signed connector state carrying the instance's return URL; the browser is bounced back there
-with the code, no session is created here.
+The connector branch: a self-hosted instance started the authorization through the hosted connect proxy (outside this
+repo since the f55bc8614 pin), which replaced the upstream state with a signed connector state carrying the instance's
+return URL; the browser is bounced back there with the code, no session is created here.
 
 Every helper is called through its module so a test replaces it the way the TS test mocked the module.
 """
@@ -111,20 +111,23 @@ async def _find_pending(session: AsyncSession, state: str, columns: str) -> dict
 async def _handle_denial(session: AsyncSession, error: str, error_description: str | None, state: str | None, base_url: str) -> Response:
   user_message = error_messages.get_bank_connection_error_message(error, error_description)
   denial_reason = error_messages.classify_bank_connection_denial(error, error_description)
-  log_denied = log.warning if denial_reason == "cancelled" else log.error
-  log_denied("[enable-banking] Bank authorization denied", error=error, error_description=error_description, has_state=bool(state))
+  # Whatever the bank answers here is the bank's outcome, not a failure of ours: warn level, with the classified reason
+  # in the line so a fullmakt problem stays filterable apart from the cancels.
+  log_reason = denial_reason or "provider_error"
+  log.warning("[enable-banking] Bank authorization denied", error=error, error_description=error_description, reason=log_reason, has_state=bool(state))
 
   if state:
     try:
       pending = await _find_pending(session, state, "id, user_id, company_id, bank_name, psu_type, status, oauth_origin")
       if pending:
-        log_denied(
+        log.warning(
           "[enable-banking] Authorization denied details",
           connection_id=pending["id"],
           user_id=pending["user_id"],
           bank_name=pending["bank_name"],
           error_code=error,
           error_description=error_description,
+          reason=log_reason,
         )
         # Each write was its own committed call in the TS; a failed one is logged and the denial still redirects.
         try:
@@ -243,7 +246,12 @@ async def _callback(request: Request, session: AsyncSession, info: Any, *, json_
   except DBAPIError as e:
     pending, find_error = None, str(e.orig)
   if pending is None:
-    log.error("[enable-banking] No pending connection for oauth_state", findError=find_error, state=state, hasCode=bool(code))
+    # No row is the person's outcome: an old tab, a callback that already completed, or an attempt replaced by a newer
+    # one. Only a failed lookup is ours.
+    if find_error:
+      log.error("[enable-banking] No pending connection for oauth_state", findError=find_error, state=state, hasCode=bool(code))
+    else:
+      log.warning("[enable-banking] No pending connection for oauth_state", state=state, hasCode=bool(code))
     return _redirect(f"{base_url}/settings/banking?bank_error={encode_uri_component(error_messages.get_bank_connection_error_message('invalid_state'))}")
 
   return_origin = await trusted_origin.resolve_trusted_app_origin(pending["oauth_origin"], on_lookup_failure="canonical", session=session)
@@ -271,7 +279,12 @@ async def _callback(request: Request, session: AsyncSession, info: Any, *, json_
       return await finalize_connection(session, pending, code, connector_state, state)
     except Exception as finalize_error:
       reason = str(finalize_error)
-      log.error("[enable-banking] Callback error", message=reason, name=type(finalize_error).__name__, connectionId=pending["id"])  # noqa: TRY400
+      # A named PT409 refusal from finalize_bank_callback is the finalizer refusing on purpose; anything else is a real
+      # failure.
+      if getattr(finalize_error, "code", None) == "PT409":
+        log.warning("[enable-banking] Callback error", message=reason, connectionId=pending["id"])
+      else:
+        log.exception("[enable-banking] Callback error", message=reason, name=type(finalize_error).__name__, connectionId=pending["id"])
       await _emit(
         session,
         BankConnectionFinalizeFailed(
@@ -324,7 +337,7 @@ async def finalize_connection(session: AsyncSession, pending: dict[str, Any], co
   async with session.begin_nested():
     snapshot = await configuration.read_bank_callback_configuration(session, pending["company_id"], pending["user_id"], pending["id"], oauth_state)
   pending = {**pending, **snapshot["connection"], "accounts_data": snapshot["connection"]["accounts_data"]}
-  log.info("[enable-banking] Exchanging code for session", connectionId=pending["id"], userId=pending["user_id"], codeLength=len(code))
+  log.info("Exchanging code for session", connectionId=pending["id"], userId=pending["user_id"], codeLength=len(code))
   session_data = await api_client.create_session(code, connector_state or None)
   try:
     # Preparation reads and the finalizer's writes share one savepoint: a failure leaves nothing behind.
@@ -378,7 +391,7 @@ async def prepare_bank_session(
   accounts = list(session_data.get("accounts") or [])
   consent_expires_at = (session_data.get("access") or {}).get("valid_until")
   log.info(
-    "[enable-banking] Session created successfully",
+    "Session created successfully",
     connectionId=pending["id"],
     sessionId="[REDACTED]",
     accountCount=len(accounts),

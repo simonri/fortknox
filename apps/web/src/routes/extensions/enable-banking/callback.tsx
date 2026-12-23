@@ -5,7 +5,7 @@ import { useAuth } from "@/providers/auth";
 
 /*
  * The browser hop of the Enable Banking PSD2 callback (lib/banking/enable-banking-callback.ts). The bank redirects
- * here (the redirect_url the API registers, api.open_banking.connect_proxy.hosted_eb_callback); the page calls the
+ * here (the redirect_url the API registers, api.open_banking.extension.eb_callback_url); the page calls the
  * API route of the same path with the bearer and navigates to its answer. Meanwhile it shows the finalize page's
  * opening chunk (finalize-page.ts renderFinalizeShell), with the copy it used when the bank name is unknown: the
  * bank name only arrives with the API's answer (DECISIONS banking gate). The `started` guard keeps a second effect
@@ -45,7 +45,11 @@ function EnableBankingCallbackPage() {
         className="mb-6 h-8 w-8 animate-spin rounded-full border-2 border-border border-t-foreground motion-reduce:[animation-duration:2.5s]"
         aria-hidden="true"
       />
-      <div className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">
+      <div className="mb-3.5 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <span
+          className="h-1.5 w-1.5 rounded-full bg-warm-accent"
+          aria-hidden="true"
+        />
         Bankanslutning
       </div>
       <h1 className="mb-3 text-xl font-medium">Slutför bankanslutningen…</h1>

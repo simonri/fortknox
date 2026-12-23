@@ -40,12 +40,12 @@ from api.companies.entitlement_keys import CAPABILITY
 from api.companies.scoping import clear_scope, scope_session
 from api.events.bus import event_bus
 from api.integrations.context_factory import ExtensionServices
-from api.integrations.registry import extension_registry
 from api.open_banking import api_client, bank_sync, cron_plan, sync, sync_all, sync_failure_event, sync_lease
 from api.open_banking.consent_expiry_notification import send_consent_expiry_notification
 from api.open_banking.mirror_card_account import is_synced_account
 from api.reconciliation import service as reconciliation
 from api.settings import settings
+from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR
 from api.transactions.bank_feed_switch_campaign import enable_banking_sunset
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
@@ -58,12 +58,6 @@ PROVEN_ALIVE_S = 24 * 60 * 60
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 
 
-class ExtensionDisabled(RuntimeError):
-  """The TS's 503 `{ error: 'Enable Banking extension is not enabled', code: 'EXTENSION_DISABLED' }`."""
-
-  code = "EXTENSION_DISABLED"
-
-
 def _ts(value: Any) -> float | None:
   if value is None:
     return None
@@ -73,9 +67,11 @@ def _ts(value: Any) -> float | None:
 
 
 async def run_health_probe(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
-  if not extension_registry.get("enable-banking"):
-    ctx.log.warning("enable-banking extension is not enabled; cron refused")
-    raise ExtensionDisabled("Enable Banking extension is not enabled")
+  # The Enable Banking feed is over: a probe would only spend a call at a provider that is gone, and a 'dead' verdict
+  # would tell the person to renew a consent nobody can use. The rows keep their state.
+  if enable_banking_sunset():
+    ctx.log.info("enable banking sunset: session probe skipped")
+    return {"sunset": True, "candidates": 0, "sessions": 0, "probed": 0, "probedDead": 0, "probeResults": []}
 
   start = time.monotonic()
   now = time.time()
@@ -91,10 +87,12 @@ async def run_health_probe(session: AsyncSession, ctx: CronContext) -> dict[str,
             text("""
               SELECT id, company_id, user_id, bank_name, session_id, status, last_synced_at, last_expiry_notification_at
                 FROM bank_connections
-               WHERE status IN ('active', 'pending_selection') AND session_id IS NOT NULL
+               WHERE aggregator = :aggregator AND status IN ('active', 'pending_selection') AND session_id IS NOT NULL
                ORDER BY last_synced_at ASC NULLS FIRST
                LIMIT 100
-            """)
+            """),
+            # Enable Banking sessions only: an Open Payments consent id means nothing to it.
+            {"aggregator": ENABLE_BANKING_AGGREGATOR},
           )
         )
         .mappings()
@@ -149,7 +147,7 @@ async def run_health_probe(session: AsyncSession, ctx: CronContext) -> dict[str,
 
 
 async def _run(name: str, run: Any) -> dict[str, Any]:
-  @with_cron_context(name)
+  @with_cron_context(name, require_extension="enable-banking")
   async def wrapped(ctx: CronContext) -> dict[str, Any]:
     with db_context(DBContext(actor_type="cron", actor_label=name)):
       async with AsyncSessionMaker() as session:
@@ -160,9 +158,14 @@ async def _run(name: str, run: Any) -> dict[str, Any]:
   return await wrapped()
 
 
+async def run_health_probe_cron() -> dict[str, Any]:
+  """The `open_banking.health_probe` actor's body: skipped when this installation does not run Enable Banking."""
+  return await _run("cron.bank_session_probe", run_health_probe)
+
+
 @actor(actor_name="open_banking.health_probe", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("30 4 * * *"))
 async def open_banking_health_probe() -> None:
-  await _run("cron.bank_session_probe", run_health_probe)
+  await run_health_probe_cron()
 
 
 # ── open_banking.continue_initial_backfill: PATCH /accounts' initial backfill past its 60 s race ─────────────────────

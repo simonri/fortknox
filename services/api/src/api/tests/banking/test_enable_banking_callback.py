@@ -1,4 +1,4 @@
-"""Port of src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts (35): GET
+"""Port of src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts (38): GET
 /extensions/enable-banking/callback.
 
 As in the TS, the configuration reader and finalizer, the session exchange, the ledger resolver, the cross-company
@@ -35,12 +35,15 @@ from api.tests.ledger.owner_fakes import fake_if_stubbed
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
 IBAN = "SE0000000000000000000001"
 EXPIRES = "2027-12-31T00:00:00Z"
 ACCOUNT = {"uid": "a", "currency": "SEK", "account_id": {"iban": IBAN}, "name": "Bank"}
+NO_PENDING = "[enable-banking] No pending connection for oauth_state"
+CALLBACK_ERROR = "[enable-banking] Callback error"
 CONNECTOR_STATE = "ck1.signed-for-instance.sig"
 
 
@@ -269,6 +272,15 @@ def location(res: httpx.Response) -> str:
   return res.headers.get("location") or ""
 
 
+def levels_of(logs: Any, event: str) -> list[str]:
+  return [entry["log_level"] for entry in logs if entry["event"] == event]
+
+
+def route_errors(logs: Any) -> list[Any]:
+  """The callback's own error lines (the session-timeout middleware logs one of its own: the test env has no secret)."""
+  return [entry for entry in logs if entry["log_level"] == "error" and entry["event"].startswith("[enable-banking]")]
+
+
 def query_of(url: str) -> dict[str, str]:
   return {k: v[0] for k, v in parse_qs(urlsplit(url).query, keep_blank_values=True).items()}
 
@@ -286,10 +298,33 @@ class TestAuthenticationAndRedirects:
 
   async def test_rejects_an_unknown_state_without_consulting_the_user_or_exchanging_the_code(self, h: Harness, client: httpx.AsyncClient) -> None:
     await h.session.execute(text("DELETE FROM bank_connections WHERE id = :id"), {"id": h.connection_id})
-    res, _ = await complete(client)
+    with capture_logs() as logs:
+      res, _ = await complete(client)
     assert "Starta bankkopplingen på nytt" in query_of(location(res))["bank_error"]
     assert h.calls["initiator"] == []
     assert h.calls["create"] == []
+    # An old tab or a callback that already ran: the person's outcome, not ours.
+    assert levels_of(logs, NO_PENDING) == ["warning"]
+    assert route_errors(logs) == []
+
+  async def test_keeps_a_failed_state_lookup_at_error_level(self, h: Harness, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    real_text = callback.text
+    monkeypatch.setattr(callback, "text", lambda sql: real_text(sql.replace("FROM bank_connections", "FROM no_such_bank_connections")))
+    with capture_logs() as logs:
+      res, _ = await complete(client)
+    assert "bank_error=" in location(res)
+    assert levels_of(logs, NO_PENDING) == ["error"]
+
+  async def test_logs_a_named_pt409_finalize_refusal_at_warn_and_any_other_finalize_failure_at_error(self, h: Harness, client: httpx.AsyncClient) -> None:
+    h.finalize_error = CashAccountRpcError("BANK_CALLBACK_MIRROR_CLAIMED", "PT409")
+    with capture_logs() as logs:
+      await complete(client)
+    assert [(e["log_level"], e["message"]) for e in logs if e["event"] == CALLBACK_ERROR] == [("warning", "BANK_CALLBACK_MIRROR_CLAIMED")]
+    await h.insert_pending()
+    h.finalize_error = CashAccountRpcError("canceling statement due to statement timeout", "57014")
+    with capture_logs() as logs:
+      await complete(client)
+    assert [(e["log_level"], e["message"]) for e in logs if e["event"] == CALLBACK_ERROR] == [("error", "canceling statement due to statement timeout")]
 
   async def test_refuses_a_different_initiator_without_changing_the_row(self, h: Harness, other_client: httpx.AsyncClient) -> None:
     before = await h.row()
@@ -405,6 +440,8 @@ class TestOneCallbackTransaction:
     ]
     assert await h.row() == before
     assert all(call[2]["prepareOnly"] is True for call in h.calls["resolve"])
+    # Each account is placed knowing the whole consent: the seeded row goes to the one its details name (crm#1498).
+    assert all([a["uid"] for a in call[2]["consent"]] == ["a", "b"] for call in h.calls["resolve"])
     assert "bank_connection.consent_granted" in h.emitted_types()
 
   async def test_stamps_the_proxys_nonce_so_the_finalize_page_runs_under_the_proxys_csp_header_too(self, h: Harness, client: httpx.AsyncClient) -> None:
@@ -780,6 +817,23 @@ class TestBankDenial:
     assert f"{url.scheme}://{url.netloc}" == "https://books.partner.example"
     assert query_of(location(res))["bank_error_code"] == "access_denied"
     assert "bank_connection.consent_denied" in h.emitted_types()
+
+  @pytest.mark.parametrize(
+    ("error", "description", "reason"),
+    [
+      ("access_denied", "Invalid credentials", "invalid_credentials"),
+      ("server_error", "", "provider_error"),
+      ("access_denied", "Cancelled by user", "cancelled"),
+    ],
+  )
+  async def test_logs_the_bank_answer_at_warn_level_with_its_reason_never_error(
+    self, h: Harness, client: httpx.AsyncClient, error: str, description: str, reason: str
+  ) -> None:
+    with capture_logs() as logs:
+      await complete(client, {"error": error, "state": "valid-state", **({"error_description": description} if description else {})})
+    assert route_errors(logs) == []
+    for line in ("[enable-banking] Bank authorization denied", "[enable-banking] Authorization denied details"):
+      assert [(e["log_level"], e["reason"]) for e in logs if e["event"] == line] == [("warning", reason)]
 
   async def test_keeps_an_established_connection_expired_when_the_bank_reports_session_expiry(self, h: Harness, client: httpx.AsyncClient) -> None:
     await h.update_pending(status="expired")
