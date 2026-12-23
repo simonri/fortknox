@@ -9045,11 +9045,11 @@ src/lib/payments/__tests__/bank-days.test.ts,test,api,73,banking,banking.api.14,
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,api,245,banking,banking.api.14,todo,
 src/lib/payments/__tests__/batch-attest.test.ts,test,api,168,banking,banking.delta.09,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_attest.py
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,260,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_eligibility.py
-src/lib/payments/__tests__/batch-service.test.ts,test,api,1720,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +970/-20; services/api/src/api/tests/banking/test_payments_batch_service.py
+src/lib/payments/__tests__/batch-service.test.ts,test,api,1720,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/tests/banking/test_payments_batch_service.py
 src/lib/payments/__tests__/bg-lb-supplier.test.ts,test,api,71,banking,banking.api.14,todo,
 src/lib/payments/__tests__/creditor-account.test.ts,test,api,131,banking,banking.api.14,todo,
 src/lib/payments/__tests__/creditor-name-match.test.ts,test,api,26,banking,banking.api.14,todo,
-src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,api,198,banking,banking.delta.10,todo,
+src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,api,198,banking,banking.delta.10,done,ported by banking.delta.10: services/api/src/api/tests/purchasing/test_inbox_payee_parity.py (beside its doors; imports nothing of banking)
 src/lib/payments/__tests__/initiating-party.test.ts,test,api,147,banking,banking.api.14,todo,
 src/lib/payments/__tests__/pain001-format.test.ts,test,api,29,banking,banking.api.17,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,api,914,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +638/-0; services/api/src/api/tests/banking/test_payments_pain001_supplier.py

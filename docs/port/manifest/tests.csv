@@ -3814,11 +3814,11 @@ src/lib/payments/__tests__/bank-days.test.ts,test,banking,10,73,done,ported earl
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,banking,18,245,todo,
 src/lib/payments/__tests__/batch-attest.test.ts,test,banking,9,168,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py; behind_pin on src/lib/payments/batch-service.ts: the attest gate is wired in banking.delta.10)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,banking,23,260,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_batch_eligibility.py)
-src/lib/payments/__tests__/batch-service.test.ts,test,banking,56,1720,delta,delta b0b481b9d..f55bc8614: +970/-20; cases 22/22 (test_payments_batch_service.py on real rows; the RPC mocked as the TS did; PGRST202 becomes Postgres's 42883; MsgId prefix FORTKNOX- from getBranding)
+src/lib/payments/__tests__/batch-service.test.ts,test,banking,56,1720,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.10: cases 55/56 (58 of 59 with the it.each; test_payments_batch_service.py on real rows, the RPC mocked as the TS did; 34 strict behind_pin on batch-service.ts; dropped: the deploy-window read without nordea_agreement_id, DECISIONS 2026-12-23)"
 src/lib/payments/__tests__/bg-lb-supplier.test.ts,test,banking,6,71,todo,
 src/lib/payments/__tests__/creditor-account.test.ts,test,banking,14,131,todo,
 src/lib/payments/__tests__/creditor-name-match.test.ts,test,banking,4,26,todo,
-src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,banking,3,198,todo,
+src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,banking,3,198,done,"ported by banking.delta.10: cases 3/3 (9 with the three doors; test_inbox_payee_parity.py: convert strict xfail until agent.api.20, create behind_pin on purchasing.delta.11, approval needs_stub agent commit_pending_operation)"
 src/lib/payments/__tests__/initiating-party.test.ts,test,banking,11,147,todo,
 src/lib/payments/__tests__/pain001-format.test.ts,test,banking,3,29,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,banking,54,914,delta,"delta b0b481b9d..f55bc8614: +638/-0; cases 23/23 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 recorded files: test_parity_api06.py)"

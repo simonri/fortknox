@@ -3,10 +3,9 @@ the policy requires attest for and has not got is left out (attest_required) of 
 the unattested warning follows whether the company attests at all.
 
 The policy, the settings and the invoices are rows. The attest gate's answers are purchasing's (stubs
-api.supplier_invoices.attest_policy_read), faked with the TS's reads while they are. The batch service asks the gate from
+api.supplier_invoices.attest_policy_read), faked with the TS's reads while they are (payments_fakes). The batch service asks the gate from
 banking.delta.10 (batch-service.ts), so until that row closes the cases are expected to fail."""
 
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -16,7 +15,6 @@ from api.supplier_invoices import attest_policy_read
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.banking.cash_world import hidden
 from api.tests.banking.test_payments_batch_service import insert_invoice, set_company
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.port_manifest import behind_pin
 from api.transactions.payments.batch_service import create_supplier_payment_batch, plan_supplier_payment_batch, preview_supplier_payment_batch
 from sqlalchemy import text
@@ -24,35 +22,6 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [pytest.mark.asyncio, behind_pin("files", "src/lib/payments/batch-service.ts", "the payment batch asks the attest gate")]
-
-
-# src/lib/supplier-invoices/attest-policy-read.ts loadAttestPolicyOn / loadAttestPolicy, attest-policy.ts invoiceNeedsAttest
-async def _policy(session: AsyncSession, company_id: Any) -> tuple[bool, Decimal | None]:
-  row = (await session.execute(text("SELECT enabled, threshold_amount FROM company_attest_policies WHERE company_id = :c"), {"c": company_id})).one_or_none()
-  return (row.enabled, row.threshold_amount) if row else (False, None)
-
-
-async def _method(session: AsyncSession, company_id: Any) -> str | None:
-  return (await session.execute(text("SELECT accounting_method FROM company_settings WHERE company_id = :c"), {"c": company_id})).scalar_one_or_none()
-
-
-async def load_attest_blocked_invoice_ids(session: AsyncSession, company_id: Any, invoice_ids: Any) -> set[str]:
-  enabled, threshold = await _policy(session, company_id)
-  if not enabled or await _method(session, company_id) == "cash":
-    return set()
-  rows = await session.execute(
-    text("SELECT id::text AS id, total FROM supplier_invoices WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[])) AND approved_at IS NULL"),
-    {"c": company_id, "ids": [str(i) for i in invoice_ids]},
-  )
-  return {r.id for r in rows if threshold is None or r.total >= threshold}
-
-
-async def load_company_attests_supplier_invoices(session: AsyncSession, company_id: Any) -> bool:
-  try:
-    async with session.begin_nested():
-      return await _method(session, company_id) != "cash" and (await _policy(session, company_id))[0]
-  except DBAPIError:
-    return True
 
 
 class World:
@@ -95,9 +64,7 @@ class World:
 
 
 @pytest.fixture
-def w(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> World:
-  fake_if_stubbed(monkeypatch, attest_policy_read, "load_attest_blocked_invoice_ids", load_attest_blocked_invoice_ids)
-  fake_if_stubbed(monkeypatch, attest_policy_read, "load_company_attests_supplier_invoices", load_company_attests_supplier_invoices)
+def w(session: AsyncSession, company: UUID, user: User) -> World:
   return World(session, company, user.id)
 
 

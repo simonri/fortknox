@@ -17,7 +17,7 @@ from api.tests.fixtures.pg import Seeded, insert_cash_account, insert_transactio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-SeedStatus = Literal["approved", "submitted_unknown", "awaiting_second_signer", "accepted", "executed"]
+SeedStatus = Literal["approved", "submitted_unknown", "awaiting_signature", "awaiting_second_signer", "accepted", "executed"]
 
 DEBTOR_IBAN = "SE3550000000054910000003"
 
