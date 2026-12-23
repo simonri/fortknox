@@ -96,6 +96,18 @@ class TestVoucherWarnings:
 
     monkeypatch.setattr(voucher_plausibility, "check_voucher_plausibility", check)
 
+  async def test_asks_before_the_same_verifikat_is_posted_twice(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    """Fortknox: the duplicate check on the lines the route parsed (the TS cases mock it)."""
+    typed = discount_as_vat(s, acknowledged_warnings=["INPUT_VAT_ABOVE_RATE"])
+    first = await client.post(URL, json=typed)
+    assert first.status_code == 200
+    again = await client.post(URL, json=typed)
+    assert again.status_code == 409
+    [_, twin] = again.json()["error"]["details"]["warnings"]
+    assert (twin["code"], twin["details"]["journal_entry_id"]) == ("POSSIBLE_DUPLICATE_VOUCHER", first.json()["data"]["id"])
+    confirmed = await client.post(URL, json={**typed, "acknowledged_warnings": ["INPUT_VAT_ABOVE_RATE", "POSSIBLE_DUPLICATE_VOUCHER"]})
+    assert confirmed.status_code == 200
+
   async def test_refuses_with_voucher_needs_confirmation_and_the_warnings_before_anything_is_posted(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

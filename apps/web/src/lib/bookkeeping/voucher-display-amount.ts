@@ -1,5 +1,5 @@
-// Fortknox: web copy of Accounted's src/lib/bookkeeping/voucher-display-amount.ts at the f55bc8614 pin, verbatim,
-// copied by bookkeeping.delta.06 for JournalEntryList; its row (and its tests) stay with bookkeeping.api.16.
+// Fortknox: web copy of Accounted's src/lib/bookkeeping/voucher-display-amount.ts, verbatim; the API's port is
+// services/api/src/api/bookkeeping/voucher_display_amount.py (bookkeeping.api.16).
 /**
  * The amount a verifikat shows in an overview (the "Belopp" column of the
  * verifikat list), crm#1280.

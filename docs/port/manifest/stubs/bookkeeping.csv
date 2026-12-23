@@ -344,3 +344,4 @@ api.transactions.categorize_core.lines_not_balanced_refusal,banking,bookkeeping.
 api.reports.vat_filing_gate.rc_basis_totals_by_rate,reports,bookkeeping.api.15,src/lib/reports/vat-filing-gate.ts:rcBasisTotalsByRate (reports.api.08); test_rc_basis_reconcile.py
 api.reports.vat_filing_gate.with_rc_basis_gap_findings,reports,bookkeeping.api.15,src/lib/reports/vat-filing-gate.ts:withRcBasisGapFindings (reports.api.08); test_rc_basis_reconcile.py
 api.reports.vat_declaration_checks.run_vat_declaration_checks,reports,bookkeeping.api.15,src/lib/reports/vat-declaration-checks.ts:runVatDeclarationChecks; test_rc_basis_reconcile.py
+api.transactions.booking_duplicate.is_bank_range_account,banking,bookkeeping.api.16,"src/lib/transactions/booking-duplicate-detection.ts:isBankRangeAccount (behaving stub: the TS body, pinned by test_parity_bookkeeping_api16.py)"

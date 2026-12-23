@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines
 from api.bookkeeping.rows import pg_row
+from api.common.invariants.account_number import is_account_number
 from api.common.logger import Logger
 from api.currency.currency_utils import resolve_sek_amount_or_null
 from api.money import js_math_round, round_ore_double, to_double
@@ -44,6 +45,12 @@ UNVERIFIED_VOUCHER_DATE_WINDOW_DAYS = 1
 # BAS "kassa och bank": 1910-1919 kassa, 1920-1949 bank/giro.
 BANK_ACCOUNT_LOW = 1910
 BANK_ACCOUNT_HIGH = 1949
+
+
+def is_bank_range_account(account: str) -> bool:
+  """isBankRangeAccount: a BAS "kassa och bank" ledger, 1910-1949. Owner value copied by bookkeeping.api.16 for the
+  voucher duplicate check (RULINGS 1); banking's delta of this file owns it (stubs/bookkeeping.csv)."""
+  return is_account_number(account) and str(BANK_ACCOUNT_LOW) <= account <= str(BANK_ACCOUNT_HIGH)
 
 
 class BookedDuplicateCandidate(TypedDict):

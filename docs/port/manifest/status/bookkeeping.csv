@@ -1042,8 +1042,8 @@ files,src/components/bookkeeping/use-series-filter-letters.ts,done,"apps/web/src
 files,src/components/bookkeeping/use-entry-period-status.ts,done,apps/web/src/components/bookkeeping/use-entry-period-status.ts; ported early by bookkeeping.delta.06 (JournalEntryList imports it); apiFetch on GET /bookkeeping/fiscal-periods/period-status (live); PeriodStatusValue from lib/bookkeeping/correction-paths.ts
 files,src/lib/bookkeeping/ledger-probe.ts,done,"apps/web/src/lib/bookkeeping/ledger-probe.ts (web only, verbatim)"
 files,src/lib/bookkeeping/rattelse-flags.ts,done,"apps/web/src/lib/bookkeeping/rattelse-flags.ts (web only; the default request is apiFetch, path without /api)"
-files,src/lib/bookkeeping/verifikat-list-query.ts,todo,"also web: apps/web/src/lib/bookkeeping/verifikat-list-query.ts (verbatim, copied by bookkeeping.delta.06 for JournalEntryList); the row and its test stay with bookkeeping.api.16"
-files,src/lib/bookkeeping/voucher-display-amount.ts,todo,"also web: apps/web/src/lib/bookkeeping/voucher-display-amount.ts (verbatim, copied by bookkeeping.delta.06 for JournalEntryList); the row and its tests stay with bookkeeping.api.16"
+files,src/lib/bookkeeping/verifikat-list-query.ts,done,apps/web/src/lib/bookkeeping/verifikat-list-query.ts (verbatim; web only: its readers are the verifikat list and page)
+files,src/lib/bookkeeping/voucher-display-amount.ts,done,services/api/src/api/bookkeeping/voucher_display_amount.py; also web: apps/web/src/lib/bookkeeping/voucher-display-amount.ts; SQL mirror in verifikat_list_rpc.py; parity test_parity_bookkeeping_api16.py
 files,src/lib/bookkeeping/series-filter-letters.ts,done,"apps/web/src/lib/bookkeeping/series-filter-letters.ts (web only); readSeriesInUse reads GET /bookkeeping/voucher-sequences, which now answers a failed read as an error"
 files,src/lib/bookkeeping/bank-leg.ts,done,services/api/src/api/bookkeeping/bank_leg.py (whole file); also web: apps/web/src/lib/bookkeeping/bank-leg.ts (whole file)
 files,src/components/bookkeeping/underlag-pane.ts,done,apps/web/src/components/bookkeeping/underlag-pane.ts; ported early by bookkeeping.delta.06 (NewJournalEntryDialog imports it)
@@ -1665,3 +1665,26 @@ stubs,api.bookkeeping.sql_posting_business_events.batch_allocation_settled_amoun
 stubs,web:apps/web/src/lib/bookkeeping/supplier-invoice-registration-lines.ts,done,ported: apps/web/src/lib/bookkeeping/supplier-invoice-registration-lines.ts
 stubs,api.bookkeeping.supplier_debt_lines.is_supplier_debt_account,done,ported: services/api/src/api/bookkeeping/supplier_debt_lines.py
 chunks,bookkeeping.api.15,done,
+files,src/lib/bookkeeping/to-book.ts,done,apps/web/src/lib/bookkeeping/to-book.ts (verbatim: every importer is a page or component); TO_BOOK_RETURN_PARAM also services/api/src/api/bookkeeping/to_book.py for api.documents.inbox_page
+files,src/lib/bookkeeping/unbooked-bank-lines.ts,done,services/api/src/api/bookkeeping/unbooked_bank_lines.py (the contract; range as from_date/to_date); its test is platform.api.09's test_composition_ledger_reads.py
+files,src/lib/bookkeeping/voucher-block-warnings.ts,done,services/api/src/api/bookkeeping/voucher_block_warnings.py (the contract); its test is platform.api.09's test_composition_block_answers.py
+files,src/lib/bookkeeping/voucher-duplicate-check.ts,done,services/api/src/api/bookkeeping/voucher_duplicate_check.py; isBankRangeAccount is banking's (behaving stub in transactions/booking_duplicate.py); the guard reads it in a savepoint
+files,src/lib/bookkeeping/__tests__/to-book.test.ts,done,apps/web/src/lib/bookkeeping/to-book.test.ts; cases 37/37
+tests,src/lib/bookkeeping/__tests__/to-book.test.ts,done,apps/web/src/lib/bookkeeping/to-book.test.ts; cases 37/37
+files,src/lib/bookkeeping/__tests__/verifikat-list-query.test.ts,done,apps/web/src/lib/bookkeeping/verifikat-list-query.test.ts; cases 16/16
+tests,src/lib/bookkeeping/__tests__/verifikat-list-query.test.ts,done,apps/web/src/lib/bookkeeping/verifikat-list-query.test.ts; cases 16/16
+files,src/lib/bookkeeping/__tests__/unattended-ceiling.test.ts,done,services/api/src/api/tests/bookkeeping/test_unattended_ceiling.py; cases 13/13 (real drafts and commits)
+tests,src/lib/bookkeeping/__tests__/unattended-ceiling.test.ts,done,services/api/src/api/tests/bookkeeping/test_unattended_ceiling.py; cases 13/13 (real drafts and commits)
+files,src/lib/bookkeeping/__tests__/verifikat-search.test.ts,done,"services/api/src/api/tests/bookkeeping/test_verifikat_search.py; cases 22/22 (joins and filters asserted on verifikat_search_sql, their one condition)"
+tests,src/lib/bookkeeping/__tests__/verifikat-search.test.ts,done,"services/api/src/api/tests/bookkeeping/test_verifikat_search.py; cases 22/22 (joins and filters asserted on verifikat_search_sql, their one condition)"
+files,src/lib/bookkeeping/__tests__/voucher-display-amount.test.ts,done,services/api/src/api/tests/bookkeeping/test_voucher_display_amount.py; cases 14/14 (the it.each over 17 shapes is 1); also web: apps/web/src/lib/bookkeeping/voucher-display-amount.test.ts (without the shapes)
+tests,src/lib/bookkeeping/__tests__/voucher-display-amount.test.ts,done,services/api/src/api/tests/bookkeeping/test_voucher_display_amount.py; cases 14/14 (the it.each over 17 shapes is 1); also web: apps/web/src/lib/bookkeeping/voucher-display-amount.test.ts (without the shapes)
+files,src/lib/bookkeeping/__tests__/voucher-duplicate-check.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_duplicate_check.py; cases 8/8 on real rows, plus the window, sign, currency, link anchor and status edges"
+tests,src/lib/bookkeeping/__tests__/voucher-duplicate-check.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_duplicate_check.py; cases 8/8 on real rows, plus the window, sign, currency, link anchor and status edges"
+stubs,api.bookkeeping.to_book.TO_BOOK_RETURN_PARAM,done,ported: services/api/src/api/bookkeeping/to_book.py
+stubs,web:apps/web/src/lib/bookkeeping/to-book.ts toBookReturnPath,done,ported: apps/web/src/lib/bookkeeping/to-book.ts
+stubs,web:apps/web/src/lib/bookkeeping/to-book.ts,done,ported: apps/web/src/lib/bookkeeping/to-book.ts
+stubs,api.bookkeeping.unbooked_bank_lines.UnbookedBankLines,done,ported: services/api/src/api/bookkeeping/unbooked_bank_lines.py
+stubs,api.bookkeeping.voucher_block_warnings.VoucherBlockWarning,done,ported: services/api/src/api/bookkeeping/voucher_block_warnings.py
+stubs,api.bookkeeping.voucher_display_amount.voucher_display_amount,done,ported: services/api/src/api/bookkeeping/voucher_display_amount.py
+stubs,api.bookkeeping.voucher_duplicate_check.detect_voucher_duplicates,done,ported: services/api/src/api/bookkeeping/voucher_duplicate_check.py

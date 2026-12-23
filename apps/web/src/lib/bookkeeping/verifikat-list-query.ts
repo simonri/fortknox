@@ -1,5 +1,5 @@
-// Fortknox: web copy of Accounted's src/lib/bookkeeping/verifikat-list-query.ts at the f55bc8614 pin, verbatim,
-// copied by bookkeeping.delta.06 for JournalEntryList; its row (and its test) stay with bookkeeping.api.16.
+// Fortknox: web port of Accounted's src/lib/bookkeeping/verifikat-list-query.ts (bookkeeping.api.16), verbatim: the
+// verifikat list is its only reader.
 /**
  * The verifikat list's view in the address of /bookkeeping (crm#1998).
  *

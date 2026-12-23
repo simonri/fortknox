@@ -52,7 +52,6 @@ class TestOrderByShownAmount:
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.bookkeeping.voucher_display_amount.voucher_display_amount")
 class TestShownAmounts:
   async def test_a_payment_shows_its_money_line_and_an_invoice_its_omslutning(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
