@@ -65,8 +65,8 @@ export function formPostsCase(lines: VatCodedVoucherLine[], rows: ChartRow[]) {
     .flatMap((group) => [group.line, ...group.generated])
     .map((l) => [
       l.account_number,
-      parseFloat(l.debit_amount) || 0,
-      parseFloat(l.credit_amount) || 0,
+      Number.parseFloat(l.debit_amount) || 0,
+      Number.parseFloat(l.credit_amount) || 0,
       l.line_description || null,
     ]);
 }
