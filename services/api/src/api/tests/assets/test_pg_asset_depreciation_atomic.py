@@ -34,6 +34,7 @@ from api.tests.assets.pg_assets import (
   insert_depreciation_draft,
   insert_unposted_schedule,
   last_voucher_number,
+  rpc_refusal,
   schedule_rows,
 )
 from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_posted_journal_entry, insert_user, refused, seed_company
@@ -61,12 +62,6 @@ async def seed_posted_depreciation(session: AsyncSession) -> Posted:
   row = await commit_depreciation(session, seed, asset_id, entry_id)
   await commit_checks(session)
   return Posted(seed, asset_id, entry_id, row["schedule_id"], row["voucher_number"])
-
-
-async def rpc_refusal(work: Awaitable[Any], match: str | None = None) -> RpcError:
-  with pytest.raises(RpcError, match=match) as raised:
-    await work
-  return raised.value
 
 
 class TestAPostedRowCannotBeDeleted:

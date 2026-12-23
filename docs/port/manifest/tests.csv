@@ -5019,9 +5019,9 @@ tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,closing,4,191,todo,
 tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2,146,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
 tests/pg/articles.pg.test.ts,pg_test,parties,12,297,done,"delta b0b481b9d..f55bc8614: +110/-3; cases 11/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id}); at the pin (parties.delta.03 part 1)"
-tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,todo,
+tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,done,services/api/src/api/tests/assets/test_pg_asset_components.py; cases 20/20 (+4 company-scope cases for the RLS policies)
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,done,assets.delta.01 b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 27/27
-tests/pg/asset-impairment.pg.test.ts,pg_test,assets,15,457,todo,
+tests/pg/asset-impairment.pg.test.ts,pg_test,assets,15,457,done,services/api/src/api/tests/assets/test_pg_asset_impairment.py; cases 15/15 (+1 company-scope case for the RLS policy)
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,667,delta,"delta b0b481b9d..f55bc8614: +1/-9; services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
