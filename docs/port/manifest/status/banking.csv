@@ -1910,3 +1910,12 @@ tests,tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,done,service
 files,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py
 tests,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
 chunks,banking.tests.05,done,
+files,tests/pg/correction-meets-open-bank-row.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_correction_meets_open_bank_row.py
+tests,tests/pg/correction-meets-open-bank-row.pg.test.ts,done,"services/api/src/api/tests/banking/test_pg_correction_meets_open_bank_row.py; cases 9/9 (3 needs_stub: the v1 correct route, commit_pending_operation and JOURNAL_ENTRIES_REDATE)"
+files,tests/pg/named-bank-row-gate.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_named_bank_row_gate.py
+tests,tests/pg/named-bank-row-gate.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_named_bank_row_gate.py; cases 9/9
+files,tests/pg/payment-match-log-unmatched-index.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_payment_match_log_unmatched_index.py
+tests,tests/pg/payment-match-log-unmatched-index.pg.test.ts,done,"services/api/src/api/tests/banking/test_pg_payment_match_log_unmatched_index.py; cases 1/1 (the plan explained is the port's own statement, which asks both reads in one)"
+files,tests/pg/transactions-is-booked.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_transactions_is_booked.py
+tests,tests/pg/transactions-is-booked.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_transactions_is_booked.py; cases 8/8 (booked_filter and the page's is_booked column stand in for the PostgREST computed column; its grants and search_path have no counterpart)
+chunks,banking.tests.06,done,"all 4 file rows closed: 27 of 27 cases ported, 3 of them needs_stub on public_api and agent"

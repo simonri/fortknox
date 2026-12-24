@@ -301,6 +301,9 @@ PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/package
 # bookkeeping.tests.07.
 JOURNAL_ENTRIES_STRIKE_LINES = OperationStub("journal-entries.strike-lines", "src/lib/operations/journal-entries.ts:journalEntriesStrikeLines")
 JOURNAL_ENTRIES_CORRECT_METADATA = OperationStub("journal-entries.correct-metadata", "src/lib/operations/journal-entries.ts:journalEntriesCorrectMetadata")
+# journalEntriesRedate of the same file: "Flytta till annat datum" behind v1 and an approved proposal, on
+# {journal_entry_id, new_entry_date}. Needed by banking.tests.06.
+JOURNAL_ENTRIES_REDATE = OperationStub("journal-entries.redate", "src/lib/operations/journal-entries.ts:journalEntriesRedate")
 
 
 # src/lib/operations/accrual-schedules.ts (agent.api.17): the "Ny periodisering" create fields, their period refine
