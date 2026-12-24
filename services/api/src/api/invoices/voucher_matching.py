@@ -76,6 +76,7 @@ from api.invoices.voucher_matching_shared import (
   AMOUNT_TOLERANCE,
   DEFAULT_DATE_WINDOW_DAYS,
   EXCLUDED_SOURCE_TYPES,
+  LINE_READ_ERRORS,
   SettlementSearchSide,
   VoucherPaymentUse,
   VoucherReference,
@@ -83,6 +84,7 @@ from api.invoices.voucher_matching_shared import (
   VoucherShareFields,
   collect_settlement_vouchers,
   iso_date,
+  line_read_message,
   locked_period_ids,
   number,
   rank_voucher_candidates,
@@ -215,8 +217,8 @@ async def find_matching_vouchers_for_invoice(
     try:
       async with session.begin_nested():
         sales = await vouchers_booking_sale(session, invoice_id, list(by_entry))
-    except DBAPIError as e:
-      log.warning("sale guard read failed; no voucher candidates", **log_context, message=pg_error_message(e))
+    except LINE_READ_ERRORS as e:
+      log.warning("sale guard read failed; no voucher candidates", **log_context, message=line_read_message(e))
       return []
     by_entry = {entry_id: found for entry_id, found in by_entry.items() if entry_id in sales}
   if not by_entry:

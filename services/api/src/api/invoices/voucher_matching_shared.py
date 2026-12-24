@@ -25,6 +25,7 @@ from api.bookkeeping.link_basis import ScopeFreeLinkBasis
 from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_message
 from api.bookkeeping.sql_posting_business_events import voucher_link_kursdifferens_business_event
+from api.common.db_error import DatabaseError
 from api.common.format import format_amount
 from api.currency.currency_utils import is_ledger_currency
 from api.integrations.js_date import js_date_ms
@@ -163,6 +164,14 @@ class SettlementVoucher:
   SEK-booked fallback)."""
 
 
+# What a paged entry-lines read raises: fetch_all_rows wraps the driver's error.
+LINE_READ_ERRORS = (DBAPIError, DatabaseError)
+
+
+def line_read_message(error: DBAPIError | DatabaseError) -> str:
+  return pg_error_message(error) if isinstance(error, DBAPIError) else str(error)
+
+
 async def collect_settlement_vouchers(
   session: AsyncSession,
   company_id: Any,
@@ -224,8 +233,8 @@ async def collect_settlement_vouchers(
         filter_entries=filter_entries,
         filter_lines=filter_lines,
       )
-  except DBAPIError as e:
-    log.warning("voucher candidate query failed", **log_context, message=pg_error_message(e))
+  except LINE_READ_ERRORS as e:
+    log.warning("voucher candidate query failed", **log_context, message=line_read_message(e))
     return {}
 
   pending: dict[str, SettlementVoucher] = {}

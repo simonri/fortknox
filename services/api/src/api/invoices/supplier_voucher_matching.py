@@ -53,12 +53,14 @@ from api.invoices.voucher_matching_shared import (
   AMOUNT_TOLERANCE,
   DEFAULT_DATE_WINDOW_DAYS,
   EXCLUDED_SOURCE_TYPES,
+  LINE_READ_ERRORS,
   SettlementSearchSide,
   VoucherReference,
   VoucherScoreContext,
   VoucherShareFields,
   collect_settlement_vouchers,
   iso_date,
+  line_read_message,
   locked_period_ids,
   number,
   rank_voucher_candidates,
@@ -142,8 +144,8 @@ async def _keep_owner_funds_of_purchases(session: AsyncSession, invoice_id: str,
   try:
     async with session.begin_nested():
       purchases = await vouchers_booking_purchase(session, invoice_id, on_owner_funds)
-  except DBAPIError as e:
-    log.warning("purchase guard read failed; no owner-funds voucher candidates", **log_context, message=pg_error_message(e))
+  except LINE_READ_ERRORS as e:
+    log.warning("purchase guard read failed; no owner-funds voucher candidates", **log_context, message=line_read_message(e))
   for entry_id in on_owner_funds:
     if entry_id in purchases:
       continue

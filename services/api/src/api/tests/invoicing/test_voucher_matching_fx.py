@@ -1,4 +1,4 @@
-"""src/lib/invoices/__tests__/voucher-matching-fx.test.ts (invoicing.api.14, at the pin b0b481b9d): foreign-currency
+"""src/lib/invoices/__tests__/voucher-matching-fx.test.ts (at f55bc8614 by invoicing.delta.13): foreign-currency
 voucher matching on both sides of the sub-ledger.
 
 `journal_entry_lines.currency` labels the DOCUMENT, not the amount: debit/credit hold SEK, and `amount_in_currency`
@@ -12,6 +12,7 @@ The supplier side resolves its settlement side through purchasing's supplier_inv
 AP_DEBIT_SIDE as the TS mocked resolveSupplierSettlementSide (`side`).
 """
 
+import re
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
@@ -60,12 +61,14 @@ class Statements:
 
     monkeypatch.setattr(session, "execute", execute)
 
-  def candidate_query(self) -> tuple[str, dict[str, Any]]:
-    return next((s, p) for s, p in self.sent if "FROM journal_entries je" in s)
-
   def line_queries(self) -> list[tuple[str, dict[str, Any]]]:
-    """The line reads (not the candidate query, whose EXISTS also reads journal_entry_lines)."""
-    return [(s, p) for s, p in self.sent if "FROM journal_entry_lines" in s and "FROM journal_entries je" not in s]
+    return [(s, p) for s, p in self.sent if "FROM journal_entry_lines" in s]
+
+  def candidate_line_query(self) -> tuple[str, str, dict[str, Any]]:
+    """The settlement-line leg of the shared search: its columns, its conditions and its parameters."""
+    sql, params = next((s, p) for s, p in self.line_queries() if "amount_in_currency" in s)
+    columns, _, where = sql.partition("FROM journal_entry_lines")
+    return columns, where, params
 
 
 async def fx_entry(
@@ -149,7 +152,11 @@ async def sek_invoice(session: AsyncSession, company: UUID, user: User, **column
   return await invoice_row(session, await insert_invoice(session, company, user.id, **values))
 
 
-# ── findMatchingVouchersForInvoice: the SQL pre-filter ───────────────────────────────────────────────────────────
+# 1000 EUR paid by a verifikat that carries its 1510 credit in kronor only (an SIE import).
+SEK_BOOKED_EUR: list[FxLine] = [("1510", 0, 11600, "SEK", None), ("1930", 11600, 0, "SEK", None)]
+
+
+# ── findMatchingVouchersForInvoice: the shared voucher search ────────────────────────────────────────────────────
 
 
 class TestFindForeignCurrencyInvoice:
@@ -178,32 +185,68 @@ class TestFindForeignCurrencyInvoice:
     await fx_entry(session, company, user, DOMESTIC_SEK)
     assert await find_matching_vouchers_for_invoice(session, company, await eur_invoice(session, company, user)) == []
 
-  async def test_bounds_amount_in_currency_and_matches_the_currency_label_not_the_sek_column(
+  async def test_reads_every_1510_credit_in_the_window_whatever_its_label_with_both_fx_columns(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    # The AR side is read unbanded: a payment booked in kronor only carries no EUR label and no EUR figure, and a currency
+    # filter or an amount_in_currency band would hide it before the SEK-booked fallback could judge it.
     await fx_entry(session, company, user, CORRECT_EUR)
     inv = await eur_invoice(session, company, user)
     statements = Statements(session, monkeypatch)
     await find_matching_vouchers_for_invoice(session, company, inv)
-    sql, params = statements.candidate_query()
-    assert "l.amount_in_currency >= :neg_ceil AND l.amount_in_currency <= :ceil" in sql
-    assert "l.credit_amount >= :floor" not in sql
-    assert "l.currency = :cur" in sql and params["cur"] == "EUR"
+    columns, where, params = statements.candidate_line_query()
+    assert (params["settlement_prefix"], params["also_accounts"]) == ("151%", [])
+    assert "credit_amount > " in where
+    assert "currency" not in where
+    assert ">=" not in where and "<=" not in where
     # Both FX columns must be projected or every line is unconvertible.
-    [(line_sql, _)] = statements.line_queries()
-    assert "l.currency" in line_sql and "l.amount_in_currency" in line_sql
+    assert "amount_in_currency" in columns and " currency" in columns
 
-  async def test_applies_the_fuzzy_floor_to_the_fx_band_on_both_signs(
+  async def test_reads_every_voucher_in_the_window_no_row_cap_on_the_search(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # The old search capped an unordered query at limit * 10 rows, so the exact-amount voucher could be dropped before
+    # scoring ever saw it. The TS read the recorded .limit(); the statements here page, so the vouchers themselves tell.
+    for _ in range(12):
+      await fx_entry(session, company, user, DECOY)
+    correct = await fx_entry(session, company, user, CORRECT_EUR)
+    for _ in range(12):
+      await fx_entry(session, company, user, DECOY)
+    [candidate] = await find_matching_vouchers_for_invoice(session, company, await eur_invoice(session, company, user), limit=1)
+    assert candidate["journal_entry_id"] == str(correct)
+
+  async def test_offers_a_eur_invoice_the_payment_booked_in_kronor_only_valued_at_the_invoice_rate(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    entry = await fx_entry(session, company, user, SEK_BOOKED_EUR, description="Inbetalning faktura")
+    [candidate] = await find_matching_vouchers_for_invoice(session, company, await eur_invoice(session, company, user))
+    # 11 600 kr at the invoice's 11.50: 1008.70 EUR, inside the fuzzy band.
+    assert (candidate["journal_entry_id"], candidate["ar_credit_amount"], candidate["ar_line_currency"]) == (str(entry), 1008.7, None)
+    assert "bokförd i SEK" in candidate["match_reason"]
+    assert re.search(r"11.600", candidate["match_reason"])
+    # The link settles the whole remainder there and refuses a share, so the picker offers no amount to choose.
+    assert candidate["whole_remainder"] is True
+    assert "link_amount" not in candidate
+
+  async def test_offers_only_what_the_link_accepts_the_sek_booked_candidate_validates(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await fx_entry(session, company, user, SEK_BOOKED_EUR, description="Inbetalning faktura")
+    inv = await eur_invoice(session, company, user)
+    [candidate] = await find_matching_vouchers_for_invoice(session, company, inv)
+    assert (await validate_voucher_for_invoice_link(session, company, inv, candidate["journal_entry_id"])).ok
+
+  async def test_on_kontantmetoden_reads_only_19xx_or_2013_lines_labelled_with_the_invoice_currency(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    await fx_entry(session, company, user, CORRECT_EUR)
+    # Every receipt debits 19xx, so the unfiltered set would be the whole bank history in the window; only labelled lines
+    # are expressible in EUR. A payment to the owner privately debits 2013 instead (crm#1580).
+    await upsert_settings(session, company, user.id, accounting_method="cash")
+    entry = await fx_entry(session, company, user, CORRECT_EUR)
     inv = await eur_invoice(session, company, user)
     statements = Statements(session, monkeypatch)
-    await find_matching_vouchers_for_invoice(session, company, inv)
-    sql, params = statements.candidate_query()
-    assert sql.count("(l.amount_in_currency >= :floor OR l.amount_in_currency <= :neg_floor)") == 1
-    # hi = lo = 1000 EUR, pad = min(1000 * 0.01, 500) + 0.02: floor 989.98.
-    assert (params["floor"], params["neg_floor"]) == (Decimal("989.98"), Decimal("-989.98"))
+    [candidate] = await find_matching_vouchers_for_invoice(session, company, inv)
+    assert candidate["journal_entry_id"] == str(entry)
+    _columns, where, params = statements.candidate_line_query()
+    assert (params["settlement_prefix"], params["also_accounts"]) == ("19%", ["2013"])
+    assert "debit_amount > " in where
+    assert "currency = " in where and "EUR" in params.values()
 
   async def test_keeps_a_negatively_stored_foreign_figure_inside_the_floored_band(self, session: AsyncSession, company: UUID, user: User) -> None:
     # A few production rows store amount_in_currency negative; the direction comes off the debit/credit side.
@@ -211,11 +254,22 @@ class TestFindForeignCurrencyInvoice:
     result = await find_matching_vouchers_for_invoice(session, company, await eur_invoice(session, company, user))
     assert str(negative) in [c["journal_entry_id"] for c in result]
 
-  async def test_the_floor_keeps_a_small_sibling_line_from_polluting_the_matched_sum(self, session: AsyncSession, company: UUID, user: User) -> None:
-    sibling = await fx_entry(session, company, user, [("1510", 0, 11500, "EUR", 1000), ("1510", 0, 1000.5, "EUR", 87), ("1930", 12500.5, 0, "SEK", None)])
-    result = await find_matching_vouchers_for_invoice(session, company, await eur_invoice(session, company, user))
-    assert str(sibling) in [c["journal_entry_id"] for c in result]
-    assert result[0]["ar_credit_amount"] == 1000
+  async def test_does_not_offer_a_voucher_whose_1510_credits_exceed_the_invoice_which_the_link_refuses(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # One receipt for two invoices of the same foreign customer: 1000 EUR for this one and 87 EUR for another. The link sums
+    # every 151x credit on the voucher (1087 EUR) and refuses it, so the search does not offer it either.
+    sibling = str(await fx_entry(session, company, user, [("1510", 0, 11500, "EUR", 1000), ("1510", 0, 1000.5, "EUR", 87), ("1930", 12500.5, 0, "SEK", None)]))
+    inv = await eur_invoice(session, company, user)
+    assert await find_matching_vouchers_for_invoice(session, company, inv) == []
+    refused = await validate_voucher_for_invoice_link(session, company, inv, sibling)
+    assert (refused.ok, refused.code) == (False, "LINK_VOUCHER_AMOUNT_EXCEEDS_REMAINING")
+
+    # Where a person picks it is offered with the share the link accepts (crm#1434): 1000 EUR is this one's.
+    [shared] = await find_matching_vouchers_for_invoice(session, company, inv, include_shared=True)
+    assert (shared["journal_entry_id"], shared["ar_credit_amount"], shared["link_amount"]) == (sibling, 1087, 1000)
+    with_share = await validate_voucher_for_invoice_link(session, company, inv, sibling, shared["link_amount"])
+    assert (with_share.ok, with_share.payment_amount, with_share.voucher_remaining_after) == (True, 1000, 87)
 
 
 # ── SEK-only companies: the 95% path must not move at all ────────────────────────────────────────────────────────
@@ -227,19 +281,25 @@ class TestFindSekUntouched:
     [candidate] = await find_matching_vouchers_for_invoice(session, company, await sek_invoice(session, company, user))
     assert (candidate["journal_entry_id"], candidate["ar_credit_amount"]) == (str(domestic), 1000)
 
-  async def test_keeps_the_amount_band_on_the_sek_column_and_adds_no_currency_filter(
+  async def test_adds_no_currency_filter_and_bands_only_the_19xx_side_on_the_sek_column(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await fx_entry(session, company, user, DOMESTIC_SEK)
     inv = await sek_invoice(session, company, user)
     statements = Statements(session, monkeypatch)
     await find_matching_vouchers_for_invoice(session, company, inv)
-    sql, _params = statements.candidate_query()
-    assert "l.credit_amount >= :floor AND l.credit_amount <= :ceil" in sql
-    assert "amount_in_currency >=" not in sql and "amount_in_currency <=" not in sql
-    assert "l.currency = :cur" not in sql
-    # The SEK band is plain >= / <= on the ledger column: no or-group.
-    assert " OR " not in sql
+    _columns, where, _params = statements.candidate_line_query()
+    assert "currency" not in where
+    assert ">=" not in where and "<=" not in where
+
+    # Port-only from here: the TS had no voucher in the window, so its cash leg never ran.
+    await upsert_settings(session, company, user.id, accounting_method="cash")
+    statements.sent.clear()
+    await find_matching_vouchers_for_invoice(session, company, inv)
+    _columns, where, params = statements.candidate_line_query()
+    assert "debit_amount >= " in where and "debit_amount <= " in where
+    assert "currency" not in where
+    assert {"989.98", "1010.02"} <= {str(v) for v in params.values()}
 
   async def test_reads_the_sek_column_even_when_the_line_is_labelled_with_a_foreign_document(self, session: AsyncSession, company: UUID, user: User) -> None:
     await fx_entry(session, company, user, [("1510", 0, 1000, "SEK", None), ("1930", 1000, 0, "EUR", 87)])
@@ -255,9 +315,8 @@ class TestFindSekUntouched:
     assert inv["currency"] is None
     statements = Statements(session, monkeypatch)
     await find_matching_vouchers_for_invoice(session, company, inv)
-    sql, _params = statements.candidate_query()
-    assert "l.currency = :cur" not in sql
-    assert "amount_in_currency" not in sql
+    _columns, where, _params = statements.candidate_line_query()
+    assert "currency" not in where
 
 
 # ── validateVoucherForInvoiceLink: EXCEEDS_REMAINING + payment amount ─────────────────────────────────────────────
@@ -330,15 +389,15 @@ class TestValidateForeignCurrencyInvoice:
     entry = await fx_entry(session, company, user, [("1930", 11450, 0, "SEK", None), ("3001", 0, 11450, "SEK", None)])
     assert (await self.validate(session, company, await eur_invoice(session, company, user), entry)).ok
 
-  async def test_refuses_on_kontantmetoden_when_the_invoice_was_booked_at_issue(self, session: AsyncSession, company: UUID, user: User) -> None:
-    # journal_entry_id means a 1510 balance at the invoice rate: a kronor settlement leaves a kursdifferens the cash
-    # path never books, so the validator refuses exactly where the RPC does.
+  async def test_settles_a_kontantmetod_invoice_booked_at_issue_or_carried_on_its_1510_credit(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # journal_entry_id means a 1510 balance at the invoice rate. Since #3440 the side follows the invoice, not the method:
+    # a plain-SEK clearing settles it in full with the FX residual booked by the RPC, exactly as on faktureringsmetoden.
     await upsert_settings(session, company, user.id, accounting_method="cash")
     registration = await fx_entry(session, company, user, [("1510", 11500, 0, "SEK", None), ("3001", 0, 11500, "SEK", None)])
     entry = await fx_entry(session, company, user, [("1930", 11450, 0, "SEK", None), ("1510", 0, 11450, "SEK", None)])
     inv = await eur_invoice(session, company, user, journal_entry_id=registration)
     result = await self.validate(session, company, inv, entry)
-    assert (result.ok, result.code) == (False, "LINK_VOUCHER_CURRENCY_MISMATCH")
+    assert (result.ok, result.payment_amount, result.is_fully_paid) == (True, 1000, True)
 
   async def test_still_refuses_the_wrong_voucher_on_kontantmetoden(self, session: AsyncSession, company: UUID, user: User) -> None:
     await upsert_settings(session, company, user.id, accounting_method="cash")

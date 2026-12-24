@@ -1,4 +1,4 @@
-"""src/lib/invoices/__tests__/voucher-matching.test.ts (invoicing.api.14, at the pin b0b481b9d):
+"""src/lib/invoices/__tests__/voucher-matching.test.ts (at f55bc8614 by invoicing.delta.13):
 validate_voucher_for_invoice_link, find_matching_vouchers_for_invoice (with its period_locked flag) and the
 link_invoice_to_voucher wrapper, on both accounting methods.
 
@@ -19,13 +19,17 @@ from api.events.bus import event_bus
 from api.invoices import voucher_matching as vm
 from api.invoices.voucher_matching import find_matching_vouchers_for_invoice, link_invoice_to_voucher, validate_voucher_for_invoice_link
 from api.models.user import User
-from api.tests.invoicing.conftest import insert_invoice, invoice_row, refuse, upsert_settings
+from api.tests.banking.session_sharing_world import failing_reads
+from api.tests.bookkeeping.engine_fakes import insert_accounts
+from api.tests.invoicing.conftest import insert_invoice, insert_items, invoice_row, refuse, upsert_settings
 from api.tests.ledger.conftest import insert_entry, insert_period
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+ITEM = {"description": "Konsult", "quantity": 1, "unit": "st", "unit_price": 800, "line_total": 800, "vat_rate": 25, "vat_amount": 200}
 
 
 def failing(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, fragment: str) -> None:
@@ -70,9 +74,10 @@ async def voucher(
   description: str = "",
   entry_date: date = date(2026, 5, 1),
   period: UUID | None = None,
+  number: int | None = None,
 ) -> UUID:
   period = period or await insert_period(session, company, user.id)
-  entry, _ = await insert_entry(session, company, user.id, period, lines, status=status, description=description, entry_date=entry_date)
+  entry, _ = await insert_entry(session, company, user.id, period, lines, status=status, description=description, entry_date=entry_date, voucher_number=number)
   return entry
 
 
@@ -80,6 +85,18 @@ class TestValidateVoucherForInvoiceLink:
   async def test_rejects_when_the_invoice_has_nothing_remaining(self, session: AsyncSession, company: UUID) -> None:
     paid = {"id": str(uuid4()), "remaining_amount": 0, "paid_amount": 1000, "total": 1000, "currency": "SEK"}
     result = await validate_voucher_for_invoice_link(session, company, paid, str(uuid4()))
+    assert (result.ok, result.code) == (False, "LINK_VOUCHER_INVOICE_FULLY_PAID")
+
+  @pytest.mark.parametrize(
+    "amounts",
+    [
+      pytest.param({"total": 25000, "paid_amount": 17500, "remaining_amount": 0}, id="a paid ROT invoice: the rest is Skatteverket's share"),
+      pytest.param({"total": 1000, "paid_amount": 999.99, "remaining_amount": 0}, id="rounding drift across payments"),
+    ],
+  )
+  async def test_rejects_an_invoice_whose_stored_remainder_is_zero(self, session: AsyncSession, company: UUID, amounts: dict[str, Any]) -> None:
+    # What an invoice still owes is the stored remaining_amount, never total minus paid_amount.
+    result = await validate_voucher_for_invoice_link(session, company, {"id": str(uuid4()), "currency": "SEK", **amounts}, str(uuid4()))
     assert (result.ok, result.code) == (False, "LINK_VOUCHER_INVOICE_FULLY_PAID")
 
   async def test_rejects_when_the_voucher_is_missing(self, session: AsyncSession, company: UUID, user: User) -> None:
@@ -106,6 +123,67 @@ class TestValidateVoucherForInvoiceLink:
     result = await validate_voucher_for_invoice_link(session, company, inv, str(entry))
     assert result.ok
     assert (result.ar_credit_amount, result.payment_amount, result.is_fully_paid) == (1000, 1000, True)
+
+  async def test_cash_method_accepts_a_sale_the_customer_paid_to_the_owner_privately(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # crm#1580: an enskild firma books it Dr 2013 / Cr 30xx, the same booking a 1930 receipt is.
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    entry = await voucher(session, company, user, [("2013", 1000, 0), ("3308", 0, 1000)])
+    result = await validate_voucher_for_invoice_link(session, company, inv, str(entry))
+    assert (result.ok, result.ar_credit_amount, result.is_fully_paid) == (True, 1000, True)
+
+  # #146: on the 19xx side the verifikat must book the invoice's sale or its receivable (voucher_books_sale).
+  @pytest.mark.parametrize(
+    "lines",
+    [
+      pytest.param([("2013", 1000, 0), ("1930", 0, 1000)], id="a private withdrawal"),
+      pytest.param([("1930", 1000, 0), ("2018", 0, 1000)], id="an owner deposit"),
+      pytest.param([("2013", 1000, 0), ("3001", 0, 800), ("1930", 0, 200)], id="a sale next to a withdrawal from the bank"),
+    ],
+  )
+  async def test_cash_method_refuses_a_verifikat_that_books_no_sale(
+    self, session: AsyncSession, company: UUID, user: User, lines: list[tuple[str, Any, Any]]
+  ) -> None:
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    await insert_items(session, inv["id"], [ITEM])
+    entry = await voucher(session, company, user, lines)
+    result = await validate_voucher_for_invoice_link(session, company, inv, str(entry))
+    assert (result.ok, result.code, result.details) == (False, "LINK_VOUCHER_NO_SALE", None)
+    # Port-only: the RPC judges it the same.
+    outcome = await link_invoice_to_voucher(session, user.id, company, invoice_id=str(inv["id"]), journal_entry_id=str(entry))
+    assert (outcome.ok, outcome.code) == (False, "LINK_VOUCHER_NO_SALE")
+
+  async def test_cash_method_accepts_a_receivable_booked_elsewhere_and_reads_no_invoice_lines(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    entry = await voucher(session, company, user, [("1930", 1000, 0), ("1510", 0, 1000)])
+    with failing_reads(session, monkeypatch, "invoice_items") as item_reads:
+      result = await validate_voucher_for_invoice_link(session, company, inv, str(entry))
+    assert (result.ok, result.payment_amount, result.is_fully_paid) == (True, 1000, True)
+    assert item_reads == []
+
+  async def test_cash_method_accepts_an_outlay_credited_to_the_account_the_invoice_line_posts_to(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    await insert_items(session, inv["id"], [{**ITEM, "revenue_account": "1680"}])
+    entry = await voucher(session, company, user, [("1930", 1000, 0), ("3740", 0.4, 0), ("1680", 0, 1000.4)])
+    result = await validate_voucher_for_invoice_link(session, company, inv, str(entry))
+    assert (result.ok, result.payment_amount) == (True, 1000)
+
+  async def test_cash_method_answers_db_error_when_the_invoice_lines_cannot_be_read(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    entry = await voucher(session, company, user, [("1930", 1000, 0), ("2420", 0, 1000)])
+    with failing_reads(session, monkeypatch, "invoice_items"):
+      result = await validate_voucher_for_invoice_link(session, company, inv, str(entry))
+    assert (result.ok, result.code) == (False, "LINK_VOUCHER_DB_ERROR")
 
   async def test_cash_method_rejects_when_the_voucher_has_no_bank_cash_debit(self, session: AsyncSession, company: UUID, user: User) -> None:
     await cash_method(session, company, user)
@@ -165,7 +243,7 @@ class TestFindMatchingVouchersForInvoice:
   ) -> None:
     inv = await invoice(session, company, user)
     await voucher(session, company, user, [("1930", 1000, 0), ("1510", 0, 1000)], description="Betalning faktura F-1")
-    failing(session, monkeypatch, "FROM journal_entries je")
+    failing(session, monkeypatch, "FROM journal_entries")
     assert await find_matching_vouchers_for_invoice(session, company, inv) == []
 
   async def test_cash_method_surfaces_a_verifikat_that_debits_a_bank_account_no_1510_needed(self, session: AsyncSession, company: UUID, user: User) -> None:
@@ -175,6 +253,26 @@ class TestFindMatchingVouchersForInvoice:
     [candidate] = await find_matching_vouchers_for_invoice(session, company, inv)
     assert candidate["journal_entry_id"] == str(entry)
     assert candidate["ar_credit_amount"] == 1000
+
+  async def test_cash_method_offers_no_private_withdrawal_or_owner_deposit_that_fits_the_amount(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    period = await insert_period(session, company, user.id)
+    sale = await voucher(session, company, user, [("1930", 1000, 0), ("3001", 0, 1000)], description="Överföring", period=period)
+    await voucher(session, company, user, [("1930", 1000, 0), ("2018", 0, 1000)], description="Överföring", period=period)
+    await voucher(session, company, user, [("2013", 1000, 0), ("1930", 0, 1000)], description="Överföring", period=period)
+    assert [c["journal_entry_id"] for c in await find_matching_vouchers_for_invoice(session, company, inv)] == [str(sale)]
+
+  async def test_cash_method_offers_nothing_when_the_sale_guard_cannot_read_the_lines(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await cash_method(session, company, user)
+    inv = await invoice(session, company, user)
+    await voucher(session, company, user, [("1930", 1000, 0), ("3001", 0, 1000)], description="Betalning")
+    assert len(await find_matching_vouchers_for_invoice(session, company, inv)) == 1
+    # The guard's read of every line; the search's own line read has the FX columns too.
+    failing(session, monkeypatch, "account_number, debit_amount, credit_amount FROM journal_entry_lines")
+    assert await find_matching_vouchers_for_invoice(session, company, inv) == []
 
   # Reference matching follows the supplier side (desk crm#64): the invoice number must stand alone as a number in the
   # text, and only an amount that settles the invoice makes it a 0.99 match.
@@ -252,6 +350,7 @@ class Tail:
     self.emitted: list[Any] = []
     self.cleared: list[tuple[Any, ...]] = []
     self.anchored: list[tuple[Any, ...]] = []
+    self.released: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
 
     async def emit(evt: Any, **_kwargs: Any) -> None:
       self.emitted.append(evt)
@@ -262,12 +361,19 @@ class Tail:
     async def anchor(_session: AsyncSession, *args: Any) -> None:
       self.anchored.append(args)
 
+    async def release(_session: AsyncSession, *args: Any, **kwargs: Any) -> None:
+      self.released.append((args, kwargs))
+
     monkeypatch.setattr(event_bus, "emit", emit)
+    monkeypatch.setattr(vm, "release_doubtful_reserve_after_change", release)
     monkeypatch.setattr(vm, "clear_settled_invoice_suggestions", clear)
     monkeypatch.setattr(vm, "anchor_customer_invoice_document", anchor)
 
+  def of(self, event_type: str) -> list[Any]:
+    return [e for e in self.emitted if e.type == event_type]
+
   def paid(self) -> list[Any]:
-    return [e for e in self.emitted if e.type == "invoice.paid"]
+    return self.of("invoice.paid")
 
 
 @pytest.fixture
@@ -330,10 +436,33 @@ class TestLinkInvoiceToVoucher:
     inv, entry = await self.linkable(session, company, user, 1000)
     outcome = await self.link(session, company, user, inv["id"], entry)
     assert outcome.ok
+    # A befarad kundförlust reserve the payment made unnecessary comes back, dated at the payment.
+    assert tail.released == [((company, user.id), {"invoice_id": str(inv["id"]), "entry_date": "2026-06-01", "trigger": "payment"})]
     [paid] = tail.paid()
     payload = paid.payload
     assert (str(payload.invoice["id"]), payload.invoice["status"]) == (str(inv["id"]), "paid")
     assert (payload.payment_amount, payload.payment_date, payload.user_id, payload.company_id) == (1000, "2026-06-01", str(user.id), str(company))
+
+  async def test_announces_the_kursdifferens_verifikat_the_link_posts_with_journal_entry_committed(
+    self, session: AsyncSession, company: UUID, user: User, tail: Tail
+  ) -> None:
+    # The one verifikat the link posts: a foreign invoice settled at another rate (3960/7960).
+    await insert_accounts(session, company, user.id, "1510", "1930", "3960")
+    inv = await invoice(session, company, user, currency="EUR", exchange_rate=11.375, subtotal=100, vat_amount=0, total=100, remaining_amount=100)
+    entry = await voucher(session, company, user, [("1930", 1150, 0), ("1510", 0, 1150)], entry_date=date(2026, 6, 1), number=500)
+    outcome = await self.link(session, company, user, inv["id"], entry)
+    assert outcome.ok, outcome
+    [committed] = tail.of("journal_entry.committed")
+    posted = committed.payload.entry
+    assert (posted["status"], posted["description"]) == ("posted", "Valutakursdifferens faktura F-1")
+    assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in posted["lines"]] == [("1510", 12.5, 0), ("3960", 0, 12.5)]
+    assert (committed.payload.user_id, committed.payload.company_id) == (str(user.id), str(company))
+
+  async def test_announces_nothing_when_the_link_posts_no_kursdifferens(self, session: AsyncSession, company: UUID, user: User, tail: Tail) -> None:
+    inv, entry = await self.linkable(session, company, user, 1000)
+    outcome = await self.link(session, company, user, inv["id"], entry)
+    assert outcome.ok
+    assert tail.of("journal_entry.committed") == []
 
   async def test_does_not_emit_invoice_paid_when_the_link_only_pays_part_of_the_invoice(
     self, session: AsyncSession, company: UUID, user: User, tail: Tail
