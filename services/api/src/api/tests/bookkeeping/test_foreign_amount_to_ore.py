@@ -6,7 +6,7 @@ wrong side of; `sek` is what SELECT round(a * b, 2) answers.
 
 The doors are other chunks' ports. The accrual hint is a web component (resolveAccrualAmountSek): its case is
 apps/web/src/components/bookkeeping/accrual-k2-hint-foreign-ore.test.ts. invoiceTotalSek (purchasing.api.09) is
-not ported yet, and sekBookedSettlement (invoicing.delta.18) is a PortStub: their cases are needs_stub.
+not ported yet: its cases are needs_stub.
 """
 
 from decimal import Decimal
@@ -21,7 +21,6 @@ from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.money import js_math_round, multiply_ore
 
 INVOICE_TOTAL_SEK = "api.supplier_invoices.attest_policy.invoice_total_sek"
-SEK_BOOKED_SETTLEMENT = "api.invoices.sek_booked_settlement.sek_booked_settlement"
 
 PAIRS: list[tuple[float, float, float]] = [
   (1630, 11.1465, 18168.8),
@@ -134,7 +133,6 @@ class TestAForeignAmountInOre:
     assert line is not None
     assert ore(line["credit"]) == ore(sek)
 
-  @pytest.mark.needs_stub(SEK_BOOKED_SETTLEMENT)
   @pytest.mark.parametrize(("amount", "rate", "sek"), pairs())
   def test_in_the_link_gate(self, amount: float, rate: float, sek: float) -> None:
     from api.invoices.sek_booked_settlement import sek_booked_settlement

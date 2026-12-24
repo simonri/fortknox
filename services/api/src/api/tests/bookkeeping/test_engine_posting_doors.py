@@ -14,8 +14,8 @@ share, the named basis and the event ids, what the posted rows record.
 Fortknox's ports of the five functions already commit through engine.commit_entry, which announces the verifikat; the
 cases therefore assert exactly one journal_entry.committed per posted verifikat, so a door must not announce it a
 second time. The doors are engine.ts at f55bc8614 (bookkeeping.delta.20). The share,
-the basis and the event ids also need the functions' own deltas (banking.delta.19, reconciliation.delta.06,
-invoicing.delta.18, purchasing.delta.11), so those cases are needs_stub on them.
+the basis and the event ids also need the functions' own deltas (link_invoice_to_voucher has its; banking.delta.19,
+reconciliation.delta.06 and purchasing.delta.11 bring the others), so those cases are needs_stub on them.
 
 Not ported (19), as in test_accrual_installment_commit.py: "a transport error is returned unchanged" (5) and "a failed
 reload after the commit still answers the operation" (5) have no counterpart, the function and the reload run on the

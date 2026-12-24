@@ -4,9 +4,7 @@ SEK can be settled by a SEK payment voucher, the FX residual booked to 7960/3960
 linked voucher is posted and immutable), with match_batch_allocate's cross-currency sign conventions.
 
 link_invoice_to_voucher is invoicing's (api.invoices.voucher_matching) and link_supplier_invoice_to_voucher purchasing's
-(api.supplier_invoices.voucher_settlement_rpc). The case that reads a booked kontantmetod invoice on its 1510 credit
-waits for invoicing.delta.18, which brings the RPC to f55bc8614. The fixture vouchers go through the
-engine lifecycle (draft, lines, then commit_journal_entry), as the TS's did.
+(api.supplier_invoices.voucher_settlement_rpc). The fixture vouchers go through the engine lifecycle (draft, lines, then commit_journal_entry), as the TS's did.
 """
 
 from collections.abc import Sequence
