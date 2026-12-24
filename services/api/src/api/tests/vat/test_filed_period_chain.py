@@ -13,14 +13,11 @@ from unittest.mock import Mock
 import pytest
 from api.agent import service as agent
 from api.bookkeeping.voucher_warnings_guard import run_voucher_warnings_guard
-from api.reports import vat_revenue_accounts
-from api.tax import service as tax_service
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry
-from api.tests.parties.owner_fakes import fake_if_stubbed
 from api.tests.vat.conftest import Filer, MakeFiler
 from sqlalchemy import text
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("voucher_vat_reads")]
 
 Lines = list[dict[str, Any]]
 SILENT = {"ok": True, "acknowledged": []}
@@ -39,19 +36,6 @@ def mirrored(lines: Lines) -> Lines:
 
 
 BANK_FEE = [line("6570", debit=45), line("1930", credit=45)]
-
-
-@pytest.fixture(autouse=True)
-def _owner_reads(monkeypatch: pytest.MonkeyPatch) -> None:
-  async def tax_accounts(*_: Any) -> list[str]:
-    return ["1630"]
-
-  async def no_own_classification(session: Any, company_id: Any) -> dict[str, Any]:
-    await session.execute(text("SELECT 1 FROM chart_of_accounts WHERE company_id = :c LIMIT 1"), {"c": company_id})
-    return {"mappingByAccount": {}, "explicitAccounts": set()}
-
-  fake_if_stubbed(monkeypatch, tax_service, "skattekonto_shape_accounts", tax_accounts)
-  fake_if_stubbed(monkeypatch, vat_revenue_accounts, "fetch_dynamic_vat_accounts", no_own_classification)
 
 
 @pytest.fixture

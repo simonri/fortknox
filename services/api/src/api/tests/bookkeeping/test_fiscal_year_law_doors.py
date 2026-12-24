@@ -37,7 +37,6 @@ pytestmark = pytest.mark.asyncio
 
 
 PREFLIGHT = "api.closing.service.run_preflight_checks"
-VAT_FILING = "api.vat.filing_record.vat_filing_date_problem"
 CLOSABLE_YEARS = "api.onboarding.service.closable_imported_years"
 SIE_PRECHECK = "api.sie.service.precheck_fiscal_period"
 
@@ -142,7 +141,6 @@ class TestAYearHasEndedOnlyWhenItsLastDayHasPassedInSweden:
     assert "1015" in [i["code"] for i in run_preflight_checks(input_, LAST_DAY)["issues"]]
     assert "1015" not in [i["code"] for i in run_preflight_checks(input_, DAY_AFTER)["issues"]]
 
-  @pytest.mark.needs_stub(VAT_FILING)
   async def test_reads_the_same_on_a_vat_filing(self) -> None:
     from api.vat.filing_record import vat_filing_date_problem
 

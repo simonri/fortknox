@@ -14,6 +14,7 @@ from api.common.route_context import request_user
 from api.invoices import service as invoices_service
 from api.models.user import User
 from api.onboarding import service as onboarding
+from api.reports import vat_revenue_accounts
 from api.tax import service as tax_service
 from api.tests.fixtures.scratch import scratch_database
 from api.tests.ledger.owner_fakes import guard_sandbox
@@ -120,6 +121,22 @@ async def broken(make_filer: MakeFiler) -> Filer:
 @pytest.fixture(autouse=True)
 def _sandbox_guard(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, onboarding, "guard_sandbox", guard_sandbox)
+
+
+@pytest.fixture
+def voucher_vat_reads(monkeypatch: pytest.MonkeyPatch) -> None:
+  """What voucher_vat_impact reads of tax (the skattekonto accounts) and reports (the chart's own classification: none),
+  answered while the two are stubs."""
+
+  async def tax_accounts(*_: Any) -> list[str]:
+    return ["1630"]
+
+  async def no_own_classification(session: Any, company_id: Any) -> dict[str, Any]:
+    await session.execute(text("SELECT 1 FROM chart_of_accounts WHERE company_id = :c LIMIT 1"), {"c": company_id})
+    return {"mappingByAccount": {}, "explicitAccounts": set()}
+
+  fake_if_stubbed(monkeypatch, tax_service, "skattekonto_shape_accounts", tax_accounts)
+  fake_if_stubbed(monkeypatch, vat_revenue_accounts, "fetch_dynamic_vat_accounts", no_own_classification)
 
 
 @pytest_asyncio.fixture

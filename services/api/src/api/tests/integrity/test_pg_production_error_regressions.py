@@ -2,7 +2,8 @@
 
 The two processing_event_types cases read the seeded catalog (0002_reference_data). get_account_period_activity is a
 platform python_service RPC, ported as api.common.gl_lines.get_account_period_activity. get_vat_ruta_source_lines is
-vat's (needs_stub). The covering-index case reads the catalog.
+vat's; while tax's and invoicing's helpers of it are stubs, Accounted's own SQL answers for them (accounted_sql). The
+covering-index case reads the catalog.
 
 Accounted's local seedCompany here made a user, a company and a 2026 period without a membership; the calls run on
 the bare pool, which is the trusted server path (no user).
@@ -15,6 +16,7 @@ from uuid import UUID
 import pytest
 from api.common.gl_lines import get_account_period_activity
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_fiscal_period, insert_posted_journal_entry, insert_user
+from api.tests.vat.conftest import accounted_sql
 from api.vat.service import get_vat_ruta_source_lines
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -22,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import Text
 
 pytestmark = pytest.mark.asyncio
+__all__ = ["accounted_sql"]
 
 
 async def seed(session: AsyncSession) -> Seeded:
@@ -79,7 +82,7 @@ class TestProductionErrorRegressions:
     ]
     assert [(format(row.debit, "f"), format(row.credit, "f")) for row in rows] == [("250", "0"), ("0", "250")]
 
-  @pytest.mark.needs_stub("api.vat.service.get_vat_ruta_source_lines")
+  @pytest.mark.usefixtures("accounted_sql")
   async def test_pages_vat_source_lines_with_a_stable_entry_and_line_cursor(self, session: AsyncSession) -> None:
     ctx = await seed(session)
     await insert_entry(session, ctx, 1, date(2026, 3, 1), [("1930", 125, 0), ("2611", 0, 25), ("3001", 0, 100)])
