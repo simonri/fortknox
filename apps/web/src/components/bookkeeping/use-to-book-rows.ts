@@ -3,7 +3,8 @@
 // Port of Accounted's src/components/bookkeeping/use-to-book-rows.ts (bookkeeping.web.10, ported early by
 // bookkeeping.web.09: the booking screen steps through these rows). Fortknox: the shared SWR cache is TanStack Query's,
 // one entry per company, with SWR's defaults spelled out; fetch is apiFetch; the browser's Supabase reads behind the
-// suggestions are banking's API reads (potential-matches.ts). The salary run payouts have no API read yet, see below.
+// suggestions are banking's API reads (potential-matches.ts). The salary run payouts are
+// POST /transactions/salary-run-payouts, below.
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";

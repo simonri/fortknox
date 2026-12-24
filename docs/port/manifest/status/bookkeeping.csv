@@ -1802,7 +1802,7 @@ files,src/components/bookkeeping/AccrualReplanDialog.tsx,done,apps/web/src/compo
 files,src/components/bookkeeping/BookingScreen.tsx,done,apps/web/src/components/bookkeeping/BookingScreen.tsx; web cases in web09-part1.test.tsx
 files,src/components/bookkeeping/BookingWhy.tsx,done,apps/web/src/components/bookkeeping/BookingWhy.tsx (replaces the integrations_core.delta.03 stub; over web copies of agent's lib/suggestion-log/receipt-display.ts and approval-door.ts)
 files,src/components/bookkeeping/DocumentPreview.tsx,done,apps/web/src/components/bookkeeping/DocumentPreview.tsx (replaces the integrations_core.delta.03 stub; the in-page drawing renders through invoicing.web.09's PdfCanvasPreview stub)
-files,src/components/bookkeeping/use-to-book-rows.ts,done,apps/web/src/components/bookkeeping/use-to-book-rows.ts; ported early by bookkeeping.web.09 (BookingScreen and ToBookList read it); the salary run suggestion is a stub (banking.api.19)
+files,src/components/bookkeeping/use-to-book-rows.ts,done,apps/web/src/components/bookkeeping/use-to-book-rows.ts; ported early by bookkeeping.web.09 (BookingScreen and ToBookList read it); the salary run suggestion reads POST /transactions/salary-run-payouts (banking.api.19)
 stubs,web:apps/web/src/components/bookkeeping/AccrualReplanDialog.tsx,done,ported by bookkeeping.web.09: apps/web/src/components/bookkeeping/AccrualReplanDialog.tsx
 stubs,web:apps/web/src/components/bookkeeping/BookingWhy.tsx,done,ported by bookkeeping.web.09: apps/web/src/components/bookkeeping/BookingWhy.tsx
 stubs,web:apps/web/src/components/bookkeeping/DocumentPreview.tsx,done,ported by bookkeeping.web.09: apps/web/src/components/bookkeeping/DocumentPreview.tsx
