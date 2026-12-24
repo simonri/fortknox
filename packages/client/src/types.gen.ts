@@ -12266,6 +12266,49 @@ export type GetSalaryBankListPdfResponses = {
   200: unknown;
 };
 
+export type GetPaymentAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/payment-account";
+};
+
+export type GetPaymentAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PaySalaryViaBankData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/pay-via-bank";
+};
+
+export type PaySalaryViaBankErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PaySalaryViaBankError =
+  PaySalaryViaBankErrors[keyof PaySalaryViaBankErrors];
+
+export type PaySalaryViaBankResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
 export type GetRunUnderlagPdfData = {
   body?: never;
   path: {
@@ -12607,6 +12650,106 @@ export type UpsertAbsenceErrors = {
 export type UpsertAbsenceError = UpsertAbsenceErrors[keyof UpsertAbsenceErrors];
 
 export type UpsertAbsenceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetForaReportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/fora";
+};
+
+export type GetForaReportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPremiumRulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/premium-rules";
+};
+
+export type ListPremiumRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreatePremiumRuleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/premium-rules";
+};
+
+export type CreatePremiumRuleResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeletePremiumRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/salary/premium-rules/{rule_id}";
+};
+
+export type DeletePremiumRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeletePremiumRuleError =
+  DeletePremiumRuleErrors[keyof DeletePremiumRuleErrors];
+
+export type DeletePremiumRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdatePremiumRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/salary/premium-rules/{rule_id}";
+};
+
+export type UpdatePremiumRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdatePremiumRuleError =
+  UpdatePremiumRuleErrors[keyof UpdatePremiumRuleErrors];
+
+export type UpdatePremiumRuleResponses = {
   /**
    * Successful Response
    */
@@ -13670,6 +13813,48 @@ export type StatusData = {
 };
 
 export type StatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReconcileVacationLiabilityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/vacation-liability/reconcile";
+};
+
+export type ReconcileVacationLiabilityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVacationLiabilityMethodData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/vacation-liability/method";
+};
+
+export type GetVacationLiabilityMethodResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetVacationLiabilityMethodData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/vacation-liability/method";
+};
+
+export type SetVacationLiabilityMethodResponses = {
   /**
    * Successful Response
    */

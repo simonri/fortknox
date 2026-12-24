@@ -19490,6 +19490,77 @@
         }
       }
     },
+    "/salary/payment-account": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "The bank account the payment files pay from",
+        "description": "The account as the dashboard shows it (crm#1483): its summary (name, ledger account, last four of the IBAN), whether a\npain.001 can be made from it, the bank whose upload instructions open first, and whether Swedbank's or Nordea's ids are\nneeded. With run_id, a booked run answers the account its salary verifikat credits; without, the primary bank account.\nReads only.",
+        "operationId": "get_payment_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/runs/{run_id}/payment/pay-via-bank": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Prepare the run's net pay as draft bank payments",
+        "description": "One draft per employee with a payout, to the account on the employee card. Nothing reaches the bank: the drafts are\napproved and signed with BankID like supplier payments. The rules live in api.salary.payment.pay_via_bank.",
+        "operationId": "pay_salary_via_bank",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/salary/runs/{run_id}/underlag/pdf": {
       "get": {
         "tags": [
@@ -20002,6 +20073,164 @@
             "schema": {
               "type": "string",
               "title": "Employee Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary/fora": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Fora's monthly report for a payment month",
+        "operationId": "get_fora_report",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/premium-rules": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "List the shift premium rules",
+        "operationId": "list_premium_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Create a shift premium rule",
+        "operationId": "create_premium_rule",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/premium-rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Update a shift premium rule",
+        "operationId": "update_premium_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Delete a shift premium rule, or switch off a used one",
+        "operationId": "delete_premium_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
             }
           }
         ],
@@ -21709,6 +21938,77 @@
         ],
         "summary": "Whether Skatteverket's tax table API is reachable",
         "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/vacation-liability/reconcile": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Book the semesterl\u00f6neskuld at its computed value on a date",
+        "operationId": "reconcile_vacation_liability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/vacation-liability/method": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "How the company books the semesterl\u00f6neskuld",
+        "operationId": "get_vacation_liability_method",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Change how the semesterl\u00f6neskuld is booked",
+        "description": "To 'remeasure' the catch-up verifikat as of today posts first, then the setting changes. Owner or admin:\ncompany_settings is admin written.",
+        "operationId": "set_vacation_liability_method",
         "responses": {
           "200": {
             "description": "Successful Response",

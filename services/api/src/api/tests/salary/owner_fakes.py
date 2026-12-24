@@ -234,3 +234,11 @@ def agi_period_conflict_details(*, period_year: int, period_month: int, runs: An
     "other_runs": [{"salary_run_id": run["id"], "run_period": run_period(run), "payment_date": run["payment_date"], "status": run["status"]} for run in runs],
     "message": explain(f"{'Lönekörningarna' if len(runs) > 1 else 'Lönekörningen'} för {listed}", period),
   }
+
+
+async def open_payments_door(session: AsyncSession, company_id: Any) -> dict[str, Any]:
+  return {"ok": True, "provider": "enable_banking"}
+
+
+async def generate_booked_vacation_spec(session: AsyncSession, company_id: Any, as_of: str) -> dict[str, Any]:
+  return {"rows": []}

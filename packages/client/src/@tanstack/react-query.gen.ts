@@ -141,6 +141,7 @@ import {
   createPayout,
   createPayoutFile,
   createPortal,
+  createPremiumRule,
   createRecurringLine,
   createRecurringSchedule,
   createRunRoute,
@@ -192,6 +193,7 @@ import {
   deleteLogo,
   deleteOrder,
   deletePortal,
+  deletePremiumRule,
   deleteRecurringLine,
   deleteRecurringSchedule,
   deleteRun,
@@ -262,6 +264,7 @@ import {
   getExpectations,
   getExtensionData,
   getFinanceLease,
+  getForaReport,
   getForenklatArsbokslut,
   getHeartbeat,
   getInkorgPage,
@@ -280,6 +283,7 @@ import {
   getOpenItems,
   getOrder,
   getOwnBankidIdentity,
+  getPaymentAccount,
   getPaymentBatch,
   getPeppol,
   getPreferences,
@@ -305,6 +309,7 @@ import {
   getSupplier,
   getSupplierInvoice,
   getTaxLossCarryforward,
+  getVacationLiabilityMethod,
   health,
   healthz,
   hideBookingTemplate,
@@ -377,6 +382,7 @@ import {
   listPeppolDeliveries,
   listPeppolFailedInvoices,
   listPortals,
+  listPremiumRules,
   listRecurringLines,
   listRecurringSchedules,
   listRules,
@@ -439,6 +445,7 @@ import {
   patchRule,
   patchSignupAccess,
   payoutOreRounding,
+  paySalaryViaBank,
   periodStatus,
   pipeline,
   postDue,
@@ -473,6 +480,7 @@ import {
   receiptHuntAgentHandoff,
   receiptHuntRun,
   reclaimRefusedShare,
+  reconcileVacationLiability,
   recordate,
   references,
   refreshCompanyProfile,
@@ -547,6 +555,7 @@ import {
   setTaxPlan,
   settlePayoutRequest,
   setUiState,
+  setVacationLiabilityMethod,
   sieFileOpeningBalance,
   signStockCount,
   signup,
@@ -618,6 +627,7 @@ import {
   updateMemberRole,
   updateOrder,
   updatePortal,
+  updatePremiumRule,
   updateRecurringLine,
   updateRecurringSchedule,
   updateRun,
@@ -841,6 +851,7 @@ import type {
   CreatePayoutData,
   CreatePayoutFileData,
   CreatePortalData,
+  CreatePremiumRuleData,
   CreateRecurringLineData,
   CreateRecurringLineError,
   CreateRecurringScheduleData,
@@ -923,6 +934,8 @@ import type {
   DeleteOrderError,
   DeletePortalData,
   DeletePortalError,
+  DeletePremiumRuleData,
+  DeletePremiumRuleError,
   DeleteRecurringLineData,
   DeleteRecurringLineError,
   DeleteRecurringScheduleData,
@@ -1041,6 +1054,7 @@ import type {
   GetExtensionDataError,
   GetFinanceLeaseData,
   GetFinanceLeaseError,
+  GetForaReportData,
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutError,
   GetHeartbeatData,
@@ -1070,6 +1084,7 @@ import type {
   GetOrderData,
   GetOrderError,
   GetOwnBankidIdentityData,
+  GetPaymentAccountData,
   GetPaymentBatchData,
   GetPaymentBatchError,
   GetPeppolData,
@@ -1112,6 +1127,7 @@ import type {
   GetSupplierInvoiceError,
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardError,
+  GetVacationLiabilityMethodData,
   HealthData,
   HealthzData,
   HideBookingTemplateData,
@@ -1209,6 +1225,7 @@ import type {
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
   ListPortalsData,
+  ListPremiumRulesData,
   ListRecurringLinesData,
   ListRecurringLinesError,
   ListRecurringSchedulesData,
@@ -1296,6 +1313,8 @@ import type {
   PatchSignupAccessData,
   PayoutOreRoundingData,
   PayoutOreRoundingError,
+  PaySalaryViaBankData,
+  PaySalaryViaBankError,
   PeriodStatusData,
   PipelineData,
   PipelineError,
@@ -1339,6 +1358,7 @@ import type {
   ReceiptHuntRunData,
   ReclaimRefusedShareData,
   ReclaimRefusedShareError,
+  ReconcileVacationLiabilityData,
   RecordateData,
   RecordateError,
   ReferencesData,
@@ -1459,6 +1479,7 @@ import type {
   SettlePayoutRequestData,
   SettlePayoutRequestError,
   SetUiStateData,
+  SetVacationLiabilityMethodData,
   SieFileOpeningBalanceData,
   SieFileOpeningBalanceError,
   SignStockCountData,
@@ -1577,6 +1598,8 @@ import type {
   UpdateOrderError,
   UpdatePortalData,
   UpdatePortalError,
+  UpdatePremiumRuleData,
+  UpdatePremiumRuleError,
   UpdateRecurringLineData,
   UpdateRecurringLineError,
   UpdateRecurringScheduleData,
@@ -17712,6 +17735,69 @@ export const getSalaryBankListPdfOptions = (
     queryKey: getSalaryBankListPdfQueryKey(options),
   });
 
+export const getPaymentAccountQueryKey = (
+  options?: Options<GetPaymentAccountData>,
+) => createQueryKey("getPaymentAccount", options);
+
+/**
+ * The bank account the payment files pay from
+ *
+ * The account as the dashboard shows it (crm#1483): its summary (name, ledger account, last four of the IBAN), whether a
+ * pain.001 can be made from it, the bank whose upload instructions open first, and whether Swedbank's or Nordea's ids are
+ * needed. With run_id, a booked run answers the account its salary verifikat credits; without, the primary bank account.
+ * Reads only.
+ */
+export const getPaymentAccountOptions = (
+  options?: Options<GetPaymentAccountData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPaymentAccountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPaymentAccount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPaymentAccountQueryKey(options),
+  });
+
+/**
+ * Prepare the run's net pay as draft bank payments
+ *
+ * One draft per employee with a payout, to the account on the employee card. Nothing reaches the bank: the drafts are
+ * approved and signed with BankID like supplier payments. The rules live in api.salary.payment.pay_via_bank.
+ */
+export const paySalaryViaBankMutation = (
+  options?: Partial<Options<PaySalaryViaBankData>>,
+): UseMutationOptions<
+  unknown,
+  PaySalaryViaBankError,
+  Options<PaySalaryViaBankData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PaySalaryViaBankError,
+    Options<PaySalaryViaBankData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await paySalaryViaBank({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getRunUnderlagPdfQueryKey = (
   options: Options<GetRunUnderlagPdfData>,
 ) => createQueryKey("getRunUnderlagPdf", options);
@@ -18067,6 +18153,140 @@ export const upsertAbsenceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await upsertAbsence({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getForaReportQueryKey = (options?: Options<GetForaReportData>) =>
+  createQueryKey("getForaReport", options);
+
+/**
+ * Fora's monthly report for a payment month
+ */
+export const getForaReportOptions = (options?: Options<GetForaReportData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getForaReportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getForaReport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getForaReportQueryKey(options),
+  });
+
+export const listPremiumRulesQueryKey = (
+  options?: Options<ListPremiumRulesData>,
+) => createQueryKey("listPremiumRules", options);
+
+/**
+ * List the shift premium rules
+ */
+export const listPremiumRulesOptions = (
+  options?: Options<ListPremiumRulesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPremiumRulesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPremiumRules({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPremiumRulesQueryKey(options),
+  });
+
+/**
+ * Create a shift premium rule
+ */
+export const createPremiumRuleMutation = (
+  options?: Partial<Options<CreatePremiumRuleData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreatePremiumRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreatePremiumRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createPremiumRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a shift premium rule, or switch off a used one
+ */
+export const deletePremiumRuleMutation = (
+  options?: Partial<Options<DeletePremiumRuleData>>,
+): UseMutationOptions<
+  unknown,
+  DeletePremiumRuleError,
+  Options<DeletePremiumRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeletePremiumRuleError,
+    Options<DeletePremiumRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deletePremiumRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a shift premium rule
+ */
+export const updatePremiumRuleMutation = (
+  options?: Partial<Options<UpdatePremiumRuleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdatePremiumRuleError,
+  Options<UpdatePremiumRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdatePremiumRuleError,
+    Options<UpdatePremiumRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updatePremiumRule({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -19071,6 +19291,91 @@ export const statusOptions = (options?: Options<StatusData>) =>
     },
     queryKey: statusQueryKey(options),
   });
+
+/**
+ * Book the semesterlöneskuld at its computed value on a date
+ */
+export const reconcileVacationLiabilityMutation = (
+  options?: Partial<Options<ReconcileVacationLiabilityData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ReconcileVacationLiabilityData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ReconcileVacationLiabilityData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reconcileVacationLiability({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getVacationLiabilityMethodQueryKey = (
+  options?: Options<GetVacationLiabilityMethodData>,
+) => createQueryKey("getVacationLiabilityMethod", options);
+
+/**
+ * How the company books the semesterlöneskuld
+ */
+export const getVacationLiabilityMethodOptions = (
+  options?: Options<GetVacationLiabilityMethodData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getVacationLiabilityMethodQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getVacationLiabilityMethod({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getVacationLiabilityMethodQueryKey(options),
+  });
+
+/**
+ * Change how the semesterlöneskuld is booked
+ *
+ * To 'remeasure' the catch-up verifikat as of today posts first, then the setting changes. Owner or admin:
+ * company_settings is admin written.
+ */
+export const setVacationLiabilityMethodMutation = (
+  options?: Partial<Options<SetVacationLiabilityMethodData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SetVacationLiabilityMethodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetVacationLiabilityMethodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setVacationLiabilityMethod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const listAssetsQueryKey = (options?: Options<ListAssetsData>) =>
   createQueryKey("listAssets", options);

@@ -19,17 +19,20 @@ from api.common import fetch as fetch_module
 from api.common.route_context import request_user
 from api.events.bus import event_bus
 from api.models.user import User
+from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
 from api.public_v1 import service as public_v1
 from api.reports import service as reports_service
 from api.salary import book_run, tax_tables
 from api.salary.personnummer import encrypt_personnummer
 from api.tax import agi_period_filed, agi_period_runs
+from api.tests.invoicing.owner_fakes import is_sandbox_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.salary import owner_fakes as salary_fakes
 from api.tests.salary.owner_fakes import validate_swedish_account_checksum
 from api.tests.tenancy.conftest import make_company
 from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
+from api.transactions.payments import payments_door
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,6 +56,12 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, agi_period_filed, "agi_period_filed", salary_fakes.agi_period_filed)
   fake_if_stubbed(monkeypatch, agi_period_runs, "read_other_runs_paid_in_period", salary_fakes.read_other_runs_paid_in_period)
   fake_if_stubbed(monkeypatch, agi_period_runs, "agi_period_conflict_details", salary_fakes.agi_period_conflict_details)
+  # banking: src/lib/payments/orders/switched-on.ts openPaymentsDoor, a company that may pay through the bank.
+  fake_if_stubbed(monkeypatch, payments_door, "open_payments_door", salary_fakes.open_payments_door)
+  # banking: src/lib/sandbox/guard.ts isSandboxCompany.
+  fake_if_stubbed(monkeypatch, onboarding_service, "is_sandbox_company", is_sandbox_company)
+  # reports: generateBookedVacationSpec, no employee's share known: the whole 2920/2940 balance is the unexplained rest.
+  fake_if_stubbed(monkeypatch, reports_service, "generate_booked_vacation_spec", salary_fakes.generate_booked_vacation_spec)
 
 
 async def _open_period(session: AsyncSession, company_id: Any, day: str) -> dict[str, Any]:

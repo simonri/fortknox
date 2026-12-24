@@ -3,8 +3,8 @@ pay-via-bank}/route.ts and src/app/api/salary/payment-account/route.ts): the dow
 `{ error }` envelope, the others answer structured errors. Loading, preconditions and the payment_file_* stamp live in
 api.salary.payment.build_payment_file."""
 
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, date, datetime
+from typing import Annotated, Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -12,15 +12,16 @@ from starlette.responses import Response
 
 from api.agent import service as operations
 from api.bookkeeping.fiscal_year_service import OperationContext
-from api.common.api_schemas._shared import IsoDate, Uuid
+from api.common.api_schemas._shared import Uuid
 from api.common.api_schemas.salary import NewSalaryPaymentFileVersionSchema
 from api.common.dates import today_iso_stockholm
 from api.common.errors import error_response_from_code
 from api.common.file_response import file_response
+from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, ZBool, ZodModel
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, refine
 from api.salary.payment import pay_via_bank
 from api.salary.payment.bank_list import (
   SalaryBankListQuery,
@@ -230,10 +231,18 @@ async def get_payment_account(request: Request, ctx: RouteContext) -> Response:
   return js_json({"data": result["view"]})
 
 
+def _is_calendar_date(value: str) -> bool:
+  """z.iso.date(): YYYY-MM-DD and a date that exists."""
+  try:
+    return is_iso_date_shaped(value) and bool(date.fromisoformat(value))
+  except ValueError:
+    return False
+
+
 class PaySalaryViaBankSchema(ZodModel):
   cash_account_id: Uuid
   # Omitted, the banking day before payday.
-  execution_date: IsoDate | None = None
+  execution_date: Annotated[ZString, refine(_is_calendar_date, "Invalid ISO date")] | None = None
   # The person confirms the net pay has not left another way (a paid or booked run, or one with a payment file).
   confirmed_unpaid: ZBool = OMIT
   # Every rule runs and the payments that would be created are answered; nothing is written. The dialog's preview.
