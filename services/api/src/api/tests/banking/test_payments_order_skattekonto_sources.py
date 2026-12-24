@@ -316,10 +316,12 @@ class TestEverythingDeclaredDueOnOneDay:
     assert (await world.due_date())["combined"] == {"due_date": DUE, "total": 30568, "components": [AGI_PART], "excluded": [refund]}
 
   async def test_reads_no_moms_for_a_company_that_does_not_report_it_and_nothing_for_a_day_without_declarations(self, world: World) -> None:
-    await world.settings(vat_registered=False, moms_period=None)
-    combined = (await world.due_date())["combined"]
-    assert (combined["total"], combined["components"]) == (30568, [AGI_PART])
-    assert world.placed == []
+    # A cadence left from before the company was deregistered reads no moms either.
+    for moms_period in ("quarterly", None):
+      await world.settings(vat_registered=False, moms_period=moms_period)
+      combined = (await world.due_date())["combined"]
+      assert (combined["total"], combined["components"]) == (30568, [AGI_PART])
+      assert world.placed == []
 
     await world.no_agi()
     assert await world.due_date() == {"ok": True, "combined": {"due_date": DUE, "total": 0, "components": [], "excluded": []}, "parts": []}

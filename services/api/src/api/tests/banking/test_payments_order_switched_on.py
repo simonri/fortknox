@@ -9,8 +9,8 @@ import pytest
 from api.companies import capabilities
 from api.models.user import User
 from api.settings import Environment, settings
-from api.tests.banking.payment_provider_fake import Provider
 from api.tests.banking.ingest_world import IngestLog
+from api.tests.banking.payment_provider_fake import Provider
 from api.transactions.operation_context import OperationContext
 from api.transactions.payments.initiation_provider import register_payment_initiation_provider, reset_payment_initiation_providers
 from api.transactions.payments.order_pilot import payments_pilot

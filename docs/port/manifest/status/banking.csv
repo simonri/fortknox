@@ -1309,7 +1309,7 @@ files,src/lib/payments/orders/pilot.ts,done,ported early by banking.api.10: serv
 files,src/lib/payments/orders/second-signature.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_second_signature.py
 files,src/lib/payments/orders/switched-on.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
 files,src/lib/payments/allowance.ts,done,banking.api.13: services/api/src/api/transactions/payments/allowance.py (requestMoreBankPayments ported early by banking.api.10)
-files,src/lib/payments/orders/skattekonto-sources.ts,todo,ported whole early by banking.api.10 and banking.api.15 part 2 (services/api/src/api/transactions/payments/order_skattekonto_sources.py); banking.api.16 ports its tests
+files,src/lib/payments/orders/skattekonto-sources.ts,done,ported early by banking.api.10 and banking.api.15 part 2: services/api/src/api/transactions/payments/order_skattekonto_sources.py; re-checked against the pin by banking.api.16 part 3
 tests,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py; cases 20/20
 files,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py
 tests,src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup; cases 8/8
@@ -1606,7 +1606,7 @@ files,src/lib/payments/orders/__tests__/signing.test.ts,done,"banking.api.16 par
 files,src/lib/payments/orders/__tests__/skattekonto-day.test.ts,done,banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_skattekonto_day.py; cases 16/16
 tests,src/lib/payments/orders/__tests__/signing.test.ts,done,"banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_signing_start.py, test_payments_order_signing_restart.py and test_payments_order_signing_poll.py; cases 86/86; the browser half of the permanent failures comparison waits for the web chunk (FOLLOWUPS)"
 tests,src/lib/payments/orders/__tests__/skattekonto-day.test.ts,done,banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_skattekonto_day.py; cases 16/16
-files,src/lib/payments/orders/skattekonto-underway.ts,todo,"ported early by banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_underway.py; its tests are part 3's"
+files,src/lib/payments/orders/skattekonto-underway.ts,done,ported early by banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_underway.py
 stubs,api.transactions.payments.order_signing.claim_payment_orders_for_signing,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_claim.py (imported by order_signing)
 db_objects,function:claim_payment_orders_for_signing,done,banking.api.16 part 2: python_service services/api/src/api/transactions/payments/order_claim.py (claim_payment_orders_for_signing); tests: services/api/src/api/tests/integrity/test_pg_payment_orders.py
 stubs,api.transactions.payments.order_signing.rebatch_payment_orders_for_signing,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_claim.py (imported by order_signing)
@@ -1615,3 +1615,10 @@ stubs,api.transactions.payments.order_signing.start_payment_signing,done,banking
 stubs,api.transactions.payments.order_signing.start_second_signature,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_signing.py
 stubs,api.transactions.payments.order_signing.poll_payment_signing,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_signing.py
 stubs,api.transactions.payments.order_signing.restart_payment_signing,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_signing.py
+files,src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_skattekonto_sources.py; cases 24/24
+tests,src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_skattekonto_sources.py; cases 24/24
+files,src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_skattekonto_underway.py; cases 8/8; the embed-shape case reads real orders
+tests,src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_skattekonto_underway.py; cases 8/8; the embed-shape case reads real orders
+files,src/lib/payments/orders/__tests__/switched-on.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_switched_on.py; cases 5/5
+tests,src/lib/payments/orders/__tests__/switched-on.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_switched_on.py; cases 5/5
+chunks,banking.api.16,done,all file rows closed in three parts

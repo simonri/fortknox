@@ -3862,10 +3862,10 @@ src/lib/payments/orders/__tests__/signing-links.test.ts,test,banking,30,415,done
 src/lib/payments/orders/__tests__/signing.test.ts,test,banking,86,1983,done,"banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_signing_start.py, test_payments_order_signing_restart.py and test_payments_order_signing_poll.py; cases 86/86; the browser half of the permanent failures comparison waits for the web chunk (FOLLOWUPS)"
 src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,banking,16,167,done,banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_skattekonto_day.py; cases 16/16
 src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,banking,3,94,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py TestAnExecutedSkattekontoPaymentAndItsBankDebit; cases 3/3
-src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,test,banking,24,432,todo,
-src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,test,banking,8,84,todo,
+src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,test,banking,24,432,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_skattekonto_sources.py; cases 24/24
+src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,test,banking,8,84,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_skattekonto_underway.py; cases 8/8; the embed-shape case reads real orders
 src/lib/payments/orders/__tests__/status.test.ts,test,banking,8,103,done,"ported early by banking.delta.10: cases 8/8 (test_payments_order_status.py, against the live catalog)"
-src/lib/payments/orders/__tests__/switched-on.test.ts,test,banking,5,72,todo,
+src/lib/payments/orders/__tests__/switched-on.test.ts,test,banking,5,72,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_switched_on.py; cases 5/5
 src/lib/payments/orders/__tests__/sync.test.ts,test,banking,59,1314,todo,
 src/lib/payments/orders/__tests__/unpayable.test.ts,test,banking,4,60,done,"banking.api.15 part 2: services/api/src/api/tests/banking/test_payments_order_release.py; cases 4/4, with cases for the release functions Accounted tests through signing"
 src/lib/payments/orders/__tests__/unsigned-payments.test.ts,test,banking,13,117,todo,
