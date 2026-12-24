@@ -1683,3 +1683,9 @@ tests,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,"bank
 stubs,api.transactions.giro_counterparty.giro_key,done,banking.api.18: ported
 stubs,api.transactions.giro_counterparty.counterparty_giro_digits,done,banking.api.18: ported
 chunks,banking.api.18,done,all file rows closed in two parts
+files,src/lib/transactions/link-learning.ts,done,banking.api.19: services/api/src/api/transactions/link_learning.py
+files,src/lib/transactions/__tests__/link-learning.test.ts,done,banking.api.19: services/api/src/api/tests/banking/test_link_learning_lib.py
+tests,src/lib/transactions/__tests__/link-learning.test.ts,done,banking.api.19: services/api/src/api/tests/banking/test_link_learning_lib.py; cases 25/25 (the generator counts 24)
+files,src/lib/transactions/read-with-vouchers.ts,done,"banking.api.19: services/api/src/api/transactions/read_with_vouchers.py; its cases sit in the MCP tool's suite (get-transaction.test.ts, mcp.api.04), the ones this read answers are in tests/banking/test_read_with_vouchers.py"
+stubs,api.transactions.link_learning.learn_from_bank_links,done,banking.api.19: ported
+stubs,api.transactions.link_learning.learn_from_bank_link,done,banking.api.19: ported

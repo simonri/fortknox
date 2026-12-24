@@ -4710,7 +4710,7 @@ src/lib/transactions/__tests__/invoice-match-side.test.ts,test,banking,3,21,done
 src/lib/transactions/__tests__/is-booked.test.ts,test,banking,56,659,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 56/56 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 src/lib/transactions/__tests__/link-journal-entry-sale-first.test.ts,test,banking,12,364,done,ported by banking.delta.14: cases 12/12 (test_link_journal_entry_sale_first.py; the 3 operation cases needs_stub on agent.api.11)
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,banking,28,459,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 28/28 (test_link_journal_entry_lib.py)
-src/lib/transactions/__tests__/link-learning.test.ts,test,banking,24,509,todo,
+src/lib/transactions/__tests__/link-learning.test.ts,test,banking,24,509,done,banking.api.19: services/api/src/api/tests/banking/test_link_learning_lib.py; cases 25/25 (the generator counts 24)
 src/lib/transactions/__tests__/managed-payments.test.ts,test,banking,4,41,done,ported early by banking.delta.15: cases 1/4 (test_propose_managed_payments.py; the 3 readWithManagedPayments cases have no counterpart)
 src/lib/transactions/__tests__/match-batch-book-first-order.test.ts,test,banking,3,169,done,ported by banking.delta.14: cases 3/3 (test_match_batch_book_first.py)
 src/lib/transactions/__tests__/match-batch-booked-row.test.ts,test,banking,6,126,done,ported by banking.delta.14: cases 6/6 (test_match_batch_booked_row.py; the operation case needs_stub on agent.api.11)
