@@ -1,13 +1,17 @@
-"""What a signing's BankID is for at the bank, and the provider's words kept for people (signingTargetOf and sanitizedProviderMessage of
-src/lib/payments/orders/types.ts, ported early by banking.api.16; its event log is order_events, the rest banking.api.17's)."""
+"""What a signing's BankID is for at the bank, the states a signing takes, and the provider's words kept for people (port of
+src/lib/payments/orders/types.ts; its event log is order_events, its rows are the models PaymentOrder, PaymentOrderBatch and
+PaymentOrderEvent)."""
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 
 from api.common.js_error import js_slice
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.transactions.payments.initiation_provider import PaymentProviderError, SigningTarget
+
+type PaymentOrderBatchStatus = Literal["created", "awaiting_signature", "awaiting_second_signer", "signed", "rejected", "cancelled", "failed"]
+"""payment_order_batches.status: where one BankID signing stands."""
 
 _LONG_DIGIT_RUN = js_re(r"\d[\d\s-]{4,}\d")
 _WHITESPACE_RUN = js_re(r"\s+")

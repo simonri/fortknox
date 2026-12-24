@@ -9,8 +9,7 @@ composite cash account foreign key, the delete and truncate guards, the audit tr
 members-read half of RLS under tenancy's company_scope (PLAN 4.2). Orders are written by
 tests/fixtures/payment_orders.create_order, create_payment_orders' INSERT and 'created' event without its checks.
 
-The RPCs are python_service functions banking ports with src/lib/payments/orders (banking.api.15-17). All run but
-sweep_stale_payment_order_claims, whose cases are needs_stub tests against its stub, with the scenario and the values of the TS.
+The RPCs are python_service functions banking ports with src/lib/payments/orders (banking.api.15-17).
 
 Dropped under PLAN 4.1 step 4 (no client database roles, no RLS; DECISIONS platform.tests.01): the EXECUTE grants of
 the RPCs (the second half of 'refuses a viewer, a non-member and any browser session' and of 'is for a member who may
@@ -39,7 +38,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-SWEEP = "api.transactions.payments.order_sync.sweep_stale_payment_order_claims"
 
 DEBTOR = {"iban": DEBTOR_IBAN, "bic": "ESSESESS", "name": "Företagskonto", "currency": "SEK", "bank_name": "SEB"}
 E2E = r"^ACC[0-9a-f]{32}$"
@@ -1017,7 +1015,6 @@ async def sweep(session: AsyncSession, minutes: int) -> dict[str, Any]:
 
 
 class TestSweepStalePaymentOrderClaims:
-  @pytest.mark.needs_stub(SWEEP)
   async def test_marks_a_create_that_never_got_its_answer_outcome_unknown_and_releases_a_claim_whose_create_never_started(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     ids: list[UUID] = []
@@ -1051,7 +1048,6 @@ class TestSweepStalePaymentOrderClaims:
     assert detail_of(await events_of(session, died), "outcome_unknown") == {"code": "CREATE_NOT_FINISHED", "source": "status_sync"}
     assert detail_of(await events_of(session, never_started), "released") == {"reason": "CREATE_NEVER_STARTED"}
 
-  @pytest.mark.needs_stub(SWEEP)
   async def test_ends_a_signing_left_without_any_order_and_never_sweeps_closer_than_ten_minutes_back(self, session: AsyncSession) -> None:
     _, order_id, batch_id = await claimed_order(session, None)
     await run(session, "UPDATE payment_orders SET submitted_at = now() - interval '20 minutes' WHERE id = :id", id=order_id)

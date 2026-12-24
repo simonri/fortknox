@@ -1,10 +1,10 @@
 """The bodies of the bank feed and bank payment crons (PLAN 4.5; ports of src/app/api/bank/open-payments/{sync,
 switch-reminders,unended-consents}/cron/route.ts and src/app/api/payments/orders/status/cron/route.ts, banking.api.10).
 
-The first three run a library that is ported but asks bank_feed_connect for the installation's adapter, and mcp's
-ais_connector_mode under it is still a PortStub; the fourth runs libraries that are PortStubs themselves. So each schedule
-keeps its placeholder (api.worker.cron_placeholders) and nothing here is an actor yet. The chunk that ports the last stub
-declares the actor on the placeholder's name and schedule, deletes the placeholder row and closes the `crons` row:
+`transactions.payment_orders_status` (*/15 * * * *) is an actor. The other three run a library that is ported but asks
+bank_feed_connect for the installation's adapter, and mcp's ais_connector_mode under it is still a PortStub. So each of
+those schedules keeps its placeholder (api.worker.cron_placeholders). The chunk that ports the last stub declares the
+actor on the placeholder's name and schedule, deletes the placeholder row and closes the `crons` row:
 
   transactions.open_payments_sync                run_open_payments_sync                mcp: ais_connector_mode,
                                                                                        call_connector_operation
@@ -12,8 +12,6 @@ declares the actor on the placeholder's name and schedule, deletes the placehold
                                                                                        resolve_company_admin_emails
   transactions.open_payments_unended_consents    run_open_payments_unended_consents    mcp: ais_connector_mode,
                                                                                        call_connector_operation
-  transactions.payment_orders_status             run_payment_orders_status             order_sync, order_outcome_notify,
-                                                                                       order_verification_sweep
 
 No CRON_SECRET and no maxDuration: a run is an actor, its JSON summary the return value. Cross-company by design.
 """
@@ -26,7 +24,7 @@ from api.common.db import DBContext, db_context
 from api.common.run_budget import run_budget
 from api.transactions import bank_feed_cron, bank_feed_switch_notifications, bank_feed_unended_consents
 from api.transactions.payments import order_outcome_notify, order_sync, order_verification_sweep
-from api.worker import AsyncSessionMaker
+from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
 
 # Three passes share the run's 300 s, each with its own end counted from the start of the run. The status sync may start a
 # read and the cancel after it (30 s each) at its last moment; the debit sweeps call no bank; the verification sweep's last
@@ -84,3 +82,13 @@ async def run_payment_orders_status(ctx: CronContext) -> dict[str, Any]:
     )
     ctx.log.info("payments verification sweep done", **verifications)
   return {**result, "failedPaymentMails": failed_payment_mails, "verifications": verifications}
+
+
+@actor(
+  actor_name="transactions.payment_orders_status",
+  priority=TaskPriority.LOW,
+  cron_trigger=CronTrigger.from_crontab("*/15 * * * *", timezone=UTC),
+  max_retries=0,
+)
+async def transactions_payment_orders_status() -> None:
+  await run_payment_orders_status()

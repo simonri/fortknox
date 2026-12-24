@@ -1292,8 +1292,8 @@ files,src/app/api/payments/signing-links/[id]/route.ts,done,banking.api.10: serv
 routes,src/app/api/payments/signing-links/[id]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
 files,src/app/api/payments/signing-links/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
 routes,src/app/api/payments/signing-links/route.ts,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
-files,src/app/api/payments/orders/status/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
-routes,src/app/api/payments/orders/status/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+files,src/app/api/payments/orders/status/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor transactions.payment_orders_status)
+routes,src/app/api/payments/orders/status/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor transactions.payment_orders_status)
 files,src/app/api/betala/[token]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py get_basket
 routes,src/app/api/betala/[token]/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py get_basket
 files,src/app/api/betala/[token]/signing/route.ts,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
@@ -1622,3 +1622,21 @@ tests,src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,done,bankin
 files,src/lib/payments/orders/__tests__/switched-on.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_switched_on.py; cases 5/5
 tests,src/lib/payments/orders/__tests__/switched-on.test.ts,done,banking.api.16 part 3: services/api/src/api/tests/banking/test_payments_order_switched_on.py; cases 5/5
 chunks,banking.api.16,done,all file rows closed in three parts
+files,src/lib/payments/orders/sync.ts,done,"banking.api.17: services/api/src/api/transactions/payments/order_sync.py (with the sweep_stale_payment_order_claims RPC), order_sync_banks.py (the banks taking turns) and order_debit_sweeps.py"
+files,src/lib/payments/orders/types.ts,done,banking.api.17: services/api/src/api/transactions/payments/order_types.py and order_events.py (row types are the SQLAlchemy models)
+files,src/lib/payments/orders/unsigned-payments.ts,done,banking.api.17: services/api/src/api/transactions/payments/order_unsigned_payments.py
+files,src/lib/payments/orders/verification-sweep.ts,done,banking.api.17: services/api/src/api/transactions/payments/order_verification_sweep.py
+files,src/lib/payments/orders/__tests__/events.test.ts,done,banking.api.17: services/api/src/api/tests/banking/test_payments_order_unsigned.py (TestLogPaymentOrderEvents); cases 2/2
+tests,src/lib/payments/orders/__tests__/events.test.ts,done,banking.api.17: services/api/src/api/tests/banking/test_payments_order_unsigned.py (TestLogPaymentOrderEvents); cases 2/2
+files,src/lib/payments/orders/__tests__/sync.test.ts,done,"banking.api.17: services/api/src/api/tests/banking/test_payments_order_sync.py, test_payments_order_sync_bounds.py and test_payments_order_debit_sweeps.py; cases 59/59; the before-the-column-exists half of one IP case is dropped (the schema is migrated before the code) and so is the no-date assertion of one isDueForStatusRead case (timestamptz)"
+tests,src/lib/payments/orders/__tests__/sync.test.ts,done,"banking.api.17: services/api/src/api/tests/banking/test_payments_order_sync.py, test_payments_order_sync_bounds.py and test_payments_order_debit_sweeps.py; cases 59/59; the before-the-column-exists half of one IP case is dropped (the schema is migrated before the code) and so is the no-date assertion of one isDueForStatusRead case (timestamptz)"
+files,src/lib/payments/orders/__tests__/unsigned-payments.test.ts,done,banking.api.17: services/api/src/api/tests/banking/test_payments_order_unsigned.py; cases 13/13
+tests,src/lib/payments/orders/__tests__/unsigned-payments.test.ts,done,banking.api.17: services/api/src/api/tests/banking/test_payments_order_unsigned.py; cases 13/13
+files,src/lib/payments/orders/__tests__/verification-sweep.test.ts,done,banking.api.17: services/api/src/api/tests/banking/test_payments_order_verification_sweep.py; cases 4/4
+tests,src/lib/payments/orders/__tests__/verification-sweep.test.ts,done,banking.api.17: services/api/src/api/tests/banking/test_payments_order_verification_sweep.py; cases 4/4
+tests,src/lib/payments/orders/__tests__/fixtures.ts,done,banking.api.17: cases 0/0 (fixtures); its files row was closed by banking.api.14
+stubs,api.transactions.payments.order_sync.sync_payment_order_statuses,done,banking.api.17: ported
+stubs,api.transactions.payments.order_sync.sweep_stale_payment_order_claims,done,banking.api.17: ported
+stubs,api.transactions.payments.order_verification_sweep.sweep_payment_verifications,done,banking.api.17: ported
+stubs,api.worker.cron_placeholders.transactions_payment_orders_status,done,banking.api.17: placeholder deleted: the actor is in services/api/src/api/transactions/jobs.py
+stubs,web:apps/web/src/lib/payments/orders/verification-state.ts,done,banking.api.17: kept as the web copy; its sets match the pin

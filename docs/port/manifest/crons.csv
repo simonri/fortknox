@@ -49,7 +49,7 @@ path,schedule,module,source,status,notes
 /api/agent/categorize/cron,*/10 * * * *,agent,vercel,todo,
 /api/peppol/outbound/status/cron,"5,20,35,50 * * * *",peppol,vercel,todo,
 /api/peppol/daily-report/cron,0 5 * * *,peppol,vercel,todo,"placeholder actor peppol.daily_report, 0 5 * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.peppol_daily_report); the peppol owner replaces it; added by events.delta.03 at f55bc8614"
-/api/payments/orders/status/cron,*/15 * * * *,banking,vercel,todo,"placeholder actor transactions.payment_orders_status, */15 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.transactions_payment_orders_status); the banking owner replaces it; added by events.delta.03 at f55bc8614"
+/api/payments/orders/status/cron,*/15 * * * *,banking,vercel,replaced,"actor transactions.payment_orders_status, */15 * * * * UTC (services/api/src/api/transactions/jobs.py); closed by banking.api.17"
 /api/parties/resolver/cron,45 5 * * *,parties,vercel,replaced,"actor parties.resolver, services/api/src/api/parties/jobs.py (45 5 * * * UTC)"
 /api/vendor-logos/cron,20 * * * *,parties,vercel,replaced,"actor parties.vendor_logos, 20 * * * * UTC (services/api/src/api/parties/jobs.py, parties.api.04)"
 /api/documents/read/cron,*/5 * * * *,documents,vercel,replaced,"actor documents.read, */5 * * * * UTC (services/api/src/api/documents/jobs.py)"

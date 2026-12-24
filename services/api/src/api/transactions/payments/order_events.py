@@ -1,5 +1,5 @@
 """Appending to a bank payment order's log, payment_order_events (recordPaymentOrderEvents and logPaymentOrderEvents of
-src/lib/payments/orders/types.ts, ported early by banking.delta.18; the rest of that file is banking.api.17's)."""
+src/lib/payments/orders/types.ts; the rest of that file is order_types)."""
 
 import json
 from collections.abc import Mapping, Sequence
