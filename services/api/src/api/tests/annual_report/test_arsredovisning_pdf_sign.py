@@ -6,6 +6,7 @@ import pytest
 from api.annual_report.pdf_document import Text, render_arsredovisning_html
 from api.annual_report.signatures_pdf import draft_pateckning_note, e_signing_pateckning_note
 from api.common.pdf.number_text import UNICODE_MINUS, pdf_text_deep
+from api.companies.entity_type import EntityType, revisorspateckning_lagrum
 from api.tests.annual_report.report_data import Row, loss_year_data, pdf_text
 
 FRAMEWORKS = pytest.mark.parametrize("framework", ["k2", "k3"])
@@ -86,12 +87,14 @@ class TestTheRevisorspateckning:
     assert "2026-02-20" in text
 
   @pytest.mark.parametrize(("form", "lagrum"), [("aktiebolag", "ABL 9 kap. 28 §"), ("ekonomisk_forening", "8 kap. 32 § lagen om ekonomiska föreningar")])
-  def test_cites_the_provision_of_the_form(self, form: str, lagrum: str) -> None:
-    assert f"({lagrum})" in draft_pateckning_note(lagrum)
-    assert f"({lagrum})" in e_signing_pateckning_note(lagrum)
+  def test_cites_the_provision_of_the_form(self, form: EntityType, lagrum: str) -> None:
+    assert revisorspateckning_lagrum(form) == lagrum
+    assert f"({lagrum})" in draft_pateckning_note(revisorspateckning_lagrum(form))
+    assert f"({lagrum})" in e_signing_pateckning_note(revisorspateckning_lagrum(form))
 
   @pytest.mark.parametrize("form", ["enskild_firma", "ideell_forening"])
-  def test_cites_no_provision_for_a_form_without_one(self, form: str) -> None:
+  def test_cites_no_provision_for_a_form_without_one(self, form: EntityType) -> None:
+    assert revisorspateckning_lagrum(form) is None
     assert "§" not in draft_pateckning_note(None)
     assert "§" not in e_signing_pateckning_note(None)
 
