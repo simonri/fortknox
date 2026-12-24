@@ -290,8 +290,8 @@ async def revert_fortnox_supplier_invoice_numbers(
 
 
 async def load_attest_queues(session: AsyncSession, company_ids: list[str], today: str) -> dict[str, dict[str, Any]]:
-  """src/lib/supplier-invoices/attest-queues.ts loadAttestQueues (purchasing.api.09), a stub (PLAN 4.10) for the byrå
-  client list (tenancy.delta.01): each attesting company's AttestQueues {waiting, ready}, each an AttestQueue {count,
-  next_due (ISO date or None), overdue}; a company without an attest step (no policy, policy off, kontantmetoden) is
-  left out. The byrå list passes no leaveOut."""
-  raise PortStub("src/lib/supplier-invoices/attest-queues.ts:loadAttestQueues")
+  """src/lib/supplier-invoices/attest-queues.ts loadAttestQueues, for the byrå client list (api.supplier_invoices.
+  attest_queues): each attesting company's queues {waiting, ready}; a company without an attest step is left out."""
+  from api.supplier_invoices.attest_queues import load_attest_queues as impl
+
+  return {company_id: {**queues} for company_id, queues in (await impl(session, company_ids, today)).items()}

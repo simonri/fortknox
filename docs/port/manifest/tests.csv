@@ -2697,7 +2697,7 @@ src/lib/categories/__tests__/purchase-categories.test.ts,test,purchasing,22,275,
 src/lib/categories/__tests__/purchase-category-override.test.ts,test,purchasing,5,45,done,services/api/src/api/tests/purchasing/test_purchase_category_override.py; cases 5/5
 src/lib/categories/__tests__/purchase-category-search.test.ts,test,purchasing,11,101,done,services/api/src/api/tests/purchasing/test_purchase_category_search.py; cases 11/11
 src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,19,239,done,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py at f55bc8614 (ported early by tenancy.delta.01); cases 19/19
-src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_fetch_client_overview.py; cases 9/9 (the attest happy path needs_stub on purchasing's loadAttestQueues)
+src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_fetch_client_overview.py; cases 9/9
 src/lib/collections/__tests__/activation-copy.test.ts,test,invoicing,2,34,todo,
 src/lib/collections/__tests__/activation-defaults.test.ts,test,invoicing,10,82,todo,
 src/lib/collections/__tests__/activation-form.test.ts,test,invoicing,14,171,todo,
@@ -4570,7 +4570,7 @@ src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,purchasing,13,
 src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,purchasing,24,544,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_run_lib.py; cases 22/24 (the two schema_missing cases have no counterpart: the tables always exist)
 src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,purchasing,7,150,done,ported: services/api/src/api/tests/purchasing/test_attest_notify_lib.py; cases 6/7 (the case for a database without the queue's table has no counterpart: the table always exists)
 src/lib/supplier-invoices/__tests__/attest-policy.test.ts,test,purchasing,32,363,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_policy_lib.py; cases 32/32
-src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364,todo,
+src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364,done,ported: services/api/src/api/tests/purchasing/test_attest_queues_lib.py; cases 18/18
 src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_service_lib.py; cases 33/33
 src/lib/supplier-invoices/__tests__/attest-steps.test.ts,test,purchasing,16,283,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_steps_lib.py; cases 16/16
 src/lib/supplier-invoices/__tests__/create-payee.test.ts,test,purchasing,3,93,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (1 needs_stub on api.transactions.payments.payee_registration.assess_registered_payee, banking.api.17)"

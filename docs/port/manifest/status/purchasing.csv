@@ -853,3 +853,8 @@ files,src/lib/supplier-invoices/attest-notify.ts,done,services/api/src/api/suppl
 files,src/lib/supplier-invoices/__tests__/attest-notify.test.ts,done,ported: services/api/src/api/tests/purchasing/test_attest_notify_lib.py; cases 6/7 (the case for a database without the queue's table has no counterpart: the table always exists)
 tests,src/lib/supplier-invoices/__tests__/attest-notify.test.ts,done,ported: services/api/src/api/tests/purchasing/test_attest_notify_lib.py; cases 6/7 (the case for a database without the queue's table has no counterpart: the table always exists)
 chunks,purchasing.api.08,done,all 24 file rows closed (most ported early by the purchasing deltas and purchasing.api.07); no new stubs
+files,src/lib/supplier-invoices/attest-queues.ts,done,services/api/src/api/supplier_invoices/attest_queues.py; also web: apps/web/src/lib/supplier-invoices/attest-queues.ts (the types)
+files,src/lib/supplier-invoices/__tests__/attest-queues.test.ts,done,ported: services/api/src/api/tests/purchasing/test_attest_queues_lib.py; cases 18/18
+tests,src/lib/supplier-invoices/__tests__/attest-queues.test.ts,done,ported: services/api/src/api/tests/purchasing/test_attest_queues_lib.py; cases 18/18
+stubs,api.supplier_invoices.service.load_attest_queues,done,ported: services/api/src/api/supplier_invoices/attest_queues.py (purchasing.api.09)
+stubs,web:apps/web/src/lib/supplier-invoices/attest-queues.ts types,done,the types are the whole browser half; the queues are read by api.supplier_invoices.attest_queues (purchasing.api.09)
