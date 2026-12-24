@@ -7153,17 +7153,17 @@ src/lib/dates/__tests__/past-due-doors.test.ts,test,api,132,platform,platform.de
 src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,api,228,platform,platform.delta.04,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, 12 needs_stub on unported subjects)"
 src/lib/dates/iso.ts,lib,api,197,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/common/dates.py (every head export: Swedish day, bank booking day, month and wall-clock helpers, hasEnded/isPastDue/daysPastDue); parity in tests/parity/platform/test_parity_dates.py; also web: apps/web/src/lib/dates/iso.ts"
 src/lib/dates/swedish-months.ts,lib,api,14,platform,platform.api.09,done,"services/api/src/api/common/swedish_months.py SWEDISH_MONTH_NAMES, swedish_month_name (None outside 1-12, as the TS undefined); tests/platform/test_csv_records_and_months.py"
-src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,api,142,tax,tax.api.04,todo,
+src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,api,142,tax,tax.api.04,done,services/api/src/api/tests/tax/test_agi_payable_declaration.py; cases 7/7 (plus 1)
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,api,101,tax,tax.api.01,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
 src/lib/deadlines/__tests__/completion.test.ts,test,api,321,tax,tax.api.04,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py
 src/lib/deadlines/__tests__/days-until-deadline.test.ts,test,api,26,tax,tax.api.01,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
 src/lib/deadlines/__tests__/open.test.ts,test,api,48,tax,tax.api.04,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
 src/lib/deadlines/__tests__/removal.test.ts,test,api,164,tax,tax.api.04,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py
 src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,test,api,59,tax,tax.api.01,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
-src/lib/deadlines/agi-filed.ts,lib,api,10,tax,tax.api.04,todo,
-src/lib/deadlines/agi-payable-declaration.ts,lib,api,98,tax,tax.api.04,todo,
-src/lib/deadlines/agi-period-filed.ts,lib,api,70,tax,tax.api.04,todo,
-src/lib/deadlines/agi-period-runs.ts,lib,api,119,tax,tax.api.04,todo,
+src/lib/deadlines/agi-filed.ts,lib,api,10,tax,tax.api.04,done,ported early by salary.delta.01: services/api/src/api/tax/agi_filed.py
+src/lib/deadlines/agi-payable-declaration.ts,lib,api,98,tax,tax.api.04,done,services/api/src/api/tax/agi_payable_declaration.py (re-exported by api.tax.service)
+src/lib/deadlines/agi-period-filed.ts,lib,api,70,tax,tax.api.04,done,services/api/src/api/tax/agi_period_filed.py; covered through the AGI generator by tests/salary/test_agi_generate_declaration.py
+src/lib/deadlines/agi-period-runs.ts,lib,api,119,tax,tax.api.04,done,services/api/src/api/tax/agi_period_runs.py
 src/lib/deadlines/agi-reporting-period.ts,lib,api,65,tax,tax.api.04,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)
 src/lib/deadlines/complete-tax-deadline.ts,lib,api,60,tax,tax.api.01,done,services/api/src/api/deadlines/complete_tax_deadline.py
 src/lib/deadlines/completion.ts,lib,api,223,tax,tax.api.04,done,services/api/src/api/deadlines/completion.py; ported early by tax.api.01
@@ -9873,10 +9873,10 @@ src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,api,1142,tax,tax.ap
 src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,api,413,tax,tax.api.01,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
 src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,api,123,tax,tax.api.01,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
 src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,api,116,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
-src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,api,166,tax,tax.api.04,todo,
-src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,api,47,tax,tax.api.04,todo,
-src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,test,api,65,tax,tax.api.04,todo,
-src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,api,168,tax,tax.api.04,todo,
+src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,api,166,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ink2_periodiseringsfond_uppraekning.py; cases 14/14
+src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,api,47,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ink2_prior_year_deficit.py; cases 4/4
+src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,test,api,65,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ink2_sarskild_loneskatt_underlag.py; cases 6/6
+src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,api,168,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ink2_schablonintakt.py; cases 14/14
 src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,api,418,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
 src/lib/reports/ink2/account-mappings.ts,lib,api,788,tax,tax.api.01,done,services/api/src/api/tax/ink2/account_mappings.py; parity fixture tax/ink2_tables
 src/lib/reports/ink2/corporate-tax.ts,lib,api,21,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/ink2/corporate_tax.py

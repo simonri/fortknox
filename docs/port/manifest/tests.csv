@@ -2926,7 +2926,7 @@ src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,6,105,todo,
 src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 25/25 (18 behind_pin on src/lib/dates/iso.ts)
 src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,done,services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv's 6 leaves out the two it.each)
 src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, 12 needs_stub on unported subjects)"
-src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,tax,7,142,todo,
+src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,tax,7,142,done,services/api/src/api/tests/tax/test_agi_payable_declaration.py; cases 7/7 (plus 1)
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,101,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
 src/lib/deadlines/__tests__/completion.test.ts,test,tax,20,321,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 20/20; ported early by tax.api.01
 src/lib/deadlines/__tests__/days-until-deadline.test.ts,test,tax,4,26,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
@@ -4284,10 +4284,10 @@ src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,tax,52,1142,done,se
 src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,tax,53,413,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
 src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,tax,5,123,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
 src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,tax,3,116,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
-src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,tax,14,166,todo,
-src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,tax,4,47,todo,
-src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,test,tax,6,65,todo,
-src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,tax,14,168,todo,
+src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,tax,14,166,done,services/api/src/api/tests/tax/test_ink2_periodiseringsfond_uppraekning.py; cases 14/14
+src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,tax,4,47,done,services/api/src/api/tests/tax/test_ink2_prior_year_deficit.py; cases 4/4
+src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,test,tax,6,65,done,services/api/src/api/tests/tax/test_ink2_sarskild_loneskatt_underlag.py; cases 6/6
+src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,tax,14,168,done,services/api/src/api/tests/tax/test_ink2_schablonintakt.py; cases 14/14
 src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,tax,26,418,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
 src/lib/reports/ink3/__tests__/account-mapping.test.ts,test,reports,7,116,todo,
 src/lib/reports/ink3/__tests__/field-table.test.ts,test,reports,16,182,todo,
