@@ -367,8 +367,10 @@ async def _finish(
   prior = (
     await session.execute(
       text(
-        "SELECT run_id, attempts, CAST(receipt AS text) AS receipt FROM invoice_completion_entries "
-        "WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(:i AS uuid)"
+        """
+        SELECT run_id, attempts, CAST(receipt AS text) AS receipt FROM invoice_completion_entries
+        WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(:i AS uuid)
+        """
       ),
       {"c": str(company_id), "i": str(invoice_id)},
     )
