@@ -48,7 +48,7 @@ web:apps/web/src/lib/salary/agi-submission-state.ts AgiSubmissionState,salary,we
 web:apps/web/src/lib/transactions/underlag-read.ts UnderlagFacts,banking,web_shell.web.03,"src/lib/transactions/underlag-read.ts:UnderlagFacts (type only, copied verbatim) (useDocumentExtraction)"
 api.common.env_switches,platform,web_shell.delta.01,"src/lib/env/{booking-screen,assistant-chat,bolaget,commitments,company-questions,agent-picture}-switch.ts (GET /dashboard/context answers each one's default: rollouts off, the chat on)"
 api.documents.inkorg_flag.is_inkorg_v2_enabled,documents,web_shell.delta.01,src/lib/inkorg/flag.ts:isInkorgV2Enabled (nav rollouts: off)
-api.invoices.rollouts,invoicing,web_shell.delta.01,"src/lib/invoices/autogiro/flag.ts:isAutogiroEnabled, src/lib/invoices/send-order-rollout.ts:isSendOrderSetupEnabled (off)"
+api.invoices.rollouts,invoicing,web_shell.delta.01,src/lib/invoices/send-order-rollout.ts:isSendOrderSetupEnabled (off; isAutogiroEnabled is api.invoices.autogiro_flag since invoicing.api.15)
 api.signing.switched_on.signing_switched_on,corporate,web_shell.delta.01,src/lib/signing/switched-on.ts:signingSwitchedOn (off)
 api.agent.rollouts,agent,web_shell.delta.01,"src/lib/agent/support/rollout.ts:isSupportAssistantEnabled, src/lib/community/discord-invite.ts:shouldOfferDiscordInvite (off)"
 api.workspace.acceptance.read_acceptance_state,workspace,web_shell.delta.01,"src/lib/legal/acceptance.ts:readAcceptanceState (nothing pending, the stored analytics_consent)"

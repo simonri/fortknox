@@ -1470,3 +1470,43 @@ files,src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.t
 tests,src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 5/5
 files,src/app/api/invoices/late-payment-interest/invoices/route.ts,done,POST /invoices/late-payment-interest/invoices in services/api/src/api/invoices/late_interest_endpoints.py
 routes,src/app/api/invoices/late-payment-interest/invoices/route.ts,done,POST /invoices/late-payment-interest/invoices
+files,src/lib/invoices/autogiro/flag.ts,done,services/api/src/api/invoices/autogiro_flag.py (FORTKNOX_AUTOGIRO_COMPANY_IDS); ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/records.ts,done,services/api/src/api/invoices/autogiro_records.py; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/rules.ts,done,services/api/src/api/invoices/autogiro_rules.py; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/writer.ts,done,services/api/src/api/invoices/autogiro_writer.py; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/seal.ts,done,services/api/src/api/invoices/autogiro_seal.py; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/service.ts,done,services/api/src/api/invoices/autogiro_service.py; the writers carry the four tables' INSERT/UPDATE policies; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py (the numbers; the report records come with invoicing.api.21); ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/__tests__/rules.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 8/8; ported early by invoicing.api.15
+tests,src/lib/invoices/autogiro/__tests__/rules.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 8/8; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/__tests__/writer.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 12/12; ported early by invoicing.api.15
+tests,src/lib/invoices/autogiro/__tests__/writer.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 12/12; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/__tests__/seal.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 10/10; ported early by invoicing.api.15
+tests,src/lib/invoices/autogiro/__tests__/seal.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 10/10; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/__tests__/service.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_service.py; cases 15/15; ported early by invoicing.api.15
+tests,src/lib/invoices/autogiro/__tests__/service.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_service.py; cases 15/15; ported early by invoicing.api.15
+files,src/app/api/invoices/autogiro/__tests__/routes.test.ts,done,"services/api/src/api/tests/invoicing/test_autogiro_routes.py; cases 27/27; the report side and the bank-row attachment are stubs, patched as the TS mocked them"
+tests,src/app/api/invoices/autogiro/__tests__/routes.test.ts,done,"services/api/src/api/tests/invoicing/test_autogiro_routes.py; cases 27/27; the report side and the bank-row attachment are stubs, patched as the TS mocked them"
+files,src/app/api/invoices/autogiro/route.ts,done,GET /invoices/autogiro in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/route.ts,done,GET /invoices/autogiro
+files,src/app/api/invoices/autogiro/settings/route.ts,done,PUT /invoices/autogiro/settings in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/settings/route.ts,done,PUT /invoices/autogiro/settings
+files,src/app/api/invoices/autogiro/mandates/route.ts,done,"GET, POST /invoices/autogiro/mandates in services/api/src/api/invoices/autogiro_endpoints.py"
+routes,src/app/api/invoices/autogiro/mandates/route.ts,done,"GET, POST /invoices/autogiro/mandates"
+files,src/app/api/invoices/autogiro/mandates/[id]/route.ts,done,PATCH /invoices/autogiro/mandates/{mandate_id} in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/mandates/[id]/route.ts,done,PATCH /invoices/autogiro/mandates/{mandate_id}
+files,src/app/api/invoices/autogiro/mandates/[id]/cancel/route.ts,done,POST /invoices/autogiro/mandates/{mandate_id}/cancel in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/mandates/[id]/cancel/route.ts,done,POST /invoices/autogiro/mandates/{mandate_id}/cancel
+files,src/app/api/invoices/autogiro/debit-files/route.ts,done,POST /invoices/autogiro/debit-files in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/debit-files/route.ts,done,POST /invoices/autogiro/debit-files
+files,src/app/api/invoices/autogiro/debit-files/[id]/withdraw/route.ts,done,POST /invoices/autogiro/debit-files/{file_id}/withdraw in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/debit-files/[id]/withdraw/route.ts,done,POST /invoices/autogiro/debit-files/{file_id}/withdraw
+files,src/app/api/invoices/autogiro/files/[id]/route.ts,done,GET /invoices/autogiro/files/{file_id} in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/files/[id]/route.ts,done,GET /invoices/autogiro/files/{file_id}
+files,src/app/api/invoices/autogiro/reports/route.ts,done,POST /invoices/autogiro/reports in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/reports/route.ts,done,POST /invoices/autogiro/reports
+files,src/app/api/invoices/autogiro/settle/route.ts,done,POST /invoices/autogiro/settle in services/api/src/api/invoices/autogiro_endpoints.py
+routes,src/app/api/invoices/autogiro/settle/route.ts,done,POST /invoices/autogiro/settle
+stubs,api.invoices.autogiro_service.save_autogiro_settings,done,implemented by invoicing.api.15 (part 1)
+stubs,api.invoices.autogiro_service.add_existing_mandate,done,implemented by invoicing.api.15 (part 1)
+stubs,api.invoices.autogiro_service.create_debit_file,done,implemented by invoicing.api.15 (part 1)

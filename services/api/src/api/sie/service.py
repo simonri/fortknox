@@ -402,3 +402,11 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
   stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")
+
+
+async def attach_bg_max_deposits(session: AsyncSession, *, company_id: UUID, user_id: UUID, deposits: list[dict[str, Any]], apply: bool) -> dict[str, Any]:
+  """src/lib/import/bgmax/attach.ts attachBgMaxDeposits: the bank rows that are these deposits take their payments as parts,
+  each invoice suggested by its OCR. The AttachSummary: {deposits, payments, matched_deposits, matched_payments,
+  suggested_payments, ready_rows, no_row, ambiguous, outcomes: [{status, date, amount, ...}] parallel to `deposits`}.
+  Stub (PLAN 4.10), needed by invoicing.api.15."""
+  raise PortStub("src/lib/import/bgmax/attach.ts:attachBgMaxDeposits")

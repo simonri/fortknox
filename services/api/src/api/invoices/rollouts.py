@@ -1,11 +1,7 @@
-"""Stubs of the invoicing rollouts the dashboard layout reads (needed by web_shell.delta.01). PLAN 4.10."""
+"""Stub of the invoicing rollout the dashboard layout reads (needed by web_shell.delta.01), PLAN 4.10; the Autogiro one is
+api.invoices.autogiro_flag."""
 
 from api.common.port_stub import PortStub
-
-
-def is_autogiro_enabled(company_id: str | None) -> bool:
-  """src/lib/invoices/autogiro/flag.ts isAutogiroEnabled (invoicing.api.20): AUTOGIRO_COMPANY_IDS."""
-  raise PortStub("src/lib/invoices/autogiro/flag.ts:isAutogiroEnabled")
 
 
 def is_send_order_setup_enabled(user_id: str | None) -> bool:

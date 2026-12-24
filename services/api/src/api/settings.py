@@ -384,6 +384,9 @@ class Settings(BaseSettings):
   COUNTERPARTY_RESOLVER_MODE: str = ""
   # The vendor-logo cron fetches vendors' icons from their own websites. On for `1` or `true`; unset, no site is contacted.
   VENDOR_LOGOS_FETCH: str = ""
+  # Autogiro's rollout (api.invoices.autogiro_flag): comma-separated company ids as written, `*` for every company; empty is
+  # nobody.
+  AUTOGIRO_COMPANY_IDS: str = ""
   # Bank payments through the bank (api.transactions.payments.order_pilot), Accounted's OPENPAYMENTS_COMPANY_IDS: unset,
   # every company on a paid plan; comma-separated company ids, only those whatever their plan; `*`, every company.
   OPENPAYMENTS_COMPANY_IDS: str = ""

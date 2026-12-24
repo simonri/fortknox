@@ -19,6 +19,7 @@ from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.expenses.endpoints import router as expenses_router
 from api.integrations.endpoints import router as integrations_router
+from api.invoices import autogiro_endpoints as invoice_autogiro_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import book_endpoints as invoice_book_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import collection_endpoints as invoice_collection_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import detail_reads as invoice_detail_reads  # noqa: F401 - registers on the invoices router
