@@ -3,12 +3,13 @@
   docs/port/tools/parity/setup.sh                                          # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_banking_rate_limit_message.py     # writes rate_limit_messages / retry_after_seconds
 
-Covers src/extensions/general/enable-banking/lib/rate-limit-message.ts, ported early by banking.api.03 to
-api/open_banking/rate_limit_message.py: rateLimitMessages(until, now), the Swedish and English 429 BANK_RATE_LIMITED
+Covers src/extensions/general/enable-banking/lib/rate-limit-message.ts (since f55bc8614 a re-export of
+src/lib/bank-sync/sync-hold-message.ts), ported to api/transactions/sync_hold_message.py:
+rateLimitMessages(until, now), the Swedish and English 429 BANK_RATE_LIMITED
 text whose time Node's ICU formats in Europe/Stockholm ('13:00' the same Stockholm day, '21 sep. 08:00' / '21 Sept
 08:00' otherwise), over every month in sv-SE and en-GB (so 'maj', 'juni', 'mars', 'Sept' and the dotted
 abbreviations), same-day and other-day cooldowns, both DST switches, the minutes either side of Stockholm midnight,
-local 00:xx (an ICU that printed '24:00' would show here), the year rollover, :59.999 truncation and seeded random
+local 00:xx (an ICU that printed '24:00' would show here), the year rollover, :59.999 (worded as the next whole minute) and seeded random
 pairs; and retryAfterSeconds over seeded and edge differences (fractions, zero, negative). The inputs are seeded, so a
 re-record against the same Accounted commit reproduces the files byte for byte.
 """
@@ -55,7 +56,7 @@ def _message_cases(rng: random.Random) -> list[list[int]]:
       until = base + minutes * 60_000
       for back in (1, 30 * 60_000, 2 * HOUR, 5 * HOUR):
         cases.append([until, until - back])
-  # The year rollover, and the last millisecond of a minute (truncated, never rounded up).
+  # The year rollover, and the last millisecond of a minute (worded as the next whole minute).
   cases.append([_ms(2027, 1, 1, 0, 30), _ms(2026, 12, 31, 20)])
   cases.append([_ms(2026, 12, 31, 22, 59, 59, 999), _ms(2026, 12, 31, 22)])
   cases.append([_ms(2026, 12, 31, 23, 0, 0, 1), _ms(2026, 12, 31, 22)])

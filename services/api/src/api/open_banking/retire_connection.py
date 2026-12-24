@@ -14,9 +14,11 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts import configuration
+from api.common.js_error import error_with
 from api.events.bus import event_bus
 from api.events.types import BankConnectionRevoked, CoreEvent, event
 from api.open_banking import session_revocation
+from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR, aggregator_of
 
 
 async def retire_bank_connection(
@@ -29,6 +31,10 @@ async def retire_bank_connection(
 ) -> None:
   """`log` needs warn and error; `emit` is the route's emitter, the process-wide event bus when omitted."""
   snapshot = await configuration.read_bank_configuration(session, company_id, connection_id)
+  # Only an Enable Banking connection is retired here: its consent is revoked at Enable Banking below. An Open Payments one
+  # has its own disconnect.
+  if aggregator_of(snapshot["connection"]) != ENABLE_BANKING_AGGREGATOR:
+    raise error_with("Bank connection not found", code="NOT_FOUND")
   connection = await configuration.disconnect_bank_connection(session, company_id, user_id, connection_id, snapshot["token"])
   await session.commit()
 

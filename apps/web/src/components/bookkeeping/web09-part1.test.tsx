@@ -310,6 +310,46 @@ describe("Att bokföra's rows", () => {
     expect(api.calls[0].path).toBe("/transactions?unmatched=true");
   });
 
+  it("suggests the booked salary run a row pays out, for a row with a cash account", async () => {
+    const payout = {
+      journal_entry_id: "je-l12",
+      salary_run_id: "run-1",
+      voucher: "L12",
+      entry_date: "2026-11-25",
+      period: "2026-11",
+    };
+    api.respond = (_m, path) => {
+      if (path.startsWith("/transactions?"))
+        return json({
+          data: [row(TX, { cash_account_id: "ca-1930" }), row(TX2)],
+          next_cursor: null,
+        });
+      if (path === "/transactions/salary-run-payouts")
+        return json({ data: { [TX]: payout, [TX2]: payout } });
+      return undefined;
+    };
+    function Suggestions() {
+      const { rows } = useToBookRows();
+      return <p>{JSON.stringify(rows.map((r) => r.suggestion))}</p>;
+    }
+    show(<Suggestions />);
+    expect(
+      await screen.findByText(
+        JSON.stringify([
+          { kind: "salary", journalEntryId: "je-l12", period: "2026-11" },
+          null,
+        ]),
+      ),
+    ).toBeTruthy();
+    expect(
+      api.calls.find((c) => c.path === "/transactions/salary-run-payouts"),
+    ).toEqual({
+      method: "POST",
+      path: "/transactions/salary-run-payouts",
+      body: { transaction_ids: [TX, TX2] },
+    });
+  });
+
   it("says when a read failed", async () => {
     api.respond = () => json({}, 500);
     show(<Rows />);

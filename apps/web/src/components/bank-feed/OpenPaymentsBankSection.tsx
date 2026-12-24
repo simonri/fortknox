@@ -1,23 +1,64 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
+import { Button } from "@fortknox/ui/components/button";
+// Port of Accounted's src/components/bank-feed/OpenPaymentsBankSection.tsx (banking.web.08).
+import { useTranslations } from "use-intl";
+import {
+  SettingsGroup,
+  SettingsRow,
+  SettingsRowEnd,
+} from "@/components/settings/SettingsRows";
+import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { OpenPaymentsConnectionRow } from "./OpenPaymentsConnectionRows";
 import type { BankConnectFlow } from "./use-bank-connect-flow";
 import type { BankConnectionRow } from "./use-open-payments-connections";
 
-/**
- * Stub of Accounted's src/components/bank-feed/OpenPaymentsBankSection.tsx (banking.web.08), for the bank settings
- * section (BankingSettingsContent, tenancy.delta.05), which mounts it only while Open Payments is available or a
- * connection exists, neither of which the stubbed hooks report. It renders nothing; banking replaces it with the
- * port. Row: docs/port/manifest/stubs/tenancy.csv.
- */
-export function OpenPaymentsBankSection(_props: {
+interface OpenPaymentsBankSectionProps {
   flow: BankConnectFlow;
   connections: BankConnectionRow[];
   onChanged: () => void;
+  /** Whether the company may start a consent (lib/bank-feed/door.ts): the connect row and Förnya. */
   canConnect: boolean;
-}) {
-  markPortStub(
-    "src/components/bank-feed/OpenPaymentsBankSection.tsx:OpenPaymentsBankSection",
+}
+
+/**
+ * Bank (PSD2) settings, the top section when Open Payments is available or
+ * the company already holds an Open Payments connection: the connect row and
+ * the Open Payments connections, above the Enable Banking panel that still
+ * manages the older connections. A company the door no longer admits (a
+ * cardless trial) still sees and can remove the connections it has.
+ */
+export function OpenPaymentsBankSection({
+  flow,
+  connections,
+  onChanged,
+  canConnect,
+}: OpenPaymentsBankSectionProps) {
+  const t = useTranslations("settings_banking");
+  const { canWrite } = useCanWrite();
+  return (
+    <SettingsGroup label={t("op_group")} help={t("op_connect_help")}>
+      {canConnect && (
+        <SettingsRow
+          label={t("op_connect_label")}
+          borderless={connections.length === 0}
+        >
+          <SettingsRowEnd>
+            <Button onClick={() => flow.open("new")} disabled={!canWrite}>
+              {t("op_connect_button")}
+            </Button>
+          </SettingsRowEnd>
+        </SettingsRow>
+      )}
+      {connections.map((connection) => (
+        <OpenPaymentsConnectionRow
+          key={connection.id}
+          connection={connection}
+          flow={flow}
+          onChanged={onChanged}
+          canRenew={canConnect}
+        />
+      ))}
+    </SettingsGroup>
   );
-  return null;
 }

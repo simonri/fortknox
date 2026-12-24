@@ -10,7 +10,6 @@ Success shapes and failure envelopes are those of the TS routes.
 """
 
 import contextlib
-from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -20,47 +19,48 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
-from api.accounts.account_override import reconcile_rc_basis_with_cost_account
-from api.accounts.account_validation import collect_mapping_result_accounts, find_unresolvable_accounts
 from api.agent import service as operations
-from api.bookkeeping import engine
-from api.bookkeeping.booking_templates import build_mapping_result_from_template, get_template_by_id, validate_template_for_entity
+from api.agent.service import duplicate_check, passed
+from api.agent.suggestion_log import record as suggestion_log
+from api.bookkeeping import posting_port
+from api.bookkeeping.bank_line_business_events import bank_line_booking_business_event, bank_line_storno_business_event
 from api.bookkeeping.cancel_orphaned_entry import reverse_orphaned_journal_entry
+from api.bookkeeping.cash_account_busy import is_cash_account_busy, retry_while_cash_account_busy
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
-from api.bookkeeping.category_mapping import build_mapping_result_from_category
-from api.bookkeeping.counterparty_templates import (
-  build_mapping_result_from_counterparty_template,
-  load_counterparty_template_match,
-  upsert_counterparty_template,
-)
-from api.bookkeeping.invoice_entries import bank_booking_context, books_bank_line_in_bank_direction
-from api.bookkeeping.mapping_engine import apply_settlement_account, save_user_mapping_rule
-from api.bookkeeping.period_service import get_earliest_fiscal_period_start
+from api.bookkeeping.import_vat_base import refuse_import_vat_without_base
+from api.bookkeeping.invoice_entries import bank_booking_context, books_bank_line_in_bank_direction, books_foreign_amount_as_kronor
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import AccountsNotInChartError, accounts_not_in_chart_response, bookkeeping_error_response
 from api.bookkeeping.settlement_account import resolve_settlement_account
-from api.bookkeeping.transaction_entries import create_transaction_journal_entry
-from api.bookkeeping.vat_amount_override import apply_vat_amount_override
+from api.bookkeeping.voucher_warnings_guard import record_voucher_warnings_acknowledged, run_voucher_warnings_guard
 from api.cash_accounts import service as cash_accounts
 from api.cash_accounts.manage import CashAccountOperationContext
-from api.common.api_schemas.banking import BookTransactionSchema, CategorizeTransactionSchema, MoveTransactionCashAccountSchema
+from api.common.api_schemas.banking import BookTransactionSchema, DashboardCategorizeSchema, MoveTransactionCashAccountSchema
 from api.common.api_schemas.salary import AttachDocumentSchema
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response, error_response_from_code, get_structured_error
+from api.common.errors import error_response, error_response_from_code
 from api.common.format import format_currency
-from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
-from api.companies.entity_type import resolve_company_entity_type
 from api.events.bus import event_bus
 from api.events.types import TransactionCategorized, event
 from api.invoices.service import OperationOutcome
+from api.money import to_double
 from api.onboarding import service as onboarding
-from api.public_v1 import service as public_v1
-from api.transactions import booking_duplicate, document_attach, inbox_underlag, is_booked, manage
-from api.transactions.categorize_core import fiscal_period_for_date
-from api.transactions.invoice_match_suggestion import find_invoice_match_suggestion
+from api.reconciliation import voucher_bank_link
+from api.transactions import (
+  booking_duplicate,
+  booking_duplicate_guard,
+  categorize_core,
+  document_attach,
+  filed_vat_categorize,
+  inbox_underlag,
+  is_booked,
+  manage,
+)
 
 router = APIRouter(tags=["transactions"])
 
@@ -108,7 +108,8 @@ def _answer(outcome: OperationOutcome, ctx: RouteContext) -> Response | None:
 async def attach_document(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
   """Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a
   booked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless
-  that one is already räkenskapsinformation (api.transactions.document_attach, shared with v1 and MCP)."""
+  that one is already räkenskapsinformation; on the row's own verifikat the new document is then added beside it as one
+  more underlag (api.transactions.document_attach, shared with v1 and MCP)."""
   try:
     body = await validate_body(request, AttachDocumentSchema)
   except ValidationFailed as failed:
@@ -144,13 +145,6 @@ async def _transaction_row(ctx: RouteContext, transaction_id: str) -> dict[str, 
   return pg_row(row) if row else None
 
 
-async def _emit_categorized(ctx: RouteContext, transaction: dict[str, Any], account: str, tax_code: str) -> None:
-  await event_bus.emit(
-    event(TransactionCategorized(transaction=transaction, account=account, tax_code=tax_code, user_id=str(ctx.user.id), company_id=str(ctx.company_id))),
-    session=ctx.session,
-  )
-
-
 async def _link_transaction(
   ctx: RouteContext, transaction_id: str, values: dict[str, Any], expected_pointer: str | None
 ) -> tuple[list[dict[str, Any]] | None, DBAPIError | None]:
@@ -178,49 +172,62 @@ _ORPHAN_BOOK = "Bokföringsverifikation utan transaktionskoppling; automatisk st
 async def book_transaction(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
   """The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.
   Refuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a
-  twin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is
-  reversed (storno)."""
+  twin/orphaned 19xx counter line, importmoms without its base, a bank line on the wrong side or in the row's foreign
+  amount, and asks about the booking-time warnings until they are acknowledged; a posted verifikat that loses the link
+  race is reversed (storno)."""
   try:
     body = zod_output(await validate_body(request, BookTransactionSchema))
   except ValidationFailed as failed:
     return failed.response
+  session, company_id, user_id, log = ctx.session, ctx.company_id, ctx.user.id, ctx.log
   lines = body["lines"]
-  log = ctx.log
 
   transaction = await _transaction_row(ctx, transaction_id)
   if transaction is None:
     return JSONResponse({"error": "Transaction not found"}, status_code=404)
 
-  bookable = await is_booked.assert_transaction_bookable(ctx.session, ctx.company_id, transaction)
+  # Booked already: the pointer, a bank_line voucher link or a posted verifikat booked from the row. A stale pointer at a
+  # reversed verifikat does not block; the CAS UPDATE below replaces exactly that observed value.
+  bookable = await is_booked.assert_transaction_bookable(session, company_id, transaction)
   if not bookable["ok"]:
-    return error_response_from_code(
-      bookable["code"], log, request_id=ctx.request_id, details={"journal_entry_id": bookable["journalEntryId"], "via": bookable["via"]}
-    )
+    details = {"journal_entry_id": bookable["journalEntryId"], "via": bookable["via"]}
+    if bookable.get("voucher"):
+      details["voucher"] = bookable["voucher"]
+    return error_response_from_code(bookable["code"], log, request_id=ctx.request_id, details=details)
+  # The guards this booking runs, in order, for its decision record.
+  checks = [passed("already_booked")]
 
-  # Booking-time duplicate guard (felaktig bokföring per BFL when one movement gets two verifikationer).
-  verdict = await booking_duplicate.run_booking_duplicate_guard(
-    ctx.session, ctx.company_id, ctx.user.id, booking_duplicate.booking_target(transaction), body, log
-  )
-  if not verdict["ok"]:
-    return error_response_from_code(verdict["code"], log, details=verdict["details"])
+  # Booking-time duplicate guard (felaktig bokföring per BFL when one movement gets two verifikationer). It judges the
+  # lines too: a tax account booked straight from the bank after the skattekonto booked the same tax warns (issue #50).
+  target = {
+    **booking_duplicate.booking_target(transaction),
+    "counter_lines": [{"account_number": ln["account_number"], "net": (ln.get("debit_amount") or 0) - (ln.get("credit_amount") or 0)} for ln in lines],
+  }
+  duplicate = await booking_duplicate_guard.run_booking_duplicate_guard(session, company_id, user_id, target, body, log)
+  if not duplicate["ok"]:
+    return error_response_from_code(duplicate["code"], log, details=duplicate["details"])
+  checks.append(duplicate_check(duplicate["verdict"]))
 
-  guard = await cash_accounts.guard_booked_counter_lines(
-    ctx.session, ctx.company_id, [ln["account_number"] for ln in lines], transaction.get("cash_account_id")
-  )
+  guard = await cash_accounts.guard_booked_counter_lines(session, company_id, [ln["account_number"] for ln in lines], transaction.get("cash_account_id"))
   if guard["refusedLedger"]:
     return error_response_from_code("TX_CATEGORIZE_ORPHANED_COUNTER_ACCOUNT", log, request_id=ctx.request_id, details={"accountNumber": guard["refusedLedger"]})
   repoint = guard["repointCashAccountId"]
+  checks.append(passed("counter_legs"))
 
-  voucher_series = body.get("voucher_series") or await resolve_cash_account_voucher_series(
-    ctx.session, ctx.company_id, repoint or transaction.get("cash_account_id")
-  )
-  settlement_account = await resolve_settlement_account(
-    ctx.session, ctx.company_id, repoint or transaction.get("cash_account_id"), log, transaction.get("currency")
-  )
+  # Importmoms on 2615/2625/2635 with no ruta 50 line (#83).
+  import_vat = await refuse_import_vat_without_base(session, company_id, lines)
+  if import_vat:
+    return error_response_from_code(
+      import_vat.code, log, request_id=ctx.request_id, message_sv=import_vat.message_sv, message_en=import_vat.message_en, details=import_vat.details
+    )
 
-  amount = transaction["amount"]
+  # Series: the dialog's explicit pick, else the bank account's the row will sit on, else the engine's per-type default.
+  voucher_series = body.get("voucher_series") or await resolve_cash_account_voucher_series(session, company_id, repoint or transaction.get("cash_account_id"))
+  settlement_account = await resolve_settlement_account(session, company_id, repoint or transaction.get("cash_account_id"), log, transaction.get("currency"))
+
+  amount, currency = transaction["amount"], transaction.get("currency")
   if not books_bank_line_in_bank_direction(lines, settlement_account, amount):
-    refusal = bank_line_direction_refusal(amount, transaction.get("currency"), settlement_account)
+    refusal = bank_line_direction_refusal(amount, currency, settlement_account)
     return error_response_from_code(
       "TRANSACTION_BOOK_BANK_LINE_DIRECTION",
       log,
@@ -229,6 +236,35 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
       message_en=refusal["message_en"],
       details={"settlement_account": settlement_account, "required_side": refusal["required_side"]},
     )
+  checks.append(passed("bank_line_direction"))
+
+  # A foreign row with no SEK value whose bank line is its foreign amount: refused; kronor typed from the bank statement
+  # still book (accounted#58).
+  if books_foreign_amount_as_kronor(lines, settlement_account, transaction):
+    message_sv, message_en = _foreign_as_kronor_messages(amount, currency, settlement_account)
+    return error_response_from_code(
+      "TX_MISSING_SEK_VALUE",
+      log,
+      request_id=ctx.request_id,
+      message_sv=message_sv,
+      message_en=message_en,
+      details={"currency": currency, "settlement_account": settlement_account},
+    )
+
+  # The lines are the person's own: the booking-time warnings apply. Duplicates are this door's own guard above.
+  warned = await run_voucher_warnings_guard(
+    session,
+    company_id,
+    {"entry_date": body["entry_date"], "description": body["description"], "lines": lines},
+    log,
+    acknowledged=body.get("acknowledged_warnings"),
+    check_duplicates=False,
+  )
+  if not warned["ok"]:
+    return error_response_from_code(warned["code"], log, request_id=ctx.request_id, details=warned["details"])
+
+  # What was on offer, taken before the booking.
+  suggestion_snapshot = await suggestion_log.snapshot_suggestions(session, company_id, [transaction_id])
 
   entry_input: dict[str, Any] = {
     "fiscal_period_id": body["fiscal_period_id"],
@@ -241,8 +277,23 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
   }
   if voucher_series:
     entry_input["voucher_series"] = voucher_series
+
+  def storno_event() -> dict[str, Any]:
+    # A verifikat that never got its bank row is reversed by the door, dated the day it does so.
+    return bank_line_storno_business_event(transaction_id, today_iso_stockholm(), link_basis_columns("system_derived"))
+
   try:
-    journal_entry = await engine.create_journal_entry(ctx.session, ctx.company_id, ctx.user.id, entry_input)
+    # No commit method: the engine derives it from the actor in scope. The voucher carries the rules its decision was made
+    # under.
+    journal_entry = await posting_port.post_journal_entry(
+      session,
+      company_id,
+      user_id,
+      # The person booked this verifikat from the bank line, on their own rows.
+      event=lambda: bank_line_booking_business_event(transaction, {"link_basis": link_basis_columns("user_created")}),
+      input_=entry_input,
+      rubric_version=suggestion_snapshot.get("ruleVersion"),
+    )
   except Exception as err:
     typed = bookkeeping_error_response(err)
     if typed is not None:
@@ -250,26 +301,93 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
     # Untyped errors map to Swedish: the raw message is logged and never reaches the user verbatim (#337).
     log.error("failed to create journal entry on book", error=repr(err))  # noqa: TRY400 - logged as the TS log.error did
     return JSONResponse({"error": get_error_message(err, context="transaction")}, status_code=400)
+  journal_entry_id = journal_entry["id"]
+  await record_voucher_warnings_acknowledged(
+    session,
+    company_id=company_id,
+    user_id=user_id,
+    journal_entry_id=str(journal_entry_id),
+    warnings=warned["acknowledged"],
+    door="bank_row_booking",
+    log=log,
+  )
 
-  values: dict[str, Any] = {"journal_entry_id": journal_entry["id"], "is_business": True, "is_ignored": False, "category": "uncategorized"}
+  values: dict[str, Any] = {
+    "journal_entry_id": journal_entry_id,
+    "is_business": True,
+    "is_ignored": False,
+    "category": "uncategorized",
+    **link_basis_columns("user_created"),
+  }
   if repoint:
     values["cash_account_id"] = repoint
-  updated, update_error = await _link_transaction(ctx, transaction_id, values, transaction.get("journal_entry_id"))
+  # The link's guard refuses with CASH_ACCOUNT_OPERATION_BUSY while another booking of the company is being numbered, and
+  # changes nothing: tried again before the posted verifikat is given up (#203).
+  updated, update_error = await retry_while_cash_account_busy(
+    lambda: _link_transaction(ctx, transaction_id, values, transaction.get("journal_entry_id")), lambda outcome: is_cash_account_busy(outcome[1])
+  )
   if update_error is not None:
-    await reverse_orphaned_journal_entry(ctx.session, ctx.company_id, ctx.user.id, journal_entry["id"], _ORPHAN_BOOK)
+    await reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, _ORPHAN_BOOK, storno_event)
     return error_response(update_error, log, request_id=ctx.request_id)
   if not updated:
     # Another request linked this transaction after our read: storno the posted orphan.
-    await reverse_orphaned_journal_entry(ctx.session, ctx.company_id, ctx.user.id, journal_entry["id"], _ORPHAN_BOOK)
+    await reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, _ORPHAN_BOOK, storno_event)
     return error_response_from_code("TX_CATEGORIZE_RACE", log, request_id=ctx.request_id)
 
+  booked_lines = [
+    {"account": ln["account_number"], "debit": to_double(ln.get("debit_amount") or 0), "credit": to_double(ln.get("credit_amount") or 0)}
+    for ln in journal_entry.get("lines") or []
+  ]
+  await suggestion_log.record_decisions(
+    session,
+    suggestion_snapshot,
+    [
+      {
+        "transactionId": transaction_id,
+        "final": suggestion_log.final_from_lines(str(journal_entry_id), booked_lines, [settlement_account]),
+        "checks": checks,
+      }
+    ],
+    user_id,
+  )
+
   # A hunt- or hand-matched inbox item is consumed by this booking (best-effort, logged inside).
-  await inbox_underlag.propagate_underlag_for_booked_transaction(ctx.session, ctx.company_id, transaction_id, journal_entry["id"])
+  await inbox_underlag.propagate_underlag_for_booked_transaction(session, company_id, transaction_id, journal_entry_id)
+
+  # A typed line on another bank-fed account (a transfer to the savings account) meets that account's open row. Best-effort.
+  await voucher_bank_link.link_other_account_rows(
+    session,
+    company_id,
+    user_id,
+    {"journal_entry_id": journal_entry_id, "entry_date": journal_entry["entry_date"], "lines": lines},
+    [settlement_account],
+    log,
+  )
 
   with contextlib.suppress(Exception):  # non-critical
-    await _emit_categorized(ctx, updated[0], lines[0]["account_number"] if lines else "", "")
+    await event_bus.emit(
+      event(
+        TransactionCategorized(
+          transaction=updated[0], account=lines[0]["account_number"] if lines else "", tax_code="", user_id=str(user_id), company_id=str(company_id)
+        )
+      ),
+      session=session,
+    )
 
-  return _json({"data": journal_entry, "journal_entry_id": journal_entry["id"], "success": True})
+  return _json({"data": journal_entry, "journal_entry_id": journal_entry_id, "success": True})
+
+
+def _foreign_as_kronor_messages(amount: Any, currency: str | None, settlement_account: str) -> tuple[str, str]:
+  """The book route's TX_MISSING_SEK_VALUE texts (sv, en)."""
+  shown = format_currency(abs(amount), currency)
+  return (
+    f"Transaktionen är på {shown} men saknar SEK-belopp och växelkurs, och bankraden på konto {settlement_account} står på beloppet i "
+    + f"{currency} som om det vore kronor. Ange beloppet i kronor enligt kontoutdraget, eller hämta växelkursen för transaktionsdatumet "
+    + "och försök igen.",
+    f"The transaction is {shown} but has neither a SEK amount nor an exchange rate, and the bank line on account {settlement_account} "
+    + f"carries the {currency} amount as if it were SEK. Enter the SEK amount from the bank statement, or fetch the exchange rate for the "
+    + "transaction date and retry.",
+  )
 
 
 def bank_line_direction_refusal(amount: Any, currency: str | None, settlement_account: str) -> dict[str, str]:
@@ -292,447 +410,69 @@ def bank_line_direction_refusal(amount: Any, currency: str | None, settlement_ac
   return {"message_sv": message_sv, "message_en": message_en, "required_side": "credit" if withdrawal else "debit"}
 
 
-async def _ensure_fiscal_period(ctx: RouteContext, tx_date: str, fiscal_year_start_month: int, log: Any) -> bool:
-  """ensureFiscalPeriod: an open period covering the date, created as the räkenskapsår when missing. A date before
-  the company's first period never mints a year (#1825): the engine's pre-FY clamp books it on the first day."""
-  session = ctx.session
-  try:
-    async with session.begin_nested():
-      existing = (
-        await session.execute(
-          text(
-            """SELECT id FROM fiscal_periods
-               WHERE company_id = :c AND period_start <= CAST(:d AS date) AND period_end >= CAST(:d AS date) AND is_closed = false LIMIT 1"""
-          ),
-          {"c": ctx.company_id, "d": date.fromisoformat(tx_date)},
-        )
-      ).all()
-  except DBAPIError:
-    existing = []
-  if existing:
-    return True
-
-  earliest = await get_earliest_fiscal_period_start(session, ctx.company_id)
-  if earliest and tx_date < earliest:
-    return True
-
-  bounds = fiscal_period_for_date(tx_date, fiscal_year_start_month)
-  period_start, period_end, name = bounds["period_start"], bounds["period_end"], bounds["name"]
-  try:
-    async with session.begin_nested():
-      await session.execute(
-        text("""
-          INSERT INTO fiscal_periods (user_id, company_id, name, period_start, period_end)
-          VALUES (:u, :c, :n, CAST(:s AS date), CAST(:e AS date))
-          ON CONFLICT (company_id, period_start, period_end) DO UPDATE SET user_id = EXCLUDED.user_id, name = EXCLUDED.name
-        """),
-        {"u": ctx.user.id, "c": ctx.company_id, "n": name, "s": date.fromisoformat(period_start), "e": date.fromisoformat(period_end)},
-      )
-  except DBAPIError as e:
-    log.error("failed to create fiscal period", error=str(e.orig))  # noqa: TRY400 - logged as the TS log.error did
-    return False
-  return True
-
-
-_ORPHAN_CATEGORIZE = "Kategoriseringsverifikation utan transaktionskoppling; automatisk storno misslyckades. Manuell avstämning krävs."
-_DOC_LINK_WARNING = "Verifikationen skapades men bilagan kunde inte länkas till den. Försök länka om bilagan manuellt."
-
-
-async def _execute_soft(ctx: RouteContext, sql: str, params: dict[str, Any]) -> Any:
-  """A write whose failure the TS read as `{ error }` and did not raise on."""
-  try:
-    async with ctx.session.begin_nested():
-      result = await ctx.session.execute(text(sql), params)
-      return result.mappings().all() if result.returns_rows else []
-  except DBAPIError:
-    return None
-
-
 @router.post("/transactions/{transaction_id}/categorize", summary="Categorize a transaction", response_model=None)
 @with_route_context("transaction.categorize", require_write=True)
 async def categorize_transaction(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
-  """Business or private, by category, booking template or learned counterparty template: builds the mapping,
-  books the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time
-  duplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a
-  payment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that
-  cannot be created is a typed refusal, never a categorized-but-unbooked row (#1947)."""
+  """The dashboard's categorize door: renders the outcome of categorize_core.categorize_transaction, the one booking path
+  the v1 routes, the approval executor and the MCP tool share. A row a posted verifikat already books gets its flags
+  updated and keeps its verifikat. A row's one click (review_shown false) on a proposal the direct-booking policy sends to
+  a review is refused with TX_CATEGORIZE_REVIEW_REQUIRED, nothing written.
+
+  A row dated in a momsperiod whose declaration is filed, booked with lines that declaration reads, is asked about first:
+  409 TX_CATEGORIZE_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back with
+  confirm_filed_vat_period. The booking made past it is recorded on the verifikat."""
   try:
-    body = zod_output(await validate_body(request, CategorizeTransactionSchema, log=ctx.log, operation="transaction.categorize"))
+    booking = zod_output(await validate_body(request, DashboardCategorizeSchema, log=ctx.log, operation="transaction.categorize"))
   except ValidationFailed as failed:
     return failed.response
-  session, company_id, request_id = ctx.session, ctx.company_id, ctx.request_id
-  is_business = body["is_business"]
-  category = body.get("category")
+  in_bulk = booking.pop("in_bulk", None)
+  confirmed_filed_vat = booking.pop("confirm_filed_vat_period", None)
+  # A selection (in_bulk) is booked without a review, and the box chosen for it is compared with a cost account's own ruta
+  # 20-24 as a named box is; a single row's review shows the account's box.
+  options: dict[str, Any] = {"on_booked": "update_flags", **({"without_review": True, "reverse_charge_box_chosen": True} if in_bulk else {})}
 
-  transaction = await _transaction_row(ctx, transaction_id)
-  if transaction is None:
-    return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", ctx.log, request_id=request_id)
-  tx_log = ctx.log.bind(transactionId=transaction_id)
-
-  # Already-categorized fast path: just update flags, leave the verifikat alone.
-  if transaction.get("journal_entry_id"):
-    final_cat = (category or "uncategorized") if is_business else "private"
-    try:
-      async with session.begin_nested():
-        await session.execute(
-          text("UPDATE transactions SET is_business = :b, category = :cat, is_ignored = false WHERE id = :id AND company_id = :c"),
-          {"b": is_business, "cat": final_cat, "id": transaction_id, "c": company_id},
-        )
-    except DBAPIError as e:
-      tx_log.error("failed to update already-categorized transaction", error=str(e.orig))
-      return error_response(e, tx_log, request_id=request_id)
-    return _json(
-      {
-        "success": True,
-        "journal_entry_created": False,
-        "journal_entry_id": transaction["journal_entry_id"],
-        "journal_entry_error": None,
-        "category": final_cat,
-        "already_had_journal_entry": True,
-      }
-    )
-
-  bookable = await is_booked.assert_transaction_bookable(session, company_id, transaction)
-  if not bookable["ok"]:
-    return error_response_from_code(
-      bookable["code"], tx_log, request_id=request_id, details={"journal_entry_id": bookable["journalEntryId"], "via": bookable["via"]}
-    )
-
-  verdict = await booking_duplicate.run_booking_duplicate_guard(session, company_id, ctx.user.id, booking_duplicate.booking_target(transaction), body, tx_log)
-  if not verdict["ok"]:
-    return error_response_from_code(verdict["code"], tx_log, request_id=request_id, details=verdict["details"])
-
-  try:
-    async with session.begin_nested():
-      settings_rows = (
-        (
-          await session.execute(
-            text("SELECT entity_type, fiscal_year_start_month, vat_registered FROM company_settings WHERE company_id = :c"), {"c": company_id}
-          )
-        )
-        .mappings()
-        .all()
-      )
-  except DBAPIError:
-    settings_rows = []
-  settings = dict(settings_rows[0]) if len(settings_rows) == 1 else None
-  entity_type = await resolve_company_entity_type(session, company_id, settings.get("entity_type") if settings else None)
-  fiscal_year_start_month = (settings or {}).get("fiscal_year_start_month") or 1
-  vat_registered = (settings or {}).get("vat_registered")
-
-  template_id = body.get("template_id")
-  template = None
-  if template_id:
-    template = get_template_by_id(template_id)
-    if not template:
-      return error_response_from_code(
-        "TX_CATEGORIZE_INVALID_TEMPLATE", tx_log, request_id=request_id, details={"templateId": template_id, "reason": "unknown_template"}
-      )
-    entity_validation = validate_template_for_entity(template, entity_type)
-    if not entity_validation["valid"]:
-      return error_response_from_code(
-        "TX_CATEGORIZE_INVALID_TEMPLATE", tx_log, request_id=request_id, details={"templateId": template_id, "reason": entity_validation.get("error")}
-      )
-    final_category = template["fallback_category"] if is_business else "private"
-    tx_log.info(
-      "using template",
-      template=template_id,
-      templateName=template["name_sv"],
-      category=final_category,
-      debit=template.get("debit_account"),
-      credit=template.get("credit_account"),
-    )
-  else:
-    final_category = (category or "uncategorized") if is_business else "private"
-    tx_log.info("using category", category=final_category, vatTreatment=body.get("vat_treatment"), accountOverride=body.get("account_override"))
-
-  counterparty_template_id = body.get("counterparty_template_id")
-  vat_amount = body.get("vat_amount")
-  if counterparty_template_id and is_business:
-    match = await load_counterparty_template_match(session, company_id, counterparty_template_id)
-    if not match:
-      return error_response_from_code("NOT_FOUND", tx_log, request_id=request_id, details={"resource": "counterparty_template", "id": counterparty_template_id})
-    mapping_result: Any = build_mapping_result_from_counterparty_template(match, transaction, entity_type, vat_registered)
-    tx_log.info(
-      "using counterparty template",
-      counterparty=match.template["counterparty_name"],
-      lines="multi" if match.template.get("line_pattern") else "simple",
-    )
-  elif template is not None:
-    # Bridge until banking.delta.17 ports head's reconcileRcBasisWithChart call: the template always books the basis pair,
-    # also beside a cost account that reports ruta 20-24 itself (4515).
-    built = build_mapping_result_from_template(template, transaction, entity_type, vat_registered)
-    mapping_result = reconcile_rc_basis_with_cost_account(dict(built), transaction["amount"], built["debit_account"], UNDEFINED)
-    if vat_amount is not None:
-      try:
-        mapping_result = apply_vat_amount_override(mapping_result, transaction, template.get("vat_treatment"), vat_amount)
-      except Exception as err:
-        tx_log.warning("vat_amount rejected for template booking", error=str(err))
-        return error_response_from_code(
-          "TX_CATEGORIZE_INVALID_VAT_AMOUNT", tx_log, request_id=request_id, details={"vat_amount": vat_amount, "vat_treatment": template.get("vat_treatment")}
-        )
-  else:
-    try:
-      mapping_result = build_mapping_result_from_category(
-        final_category, transaction, is_business, entity_type, body.get("vat_treatment"), vat_amount, vat_registered
-      )
-    except Exception as err:
-      if vat_amount is None:
-        raise
-      tx_log.warning("vat_amount rejected for category booking", error=str(err))
-      return error_response_from_code(
-        "TX_CATEGORIZE_INVALID_VAT_AMOUNT", tx_log, request_id=request_id, details={"vat_amount": vat_amount, "vat_treatment": body.get("vat_treatment")}
-      )
-
-  settlement_account = await resolve_settlement_account(session, company_id, transaction.get("cash_account_id"), tx_log, transaction.get("currency"))
-  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account, transaction["amount"]))
-  tx_log.info(
-    "mapping resolved",
-    debit=mapping_result.get("debit_account"),
-    credit=mapping_result.get("credit_account"),
-    allLinesComplete=mapping_result.get("all_lines_complete") or False,
-    vatLineCount=len(mapping_result.get("vat_lines") or []),
+  # Asked on every send, so a booking confirmed past it is known as one. A private marking carries no moms and is never
+  # asked.
+  filed_vat = (
+    await filed_vat_categorize.filed_period_categorize_warning(ctx.session, ctx.user.id, ctx.company_id, transaction_id, booking, **options, log=ctx.log)
+    if booking["is_business"]
+    else None
   )
+  if filed_vat and not confirmed_filed_vat:
+    return error_response_from_code("TX_CATEGORIZE_VAT_PERIOD_FILED", ctx.log, request_id=ctx.request_id, details={"warnings": [filed_vat]})
 
-  account_override = body.get("account_override")
-  if is_business and account_override and not template_id and not counterparty_template_id:
-    try:
-      async with session.begin_nested():
-        found = (
-          (
-            await session.execute(
-              text(
-                """SELECT account_number, account_class, default_vat_treatment FROM chart_of_accounts
-                   WHERE company_id = :c AND account_number = :a AND is_active = true"""
-              ),
-              {"c": company_id, "a": account_override},
-            )
-          )
-          .mappings()
-          .all()
-        )
-    except DBAPIError:
-      found = []
-    if len(found) != 1:
-      return error_response_from_code("TX_CATEGORIZE_INVALID_ACCOUNT", tx_log, request_id=request_id, details={"accountNumber": account_override})
-    account = found[0]
-    if transaction["amount"] < 0:
-      mapping_result["debit_account"] = account_override
-    else:
-      mapping_result["credit_account"] = account_override
-    if account["account_class"] == 2:
-      mapping_result["vat_lines"] = []
-    # A reverse-charge cost line moved onto an account that reports ruta 20-24 itself keeps no basis pair (#2919).
-    mapping_result = reconcile_rc_basis_with_cost_account(mapping_result, transaction["amount"], account_override, account["default_vat_treatment"])
+  outcome = await categorize_core.categorize_transaction(ctx.session, ctx.user.id, ctx.company_id, transaction_id, booking, **options, log=ctx.log)
+  if not outcome["ok"]:
+    details = outcome.get("details")
+    # The dashboard reads account_numbers from the top level as well as from details: this refusal keeps its own envelope.
+    if outcome["code"] == "ACCOUNTS_NOT_IN_CHART":
+      return accounts_not_in_chart_response(AccountsNotInChartError((details or {}).get("account_numbers") or []))
+    message = outcome.get("message") or {}
+    # Both locales or neither (error_response_from_code's contract).
+    texts = {"message_sv": message["sv"], "message_en": message["en"]} if message.get("en") else {}
+    return error_response_from_code(outcome["code"], ctx.log, request_id=ctx.request_id, details=details, **texts)
+  if outcome["dryRun"]:
+    raise RuntimeError("categorize: unexpected dry-run outcome")
 
-  dimensions = body.get("dimensions")
-  if dimensions:
-    mapping_result["dimensions"] = dimensions
-
-  if not mapping_result.get("debit_account") or not mapping_result.get("credit_account"):
-    return error_response_from_code(
-      "TX_CATEGORIZE_INVALID_MAPPING",
-      tx_log,
-      request_id=request_id,
-      details={"debitAccount": mapping_result.get("debit_account"), "creditAccount": mapping_result.get("credit_account")},
+  booked = outcome["booked"]
+  if filed_vat and booked["journal_entry_created"] and booked["journal_entry_id"]:
+    await record_voucher_warnings_acknowledged(
+      ctx.session,
+      company_id=ctx.company_id,
+      user_id=ctx.user.id,
+      journal_entry_id=str(booked["journal_entry_id"]),
+      warnings=[filed_vat],
+      door="dashboard_categorize",
+      log=ctx.log,
     )
-
-  # #1643 problem 4: never book the counter leg onto an orphaned ledger or a twin of the own bank account.
-  guarded = await cash_accounts.guard_counter_legs(session, company_id, mapping_result, settlement_account, transaction.get("cash_account_id"))
-  if guarded["refusedLedger"]:
-    return error_response_from_code(
-      "TX_CATEGORIZE_ORPHANED_COUNTER_ACCOUNT", tx_log, request_id=request_id, details={"accountNumber": guarded["refusedLedger"]}
-    )
-  mapping_result = guarded["mappingResult"]
-
-  missing = await find_unresolvable_accounts(session, company_id, collect_mapping_result_accounts(mapping_result))
-  if missing:
-    tx_log.warning("mapping references inactive/unknown accounts", missingAccounts=missing)
-    return accounts_not_in_chart_response(AccountsNotInChartError(missing))
-
-  suggestion = await find_invoice_match_suggestion(
-    session,
-    company_id,
-    {
-      "transaction": transaction,
-      "debitAccount": mapping_result["debit_account"],
-      "creditAccount": mapping_result["credit_account"],
-      "isBusiness": is_business,
-      "confirmNoMatch": body.get("confirm_no_match"),
-    },
-    tx_log,
-  )
-  if suggestion:
-    return error_response_from_code(suggestion["code"], tx_log, request_id=request_id, details=suggestion["details"])
-
-  await _ensure_fiscal_period(ctx, transaction["date"], fiscal_year_start_month, tx_log)
-
-  # #1661: a private marking books eget uttag/insättning, so a locked period refuses it like any verifikat.
-  if not is_business:
-    private_lock = await public_v1.check_period_lock(session, company_id, transaction["date"])
-    if private_lock.get("locked"):
-      return error_response_from_code(
-        "TX_CATEGORIZE_PRIVATE_PERIOD_LOCKED",
-        tx_log,
-        request_id=request_id,
-        details={
-          "transaction_date": transaction["date"],
-          "reason": private_lock.get("reason"),
-          "fiscal_period_id": private_lock.get("fiscal_period_id"),
-          "suggested_action": "ignore",
-        },
-      )
-
-  journal_entry_created = False
-  journal_entry_id: str | None = None
-  document_link_warning: str | None = None
-  try:
-    journal_entry = await create_transaction_journal_entry(session, company_id, ctx.user.id, transaction, mapping_result)
-    if journal_entry:
-      journal_entry_created = True
-      journal_entry_id = str(journal_entry["id"])
-  except Exception as err:
-    tx_log.error("failed to create transaction journal entry", error=repr(err))
-    if isinstance(err, AccountsNotInChartError):
-      return accounts_not_in_chart_response(err)
-    # Fail closed (#1947): nothing is persisted when the verifikat fails; the raw message never reaches the user.
-    structured = get_structured_error(err)
-    return error_response_from_code(
-      "TX_CATEGORIZE_JOURNAL_ENTRY_FAILED",
-      tx_log,
-      request_id=request_id,
-      message_sv=get_error_message(err, context="transaction"),
-      message_en=get_error_message(err, context="transaction", locale="en"),
-      details={"cause": structured.code},
-    )
-
-  if not journal_entry_id:
-    period_lock = await public_v1.check_period_lock(session, company_id, transaction["date"])
-    if period_lock.get("locked"):
-      details = {"transaction_date": transaction["date"], "reason": period_lock.get("reason"), "fiscal_period_id": period_lock.get("fiscal_period_id")}
-      if not is_business:
-        details["suggested_action"] = "ignore"
-      return error_response_from_code("PERIOD_LOCKED" if is_business else "TX_CATEGORIZE_PRIVATE_PERIOD_LOCKED", tx_log, request_id=request_id, details=details)
-    return error_response_from_code(
-      "NO_OPEN_PERIOD_FOR_DATE", tx_log, request_id=request_id, details={"transaction_date": transaction["date"], "reason": "no_fiscal_period"}
-    )
-
-  # Learning writes only after a posted verifikat; a mirrored refund (direction_mismatch) is not learned.
-  if is_business and transaction.get("merchant_name") and not mapping_result.get("direction_mismatch"):
-    try:
-      await save_user_mapping_rule(
-        session,
-        company_id,
-        transaction["merchant_name"],
-        mapping_result["debit_account"],
-        mapping_result["credit_account"],
-        not is_business,
-        body.get("user_description"),
-        template_id,
-      )
-    except Exception as err:
-      tx_log.warning("failed to save mapping rule (non-critical)", error=str(err))
-  try:
-    await upsert_counterparty_template(session, company_id, transaction, mapping_result, "user_approved")
-  except Exception as err:
-    tx_log.warning("failed to upsert counterparty template (non-critical)", error=str(err))
-
-  if transaction.get("receipt_id"):
-    try:
-      # The receipt is read inside the company (Accounted's RLS receipts_select).
-      rows = await _execute_soft(
-        ctx, "SELECT document_id FROM receipts WHERE id = CAST(:id AS uuid) AND company_id = :c", {"id": transaction["receipt_id"], "c": company_id}
-      )
-      receipt = rows[0] if rows and len(rows) == 1 else None
-      if receipt and receipt["document_id"]:
-        await _execute_soft(
-          ctx,
-          "UPDATE document_attachments SET journal_entry_id = :je WHERE id = :d AND company_id = :c",
-          {"je": journal_entry_id, "d": receipt["document_id"], "c": company_id},
-        )
-    except Exception as link_err:
-      tx_log.warning("failed to link receipt document (non-critical)", error=str(link_err))
-  elif transaction.get("document_id"):
-    try:
-      async with session.begin_nested():
-        await session.execute(
-          text("UPDATE document_attachments SET journal_entry_id = :je WHERE id = CAST(:d AS uuid) AND company_id = :c"),
-          {"je": journal_entry_id, "d": transaction["document_id"], "c": company_id},
-        )
-    except DBAPIError as link_err:
-      tx_log.error("failed to link transaction document", error=str(link_err.orig), documentId=transaction["document_id"])
-      document_link_warning = _DOC_LINK_WARNING
-
-  inbox_item_id = body.get("inbox_item_id")
-  if inbox_item_id:
-    try:
-      rows = await _execute_soft(
-        ctx, "SELECT document_id FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = :c", {"id": inbox_item_id, "c": company_id}
-      )
-      item = rows[0] if rows and len(rows) == 1 else None
-      if item and item["document_id"]:
-        await _execute_soft(
-          ctx,
-          "UPDATE document_attachments SET journal_entry_id = :je WHERE id = :d AND company_id = :c",
-          {"je": journal_entry_id, "d": item["document_id"], "c": company_id},
-        )
-      await _execute_soft(
-        ctx,
-        "UPDATE invoice_inbox_items SET matched_transaction_id = :t, created_journal_entry_id = :je WHERE id = CAST(:id AS uuid) AND company_id = :c",
-        {"t": transaction_id, "je": journal_entry_id, "id": inbox_item_id, "c": company_id},
-      )
-    except Exception as inbox_err:
-      tx_log.warning("failed to sync inbox item after booking (non-critical)", error=str(inbox_err))
-
-  updated, update_error = await _link_transaction(
-    ctx, transaction_id, {"is_business": is_business, "category": final_category, "is_ignored": False, "journal_entry_id": journal_entry_id}, None
-  )
-  if update_error is not None:
-    tx_log.error("failed to update transaction", error=str(update_error.orig))
-    await reverse_orphaned_journal_entry(session, company_id, ctx.user.id, journal_entry_id, _ORPHAN_CATEGORIZE)
-    return error_response(update_error, tx_log, request_id=request_id)
-  if not updated:
-    await reverse_orphaned_journal_entry(session, company_id, ctx.user.id, journal_entry_id, _ORPHAN_CATEGORIZE)
-    return error_response_from_code("TX_CATEGORIZE_RACE", tx_log, request_id=request_id)
-
-  # Flag inbox underlag already matched to this transaction as booked, whatever the entry point (post-CAS).
-  try:
-    matched = (
-      await _execute_soft(
-        ctx,
-        """SELECT id, document_id FROM invoice_inbox_items
-           WHERE company_id = :c AND matched_transaction_id = CAST(:t AS uuid) AND created_journal_entry_id IS NULL""",
-        {"c": company_id, "t": transaction_id},
-      )
-      or []
-    )
-    for inbox in matched:
-      if inbox["document_id"]:
-        await _execute_soft(
-          ctx,
-          "UPDATE document_attachments SET journal_entry_id = :je WHERE id = :d AND company_id = :c",
-          {"je": journal_entry_id, "d": inbox["document_id"], "c": company_id},
-        )
-      await _execute_soft(
-        ctx,
-        "UPDATE invoice_inbox_items SET created_journal_entry_id = :je WHERE id = :id AND company_id = :c",
-        {"je": journal_entry_id, "id": inbox["id"], "c": company_id},
-      )
-  except Exception as inbox_err:
-    tx_log.warning("failed to flag matched inbox items after booking (non-critical)", error=str(inbox_err))
-
-  vat_lines = mapping_result.get("vat_lines") or []
-  await _emit_categorized(
-    ctx, updated[0], mapping_result["debit_account"], vat_lines[0]["account_number"] if vat_lines and vat_lines[0].get("account_number") else ""
-  )
-
   return _json(
     {
       "success": True,
-      "journal_entry_created": journal_entry_created,
-      "journal_entry_id": journal_entry_id,
+      "journal_entry_created": booked["journal_entry_created"],
+      "journal_entry_id": booked["journal_entry_id"],
+      # Always null: a verifikat that cannot be created is refused with a typed 409 (#1947). Kept for client compatibility.
       "journal_entry_error": None,
-      "document_link_warning": document_link_warning,
-      "category": final_category,
+      "category": booked["category"],
+      **({"already_had_journal_entry": True} if booked["already_had_journal_entry"] else {}),
     }
   )

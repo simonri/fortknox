@@ -168,6 +168,19 @@ export interface TransactionUnderlag {
   } | null;
   inbox_item_id: string | null;
   facts: UnderlagFacts | null;
+  /**
+   * The bank row itself, for a reader that holds only its id: the review of a
+   * samlingsverifikat names its rows by id and states each one beside its
+   * file (crm#1977). `text` is the counterparty the bank named, else the
+   * row's title. The route always answers it; an answer written into the
+   * cache ahead of the route's own (review-underlag.ts) has none.
+   */
+  row?: {
+    date: string | null;
+    text: string | null;
+    amount: number | null;
+    currency: string;
+  };
 }
 
 /**

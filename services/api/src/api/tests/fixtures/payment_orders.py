@@ -1,7 +1,7 @@
 """Bank payment orders for the pg tests of the payment order triggers (tests/pg/payment-order-settlement and the
 payment-orders suites after it).
 
-create_payment_orders is a python_service RPC that banking ports with src/lib/payments/orders/prepare.ts. The kept
+create_payment_orders is a Python service (api.transactions.payments.create_orders). The kept
 triggers these suites pin act on the rows it writes, so `create_order` writes what its INSERT writes for one supplier
 invoice order: the payment_orders row in 'draft' (end_to_end_id from the column default, 'ACC' and 32 hex digits) and
 its 'created' event. It does not run the RPC's checks (the invoice's state, an order already open, the payee check),
@@ -17,7 +17,7 @@ from api.tests.fixtures.pg import Seeded, insert_cash_account, insert_transactio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-SeedStatus = Literal["approved", "submitted_unknown", "awaiting_second_signer", "accepted", "executed"]
+SeedStatus = Literal["approved", "submitted_unknown", "awaiting_signature", "awaiting_second_signer", "accepted", "executed"]
 
 DEBTOR_IBAN = "SE3550000000054910000003"
 

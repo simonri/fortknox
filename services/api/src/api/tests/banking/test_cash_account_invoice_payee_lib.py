@@ -1,5 +1,6 @@
-"""Port of src/lib/cash-accounts/__tests__/invoice-payee.test.ts (12 cases): the payee view of a cash account
-(api.cash_accounts.invoice_payee, ported early by banking.api.01).
+"""Port of src/lib/cash-accounts/__tests__/invoice-payee.test.ts (18 cases): the payee view of a cash account
+(api.cash_accounts.invoice_payee, ported early by banking.api.01). blankPrimaryPayeeAccount's 3 cases are on its web copy
+(apps/web/src/lib/cash-accounts/invoice-payee-rules.test.ts): only the payment settings page calls it.
 
 The pure cases are as in the TS. The write cases ran on a queued Supabase mock and asserted the update/insert/upsert
 payloads; here they run on real rows and assert what the call wrote (and what it left alone). The TS mocked
@@ -14,15 +15,19 @@ from uuid import UUID
 import pytest
 from api.cash_accounts.invoice_payee import (
   cash_account_payee,
-  create_manual_bank_account,
+  insert_manual_bank_account,
   is_bank_cash_account,
   is_usable_invoice_payee,
+  plan_manual_bank_account,
   propagate_legacy_payee_write,
+  set_typed_account_identity,
   update_cash_account_payee,
 )
 from api.models.user import User
-from api.tests.banking.conftest import cash_account, insert_cash_account
+from api.tests.banking.cash_world import hidden
+from api.tests.banking.conftest import cash_account, insert_bank_connection, insert_cash_account
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -116,14 +121,45 @@ class TestUpdateCashAccountPayee:
 
 
 @pytest.mark.asyncio
-class TestCreateManualBankAccount:
+class TestSetTypedAccountIdentity:
+  IBAN = "SE4550000000058398257466"
+
+  async def test_writes_only_iban_and_only_on_a_disabled_manual_row_no_bank_connection_holds(self, session: AsyncSession, company: UUID) -> None:
+    duplicate = await insert_cash_account(session, company, ledger_account="1931", enabled=False, iban=self.IBAN, payee_iban=self.IBAN)
+    before = await cash_account(session, duplicate)
+    row = await set_typed_account_identity(session, company, duplicate, None)
+    assert row is not None
+    assert (row["id"], row["iban"]) == (duplicate, None)
+    assert {k for k, v in row.items() if v != before[k]} <= {"iban", "updated_at"}  # type: ignore[index]
+
+  async def test_answers_null_when_the_row_no_longer_qualifies(self, session: AsyncSession, company: UUID, user: User) -> None:
+    connection = await insert_bank_connection(session, company, user.id)
+    taken_over = await insert_cash_account(session, company, ledger_account="1931", enabled=False, iban=self.IBAN, bank_connection_id=connection)
+    turned_on = await insert_cash_account(session, company, ledger_account="1935", iban=self.IBAN)
+    synced = await insert_cash_account(session, company, ledger_account="1936", enabled=False, iban=self.IBAN, source="enable_banking")
+    for cash_id in (taken_over, turned_on, synced):
+      assert await set_typed_account_identity(session, company, cash_id, None) is None
+      assert (await cash_account(session, cash_id))["iban"] == self.IBAN  # type: ignore[index]
+    assert await set_typed_account_identity(session, UUID(int=1), synced, None) is None
+
+  async def test_throws_on_a_database_error_instead_of_reporting_success(self, session: AsyncSession, company: UUID) -> None:
+    duplicate = await insert_cash_account(session, company, ledger_account="1931", enabled=False)
+    async with hidden(session, "cash_accounts"):
+      with pytest.raises(DBAPIError):
+        async with session.begin_nested():
+          await set_typed_account_identity(session, company, duplicate, None)
+
+
+@pytest.mark.asyncio
+class TestPlanAndInsertManualBankAccount:
   async def test_allocates_a_free_19xx_slot_past_every_row_syncs_the_chart_and_inserts_a_manual_payee_row(
     self, session: AsyncSession, company: UUID, user: User
   ) -> None:
     await insert_cash_account(session, company, ledger_account="1930", is_primary=True)  # the seeded manual 1930
-    created = await create_manual_bank_account(
-      session, company, user.id, {"name": "Sparkonto", "currency": "sek", "payee": {"bankgiro": "5050-1234", "iban": " se45 5000 0000 0583 9825 7466 "}}
-    )
+    typed = {"name": "Sparkonto", "currency": "sek", "payee": {"bankgiro": "5050-1234", "iban": " se45 5000 0000 0583 9825 7466 "}}
+    planned = await plan_manual_bank_account(session, company, typed)
+    assert planned["ok"] is True
+    created = await insert_manual_bank_account(session, company, user.id, typed, planned["plan"])
     assert {
       k: created[k] for k in ("company_id", "ledger_account", "currency", "name", "source", "invoice_payee", "is_primary", "bankgiro", "iban", "payee_iban")
     } == {
@@ -142,11 +178,11 @@ class TestCreateManualBankAccount:
     chart = (await session.execute(text("SELECT 1 FROM chart_of_accounts WHERE company_id = :c AND account_number = '1931'"), {"c": company})).first()
     assert chart is not None
 
-  async def test_refuses_a_requested_ledger_account_another_row_already_holds(self, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_refuses_a_requested_ledger_account_another_row_already_holds(self, session: AsyncSession, company: UUID) -> None:
     await insert_cash_account(session, company, ledger_account="1930")
     await insert_cash_account(session, company, ledger_account="1931")
-    with pytest.raises(RuntimeError, match="already a cash account"):
-      await create_manual_bank_account(session, company, user.id, {"name": "X", "currency": "SEK", "ledger_account": "1931"})
+    planned = await plan_manual_bank_account(session, company, {"currency": "SEK", "ledger_account": "1931"})
+    assert planned == {"ok": False, "reason": "ledger_taken", "ledger_account": "1931"}
     count = (await session.execute(text("SELECT count(*) FROM cash_accounts WHERE company_id = :c"), {"c": company})).scalar_one()
     assert count == 2
 

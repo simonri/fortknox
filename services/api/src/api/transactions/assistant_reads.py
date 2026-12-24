@@ -1,19 +1,25 @@
-"""The bank rows' proposals' plug-in point for the assistant's stored reads (src/lib/transactions/assistant-reads.ts).
+"""The assistant's stored reads of bank rows, as the proposals ask for them (port of src/lib/transactions/assistant-reads.ts):
+the plug-in point through which the agent block answers, so the bank side never imports it. The agent keeps one read per row
+(transaction_assistant_reads) and says what it proposes; where that proposal ranks among the row's others, and what it
+contests, stays with the proposals (propose).
 
-Typed stub (RULINGS 1), copied by platform.api.09 because api.common.composition.assistant_reads answers it before
-banking.api.17 ports the contract file; that chunk fills this module and closes the stubs row.
+The agent answers in api.agent.bank_reads; the static wiring is api.common.composition.assistant_reads. A read is a
+transaction_assistant_reads row, a transaction its row and a proposal a BookingProposal, each as a dict.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @dataclass(frozen=True, slots=True)
 class AssistantReads:
-  load: Callable[..., Awaitable[Any]]
-  """load(session, company_id, transaction_ids) -> transaction id -> read."""
-  is_fresh: Callable[[Any, Any], bool]
-  """is_fresh(read, tx)."""
-  proposal: Callable[[Any, Any, Any], Any]
-  """proposal(read, tx, entity_type) -> a BookingProposal, or None."""
+  load: Callable[[AsyncSession, UUID | str, Sequence[str]], Awaitable[dict[str, dict[str, Any]]]]
+  """load(session, company_id, transaction_ids): the stored reads for these rows, keyed by transaction id."""
+  is_fresh: Callable[[Mapping[str, Any], Mapping[str, Any]], bool]
+  """is_fresh(read, tx): whether a read still stands for the row (it pins the document the read was made with)."""
+  proposal: Callable[[Mapping[str, Any], Mapping[str, Any], str | None], dict[str, Any] | None]
+  """proposal(read, tx, entity_type): the read as a row proposal; None when the assistant found nothing that fits."""

@@ -122,8 +122,9 @@ EVENT_DOORS: list[Any] = [pytest.param(bulk_new, BULK_BOOK, id="commitBulkBookin
 
 
 def on_the_function_delta(params: list[Any]) -> list[Any]:
-  """The doors' cases that need the function's own delta: needs_stub on it."""
-  return [pytest.param(*p.values, id=p.id, marks=pytest.mark.needs_stub(p.values[1])) for p in params]
+  """The doors' cases that need the function's own delta: needs_stub on it where that is not ported yet."""
+  ported = (BULK_BOOK, MATCH_BATCH)
+  return [pytest.param(*p.values, id=p.id, marks=() if p.values[1] in ported else pytest.mark.needs_stub(p.values[1])) for p in params]
 
 
 async def refusal(session: AsyncSession, c: Company, prepare: Prepare) -> tuple[Booking, str]:

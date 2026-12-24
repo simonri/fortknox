@@ -17,39 +17,45 @@ is `as_user` (app.user_id set), the `service_role` is the context without a user
 import asyncio
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
+from api.auth.bank_session_revocation import BankSessionRevocationError
 from api.bookkeeping.journal_rpc import RpcError
+from api.bookkeeping.rows import pg_error_detail
 from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.primary import CashAccountPrimaryError
 from api.common.db import DBContext, set_session_context
 from api.common.db.postgres import create_async_engine
+from api.transactions.bank_booking_state import RpcError as BankingRpcError
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-# The ports' RAISE ... USING ERRCODE (CashAccountRpcError, CashAccountPrimaryError, journal_rpc's RpcError) and the
-# database's own errors.
-REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, RpcError, DBAPIError)
+# The ports' RAISE ... USING ERRCODE (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, journal_rpc's
+# and bank_booking_state's RpcError) and the database's own errors.
+REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, RpcError, BankingRpcError, DBAPIError)
 
 
 @dataclass(frozen=True, slots=True)
 class Refused:
   code: str | None
   message: str
+  detail: str | None = field(default=None, compare=False)
 
 
 def refused_from(error: BaseException) -> Refused:
-  if isinstance(error, (CashAccountRpcError, RpcError)):
-    return Refused(error.code, str(error))
-  if isinstance(error, CashAccountPrimaryError):
+  if isinstance(error, CashAccountRpcError):
+    return Refused(error.code, str(error), error.detail)
+  if isinstance(error, RpcError):
+    return Refused(error.code, str(error), error.details or pg_error_detail(error))
+  if isinstance(error, CashAccountPrimaryError | BankSessionRevocationError):
     return Refused(error.sqlstate, str(error))
   if isinstance(error, DBAPIError):
     cause = error.orig.__cause__ if error.orig is not None else None
-    return Refused(getattr(cause, "sqlstate", None), str(cause) if cause is not None else str(error))
+    return Refused(getattr(cause, "sqlstate", None), str(cause) if cause is not None else str(error), pg_error_detail(error))
   code = getattr(error, "code", None) or getattr(error, "sqlstate", None)
   return Refused(code if isinstance(code, str) else None, str(error))
 

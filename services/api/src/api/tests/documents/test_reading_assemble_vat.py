@@ -27,7 +27,6 @@ class TestTheSellerVatIdentifierAndCountryOffAnExtraction:
 
 
 class TestTheSellerCountryOfASwedishVatNumberBesideAnAddressAbroad:
-  @pytest.mark.needs_stub("api.vat.service.swedish_vat_number_abroad")
   def test_shows_the_addresss_country_not_sweden(self) -> None:
     values = project_extraction({"supplier": {"vatNumber": "SE502012345601", "address": "1 Example Road\nSingapore 123456\nSingapore"}})
 

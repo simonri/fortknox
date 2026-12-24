@@ -5,7 +5,7 @@ vi.mock("@/lib/extensions/api-fetch", () => ({
   apiFetch: (...args: unknown[]) => apiFetch(...args),
 }));
 
-const { countBankSyncRowsSince, fetchBankConnectionStatus } = await import(
+const { fetchBankConnectionStatus } = await import(
   "@/lib/transactions/page-reads"
 );
 
@@ -17,21 +17,10 @@ afterEach(() => apiFetch.mockReset());
 
 // The supabase-js reads resolved `{ data | count, error }` and never rejected; the components branch on `error`.
 describe("transactions page reads", () => {
-  it("counts the Enable Banking rows since the marker, with the marker in the query", async () => {
-    apiFetch.mockResolvedValue(json({ count: 3 }));
-    expect(await countBankSyncRowsSince("2026-05-01T12:00:00.000Z")).toEqual({
-      count: 3,
-      error: null,
-    });
-    expect(apiFetch).toHaveBeenCalledWith(
-      "/transactions/bank-sync-count?since=2026-05-01T12%3A00%3A00.000Z",
-    );
-  });
-
-  it("answers a refused count as an error, so the marker is not advanced", async () => {
+  it("answers a refused read as an error, so the chip stays hidden", async () => {
     apiFetch.mockResolvedValue(json({ error: "boom" }, 500));
-    expect(await countBankSyncRowsSince("x")).toEqual({
-      count: null,
+    expect(await fetchBankConnectionStatus()).toEqual({
+      data: null,
       error: { message: "boom" },
     });
   });

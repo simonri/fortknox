@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cash_accounts.ledger_slots import normalize_iban
 from api.common.js_regex import js_re
 from api.salary.payment.bank_account import SVEA_BANK_BICS, is_svea_bank_iban, lookup_bic_by_bank_name, lookup_bic_by_clearing
-from api.supplier_invoices.service import is_valid_iban
+from api.transactions.payments.payment_details import is_valid_iban
 
 type DebtorRefusal = Literal["account_disabled", "not_sek", "iban_missing", "bank_unknown", "bank_not_supported", "not_found"]
 

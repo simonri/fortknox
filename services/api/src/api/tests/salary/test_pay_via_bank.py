@@ -15,7 +15,7 @@ from api.salary.payment.pay_via_bank import prepare_salary_bank_payment, salary_
 from api.salary.payment.payable import CorrectionChainError
 from api.tests.salary.conftest import count, insert_cash_account, insert_employee, insert_row, insert_run, insert_run_employee
 from api.tests.tenancy.conftest import make_company
-from api.transactions.payments import payments_door
+from api.transactions.payments import order_switched_on
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -267,12 +267,12 @@ class TestPrepareSalaryBankPayment:
     assert await payroll.refused(run, execution_date="2026-10-01") == ("VALIDATION_ERROR", {"field": "execution_date", "reason": "in_the_past"})
 
   async def test_is_unavailable_without_a_payments_provider_and_in_the_sandbox(self, payroll: Payroll, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def closed(session: AsyncSession, company_id: Any) -> dict[str, Any]:
+    async def closed(ctx: Any) -> dict[str, Any]:
       return {"ok": False, "reason": "no_provider"}
 
     run = await payroll.ordinary()
     with monkeypatch.context() as patched:
-      patched.setattr(payments_door, "open_payments_door", closed)
+      patched.setattr(order_switched_on, "open_payments_door", closed)
       assert (await payroll.refused(run))[0] == "PAYMENTS_UNAVAILABLE"
 
     # is_sandbox is set by the system when the company is created and never changed, so the row is made anew.

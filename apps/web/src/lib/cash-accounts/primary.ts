@@ -1,11 +1,11 @@
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
 import { isBankCashAccount } from "@/lib/cash-accounts/invoice-payee";
-import { markPortStub } from "@/lib/port-stub";
 import type { CashAccount } from "@/types";
 
 /**
  * Web copy of the browser half of Accounted's src/lib/cash-accounts/primary.ts (banking.api.05; the server port is
  * api.cash_accounts.primary): primaryIneligibleReason, which the voucher series per cash account form
- * (VoucherSeriesPerCashAccountForm) calls per account. makePrimary is the server's (POST /cash-accounts/{id}/primary).
+ * (VoucherSeriesPerCashAccountForm) calls per account, and paymentBankRow (usePaymentBankLedger). makePrimary is the server's (POST /cash-accounts/{id}/primary).
  */
 
 /**
@@ -42,13 +42,21 @@ export type PaymentBankCandidate = Pick<
   Partial<Pick<CashAccount, "kind">>;
 
 /**
- * Stub (ledger.delta.02 for the reference-data hook usePaymentBankLedger; banking ports it): the primary when it could be
- * made primary today, else the only enabled SEK bank account, else none. It answers none until then, so the hook
- * falls back to the bank role as the TS does before the accounts load.
+ * The UI-side mirror of the server's payment settlement account (api.bookkeeping
+ * settlement_account), for a dialog that names an account before the booking
+ * and holds the company's cash accounts: the primary when it could be made
+ * primary today, else the only enabled SEK bank account, else none.
  */
 export function paymentBankRow<T extends PaymentBankCandidate>(
-  _rows: readonly T[],
+  rows: readonly T[],
 ): T | null {
-  markPortStub("src/lib/cash-accounts/primary.ts:paymentBankRow");
-  return null;
+  const primary = rows.find((row) => row.is_primary);
+  if (primary && primaryIneligibleReason(primary) === null) return primary;
+  const banks = rows.filter(
+    (row) =>
+      row.enabled &&
+      (row.kind ?? "bank") === "bank" &&
+      isLedgerCurrency(row.currency),
+  );
+  return banks.length === 1 ? banks[0] : null;
 }

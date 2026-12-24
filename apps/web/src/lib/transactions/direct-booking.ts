@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/transactions/direct-booking.ts (banking.api.07; server port services/api/src/api/transactions/direct_booking.py), copied by banking.web.02 for the transactions page; brought to f55bc8614 by bookkeeping.delta.08 for the rules' Ett klick (ruleOneClick reads reviewReason; stubs/bookkeeping.csv).
+// Port of Accounted's src/lib/transactions/direct-booking.ts (banking.api.07; server port api.transactions.direct_booking), at f55bc8614, for the transactions page.
 
 import type { CategorizationTemplate } from "@/types";
 import type { SuggestedTemplate } from "./category-suggestions";

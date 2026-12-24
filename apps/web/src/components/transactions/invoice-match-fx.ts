@@ -30,6 +30,10 @@
  * effect" while the committed entry posted a phantom kursvinst.
  */
 
+import {
+  PINNED_JURISDICTION,
+  resolveAccountRole,
+} from "@/lib/bookkeeping/account-roles";
 import { MATCH_INVOICE_BOOKING_RATE_MISSING } from "@/lib/bookkeeping/invoice-payment-lines";
 import { isValidExchangeRate } from "@/lib/utils";
 
@@ -121,11 +125,19 @@ export function previewedFxGainSek(
     credit_amount: number;
   }[],
 ): number {
+  const gainAccount = resolveAccountRole(
+    PINNED_JURISDICTION,
+    "operating_fx_gain",
+  );
+  const lossAccount = resolveAccountRole(
+    PINNED_JURISDICTION,
+    "operating_fx_loss",
+  );
   const fxLine = lines.find(
-    (l) => l.account_number === "3960" || l.account_number === "7960",
+    (l) => l.account_number === gainAccount || l.account_number === lossAccount,
   );
   if (!fxLine) return 0;
-  return fxLine.account_number === "3960"
+  return fxLine.account_number === gainAccount
     ? fxLine.credit_amount
     : -fxLine.debit_amount;
 }

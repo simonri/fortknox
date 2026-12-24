@@ -898,23 +898,16 @@ def _hold_envelope(code: str, details: dict[str, Any]) -> Any:
   return _body(error_response_from_code(code, LOG, details=details))
 
 
-# banking's syncHoldMessage (banking.api.13) words a hold with its time; until it lands its non-throwing stub answers
-# None and the registry's sentence stands.
-_SYNC_HOLD_STUB = "api.transactions.sync_hold_message.sync_hold_message"
-
-
 class TestABankSyncHeldBackSaysWhen:
   """BANK_SYNC_COOLDOWN, BANK_RATE_LIMITED, BANK_THROTTLED: the envelope the session sync route answers, as the Synka
   nu button hands it over. Inside the cooldown the registry sentence pointed at a field."""
 
-  @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
   def test_reads_the_time_out_of_the_envelope_instead_of_naming_the_field_in_both_languages(self) -> None:
     for code in ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED"):
       body = _hold_envelope(code, {"connection_id": "c-1", "next_allowed_at": _NEXT, "retry_after_seconds": 821})
       assert re.search(r"tidigast (\d{1,2} \w+\.? )?15:43\.", get_error_message(body)), code
       assert re.search(r"at (\d{1,2} \w+ )?15:43 \(Swedish time\) at the earliest", get_error_message(body, locale="en")), code
 
-  @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
   def test_no_hold_reaches_a_person_with_a_field_name_in_it_either_language_with_the_time_and_without(self) -> None:
     for code in _HOLDS:
       for details in ({"connection_id": "c-1", "next_allowed_at": _NEXT, "retry_after_seconds": 821}, {}):

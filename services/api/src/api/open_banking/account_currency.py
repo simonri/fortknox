@@ -16,14 +16,15 @@ FALLBACK_CURRENCY = "SEK"
 _JS_TRIM = "\t\n\v\f\r                  　﻿"
 
 
-def _usable_currency(value: object) -> str | None:
+def usable_currency(value: object) -> str | None:
+  """usableCurrency: an ISO 4217 code other than 'XXX', upper-cased; None for 'XXX', empty, missing or malformed."""
   code = value.strip(_JS_TRIM).upper() if isinstance(value, str) else ""
   return code if re.fullmatch(r"[A-Z]{3}", code) and code != NO_CURRENCY else None
 
 
 def resolve_account_currency(reported: object, evidence: Iterable[object] = ()) -> str:
   for candidate in (reported, *evidence):
-    code = _usable_currency(candidate)
+    code = usable_currency(candidate)
     if code:
       return code
   return FALLBACK_CURRENCY

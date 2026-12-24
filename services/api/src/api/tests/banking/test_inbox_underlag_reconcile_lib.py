@@ -1,4 +1,4 @@
-"""Port of src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts (14): reconcile_stranded_inbox_underlag
+"""Port of src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts (16): reconcile_stranded_inbox_underlag
 (api.transactions.inbox_underlag_reconcile).
 
 As in the TS, the shared underlag helpers (resolveBookedJournalEntryIds, resolveUnderlagAnchoring,
@@ -200,6 +200,8 @@ async def test_counts_a_link_that_failed_again_as_still_unlinked_and_appends_not
   summary = await world.run(execute=True)
   _subset(summary, {"repaired": 0, "stillUnlinked": 1, "historyAppended": 0})
   assert world.history == []
+  # A link that failed is retried by the next run: no error for it.
+  assert not world.log.has("error", "")
   assert world.log.has("warning", "still unlinked", inbox_item_id=i1, transaction_id=TX1)
 
 
@@ -214,6 +216,13 @@ async def test_counts_a_document_anchored_to_another_verifikat_as_a_conflict_gre
   assert len(world.anchoring_calls) == 1
   assert world.history == []
   assert world.log.has("warning", "another verifikat", inbox_item_id=i1, document_journal_entry_id="je-other")
+  # The warning reaches nobody: the run says it once as an error, with the counts.
+  assert [(msg, ctx) for level, msg, ctx in world.log.lines if level == "error"] == [
+    (
+      "inbox underlag reconcile: documents anchored to another verifikat need a human",
+      {"anchored_elsewhere": 1, "unlinked_locked": 0, "still_unlinked": 0, "stranded_on_booked": 1},
+    )
+  ]
 
 
 async def test_treats_an_item_the_anchoring_read_could_not_classify_as_unlinked_never_repaired(world: Reconcile) -> None:
@@ -234,6 +243,38 @@ async def test_groups_per_company_and_skips_companies_with_no_booked_matches(wor
   assert (world.c2, [TX2]) in world.resolve_booked_calls
   _subset(summary, {"scanned": 2, "strandedOnBooked": 1, "companiesTouched": 1, "repaired": 1})
   assert len(world.propagated) == 1
+
+
+async def test_skips_companies_archived_by_a_migration_reset_no_resolve_no_write_counted(world: Reconcile) -> None:
+  """Since 2026-10-02 the daily run retried items of a company archived by a migration reset and the immutability trigger
+  refused every write."""
+  await world.item("i1", world.c1, TX1)
+  await world.item("i2", world.c2, TX2)
+  await world.item("i3", world.c2, TX3)
+  async with replica(world.session):
+    await world.session.execute(
+      text("""
+        INSERT INTO company_migration_resets (source_company_id, replacement_company_id, reason, confirmation_snapshot, source_counts)
+        VALUES (:s, :r, 'the owner restarted the migration', '{}'::jsonb, '{}'::jsonb)
+      """),
+      {"s": world.c2, "r": world.c1},
+    )
+  world.booked = {TX1: JE1}
+  world.anchoring = [anchoring({"i1": "unlinked"}), anchoring({"i1": "anchored"})]
+  summary = await world.run(execute=True)
+  assert world.resolve_booked_calls == [(world.c1, [TX1])]
+  assert world.propagated == [(world.c1, TX1, JE1)]
+  _subset(summary, {"scanned": 3, "skippedResetArchives": 2, "repaired": 1, "failures": 0})
+
+
+async def test_still_runs_skipping_nothing_when_the_reset_archives_cannot_be_read(world: Reconcile) -> None:
+  await world.item("i1", world.c1, TX1)
+  world.booked = {TX1: JE1}
+  world.anchoring = [anchoring({"i1": "unlinked"}), anchoring({"i1": "anchored"})]
+  async with failing_statement(world.session, "FROM company_migration_resets", "connection reset"):
+    summary = await world.run(execute=True)
+  _subset(summary, {"skippedResetArchives": 0, "repaired": 1, "failures": 0})
+  assert world.log.has("warning", "migration reset archives")
 
 
 async def test_reads_every_candidate_and_spends_max_items_on_unlinked_items_only_deferring_the_rest(world: Reconcile) -> None:

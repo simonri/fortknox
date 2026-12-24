@@ -1,15 +1,18 @@
 """What a user can do to the company's bank and cash accounts (port of src/lib/cash-accounts/manage.ts with the
-remove_cash_account RPC and its helper cash_account_retirement_dependencies, db_objects banking/python_service;
-ported early by banking.api.01).
+remove_cash_account and archive_cash_account RPCs and their helper cash_account_retirement_dependencies, db_objects
+banking/python_service; ported early by banking.api.01).
 
-Create one by hand, edit it (verifikationsserie, payee details, name, enabled), make it the primary, remove one that
-never became bookkeeping, and choose the default payee account per invoice currency. One implementation behind the
+Create one by hand (a bank account or a company card), edit it (verifikationsserie, payee details, name, enabled), make it the primary, remove one that
+never became bookkeeping, archive one that must stay, and choose the default payee account per invoice currency. One implementation behind the
 dashboard routes (/cash-accounts/**), the v1 operations and the MCP tools, so every door applies the same rules:
 
   - owner/admin only for everything that decides where customers pay or where unrouted bookings land; the
     verifikationsserie alone is any writer's;
   - payee details only on giro/bank rows (BAS 1920-1999);
-  - never the same IBAN on two rows (the Grönsinka 1938 case);
+  - never the same IBAN on two rows (one physical account twice means a second ledger for the same money). A disabled row
+    counts too: a bank connection is matched on its iban whether it is enabled or not. Clearing or changing the IBAN of a
+    disabled account typed in by hand moves that bank identity along, so a duplicate added by mistake can let go of it
+    (crm#1270);
   - enabled: never a connection-held row, never disable the primary or an account with unbooked transactions;
   - the primary moves only through make_cash_account_primary.
 
@@ -23,16 +26,22 @@ from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.ops import sqlstate
+from api.accounts.usage import get_account_usage_counts
 from api.agent import service as operations
 from api.cash_accounts import invoice_payee, service
+from api.cash_accounts.card_ledger import is_card_ledger_account, suggest_card_ledger
 from api.cash_accounts.primary import make_primary, primary_ineligible_reason
 from api.common.invariants.uuid import is_uuid
+from api.common.zod import js_trim
 from api.invoices.service import OperationOutcome
 from api.logging import Logger
 
 BANK_ADMIN_MESSAGE = "Bara företagets ägare eller en administratör kan ändra bankkonton och betaluppgifter."
+CARD_ADMIN_MESSAGE = "Bara företagets ägare eller en administratör kan lägga till företagskort."
 
 # The keys of UpdateCashAccountSchema that are payee concerns (owner/admin).
 PAYEE_KEYS: tuple[str, ...] = (
@@ -68,8 +77,8 @@ def _failed(error: BaseException) -> OperationOutcome:
   return OperationOutcome(ok=False, code="UNKNOWN_ERROR", error=error)
 
 
-async def _require_admin(ctx: CashAccountOperationContext) -> OperationOutcome | None:
-  return await operations.require_company_admin(ctx.session, ctx.user_id, ctx.company_id, BANK_ADMIN_MESSAGE)
+async def _require_admin(ctx: CashAccountOperationContext, message: str = BANK_ADMIN_MESSAGE) -> OperationOutcome | None:
+  return await operations.require_company_admin(ctx.session, ctx.user_id, ctx.company_id, message)
 
 
 def _blank_to_null(values: Mapping[str, Any]) -> dict[str, Any]:
@@ -153,6 +162,111 @@ async def create_cash_account(ctx: CashAccountOperationContext, input_: Mapping[
   return OperationOutcome(ok=True, data=account, created=True)
 
 
+async def create_card_account(ctx: CashAccountOperationContext, input_: Mapping[str, Any], *, dry_run: bool = False) -> OperationOutcome:
+  """A company card (företagskort): a cash account of kind 'card' whose statement rows book against a liability account
+  (api.cash_accounts.card_ledger). Owner/admin, like a bank account: it decides where card purchases settle. The ledger is
+  the one asked for, or the suggestion: the first card ledger no cash account holds and no verifikat uses, so the card
+  stays reconcilable against its statement (2890 only when unused). Adds the chart row the ledger needs, as the bank path
+  does. No verifikat is created. `input_` is the parsed CreateCardAccountSchema body (absent keys absent)."""
+  denied = await _require_admin(ctx, CARD_ADMIN_MESSAGE)
+  if denied:
+    return denied
+
+  requested_raw = input_.get("ledger_account")
+  requested = (js_trim(requested_raw) or None) if isinstance(requested_raw, str) else None
+  # The schema holds the allowlist; checked again here because the database CHECK would otherwise be the first to say so,
+  # as a 500.
+  if requested is not None and not is_card_ledger_account(requested):
+    return OperationOutcome(ok=False, code="CARD_ACCOUNT_LEDGER_INVALID", details={"ledger_account": requested})
+
+  try:
+    async with ctx.session.begin_nested():
+      taken = {
+        r.ledger_account for r in (await ctx.session.execute(text("SELECT ledger_account FROM cash_accounts WHERE company_id = :c"), {"c": ctx.company_id}))
+      }
+  except Exception as e:
+    return _failed(e)
+
+  if requested is not None:
+    if requested in taken:
+      return OperationOutcome(ok=False, code="CASH_ACCOUNT_LEDGER_TAKEN", details={"ledger_account": requested})
+    ledger = requested
+  else:
+    try:
+      async with ctx.session.begin_nested():
+        usage = await _load_card_ledger_usage(ctx)
+    except Exception as e:
+      ctx.log.error("card ledger usage lookup failed", error=repr(e))  # noqa: TRY400 - logged as the TS log.error did
+      return _failed(e)
+    suggested = suggest_card_ledger(taken, usage)["ledger"]
+    if suggested is None:
+      return OperationOutcome(ok=False, code="CARD_ACCOUNT_NO_FREE_LEDGER")
+    ledger = suggested
+
+  name = js_trim(input_["name"])
+  currency = input_["currency"].upper()
+  card_last4 = input_.get("card_last4") or None
+  voucher_series = input_.get("voucher_series")
+
+  if dry_run:
+    return OperationOutcome(
+      ok=True,
+      dry_run=True,
+      preview={
+        "name": name,
+        "kind": "card",
+        "currency": currency,
+        "ledger_account": ledger,
+        "ledger_auto_picked": requested is None,
+        "card_issuer": input_["card_issuer"],
+        "card_last4": card_last4,
+        "voucher_series": voucher_series,
+        "source": "manual",
+      },
+    )
+
+  try:
+    async with ctx.session.begin_nested():
+      await invoice_payee.ensure_chart_account(ctx.session, ctx.company_id, ctx.user_id, ledger, name)
+      row = (
+        (
+          await ctx.session.execute(
+            text("""
+              INSERT INTO cash_accounts (
+                company_id, ledger_account, currency, name, kind, card_issuer, card_last4, voucher_series, enabled, is_primary, invoice_payee, source
+              ) VALUES (:c, :ledger, :currency, :name, 'card', :issuer, CAST(:last4 AS text[]), :series, true, false, false, 'manual')
+              RETURNING *
+            """),
+            {
+              "c": ctx.company_id,
+              "ledger": ledger,
+              "currency": currency,
+              "name": name,
+              "issuer": input_["card_issuer"],
+              "last4": card_last4,
+              "series": voucher_series,
+            },
+          )
+        )
+        .mappings()
+        .one()
+      )
+  except Exception as e:
+    # Another card or account took the ledger between the read and the write.
+    if isinstance(e, IntegrityError) and sqlstate(e) == "23505":
+      return OperationOutcome(ok=False, code="CASH_ACCOUNT_LEDGER_TAKEN", details={"ledger_account": ledger})
+    ctx.log.error("card account create failed", error=repr(e))  # noqa: TRY400
+    return _failed(e)
+  return OperationOutcome(ok=True, data=dict(row), created=True)
+
+
+async def _load_card_ledger_usage(ctx: CashAccountOperationContext) -> dict[str, dict[str, int]]:
+  """How many journal lines each card ledger candidate already carries in this company (any status, the kontoplan's own
+  usage aggregate). A ledger absent from the answer is unused."""
+  counts = await get_account_usage_counts(ctx.session, ctx.company_id)
+  return {r["account_number"]: {"lines": int(r["usage_count"] or 0)} for r in counts if is_card_ledger_account(r["account_number"])}
+
+
 # ── Update ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -176,9 +290,12 @@ async def update_cash_account(ctx: CashAccountOperationContext, cash_account_id:
       return denied
 
   verified = False
+  # The bank identity (iban) a disabled, hand-typed account takes along with its printed IBAN; unset leaves the column alone.
+  moves_identity = False
+  new_iban: str | None = None
   if touches_payee:
     try:
-      existing = await _read(ctx, cash_account_id, "id, ledger_account, iban, payee_iban")
+      existing = await _read(ctx, cash_account_id, "id, ledger_account, iban, payee_iban, enabled, source, bank_connection_id")
     except Exception as e:
       return _failed(e)
     if existing is None:
@@ -187,9 +304,28 @@ async def update_cash_account(ctx: CashAccountOperationContext, cash_account_id:
       return OperationOutcome(ok=False, code="INVOICE_PAYEE_ACCOUNT_INVALID", details={"cash_account_id": cash_account_id, "reason": "not_bank_account"})
     verified = True
 
-    # A new printed IBAN must not be another row's account. Only checked when the IBAN actually changes.
+    # A new printed IBAN must not be another row's account. Only checked when the IBAN actually changes: a healed twin may
+    # still carry this row's own IBAN, and re-saving the form must not trip over it.
     new_iban = _iban_key(payee_update.get("iban"))
-    if new_iban and new_iban != _iban_key(existing.get("iban")) and new_iban != _iban_key(existing.get("payee_iban")):
+    typed_identity = _iban_key(existing["iban"])
+    checks_twin = new_iban is not None and new_iban not in (typed_identity, _iban_key(existing["payee_iban"]))
+
+    # An account typed in by hand got the typed IBAN as its bank identity too (insert_manual_bank_account), and nothing
+    # else ever showed or edited that column. While the account is in use the identity stays: a later bank connection with
+    # that IBAN takes the row over in place, and printing no IBAN does not make it another account. Once it is turned off
+    # (here or in the same request), writing its printed IBAN takes the identity along, or a duplicate added by mistake
+    # keeps the IBAN from the real account for good (crm#1270). Never a row a bank holds or held (source), and never an
+    # identity another row shares: that is the twin of a bank-fed account and stays the bank's word.
+    follows_identity = (
+      "iban" in payee_update
+      and typed_identity is not None
+      and new_iban != typed_identity
+      and existing["source"] == "manual"
+      and existing["bank_connection_id"] is None
+      and (input_["enabled"] if input_.get("enabled") is not None else existing["enabled"]) is False
+    )
+
+    if checks_twin or follows_identity:
       try:
         async with ctx.session.begin_nested():
           others = (
@@ -204,9 +340,10 @@ async def update_cash_account(ctx: CashAccountOperationContext, cash_account_id:
           )
       except Exception as e:
         return _failed(e)
-      twin = next((o for o in others if _iban_key(o["iban"]) == new_iban or _iban_key(o["payee_iban"]) == new_iban), None)
-      if twin is not None:
-        return OperationOutcome(ok=False, code="CASH_ACCOUNT_IBAN_DUPLICATE", details={"existing_cash_account_id": str(twin["id"])})
+      carrier = next((o for o in others if new_iban is not None and new_iban in (_iban_key(o["iban"]), _iban_key(o["payee_iban"]))), None)
+      if checks_twin and carrier is not None:
+        return OperationOutcome(ok=False, code="CASH_ACCOUNT_IBAN_DUPLICATE", details={"existing_cash_account_id": str(carrier["id"])})
+      moves_identity = follows_identity and carrier is None and all(_iban_key(o["iban"]) != typed_identity for o in others)
 
   async def explain_enabled_refusal() -> OperationOutcome | None:
     """Why set_enabled() would refuse this row; None when it would not."""
@@ -246,6 +383,8 @@ async def update_cash_account(ctx: CashAccountOperationContext, cash_account_id:
       changes["voucher_series"] = input_["voucher_series"]
     if has_enabled:
       changes["enabled"] = input_["enabled"]
+    if moves_identity:
+      changes["bank_identity_iban"] = new_iban
     return OperationOutcome(ok=True, dry_run=True, preview={"cash_account_id": cash_account_id, "changes": changes})
 
   updated: dict[str, Any] | None = None
@@ -261,6 +400,13 @@ async def update_cash_account(ctx: CashAccountOperationContext, cash_account_id:
         updated = await service.set_enabled(session, company_id, cash_account_id, input_["enabled"])
         if updated is None:
           return (await explain_enabled_refusal()) or _NOT_FOUND
+      # Last, so a request that also turns the account off has done so. The UPDATE re-checks the row: one a bank took over
+      # or someone turned back on in between keeps its identity.
+      if moves_identity:
+        moved = await invoice_payee.set_typed_account_identity(session, company_id, cash_account_id, new_iban)
+        if moved is not None:
+          updated = moved
+          ctx.log.info("cash account bank identity follows its typed IBAN", companyId=str(company_id), cashAccountId=cash_account_id, cleared=new_iban is None)
   except Exception as e:
     ctx.log.error("cash_accounts update failed", error=repr(e))  # noqa: TRY400
     return _failed(e)
@@ -368,6 +514,38 @@ async def cash_account_retirement_dependencies(session: AsyncSession, company_id
     )
   ).first()
   return list(row[0]) if row is not None and row[0] is not None else None
+
+
+async def cash_account_refusal_detail(
+  session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, ledger_account: str, dependencies: list[str] | None = None
+) -> str:
+  """The cash_account_refusal_detail(p_company_id, p_cash_account_id, p_ledger_account, p_dependencies) SQL helper: the
+  DETAIL of a selection refusal, naming the row it is about and that row's bank connection
+  (api.cash_accounts.selection_refusal reads it)."""
+  return (
+    await session.execute(
+      text(r"""
+        SELECT jsonb_strip_nulls(jsonb_build_object(
+          'ledger_account', CAST(:ledger AS text),
+          'dependencies', to_jsonb(CAST(:deps AS text[])),
+          'cash_account', (
+            SELECT jsonb_build_object(
+              'id', c.id,
+              'ledger_account', c.ledger_account,
+              'name', nullif(btrim(c.name), ''),
+              'iban_last4', right(nullif(upper(regexp_replace(c.iban, '\s', '', 'g')), ''), 4),
+              'currency', c.currency,
+              'enabled', c.enabled,
+              'bank_connection_id', c.bank_connection_id,
+              'bank_name', nullif(btrim(b.bank_name), ''),
+              'connection_status', b.status,
+              'connection_live', b.id IS NOT NULL AND b.status <> 'revoked' AND b.superseded_by IS NULL)
+            FROM public.cash_accounts c
+            LEFT JOIN public.bank_connections b ON b.company_id = c.company_id AND b.id = c.bank_connection_id
+            WHERE c.company_id = :c AND c.id = :id)))::text"""),
+      {"c": str(company_id), "id": str(cash_account_id), "ledger": ledger_account, "deps": dependencies},
+    )
+  ).scalar_one()
 
 
 async def remove_cash_account_rpc(
@@ -584,6 +762,151 @@ async def remove_cash_account(ctx: CashAccountOperationContext, cash_account_id:
       "released_obligations": result["released_obligations"],
     },
   )
+
+
+# ── Archive ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+type CashAccountArchiveRefusal = Literal["already_archived", "bank_connected", "primary", "invoice_payee", "removable"]
+
+# Connection and primary keep removal's codes: the same way out applies.
+CASH_ACCOUNT_ARCHIVE_CODES: dict[str, str] = {
+  "already_archived": "CASH_ACCOUNT_ARCHIVE_ALREADY",
+  "bank_connected": "CASH_ACCOUNT_REMOVE_BANK_CONNECTED",
+  "primary": "CASH_ACCOUNT_REMOVE_PRIMARY",
+  "invoice_payee": "CASH_ACCOUNT_ARCHIVE_INVOICE_PAYEE",
+  "removable": "CASH_ACCOUNT_ARCHIVE_REMOVABLE",
+}
+
+_KEPT_BY_REMOVAL = ("booked", "ignored", "match_history", "in_use", "ledger_history")
+
+
+async def archive_cash_account_rpc(
+  session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, user_id: UUID | str | None, dry_run: bool
+) -> dict[str, Any]:
+  """The archive_cash_account(p_company_id, p_cash_account_id, p_user_id, p_dry_run) RPC, statement for statement: turns
+  off a bank account removal must keep, every row kept. Removal's own dry run decides, so the two never disagree. Raises
+  CashAccountRpcError 42501 for a caller who is not owner/admin. The actor is the session's user, else `user_id`."""
+  c, ca = company_id, cash_account_id
+  actor = (await session.execute(text("SELECT app.current_user_id()"))).scalar_one_or_none() or user_id
+
+  role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": c, "u": actor})).scalar_one_or_none()
+  if role is None or role not in ("owner", "admin"):
+    raise CashAccountRpcError("CASH_ACCOUNT_ARCHIVE_ADMIN_ONLY: only company owners and admins can archive a bank account", "42501")
+
+  if not dry_run:
+    await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": c})
+  row = (
+    (
+      await session.execute(
+        text(f"SELECT * FROM cash_accounts WHERE company_id = :c AND id = :id{'' if dry_run else ' FOR UPDATE'}"),
+        {"c": c, "id": ca},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if row is None:
+    return {"ok": False, "reason": "not_found"}
+  if not row["enabled"]:
+    return {"ok": False, "reason": "already_archived"}
+
+  # The same reading of "held by a live connection" as remove_cash_account.
+  if row["bank_connection_id"] is not None:
+    revoked = (
+      await session.execute(
+        text("SELECT 1 FROM bank_connections b WHERE b.company_id = :c AND b.id = :b AND b.status = 'revoked'"), {"c": c, "b": row["bank_connection_id"]}
+      )
+    ).first()
+    if revoked is None:
+      return {"ok": False, "reason": "bank_connected"}
+  if row["is_primary"]:
+    return {"ok": False, "reason": "primary"}
+  is_default = (
+    await session.execute(text("SELECT 1 FROM invoice_payee_defaults d WHERE d.company_id = :c AND d.cash_account_id = :id LIMIT 1"), {"c": c, "id": ca})
+  ).first()
+  if row["invoice_payee"] or is_default is not None:
+    return {"ok": False, "reason": "invoice_payee"}
+
+  # One rule for both paths: removal's own checks decide whether the account must be kept. Its dry run neither locks nor
+  # writes.
+  removal = await remove_cash_account_rpc(session, c, ca, user_id, True)
+  if removal["ok"]:
+    return {"ok": False, "reason": "removable"}
+  reason = removal["reason"]
+  if reason not in _KEPT_BY_REMOVAL:
+    # not_found, bank_connected or primary as removal reads them.
+    return removal
+
+  open_transactions = (
+    await session.execute(
+      text("""SELECT count(*) FROM transactions t
+               WHERE t.company_id = :c AND t.cash_account_id = :id AND t.journal_entry_id IS NULL AND NOT COALESCE(t.is_ignored, false)"""),
+      {"c": c, "id": ca},
+    )
+  ).scalar_one()
+  result = {
+    "ok": True,
+    "dry_run": dry_run,
+    "cash_account_id": str(row["id"]),
+    "ledger_account": row["ledger_account"],
+    "kept_because": reason,
+    "open_transactions": open_transactions,
+  }
+  if dry_run:
+    return result
+
+  await session.execute(text("UPDATE cash_accounts SET enabled = false WHERE company_id = :c AND id = :id"), {"c": c, "id": ca})
+  await session.execute(
+    text("""
+      INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description)
+      VALUES (
+        :actor, :c, 'UPDATE', 'cash_accounts', :id, :actor,
+        jsonb_build_object('enabled', true),
+        jsonb_build_object(
+          'enabled', false, 'archived', true, 'name', CAST(:name AS text), 'ledger_account', CAST(:ledger AS text),
+          'kept_because', CAST(:reason AS text), 'open_transactions', CAST(:open AS integer)
+        ),
+        'Bank account archived: turned off, every transaction kept (removal refused: ' || CAST(:reason AS text) || ')'
+      )
+    """),
+    {"actor": actor, "c": c, "id": row["id"], "name": row["name"], "ledger": row["ledger_account"], "reason": reason, "open": open_transactions},
+  )
+  return result
+
+
+async def archive_cash_account(ctx: CashAccountOperationContext, cash_account_id: str, *, dry_run: bool = False) -> OperationOutcome:
+  """Archive a bank account that removal must keep (PH 222): a mistaken connection whose ledger already holds history, or
+  with a row booked, ignored or matched. The account is turned off, so it leaves Konton and the booking flows; every row
+  stays and nothing posted is touched. Decided inside archive_cash_account_rpc; a refusal names the reason and changes
+  nothing. The data is `{cash_account_id, ledger_account, kept_because, open_transactions}`."""
+  if not is_uuid(cash_account_id):
+    return _NOT_FOUND
+  denied = await _require_admin(ctx)
+  if denied:
+    return denied
+
+  try:
+    async with ctx.session.begin_nested():
+      result = await archive_cash_account_rpc(ctx.session, ctx.company_id, cash_account_id, ctx.user_id, dry_run)
+  except Exception as e:
+    if isinstance(e, CashAccountRpcError) and e.code == "42501":
+      return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=BANK_ADMIN_MESSAGE, details={"required_roles": ["owner", "admin"]})
+    ctx.log.error("cash_accounts archive failed", error=repr(e))  # noqa: TRY400
+    return _failed(e)
+
+  if not result["ok"]:
+    reason = result["reason"]
+    if reason == "not_found":
+      return _NOT_FOUND
+    rest = {k: v for k, v in result.items() if k not in ("ok", "reason")}
+    return OperationOutcome(
+      ok=False, code=CASH_ACCOUNT_ARCHIVE_CODES.get(reason, "UNKNOWN_ERROR"), details={"cash_account_id": cash_account_id, "reason": reason, **rest}
+    )
+  archived = {k: result[k] for k in ("cash_account_id", "ledger_account", "kept_because", "open_transactions")}
+  if result["dry_run"]:
+    return OperationOutcome(ok=True, dry_run=True, preview=archived)
+  ctx.log.info("cash account archived", companyId=str(ctx.company_id), cashAccountId=cash_account_id, keptBecause=result["kept_because"])
+  return OperationOutcome(ok=True, data=archived)
 
 
 # ── Per-currency payee default ───────────────────────────────────────────────────────────────────────────────

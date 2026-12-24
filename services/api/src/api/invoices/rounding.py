@@ -11,8 +11,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from api.common.port_stub import PortStub
-from api.money import from_double, js_math_round, to_double
+from api.common.js_json import js_to_number
+from api.currency.currency_utils import is_kronor_currency
+from api.money import from_double, js_math_round, round_ore_double, to_double
 
 
 def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -50,7 +51,9 @@ def get_amount_to_pay(invoice: Mapping[str, Any], company: Mapping[str, Any] | N
 
 
 def has_ore_to_round(document: Mapping[str, Any]) -> bool:
-  """hasOreToRound: whether a kronor document's total has öre an öresavrundning would take. `document`: {currency, total}.
-  Stub (PLAN 4.10), needed by bookkeeping.api.15 (ledger_carried_sek.carried_sek_of); invoicing's delta of this file
-  ports it."""
-  raise PortStub("src/lib/bookkeeping/invoice-rounding.ts:hasOreToRound")
+  """hasOreToRound: whether a kronor document's total has öre an öresavrundning would take. `document`: {currency, total}."""
+  total = document.get("total")
+  if not is_kronor_currency(document.get("currency")) or total is None:
+    return False
+  value = js_to_number(total) if isinstance(total, str) else to_double(total)
+  return math.isfinite(value) and not round_ore_double(value).is_integer()

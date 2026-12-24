@@ -91,7 +91,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/arcim-migration/fortnox-topup/cron", "0 2,4 * * *", "import_export", "migration_providers.arcim_fortnox_topup"),
   _route("/api/extensions/arcim-migration/register-repair/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_register_repair"),
   _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
-  _route("/api/payments/orders/status/cron", "*/15 * * * *", "banking", "transactions.payment_orders_status"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
   _route("/api/pos-sales/cron", "25 * * * *", "webshops", "webshop_orders.pos_sales"),
   _route("/api/reminders/batch/cron", "45 6 * * *", "invoicing", "invoices.reminders_batch"),

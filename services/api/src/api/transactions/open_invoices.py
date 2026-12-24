@@ -1,7 +1,5 @@
-"""The bank side's plug-in point for the open customer invoices (src/lib/transactions/open-invoices.ts).
-
-Typed stub (RULINGS 1), copied by platform.api.09 because api.common.composition.open_invoices answers it before
-banking.api.19 ports the contract file; that chunk fills this module and closes the stubs row.
+"""The bank side's plug-in point for the open customer invoices (port of src/lib/transactions/open-invoices.ts). The
+invoice blocks answer in api.invoices.bank_open_invoices; the static wiring is api.common.composition.open_invoices.
 """
 
 from collections.abc import Awaitable, Callable

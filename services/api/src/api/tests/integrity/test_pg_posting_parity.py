@@ -14,11 +14,9 @@ status and every line) and asserts that
 
 The TS's PostgREST shim and its grammar assertion have no counterpart: the doors run on the test's session.
 
-What runs now: the ingest half. categorize_transaction is a stub until banking.delta.17 brings categorize-core.ts to the pin, the
-posting port's mode is bookkeeping.api.18's, and the ingest door is ported at the previous pin (banking.delta.08 brings
-it to the pin). The ingest flow alone is kept as a split half with POSTING_EVENTS off: its dump equals the fixture's
-ingest flow but for the voucher number (the series' first here, A 9 after the eight categorize flows in the whole case),
-and it writes no business event.
+Beside the TS's three cases, the ingest and the categorize flows run as split halves with POSTING_EVENTS off; the ingest
+half's dump equals the fixture's but for the voucher number (the series' first here, A 9 after the eight categorize flows
+in the whole case).
 """
 
 import json
@@ -31,6 +29,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
+from api.settings import settings
 from api.tests.fixtures.pg import scalar, seed_company
 from api.transactions import categorize_core
 from api.transactions.ingest import ingest_transactions
@@ -42,10 +41,7 @@ pytestmark = pytest.mark.asyncio
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "posting-parity.fixture.json"
 USER = CommitActor(type="user")
 
-CATEGORIZE = "api.transactions.categorize_core.categorize_transaction"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-# banking.delta.08 brings the ingest door to the pin: its auto-booking posting through the port with its event.
-INGEST_AT_PIN = "files:src/lib/transactions/ingest.ts"
+REPRESENTATION = "categorize: representation with an audit note"
 
 
 @dataclass(frozen=True)
@@ -143,7 +139,8 @@ async def insert_row(session: AsyncSession, company_id: UUID, user_id: UUID, row
     text("""
       INSERT INTO transactions
         (id, company_id, user_id, date, description, amount, currency, amount_sek, exchange_rate, merchant_name, category)
-      VALUES (:id, :c, :u, CAST(CAST(:d AS text) AS date), :desc, :amount, :currency, :amount_sek, :rate, :merchant, 'uncategorized')
+      VALUES (:id, :c, :u, CAST(CAST(:d AS text) AS date), :desc, :amount, :currency, :amount_sek,
+              CAST(CAST(:rate AS text) AS numeric), :merchant, 'uncategorized')
     """),
     {
       "id": tx_id,
@@ -154,7 +151,7 @@ async def insert_row(session: AsyncSession, company_id: UUID, user_id: UUID, row
       "amount": row.amount,
       "currency": row.currency or "SEK",
       "amount_sek": row.amount_sek,
-      "rate": row.exchange_rate,
+      "rate": None if row.exchange_rate is None else str(row.exchange_rate),
       "merchant": row.merchant_name,
     },
   )
@@ -302,13 +299,13 @@ async def fail_inserts(session: AsyncSession, table: Literal["business_events", 
 
 @pytest.fixture
 def posting_events(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], None]]:
-  """vi.stubEnv('POSTING_EVENTS', mode): the environment variable the TS's postingEventsMode read."""
-  yield lambda mode: monkeypatch.setenv("POSTING_EVENTS", mode)
+  """vi.stubEnv('POSTING_EVENTS', mode): the setting posting_events_mode reads."""
+  yield lambda mode: monkeypatch.setattr(settings, "POSTING_EVENTS", mode)
 
 
 class TestPostingParity:
   async def test_books_the_ingest_flow_as_main_did_with_posting_events_off(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("POSTING_EVENTS", raising=False)
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     run = await run_flows(session, INGEST_FLOWS)
     names = {flow.name for flow in INGEST_FLOWS}
     # The series' first number here; the whole case books it after the eight categorize flows.
@@ -316,7 +313,26 @@ class TestPostingParity:
     assert run.dumps == expected
     assert await events_of(session, run.company_id) == []
 
-  @pytest.mark.needs_stub(f"{CATEGORIZE}, {INGEST_AT_PIN}")
+  async def test_books_the_categorize_flows_as_main_did_with_posting_events_off(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    booked, fixture = await self.categorize_flows(session, monkeypatch)
+    assert len(fixture) == 8
+    representation = fixture.pop(REPRESENTATION)
+    assert {name: booked[name] for name in fixture} == fixture
+    assert representation["voucher_number"] == booked[REPRESENTATION]["voucher_number"]
+
+  async def test_books_the_representation_flow_as_main_did(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    booked, fixture = await self.categorize_flows(session, monkeypatch)
+    assert booked[REPRESENTATION] == fixture[REPRESENTATION]
+
+  async def categorize_flows(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Each categorize flow's one verifikat, as booked here and as the TS booked it."""
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
+    flows = [flow for flow in FLOWS if flow.input is not None]
+    names = {flow.name for flow in flows}
+    run = await run_flows(session, flows)
+    fixture = {dump["flow"]: dump["entries"][0] for dump in json.loads(FIXTURE.read_text()) if dump["flow"] in names}
+    return {dump["flow"]: dump["entries"][0] for dump in run.dumps}, fixture
+
   async def test_books_the_pilot_flows_exactly_as_main_did_with_posting_events_off(self, session: AsyncSession, posting_events: Callable[[str], None]) -> None:
     posting_events("off")
     run = await run_flows(session)
@@ -324,7 +340,6 @@ class TestPostingParity:
     # Off writes nothing but the verifikat.
     assert await events_of(session, run.company_id) == []
 
-  @pytest.mark.needs_stub(f"{CATEGORIZE}, {INGEST_AT_PIN}, {POSTING_MODE}")
   async def test_books_the_same_verifikat_with_shadow_and_records_one_linked_event_per_posting(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:
@@ -364,7 +379,6 @@ class TestPostingParity:
       assert event["evidence"]["direction"] == ("out" if flow.row.amount < 0 else "in"), flow.name
       assert event["evidence"]["link_basis"] == ("user_created" if flow.input is not None else "system_derived"), flow.name
 
-  @pytest.mark.needs_stub(f"{CATEGORIZE}, {POSTING_MODE}")
   async def test_shadow_posts_through_a_failed_event_or_link_write_and_strict_stops_before_a_voucher_number_is_drawn(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:

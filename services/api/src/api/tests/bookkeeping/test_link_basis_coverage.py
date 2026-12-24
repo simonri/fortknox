@@ -40,8 +40,8 @@ MOVES_AND_RESTORES: dict[str, tuple[int, str]] = {
     + " transactions, the voucher-link update leaves it alone).",
   ),
   "documents/service.py": (1, "relink_documents_to_correction moves underlag onto the correction; the update leaves link_basis as it was."),
+  "invoices/book_customer_bank_match.py": (1, "the unwind puts the row back as it was read after a failed invoice or payment write."),
   "reconciliation/bank_reconciliation.py": (1, "link_transaction_to_vouchers puts the pointer back to its previous value after a failed junction insert."),
-  "transactions/link_journal_entry.py": (1, "rollback_tx_link restores the row as it was read before a failed settlement."),
 }
 
 # Writers of a new link that do not stamp a basis yet, with the module whose chunks bring them to the pin. Shrink-only,
@@ -50,22 +50,12 @@ NOT_YET_STAMPED: dict[str, tuple[int, str]] = {
   "documents/inbox_convert.py": (1, "agent"),
   "expenses/claims_service.py": (1, "purchasing"),
   "expenses/payout_batch_rpc.py": (1, "purchasing"),
-  "invoices/invoice_payment_row.py": (1, "invoicing"),
   "invoices/issue_and_book.py": (1, "invoicing"),
   "invoices/rot_rut_settle.py": (1, "invoicing"),
   "invoices/voucher_matching.py": (1, "invoicing"),
   "supplier_invoices/credit.py": (1, "purchasing"),
   "supplier_invoices/inbox_item_routes.py": (1, "purchasing"),
   "supplier_invoices/voucher_settlement_rpc.py": (2, "purchasing"),
-  "transactions/bulk_book.py": (3, "banking"),
-  "transactions/categorize_core.py": (1, "banking"),
-  "transactions/document_attach.py": (1, "banking"),
-  "transactions/endpoints.py": (6, "banking"),
-  "transactions/ingest.py": (1, "banking"),
-  "transactions/invoice_match_endpoints.py": (2, "banking"),
-  "transactions/link_journal_entry.py": (1, "banking"),
-  "transactions/stranded_relink.py": (1, "banking"),
-  "transactions/supplier_match_endpoints.py": (3, "banking"),
 }
 
 

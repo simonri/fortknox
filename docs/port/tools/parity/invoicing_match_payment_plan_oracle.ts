@@ -1,7 +1,7 @@
 /**
  * Oracle for invoicing.api.07's lib/invoices/match-payment-plan.ts: planTransactionInvoiceMatch, the FX resolution
- * (resolveSekAmount and the Math.round(x * 100) / 100 txAbsSek, the payment-day rate, paidInInvoiceCurrency to four
- * decimals) and planInvoicePayment's paid / remaining / status and overshoot details. Its one read is the rate, so the
+ * (resolveSekAmount, the payment-day or manual rate, paidInInvoiceCurrency) and planMatchPayment's paid / remaining /
+ * status, overshoot details and named overpayment and fee accounts. Its one read is the rate, so the
  * oracle swaps `@/lib/currency/riksbanken` for invoicing_match_payment_plan_riksbanken_stand_in.ts (a
  * module.registerHooks resolve hook, installed before the module loads). Each call returns {result, rateAskedFor}.
  * Recorded by docs/port/tools/parity/record_invoicing_match_payment_plan.py.
@@ -46,6 +46,7 @@ export async function planMatch(
   rates: Record<string, number | "throw" | null>,
   transaction: Record<string, unknown>,
   invoice: Record<string, unknown>,
+  opts?: Record<string, unknown>,
 ): Promise<unknown> {
   state.rates = rates;
   state.askedFor = null;
@@ -54,6 +55,7 @@ export async function planMatch(
     {} as never,
     transaction as never,
     invoice as never,
+    opts as never,
   );
   return { result, rateAskedFor: state.askedFor };
 }

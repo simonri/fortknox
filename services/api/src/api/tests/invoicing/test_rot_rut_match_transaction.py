@@ -1,6 +1,6 @@
 """Port of src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts (7): match_transaction_to_rot_rut_payout over a
-real bank row, with the seams the TS mocked (the settle writers, resolveSettlementAccount, hasLiveJournalEntryLink)
-recorded here. The writers themselves have their own suites (rot-rut-settle, invoicing.api.02)."""
+real bank row, with the seams the TS mocked (the settle writers, resolveSettlementAccount) recorded here and
+the verifikat that book the row as database rows. The writers themselves have their own suites (rot-rut-settle, invoicing.api.02)."""
 
 from datetime import date
 from typing import Any
@@ -12,8 +12,8 @@ from api.bookkeeping import settlement_account
 from api.invoices import rot_rut_settle
 from api.invoices.rot_rut_match_transaction import match_transaction_to_rot_rut_payout
 from api.models.user import User
+from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
-from api.transactions import link_journal_entry
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +27,6 @@ LOG = structlog.get_logger("test")
 class Seams:
   def __init__(self) -> None:
     self.settlement_account = "1930"
-    self.live_link = False
     self.settle_calls: list[Any] = []
     self.settle_set_calls: list[Any] = []
     self.settle_answer: dict[str, Any] = {
@@ -60,13 +59,9 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
   async def resolve(session: Any, company_id: Any, cash_account_id: Any, log: Any, currency: Any = None) -> str:
     return s.settlement_account
 
-  async def live(session: Any, company_id: Any, journal_entry_id: Any) -> bool:
-    return bool(journal_entry_id) and s.live_link
-
   monkeypatch.setattr(rot_rut_settle, "settle_rot_rut_payout_request", settle)
   monkeypatch.setattr(rot_rut_settle, "settle_rot_rut_payout_request_set", settle_set)
   monkeypatch.setattr(settlement_account, "resolve_settlement_account", resolve)
-  monkeypatch.setattr(link_journal_entry, "has_live_journal_entry_link", live)
   return s
 
 
@@ -98,14 +93,12 @@ class TestMatchTransactionToRotRutPayout:
     assert (foreign["ok"], foreign["code"]) == (False, "ROT_RUT_MATCH_CURRENCY")
     assert seams.settle_calls == []
 
-  async def test_refuses_a_row_that_is_already_booked(self, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
+  async def test_refuses_a_row_that_is_already_booked_and_an_ignored_row(self, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
     # A live pointer.
-    seams.live_link = True
-    live = await match(session, company, user, await tx(session, company, user, journal_entry_id=uuid4()), [REQUEST_A])
+    live = await match(session, company, user, await tx(session, company, user, journal_entry_id=await posted_entry(session, company, user)), [REQUEST_A])
     assert (live["ok"], live["code"]) == (False, "ROT_RUT_MATCH_TX_ALREADY_LINKED")
 
     # A bank_line junction row (a samlingsverifikat leaves journal_entry_id NULL).
-    seams.live_link = False
     tx_id = await tx(session, company, user)
     async with replica(session):
       await session.execute(
@@ -113,10 +106,13 @@ class TestMatchTransactionToRotRutPayout:
           INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
           VALUES (:u, :c, :t, :je, 3000, 'bank_line')
         """),
-        {"u": user.id, "c": company, "t": UUID(tx_id), "je": uuid4()},
+        {"u": user.id, "c": company, "t": UUID(tx_id), "je": await posted_entry(session, company, user)},
       )
     junction = await match(session, company, user, tx_id, [REQUEST_A])
     assert (junction["ok"], junction["code"]) == (False, "ROT_RUT_MATCH_TX_ALREADY_LINKED")
+
+    ignored = await match(session, company, user, await tx(session, company, user, is_ignored=True), [REQUEST_A])
+    assert (ignored["ok"], ignored["code"]) == (False, "BANK_ROW_IGNORED")
     assert seams.settle_calls == []
 
   async def test_settles_one_begaran_through_the_single_writer_with_the_row_as_amount_date_and_account(

@@ -185,7 +185,6 @@ class TestPreviewRedate:
     outcome = await redate_journal_entry(_ctx(session, s), str(draft), {"new_entry_date": "2026-07-01"}, dry_run=True)
     assert outcome.code == "CANNOT_CORRECT_NON_POSTED"
 
-  @pytest.mark.needs_stub("api.public_v1.service.check_period_lock")
   async def test_answers_the_storno_and_the_copy(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await _chart(session, s, "1930", "3001")
@@ -367,7 +366,6 @@ class TestPreviewDraftUpdate:
     outcome = await update_draft_journal_entry(_ctx(session, s), str(draft), input_, dry_run=True)
     assert outcome.code == "JOURNAL_ENTRY_NOT_BALANCED"
 
-  @pytest.mark.needs_stub("api.public_v1.service.check_period_lock")
   async def test_answers_the_replaced_header_and_lines(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     draft = await insert_draft_journal_entry(session, s)

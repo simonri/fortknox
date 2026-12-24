@@ -21,6 +21,7 @@ from api.models.user import User
 from api.open_banking import extension, jobs, sync
 from api.open_banking import sync_lease as lease
 from api.open_banking.api_client import SYNC_FAILED_MESSAGE
+from api.open_banking.initial_sync_error import classify_initial_sync_error
 from api.open_banking.sync_all import CONTINUE_INITIAL_BACKFILL_ACTOR
 from api.open_banking.trigger_sync import trigger_connection_sync
 from api.tests.banking.conftest import insert_transaction
@@ -80,7 +81,7 @@ class TestInitialBackfillRace:
     assert (job_company, job_user, job_connection) == (str(h.company), user_id, connection_id)
     assert [a["uid"] for a in accounts] == ["acc-1"]
     assert from_date < to_date
-    assert options == {"strategy": "longest"}
+    assert options == {"strategy": "longest", "bankName": "Test bank"}
     assert any("Inline initial backfill failed" in message and fields["error"] == "initial_sync_timeout" for message, fields in h.log.calls["error"])
     # Cancelled between statements: the account's savepoint undid its import, and nothing else was rolled back (the
     # session keeps its state, the ORM user included).
@@ -105,8 +106,26 @@ class TestInitialBackfillRace:
     await session.commit()
     assert len(enqueued(job_queue_manager, CONTINUE_INITIAL_BACKFILL_ACTOR)) == 1
 
+  @pytest.mark.parametrize(("raised", "message"), [(TimeoutError(), "This operation was aborted"), (TimeoutError("read timed out"), "read timed out")])
+  async def test_a_bank_read_that_times_out_by_itself_is_a_failure_not_a_lost_race(
+    self, h: Harness, monkeypatch: pytest.MonkeyPatch, job_queue_manager: Any, raised: TimeoutError, message: str
+  ) -> None:
+    async def timed_out_read(*_args: Any) -> Any:
+      raise raised
+
+    monkeypatch.setattr(extension, "INITIAL_SYNC_TIMEOUT_S", 60.0)
+    monkeypatch.setattr(sync, "sync_account_transactions", timed_out_read)
+    await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
+    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"]})
+    assert res.status_code == 200
+    assert body_of(res)["initial_sync_error"] == message
+    assert classify_initial_sync_error(message) == "failed"
+    assert h.persist_calls == []
+    # Nothing keeps running: no second backfill is queued.
+    assert enqueued(job_queue_manager, CONTINUE_INITIAL_BACKFILL_ACTOR) == []
+
   async def test_the_race_does_not_cut_off_the_persist_after_the_syncs(self, h: Harness, monkeypatch: pytest.MonkeyPatch, job_queue_manager: Any) -> None:
-    from api.open_banking import bank_sync
+    from api.transactions import bank_sync
 
     h.sync_result = sync_result(imported=3, returnedMinBookingDate="2026-02-01", returnedMaxBookingDate="2026-05-13")
     fake_persist = bank_sync.persist_bank_sync_result_rpc

@@ -102,7 +102,7 @@ async def test_bulk_book_n1_pointer_and_link_go_back_to_the_original_then_deleti
 
 
 async def test_samlingsverifikat_every_link_goes_back_to_the_original(session: AsyncSession) -> None:
-  s, original, _storno, correction = await corrected(session)
+  s, original, storno, correction = await corrected(session)
   tx_a = await insert_transaction(session, s.company_id, s.user_id, amount=-600)
   tx_b = await insert_transaction(session, s.company_id, s.user_id, amount=-400)
   await link(session, s, tx_a, correction, -600)
@@ -112,6 +112,10 @@ async def test_samlingsverifikat_every_link_goes_back_to_the_original(session: A
   assert await links_of(session, tx_a) == [(original, "bank_line", Decimal("-600.00"))]
   assert await links_of(session, tx_b) == [(original, "bank_line", Decimal("-400.00"))]
   assert await pointer_of(session, tx_a) is None
+  # Mid-undo the original is reversed: nothing books the rows yet.
+  assert await is_booked(session, tx_a) is False
+
+  await delete(session, s, storno)
   assert await is_booked(session, tx_a) is True
   assert await is_booked(session, tx_b) is True
 
