@@ -1,5 +1,7 @@
 // Copy of Accounted's src/lib/vat/seller-country.ts (vat, vat.api.03) at f55bc8614.
 
+import { isKronorCurrency } from "@/lib/bookkeeping/currency-utils";
+import { isMalformedEuVatNumber } from "@/lib/invariants/vat-number";
 /**
  * Where the seller of a purchase is, read off its document: Sweden, another
  * EU country or outside the EU. It decides how the purchase's VAT is booked
@@ -32,8 +34,6 @@ import {
   vatNumberCountryPrefix,
 } from "./country-codes";
 import { isEuMemberCountry } from "./eu-countries";
-import { isKronorCurrency } from "@/lib/bookkeeping/currency-utils";
-import { isMalformedEuVatNumber } from "@/lib/invariants/vat-number";
 
 export type SellerRegion = "se" | "eu" | "non_eu";
 
