@@ -4374,7 +4374,7 @@ src/lib/salary/__tests__/personnummer.test.ts,test,salary,52,491,done,cases 56/5
 src/lib/salary/__tests__/posted-run-entries.test.ts,test,salary,6,85,done,"cases 6/6 (test_posted_run_entries.py, real rows)"
 src/lib/salary/__tests__/premium-rule-draft.test.ts,test,salary,11,183,done,cases 11/11 (apps/web/src/lib/salary/premium-rule-draft.test.ts)
 src/lib/salary/__tests__/preview-line-texts.test.ts,test,salary,3,33,done,cases 3/3 (apps/web/src/lib/salary/preview-line-texts.test.ts)
-src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,5,69,done,cases 5/5 (test_rates_calendar.py; the tripwire runs on the real clock; the referensränta case is needs_stub on invoicing's has_referensranta_for); at f55bc8614 by salary.delta.07
+src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,5,69,done,cases 5/5 (test_rates_calendar.py; the tripwire runs on the real clock; the referensränta case runs since invoicing.delta.15); at f55bc8614 by salary.delta.07
 src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,9,107,done,cases 9/9 (test_recurring_lines.py); at f55bc8614 by salary.delta.07
 src/lib/salary/__tests__/regional-support.test.ts,test,salary,8,98,done,cases 8/8 (services/api/src/api/tests/salary/test_regional_support.py)
 src/lib/salary/__tests__/register-locks.test.ts,test,salary,69,1265,done,"cases 69/69 (test_register_locks.py; real rows per scenario; the TS's call assertions are the tables read, a failed read a temp view raising 'boom')"

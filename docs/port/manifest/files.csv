@@ -8510,7 +8510,7 @@ src/lib/invoices/late-payment-interest.ts,lib,api,223,invoicing,invoicing.api.07
 src/lib/invoices/line-quantity.ts,lib,api,39,invoicing,invoicing.api.24,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.ts, the browser copy (left: the Python half)"
 src/lib/invoices/link-credit-note.ts,lib,api,589,invoicing,invoicing.api.24,todo,
 src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,951,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +424/-29; services/api/src/api/invoices/link_migrated_registration_vouchers.py; at head by invoicing.delta.09
-src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/lib/invoices/list-variant.tsx (ported early by invoicing.web.02)
+src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,done,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/lib/invoices/list-variant.tsx (ported early by invoicing.web.02); at head by invoicing.delta.15 (comment only)
 src/lib/invoices/match-log.ts,lib,api,60,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +21/-5; services/api/src/api/invoices/match_log.py (ported early by invoicing.api.02; service re-export); at head by invoicing.delta.09
 src/lib/invoices/match-payment-plan.ts,lib,api,297,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +215/-51; services/api/src/api/invoices/match_payment_plan.py; brought to head early by invoicing.delta.08
 src/lib/invoices/migrated-deduction-apply.ts,lib,api,250,invoicing,invoicing.api.24,todo,

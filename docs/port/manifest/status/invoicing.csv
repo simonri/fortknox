@@ -877,7 +877,7 @@ files,src/app/(dashboard)/orders/page.tsx,done,"delta b0b481b9d..f55bc8614: +296
 files,src/app/(dashboard)/quotes/loading.tsx,done,"apps/web/src/routes/_app/quotes/index.tsx (pendingComponent InvoicesLoading, the invoice list's loading.tsx it re-exported)"
 files,src/app/(dashboard)/quotes/page.tsx,done,apps/web/src/routes/_app/quotes/index.tsx (InvoicesPage inside InvoiceListVariantProvider)
 files,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,done,delta b0b481b9d..f55bc8614: +54/-14; apps/web/src/routes/_app/sales-orders/$id/edit.tsx
-files,src/lib/invoices/list-variant.tsx,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/lib/invoices/list-variant.tsx (ported early by invoicing.web.02)
+files,src/lib/invoices/list-variant.tsx,done,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/lib/invoices/list-variant.tsx (ported early by invoicing.web.02); at head by invoicing.delta.15 (comment only)
 tests,src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,done,delta b0b481b9d..f55bc8614: +18/-3; cases 4/4 (test_list_reads.py TestListRowsQueryShape); brought to head early by invoicing.delta.02
 pages,src/app/(dashboard)/invoices/page.tsx,done,delta b0b481b9d..f55bc8614: +801/-420; apps/web/src/routes/_app/invoices/index.tsx
 pages,src/app/(dashboard)/invoices/recurring/page.tsx,done,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx
@@ -1392,3 +1392,4 @@ db_objects,function:get_invoice_register_coverage,done,services/api/src/api/repo
 stubs,api.reports.invoice_register_coverage.fetch_invoice_register_coverage,done,implemented by invoicing.delta.15
 stubs,api.reports.invoice_register_coverage.has_pre_register_ar_in_period,done,implemented by invoicing.delta.15
 stubs,api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,done,implemented by invoicing.delta.15
+stubs,api.invoices.late_payment_interest.has_referensranta_for,done,ported by invoicing.delta.09; the referensränta tripwire in test_rates_calendar.py runs (invoicing.delta.15)
