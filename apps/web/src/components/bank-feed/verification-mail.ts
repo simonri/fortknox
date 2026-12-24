@@ -1,4 +1,4 @@
-// Port of Accounted's src/components/bank-feed/verification-mail.ts (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/verification-mail.ts (banking.web.09).
 /**
  * Hand the payments verification to a signatory: a mailto with the
  * provider's form link, so whoever may sign for the company opens it on
