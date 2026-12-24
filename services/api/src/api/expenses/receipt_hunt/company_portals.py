@@ -136,9 +136,6 @@ def normalize_portal_url(value: str | None) -> PortalUrlResult:
     elif scheme.group(1).lower() != "https":
       return _REFUSED
 
-  # url.search = '' (a "?" inside the fragment is not a query).
-  before_fragment, hash_mark, fragment = text.partition("#")
-  text = before_fragment.split("?", 1)[0] + hash_mark + fragment
   href, origin, host = url_href(text), url_origin(text), url_hostname(text)
   if href is None or origin is None or host is None:
     return _REFUSED
@@ -146,6 +143,9 @@ def normalize_portal_url(value: str | None) -> PortalUrlResult:
   # path's "/". The "/" matters: a user name can start with the host itself ("https://telia.se:pw@telia.se/").
   if not href.startswith(origin + "/") or not _DOTTED_HOST.match(host):
     return _REFUSED
+  # url.search = '' on the parsed link (a "?" inside the fragment is not a query).
+  before_fragment, hash_mark, fragment = href.partition("#")
+  href = before_fragment.split("?", 1)[0] + hash_mark + fragment
   if url_pathname(text) == "/" and not fragment and href.endswith("/"):
     href = href[:-1]
   if len(href) > MAX_PORTAL_URL_LENGTH:

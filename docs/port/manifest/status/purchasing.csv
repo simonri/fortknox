@@ -203,7 +203,7 @@ files,src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts
 tests,src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 15/15 (the two removed 401 cases kept)
 files,src/extensions/general/invoice-inbox/lib/custom-domains.ts,dropped,removed upstream at f55bc8614: custom inbound domains removed from Fortknox with their tests (purchasing.delta.05 part 2)
 files,src/extensions/general/invoice-inbox/lib/inbox-provisioning.ts,done,"at f55bc8614, closed early by purchasing.delta.06 part 1: services/api/src/api/supplier_invoices/inbox_provisioning.py"
-files,src/lib/documents/inbox-extraction/mirror-extraction.ts,done,"at f55bc8614, closed early by purchasing.delta.06 part 1: services/api/src/api/supplier_invoices/mirror_extraction.py (savepoint on the caller's session); upload_and_extract passes no failure until its own delta row"
+files,src/lib/documents/inbox-extraction/mirror-extraction.ts,done,"at f55bc8614, closed early by purchasing.delta.06 part 1: services/api/src/api/supplier_invoices/mirror_extraction.py (savepoint on the caller's session); upload_and_extract passes its failure on both paths"
 files,src/extensions/general/invoice-inbox/lib/resend-inbound.ts,done,"at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/supplier_invoices/resend_inbound.py (REST over httpx, Svix verification with hmac)"
 files,src/extensions/general/invoice-inbox/lib/upload-and-extract.ts,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/supplier_invoices/upload_and_extract.py (pypdfium2 for pdf-lib; the deferred extraction is the worker job supplier_invoices.inbox_deferred_extraction)
 files,src/extensions/general/invoice-inbox/lib/fallback-kontering.ts,done,ported early by purchasing.api.02: services/api/src/api/supplier_invoices/fallback_kontering.py; its test file stays purchasing.api.03's
@@ -255,6 +255,10 @@ stubs,api.payment_files.service.luhn_validate,done,ported: services/api/src/api/
 stubs,api.payment_files.service.validate_bankgiro_number,done,ported: services/api/src/api/payment_files/luhn.py validate_bankgiro_number
 stubs,api.payment_files.service.validate_plusgiro_number,done,ported: services/api/src/api/payment_files/luhn.py validate_plusgiro_number
 stubs,api.payment_files.service.validate_ocr_reference,done,ported: services/api/src/api/payment_files/luhn.py validate_ocr_reference
+stubs,api.payment_files.service.generate_ocr_reference,done,ported: services/api/src/api/payment_files/luhn.py generate_ocr_reference
+stubs,api.payment_files.service.format_bankgiro_number,done,ported: services/api/src/api/payment_files/luhn.py format_bankgiro_number
+stubs,api.payment_files.service.format_plusgiro_number,done,ported: services/api/src/api/payment_files/luhn.py format_plusgiro_number
+stubs,api.payment_files.service.luhn_check_digit,done,ported: services/api/src/api/payment_files/luhn.py luhn_check_digit
 stubs,web:apps/web/src/lib/bankgiro/luhn.ts,done,"ported: apps/web/src/lib/bankgiro/luhn.ts (the whole file, verbatim, with luhn.test.ts)"
 stubs,api.supplier_invoices.service.extract_invoice_fields,done,ported: services/api/src/api/supplier_invoices/extract_invoice_fields.py extract_invoice_fields (service delegates)
 chunks,purchasing.api.03,done,"all 25 file rows closed (242 cases); the 4 payment_files Luhn stubs, its web stub and the extract_invoice_fields stub closed"
@@ -262,8 +266,8 @@ files,src/lib/expenses/expense-payout-candidates.ts,done,at f55bc8614 (purchasin
 files,src/lib/mileage/route-memory.ts,done,"web only (its one reader is the mileage page's trip form): apps/web/src/lib/mileage/route-memory.ts, verbatim"
 files,src/lib/receipt-hunt/agent-worklist.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/agent_worklist.py; parity test_parity_purchasing_api04.py (nextStepKind)"
 files,src/lib/receipt-hunt/document-claims.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/document_claims.py; parity test_parity_purchasing_api04.py (sharedDocumentWarning)"
-files,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 49/49
-tests,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 49/49
+files,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 50/50
+tests,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 50/50
 files,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 8/8
 tests,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 8/8
 files,src/lib/expenses/__tests__/payer.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_payer.py; cases 14/14

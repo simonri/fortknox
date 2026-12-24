@@ -448,6 +448,7 @@ describe("/mileage", () => {
       await waitFor(() =>
         expect(toast).toHaveBeenCalledWith({ title, variant: "destructive" }),
       );
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     },
   );
 });
