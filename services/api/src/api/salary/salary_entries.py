@@ -45,7 +45,7 @@ from api.salary.regional_support import compute_regional_support, regional_suppo
 from api.salary.rows import attempt, db_message, json_rows
 from api.salary.text_rows import is_text_row
 from api.salary.vacation_liability_method import run_remeasures_vacation_liability
-from api.salary.vacation_liability_remeasure import plan_vacation_liability_remeasure
+from api.salary.vacation_liability_remeasure import link_run_remeasurement, plan_vacation_liability_remeasure, upsert_run_remeasurement
 
 _ACCOUNT_LABELS = {
   "7010": "Löner kollektivanställda",
@@ -527,7 +527,8 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   port: every voucher passes the engine's checks before the first is numbered, and while POSTING_EVENTS is on every
   draft is linked to the run's one event (salary_run_business_event). Retry-safe: a posted voucher of the run that is exactly
   the one this booking would post is adopted, never posted again; one that matches nothing stops the booking with
-  SalaryRunPartiallyBookedError. Returns {salaryEntry, avgifterEntry, vacationEntry, pensionEntry}."""
+  SalaryRunPartiallyBookedError. A run calculated under 'remeasure' books the semesterlöneskuld remeasurement instead of
+  the accrual and stores the frozen calculation as its underlag. Returns {salaryEntry, avgifterEntry, vacationEntry, pensionEntry}."""
   entry_date = run["payment_date"]
   fiscal_period_id = await find_fiscal_period(session, company_id, entry_date)
   if not fiscal_period_id:
@@ -538,11 +539,10 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   bank_account = await resolve_primary_bank_account(session, company_id, log)
   # Under 'remeasure' the vacation voucher is the remeasurement as of the payment date, the run's own posted vouchers
   # left out of the starting balance, so a resumed booking computes the same.
-  remeasure = run_remeasures_vacation_liability(run.get("calculation_params"))
-  remeasure_lines = (await plan_run_vacation_remeasure(session, company_id, run))["lines"] if remeasure else None
+  remeasure = await plan_run_vacation_remeasure(session, company_id, run) if run_remeasures_vacation_liability(run.get("calculation_params")) else None
 
   # The line sets come from the builder the preview renders, so what the user approved on screen is what posts.
-  built = build_salary_run_entry_lines(run, desc, bank_account, remeasure_lines)
+  built = build_salary_run_entry_lines(run, desc, bank_account, remeasure["lines"] if remeasure is not None else None)
   await _activate_salary_accounts(session, company_id, user_id, built)
 
   vouchers: list[dict[str, Any]] = []
@@ -551,7 +551,7 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   if built["avgifterLines"]:
     vouchers.append({"slot": "avgifter", "description": f"{desc}: Arbetsgivaravgifter", "lines": built["avgifterLines"]})
   if built["vacationLines"]:
-    vouchers.append({"slot": "vacation", "description": vacation_voucher_description(desc, remeasure), "lines": built["vacationLines"]})
+    vouchers.append({"slot": "vacation", "description": vacation_voucher_description(desc, remeasure is not None), "lines": built["vacationLines"]})
   if built["pensionLines"]:
     vouchers.append({"slot": "pension", "description": f"{desc}: Pensionsavsättning", "lines": built["pensionLines"]})
   # A nollkörning is booked without coming here, so no voucher means the run's totals and its rows disagree.
@@ -560,6 +560,9 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
 
   adopted = await _adopt_posted_run_vouchers(session, company_id, run["id"], entry_date, vouchers)
   pending = [v for v in vouchers if v["slot"] not in adopted]
+  # The remeasurement's underlag exists before its verifikat does.
+  if remeasure is not None:
+    await upsert_run_remeasurement(session, company_id=company_id, salary_run_id=run["id"], plan=remeasure)
   inputs = []
   for voucher in pending:
     log.info(f'Creating salary run entry "{voucher["description"]}": {len(voucher["lines"])} lines')
@@ -581,10 +584,20 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   by_slot = dict(adopted)
   for index, voucher in enumerate(pending):
     by_slot[voucher["slot"]] = created[index]
+  vacation_entry = by_slot.get("vacation")
+  if remeasure is not None and vacation_entry is not None:
+    link_error = await link_run_remeasurement(session, company_id=company_id, salary_run_id=run["id"], journal_entry_id=vacation_entry["id"])
+    if link_error is not None:
+      log.warning(
+        "semesterlöneskuld remeasurement stored but not linked to its verifikat",
+        salaryRunId=str(run["id"]),
+        journalEntryId=str(vacation_entry["id"]),
+        message=link_error,
+      )
   return {
     "salaryEntry": by_slot.get("salary"),
     "avgifterEntry": by_slot.get("avgifter"),
-    "vacationEntry": by_slot.get("vacation"),
+    "vacationEntry": vacation_entry,
     "pensionEntry": by_slot.get("pension"),
   }
 

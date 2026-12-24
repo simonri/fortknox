@@ -95,9 +95,13 @@ async def record_sammaloneregeln_kollektivavtal(
         + "a central kollektivavtal was confirmed (semesterlagen 2 a §, 16 § andra stycket 3-4)"
       ),
     )
-  except Exception:
-    # error, not warning: a dropped row leaves the confirmation without a trace.
-    log.exception("audit_log insert failed for the sammalöneregeln kollektivavtal confirmation", companyId=str(company_id), employeeId=str(employee_id))
+  except Exception as err:
+    # error, not warn: a dropped row leaves the confirmation without a trace.
+    log.error(  # noqa: TRY400 - Logger has no exception(); the error is an argument
+      "audit_log insert failed for the sammalöneregeln kollektivavtal confirmation",
+      err,
+      {"companyId": str(company_id), "employeeId": str(employee_id)},
+    )
 
 
 async def record_variable_vacation_pay_kollektivavtal(
@@ -127,11 +131,11 @@ async def record_variable_vacation_pay_kollektivavtal(
         + "(semesterlagen 2 a § andra stycket, 16 a § tredje stycket, 26 § andra stycket)"
       ),
     )
-  except Exception:
-    log.exception(
+  except Exception as err:
+    log.error(  # noqa: TRY400 - Logger has no exception(); the error is an argument
       "audit_log insert failed for the variable vacation pay kollektivavtal confirmation",
-      companyId=str(company_id),
-      salaryLineItemId=str(salary_line_item_id),
+      err,
+      {"companyId": str(company_id), "salaryLineItemId": str(salary_line_item_id)},
     )
     return False
   return True
