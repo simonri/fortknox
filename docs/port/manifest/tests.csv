@@ -2826,7 +2826,7 @@ src/lib/composition/__tests__/ingest-feeds.test.ts,test,platform,2,29,done,servi
 src/lib/composition/__tests__/ingest-matchers.test.ts,test,platform,2,41,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/missing-underlag-errands.test.ts,test,platform,4,57,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
 src/lib/composition/__tests__/open-invoices.test.ts,test,platform,4,56,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 4/4 (3 needs_stub)
-src/lib/composition/__tests__/payment-attest-gate.test.ts,test,platform,6,114,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub)
+src/lib/composition/__tests__/payment-attest-gate.test.ts,test,platform,6,114,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6
 src/lib/composition/__tests__/reconciliation-signoffs.test.ts,test,platform,4,78,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
 src/lib/composition/__tests__/reversal-hooks.test.ts,test,platform,29,428,done,services/api/src/api/tests/platform/test_composition_reversal_hooks.py; cases 29/29 (2 needs_stub)
 src/lib/composition/__tests__/unbooked-bank-lines.test.ts,test,platform,4,59,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
@@ -3808,7 +3808,7 @@ src/lib/parties/resolver/__tests__/preclean.test.ts,test,parties,19,120,done,del
 src/lib/parties/resolver/__tests__/run-model-failure.test.ts,test,parties,1,68,done,new at f55bc8614; cases 1/1; services/api/src/api/tests/parties/test_resolver.py (parties.delta.03 part 2)
 src/lib/parties/resolver/__tests__/run.test.ts,test,parties,7,143,done,delta b0b481b9d..f55bc8614: +20/-3; cases 7/7; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
 src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,235,done,delta b0b481b9d..f55bc8614: +2/-1; cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
-src/lib/payments/__tests__/allowance.test.ts,test,banking,15,269,todo,
+src/lib/payments/__tests__/allowance.test.ts,test,banking,15,269,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
 src/lib/payments/__tests__/bank-account.test.ts,test,salary,45,318,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); cases 45/45 (test_bank_account.py)"
 src/lib/payments/__tests__/bank-days.test.ts,test,banking,10,73,done,ported early by banking.delta.09: cases 10/10 (test_payments_bank_days.py)
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,banking,18,245,todo,
@@ -3830,8 +3830,8 @@ src/lib/payments/__tests__/payment-order-row.ts,test,banking,0,9,done,"ported by
 src/lib/payments/__tests__/supplier-payee.test.ts,test,banking,23,229,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_supplier_payee.py)
 src/lib/payments/__tests__/swedbank.test.ts,test,banking,16,123,done,ported early by banking.delta.10: cases 16/16 (test_payments_swedbank.py)
 src/lib/payments/__tests__/swish.test.ts,test,banking,13,73,done,cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)
-src/lib/payments/__tests__/usage-packs.test.ts,test,banking,5,72,todo,
-src/lib/payments/__tests__/usage.test.ts,test,banking,14,203,todo,
+src/lib/payments/__tests__/usage-packs.test.ts,test,banking,5,72,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py TestPacks; cases 5/5
+src/lib/payments/__tests__/usage.test.ts,test,banking,14,203,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py; cases 13/14 (the table missing before its migration dropped: it cannot happen here)
 src/lib/payments/initiation/__tests__/connect.test.ts,test,banking,45,602,todo,
 src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,test,banking,3,95,todo,
 src/lib/payments/orders/__tests__/apply-state.test.ts,test,banking,4,71,todo,

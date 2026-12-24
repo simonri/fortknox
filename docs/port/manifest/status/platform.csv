@@ -2590,8 +2590,8 @@ files,src/lib/composition/voucher-block-warnings.ts,done,services/api/src/api/co
 files,src/lib/composition/__tests__/voucher-block-warnings.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 7/7 (1 needs_stub: the control path from the voucher guard; the cycle guard walks module-level imports)
 tests,src/lib/composition/__tests__/voucher-block-warnings.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 7/7 (1 needs_stub)
 files,src/lib/composition/payment-attest-gate.ts,done,services/api/src/api/common/composition/payment_attest_gate.py PAYMENT_ATTEST_GATE (leaves stubbed in api.supplier_invoices.attest_policy_read; contract api.transactions.payments.attest_gate typed stub)
-files,src/lib/composition/__tests__/payment-attest-gate.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub: the control path from the payment batch)
-tests,src/lib/composition/__tests__/payment-attest-gate.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub)
+files,src/lib/composition/__tests__/payment-attest-gate.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6
+tests,src/lib/composition/__tests__/payment-attest-gate.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6
 files,src/lib/composition/missing-underlag-errands.ts,done,services/api/src/api/common/composition/missing_underlag_errands.py MISSING_UNDERLAG_ERRANDS (VERIFIKAT_WINDOW and verifikat_next_step_kinds stubbed in api.expenses.receipt_hunt.agent_worklist)
 files,src/lib/composition/__tests__/missing-underlag-errands.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
 tests,src/lib/composition/__tests__/missing-underlag-errands.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4

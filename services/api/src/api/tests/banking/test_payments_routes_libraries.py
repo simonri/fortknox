@@ -1,9 +1,9 @@
 """The cases of payments/__tests__/routes.test.ts that drive the bank payment libraries through their routes (42 with the
 parametrized ones): approving, cancelling and resolving orders (lifecycle.ts, banking.api.15), the readiness, the
 verification and the refusals of a dark installation (availability.ts and prepare.ts, banking.api.14; signing.ts,
-banking.api.16) and the month's usage (usage.ts, banking.api.17).
+banking.api.16) and the month's usage (usage.ts).
 
-Those libraries are stubs, so every case waits for its owner (needs_stub). The orders are real rows and the bank is
+All but the usage are stubs, so their cases wait for their owners (needs_stub). The orders are real rows and the bank is
 `Provider`, put where the registry answers it: adapt its method names and PaymentProviderError to provider.ts's port."""
 
 from datetime import UTC, datetime, timedelta
@@ -39,7 +39,6 @@ readiness_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_availability.get_pay
 verification_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_availability.get_company_payment_verification")
 prepare_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_prepare.prepare_payment_orders")
 signing_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_signing.start_payment_signing")
-usage_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.usage.get_bank_payments_usage")
 
 
 def code(res: httpx.Response) -> tuple[int, str]:
@@ -350,7 +349,6 @@ class TestAPersonResolvingWhatTheBankCannot:
     assert (await world.row(order.id))["supplier_invoice_payment_id"] == paid
 
 
-@usage_stub
 async def test_usage_answers_the_months_payments_and_accounts_against_the_plan(world: World) -> None:
   first, second = await world.account(), await world.account(ledger_account="1931", iban=None)
   # The month is Stockholm's: 1 October starts at 22:00 UTC the day before.

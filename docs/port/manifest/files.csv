@@ -6932,7 +6932,7 @@ src/lib/composition/__tests__/ingest-feeds.test.ts,test,api,29,platform,platform
 src/lib/composition/__tests__/ingest-matchers.test.ts,test,api,41,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/missing-underlag-errands.test.ts,test,api,57,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
 src/lib/composition/__tests__/open-invoices.test.ts,test,api,56,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 4/4 (3 needs_stub: read through bankOpenInvoices to invoicing's helpers)
-src/lib/composition/__tests__/payment-attest-gate.test.ts,test,api,114,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub: the control path from the payment batch)
+src/lib/composition/__tests__/payment-attest-gate.test.ts,test,api,114,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6
 src/lib/composition/__tests__/reconciliation-signoffs.test.ts,test,api,78,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
 src/lib/composition/__tests__/reversal-hooks.test.ts,test,api,428,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_reversal_hooks.py; cases 29/29 (2 needs_stub: VOUCHER_OWNER_SOURCES and selectCorrectionReversalHooks)
 src/lib/composition/__tests__/unbooked-bank-lines.test.ts,test,api,59,platform,platform.api.09,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4 (the import scan over the module's AST)
@@ -9039,7 +9039,7 @@ src/lib/parties/scb/map.ts,lib,api,264,parties,parties.api.03,done,ported early 
 src/lib/parties/scb/org-number.ts,lib,api,6,parties,parties.api.03,done,"delta b0b481b9d..f55bc8614: +2/-18; services/api/src/api/parties/scb/org_number.py (to_pe_org_nr; the legal-person test is api.common.invariants); the web copy is removed, nothing on the web reads toPeOrgNr; at the pin (parties.delta.03 part 2)"
 src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/transport.py (PKCS#12 client certificate via cryptography + httpx)
 src/lib/parties/suggest.ts,lib,api,573,parties,parties.api.03,done,"delta b0b481b9d..f55bc8614: +96/-24; ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub); also web: apps/web/src/lib/parties/suggest.ts (SuggestionReason; parties.web.01); at the pin (parties.delta.03 part 1, early: its test is in part 1)"
-src/lib/payments/__tests__/allowance.test.ts,test,api,269,banking,banking.api.13,todo,
+src/lib/payments/__tests__/allowance.test.ts,test,api,269,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
 src/lib/payments/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); services/api/src/api/tests/salary/test_bank_account.py"
 src/lib/payments/__tests__/bank-days.test.ts,test,api,73,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_payments_bank_days.py
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,api,245,banking,banking.api.14,todo,
@@ -9061,10 +9061,10 @@ src/lib/payments/__tests__/payment-order-row.ts,test,api,9,banking,banking.delta
 src/lib/payments/__tests__/supplier-payee.test.ts,test,api,229,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_supplier_payee.py
 src/lib/payments/__tests__/swedbank.test.ts,test,api,123,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_swedbank.py
 src/lib/payments/__tests__/swish.test.ts,test,api,73,banking,banking.api.06,done,services/api/src/api/tests/banking/test_payments_swish.py (also vitest: apps/web/src/lib/payments/swish.test.ts)
-src/lib/payments/__tests__/usage-packs.test.ts,test,api,72,banking,banking.api.17,todo,
-src/lib/payments/__tests__/usage.test.ts,test,api,203,banking,banking.api.17,todo,
-src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,todo,banking.api.10 ported requestMoreBankPayments early (services/api/src/api/transactions/payments/allowance.py); banking.api.13 ports the rest
-src/lib/payments/attest-gate.ts,lib,api,37,banking,banking.api.13,todo,
+src/lib/payments/__tests__/usage-packs.test.ts,test,api,72,banking,banking.api.17,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py TestPacks; cases 5/5
+src/lib/payments/__tests__/usage.test.ts,test,api,203,banking,banking.api.17,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py; cases 13/14 (the table missing before its migration dropped: it cannot happen here)
+src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,done,banking.api.13: services/api/src/api/transactions/payments/allowance.py (requestMoreBankPayments ported early by banking.api.10)
+src/lib/payments/attest-gate.ts,lib,api,37,banking,banking.api.13,done,banking.api.13: services/api/src/api/transactions/payments/attest_gate.py; wired in api/common/composition/payment_attest_gate.py
 src/lib/payments/bank-account.ts,lib,api,361,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +52/-72; renamed upstream from src/lib/salary/payment/bank-account.ts (b0b481b9d..f55bc8614, similarity 80%); ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts)"
 src/lib/payments/bank-days.ts,lib,api,68,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
 src/lib/payments/bankgiro-lookup.ts,lib,api,262,banking,banking.api.14,todo,
@@ -9172,7 +9172,7 @@ src/lib/payments/payment-details.ts,lib,api,81,banking,banking.api.17,todo,
 src/lib/payments/supplier-payee.ts,lib,api,168,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/supplier_payee.py
 src/lib/payments/swedbank.ts,lib,api,137,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/swedbank.py
 src/lib/payments/swish.ts,lib,api,51,banking,banking.api.06,done,"services/api/src/api/transactions/payments/swish.py (re-exported by api.transactions.service); also web: apps/web/src/lib/payments/swish.ts (verbatim, replaces the tenancy.web.01 stub)"
-src/lib/payments/usage.ts,lib,api,248,banking,banking.api.17,todo,
+src/lib/payments/usage.ts,lib,api,248,banking,banking.api.17,done,ported early by banking.api.13: services/api/src/api/transactions/payments/usage.py (the missing-table fallback dropped: the schema is migrated before the code runs); the payer and the open charges are stubs in api.billing.service
 src/lib/pdf/__tests__/bundled-fonts.test.ts,test,api,30,platform,platform.api.10,done,services/api/src/api/tests/platform/test_bundled_fonts.py; cases 1/1 (one per family
 src/lib/pdf/__tests__/number-text.test.ts,test,api,96,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +53/-1; services/api/src/api/tests/platform/test_pdf_number_text.py; cases 10/10; pdfAmount's JS numbers are passed as the Decimal of their shortest repr, as the parity fixtures pass them"
 src/lib/pdf/bundled-fonts.ts,lib,api,124,platform,platform.api.10,replaced,services/api/src/api/common/pdf/render.py with pdf/base.html's @font-face rules (fonts in api/common/pdf/fonts); WeasyPrint has no fontkit glyph cache to warm (DECISIONS 2026-12-08)

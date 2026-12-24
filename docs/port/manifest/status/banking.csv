@@ -1308,7 +1308,7 @@ files,src/lib/payments/orders/signing-link-expiry.ts,done,ported early by bankin
 files,src/lib/payments/orders/pilot.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_pilot.py
 files,src/lib/payments/orders/second-signature.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_second_signature.py
 files,src/lib/payments/orders/switched-on.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
-files,src/lib/payments/allowance.ts,todo,banking.api.10 ported requestMoreBankPayments early (services/api/src/api/transactions/payments/allowance.py); banking.api.13 ports the rest
+files,src/lib/payments/allowance.ts,done,banking.api.13: services/api/src/api/transactions/payments/allowance.py (requestMoreBankPayments ported early by banking.api.10)
 files,src/lib/payments/orders/skattekonto-sources.ts,todo,"banking.api.10 ported SKATTEKONTO_SOURCE_FIELDS, refineSkattekontoSource and toSkattekontoSource early (services/api/src/api/transactions/payments/order_skattekonto_sources.py); banking.api.16 ports the resolvers"
 tests,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py; cases 20/20
 files,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py
@@ -1483,3 +1483,14 @@ tests,src/lib/feed-sync/__tests__/connector-routes.test.ts,done,banking.api.13: 
 stubs,api.cash_accounts.load_card_ledgers,done,ported: services/api/src/api/cash_accounts/load_card_ledgers.py (banking.api.13)
 stubs,api.cash_accounts.move_twins.LedgerMoveTwins,done,ported: services/api/src/api/cash_accounts/move_twins.py (banking.api.13)
 stubs,web:apps/web/src/lib/feed-sync/sync-outcome.ts types,done,ported: apps/web/src/lib/feed-sync/sync-outcome.ts (banking.api.13)
+files,src/lib/payments/attest-gate.ts,done,banking.api.13: services/api/src/api/transactions/payments/attest_gate.py; wired in api/common/composition/payment_attest_gate.py
+files,src/lib/payments/usage.ts,done,ported early by banking.api.13: services/api/src/api/transactions/payments/usage.py (the missing-table fallback dropped: the schema is migrated before the code runs); the payer and the open charges are stubs in api.billing.service
+stubs,api.transactions.payments.attest_gate.PaymentAttestGate,done,ported by banking.api.13: services/api/src/api/transactions/payments/attest_gate.py
+stubs,api.transactions.payments.usage.get_bank_payments_usage,done,ported by banking.api.13: services/api/src/api/transactions/payments/usage.py
+chunks,banking.api.13,done,all file rows closed in three parts; usage.ts of banking.api.17 and its two suites ported early
+files,src/lib/payments/__tests__/allowance.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
+files,src/lib/payments/__tests__/usage.test.ts,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py; cases 13/14 (the table missing before its migration dropped: it cannot happen here)
+files,src/lib/payments/__tests__/usage-packs.test.ts,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py TestPacks; cases 5/5
+tests,src/lib/payments/__tests__/allowance.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
+tests,src/lib/payments/__tests__/usage.test.ts,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py; cases 13/14 (the table missing before its migration dropped: it cannot happen here)
+tests,src/lib/payments/__tests__/usage-packs.test.ts,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py TestPacks; cases 5/5

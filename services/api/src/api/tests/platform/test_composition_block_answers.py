@@ -122,7 +122,6 @@ class TestPaymentAttestGate:
       await PAYMENT_ATTEST_GATE.blocked_invoice_ids(SESSION, "company-1", ["a"])
     assert caught.value is failed
 
-  @pytest.mark.needs_stub("api.transactions.payments.attest_gate.PaymentAttestGate")
   async def test_cycle_guard_sees_a_real_path_control_the_payment_file_reaches_the_gate(self) -> None:
     assert reaches("api.transactions.payments.batch_service", lambda node: node == "api.common.composition.payment_attest_gate") is not None
 

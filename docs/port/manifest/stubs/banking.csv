@@ -261,3 +261,6 @@ api.mcp.service.ConnectorCallError,mcp,banking.api.10,"src/lib/connect/instance/
 api.mcp.service.AIS_OPERATIONS,mcp,banking.api.10,"packages/connect-contract/src/index.ts:AIS_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
 api.transactions.bank_feed_feed.run_open_payments_sync,banking,banking.api.10,"src/lib/bank-feed/feed.ts:runOpenPaymentsSync (the sync cron, faked in tests/banking/test_bank_feed_cron.py)"
 api.notifications.service.resolve_company_admin_emails,channels,banking.api.12,src/lib/notifications/member-email.ts:resolveCompanyAdminEmails (the bank switch campaign's mails)
+api.billing.service.read_company_payer_state,billing,banking.api.13,src/lib/usage/paying.ts:readCompanyPayerState (read_bank_payments_month asks it only while bank_payment is billed)
+api.billing.service.read_open_consents,billing,banking.api.13,src/lib/usage/consent.ts:readOpenConsents (asked only while bank_payment is billed and the company has a payer)
+api.billing.service.USAGE_PRICES,billing,banking.api.13,"src/lib/usage/kinds.ts:USAGE_PRICES, isPricedKind and formatOre, and src/lib/usage/consent.ts:consentCovers (values and two pure functions, RULINGS ruling 1; pinned by tests/banking/test_payments_usage.py and test_payments_allowance.py)"

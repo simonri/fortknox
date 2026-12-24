@@ -352,7 +352,7 @@ api.transactions.payments.initiation_provider.get_payment_initiation_provider,ba
 api.transactions.payments.bankgiro_lookup.bankgiro_lookup_open,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:bankgiroLookupOpen,todo,
 api.transactions.payments.bankgiro_lookup.lookup_creditor_name,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCreditorName,todo,
 api.transactions.payments.bankgiro_lookup.lookup_company_giro_numbers,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCompanyGiroNumbers,todo,
-api.transactions.payments.usage.get_bank_payments_usage,banking,banking.api.10,src/lib/payments/usage.ts:getBankPaymentsUsage,todo,
+api.transactions.payments.usage.get_bank_payments_usage,banking,banking.api.10,src/lib/payments/usage.ts:getBankPaymentsUsage,done,ported by banking.api.13: services/api/src/api/transactions/payments/usage.py
 api.transactions.payments.order_prepare.prepare_payment_orders,banking,banking.api.10,src/lib/payments/orders/prepare.ts:preparePaymentOrders,todo,
 api.transactions.payments.order_prepare_skattekonto.prepare_skattekonto_payment_order,banking,banking.api.10,src/lib/payments/orders/prepare-skattekonto.ts:prepareSkattekontoPaymentOrder,todo,
 api.transactions.payments.order_lifecycle.approve_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:approvePaymentOrders,todo,
@@ -369,6 +369,9 @@ api.mcp.service.ConnectorCallError,mcp,banking.api.10,"src/lib/connect/instance/
 api.mcp.service.AIS_OPERATIONS,mcp,banking.api.10,"packages/connect-contract/src/index.ts:AIS_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)",todo,
 api.transactions.bank_feed_feed.run_open_payments_sync,banking,banking.api.10,"src/lib/bank-feed/feed.ts:runOpenPaymentsSync (the sync cron, faked in tests/banking/test_bank_feed_cron.py)",done,ported: services/api/src/api/transactions/bank_feed_feed.py
 api.notifications.service.resolve_company_admin_emails,channels,banking.api.12,src/lib/notifications/member-email.ts:resolveCompanyAdminEmails (the bank switch campaign's mails),todo,
+api.billing.service.read_company_payer_state,billing,banking.api.13,src/lib/usage/paying.ts:readCompanyPayerState (read_bank_payments_month asks it only while bank_payment is billed),todo,
+api.billing.service.read_open_consents,billing,banking.api.13,src/lib/usage/consent.ts:readOpenConsents (asked only while bank_payment is billed and the company has a payer),todo,
+api.billing.service.USAGE_PRICES,billing,banking.api.13,"src/lib/usage/kinds.ts:USAGE_PRICES, isPricedKind and formatOre, and src/lib/usage/consent.ts:consentCovers (values and two pure functions, RULINGS ruling 1; pinned by tests/banking/test_payments_usage.py and test_payments_allowance.py)",todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -1676,7 +1679,7 @@ api.vat.voucher_rc_basis_twice_warning.rc_basis_twice_voucher_warning,vat,platfo
 api.invoices.voucher_open_invoice_warning.open_invoice_voucher_warning,invoicing,platform.api.09,src/lib/invoices/voucher-open-invoice-warning.ts:openInvoiceVoucherWarning,todo,
 api.supplier_invoices.attest_policy_read.load_attest_blocked_invoice_ids,purchasing,platform.api.09,src/lib/supplier-invoices/attest-policy-read.ts:loadAttestBlockedInvoiceIds,todo,
 api.supplier_invoices.attest_policy_read.load_company_attests_supplier_invoices,purchasing,platform.api.09,src/lib/supplier-invoices/attest-policy-read.ts:loadCompanyAttestsSupplierInvoices,todo,
-api.transactions.payments.attest_gate.PaymentAttestGate,banking,platform.api.09,src/lib/payments/attest-gate.ts:PaymentAttestGate (typed stub of the contract; the payment batch that reads PAYMENT_ATTEST_GATE is banking's),todo,
+api.transactions.payments.attest_gate.PaymentAttestGate,banking,platform.api.09,src/lib/payments/attest-gate.ts:PaymentAttestGate (typed stub of the contract; the payment batch that reads PAYMENT_ATTEST_GATE is banking's),done,ported by banking.api.13: services/api/src/api/transactions/payments/attest_gate.py
 api.reports.missing_underlag_errands.MissingUnderlagErrands,reports,platform.api.09,src/lib/reports/missing-underlag-errands.ts:MissingUnderlagErrands (typed stub of the contract),todo,
 api.expenses.receipt_hunt.agent_worklist.VERIFIKAT_WINDOW,purchasing,platform.api.09,src/lib/receipt-hunt/agent-worklist.ts:VERIFIKAT_WINDOW (value stub 500 at f55bc8614; pinned by tests/platform/test_composition_block_answers.py),todo,
 api.expenses.receipt_hunt.agent_worklist.verifikat_next_step_kinds,purchasing,platform.api.09,src/lib/receipt-hunt/agent-worklist.ts:verifikatNextStepKinds,todo,

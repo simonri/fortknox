@@ -1,11 +1,14 @@
-"""The monthly cap on bank payments (src/lib/payments/allowance.ts): asking for more.
+"""The hard monthly cap on bank payments (src/lib/payments/allowance.ts): a signing that would take the month past the company's
+allowance is refused before anything is sent to the provider, and a person can ask for more. Once payments above the allowance
+are offered at the unit price (usage.bank_payments_billed), the refusal says so and points to Begär fler; once an operator opens
+the charge for the company the cap is the safety ceiling and the allowance is what the month includes.
 
-Ported early by banking.api.10: requestMoreBankPayments. The refusal at the cap (swedishMonthName, allowanceExceededMessage,
-bankPaymentsAllowanceRefusal) comes with banking.api.13.
+The cap is read where the counter is (usage.py). Payment files never come here: they do not go through the provider.
 """
 
 import html
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -13,12 +16,102 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.billing import service as billing_service
 from api.bookkeeping.rows import pg_row
 from api.common.support import get_support_recipient_email
 from api.companies import service as companies_service
 from api.invoices.service import OperationOutcome
 from api.mailer import service as email
 from api.transactions.payments import usage as payments_usage
+
+_SV_MONTHS = ("januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december")
+
+
+@dataclass(frozen=True, slots=True)
+class BankPaymentsAllowanceDetails:
+  """What a refused signing carries, for the person's screen and for agents."""
+
+  period: str
+  """YYYY-MM in Stockholm time."""
+  used: int
+  """Payments that reached the provider this month, outside this signing."""
+  included: int
+  cap: int
+  """The hard stop: included, or the safety ceiling once extra payments are accepted."""
+  extra_offered: bool
+  """Whether payments above `included` can be asked for at unit_price_ore."""
+  billed: bool
+  """Whether the charge is open for the company: payments above `included` are then billed instead of refused."""
+  subscription_required: bool
+  """Whether more would be offered with a subscription of its own: the company has none."""
+  subscription_starting: bool
+  """Whether more will be offered once the company's subscription, started during the trial, has its first charge."""
+  unit_price_ore: int
+  """Öre exkl. moms per payment above `included`."""
+  remaining: int
+  """What this month still takes, up to the cap."""
+  requested: int
+  """The payments of this signing."""
+
+
+def swedish_month_name(period: str) -> str:
+  """ "oktober" for 2026-10: the month as the refusal names it."""
+  month = period[5:7]
+  return _SV_MONTHS[int(month) - 1] if month.isdecimal() and 1 <= int(month) <= 12 else period
+
+
+def allowance_exceeded_message(details: BankPaymentsAllowanceDetails) -> str:
+  """The Swedish refusal, composed with the numbers (thrown_message_sv on the code)."""
+  month = swedish_month_name(details.period)
+  choose = f"Välj högst {details.remaining} {'betalning' if details.remaining == 1 else 'betalningar'}"
+  spent = details.remaining <= 0
+  used = f"Ni har använt {details.used} av {details.included} betalningar som ingår i {month}."
+  price = f"Fler kostar {billing_service.format_ore(details.unit_price_ore)} st"
+  where = "under Inställningar, Kopplingar, Betalningar via banken"
+  if details.subscription_starting:
+    head = f"{used} {price} och går att begära efter abonnemangets första dragning."
+    return head if spent else f"{head} {choose}."
+  if details.subscription_required:
+    head = f"{used} {price} och kräver ett abonnemang."
+    return f"{head} Starta det under Inställningar, Abonnemang." if spent else f"{head} {choose}, eller starta ett abonnemang under Inställningar, Abonnemang."
+  if details.extra_offered and not details.billed:
+    head = f"{used} {price}."
+    return f"{head} Begär fler {where}, så öppnar vi." if spent else f"{head} {choose}, eller begär fler {where}, så öppnar vi."
+  head = f"Ni har skickat {details.used} betalningar i {month}, och taket är {details.cap} i månaden." if details.billed else used
+  return f"{head} Begär fler {where}." if spent else f"{head} {choose}, eller begär fler {where}."
+
+
+async def bank_payments_allowance_refusal(
+  session: AsyncSession, company_id: UUID, order_ids: Iterable[UUID | str], period: str | None = None
+) -> OperationOutcome | None:
+  """The refusal for a signing that would take the month past the allowance, or None when it fits. `order_ids` are the orders the
+  signing sends: an order of it that already reached the provider this month (a restart, whose payment waits at the bank
+  unsigned) is counted once, as part of this signing, never twice. A signing at the cap exactly passes.
+
+  Read before the claim and outside it: two signings started at the same moment can each see room and together pass the cap by a
+  few payments. Accepted for a beta cap; the counter then shows extra_payments."""
+  month = await payments_usage.read_bank_payments_month(session, company_id, period)
+  mine = {str(order_id) for order_id in order_ids}
+  used = sum(1 for row in month.sent if row.id not in mine)
+  requested = len(mine)
+  cap = month.cap_payments
+  if used + requested <= cap:
+    return None
+  details = BankPaymentsAllowanceDetails(
+    period=month.period,
+    used=used,
+    included=month.included_payments,
+    cap=cap,
+    extra_offered=month.extra_offered,
+    billed=month.billed_above_included,
+    subscription_required=month.subscription_required,
+    subscription_starting=month.subscription_starting,
+    unit_price_ore=billing_service.USAGE_PRICES["bank_payment"].unit_price_ore or 0,
+    remaining=max(0, cap - used),
+    requested=requested,
+  )
+  return OperationOutcome(ok=False, code="BANK_PAYMENTS_ALLOWANCE_EXCEEDED", details=asdict(details), message_sv=allowance_exceeded_message(details))
+
 
 ALLOWANCE_REQUEST_WINDOW = timedelta(hours=24)
 """One open request per company per day: the operators answer by hand."""
