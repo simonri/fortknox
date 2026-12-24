@@ -1,7 +1,12 @@
-"""Shapes of the årsredovisning report as its JSON carries them (src/lib/bokslut/arsredovisning/types.ts). Holds the
-notes; closing.api.03 ports the rest of the file."""
+"""Shapes of the årsredovisning report as its JSON carries them (src/lib/bokslut/arsredovisning/types.ts). The shapes owned
+by files still to be ported (the disclosure matrix, the first K3 year, the kassaflödesanalys and the omission of it) are
+plain mappings until closing.api.03 closes the file."""
 
-from typing import Any, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
+
+from api.annual_report.equity_kinds import EquityMovementKind
+from api.annual_report.workflow_schemas import AuditorOpinion
+from api.money import Number
 
 
 class DepreciationPrinciple(TypedDict):
@@ -31,3 +36,247 @@ class NoteEntry(TypedDict):
   depreciationPrinciples: NotRequired[list[DepreciationPrinciple]]
   # The K2 note on anläggningstillgångar as tables per balance sheet post (k2-fixed-asset-note.ts FixedAssetNoteTable).
   fixedAssets: NotRequired[list[dict[str, Any]]]
+
+
+class K3ForvaltningsberattelseItem(TypedDict):
+  """A förvaltningsberättelse text the K3 disclosure matrix adds, with the K3 taxonomy (fdr) concept it is tagged with in
+  iXBRL."""
+
+  concept: str | None
+  heading: str
+  text: str
+
+
+class FlerarsoversiktRow(TypedDict):
+  # Fiscal-year name (e.g. "2025").
+  year: str
+  net_revenue: Number
+  result_after_financial: Number
+  # Soliditet = eget kapital / totala tillgångar, in percent.
+  soliditet_pct: Number | None
+
+
+class EgenKapitalRow(TypedDict):
+  label: str
+  # Positive = credit balance (typical for equity).
+  amount: Number
+
+
+class StatementRow(TypedDict):
+  """One presentation row of the RR/BR in ÅRL uppställningsform. Post-level only: labels must never contain BAS account
+  numbers (Bolagsverket rejects balans-/resultaträkningar med kontonummer)."""
+
+  label: str
+  # Stable integrity key for rows whose legal meaning must not depend on the localized presentation label.
+  semantic_key: NotRequired[
+    Literal[
+      "income_statement_result",
+      "balance_sheet_current_year_result",
+      "balance_sheet_forlagsinsatser",
+      "balance_sheet_share_capital",
+      "balance_sheet_equity_total",
+    ]
+  ]
+  # Whole-SEK amount for the current year; None on heading rows.
+  current: Number | None
+  # Previous-year amount (jämförelseår, ÅRL 3:5 §); None on heading rows and when there is no previous fiscal year.
+  previous: Number | None
+  # Subtotal/total rows render bold with a top border.
+  is_total: NotRequired[bool]
+  # Section headings carry no amounts.
+  is_heading: NotRequired[bool]
+  # Indent depth (0 = section, 1 = subsection, 2 = post under subsection).
+  indent: NotRequired[int]
+
+
+class MemberDisclosures(TypedDict):
+  """ÅRL 6 kap. 3 §: an ekonomisk förening's förvaltningsberättelse must state (1) material changes in the number of
+  members, (2) the sum of insatser to be repaid during the next fiscal year under EFL 10 kap. 11 and 16 §§, (3) the right
+  to distribution that förlagsinsatser carry, and (4) the sum of förlagsinsatser given notice for redemption in the next
+  two fiscal years. None means unanswered, never "inga": a missing answer blocks filing; an entered 0 prints "inga"."""
+
+  member_count_change: str | None
+  insatser_repayable_next_year: Number | None
+  forlagsinsatser_dividend_right: str | None
+  forlagsinsatser_redeemable_two_years: Number | None
+
+
+class EquityPostYear(TypedDict):
+  concept: str
+  label: str
+  bound: bool
+  opening: Number
+  # Non-zero movements only, credit-positive.
+  movements: dict[EquityMovementKind, Number]
+  closing: Number
+
+
+class EquityYearTotals(TypedDict):
+  opening: Number
+  movements: dict[EquityMovementKind, Number]
+  closing: Number
+
+
+class EquitySpecificationYear(TypedDict):
+  """equity-specification.ts EquitySpecificationYear."""
+
+  fiscal_period_id: str
+  name: str
+  period_start: str
+  period_end: str
+  posts: list[EquityPostYear]
+  totals: EquityYearTotals
+  # The year's result or an omföring was derived (the year was never closed in these books).
+  derived: bool
+  # Verifikat in 'ovrigt': the user should classify them.
+  unclassified: list[dict[str, Any]]
+  # Verifikat the user classified (the overrides), so the choice can be seen and changed. Absent when there are none.
+  user_classified: NotRequired[list[dict[str, Any]]]
+
+
+class EquitySpecification(TypedDict):
+  """equity-specification.ts EquitySpecification."""
+
+  # Where the årsredovisning prints it (K3 3.10 allows both; default förvaltningsberättelsen).
+  placement: Literal["management_report", "separate_statement"]
+  current: EquitySpecificationYear
+  # The jämförelseår, when its trial balance and verifikat could be read.
+  previous: EquitySpecificationYear | None
+  # Kinds with a movement in either year, in presentation order.
+  kinds: list[EquityMovementKind]
+  # 'k2' on a report that prints the K2 taxonomy's row labels. Absent on a K3 report, and on a K2 report built before
+  # those labels existed: a locked version keeps the row labels it was signed with.
+  row_labels: NotRequired[Literal["k2"]]
+  warnings: list[str]
+  # Where the books and the balance sheet disagree (empty when they tie).
+  integrity_issues: list[str]
+
+
+class ReportCompany(TypedDict):
+  name: str
+  org_number: str
+  entity_type: str
+  # Företagets säte: the municipality the company is registered in (never the postal town). None when none is stored;
+  # completeness then refuses to finalise the report.
+  registered_office: str | None
+
+
+class ReportPeriod(TypedDict):
+  id: str
+  name: str
+  period_start: str
+  period_end: str
+
+
+class ResultatdispositionAmounts(TypedDict):
+  retained_earnings: Number
+  share_premium_reserve: Number
+  # Derived from the statutory statement mapping, never narrative input.
+  current_year_result: Number
+  total: Number
+  proposed_dividend: Number
+  carried_forward: Number
+
+
+class Forvaltningsberattelse(TypedDict):
+  description: str
+  important_events: str
+  kontrollbalans_required: bool
+  flerarsoversikt: list[FlerarsoversiktRow]
+  # The year states the flerårsöversikt's amounts in thousands of kronor. The rows above stay whole kronor. Present only
+  # when true, so the content hash of every other report is unchanged.
+  flerarsoversikt_tkr: NotRequired[bool]
+  # The equity posts at year end (kept for versions saved before the specification).
+  egen_kapital_changes: list[EgenKapitalRow]
+  # Styrelsens förslag till resultatdisposition.
+  resultatdisposition: str
+  proposed_dividend: Number
+  resultatdisposition_amounts: ResultatdispositionAmounts
+  # ISO date of the årsstämma (or föreningsstämma) where the årsredovisning was adopted; None: not yet recorded.
+  agm_date: str | None
+  # None for every form but an ekonomisk förening.
+  member_disclosures: NotRequired[MemberDisclosures | None]
+  # What the AGM actually decided, distinct from the board's proposal.
+  agm_disposition_outcome: Literal["proposal_approved", "alternative_decision"] | None
+  agm_disposition_decision: str | None
+
+
+class Balansrakning(TypedDict):
+  assets: list[StatementRow]
+  total_assets: Number
+  # Jämförelseår total; None when previous_period is None.
+  total_assets_previous: Number | None
+  equity_liabilities: list[StatementRow]
+  total_equity_liabilities: Number
+  total_equity_liabilities_previous: Number | None
+
+
+class EquityChangesStatement(TypedDict):
+  rows: list[EgenKapitalRow]
+  closing_total: Number
+
+
+class PendingCloseResult(TypedDict):
+  result: Number
+  carried_in: Number
+
+
+class ReportSignature(TypedDict):
+  role: str
+  name: str
+  signed_at: str | None
+
+
+class AuditorPateckning(TypedDict):
+  required: bool
+  firm_name: str | None
+  opinion: AuditorOpinion | None
+
+
+class ArsredovisningData(TypedDict):
+  """The structured data of an årsredovisning, generated from the income statement, the balance sheet, the asset register
+  and the salary data; the PDFs and the in-app preview read it."""
+
+  company: ReportCompany
+  fiscal_period: ReportPeriod
+  # The previous fiscal period backing the jämförelseår column (ÅRL 3:5 §). None for the company's first fiscal year, or
+  # when the previous year's trial balance could not be generated (a warning is emitted then).
+  previous_period: ReportPeriod | None
+  # Which BFNAR framework the document was generated under.
+  accounting_framework: Literal["k2", "k3"]
+  # The year has no closing entry yet, so its result still sits on the result accounts. Absent for a closed year.
+  result_pending_close: NotRequired[PendingCloseResult]
+  forvaltningsberattelse: Forvaltningsberattelse
+  resultatrakning: list[StatementRow]
+  balansrakning: Balansrakning
+  noter: list[NoteEntry]
+  # K3 only: the kassaflödesanalys (indirect method), the generator's report without its fiscal_period_id.
+  kassaflodesanalys: NotRequired[dict[str, Any]]
+  # K3 only: the choice to leave the kassaflödesanalys out and whether the law lets this company do so.
+  kassaflodesanalys_omission: NotRequired[dict[str, Any]]
+  # The specification of changes in equity (ÅRL 6 kap. 2 § andra stycket, K3 6.3). Absent only on versions saved before
+  # it existed.
+  equity_specification: NotRequired[EquitySpecification]
+  # Versions saved before the specification: the K3 statement derived from closing balances. No longer produced; the PDF
+  # still renders a stored one.
+  equity_changes_statement: NotRequired[EquityChangesStatement]
+  # K3 only: the förvaltningsberättelse texts the disclosure matrix adds, in document order.
+  k3_forvaltningsberattelse: NotRequired[list[K3ForvaltningsberattelseItem]]
+  # K3 only: the disclosure matrix evaluated for this report.
+  k3_disclosures: NotRequired[list[dict[str, Any]]]
+  # K3 only: whether the document is a granskningsutkast or released. Absent on versions saved before the release flag: a
+  # granskningsutkast.
+  k3_release: NotRequired[Literal["review_draft", "final"]]
+  # K3 only: whether this is the company's first K3 year (K3 35.3).
+  k3_first_year: NotRequired[dict[str, Any]]
+  # Board members and VD, and the revisor's slots (revisor roles, the revisorspåteckning).
+  signatures: list[ReportSignature]
+  # The profile's revisorspåteckning facts, read live when a file is rendered. Absent on versions and drafts made before
+  # the revisor package.
+  auditor_pateckning: NotRequired[AuditorPateckning | None]
+  # Pre-download warnings the UI surfaces so the user knows the PDF is not yet Bolagsverket-fileable as-is.
+  warnings: list[str]
+  # Faults the build found that make the document wrong as filed: each blocks the lock. Absent when there is none.
+  errors: NotRequired[list[str]]
+  # The manual disclosure overrides persisted on arsredovisning_narratives.
+  disclosures: dict[str, Any]

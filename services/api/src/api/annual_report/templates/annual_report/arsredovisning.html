@@ -1,0 +1,81 @@
+{#- The årsredovisning, K2 and K3 (port of src/lib/bokslut/arsredovisning/arsredovisning-pdf.tsx and
+    arsredovisning-k3-pdf.tsx). The text and its order come from the ArsredovisningDocument; this file only lays it out.
+    Its measures are react-pdf's:
+    - a line is 1.1 times its font size;
+    - `lineHeight: 1.4` is a factor of the element's own fontSize, 18pt when it sets none, whatever size it inherits: a
+      paragraph of 10pt text has lines 25.2pt apart. The text sits at the top of its line, so it is moved up here;
+    - margins never collapse: a space above an element that follows another's space below is a padding;
+    - the header is in the flow of the page there (31.3pt), so it is part of the top margin here. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "81.3pt 50pt 60pt 50pt" %}
+{% block style %}
+@page {
+  @top-center { content: element(header); vertical-align: top; padding-top: 50pt; width: 100%; }
+  @bottom-center { content: string(section, first); vertical-align: bottom; padding-bottom: 30pt; width: 100%; font-size: 8pt; color: #888; text-align: center; }
+}
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; line-height: 1.1; color: #000; }
+section { string-set: section attr(data-label); }
+section + section { break-before: page; }
+.header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 6pt; border-bottom: 0.5pt solid #aaa; font-size: 8pt; color: #555; }
+.watermark { position: fixed; top: 297.6pt; left: -50pt; right: -50pt; text-align: center; font-size: 48pt; font-weight: 700; opacity: 0.1; transform: rotate(-45deg); }
+.t, .c { white-space: pre-wrap; overflow-wrap: anywhere; }
+.title { font-size: 24pt; font-weight: 700; padding-top: 40pt; margin-bottom: 10pt; }
+.subtitle { font-size: 12pt; color: #444; margin-bottom: 50pt; }
+.subtitle-k3 { font-size: 12pt; color: #444; margin-bottom: 6pt; }
+.k3-banner { color: #444; padding-top: 2pt; margin-bottom: 50pt; }
+.section-title { font-size: 13pt; font-weight: 700; padding-top: 20pt; margin-bottom: 10pt; }
+.paragraph, .note-body { position: relative; top: -7.1pt; line-height: 25.2pt; }
+.method, .draft-note, .certificate-date { position: relative; top: -1.5pt; line-height: 12.6pt; font-size: 9pt; color: #666; }
+.paragraph { margin-bottom: 8pt; }
+.method { margin-bottom: 8pt; }
+.draft-note { margin-bottom: 12pt; }
+.certificate-date { padding-top: 30pt; margin-bottom: 8pt; }
+.note { padding-bottom: 16pt; }
+.note-title { font-weight: 700; margin-bottom: 4pt; }
+.note-body { margin-bottom: 4pt; }
+.keep-together { break-inside: avoid; }
+.reconciliation { margin-top: 12pt; padding: 10pt; border: 0.5pt solid #888; }
+.r { display: flex; break-inside: avoid; }
+.c { min-width: 0; }
+.row { padding: 2pt 0; }
+.statement-heading { padding: 8pt 0 2pt; font-weight: 700; }
+.total-row, .subtotal-row { padding: 3pt 0; border-top: 0.5pt solid #888; font-weight: 700; }
+.subtotal-row { margin-top: 4pt; }
+.mismatch { color: #b91c1c; }
+.table-header { padding-bottom: 4pt; margin-bottom: 4pt; border-bottom: 0.5pt solid #888; font-size: 9pt; font-weight: 700; }
+.label { flex: 1; }
+.amount { width: 100pt; text-align: right; }
+.signer { padding: 3pt 0; }
+.signer-role, .signer-date { width: 120pt; }
+.signature-line { padding-top: 30pt; align-items: flex-end; }
+.slot { flex: 1; margin-right: 20pt; padding-bottom: 2pt; border-bottom: 0.5pt solid #333; }
+.certificate-signer { width: 260pt; }
+.equity-caption { font-size: 9pt; font-weight: 700; padding-top: 8pt; margin-bottom: 4pt; }
+.equity-header { padding-bottom: 3pt; margin-bottom: 3pt; border-bottom: 0.5pt solid #888; font-size: 8pt; font-weight: 700; }
+.equity-row, .equity-total { padding: 2pt 0; font-size: 8pt; }
+.equity-total { border-top: 0.5pt solid #888; font-weight: 700; }
+.equity-label { flex: 1; padding-right: 4pt; }
+.equity-amount { width: 64pt; text-align: right; }
+{% endblock %}
+{% macro render_blocks(blocks) %}
+{% for block in blocks %}
+{% if block.kind == "text" %}
+<div class="t {{ block.style }}">{{ block.text }}</div>
+{% elif block.kind == "row" %}
+<div class="r {{ block.style }}">{% for cell in block.cells %}<div class="c {{ cell.style }}"{% if cell.indent %} style="padding-left: {{ cell.indent }}pt"{% endif %}>{{ cell.text }}</div>{% endfor %}</div>
+{% else %}
+<div class="{{ block.style }}">
+{{ render_blocks(block.blocks) }}
+</div>
+{% endif %}
+{% endfor %}
+{% endmacro %}
+{% block body %}
+<div class="header"><span>{{ document.header_left }}</span><span>{{ document.header_right }}</span></div>
+{% if document.watermark %}<div class="watermark">{{ document.watermark }}</div>{% endif %}
+{% for section in document.sections %}
+<section data-label="{{ section.label }}">
+{{ render_blocks(section.blocks) }}
+</section>
+{% endfor %}
+{% endblock %}
