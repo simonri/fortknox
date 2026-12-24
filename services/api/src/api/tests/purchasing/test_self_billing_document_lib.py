@@ -15,12 +15,7 @@ import pytest
 from api.supplier_invoices.due_date import resolve_supplier_invoice_due_date, supplier_payment_terms_days
 from api.supplier_invoices.self_billing.branding import load_self_billing_branding
 from api.supplier_invoices.self_billing.edit_guard import self_billed_locked_fields
-from api.supplier_invoices.self_billing.render import (
-  render_self_billing_pdf,
-  self_billing_pay_to_lines,
-  self_billing_pdf_filename,
-  self_billing_vat_summary,
-)
+from api.supplier_invoices.self_billing.render import render_self_billing_pdf, self_billing_pay_to_lines, self_billing_pdf_filename, self_billing_vat_summary
 from api.supplier_invoices.self_billing.snapshot import (
   build_self_billing_snapshot,
   credit_note_self_billing_snapshot,

@@ -87,15 +87,15 @@ def _template_context(
     return pdf_amount(round_ore(to_double(value) * sign))
 
   number = invoice["supplier_invoice_number"] or ""
-  credits = snapshot["credits"]
+  credited = snapshot["credits"]
   meta = [("Fakturanummer", number), ("Fakturadatum", str(invoice["invoice_date"])[:10])]
   if not is_credit:
     meta.append(("Förfallodatum", str(invoice["due_date"])[:10]))
   if invoice["delivery_date"]:
     meta.append(("Leveransdatum", str(invoice["delivery_date"])[:10]))
   meta.append(("Självfaktureringsavtal", snapshot["agreement_ref"]))
-  if credits:
-    meta.append(("Avser faktura", f"{credits['number']} ({credits['invoice_date'][:10]})"))
+  if credited:
+    meta.append(("Avser faktura", f"{credited['number']} ({credited['invoice_date'][:10]})"))
 
   ordered = sorted(items, key=lambda item: item["sort_order"])
   summary = self_billing_vat_summary(ordered)
@@ -106,7 +106,8 @@ def _template_context(
     "branding": branding,
     "meta": meta,
     "parties": [
-      {"heading": heading, "party": snapshot[key], "address": _address_lines(snapshot[key])} for heading, key in (("Säljare", "seller"), ("Köpare och utfärdare", "buyer"))
+      {"heading": heading, "party": snapshot[key], "address": _address_lines(snapshot[key])}
+      for heading, key in (("Säljare", "seller"), ("Köpare och utfärdare", "buyer"))
     ],
     "rows": [
       {
@@ -139,7 +140,7 @@ async def render_self_billing_pdf(
 
 
 def self_billing_pdf_filename(*, number: str | None, is_credit_note: bool, seller_name: str | None) -> str:
-  """"Självfaktura SF-007 Leverantör AB.pdf", "Kreditfaktura SF-008 ..."."""
+  """ "Självfaktura SF-007 Leverantör AB.pdf", "Kreditfaktura SF-008 ..."."""
   kept = "".join(c if c in " &.-" or unicodedata.category(c)[0] in "LN" else " " for c in seller_name or "")
   seller = js_slice(js_trim(js_re(r"\s+", "g").sub(" ", kept)), 60)
   return " ".join(part for part in ("Kreditfaktura" if is_credit_note else "Självfaktura", number, seller) if part) + ".pdf"

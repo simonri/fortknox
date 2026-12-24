@@ -21,9 +21,7 @@ from api.supplier_invoices.self_billing.snapshot import SelfBillingSnapshot
 # The warning a registration carries when its document could not be archived.
 SELF_BILL_DOCUMENT_ARCHIVE_FAILED_WARNING = {
   "code": "SELF_BILL_DOCUMENT_ARCHIVE_FAILED",
-  "message_sv": (
-    "Självfakturan registrerades, men dokumentet kunde inte arkiveras. Ladda ner det från fakturan och kontakta supporten om felet kvarstår."
-  ),
+  "message_sv": ("Självfakturan registrerades, men dokumentet kunde inte arkiveras. Ladda ner det från fakturan och kontakta supporten om felet kvarstår."),
   "message_en": (
     "The self-billing invoice was registered, but its document could not be archived. Download it from the invoice and contact support if this persists."
   ),
@@ -68,7 +66,11 @@ async def archive_self_billing_document(
       # The document the verifikat was booked from: the app made both.
       link = {"journal_entry_id": journal_entry_id, "linkBasis": link_basis_columns("system_derived")} if journal_entry_id else {}
       document = await document_service.upload_document(
-        session, user_id, company_id, {"name": name, "buffer": buffer, "type": "application/pdf"}, {"upload_source": "system", **link, "extractionOwner": "none"}
+        session,
+        user_id,
+        company_id,
+        {"name": name, "buffer": buffer, "type": "application/pdf"},
+        {"upload_source": "system", **link, "extractionOwner": "none"},
       )
     document_id = str(document["id"])
 

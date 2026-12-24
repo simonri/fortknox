@@ -11,11 +11,7 @@ from uuid import UUID
 
 import pytest
 from api.models.user import User
-from api.supplier_invoices.payment_details_backfill import (
-  backfill_supplier_payment_details,
-  inbox_stated_payment_details,
-  plan_supplier_payment_backfill,
-)
+from api.supplier_invoices.payment_details_backfill import backfill_supplier_payment_details, inbox_stated_payment_details, plan_supplier_payment_backfill
 from api.tests.purchasing.si_fakes import insert_supplier, rows
 from api.transactions.payments.payment_details import stated_payee_columns
 from sqlalchemy.ext.asyncio import AsyncSession
