@@ -703,7 +703,7 @@ invoicing.delta.12,invoicing,delta,3,17,3420,src/lib/invoices/__tests__/settle-i
 invoicing.delta.13,invoicing,delta,3,24,3382,src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,src/lib/invoices/contrast-check.ts,done,"24/24 delta rows closed: 7 by part 1, 14 by part 2, 3 by part 3 (bulk-reconcile and contrast-check were at head by invoicing.delta.07)"
 invoicing.delta.14,invoicing,delta,3,36,3443,src/lib/invoices/convert-to-invoice.ts,src/lib/invoices/editor/voucher-preview.ts,done,"36/36 delta rows closed: 16 by part 1, 16 by part 2, 4 by part 3 (send-sequence, status-line, summary-vat, voucher-preview; at head since invoicing.delta.05)"
 invoicing.delta.15,invoicing,delta,3,30,3357,src/lib/invoices/ensure-invoice-number.ts,src/lib/invoices/pdf-render-helpers.ts,done,"30/30 delta rows closed: 15 by part 1, 13 by part 2, 2 by part 3 (pdf-fonts, pdf-render-helpers)"
-invoicing.delta.16,invoicing,delta,3,28,3326,src/lib/invoices/pdf-template.tsx,src/lib/invoices/recurring-schedule-service.ts,todo,
+invoicing.delta.16,invoicing,delta,3,28,3326,src/lib/invoices/pdf-template.tsx,src/lib/invoices/recurring-schedule-service.ts,done,"28/28 delta rows closed: 16 by part 1, 11 by part 2, 1 by part 3 (recurring-schedule-service, at head since invoicing.delta.04)"
 invoicing.delta.17,invoicing,delta,3,24,3476,src/lib/invoices/reminder-processor.ts,src/lib/invoices/transports/connector.ts,todo,
 invoicing.delta.18,invoicing,delta,3,29,2970,src/lib/invoices/transports/index.ts,policy:invoice_deliveries.invoice_deliveries_select,todo,
 purchasing.delta.01,purchasing,delta,3,6,2923,src/app/(dashboard)/expenses/new/page.tsx,src/app/(dashboard)/supplier-invoices/loading.tsx,todo,

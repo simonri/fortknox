@@ -8,7 +8,7 @@ invoicing.api.02, at head by invoicing.delta.04).
     months that have it. A stale date rolls forward in whole intervals, so a quarterly or yearly schedule keeps its
     month phase across an outage or a pause.
 
-The TS took a `Date` and read its UTC calendar parts; compute_next_run_date and roll_next_run_date_forward take that UTC
+Where the TS took a `Date`, compute_next_run_date takes its UTC calendar date and roll_next_run_date_forward its Stockholm
 calendar date. Amounts are the TS's doubles, written as their Decimals.
 
 For a caller that records the invoice (`on_invoice_created`), the session is the run's own and each write the TS sent as
