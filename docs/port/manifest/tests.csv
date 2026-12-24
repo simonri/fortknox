@@ -5503,15 +5503,15 @@ tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,salary,10,318,done
 tests/pg/salary-deviation-period.pg.test.ts,pg_test,salary,5,116,done,cases 5/5 (test_pg_salary_deviation_period.py)
 tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,salary,5,208,done,"cases 2/5 (test_pg_salary_line_default_accounts.py); dropped: the 3 cases replaying the one-time data backfill 20261015010000 (fresh start, PLAN 1 Data; the bas2026 precedent); its value list is held in test_account_mapping.py"
 tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,salary,5,119,done,cases 5/5 (test_pg_salary_line_settles_variable_vacation_pay.py)
-tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,salary,7,187,todo,
+tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,salary,7,187,done,cases 7/7 (test_pg_salary_payment_file_versions.py)
 tests/pg/salary-payment-files.pg.test.ts,pg_test,salary,9,247,done,cases 9/9 (test_pg_salary_payment_files.py; RLS reads via company_scope; cross-company insert via CrossTenantWriteError)
 tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,done,cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614
-tests/pg/salary-register-late-days.pg.test.ts,pg_test,salary,7,143,todo,
+tests/pg/salary-register-late-days.pg.test.ts,pg_test,salary,7,143,done,cases 7/7 (test_pg_salary_register_late_days.py)
 tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,salary,5,81,done,cases 5/5 (test_pg_salary_run_booked_marks_employer.py)
 tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,salary,10,296,done,cases 10/10 (test_pg_salary_run_booking_claim.py; the concurrent claim on a scratch database)
 tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,done,cases 6/7 (test_pg_salary_run_payslip_sections_snapshot.py; the backfill replay dropped: schema-only baseline)
 tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,done,cases 4/4 (test_pg_salary_settings_p1.py); at f55bc8614
-tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,salary,4,112,todo,
+tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,salary,4,112,done,cases 4/4 (test_pg_salary_vacation_pay_source.py)
 tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,done,"cases 19/20 (services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01))"
 tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,pg_test,onboarding,3,278,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1306,todo,
@@ -5622,8 +5622,8 @@ tests/pg/unlink-supplier-invoice-voucher.pg.test.ts,pg_test,purchasing,20,655,to
 tests/pg/usage-requests.pg.test.ts,pg_test,platform,3,76,done,"services/api/src/api/tests/integrity/test_pg_usage_requests.py; cases 3/3 (1 split: the grants half dropped, PLAN 4.1 step 4)"
 tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,done,"services/api/src/api/tests/integrity/test_pg_usage_statements.py; cases 7/7 (2 split: the grants halves dropped, PLAN 4.1 step 4)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
-tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,todo,
-tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,todo,
+tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,done,cases 4/4 (test_pg_vacation_liability_remeasure.py); the DELETE grant half of the member case dropped under PLAN 4.1 step 4
+tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,done,cases 3/3 (test_pg_vacation_year_basis_default.py); the replay runs the baseline's own statement
 tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,todo,
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,reports,6,475,todo,
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,todo,

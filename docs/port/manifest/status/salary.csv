@@ -922,3 +922,14 @@ tests,tests/pg/salary-line-default-accounts.pg.test.ts,done,"cases 2/5 (test_pg_
 files,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_line_settles_variable_vacation_pay.py; cases 5/5
 tests,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,done,cases 5/5 (test_pg_salary_line_settles_variable_vacation_pay.py)
 chunks,salary.tests.02,done,"all 12 file rows closed; cases 90/94 (3 signing or behandlingshistorik cases needs_stub), 4 dropped: 3 one-time backfill replays, 1 EXECUTE grants case"
+files,tests/pg/salary-payment-file-versions.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_payment_file_versions.py; cases 7/7
+tests,tests/pg/salary-payment-file-versions.pg.test.ts,done,cases 7/7 (test_pg_salary_payment_file_versions.py)
+files,tests/pg/salary-register-late-days.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_register_late_days.py; cases 7/7
+tests,tests/pg/salary-register-late-days.pg.test.ts,done,cases 7/7 (test_pg_salary_register_late_days.py)
+files,tests/pg/salary-vacation-pay-source.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_vacation_pay_source.py; cases 4/4
+tests,tests/pg/salary-vacation-pay-source.pg.test.ts,done,cases 4/4 (test_pg_salary_vacation_pay_source.py)
+files,tests/pg/vacation-liability-remeasure.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_vacation_liability_remeasure.py; cases 4/4; the DELETE grant half of the member case dropped under PLAN 4.1 step 4
+tests,tests/pg/vacation-liability-remeasure.pg.test.ts,done,cases 4/4 (test_pg_vacation_liability_remeasure.py); the DELETE grant half of the member case dropped under PLAN 4.1 step 4
+files,tests/pg/vacation-year-basis-default.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_vacation_year_basis_default.py; cases 3/3; the replay runs the baseline's own statement
+tests,tests/pg/vacation-year-basis-default.pg.test.ts,done,cases 3/3 (test_pg_vacation_year_basis_default.py); the replay runs the baseline's own statement
+chunks,salary.tests.03,done,all 5 file rows closed; cases 25/25

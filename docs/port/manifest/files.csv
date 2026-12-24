@@ -12124,15 +12124,15 @@ tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,api,318,salary,sal
 tests/pg/salary-deviation-period.pg.test.ts,pg_test,api,116,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_deviation_period.py; cases 5/5
 tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,api,208,salary,salary.tests.02,done,"services/api/src/api/tests/integrity/test_pg_salary_line_default_accounts.py; cases 2/5; dropped: the 3 cases replaying the one-time data backfill 20261015010000 (fresh start, PLAN 1 Data; the bas2026 precedent); its value list is held in test_account_mapping.py"
 tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,api,119,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_line_settles_variable_vacation_pay.py; cases 5/5
-tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,api,187,salary,salary.tests.03,todo,
+tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,api,187,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_salary_payment_file_versions.py; cases 7/7
 tests/pg/salary-payment-files.pg.test.ts,pg_test,api,247,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_payment_files.py; cases 9/9
 tests/pg/salary-payslip-links.pg.test.ts,pg_test,api,108,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_payslip_links.py; at f55bc8614 (comment-only change); cases 3/5 (2 dropped: relrowsecurity/pg_policies assertions; no RLS PLAN 4.1 step 4)
-tests/pg/salary-register-late-days.pg.test.ts,pg_test,api,143,salary,salary.tests.03,todo,
+tests/pg/salary-register-late-days.pg.test.ts,pg_test,api,143,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_salary_register_late_days.py; cases 7/7
 tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,api,81,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_run_booked_marks_employer.py; cases 5/5
 tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,api,296,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_run_booking_claim.py; cases 10/10 (against the python_service port in api.salary.book_run; the has_function_privilege half of the service-role case dropped: PLAN 4.1 step 4)
 tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,api,244,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_run_payslip_sections_snapshot.py; cases 6/7 (1 dropped: replays the migration's one-time data backfill; schema-only baseline PLAN 1 Data)
 tests/pg/salary-settings-p1.pg.test.ts,pg_test,api,75,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_settings_p1.py; cases 4/4; at f55bc8614 (comment-only change)
-tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,api,112,salary,salary.tests.03,todo,
+tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,api,112,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_salary_vacation_pay_source.py; cases 4/4
 tests/pg/sales-orders.pg.test.ts,pg_test,api,510,invoicing,invoicing.tests.02,done,"services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01)"
 tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,pg_test,api,278,onboarding,onboarding.tests.02,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,api,1306,onboarding,onboarding.tests.01,todo,
@@ -12273,8 +12273,8 @@ tests/pg/upgrade/seed.sql,doc,knowledge,243,tooling,,replaced,
 tests/pg/usage-requests.pg.test.ts,pg_test,api,76,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_usage_requests.py; cases 3/3 run (1 split): the members' read through the CompanyScoped hook (company_scope, ORM), the kind and handled-after-created CHECKs, the bank_account/ai_document kinds and the manual statement status; the 'write nothing' half dropped under PLAN 4.1 step 4 (grants)"
 tests/pg/usage-statements.pg.test.ts,pg_test,api,155,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_usage_statements.py; cases 7/7 run (2 split): consents and statements read through the CompanyScoped hook (company_scope, ORM), usage_consents_one_open, the price and revoked-shape CHECKs, the company/period/kind key, the amount, billed, period and kind CHECKs; the two 'write nothing' halves dropped under PLAN 4.1 step 4 (grants)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,done,"services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run: one payslip line per claim, tenant-scoped composite FK, ON DELETE RESTRICT on booked and draft runs; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)"
-tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,api,135,salary,salary.tests.03,todo,
-tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,api,76,salary,salary.tests.03,todo,
+tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,api,135,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_liability_remeasure.py; cases 4/4; the DELETE grant half of the member case dropped under PLAN 4.1 step 4
+tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,api,76,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_year_basis_default.py; cases 3/3; the replay runs the baseline's own statement
 tests/pg/vat-check-reviews.pg.test.ts,pg_test,api,159,vat,vat.tests.02,todo,
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,api,475,reports,reports.tests.02,todo,
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,todo,

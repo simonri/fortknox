@@ -574,7 +574,7 @@ reconciliation.tests.02,reconciliation,tests,2,9,3217,tests/pg/account-reconcili
 reconciliation.tests.03,reconciliation,tests,2,1,331,tests/pg/match-batch-allocate-receivable-lines.pg.test.ts,tests/pg/match-batch-allocate-receivable-lines.pg.test.ts,done,1 of 1 rows closed
 reports.tests.02,reports,tests,4,3,2824,tests/pg/ledger-account-days.pg.test.ts,tests/pg/vat-declaration-ledger-days.pg.test.ts,todo,
 salary.tests.02,salary,tests,3,12,3420,tests/pg/employee-pay-basis-audit.pg.test.ts,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,done,"all 12 file rows closed; cases 90/94 (3 signing or behandlingshistorik cases needs_stub), 4 dropped: 3 one-time backfill replays, 1 EXECUTE grants case"
-salary.tests.03,salary,tests,3,5,653,tests/pg/salary-payment-file-versions.pg.test.ts,tests/pg/vacation-year-basis-default.pg.test.ts,todo,
+salary.tests.03,salary,tests,3,5,653,tests/pg/salary-payment-file-versions.pg.test.ts,tests/pg/vacation-year-basis-default.pg.test.ts,done,all 5 file rows closed; cases 25/25
 skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,todo,
 tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,tests/pg/tax-loss-carryforwards.pg.test.ts,todo,
 tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,done,15/15 files closed (part 1: 7
