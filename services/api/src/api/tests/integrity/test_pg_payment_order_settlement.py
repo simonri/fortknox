@@ -5,11 +5,10 @@ bank reported it executed, never by a row naming another of our payments); and t
 settlement when that row is deleted, keeping the order closed while another order covers the invoice.
 
 The triggers are kept SQL (settle_payment_order_on_supplier_payment, unsettle_payment_order_on_supplier_payment_delete)
-and run. create_payment_orders is a python_service RPC that banking ports with prepare.ts (stub
-api.transactions.payments.create_orders.create_payment_orders): the orders are written by
-tests/fixtures/payment_orders.create_order, which writes what the RPC's INSERT writes, and the RPC's own refusal
-(already_in_payment while an order's money left unmatched) is asserted in needs_stub tests: the second half of 'opens
-the order again', 'answers an order created while a match is undone' and the 'no third order' step of scenario B.
+and run. The orders are written by tests/fixtures/payment_orders.create_order, which writes what create_payment_orders'
+INSERT writes; the RPC's own refusal (already_in_payment while an order's money left unmatched) is asserted against
+api.transactions.payments.create_orders: the second half of 'opens the order again', 'answers an order created while a
+match is undone' and the 'no third order' step of scenario B.
 
 The invoice-before-order lock case needs a second connection that sees committed rows: it runs in a scratch database
 of its own (tests/fixtures/scratch.py).

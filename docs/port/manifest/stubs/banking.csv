@@ -267,3 +267,12 @@ api.billing.service.USAGE_PRICES,billing,banking.api.13,"src/lib/usage/kinds.ts:
 api.mcp.service.payments_connector_mode,mcp,banking.api.14,src/lib/connect/instance/upstreams.ts:paymentsConnectorMode (initiation_connect.register_connect_payments_provider reads the stub as no key; bankgiro_lookup)
 api.mcp.service.PAYMENTS_OPERATIONS,mcp,banking.api.14,"packages/connect-contract/src/index.ts:PAYMENTS_OPERATIONS and PAYMENTS_WRITE_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
 api.notifications.service.resolve_member_emails,channels,banking.api.15,src/lib/notifications/member-email.ts:resolveMemberEmails (the mail about a payment the bank did not carry out)
+api.skatteverket.service.resolve_skattekonto_ocr,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:resolveSkattekontoOcr
+api.skatteverket.service.read_reported_skattekonto_saldo,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:readReportedSkattekontoSaldo
+api.skatteverket.service.SKATTEKONTO_BANKGIRO,skatteverket,banking.api.15,"src/lib/skatteverket/skattekonto-ocr.ts:SKATTEKONTO_BANKGIRO (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)"
+api.agent.service.list_skattekonto_payment_due,agent,banking.api.15,src/lib/worklist/categories.ts:listSkattekontoPaymentDue
+api.reports.service.compute_vat_declaration,reports,banking.api.15,src/lib/reports/vat-declaration.ts:computeVatDeclaration
+api.vat.service.vat_period_deadline,vat,banking.api.15,src/lib/vat/filing-record-store.ts:vatPeriodDeadline
+api.tax.service.get_agi_payment_due_date,tax,banking.api.15,src/lib/tax/deadline-config.ts:getAgiPaymentDueDate
+api.tax.service.read_agi_payment_period_conflict,tax,banking.api.15,src/lib/deadlines/agi-payable-declaration.ts:readAgiPaymentPeriodConflict
+api.tax.service.AGI_RECEIPT_STATUSES,tax,banking.api.15,"src/lib/deadlines/agi-filed.ts:AGI_RECEIPT_STATUSES (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)"

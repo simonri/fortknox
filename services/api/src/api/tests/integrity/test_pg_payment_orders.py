@@ -9,12 +9,10 @@ composite cash account foreign key, the delete and truncate guards, the audit tr
 members-read half of RLS under tenancy's company_scope (PLAN 4.2). Orders are written by
 tests/fixtures/payment_orders.create_order, create_payment_orders' INSERT and 'created' event without its checks.
 
-The RPCs are python_service functions banking ports with src/lib/payments/orders (banking.api.15-17):
-create_payment_orders, claim_payment_orders_for_signing, rebatch_payment_orders_for_signing, release_payment_order,
-sweep_stale_payment_order_claims and resolve_payment_order. A case that asserts what one of them answers or writes
-(every refusal code, idempotency, the derived payee check, claims, rebatches, releases, the sweep, a person's
-resolution) is a needs_stub test against its stub, with the scenario and the values of the TS. Their write-role
-guard ('no write role') is needs_stub too.
+The RPCs are python_service functions banking ports with src/lib/payments/orders (banking.api.15-17). create_payment_orders,
+release_payment_order and resolve_payment_order run; a case that needs claim_payment_orders_for_signing,
+rebatch_payment_orders_for_signing or sweep_stale_payment_order_claims is a needs_stub test against its stub, with the scenario and
+the values of the TS.
 
 Dropped under PLAN 4.1 step 4 (no client database roles, no RLS; DECISIONS platform.tests.01): the EXECUTE grants of
 the RPCs (the second half of 'refuses a viewer, a non-member and any browser session' and of 'is for a member who may
@@ -456,7 +454,7 @@ class TestPaymentOrderLifecycle:
 
   async def test_accepts_settlement_only_on_an_executed_order(self, session: AsyncSession) -> None:
     """The CHECK half of 'accepts settlement only on an executed order, and an executed unmatched order still blocks a
-    new one'; the blocking half is the RPC's already_in_payment, in the needs_stub test below."""
+    new one'; the blocking half is the RPC's already_in_payment, in the test below."""
     world = await seed_payable(session)
     order_id = await new_order(session, world)
     payment_row_id = await self._submitted_with_payment_row(session, world, order_id)
