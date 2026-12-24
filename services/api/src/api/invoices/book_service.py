@@ -40,6 +40,9 @@ from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
 
 INVOICE_BOOKABLE_STATUSES = ("sent", "overdue")
+"""Where the revenue entry can still be created afterwards. A paid or partially paid invoice without a verifikat was
+settled by a payment that booked the whole sale (kontantmetoden, before a switch of method), which this step would
+double-post, or only the 1510 clearing, which needs a rättelse. Every settlement door books the sale first (sale_first)."""
 BULK_BOOK_MAX_INVOICES = 200
 
 _WARNING_EN = {

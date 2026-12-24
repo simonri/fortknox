@@ -256,7 +256,7 @@ files,src/app/api/invoices/bulk-book/__tests__/route.test.ts,done,delta b0b481b9
 routes,src/app/api/invoices/bulk-book/route.ts,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/bulk-book
 tests,src/app/api/invoices/bulk-book/__tests__/route.test.ts,done,cases 15/15 (test_bulk_book_route.py; issue_and_book_invoice and book_invoice_deferred run for real)
 files,src/lib/invoices/book-service.ts,done,delta b0b481b9d..f55bc8614: +26/-14; services/api/src/api/invoices/book_service.py (ported early by invoicing.api.01); at head by invoicing.delta.03
-files,src/lib/invoices/book-invoice-deferred.ts,delta,delta b0b481b9d..f55bc8614: +31/-12; services/api/src/api/invoices/book_service.py book_invoice_deferred (ported early by invoicing.api.01)
+files,src/lib/invoices/book-invoice-deferred.ts,done,delta b0b481b9d..f55bc8614: +31/-12; services/api/src/api/invoices/book_service.py book_invoice_deferred (ported early by invoicing.api.01); at head since bookkeeping.delta.28 and invoicing.delta.02; checked against the TS by invoicing.delta.13 part 2
 files,src/lib/invoices/issue-and-book-invoice.ts,done,delta b0b481b9d..f55bc8614: +279/-32; services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01); at head by invoicing.delta.03 (the test file stays open)
 db_objects,function:record_manual_invoice_delivery,done,services/api/src/api/invoices/issue_and_book.py record_manual_invoice_delivery
 files,src/app/api/invoices/[id]/mark-sent/route.ts,done,delta b0b481b9d..f55bc8614: +81/-143; services/api/src/api/invoices/mark_sent_endpoints.py (POST /invoices/{invoice_id}/mark-sent)
