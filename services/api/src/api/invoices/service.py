@@ -782,11 +782,12 @@ async def link_invoice_to_voucher(
   user_id: UUID | str | None,
   company_id: UUID | str,
   notes: str | None = None,
+  amount: Any = None,
 ) -> dict[str, Any]:
   """The `link_invoice_to_voucher` RPC (api.invoices.voucher_matching.link_invoice_to_voucher_rpc)."""
   from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
 
-  return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes)
+  return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes, amount)
 
 
 def get_vat_treatment_for_rate(rate: float) -> str:

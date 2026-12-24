@@ -45,11 +45,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
-from api.bookkeeping.actor_context import get_actor
 from api.bookkeeping.ore_rounding import ore_settlement_residual
 from api.common.business_event_links import link_business_events_to_draft
 from api.common.db.context import current_db_context
-from api.common.link_basis import door_link_basis, resolve_link_basis
+from api.common.link_basis import commit_actor_link_basis
 from api.dimensions.service import coerce_dimensions_bag
 from api.documents.carried_sek import document_carried_sek
 from api.reconciliation.db import plain_value
@@ -327,16 +326,6 @@ async def _booked_ore(session: AsyncSession, company: str, invoice_id: str, doc:
     return _ZERO
   carried = await document_carried_sek(session, UUID(company), "customer", UUID(invoice_id))
   return ore_settlement_residual(remaining, carried["sek"]) if carried["ok"] else _ZERO
-
-
-async def _link_basis(session: AsyncSession) -> str | None:
-  """resolve_link_basis('user_confirmed', p_actor_type): the commit actor, else the session's actor setting. A system
-  session with no user only marks the service door (_caller), which carried no actor setting in Accounted."""
-  actor = get_actor()
-  ctx = current_db_context(session)
-  if actor is None and ctx is not None and ctx.user_id is None and ctx.actor_type == "system":
-    return door_link_basis("user_confirmed", None)
-  return await resolve_link_basis(session, "user_confirmed", actor.type if actor is not None else None)
 
 
 async def match_batch_allocate(
@@ -729,7 +718,7 @@ async def _match_batch_allocate(
   voucher_number = committed["voucher_number"]
 
   paid_at = datetime.combine(tx_date, time(12), tzinfo=UTC)
-  link_basis = await _link_basis(session)
+  link_basis = await commit_actor_link_basis(session, "user_confirmed")
   results: list[dict[str, Any]] = []
   for alloc in ordered:
     amount = await _numeric(session, alloc["amount"])

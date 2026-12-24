@@ -5,8 +5,7 @@ settlement gate is api.invoices.sek_booked_settlement. Only the settlement side 
 kontantmetoden; supplier: 244x debit, or 19xx credit on kontantmetoden), which payment rows already use a voucher, and the
 invoice's own references differ, and each side passes those in.
 
-The supplier side (api.invoices.supplier_voucher_matching) runs on it; the customer side (api.invoices.voucher_matching)
-moves over with its own delta rows and imports only the tolerances until then.
+Both sides run on it: api.invoices.voucher_matching (customer) and api.invoices.supplier_voucher_matching.
 
 The TS computes on the doubles PostgREST handed it (floats here, roundOre as round_ore_double).
 """
@@ -493,3 +492,47 @@ def sek_booked_reason(reason: str, sek_total: float) -> str:
 def rank_voucher_candidates[T: Mapping[str, Any]](candidates: Sequence[T], limit: int) -> list[T]:
   """Highest confidence first, then the earliest voucher; at most `limit`."""
   return sorted(candidates, key=lambda c: (-c["confidence"], c["entry_date"]))[:limit]
+
+
+async def read_voucher(session: AsyncSession, company_id: Any, journal_entry_id: str) -> Mapping[str, Any] | None:
+  """The company's voucher a link names, whatever its status; None when it is not there or cannot be read."""
+  try:
+    async with session.begin_nested():
+      return (
+        (
+          await session.execute(
+            text("""
+              SELECT id::text AS id, voucher_series, voucher_number, entry_date, description, status, source_type, fiscal_period_id::text AS fiscal_period_id,
+                     company_id::text AS company_id
+                FROM journal_entries WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
+            """),
+            {"id": journal_entry_id, "c": str(company_id)},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError:
+    return None
+
+
+async def read_voucher_lines(session: AsyncSession, journal_entry_id: str) -> Sequence[Mapping[str, Any]]:
+  # amount_in_currency is the ONLY column quoted in a foreign invoice's currency: without it every FX line would be
+  # unconvertible and the validator would reject vouchers it should accept.
+  try:
+    async with session.begin_nested():
+      return (
+        (
+          await session.execute(
+            text(
+              "SELECT account_number, debit_amount, credit_amount, currency, amount_in_currency FROM journal_entry_lines"
+              + " WHERE journal_entry_id = CAST(:id AS uuid)"
+            ),
+            {"id": journal_entry_id},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError:
+    return []

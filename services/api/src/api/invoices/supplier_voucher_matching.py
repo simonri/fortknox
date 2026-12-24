@@ -62,6 +62,8 @@ from api.invoices.voucher_matching_shared import (
   locked_period_ids,
   number,
   rank_voucher_candidates,
+  read_voucher,
+  read_voucher_lines,
   score_named_voucher_candidate,
   score_voucher_candidate,
   sek_booked_reason,
@@ -324,49 +326,6 @@ async def _signed_bank_payment(session: AsyncSession, company_id: Any, supplier_
   return signed_payment.signed_bank_payment_details(payment) if payment else None
 
 
-async def _posted_voucher(session: AsyncSession, company_id: Any, journal_entry_id: str) -> Mapping[str, Any] | None:
-  try:
-    async with session.begin_nested():
-      return (
-        (
-          await session.execute(
-            text("""
-              SELECT id::text AS id, voucher_series, voucher_number, entry_date, description, status, source_type, fiscal_period_id::text AS fiscal_period_id,
-                     company_id::text AS company_id
-                FROM journal_entries WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-            """),
-            {"id": journal_entry_id, "c": str(company_id)},
-          )
-        )
-        .mappings()
-        .one_or_none()
-      )
-  except DBAPIError:
-    return None
-
-
-async def _voucher_lines(session: AsyncSession, journal_entry_id: str) -> Sequence[Mapping[str, Any]]:
-  # amount_in_currency is the ONLY column quoted in a foreign invoice's currency: without it every FX line would be
-  # unconvertible and the validator would reject vouchers it should accept.
-  try:
-    async with session.begin_nested():
-      return (
-        (
-          await session.execute(
-            text(
-              "SELECT account_number, debit_amount, credit_amount, currency, amount_in_currency FROM journal_entry_lines"
-              + " WHERE journal_entry_id = CAST(:id AS uuid)"
-            ),
-            {"id": journal_entry_id},
-          )
-        )
-        .mappings()
-        .all()
-      )
-  except DBAPIError:
-    return []
-
-
 async def validate_voucher_for_supplier_invoice_link(
   session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], journal_entry_id: str, amount: Any = None
 ) -> ValidateSupplierVoucherResult:
@@ -389,7 +348,7 @@ async def validate_voucher_for_supplier_invoice_link(
   if signed is not None:
     return _refused("SI_BANK_PAYMENT_UNDER_WAY", signed)
 
-  voucher = await _posted_voucher(session, company_id, journal_entry_id)
+  voucher = await read_voucher(session, company_id, journal_entry_id)
   if voucher is None:
     return _refused("LINK_SI_VOUCHER_VOUCHER_NOT_FOUND")
   if voucher["status"] != "posted":
@@ -402,7 +361,7 @@ async def validate_voucher_for_supplier_invoice_link(
   if (voucher["source_type"] or "") in EXCLUDED_SOURCE_TYPES:
     return _refused(no_side_code, {"source_type": voucher["source_type"]})
 
-  lines = await _voucher_lines(session, journal_entry_id)
+  lines = await read_voucher_lines(session, journal_entry_id)
   if not lines:
     return _refused(no_side_code)
 

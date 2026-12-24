@@ -833,8 +833,18 @@ async def commit_invoice_voucher_link(session: AsyncSession, company_id: UUID | 
   """commitInvoiceVoucherLink: link_invoice_to_voucher, which posts a kursdifferens verifikat when the rates differ."""
   from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
 
-  _unported_door_params("commitInvoiceVoucherLink", input_, "amount", "business_events")
-  return await link_invoice_to_voucher_rpc(session, input_["invoice_id"], input_["journal_entry_id"], user_id, company_id, input_.get("notes"))
+  events = input_.get("business_events") or {}
+  return await link_invoice_to_voucher_rpc(
+    session,
+    input_["invoice_id"],
+    input_["journal_entry_id"],
+    user_id,
+    company_id,
+    input_.get("notes"),
+    input_.get("amount"),
+    event_ids=events.get("ids"),
+    event_mode=events.get("mode"),
+  )
 
 
 async def commit_supplier_invoice_voucher_link(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
