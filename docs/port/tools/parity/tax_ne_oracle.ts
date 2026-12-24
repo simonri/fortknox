@@ -104,11 +104,7 @@ export async function tables(): Promise<unknown> {
     sida2_labels: types.NE_SIDA2_LABELS,
     balans_codes: sru.NE_BALANS_FIELD_CODES,
     codes: sru.NE_SRU_FIELD_CODES,
-    sida2_codes: [
-      sru.R12_FIELD_CODE,
-      sru.R13_FIELD_CODE,
-      sru.R14_FIELD_CODE,
-    ],
+    sida2_codes: [sru.R12_FIELD_CODE, sru.R13_FIELD_CODE, sru.R14_FIELD_CODE],
   };
 }
 
