@@ -499,6 +499,11 @@ class TestGuards:
     with pytest.raises(Ink2DeclarationError, match="Fiscal period not found"):
       await generate_ink2_declaration(session, company.id, period_id)
 
+  async def test_a_malformed_period_id_is_not_found_and_leaves_the_transaction_usable(self, session: AsyncSession, company: Company) -> None:
+    with pytest.raises(Ink2DeclarationError, match="Fiscal period not found"):
+      await generate_ink2_declaration(session, company.id, "not-a-uuid")
+    assert (await session.execute(text("SELECT 1"))).scalar_one() == 1
+
   async def test_accepts_an_ekonomisk_forening(self, books: Books, company: Company) -> None:
     await company.settings(company_name="Testkooperativet ek. för.", org_number="7696001234", entity_type="ekonomisk_forening")
     period_id = await company.period()

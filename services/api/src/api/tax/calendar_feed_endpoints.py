@@ -26,7 +26,7 @@ from api.companies.company_access import read_live_membership
 from api.deadlines.rows import DEADLINE_COLUMNS
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.postgres import AsyncSession, DBSession
-from api.settings import settings
+from api.settings import Environment, settings
 from api.tax.ics_generator import generate_calendar_feed
 from api.tax.router import router
 
@@ -60,7 +60,12 @@ _FEED_COLUMNS = (
 
 
 def _feed_response(row: Any) -> Response:
-  """The feed with the two forms of its subscription link."""
+  """The feed with the two forms of its subscription link.
+
+  Fails closed in production: the setting's http:// default would mint a link that carries the feed's bearer token over an
+  unencrypted channel."""
+  if settings.ENV == Environment.production and not ("API_BASE_URL" in settings.model_fields_set and settings.API_BASE_URL):
+    raise RuntimeError("FORTKNOX_API_BASE_URL must be set in production")
   feed = pg_row(row)
   url = f"{settings.API_BASE_URL.rstrip('/')}/calendar/feed/{feed['feed_token']}"
   return JSONResponse({"data": {**feed, "webcalUrl": f"webcal://{url.partition('://')[2]}", "httpsUrl": url}})

@@ -8,7 +8,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.models.user import User
-from api.settings import settings
+from api.settings import Environment, settings
 from api.tax import calendar_feed_endpoints
 from api.tests.bookkeeping.conftest import anonymous
 from api.tests.tax.conftest import Clock, Database
@@ -38,6 +38,31 @@ class TestTheCompanysFeed:
     assert feed["httpsUrl"] == f"{settings.API_BASE_URL}/calendar/feed/{feed['feed_token']}"
     assert feed["webcalUrl"] == re.sub(r"^https?", "webcal", feed["httpsUrl"])
     assert (await client.get(URL)).json()["data"] == feed
+
+  async def test_production_never_answers_a_link_on_the_default_base_url(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    token = (await client.post(URL)).json()["data"]["feed_token"]
+    production = settings.model_copy(update={"ENV": Environment.production})
+    production.model_fields_set.discard("API_BASE_URL")
+    monkeypatch.setattr(calendar_feed_endpoints, "settings", production)
+    for method, body in (("GET", None), ("PUT", {"include_invoices": False}), ("DELETE", None)):
+      response = await client.request(method, URL, json=body)
+      assert response.status_code == 500
+      assert token not in response.text and "webcalUrl" not in response.text
+
+    production.API_BASE_URL = "https://api.example.se"
+    feed = (await client.get(URL)).json()["data"]
+    assert feed["httpsUrl"] == f"https://api.example.se/calendar/feed/{feed['feed_token']}"
+    assert feed["webcalUrl"] == f"webcal://api.example.se/calendar/feed/{feed['feed_token']}"
+
+  async def test_production_does_not_create_a_feed_without_a_base_url(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    production = settings.model_copy(update={"ENV": Environment.production, "API_BASE_URL": ""})
+    monkeypatch.setattr(calendar_feed_endpoints, "settings", production)
+    response = await client.post(URL)
+    assert response.status_code == 500 and "webcalUrl" not in response.text
 
   async def test_a_second_feed_is_409(self, client: httpx.AsyncClient, db: Database, company: UUID) -> None:
     await client.post(URL)
