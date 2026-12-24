@@ -4,16 +4,26 @@ stored underlag of a run's remeasurement (vacation_liability_remeasurements) is 
 booking."""
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.dimensions.resolver import coerce_dimensions_bag, dimensions_bag_key
+from api.parties.collation import SvKey, en_key
 from api.salary.rows import db_message, update_returning, upsert_returning
+
+if TYPE_CHECKING:
+  from api.salary.vacation_liability_valuation import VacationLiabilityValuation
 
 
 class VacationLiabilityRemeasureError(Exception):
   """The TS's plain `new Error(...)`: a run's remeasurement could not be stored, so its vouchers must not post."""
+
+
+async def dimension_bag_order(session: AsyncSession, valuation: "VacationLiabilityValuation") -> SvKey:
+  """build_remeasure_plan's bag_order: the employees' dimension bags ranked as the TS's localeCompare sorts them."""
+  return await en_key((dimensions_bag_key(coerce_dimensions_bag(row["default_dimensions"])) for row in valuation["rows"]), session)
 
 
 async def plan_vacation_liability_remeasure(session: AsyncSession, company_id: Any, as_of: str, *, in_flight_run_id: str | None = None) -> dict[str, Any]:

@@ -1,6 +1,6 @@
 """The verifikat of a semesterlöneskuld remeasurement, from a valuation, the booked specification per employee and the
 booked balances (port of src/lib/salary/vacation-liability-plan.ts, ported early by salary.delta.11). Pure:
-vacation_liability_remeasure reads the inputs and posts. Computed on the TS's doubles; the lines carry Decimals."""
+vacation_liability_remeasure reads the inputs, ranks the dimension bags (dimension_bag_order) and posts. Computed on the TS's doubles; the lines carry Decimals."""
 
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
@@ -101,9 +101,15 @@ def _allocate(total: float, weights: Sequence[float]) -> list[float]:
 
 
 def build_remeasure_plan(
-  valuation: "VacationLiabilityValuation", spec: Sequence[BookedVacationSpecRow], *, booked_2920: float, booked_2940: float
+  valuation: "VacationLiabilityValuation",
+  spec: Sequence[BookedVacationSpecRow],
+  *,
+  booked_2920: float,
+  booked_2940: float,
+  bag_order: Callable[[str], int],
 ) -> RemeasurePlan:
-  """The plan from a valuation, the booked specification per employee and the booked balances. Pure."""
+  """The plan from a valuation, the booked specification per employee and the booked balances. Pure. bag_order ranks a
+  dimensions_bag_key as localeCompare does (vacation_liability_remeasure.dimension_bag_order)."""
   value_by_id: dict[str, VacationLiabilityEmployeeValue] = {row["employee_id"]: row for row in valuation["rows"]}
   spec_by_id = {row["employee_id"]: row for row in spec}
   ids = list(dict.fromkeys([*(r["employee_id"] for r in valuation["rows"]), *(r["employee_id"] for r in spec)]))
@@ -175,6 +181,7 @@ def build_remeasure_plan(
         # No employee to carry a rest (a liability with nobody behind it): it books on 7290 without dimensions.
         orphan=0 if rows else difference_2920,
         orphan_account=_DEFAULT_CHANGE_ACCOUNT,
+        bag_order=bag_order,
       ),
       *_side_lines(
         rows,
@@ -184,6 +191,7 @@ def build_remeasure_plan(
         text=REMEASURE_AVGIFTER_LINE_TEXT,
         orphan=0 if rows else difference_2940,
         orphan_account=SALARY_ACCOUNTS["VACATION_AVGIFTER_EXPENSE"],
+        bag_order=bag_order,
       ),
     ],
   }
@@ -198,6 +206,7 @@ def _side_lines(
   text: str,
   orphan: float,
   orphan_account: str,
+  bag_order: Callable[[str], int],
 ) -> list[RemeasureLine]:
   """One side of the verifikat: cost buckets per account and dimensions bag, the liability as one line."""
   buckets: dict[tuple[str, str], dict[str, Any]] = {}
@@ -210,7 +219,7 @@ def _side_lines(
     bucket["amount"] = round_ore_double(bucket["amount"] + amount)
   if round_ore_double(orphan) != 0:
     buckets[(orphan_account, "")] = {"dimensions": None, "amount": round_ore_double(orphan)}
-  costs = sorted((item for item in buckets.items() if item[1]["amount"] != 0), key=lambda item: item[0])
+  costs = sorted((item for item in buckets.items() if item[1]["amount"] != 0), key=lambda item: (item[0][0], bag_order(item[0][1])))
   total = _sum([bucket["amount"] for _, bucket in costs])
   if abs(total) <= DRIFT_TOLERANCE_SEK and all(abs(bucket["amount"]) <= DRIFT_TOLERANCE_SEK for _, bucket in costs):
     return []

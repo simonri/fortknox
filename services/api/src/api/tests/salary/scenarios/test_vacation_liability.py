@@ -23,6 +23,7 @@ from api.salary import calculation_engine, semesterberedning, vacation_liability
 from api.salary.semesterberedning import day_value_sek, preview_vacation_year_close
 from api.salary.vacation_liability_days import VacationLiabilityDays
 from api.salary.vacation_liability_plan import RemeasureLine, build_remeasure_plan
+from api.salary.vacation_liability_remeasure import dimension_bag_order
 from api.salary.vacation_liability_valuation import VacationLiabilityValuation, compute_vacation_liability
 from api.tests.ledger.conftest import insert_period
 from api.tests.salary.conftest import insert_employee, insert_row, insert_run, insert_run_employee
@@ -179,6 +180,7 @@ async def run_true_up(books: Books, inputs: TrueUpInputs, expected: TrueUpExpect
     else [],
     booked_2920=inputs.booked_2920,
     booked_2940=inputs.booked_2940,
+    bag_order=await dimension_bag_order(books.session, valuation),
   )
   assert (
     TrueUpExpected(
