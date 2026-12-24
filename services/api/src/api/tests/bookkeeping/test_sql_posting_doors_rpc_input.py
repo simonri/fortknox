@@ -95,7 +95,7 @@ FUNCTIONS: dict[str, tuple[tuple[Any, str], ...]] = {
     (supplier_invoices_service, "link_supplier_invoice_to_voucher"),
     (voucher_settlement_rpc, "link_supplier_invoice_to_voucher"),
   ),
-  "create_expense_payout_batch": ((claims_service, "create_expense_payout_batch"), (payout_batch_rpc, "create_expense_payout_batch")),
+  "create_expense_payout_batch": ((payout_batch_rpc, "create_expense_payout_batch"),),
 }
 # The parameters the doors name only when they send them (Accounted's bodies leave them out otherwise).
 OPTIONAL = {"p_event_ids", "p_event_mode", "p_amount", "p_fee_lines", "p_cash_lines", "p_debt_lines"}

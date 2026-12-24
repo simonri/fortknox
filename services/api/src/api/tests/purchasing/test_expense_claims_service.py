@@ -1,5 +1,4 @@
-"""Port of src/lib/expenses/__tests__/expense-claims-service.test.ts (purchasing.api.04) over
-api.expenses.claims_service.
+"""Port of src/lib/expenses/__tests__/expense-claims-service.test.ts over api.expenses.claims_service.
 
 The TS mocked the engine (createJournalEntry, findFiscalPeriod, reverseEntry), linkToJournalEntry, Riksbanken, the
 payslip lookup and the Supabase client with queued results. Here the service runs against real rows and the real
@@ -17,10 +16,12 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine
-from api.expenses import claims_service
+from api.agent import service as agent
+from api.bookkeeping import engine, storno_service
+from api.expenses import claims_service, payout_batch_rpc
 from api.expenses.claims_service import Failure, create_payout_batch, delete_expense_claim, register_expense_claim
 from api.models.user import User
+from api.salary import invalidate_calculation
 from api.salary import service as salary_service
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_document, insert_inbox_item, refuse
@@ -36,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ACCOUNTS = ("5410", "5810", "6110", "4531", "6992", "2641", "2645", "2614", "2893", "2820", "2018", "1930", "1935")
+ACCOUNTS = ("5410", "5810", "6110", "6540", "4531", "4535", "4545", "4598", "6541", "6992", "2641", "2645", "2614", "2893", "2820", "2018", "1930", "1935")
 
 
 @pytest_asyncio.fixture
@@ -60,11 +61,11 @@ def journal(monkeypatch: pytest.MonkeyPatch) -> Journal:
   seen = Journal()
   real = engine.create_journal_entry
 
-  async def create(session: Any, company_id: Any, user_id: Any, input_: dict[str, Any]) -> Any:
+  async def create(session: Any, company_id: Any, user_id: Any, input_: dict[str, Any], *args: Any) -> Any:
     seen.inputs.append(input_)
     if seen.fail is not None:
       raise seen.fail
-    return await real(session, company_id, user_id, input_)
+    return await real(session, company_id, user_id, input_, *args)
 
   monkeypatch.setattr(engine, "create_journal_entry", create)
   return seen
@@ -126,6 +127,28 @@ CLAIM = {
   "expense_account": "5410",
   "claimant_name": "Joakim Hansson",
 }
+
+
+async def document_link(session: AsyncSession, document: UUID) -> tuple[str | None, str | None, Any]:
+  row = (
+    await session.execute(text("SELECT journal_entry_id::text, link_basis, link_evidence FROM document_attachments WHERE id = :id"), {"id": document})
+  ).one()
+  return row[0], row[1], row[2]
+
+
+async def item_pointer(session: AsyncSession, inbox_item: UUID) -> str | None:
+  return (await session.execute(text("SELECT created_journal_entry_id::text FROM invoice_inbox_items WHERE id = :id"), {"id": inbox_item})).scalar_one()
+
+
+async def store_vat_row(session: AsyncSession, company: UUID, account: str, treatment: str | None, rate: float | None) -> None:
+  await session.execute(
+    text("UPDATE chart_of_accounts SET default_vat_treatment = :t, default_vat_rate = :r WHERE company_id = :c AND account_number = :a"),
+    {"t": treatment, "r": None if rate is None else Decimal(str(rate)), "c": company, "a": account},
+  )
+
+
+TONER = {**CLAIM, "description": "Toner", "expense_date": "2026-11-16", "amount": 329, "vat_amount": 65.8, "claimant_name": "Joakim"}
+RECEIPT = {**CLAIM, "description": "Kvitto", "amount": 100, "vat_amount": 0, "claimant_name": "Joakim"}
 
 
 def ok(result: Any) -> dict[str, Any]:
@@ -250,10 +273,120 @@ class TestRegisterExpenseClaim:
         },
       )
     )
-    anchored = (await session.execute(text("SELECT journal_entry_id FROM document_attachments WHERE id = :id"), {"id": document})).scalar_one()
-    assert str(anchored) == claim["journal_entry_id"]
-    settled = (await session.execute(text("SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :id"), {"id": inbox_item})).scalar_one()
-    assert str(settled) == claim["journal_entry_id"]
+    assert await document_link(session, document) == (claim["journal_entry_id"], "user_created", None)
+    assert await item_pointer(session, inbox_item) == claim["journal_entry_id"]
+    assert claim["metadata"] == {"inbox_item_id": str(inbox_item)}
+
+  # crm#2018: an agent staged the claim with inbox_item_id only; the item was marked booked and the verifikat carried no
+  # underlag.
+  async def test_attaches_the_inbox_items_own_document_when_the_caller_sent_only_inbox_item_id(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID
+  ) -> None:
+    document = await insert_document(session, company, user.id)
+    inbox_item = await insert_inbox_item(session, company, user.id, document_id=document)
+    claim = ok(await register_expense_claim(session, company, user.id, {**TONER, "inbox_item_id": str(inbox_item)}))
+    assert claim["document_id"] == str(document)
+    assert await document_link(session, document) == (claim["journal_entry_id"], "user_created", None)
+
+  async def test_attaches_the_inbox_items_document_not_a_different_document_id_sent_with_it(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID
+  ) -> None:
+    document, other = await insert_document(session, company, user.id), await insert_document(session, company, user.id)
+    inbox_item = await insert_inbox_item(session, company, user.id, document_id=document)
+    claim = ok(await register_expense_claim(session, company, user.id, {**TONER, "document_id": str(other), "inbox_item_id": str(inbox_item)}))
+    assert claim["document_id"] == str(document)
+    assert (await document_link(session, document))[0] == claim["journal_entry_id"]
+    assert (await document_link(session, other))[0] is None
+
+  async def test_links_nothing_for_an_inbox_item_without_a_document_and_no_document_id(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    inbox_item = await insert_inbox_item(session, company, user.id)
+    with recorded(session, monkeypatch) as statements:
+      claim = ok(await register_expense_claim(session, company, user.id, {**TONER, "amount": 100, "vat_amount": 0, "inbox_item_id": str(inbox_item)}))
+    assert claim["document_id"] is None
+    assert [s for s in statements if "FROM document_attachments WHERE id" in s] == []
+    assert await count(session, "document_attachments", company) == 0
+
+  # accounted#14: the item stamp overwrote any pointer, so the same underlag registered twice kept two posted verifikat.
+  async def test_refuses_an_inbox_item_another_verifikat_still_books_before_writing_anything(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, journal: Journal
+  ) -> None:
+    inbox_item = await insert_inbox_item(session, company, user.id, created_journal_entry_id=await posted_entry(session, company, user))
+    result = await register_expense_claim(session, company, user.id, {**RECEIPT, "inbox_item_id": str(inbox_item)})
+    assert result == Failure("INBOX_ITEM_BOOKED")
+    assert journal.inputs == []
+    assert await count(session, "expense_claims", company) == 0
+
+  async def test_refuses_an_utlagg_of_an_item_whose_other_half_is_booked_already_before_writing_anything(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, journal: Journal, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    asked: list[tuple[Any, Any]] = []
+
+    async def refuse_when_pair_booked(_session: Any, company_id: Any, item_id: Any) -> dict[str, Any]:
+      asked.append((company_id, item_id))
+      return {
+        "ok": False,
+        "code": "INBOX_ITEM_PAIR_ALREADY_BOOKED",
+        "details": {"inbox_item_id": item_id, "sibling_item_id": "item-receipt", "sibling_kind": "receipt", "journal_entry_id": "je-66", "voucher": "A66"},
+        "message_sv": "Kvittot från samma köp är redan bokfört på verifikat A66. Lägg till det här underlaget där i stället, så bokförs köpet inte två gånger.",
+        "message_en": "The receipt from the same purchase is booked already on voucher A66.",
+      }
+
+    monkeypatch.setattr(agent, "refuse_when_pair_booked", refuse_when_pair_booked)
+    inbox_item = await insert_inbox_item(session, company, user.id)
+    result = await register_expense_claim(session, company, user.id, {**RECEIPT, "inbox_item_id": str(inbox_item)})
+    assert isinstance(result, Failure) and result.code == "INBOX_ITEM_PAIR_BOOKED"
+    assert result.detail is not None and "A66" in result.detail
+    assert asked == [(company, str(inbox_item))]
+    assert journal.inputs == []
+    assert await count(session, "expense_claims", company) == 0
+
+  async def test_loses_the_claim_to_a_concurrent_registration_reverses_its_verifikat_removes_its_row_attaches_nothing(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    document = await insert_document(session, company, user.id)
+    inbox_item = await insert_inbox_item(session, company, user.id)
+    winner = await posted_entry(session, company, user)
+    real = engine.create_journal_entry
+    entries: list[str] = []
+
+    async def stamped_first(*args: Any) -> Any:
+      entry = await real(*args)
+      entries.append(str(entry["id"]))
+      await session.execute(text("UPDATE invoice_inbox_items SET created_journal_entry_id = :je WHERE id = :id"), {"je": winner, "id": inbox_item})
+      return entry
+
+    monkeypatch.setattr(engine, "create_journal_entry", stamped_first)
+    result = await register_expense_claim(session, company, user.id, {**RECEIPT, "document_id": str(document), "inbox_item_id": str(inbox_item)})
+    assert result == Failure("INBOX_ITEM_BOOKED")
+    status, reversed_by = await entry_status(session, entries[0])
+    assert status == "reversed" and reversed_by is not None
+    assert await count(session, "expense_claims", company) == 0
+    assert (await document_link(session, document))[0] is None
+    assert await count(session, "document_attachments", company) == 1
+    assert await item_pointer(session, inbox_item) == str(winner)
+
+  async def test_replaces_a_stale_pointer_at_a_reversed_verifikat_exactly_that_value(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    document = await insert_document(session, company, user.id)
+    first = ok(await register_expense_claim(session, company, user.id, {**RECEIPT, "document_id": str(document)}))
+    stale = first["journal_entry_id"]
+    ok(await delete_expense_claim(session, company, user.id, first["id"]))
+    inbox_item = await insert_inbox_item(session, company, user.id, created_journal_entry_id=UUID(stale))
+    options: list[Any] = []
+    real = claims_service.claim_inbox_item_for_entry
+
+    async def claim_item(*args: Any) -> Any:
+      options.append(args[4])
+      return await real(*args)
+
+    monkeypatch.setattr(claims_service, "claim_inbox_item_for_entry", claim_item)
+    claim = ok(await register_expense_claim(session, company, user.id, {**RECEIPT, "document_id": str(document), "inbox_item_id": str(inbox_item)}))
+    assert [o.expected for o in options] == [stale]
+    assert await item_pointer(session, inbox_item) == claim["journal_entry_id"]
+    assert (await entry_status(session, claim["journal_entry_id"]))[0] == "posted"
 
   async def test_copies_an_already_anchored_receipt_instead_of_re_pointing_it_bfl_immutability(
     self, session: AsyncSession, company: UUID, user: User, period: UUID
@@ -278,6 +411,7 @@ class TestRegisterExpenseClaim:
     )
     assert copy["id"] != document
     assert (copy["storage_path"], copy["sha256_hash"]) == (original["storage_path"], original["sha256_hash"])
+    assert (copy["link_basis"], copy["link_evidence"]) == ("user_created", None)
     still = (await session.execute(text("SELECT journal_entry_id FROM document_attachments WHERE id = :id"), {"id": document})).scalar_one()
     assert still == old_entry
     stored = await claim_row(session, claim["id"])
@@ -317,6 +451,44 @@ class TestRegisterExpenseClaim:
     # Displayed VAT: no 2641 line, so the claim carries zero deductible VAT.
     assert claim["vat_sek"] == 0
 
+  async def test_a_privately_paid_eu_reverse_charge_invoice_posts_its_fiktiv_moms_in_sek_the_person_owed_the_net_crm_1377(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID
+  ) -> None:
+    # The lines build_supplier_invoice_privately_paid_lines hands over for one EUR row on 4535 (which reports ruta 21
+    # itself, so no basis pair).
+    claim = ok(
+      await register_expense_claim(
+        session,
+        company,
+        user.id,
+        {
+          **CLAIM,
+          "description": "Faktura RC-1",
+          "expense_date": "2026-10-21",
+          "amount": 180,
+          "vat_amount": 0,
+          "currency": "EUR",
+          "exchange_rate": 11.123,
+          "expense_account": "4535",
+          "claimant_name": "Ägare",
+          "lines": [
+            {"account_number": "4535", "debit_amount": 180, "credit_amount": 0},
+            {"account_number": "2645", "debit_amount": 45, "credit_amount": 0},
+            {"account_number": "2614", "debit_amount": 0, "credit_amount": 45},
+            {"account_number": "2893", "debit_amount": 0, "credit_amount": 180},
+          ],
+        },
+      )
+    )
+    assert await entry_lines(session, claim["journal_entry_id"]) == [
+      ("4535", Decimal("2002.14"), Decimal(0)),
+      ("2645", Decimal("500.54"), Decimal(0)),
+      ("2614", Decimal(0), Decimal("500.54")),
+      ("2893", Decimal(0), Decimal("2002.14")),
+    ]
+    stored = await claim_row(session, claim["id"])
+    assert stored is not None and (stored["amount_sek"], stored["vat_sek"]) == (Decimal("2002.14"), 0)
+
   async def test_rejects_unbalanced_custom_lines_before_touching_the_ledger(
     self, session: AsyncSession, company: UUID, user: User, period: UUID, journal: Journal
   ) -> None:
@@ -334,6 +506,29 @@ class TestRegisterExpenseClaim:
       },
     )
     assert isinstance(result, Failure) and result.code == "INVALID_LINES"
+    assert journal.inputs == []
+
+  async def test_rejects_custom_lines_that_balance_only_before_each_line_is_rounded(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, journal: Journal
+  ) -> None:
+    result = await register_expense_claim(
+      session,
+      company,
+      user.id,
+      {
+        **CLAIM,
+        "description": "x",
+        "amount": 200.01,
+        "vat_amount": 0,
+        "claimant_name": "Joakim",
+        "lines": [
+          {"account_number": "5410", "debit_amount": 100.004, "credit_amount": 0},
+          {"account_number": "5420", "debit_amount": 100.004, "credit_amount": 0},
+          {"account_number": "2893", "debit_amount": 0, "credit_amount": 200.01},
+        ],
+      },
+    )
+    assert isinstance(result, Failure) and (result.code, result.detail) == ("INVALID_LINES", "unbalanced")
     assert journal.inputs == []
 
   async def test_rejects_custom_lines_whose_liability_credit_does_not_match_the_gross(
@@ -394,7 +589,7 @@ def payout_rpc(monkeypatch: pytest.MonkeyPatch) -> PayoutRpc:
       return await rpc.answer(session)
     return rpc.answer
 
-  monkeypatch.setattr(claims_service, "create_expense_payout_batch", call)
+  monkeypatch.setattr(payout_batch_rpc, "create_expense_payout_batch", call)
   return rpc
 
 
@@ -517,10 +712,31 @@ class TestDeleteExpenseClaim:
     assert await claim_row(session, registered["id"]) is not None
 
   async def test_on_a_draft_payslip_removes_the_line_first_then_the_storno_then_the_claim(
-    self, session: AsyncSession, company: UUID, user: User, registered: dict[str, Any]
+    self, session: AsyncSession, company: UUID, user: User, registered: dict[str, Any], monkeypatch: pytest.MonkeyPatch
   ) -> None:
     line = await payslip_line(session, company, user, registered["id"])
+    run = (
+      await session.execute(
+        text("""
+          UPDATE salary_run_employees e SET calculation_breakdown = '{"steps": []}'::jsonb FROM salary_line_items l
+           WHERE l.id = :id AND e.id = l.salary_run_employee_id RETURNING e.salary_run_id::text
+        """),
+        {"id": line},
+      )
+    ).scalar_one()
+    invalidated: list[tuple[Any, str]] = []
+    real = invalidate_calculation.invalidate_run_calculation
+
+    async def invalidate(session_: Any, company_id: Any, *, salary_run_id: str) -> Any:
+      assert (await session.execute(text("SELECT count(*) FROM salary_line_items WHERE id = :id"), {"id": line})).scalar_one() == 1
+      invalidated.append((company_id, salary_run_id))
+      return await real(session_, company_id, salary_run_id=salary_run_id)
+
+    monkeypatch.setattr(invalidate_calculation, "invalidate_run_calculation", invalidate)
     result = ok(await delete_expense_claim(session, company, user.id, registered["id"]))
+    assert invalidated == [(str(company), run)]
+    breakdown = await session.execute(text("SELECT calculation_breakdown FROM salary_run_employees WHERE salary_run_id = CAST(:r AS uuid)"), {"r": run})
+    assert breakdown.scalar_one() is None
     status, reversed_by = await entry_status(session, registered["journal_entry_id"])
     assert result == {"ok": True, "reversal_entry_id": str(reversed_by)}
     assert status == "reversed"
@@ -540,6 +756,28 @@ class TestDeleteExpenseClaim:
   async def test_reverses_the_verifikat_and_removes_the_row(self, session: AsyncSession, company: UUID, user: User, registered: dict[str, Any]) -> None:
     result = ok(await delete_expense_claim(session, company, user.id, registered["id"]))
     status, reversed_by = await entry_status(session, registered["journal_entry_id"])
+    assert status == "reversed"
+    assert result == {"ok": True, "reversal_entry_id": str(reversed_by)}
+    assert await claim_row(session, registered["id"]) is None
+
+  # After a rättelse the claim names the corrected verifikat: that one is in the books, so that one is stornoed. Left on the
+  # reversed original, the claim would read as stornoed already and go without a storno, the correction still posted.
+  async def test_stornos_the_corrected_verifikat_a_claim_names_after_a_rattelse_never_skipping_the_storno(
+    self, session: AsyncSession, company: UUID, user: User, registered: dict[str, Any]
+  ) -> None:
+    corrected = await storno_service.correct_entry(
+      session,
+      company,
+      user.id,
+      registered["journal_entry_id"],
+      [{"account_number": "6110", "debit_amount": 500, "credit_amount": 0}, {"account_number": "2893", "debit_amount": 0, "credit_amount": 500}],
+    )
+    correction = str(corrected["corrected"]["id"])
+    await session.execute(
+      text("UPDATE expense_claims SET journal_entry_id = CAST(:je AS uuid) WHERE id = CAST(:id AS uuid)"), {"je": correction, "id": registered["id"]}
+    )
+    result = ok(await delete_expense_claim(session, company, user.id, registered["id"]))
+    status, reversed_by = await entry_status(session, correction)
     assert status == "reversed"
     assert result == {"ok": True, "reversal_entry_id": str(reversed_by)}
     assert await claim_row(session, registered["id"]) is None
@@ -641,3 +879,98 @@ class TestRegisterExpenseClaimCustomLinesFromASupplierInvoice:
     )
     for line in journal.inputs[0]["lines"]:
       assert "dimensions" not in line
+
+
+# ── registerExpenseClaim: omvänd skattskyldighet on a receipt from abroad (crm#1028) ───────────────────────────────
+
+SAAS = {
+  "description": "SaaS-abonnemang",
+  "expense_date": "2026-09-01",
+  "amount": 25,
+  "vat_amount": 0,
+  "currency": "USD",
+  "exchange_rate": 10.5,
+  "expense_account": "6540",
+  "claimant_name": "Ägare",
+}
+
+
+class TestRegisterExpenseClaimReverseChargeOnAReceiptFromAbroad:
+  async def test_books_the_fiktiv_moms_and_the_ruta_22_basis_pair_on_the_sek_amount_balanced(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, journal: Journal
+  ) -> None:
+    claim = ok(await register_expense_claim(session, company, user.id, {**SAAS, "reverse_charge": "non_eu_services"}))
+    lines = await entry_lines(session, claim["journal_entry_id"])
+    assert lines == [
+      ("6540", Decimal("262.50"), Decimal(0)),
+      ("2645", Decimal("65.63"), Decimal(0)),
+      ("2614", Decimal(0), Decimal("65.63")),
+      ("4531", Decimal("262.50"), Decimal(0)),
+      ("4598", Decimal(0), Decimal("262.50")),
+      ("2893", Decimal(0), Decimal("262.50")),
+    ]
+    cost = journal.inputs[0]["lines"][0]
+    assert (cost["currency"], cost["amount_in_currency"], cost["exchange_rate"]) == ("USD", 25, 10.5)
+    assert sum(debit for _, debit, _ in lines) == sum(credit for _, _, credit in lines)
+    # Nothing is deductible on 2641: the claim owes the gross and shows no VAT.
+    assert (Decimal(str(claim["amount_sek"])), claim["vat_sek"]) == (Decimal("262.5"), 0)
+
+  async def test_adds_no_basis_pair_when_the_cost_account_reports_the_ruta_itself(self, session: AsyncSession, company: UUID, user: User, period: UUID) -> None:
+    claim = ok(
+      await register_expense_claim(
+        session,
+        company,
+        user.id,
+        {**SAAS, "currency": "EUR", "exchange_rate": 11, "amount": 10, "expense_account": "4535", "reverse_charge": "eu_services"},
+      )
+    )
+    assert [account for account, _, _ in await entry_lines(session, claim["journal_entry_id"])] == ["4535", "2645", "2614", "2893"]
+
+  @pytest.mark.parametrize(
+    ("account", "treatment", "rate"),
+    [
+      pytest.param("4545", None, None, id="the import basis (ruta 50)"),
+      pytest.param("6541", "reverse_charge_eu_services", 0, id="a reverse-charge momskod without a rate"),
+      pytest.param("4535", None, None, id="the other region (4535 is ruta 21)"),
+    ],
+  )
+  async def test_refuses_reverse_charge_on_an_account_that_cannot_carry_it_before_writing_anything(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, journal: Journal, account: str, treatment: str | None, rate: float | None
+  ) -> None:
+    await store_vat_row(session, company, account, treatment, rate)
+    result = await register_expense_claim(session, company, user.id, {**SAAS, "expense_account": account, "reverse_charge": "non_eu_services"})
+    assert isinstance(result, Failure) and result.code == "INVALID_LINES"
+    assert await count(session, "expense_claims", company) == 0
+    assert journal.inputs == []
+
+  async def test_books_a_receipt_from_abroad_without_reverse_charge_gross_with_no_moms_lines(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    with recorded(session, monkeypatch) as statements:
+      claim = ok(await register_expense_claim(session, company, user.id, SAAS))
+    assert [account for account, _, _ in await entry_lines(session, claim["journal_entry_id"])] == ["6540", "2893"]
+    assert [s for s in statements if "default_vat_treatment" in s] == []
+
+  @pytest.mark.parametrize(
+    "extra",
+    [
+      pytest.param({"vat_amount": 5}, id="with VAT on the receipt"),
+      pytest.param(
+        {
+          "lines": [
+            {"account_number": "6540", "debit_amount": 25, "credit_amount": 0},
+            {"account_number": "2893", "debit_amount": 0, "credit_amount": 25},
+          ]
+        },
+        id="beside custom lines",
+      ),
+    ],
+  )
+  async def test_refuses_reverse_charge_before_touching_the_database(
+    self, session: AsyncSession, company: UUID, user: User, journal: Journal, monkeypatch: pytest.MonkeyPatch, extra: dict[str, Any]
+  ) -> None:
+    with recorded(session, monkeypatch) as statements:
+      result = await register_expense_claim(session, company, user.id, {**SAAS, **extra, "reverse_charge": "eu_services"})
+    assert isinstance(result, Failure) and result.code == "INVALID_LINES"
+    assert statements == []
+    assert journal.inputs == []

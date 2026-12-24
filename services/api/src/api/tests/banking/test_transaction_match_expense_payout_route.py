@@ -1,9 +1,9 @@
-"""Port of src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts (9): POST
+"""Port of src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts (10): POST
 /transactions/{id}/match-expense-payout.
 
-The route delegates to purchasing's matchExpensePayout, an owner stub until purchasing lands: its TS behavior is
-installed here (`ts_match_expense_payout`) over the seams the TS test mocked (createPayoutBatch,
-resolveSettlementAccount, hasLiveJournalEntryLink), recorded by `Seams`. The fetched transaction is an inserted row.
+The route runs purchasing's matchExpensePayout over the seams the TS test mocked (createPayoutBatch,
+resolveSettlementAccount), recorded by `Seams`. The fetched transaction and the verifikat that already book it are
+inserted rows.
 """
 
 from dataclasses import dataclass, field
@@ -13,13 +13,11 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.expenses import service as expenses
-from api.invoices.service import OperationOutcome
+from api.expenses import claim_actions, claims_service
 from api.models.user import User
+from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
-from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.transactions.is_booked import has_bank_line_junction_row
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,29 +32,10 @@ TVL_SQL = """
 CLAIM_A = "22222222-2222-4222-8222-222222222222"
 CLAIM_B = "33333333-3333-4333-8333-333333333333"
 
-# expense-claim-actions.ts PAYOUT_CODES
-PAYOUT_CODES = {
-  "NO_CLAIMS": "EXPENSE_PAYOUT_NO_CLAIMS",
-  "CLAIMS_NOT_FOUND": "EXPENSE_PAYOUT_CLAIMS_NOT_FOUND",
-  "ALREADY_PAID": "EXPENSE_PAYOUT_ALREADY_PAID",
-  "MIXED_CLAIMANTS": "EXPENSE_PAYOUT_MIXED_CLAIMANTS",
-  "MIXED_LIABILITY": "EXPENSE_PAYOUT_MIXED_LIABILITY",
-  "FISCAL_PERIOD_NOT_FOUND": "EXPENSE_PAYOUT_NO_FISCAL_PERIOD",
-  "PERIOD_LOCKED": "PERIOD_LOCKED",
-  "ACCOUNT_NOT_IN_CHART": "EXPENSE_PAYOUT_ACCOUNT_NOT_IN_CHART",
-  "INVALID_CASH_ACCOUNT": "EXPENSE_PAYOUT_INVALID_CASH_ACCOUNT",
-  "FORBIDDEN": "FORBIDDEN",
-  "TX_NOT_FOUND": "TX_CATEGORIZE_TX_NOT_FOUND",
-  "TX_ALREADY_BOOKED": "EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED",
-  "TX_CURRENCY": "EXPENSE_PAYOUT_MATCH_CURRENCY",
-  "TX_AMOUNT_MISMATCH": "EXPENSE_PAYOUT_MATCH_AMOUNT",
-}
-
 
 @dataclass
 class Seams:
   settlement_account: str = "1930"
-  live_link: bool = False
   batch_answer: dict[str, Any] = field(
     default_factory=lambda: {"ok": True, "batch_id": "batch-1", "journal_entry_id": "je-1", "voucher_number": 12, "total_sek": 1596, "claim_count": 2}
   )
@@ -64,62 +43,10 @@ class Seams:
   resolve_calls: list[Any] = field(default_factory=list)
 
 
-def ts_match_expense_payout(seams: Seams) -> Any:
-  """src/lib/expenses/expense-claim-actions.ts matchExpensePayout over the mocked seams."""
-
-  async def match(ctx: Any, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
-    try:
-      async with ctx.session.begin_nested():
-        row = (
-          (
-            await ctx.session.execute(
-              text("""
-                SELECT t.id, t.date, t.amount, t.currency, t.journal_entry_id, t.cash_account_id,
-                       COALESCE((SELECT json_agg(json_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role))
-                                 FROM transaction_voucher_links l WHERE l.transaction_id = t.id), '[]'::json) AS links
-                FROM transactions t WHERE t.id = CAST(:id AS uuid) AND t.company_id = :c
-              """),
-              {"id": input_["transaction_id"], "c": ctx.company_id},
-            )
-          )
-          .mappings()
-          .one_or_none()
-        )
-    except Exception:
-      row = None
-    if row is None:
-      return OperationOutcome(ok=False, code="TX_CATEGORIZE_TX_NOT_FOUND")
-    amount = float(row["amount"])
-    if not amount < 0:
-      return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_NOT_EXPENSE", details={"amount": amount})
-    if (row["currency"] or "SEK").upper() != "SEK":
-      return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_CURRENCY", details={"currency": row["currency"]})
-    pointer = str(row["journal_entry_id"]) if row["journal_entry_id"] else None
-    if has_bank_line_junction_row(row["links"]) or (pointer and seams.live_link):
-      return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED", details={"existingJournalEntryId": pointer})
-    seams.resolve_calls.append((str(ctx.company_id), str(row["cash_account_id"])))
-    payout = {"claim_ids": input_["claim_ids"], "payout_date": row["date"].isoformat(), "cash_account": seams.settlement_account}
-    seams.batch_calls.append((str(ctx.company_id), str(ctx.user_id), {**payout, "transaction_id": input_["transaction_id"]}))
-    result = seams.batch_answer
-    if not result["ok"]:
-      if result["code"] == "TX_AMOUNT_MISMATCH":
-        return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_AMOUNT", details={"amount": amount})
-      return OperationOutcome(ok=False, code=PAYOUT_CODES.get(result["code"], "EXPENSE_PAYOUT_FAILED"))
-    data = {k: v for k, v in result.items() if k != "ok"}
-    return OperationOutcome(ok=True, data={**data, "transaction_id": input_["transaction_id"]})
-
-  return match
-
-
 @pytest.fixture
 def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
-  """The TS test's mocks on the seams of purchasing's matchExpensePayout (ported by purchasing.api.01: the route runs
-  the real api.expenses.claim_actions.match_expense_payout): createPayoutBatch, resolveSettlementAccount and
-  hasLiveJournalEntryLink. While the owner was a stub its whole TS behavior was installed instead
-  (ts_match_expense_payout, kept for fake_if_stubbed)."""
+  """The TS test's mocks on the seams of purchasing's matchExpensePayout: createPayoutBatch, resolveSettlementAccount."""
   s = Seams()
-  fake_if_stubbed(monkeypatch, expenses, "match_expense_payout", ts_match_expense_payout(s))
-  from api.expenses import claim_actions, claims_service
 
   async def create_payout_batch(_session: Any, company_id: Any, user_id: Any, input_: dict[str, Any]) -> Any:
     s.batch_calls.append((str(company_id), str(user_id), input_))
@@ -132,12 +59,8 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
     s.resolve_calls.append((str(company_id), str(cash_account_id)))
     return s.settlement_account
 
-  async def has_live_journal_entry_link(_session: Any, _company_id: Any, journal_entry_id: Any) -> bool:
-    return bool(journal_entry_id) and s.live_link
-
   monkeypatch.setattr(claims_service, "create_payout_batch", create_payout_batch)
   monkeypatch.setattr(claim_actions, "resolve_settlement_account", resolve_settlement_account)
-  monkeypatch.setattr(claim_actions, "has_live_journal_entry_link", has_live_journal_entry_link)
   return s
 
 
@@ -179,20 +102,25 @@ class TestMatchExpensePayout:
     assert (await post(client, t)).json()["error"]["code"] == "EXPENSE_PAYOUT_MATCH_CURRENCY"
 
   async def test_refuses_a_row_that_is_already_booked(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
-    t, _ = await tx(session, company, user, journal_entry_id=uuid4())
-    seams.live_link = True
+    t, _ = await tx(session, company, user, journal_entry_id=await posted_entry(session, company, user))
     res = await post(client, t)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED"
 
-    seams.live_link = False
     bulk, _ = await tx(session, company, user)
     async with replica(session):
       await session.execute(
         text(TVL_SQL.replace(":amount", "1596")),
-        {"u": user.id, "c": company, "t": bulk, "je": uuid4()},
+        {"u": user.id, "c": company, "t": bulk, "je": await posted_entry(session, company, user)},
       )
     assert (await post(client, bulk)).json()["error"]["code"] == "EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED"
+    assert seams.batch_calls == []
+
+  async def test_refuses_an_ignored_row_before_anything_posts(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    t, _ = await tx(session, company, user, is_ignored=True)
+    assert (await post(client, t)).json()["error"]["code"] == "BANK_ROW_IGNORED"
     assert seams.batch_calls == []
 
   async def test_books_the_payout_from_the_bank_row_its_date_its_cash_account_linked_in_the_rpc(

@@ -29,7 +29,7 @@ class ExpensePayoutMatch(TypedDict):
 
 def expense_claimant_key(row: Mapping[str, Any]) -> str:
   """The person behind a claim: the employee id, or for the owner the trimmed, lower-cased name. Same rule as
-  create_expense_payout_batch's claimant check (lower(btrim(claimant_name))), so "Jakob" and "jakob " are one person
+  create_expense_payout_batch's claimant check (lower(btrim(claimant_name))), so "Anna" and "anna " are one person
   here exactly when the RPC would accept their claims in one payout."""
   employee_id = row.get("employee_id")
   if employee_id is not None:
@@ -51,6 +51,31 @@ def _js_number(value: Any) -> float:
 def _or_zero(value: float) -> float:
   """`x || 0`: NaN and -0 become 0."""
   return value if value and not math.isnan(value) else 0.0
+
+
+class OutstandingClaimant(TypedDict):
+  """One person's outstanding total on the Utlägg page."""
+
+  key: str
+  claimant_name: str  # as first written on that person's claims
+  total_sek: float
+
+
+def outstanding_by_claimant(rows: Iterable[Mapping[str, Any]]) -> list[OutstandingClaimant]:
+  """The Utlägg page's "Att betala till" line: claims awaiting payout summed per person (expense_claimant_key), largest
+  total first. Keyed like the payout RPC, so "Anna" and "anna" are one person to pay, not two."""
+  by_person: dict[str, OutstandingClaimant] = {}
+  for row in rows:
+    if not row["awaits_payout"]:
+      continue
+    key = expense_claimant_key(row)
+    amount = _or_zero(_js_number(row.get("amount_sek")))
+    existing = by_person.get(key)
+    if existing is not None:
+      existing["total_sek"] = round_ore_double(existing["total_sek"] + amount)
+    else:
+      by_person[key] = {"key": key, "claimant_name": row["claimant_name"], "total_sek": round_ore_double(amount)}
+  return sorted(by_person.values(), key=lambda p: -p["total_sek"])
 
 
 def group_expense_claims_by_person(rows: Iterable[Mapping[str, Any]]) -> list[ExpensePayoutDue]:

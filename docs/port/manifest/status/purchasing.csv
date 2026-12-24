@@ -63,7 +63,7 @@ files,src/app/api/expense-claims/__tests__/route.test.ts,done,"services/api/src/
 files,src/app/api/expense-claims/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_expense_claim_routes.py; cases 5/5 (+1: a malformed id answers the 404) (at f55bc8614, purchasing.delta.02)"
 files,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5; every it.each row)
 files,src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 7/7)
-files,src/lib/expenses/expense-claim-actions.ts,delta,delta b0b481b9d..f55bc8614: +118/-57; ported early by purchasing.api.01: services/api/src/api/expenses/claim_actions.py (matchExpensePayout re-exported by api.expenses.service); its test file stays purchasing.api.04's
+files,src/lib/expenses/expense-claim-actions.ts,done,"at f55bc8614 (purchasing.delta.08): services/api/src/api/expenses/claim_actions.py (match_expense_payout re-exported by api.expenses.service); the pair guard, the bank row gate and the payslip state ask behaving stubs of agent, banking and salary"
 files,src/lib/expenses/expense-claims-service.ts,delta,delta b0b481b9d..f55bc8614: +332/-57; ported early by purchasing.api.01: services/api/src/api/expenses/claims_service.py; its test file stays purchasing.api.04's
 routes,src/app/api/expense-claims/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py (at f55bc8614, purchasing.delta.02)"
 routes,src/app/api/expense-claims/[id]/route.ts,done,"services/api/src/api/expenses/claim_endpoints.py; uuid_params answers EXPENSE_CLAIM_NOT_FOUND (at f55bc8614, purchasing.delta.02)"
@@ -262,12 +262,12 @@ files,src/lib/expenses/expense-payout-candidates.ts,delta,delta b0b481b9d..f55bc
 files,src/lib/mileage/route-memory.ts,done,"web only (its one reader is the mileage page's trip form): apps/web/src/lib/mileage/route-memory.ts, verbatim"
 files,src/lib/receipt-hunt/agent-worklist.ts,delta,delta b0b481b9d..f55bc8614: +349/-76; services/api/src/api/expenses/receipt_hunt/agent_worklist.py (RESEND_INBOUND_DOMAIN read as FORTKNOX_MAIL_INBOUND_DOMAIN); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (nextStepKind)
 files,src/lib/receipt-hunt/document-claims.ts,delta,delta b0b481b9d..f55bc8614: +81/-13; services/api/src/api/expenses/receipt_hunt/document_claims.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (sharedDocumentWarning)
-files,src/lib/expenses/__tests__/expense-claims-service.test.ts,delta,delta b0b481b9d..f55bc8614: +401/-11; services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
-tests,src/lib/expenses/__tests__/expense-claims-service.test.ts,delta,delta b0b481b9d..f55bc8614: +401/-11; services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
-files,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,delta,delta b0b481b9d..f55bc8614: +38/-4; services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
-tests,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,delta,delta b0b481b9d..f55bc8614: +38/-4; services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
-files,src/lib/expenses/__tests__/payer.test.ts,delta,delta b0b481b9d..f55bc8614: +45/-0; services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
-tests,src/lib/expenses/__tests__/payer.test.ts,delta,delta b0b481b9d..f55bc8614: +45/-0; services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
+files,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 49/49
+tests,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 49/49
+files,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 8/8
+tests,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 8/8
+files,src/lib/expenses/__tests__/payer.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_payer.py; cases 14/14
+tests,src/lib/expenses/__tests__/payer.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_payer.py; cases 14/14
 files,src/lib/mileage/__tests__/csv-export.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
 tests,src/lib/mileage/__tests__/csv-export.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
 files,src/lib/mileage/__tests__/distance.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
@@ -656,3 +656,8 @@ files,src/lib/expenses/__tests__/expense-claim-actions.test.ts,done,at f55bc8614
 tests,src/lib/expenses/__tests__/expense-claim-actions.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claim_actions.py; cases 3/3 (the dry run half of checkUnderlag and claimReceiptDocumentId ported with it; the rest of expense-claim-actions.ts is its own row)
 stubs,api.payment_files.service.validate_swedish_account_checksum,done,ported: services/api/src/api/payment_files/account_number.py (re-exported from service)
 stubs,web:apps/web/src/lib/bankgiro/account-number.ts validateSwedishAccountChecksum,done,ported: apps/web/src/lib/bankgiro/account-number.ts (verbatim at f55bc8614)
+files,src/lib/expenses/__tests__/expense-claims-service.engine-input.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service_engine_input.py; cases 4/4
+files,src/lib/expenses/__tests__/list-expense-claims.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_list_expense_claims.py; cases 2/2 (one statement reads the register: every claim past 1000 and the order instead of the page count)
+files,src/lib/expenses/__tests__/expense-claims-service.engine-input.json,done,"services/api/src/api/tests/purchasing/fixtures/expense_claims_service.engine-input.json (verbatim), read by the port of expense-claims-service.engine-input.test.ts"
+tests,src/lib/expenses/__tests__/expense-claims-service.engine-input.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service_engine_input.py; cases 4/4
+tests,src/lib/expenses/__tests__/list-expense-claims.test.ts,done,at f55bc8614: services/api/src/api/tests/purchasing/test_list_expense_claims.py; cases 2/2 (one statement reads the register: every claim past 1000 and the order instead of the page count)

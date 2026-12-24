@@ -55,7 +55,7 @@ from api.bookkeeping import engine
 from api.bookkeeping.actor_context import CommitActor, get_actor, run_with_actor
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
 from api.common.db import DBContext, set_session_context
-from api.expenses import claims_service
+from api.expenses import claims_service, payout_batch_rpc
 from api.invoices import supplier_voucher_matching, voucher_matching
 from api.money import to_double
 from api.reconciliation import service as reconciliation_service
@@ -100,7 +100,7 @@ SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
   ("match_batch_allocate", reconciliation_service, "match_batch_allocate"),
   ("link_invoice_to_voucher", voucher_matching, "link_invoice_to_voucher_rpc"),
   ("link_supplier_invoice_to_voucher", supplier_invoices_service, "link_supplier_invoice_to_voucher"),
-  ("create_expense_payout_batch", claims_service, "create_expense_payout_batch"),
+  ("create_expense_payout_batch", payout_batch_rpc, "create_expense_payout_batch"),
   ("commit_opening_balance_replacement", sie_service, "commit_opening_balance_replacement"),
 ]
 

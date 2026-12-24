@@ -16,6 +16,8 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.port_stub import PortStub
+
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 
 
@@ -108,6 +110,31 @@ async def assert_transaction_bookable(session: AsyncSession, company_id: UUID | 
   if linked:
     return _refused(linked, "link")
   return {"ok": True}
+
+
+def bank_row_refusal_code(refusal: Mapping[str, Any], already_booked_code: str) -> str:
+  """bankRowRefusalCode: one code for an ignored row and one for a failed read (a retry) on every door; a booked row is
+  the door's own code. Behaving PortStub (the TS body) with decide_bank_row_rebooking."""
+  if refusal["via"] == "ignored":
+    return "BANK_ROW_IGNORED"
+  if refusal["via"] == "read_error":
+    return "BANK_ROW_READ_FAILED"
+  return already_booked_code
+
+
+async def decide_bank_row_rebooking(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any], *, replace: bool) -> dict[str, Any]:
+  """decideBankRowRebooking: the gate a door that books a NEW verifikat on a bank row asks first: {outcome: 'open'} or
+  {outcome: 'refuse', via, journalEntryId}. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.08
+  (match_expense_payout, which never replaces): an ignored row and a posted pointer or bank_line link refuse, a failed
+  read fails closed. banking.delta.17 ports the whole gate (standing corrections, verifikat that only name the row)."""
+  if replace:
+    raise PortStub("src/lib/transactions/is-booked.ts:decideBankRowRebooking(replace)")
+  if tx.get("is_ignored"):
+    return {"outcome": "refuse", "via": "ignored", "journalEntryId": None}
+  verdict = await assert_transaction_bookable(session, company_id, tx)
+  if verdict["ok"]:
+    return {"outcome": "open"}
+  return {"outcome": "refuse", "via": verdict["via"], "journalEntryId": verdict["journalEntryId"]}
 
 
 def get_linked_journal_entry_ids(tx: Mapping[str, Any]) -> list[str]:

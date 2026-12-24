@@ -53,3 +53,9 @@ api.transactions.service.stamp_new_inbox_item_if_document_linked,banking,purchas
 api.transactions.service.locked_journal_entry_ids,banking,purchasing.delta.06,src/lib/transactions/inbox-underlag.ts:lockedJournalEntryIds (behaving stub over inbox_underlag._resolve_locked_journal_entry_ids; agent.inbox_pairings)
 api.agent.service.cost_account_for,agent,purchasing.delta.06,"src/lib/operations/inkorg-one-click.ts:costAccountFor (behaving stub, the TS body; invoice_words_account)"
 api.supplier_invoices.provider_retry.retry_provider_unavailable_readings,purchasing,purchasing.delta.06,src/extensions/general/invoice-inbox/lib/provider-retry.ts:retryProviderUnavailableReadings (answers zeros; inbox_sweep)
+api.agent.service.refuse_when_pair_booked,agent,purchasing.delta.08,src/lib/operations/inbox-pair-guard.ts:refuseWhenPairBooked (behaving stub: refuses nothing; expenses.claims_service and claim_actions)
+api.transactions.is_booked.decide_bank_row_rebooking,banking,purchasing.delta.08,src/lib/transactions/is-booked.ts:decideBankRowRebooking (behaving stub; claim_actions.match_expense_payout)
+api.transactions.is_booked.bank_row_refusal_code,banking,purchasing.delta.08,src/lib/transactions/is-booked.ts:bankRowRefusalCode (behaving stub; claim_actions.match_expense_payout)
+api.salary.expense_claim_payout_state.read_payslip_lines_for_claims,salary,purchasing.delta.08,"src/lib/salary/expense-claim-payout-state.ts:readPayslipLinesForClaims (behaving stub, the TS body)"
+api.salary.expense_claim_payout_state.with_expense_claim_payout_state,salary,purchasing.delta.08,"src/lib/salary/expense-claim-payout-state.ts:withExpenseClaimPayoutState (behaving stub, the TS body)"
+api.salary.invalidate_calculation.invalidate_run_calculation,salary,purchasing.delta.08,src/lib/salary/invalidate-calculation.ts:invalidateRunCalculation (behaving stub; deleteExpenseClaim)

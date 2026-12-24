@@ -698,3 +698,11 @@ def cost_account_for(category: PurchaseCategoryCode, counterparty_account: str |
       return account
   accounts = SE_PURCHASE_CATEGORY_PACK.accounts_for(category)
   return accounts[0] if accounts else None
+
+
+async def refuse_when_pair_booked(session: AsyncSession, company_id: Any, item_id: Any) -> dict[str, Any] | None:
+  """src/lib/operations/inbox-pair-guard.ts refuseWhenPairBooked: the refusal ({ok: False, code, details, message_sv,
+  message_en}) when the other half of an inbox item's purchase, the invoice or the receipt it came with, is booked
+  already. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.08 (the expense claim doors): refuses nothing, the
+  TS's answer when the pairing cannot be read; agent.api.20 ports it."""
+  return None

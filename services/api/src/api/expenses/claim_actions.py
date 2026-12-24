@@ -1,6 +1,6 @@
 """What a user can do with expense claims (utlägg), as one implementation behind every door: port of
-src/lib/expenses/expense-claim-actions.ts (ported early by purchasing.api.01 for the /expense-claims routes; it also
-closes the matchExpensePayout stub banking's POST /transactions/{id}/match-expense-payout called).
+src/lib/expenses/expense-claim-actions.ts (match_expense_payout is also banking's POST
+/transactions/{id}/match-expense-payout).
 
 - register: the claim row AND its verifikat (cost + ingående moms against the person's liability account), with the
   receipt and inbox item settled;
@@ -22,7 +22,11 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.service import find_unresolvable_accounts
+from api.agent import service as agent
+from api.bookkeeping.line_balance import line_balance
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.service import AccountsNotInChartError, BookingReviewRequiredError
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common.js_regex import js_re
 from api.documents.inbox_item_claim import read_inbox_item_booking_state
@@ -32,9 +36,10 @@ from api.expenses.claims_service import Failure
 from api.invoices.service import OperationOutcome
 from api.money import round_ore, sum_ore, to_double
 from api.public_v1 import service as v1
+from api.salary import expense_claim_payout_state as payout_state
 from api.salary import service as salary
-from api.transactions.is_booked import has_bank_line_junction_row
-from api.transactions.link_journal_entry import has_live_journal_entry_link
+from api.transactions.inbox_underlag import propagate_underlag_for_booked_transaction
+from api.transactions.is_booked import bank_row_refusal_code, decide_bank_row_rebooking
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 _CASH_ACCOUNT = js_re(r"^19\d{2}$")
@@ -84,6 +89,8 @@ def to_public_claim(row: dict[str, Any]) -> dict[str, Any]:
     "status": "paid" if row.get("status") == "paid" else "registered",
     "journal_entry_id": row.get("journal_entry_id"),
     "payout_batch_id": row.get("payout_batch_id"),
+    # The salary run that repays the claim, while it is registered and on a payslip.
+    "salary_run_id": (row.get("salary_run") or {}).get("salary_run_id"),
     "created_at": row.get("created_at") or "",
   }
 
@@ -118,10 +125,14 @@ async def list_expense_claims_page(ctx: ExpenseOperationContext, filters: dict[s
     return _failed(error)
   page = rows[:limit]
   last = page[-1] if page else None
+  try:
+    claims = await payout_state.with_expense_claim_payout_state(ctx.session, ctx.company_id, page)
+  except Exception as error:
+    return _failed(error)
   return OperationOutcome(
     ok=True,
     data={
-      "expense_claims": [to_public_claim(r) for r in page],
+      "expense_claims": [to_public_claim(c) for c in claims],
       "next_cursor": v1.encode_default_cursor(last) if len(rows) > limit and last else None,
     },
   )
@@ -144,7 +155,11 @@ async def get_expense_claim(ctx: ExpenseOperationContext, claim_id: str) -> Oper
     return _failed(error)
   if row is None:
     return OperationOutcome(ok=False, code="EXPENSE_CLAIM_NOT_FOUND")
-  return OperationOutcome(ok=True, data=to_public_claim(pg_row(row)))
+  try:
+    [claim] = await payout_state.with_expense_claim_payout_state(ctx.session, ctx.company_id, [pg_row(row)])
+  except Exception as error:
+    return _failed(error)
+  return OperationOutcome(ok=True, data=to_public_claim(claim))
 
 
 # ── Register ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -159,6 +174,9 @@ _REGISTER_CODES = {
   "CLAIM_INSERT_FAILED": "EXPENSE_CLAIM_SAVE_FAILED",
   "COMPANY_NOT_FOUND": "COMPANY_NOT_FOUND",
   "LINK_WRITE_FAILED": "EXPENSE_CLAIM_LINK_FAILED",
+  "INBOX_ITEM_NOT_FOUND": "EXPENSE_CLAIM_INBOX_ITEM_NOT_FOUND",
+  "INBOX_ITEM_BOOKED": "INBOX_ITEM_ALREADY_BOOKED",
+  "INBOX_ITEM_PAIR_BOOKED": "INBOX_ITEM_PAIR_ALREADY_BOOKED",
 }
 
 
@@ -167,7 +185,9 @@ def _register_failure(ctx: ExpenseOperationContext, failure: Failure) -> Operati
   if code in ("EXPENSE_CLAIM_SAVE_FAILED", "EXPENSE_CLAIM_LINK_FAILED"):
     ctx.log.error("expense claim registration failed", error=failure.detail or failure.code)
   details = {"reason": failure.detail} if failure.code == "INVALID_LINES" and failure.detail else None
-  return OperationOutcome(ok=False, code=code, details=details)
+  # The pair guard's sentence names the verifikat the other half is on.
+  message_sv = failure.detail if failure.code == "INBOX_ITEM_PAIR_BOOKED" and failure.detail else None
+  return OperationOutcome(ok=False, code=code, details=details, message_sv=message_sv)
 
 
 async def _period_lock_failure(session: AsyncSession, company_id: Any, date: str) -> OperationOutcome | None:
@@ -211,6 +231,10 @@ async def _check_underlag(ctx: ExpenseOperationContext, input_: dict[str, Any]) 
   if booking["state"] == "booked":
     held_by = {key: booking[key] for key in ("journal_entry_id", "supplier_invoice_id") if booking.get(key)}
     return OperationOutcome(ok=False, code="INBOX_ITEM_ALREADY_BOOKED", details={"inbox_item_id": inbox_item_id, **held_by})
+  # The other half of this purchase is booked already: an utlägg of it books the purchase twice.
+  pair_booked = await agent.refuse_when_pair_booked(ctx.session, ctx.company_id, inbox_item_id)
+  if pair_booked:
+    return OperationOutcome(ok=False, code=pair_booked["code"], details=pair_booked["details"], message_sv=pair_booked["message_sv"])
   return booking.get("document_id")
 
 
@@ -228,10 +252,14 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
       planned = await claims_service.plan_expense_claim(ctx.session, ctx.company_id, input_, dry_run=True)
       if isinstance(planned, Failure):
         return _register_failure(ctx, planned)
-      total_debit = sum_ore(line["debit_amount"] for line in planned.lines)
-      total_credit = sum_ore(line["credit_amount"] for line in planned.lines)
-      if total_debit != total_credit or total_debit <= 0:
+      balance = line_balance(planned.lines)
+      if not balance.balanced:
         return OperationOutcome(ok=False, code="EXPENSE_CLAIM_INVALID_LINES", details={"reason": "unbalanced"})
+      # The engine resolves the lines' accounts only when the commit posts; the same read-only verdict here, answered with
+      # the error the commit would answer, so a dry run that passes is a commit that posts (crm#1536).
+      unresolvable = await find_unresolvable_accounts(ctx.session, ctx.company_id, [line["account_number"] for line in planned.lines])
+      if unresolvable:
+        return OperationOutcome(ok=False, code="ACCOUNTS_NOT_IN_CHART", error=AccountsNotInChartError(unresolvable))
       currency = input_.get("currency") or "SEK"
       document_id = claims_service.claim_receipt_document_id(input_, inbox_document_id)
       return OperationOutcome(
@@ -240,6 +268,7 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
         preview={
           "claimant_name": planned.claimant_name,
           "employee_id": planned.employee_id,
+          "expense_account": input_["expense_account"],
           "liability_account": planned.liability_account,
           "expense_date": str(input_["expense_date"]),
           "fiscal_period_id": planned.fiscal_period_id,
@@ -261,8 +290,8 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
               }
               for line in planned.lines
             ],
-            "total_debit": _num(total_debit),
-            "total_credit": _num(total_credit),
+            "total_debit": _num(balance.total_debit),
+            "total_credit": _num(balance.total_credit),
           },
         },
       )
@@ -271,6 +300,8 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
     if isinstance(result, Failure):
       return _register_failure(ctx, result)
     return OperationOutcome(ok=True, data=result, created=True)
+  except BookingReviewRequiredError:
+    return OperationOutcome(ok=False, code="BOOKING_REVIEW_REQUIRED")
   except Exception as err:
     ctx.log.error("failed to register expense claim", error=str(err))  # noqa: TRY400
     return _failed(err)
@@ -411,23 +442,18 @@ async def _preview_payout(ctx: ExpenseOperationContext, input_: dict[str, Any], 
           )
         ).mappings()
       ]
-      scheduled = (
-        await session.execute(
-          text(
-            "SELECT source_expense_claim_id::text FROM salary_line_items WHERE company_id = CAST(:c AS uuid) AND source_expense_claim_id = ANY(:ids)"
-          ).bindparams(_IDS),
-          {"c": company, "ids": claim_ids},
-        )
-      ).all()
   except DBAPIError as error:
     return _failed(error)
 
   not_open = next((c for c in claims if c["status"] != "registered"), None)
   if not_open is not None:
     return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_ALREADY_PAID", details={"claim_id": not_open["id"]})
-  on_payslip = next((r[0] for r in scheduled if r[0]), None)
+  payslip_lines = await payout_state.read_payslip_lines_for_claims(session, company, claim_ids)
+  on_payslip = next((id_ for id_ in claim_ids if id_ in payslip_lines), None)
   if on_payslip is not None:
-    return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_ON_PAYSLIP", details={"claim_id": on_payslip})
+    run = payslip_lines[on_payslip]["salary_run"]
+    run_details = {"salary_run_id": run["salary_run_id"], "salary_run_status": run["status"]} if run else {}
+    return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_ON_PAYSLIP", details={"claim_id": on_payslip, **run_details})
 
   def claimant_key(c: dict[str, Any]) -> str:
     return c["employee_id"] if c["employee_id"] is not None else f"name:{(c['claimant_name'] or '').strip().lower()}"
@@ -540,9 +566,10 @@ async def match_expense_payout(ctx: Any, input_: dict[str, Any], *, dry_run: boo
           (
             await session.execute(
               text("""
-                SELECT t.id::text AS id, t.date, t.amount, t.currency, t.journal_entry_id, t.cash_account_id,
+                SELECT t.id::text AS id, t.date, t.amount, t.currency, t.journal_entry_id::text AS journal_entry_id, t.reconciliation_method, t.is_ignored,
+                       t.cash_account_id,
                        COALESCE((SELECT json_agg(json_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role))
-                                   FROM transaction_voucher_links l WHERE l.transaction_id = t.id), '[]'::json) AS links
+                                   FROM transaction_voucher_links l WHERE l.transaction_id = t.id), '[]'::json) AS transaction_voucher_links
                   FROM transactions t WHERE t.id = CAST(:id AS uuid) AND t.company_id = CAST(:c AS uuid)
               """),
               {"id": input_["transaction_id"], "c": company},
@@ -560,10 +587,15 @@ async def match_expense_payout(ctx: Any, input_: dict[str, Any], *, dry_run: boo
       return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_NOT_EXPENSE", details={"amount": _num(transaction["amount"])})
     if (transaction["currency"] or "SEK").upper() != "SEK":
       return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_CURRENCY", details={"currency": transaction["currency"]})
-    # Only a LIVE (posted) pointer or a bank_line junction row blocks (issue #988); the RPC re-checks under its lock.
-    journal_entry_id = str(transaction["journal_entry_id"]) if transaction["journal_entry_id"] is not None else None
-    if has_bank_line_junction_row(transaction["links"]) or await has_live_journal_entry_link(session, company, journal_entry_id):
-      return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED", details={"existingJournalEntryId": journal_entry_id})
+    # The gate every booking door asks: a posted pointer or bank_line link refuses, a pointer left behind by a storno does
+    # not (issue #988), and an ignored row is refused. The RPC re-checks under its lock.
+    rebooking = await decide_bank_row_rebooking(session, company, transaction, replace=False)
+    if rebooking["outcome"] == "refuse":
+      return OperationOutcome(
+        ok=False,
+        code=bank_row_refusal_code(rebooking, "EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED"),
+        details={"existingJournalEntryId": rebooking["journalEntryId"]},
+      )
 
     # Credit the cash account THIS transaction belongs to, never a company-wide default.
     cash_account = await resolve_settlement_account(session, company, transaction["cash_account_id"], tx_log)
@@ -577,6 +609,8 @@ async def match_expense_payout(ctx: Any, input_: dict[str, Any], *, dry_run: boo
       if result.code == "TX_AMOUNT_MISMATCH":
         return OperationOutcome(ok=False, code="EXPENSE_PAYOUT_MATCH_AMOUNT", details={"amount": _num(transaction["amount"])})
       return _payout_failure(ctx, result)
+    # The bank row's own underlag, as on every booking of a row (BFL 5 kap 6-7 §). Never raises, the payout stands either way.
+    await propagate_underlag_for_booked_transaction(session, company, input_["transaction_id"], result["journal_entry_id"])
     tx_log.info(
       "expense payout matched from bank transaction",
       userId=str(ctx.user_id),
