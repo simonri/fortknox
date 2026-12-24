@@ -4424,12 +4424,12 @@ src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,done,"case
 src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,done,"cases 28/28 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows; the paging case on 1,001 booked payslips)"
 src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,done,cases 12/12 (services/api/src/api/tests/salary/test_vacation_liability_reconcile.py)
 src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,done,"cases 33/33 (services/api/src/api/tests/salary/test_vacation_liability_remeasure.py; parity fixtures salary/vacation_liability_days, procentregeln_liability_*, remeasure_plan)"
-src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,todo,
-src/lib/salary/__tests__/vacation-net-days.test.ts,test,salary,9,87,todo,
+src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,done,cases 16/16 (services/api/src/api/tests/salary/test_vacation_liability_valuation.py; the 3 cases of the remeasurement's starting point are needs_stub on api.reports.service.generate_booked_vacation_spec (reports.api.08))
+src/lib/salary/__tests__/vacation-net-days.test.ts,test,salary,9,87,done,"cases 9/9 (services/api/src/api/tests/salary/test_vacation_net_days.py; parity fixtures salary/vacation_days_off_per_year, vacation_paid_days_per_day_off, vacation_paid_days_as_days_off)"
 src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,salary,19,144,done,"cases 19/19 (8 in test_vacation_pay_rate.py, all 19 in the web copy's vacation-pay-rate.test.ts; vacationDaysFromInput and the semestertillägg field helpers are web only)"
 src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,done,cases 14/14 (11 in test_vacation_year.py; the 3 vacationBasisAgreementPrompt cases in the web copy's vacation-year.test.ts)
-src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,todo,
-src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,todo,
+src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,done,cases 12/12 (services/api/src/api/tests/salary/test_variable_vacation_pay_with_salary_line.py; real rows and audit_log)
+src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,done,"cases 34/34 (services/api/src/api/tests/salary/test_variable_vacation_pay.py; parity fixtures salary/summarize_payslip, paid_with_salary_issue, payslip_variable_vacation_pay, unpaid_variable_vacation_pay)"
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,salary,11,74,done,cases 11/11 (test_vaxa_stod.py)
 src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,done,cases 3/3 (test_work_schedule_threading.py); ported early by salary.delta.06 at f55bc8614
 src/lib/salary/__tests__/work-schedule.test.ts,test,salary,15,146,done,cases 15/15 (test_work_schedule.py)

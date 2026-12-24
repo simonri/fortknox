@@ -662,7 +662,7 @@ tests,src/lib/salary/__tests__/correct-run.engine-input.test.ts,done,cases 5/5 (
 files,src/lib/salary/avgift-tier.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/avgift_tier.py
 files,src/lib/salary/__tests__/employee-commands.test.ts,done,services/api/src/api/tests/salary/test_employee_commands.py; at f55bc8614 by salary.delta.06
 tests,src/lib/salary/__tests__/employee-commands.test.ts,done,"cases 19/19 (test_employee_commands.py, beside cases of the port's own); at f55bc8614 by salary.delta.06"
-files,src/lib/salary/vacation-net-days.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/vacation_net_days.py (its test vacation-net-days.test.ts is open)
+files,src/lib/salary/vacation-net-days.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/vacation_net_days.py
 files,src/lib/salary/__tests__/one-off-benefit-line.test.ts,done,services/api/src/api/tests/salary/test_one_off_benefit_line.py + apps/web/src/lib/salary/one-off-benefit-line.test.ts (vitest: buildManualPayslipLine is web only)
 tests,src/lib/salary/__tests__/one-off-benefit-line.test.ts,done,cases 4/4 (test_one_off_benefit_line.py on the real 2026 config row; the rows the form builds in apps/web/src/lib/salary/one-off-benefit-line.test.ts)
 files,src/lib/salary/__tests__/payroll-fake-db.ts,replaced,"an in-memory stand-in for Supabase, no cases of its own: the suites that use it run on real Postgres rows (api.tests.salary.conftest)"
@@ -680,7 +680,7 @@ tests,src/lib/salary/__tests__/personnummer-key-derivation.test.ts,done,cases 3/
 chunks,salary.delta.07,done,"all 20 rows closed (part 1: 9, part 2: 11)"
 files,src/lib/salary/__tests__/run-calculation-effective.test.ts,done,services/api/src/api/tests/salary/test_run_calculation_effective.py
 tests,src/lib/salary/__tests__/run-calculation-effective.test.ts,done,"cases 11/11 (test_run_calculation_effective.py; the engine mocked as in the TS, real rows)"
-files,src/lib/salary/variable-vacation-pay.ts,done,services/api/src/api/salary/variable_vacation_pay.py; ported early by salary.delta.08 (first helpers by salary.delta.06); its tests are open in salary.api.13
+files,src/lib/salary/variable-vacation-pay.ts,done,services/api/src/api/salary/variable_vacation_pay.py; ported early by salary.delta.08 (first helpers by salary.delta.06)
 files,src/lib/salary/vacation-days-pay.ts,done,services/api/src/api/salary/vacation_days_pay.py; ported early by salary.delta.08
 tests,src/lib/salary/__tests__/run-calculation-golden.test.ts,done,cases 4/4 (test_run_calculation_golden.py; real rows through payroll_fixtures.py; expected values: tests/parity/salary/run_calculation_golden.expected.json.gz)
 files,src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,done,services/api/src/api/tests/salary/test_run_calculation_hourly_sick.py
@@ -878,3 +878,13 @@ files,src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,done,service
 tests,src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,done,cases 12/12 (services/api/src/api/tests/salary/test_vacation_liability_reconcile.py)
 files,src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,done,services/api/src/api/tests/salary/test_vacation_liability_remeasure.py
 tests,src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,done,"cases 33/33 (services/api/src/api/tests/salary/test_vacation_liability_remeasure.py; parity fixtures salary/vacation_liability_days, procentregeln_liability_*, remeasure_plan)"
+files,src/lib/salary/__tests__/vacation-liability-valuation.test.ts,done,services/api/src/api/tests/salary/test_vacation_liability_valuation.py
+tests,src/lib/salary/__tests__/vacation-liability-valuation.test.ts,done,cases 16/16 (services/api/src/api/tests/salary/test_vacation_liability_valuation.py; the 3 cases of the remeasurement's starting point are needs_stub on api.reports.service.generate_booked_vacation_spec (reports.api.08))
+files,src/lib/salary/__tests__/vacation-net-days.test.ts,done,services/api/src/api/tests/salary/test_vacation_net_days.py
+tests,src/lib/salary/__tests__/vacation-net-days.test.ts,done,"cases 9/9 (services/api/src/api/tests/salary/test_vacation_net_days.py; parity fixtures salary/vacation_days_off_per_year, vacation_paid_days_per_day_off, vacation_paid_days_as_days_off)"
+files,src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,done,services/api/src/api/tests/salary/test_variable_vacation_pay_with_salary_line.py
+tests,src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,done,cases 12/12 (services/api/src/api/tests/salary/test_variable_vacation_pay_with_salary_line.py; real rows and audit_log)
+files,src/lib/salary/__tests__/variable-vacation-pay.test.ts,done,services/api/src/api/tests/salary/test_variable_vacation_pay.py
+tests,src/lib/salary/__tests__/variable-vacation-pay.test.ts,done,"cases 34/34 (services/api/src/api/tests/salary/test_variable_vacation_pay.py; parity fixtures salary/summarize_payslip, paid_with_salary_issue, payslip_variable_vacation_pay, unpaid_variable_vacation_pay)"
+stubs,web:apps/web/src/lib/salary/vacation-liability-method.ts,done,kept as the web copy by salary.api.13; same bodies as the TS at f55bc8614
+chunks,salary.api.13,done,all rows closed (parts 1-2)
