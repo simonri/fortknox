@@ -388,6 +388,11 @@ class VoucherScoreContext:
   """Offer a voucher with more left than the invoice needs although nothing else ties it to the invoice: a payment of
   several debts, linkable with a stated share. Only person-facing surfaces set it."""
 
+  @property
+  def currency_text(self) -> str:
+    """The currency as the TS's reason texts print it: a NULL one as `null`."""
+    return "null" if self.currency is None else str(self.currency)
+
 
 type VoucherScore = tuple[float, str]
 """(confidence, match_reason)."""
@@ -430,7 +435,7 @@ def score_voucher_candidate(
   if hint is not None:
     return (
       CONFIDENCE.REFERENCE_AMOUNT_MISMATCH,
-      f"{hint.label} {hint.value} omnämnt i verifikatets beskrivning, men beloppet ({format_amount(amount)} {ctx.currency}) avviker från fakturans",
+      f"{hint.label} {hint.value} omnämnt i verifikatets beskrivning, men beloppet ({format_amount(amount)} {ctx.currency_text}) avviker från fakturans",
     )
 
   if not _label_allows(line_currency, ctx):
@@ -443,9 +448,9 @@ def score_voucher_candidate(
   name = ctx.counterparty_label
 
   if exact_remaining and name_match:
-    confidence, reason = CONFIDENCE.EXACT_AMOUNT_CUSTOMER, f"Exakt belopp ({format_amount(amount)} {ctx.currency}) och {name} matchar"
+    confidence, reason = CONFIDENCE.EXACT_AMOUNT_CUSTOMER, f"Exakt belopp ({format_amount(amount)} {ctx.currency_text}) och {name} matchar"
   elif exact_remaining:
-    confidence, reason = CONFIDENCE.EXACT_AMOUNT_ONLY, f"Exakt belopp ({format_amount(amount)} {ctx.currency})"
+    confidence, reason = CONFIDENCE.EXACT_AMOUNT_ONLY, f"Exakt belopp ({format_amount(amount)} {ctx.currency_text})"
   elif exact_total and name_match:
     confidence, reason = CONFIDENCE.FUZZY_AMOUNT_CUSTOMER, f"Fakturans totalbelopp och {name} matchar"
   elif exact_total:
@@ -459,7 +464,7 @@ def score_voucher_candidate(
     base = _SHARED_VOUCHER_COUNTERPARTY_CONFIDENCE if name_match else _SHARED_VOUCHER_CONFIDENCE
     closeness = _due_date_closeness(iso_date(entry["entry_date"]), ctx.due_date, ctx.window_days)
     confidence = js_math_round((base + _SHARED_VOUCHER_PROXIMITY_SPAN * closeness) * 1000) / 1000
-    left = f"Verifikationen har {format_amount(amount)} {ctx.currency} kvar, mer än fakturans belopp"
+    left = f"Verifikationen har {format_amount(amount)} {ctx.currency_text} kvar, mer än fakturans belopp"
     reason = f"{left}: betalar den flera skulder länkas fakturans del{f'; {name} matchar' if name_match else ''}"
   else:
     return None
@@ -490,7 +495,7 @@ def score_named_voucher_candidate(
     return scored
   if not _label_allows(line_currency, ctx):
     return None
-  return _NAMED_VOUCHER_CONFIDENCE, f"Sökt på verifikationsnumret; verifikationen har {format_amount(amount)} {ctx.currency} kvar att koppla"
+  return _NAMED_VOUCHER_CONFIDENCE, f"Sökt på verifikationsnumret; verifikationen har {format_amount(amount)} {ctx.currency_text} kvar att koppla"
 
 
 def sek_booked_reason(reason: str, sek_total: float) -> str:

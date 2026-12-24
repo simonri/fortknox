@@ -12,12 +12,10 @@ Fixtures (under invoicing/), all through invoicing_api14_oracle.ts:
   sales_order_pick_lines        create-invoice-from-order.ts pickLines (+ deliveryDateFor on the pick)
                                                                              api.sales_orders.create_invoice.pick_lines
   sales_order_delivery_date     create-invoice-from-order.ts deliveryDateFor  api.sales_orders.create_invoice.delivery_date_for
-  voucher_amount_band           voucher-matching-shared.ts candidateAmountBand  api.invoices.voucher_matching.candidate_amount_band
-  voucher_round2                voucher-matching-shared.ts round2            api.invoices.voucher_matching.round2
-  voucher_date_within_days      voucher-matching-shared.ts isDateWithinDays  api.invoices.voucher_matching.is_date_within_days
+  voucher_amount_band           voucher-matching-shared.ts candidateAmountBand  api.invoices.voucher_matching_shared.candidate_amount_band
+  voucher_date_within_days      voucher-matching-shared.ts isDateWithinDays  api.invoices.voucher_matching_shared.is_date_within_days
   voucher_matches               voucher-matching.ts findMatchingVouchersForInvoice over a fake client answering the
-                                case's seeded rows    api.invoices.voucher_matching group_matched_entries +
-                                rank_voucher_candidates (the pure part of find_matching_vouchers_for_invoice)
+                                case's seeded rows    api.invoices.voucher_matching.find_matching_vouchers_for_invoice
 
 Quantities and amounts are the doubles the TS saw: differences such as 7.5 - 6.9 and 0.1 + 0.2, values a hair either
 side of the 1e-6 quantity step and the 5e-7 epsilon, tiny negatives (Math.round's -0), half-öre line VAT, discounts that
@@ -25,7 +23,9 @@ land on half öre, band floors clamped at 0 and the 500 pad cap, and for the sco
 amounts summed over sub-öre multi-line vouchers, the invoice number in the text, customer names, the ±7-day date bump
 (and its 0.989 cap), equal confidences on one date (the stable sort), small limits, already-linked entries, locked and
 closed periods (and a failed period read), opening_balance / storno entries, foreign invoices read on
-amount_in_currency (both signs) and null invoice currencies. sales_order_normalize_lines is
+amount_in_currency (both signs) or through the SEK-booked fallback, null invoice currencies, vouchers other invoices use
+in part, in full or in another currency, vouchers with more left than the invoice needs (include_shared), one named by its
+number, and on the 19xx side vouchers that book no sale. sales_order_normalize_lines and the voucher_* fixtures are
 recorded at f55bc8614; the others at b0b481b9d until the chunks owning their subjects re-record them.
 """
 
@@ -303,14 +303,6 @@ def amount_band_cases(rng: random.Random) -> list[list[object]]:
   return cases
 
 
-def round2_cases(rng: random.Random) -> list[list[object]]:
-  fixed = [1.005, 2.675, -1.005, 0.125, 0.135, -0.125, 1.255, 0.1 + 0.2, 7.5 - 6.9, 0.0, -0.0, -0.004, 1234.565, 1e15 + 0.005]
-  cases: list[list[object]] = [[v] for v in fixed]
-  for _ in range(2000):
-    cases.append([rng.choice([round(rng.uniform(-10000, 10000), 3), drift(rng) * 100, rng.uniform(-1, 1)])])
-  return cases
-
-
 def date_within_cases(rng: random.Random) -> list[list[object]]:
   cases: list[list[object]] = [["2026-03-01", "2026-03-08", 7], ["2026-03-01", "2026-03-09", 7], ["2026-03-08", "2026-03-01", 7], ["", "2026-03-01", 7], ["not-a-date", "2026-03-01", 7]]
   for _ in range(600):
@@ -350,6 +342,7 @@ def invoice_for(rng: random.Random) -> dict[str, object]:
     "remaining_amount": remaining,
     "paid_amount": paid if rng.random() < 0.9 else None,
     "currency": rng.choice(["SEK"] * 6 + ["EUR", "USD", None]),
+    "exchange_rate": rng.choice([11.2, 11.2, 10.95, None]),
     "due_date": (date(2026, 3, 1) + timedelta(days=rng.randint(-40, 40))).isoformat(),
   }
   if rng.random() < 0.8:
@@ -384,6 +377,7 @@ def matched_amount(rng: random.Random, remaining: float, total: float) -> float:
         round(target * 1.005, 3),
         round(target + 0.0049, 4),
         round(rng.uniform(0.01, target * 2 + 1), 2),
+        round(target * rng.choice([2, 3, 5.5]), 2),
       ]
     ),
   )
@@ -418,6 +412,8 @@ def voucher_case(rng: random.Random) -> list[object]:
   entries = []
   for n in range(rng.randint(0, 6)):
     amount = matched_amount(rng, remaining, total)
+    # A foreign invoice's voucher booked in kronor only, in full or beside a readable line.
+    kronor = foreign and rng.random() < 0.25
     lines = []
     for k, part in enumerate(split(rng, amount)):
       line: dict[str, object] = {"id": f"l-{n}-{k}", "account_number": prefix_account}
@@ -429,6 +425,9 @@ def voucher_case(rng: random.Random) -> list[object]:
         line["currency"] = currency
         sign = -1 if rng.random() < 0.1 else 1
         line["amount_in_currency"] = sign * part if rng.random() < 0.9 else str(sign * part)
+        if kronor and rng.random() < 0.95:
+          line["currency"] = rng.choice(["SEK", "SEK", None])
+          line["amount_in_currency"] = None
       else:
         line["debit_amount"] = part if is_cash else 0.0
         line["credit_amount"] = 0.0 if is_cash else part
@@ -456,19 +455,35 @@ def voucher_case(rng: random.Random) -> list[object]:
         "source_type": rng.choice([None, "manual", "bank_transaction", "invoice_paid", "opening_balance", "storno"] if rng.random() < 0.2 else [None, "manual"]),
         "fiscal_period_id": rng.choice(["fp-1", "fp-2", "fp-3"]),
         "journal_entry_lines": lines,
+        "other_lines": [{"id": f"o-{n}", "account_number": rng.choice(["3001", "3001", "3001", "1510", "2018"]), "debit_amount": 0.0, "credit_amount": amount}]
+        if is_cash
+        else [],
       }
     )
-  links = [e["id"] for e in entries if rng.random() < 0.1]
-  if rng.random() < 0.05:
-    links.append("je-stray")
+  uses: list[dict[str, object]] = []
+  for e in entries:
+    if rng.random() < 0.25:
+      for _ in range(rng.choice([1, 1, 2])):
+        uses.append(
+          {
+            "journal_entry_id": e["id"],
+            "invoice_id": "invoice-1" if rng.random() < 0.15 else "invoice-2",
+            "amount": rng.choice([remaining, remaining * 2, total, round(rng.uniform(0.01, remaining + 1), 2), str(round(remaining / 2, 2))]),
+            "currency": rng.choice([currency] * 8 + ["SEK", None, "NOK"]),
+          }
+        )
   periods = None
   if rng.random() < 0.95:
     periods = [
       {"id": fp, "is_closed": rng.choice([False, False, True, None]), "locked_at": rng.choice([None, None, "2026-04-01T00:00:00Z"])} for fp in ["fp-1", "fp-2", "fp-3"] if rng.random() < 0.9
     ]
-  setup: dict[str, object] = {"invoice": invoice, "accounting_method": method, "entries": entries, "links": links, "periods": periods}
+  setup: dict[str, object] = {"invoice": invoice, "accounting_method": method, "entries": entries, "uses": uses, "periods": periods}
   if rng.random() < 0.3:
     setup["limit"] = rng.choice([1, 2, 3])
+  if rng.random() < 0.5:
+    setup["include_shared"] = True
+  if rng.random() < 0.15:
+    setup["named"] = True
   return [setup]
 
 
@@ -482,9 +497,8 @@ def main() -> None:
   record("pickLines", pick_cases(rng), "sales_order_pick_lines")
   record("deliveryDate", delivery_date_cases(rng), "sales_order_delivery_date")
   record("amountBand", amount_band_cases(rng), "voucher_amount_band")
-  record("round2", round2_cases(rng), "voucher_round2")
   record("dateWithinDays", date_within_cases(rng), "voucher_date_within_days")
-  record("voucherMatches", [voucher_case(rng) for _ in range(3000)], "voucher_matches")
+  record("voucherMatches", [voucher_case(rng) for _ in range(4000)], "voucher_matches")
 
 
 if __name__ == "__main__":
