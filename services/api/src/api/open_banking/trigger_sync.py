@@ -6,7 +6,8 @@ Deliberately narrower than the "Synka nu" route (api.open_banking.extension): th
 (the gap-aware incremental lookback, 7 to 90 days), and a connection that synced OR was attempted within
 SYNC_COOLDOWN_MS answers with a cooldown instead of another paid Enable Banking round-trip. The attempt guard is the
 durable lease on bank_connections.sync_lease_until, claimed with one conditional UPDATE, so an unattended agent loop
-costs at most one sync per connection per cooldown window.
+costs at most one sync per connection per cooldown window. The sync itself is run_connection_sync, the same one the web
+routes run.
 
 Failures are reported as codes, never raised, so each surface maps them to its own envelope (BANK_SYNC_*). A dead PSD2
 session is flipped to 'expired' here as the web route does.
@@ -24,27 +25,33 @@ import time
 from typing import Any
 
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.rows import pg_row
+from api.cash_accounts.mirror_card_account import is_synced_account
 from api.events.bus import event_bus
-from api.events.types import TransactionSynced, event
 from api.open_banking import sync_lease as lease
-from api.open_banking.api_client import REAUTH_REQUIRED_MESSAGE, SYNC_FAILED_MESSAGE, AspspUnavailableError, ConnectorSyncError, SessionExpiredError
-from api.open_banking.bank_sync import (
+from api.open_banking.api_client import (
+  REAUTH_REQUIRED_MESSAGE,
+  SYNC_FAILED_MESSAGE,
+  AspspUnavailableError,
+  ConnectorSyncError,
+  ProviderCredentialError,
+  SessionExpiredError,
+)
+from api.open_banking.cron_plan import incremental_lookback_days, to_ms
+from api.open_banking.rate_limit_message import retry_after_seconds
+from api.open_banking.run_connection_sync import run_connection_sync
+from api.open_banking.sync_failure_event import emit_bank_sync_failed
+from api.open_banking.sync_lease import SYNC_COOLDOWN_MS
+from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR
+from api.transactions.bank_feed_switch_campaign import enable_banking_sunset
+from api.transactions.bank_sync import (
   BankSyncResultObsoleteError,
   is_bank_route_unresolved,
   is_bank_routing_conflict,
   persist_bank_route_needs_configuration,
   persist_bank_sync_failure,
-  persist_bank_sync_result,
 )
-from api.open_banking.cron_plan import incremental_lookback_days, to_ms
-from api.open_banking.rate_limit_message import retry_after_seconds
-from api.open_banking.sync_all import sync_all_accounts
-from api.open_banking.sync_failure_event import emit_bank_sync_failed
-from api.open_banking.sync_lease import SYNC_COOLDOWN_MS
 
 __all__ = ["SYNC_COOLDOWN_MS", "trigger_connection_sync"]
 
@@ -60,16 +67,6 @@ def _cooldown_result(connection_id: str, next_allowed: float, now: float) -> dic
     "next_allowed_at": lease.iso_ms(next_allowed),
     "retry_after_seconds": retry_after_seconds(next_allowed, now),
   }
-
-
-async def _data_only(session: AsyncSession, sql: str, params: dict[str, Any], *, many: bool = False) -> Any:
-  """`const { data } = await ...`: the rows (or row), None on a database error (the TS read data only)."""
-  try:
-    async with session.begin_nested():
-      result = (await session.execute(text(sql), params)).mappings()
-      return [dict(r) for r in result.all()] if many else (dict(row) if (row := result.first()) is not None else None)
-  except DBAPIError:
-    return None
 
 
 async def trigger_connection_sync(session: AsyncSession, input_: dict[str, Any]) -> dict[str, Any]:
@@ -88,9 +85,11 @@ async def trigger_connection_sync(session: AsyncSession, input_: dict[str, Any])
       await session.execute(
         text(
           """SELECT id, company_id, bank_name, session_id, status, accounts_data, last_synced_at, error_message, sync_lease_until
-             FROM bank_connections WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"""
+             FROM bank_connections WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND aggregator = :a"""
         ),
-        {"id": connection_id, "c": company_id},
+        # An Open Payments connection is synced by the bank feed; the v1 route and the MCP tool fall through to it on
+        # NOT_FOUND.
+        {"id": connection_id, "c": company_id, "a": ENABLE_BANKING_AGGREGATOR},
       )
     )
     .mappings()
@@ -100,6 +99,10 @@ async def trigger_connection_sync(session: AsyncSession, input_: dict[str, Any])
     return {"ok": False, "code": "NOT_FOUND", "connection_id": connection_id}
   connection = dict(row)
   connection["id"] = str(connection["id"])
+
+  # The Enable Banking feed is over: the typed refusal, before any lease or bank call; the row is left as it is.
+  if enable_banking_sunset():
+    return {"ok": False, "code": "ENABLE_BANKING_SUNSET", "connection_id": connection_id, "status": connection["status"]}
 
   # 'error' is retryable (a transient upstream failure parks the row there while the session is alive); 'expired' and
   # the pending states are not: they need the browser flow.
@@ -147,7 +150,8 @@ async def trigger_connection_sync(session: AsyncSession, input_: dict[str, Any])
   if isinstance(stored, str):
     stored = json.loads(stored)
   all_accounts = [dict(a) for a in stored] if isinstance(stored, list) else []
-  accounts = [a for a in all_accounts if a.get("enabled") is not False]
+  # Never a mirror card account, even one an old row still has switched on.
+  accounts = [a for a in all_accounts if is_synced_account(a)]
   if not accounts:
     return {"ok": False, "code": "BANK_SYNC_NO_ACCOUNTS", "connection_id": connection_id}
 
@@ -179,63 +183,32 @@ async def _claimed_sync(
   sync_started_at = lease.iso_ms(now)
 
   try:
-    # The same SIE-overlap guard as the web route and the cron: never auto-categorise into a range a completed SIE
-    # import already covers.
-    sie_overlap = await _data_only(
+    outcome = await run_connection_sync(
       session,
-      """SELECT id FROM sie_imports WHERE company_id = CAST(:c AS uuid) AND status = 'completed'
-          AND fiscal_year_end >= CAST(CAST(:f AS text) AS date) LIMIT 1""",
-      {"c": company_id, "f": from_date},
+      company_id=company_id,
+      user_id=user_id,
+      connection=connection,
+      accounts=accounts,
+      from_date=from_date,
+      to_date=to_date,
+      lookback_days=lookback_days,
+      raw_insert_only=is_viewer,
+      started_at=sync_started_at,
+      log=log,
     )
-    sync_options: dict[str, Any] = {
-      **({"skipAutoCategorization": True} if sie_overlap else {}),
-      **({"rawInsertOnly": True} if is_viewer else {}),
-      **({"strategy": "longest"} if lookback_days >= 30 else {}),
-    }
-
-    # No ingest function, as the TS passed `undefined`: syncAccountTransactions takes its default ingest path.
-    results = await sync_all_accounts(session, company_id, user_id, connection_id, accounts, from_date, to_date, None, sync_options)
-    imported = sum(r["imported"] for r in results)
-    duplicates = sum(r["duplicates"] for r in results)
-
-    synced_at = lease.iso_ms(time.time() * 1000)
-    await persist_bank_sync_result(
-      session,
-      {
-        "companyId": company_id,
-        "connectionId": connection_id,
-        "sessionId": connection.get("session_id"),
-        "startedAt": sync_started_at,
-        "completedAt": synced_at,
-        "accounts": accounts,
-      },
-    )
-
-    if imported > 0:
-      synced_transactions = await _data_only(
-        session,
-        """SELECT * FROM transactions WHERE company_id = CAST(:c AS uuid) AND bank_connection_id = CAST(:b AS uuid)
-            AND created_at >= CAST(CAST(:s AS text) AS timestamptz) ORDER BY created_at DESC LIMIT :n""",
-        {"c": company_id, "b": connection_id, "s": sync_started_at, "n": imported},
-        many=True,
-      )
-      if synced_transactions:
-        await event_bus.emit(
-          event(TransactionSynced(transactions=[pg_row(t) for t in synced_transactions], user_id=user_id, company_id=company_id)), session=session
-        )
-
     log.info(
-      "agent-triggered bank sync completed", {"connectionId": connection_id, "imported": imported, "duplicates": duplicates, "lookbackDays": lookback_days}
+      "agent-triggered bank sync completed",
+      {"connectionId": connection_id, "imported": outcome.imported, "duplicates": outcome.duplicates, "lookbackDays": lookback_days},
     )
     return {
       "ok": True,
       "connection_id": connection_id,
       "bank": connection.get("bank_name"),
-      "imported": imported,
-      "duplicates": duplicates,
+      "imported": outcome.imported,
+      "duplicates": outcome.duplicates,
       "from_date": from_date,
       "to_date": to_date,
-      "last_synced_at": synced_at,
+      "last_synced_at": outcome.completed_at,
     }
   except Exception as error:
     return await _sync_failure(session, connection, company_id, user_id, sync_started_at, now, log, error)
@@ -304,6 +277,11 @@ async def _sync_failure(
     log.warn(
       "agent-triggered bank sync: connector hop failed", {"connectionId": connection_id, "code": error.code, "status": error.status, "issues": error.issues}
     )
+    return {"ok": False, "code": "BANK_SYNC_FAILED", "connection_id": connection_id, "status": connection["status"]}
+
+  if isinstance(error, ProviderCredentialError):
+    # Enable Banking refused the application's credentials: about us, not this consent. The row is left alone.
+    log.warn("agent-triggered bank sync: application credentials refused", {"connectionId": connection_id, "status": error.status})
     return {"ok": False, "code": "BANK_SYNC_FAILED", "connection_id": connection_id, "status": connection["status"]}
 
   # Retrying never fixes a stale account selection: store the picker advice on the row (status unchanged).

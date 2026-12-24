@@ -74,11 +74,14 @@ describe("assistant button clearance", () => {
       "components/transactions/TransactionDrawer.tsx": "banking.delta.06",
     }).length > 0,
   )("the page and the transaction panel reserve the corner", () => {
-    expect(subjectSource("components/dashboard/MainContainer.tsx")).toContain(
-      "AGENT_FAB_CLEARANCE_CLASS)",
-    );
+    // Layout only: biome may wrap the call and leave a trailing comma.
+    const flat = (s: string) =>
+      s.replace(/[\s;]/g, "").replace(/,([)}\]])/g, "$1");
     expect(
-      subjectSource("components/transactions/TransactionDrawer.tsx"),
+      flat(subjectSource("components/dashboard/MainContainer.tsx")),
+    ).toContain("AGENT_FAB_CLEARANCE_CLASS)");
+    expect(
+      flat(subjectSource("components/transactions/TransactionDrawer.tsx")),
     ).toContain("AGENT_FAB_CLEARANCE_CLASS)");
   });
 

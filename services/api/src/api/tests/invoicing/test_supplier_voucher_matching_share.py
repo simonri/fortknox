@@ -390,25 +390,3 @@ class TestFindAVerifikatWithMoreLeftThanTheInvoiceNeeds:
     options = {"includeShared": True, "voucher": VoucherNumber(series="A", number=12)}
     assert [c["journal_entry_id"] for c in await invoices.find_matching_vouchers_for_supplier_invoice(session, company, invoice, options)] == [late]
     assert await invoices.find_matching_vouchers_for_supplier_invoice(session, company, invoice) == []
-
-
-@pytest.mark.usefixtures("side")
-class TestTheRegistrationFirstStub:
-  async def test_only_a_deferring_companys_unbooked_invoice_waits_for_the_port(self, session: AsyncSession, company: UUID, user: User) -> None:
-    """Port-only: supplier_invoices/registration_first.py answers "not required" everywhere else, so a link is refused by
-    nothing it was not refused by before."""
-    from api.common.port_stub import PortStub
-
-    invoice = str(await insert_supplier_invoice(session, company, user.id, total=1250, remaining_amount=1250))
-    link = {"supplier_invoice_id": invoice, "journal_entry_id": str(uuid4())}
-    outcome = await link_supplier_invoice_to_voucher(session, user.id, company, **link)
-    assert (outcome.ok, outcome.code) == (False, "LINK_SI_VOUCHER_VOUCHER_NOT_FOUND")
-    await session.execute(
-      text("""
-        INSERT INTO company_settings (user_id, company_id, accounting_method, defer_invoice_booking) VALUES (:u, :c, 'accrual', true)
-        ON CONFLICT (company_id) DO UPDATE SET accounting_method = 'accrual', defer_invoice_booking = true
-      """),
-      {"u": user.id, "c": company},
-    )
-    with pytest.raises(PortStub):
-      await link_supplier_invoice_to_voucher(session, user.id, company, **link)

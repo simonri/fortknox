@@ -337,6 +337,12 @@ class OperationOutcome:
   details: Any = None
   error: BaseException | None = None
   message_sv: str | None = None
+  # With message_sv: another entry's answer under a code the door has published (PERIOD_LOCKED for a locked year).
+  message_en: str | None = None
+  remediation: Any = None
+  warnings: list[dict[str, str]] | None = None
+  # A failure after immutable verifikat were posted first (a batch's registrations and sales), by what each books.
+  partial_posted_ids: dict[str, str] | None = None
 
 
 def peppol_access_request_schema() -> Any:
@@ -512,6 +518,13 @@ def matches_normalized_reference(invoice_number: str | None, normalized_referenc
   return any(k.key == normalized_reference and k.form != "ocr_length" for k in invoice_reference_keys(invoice_number))
 
 
+def invoices_named_by_reference(invoices: Sequence[Mapping[str, Any]], normalized_reference: str) -> list[Mapping[str, Any]]:
+  """ocr-keys.ts invoicesNamedByReference: the invoices an already digit-normalised bank reference names, in their order."""
+  from api.invoices.ocr_keys import invoices_named_by_reference as impl
+
+  return impl(invoices, normalized_reference)
+
+
 def normalize_currency_code(code: str | None) -> str:
   """duplicate-guard-currency.ts normalizeCurrencyCode: upper-cased, None/'' read as SEK."""
   from api.invoices.duplicate_guard_currency import normalize_currency_code as impl
@@ -554,7 +567,8 @@ async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[
   transactionCurrency, transactionAmountSek, transactionExchangeRate, bankAccountNumber?, cashAccountId?}; `opts`
   {skipClaimed?}, the supplier match's reading), as a DuplicateVoucherCandidate
   {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
-  unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
+  unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection). The f55bc8614
+  detector also reads args.cashAccountId and `opts` {skipClaimed}: invoicing.delta.14 brings both."""
   from api.invoices.duplicate_payment_detection import detect_duplicate_payment_voucher as impl
 
   return cast(dict[str, Any] | None, await impl(session, args, opts))
@@ -660,24 +674,21 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
 
 
 async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/invoices/book-customer-bank-match.ts bookCustomerBankMatch (ctx = OperationContext {session, company_id,
-  user_id, log}): book one bank row as the payment of a customer invoice, the one path of the session route, the v1 route
-  and the approval of a staged match. `args` is the TS's, as camelCase keys ({transactionId, invoiceId, customLines?,
-  manualExchangeRate?, overpaymentAccount?, overpaymentAmount?, feeAccount?, feeAmount?, force?, expectedJournalEntryId?,
-  overrideVia, unattended?}); answers {ok: true, journalEntryId, invoiceStatus, paidAt, paidAmount, remainingAmount,
-  category, saleJournalEntryId, saleWarnings, overpayment, fee} or {ok: false, code, details?, error?}. Stub (PLAN 4.10),
-  needed by documents.tests.02 (the booking doors' underlag)."""
-  raise PortStub("src/lib/invoices/book-customer-bank-match.ts:bookCustomerBankMatch")
+  """src/lib/invoices/book-customer-bank-match.ts bookCustomerBankMatch: book one bank row as the payment of a customer
+  invoice, the one path of the session route, the v1 route and the approval of a staged match. Ported early by
+  banking.delta.02 (api.invoices.book_customer_bank_match)."""
+  from api.invoices.book_customer_bank_match import book_customer_bank_match as impl
+
+  return await impl(ctx, args)
 
 
 async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/book-supplier-bank-match.ts bookSupplierBankMatch: book one bank row as the payment of a supplier
-  invoice, the one path of every door and of the debit of a signed payment order. `args` is the TS's, as camelCase keys
-  ({transaction, invoice (with supplier and items), userId, companyId, log, customLines?, match: {action, method,
-  confidence, newState?}, linkBasis, stornoExisting?, force?, expectedJournalEntryId?}); answers {ok: true,
-  journalEntryId, plan, settledInvoice, paidAt, registrationJournalEntryId, paymentRowId} or {ok: false, code, details?,
-  error?}. Stub (PLAN 4.10), needed by documents.tests.02 (the booking doors' underlag)."""
-  raise PortStub("src/lib/invoices/book-supplier-bank-match.ts:bookSupplierBankMatch")
+  invoice, the one path of every door and of the debit of a signed payment order. Ported early by banking.delta.03
+  (api.invoices.book_supplier_bank_match)."""
+  from api.invoices.book_supplier_bank_match import book_supplier_bank_match as impl
+
+  return await impl(session, args)
 
 
 async def guard_already_explained(
@@ -703,6 +714,18 @@ async def record_explained_override(
   from api.invoices.already_explained_guard import record_explained_override as impl
 
   await impl(session, company_id, transaction_id, explaining_set, audit, on_error)
+
+
+async def plan_batch_cash_lines(
+  session: AsyncSession, company_id: Any, transaction_id: Any, allocations: list[dict[str, Any]], unbooked: list[dict[str, Any]]
+) -> dict[str, Any]:
+  """lib/invoices/batch-cash-method-guard.ts planBatchCashLines: kontantmetoden in a samlingsbetalning (crm#1539), each
+  unbooked customer invoice's sale and moms lines for match_batch_allocate's cash_lines: {ok: True, cashLines: {invoice id:
+  [{account_number, debit_amount, credit_amount, line_description?, dimensions?}]}}, {ok: False, unsupported,
+  invoiceId?} for what that entry cannot carry, or {ok: False, error}."""
+  from api.invoices.batch_cash_method_guard import plan_batch_cash_lines as impl
+
+  return await impl(session, company_id, transaction_id, allocations, unbooked)
 
 
 async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
@@ -925,6 +948,5 @@ async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: U
   """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches: reject the company's pending reminder_daily_batch
   operations as superseded (reminders turned off); the number withdrawn, raising on a failed write. Stub (PLAN 4.10)
   for tenancy.delta.02 (PUT /settings)."""
-  from api.common.port_stub import PortStub
 
   raise PortStub("src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches")

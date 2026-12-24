@@ -12,7 +12,7 @@ half-öre tails, negative bank amounts, amount_sek present, absent or negative, 
 and positive, payment dates (plain days, timestamps with offsets that cross UTC midnight, V8's rolled-over days,
 unparsable text), invoice totals with and without paid_amount / remaining_amount (null remaining falls back to total -
 paid), exact, short, whole-krona-rounded and overshooting payments around the 1 kr öre band and the half-öre tolerance,
-and the payment-day rate present, zero, missing or failing.
+the payment-day rate present, zero, missing or failing, and a named overpayment account, fee account or manual rate.
 """
 
 import json
@@ -104,7 +104,19 @@ def case(rng: random.Random) -> list[object]:
       rates[cur] = None
     else:
       rates[cur] = "throw"
-  return [rates, tx, invoice]
+
+  # The caller's options: a named overpayment or fee account over an excess or a shortfall in SEK, a manual rate.
+  opts: dict[str, object] = {}
+  if rng.random() < 0.3:
+    opts["overpaymentAccount"] = rng.choice(["2420", "3740"])
+  if rng.random() < 0.3:
+    opts["feeAccount"] = "6570"
+  if rng.random() < 0.2:
+    opts["manualExchangeRate"] = rng.choice([0, -1, rate(rng)])
+  if opts and rng.random() < 0.6:
+    tx["currency"] = invoice["currency"] = "SEK"
+    tx["amount"] = abs(round(remaining * rng.choice([0.5, 0.9, 0.901, 0.95, 0.981, 1, 1.02]) + rng.choice([0, 0, 1, 1.25, 9.99, 10, 500, -1, -1.5]), 2)) or 1.0
+  return [rates, tx, invoice, opts]
 
 
 def main() -> None:

@@ -75,7 +75,7 @@ class SaleFirstPlan:
   journal_entry_id is stale. `entry` is the sale verifikat Bokför will post, as its dry run builds it, and
   `receivable_sek` what it leaves on kundfordringar: what the settlement clears."""
 
-  required: bool
+  required: bool = False
   booked_since: bool = False
   invoice_id: str | None = None
   entry: Mapping[str, Any] | None = None
@@ -92,7 +92,7 @@ class SaleFirstBooking:
   """The sale verifikat: posted here (`booked_here`), by a concurrent Bokför, or None when none was required; and the
   Bokför step's non-blocking warnings."""
 
-  journal_entry_id: str | None
+  journal_entry_id: str | None = None
   booked_here: bool = False
   warnings: list[dict[str, str]] = field(default_factory=list)
   ok: bool = True
@@ -259,7 +259,7 @@ async def book_sale_before_settlement(ctx: SaleFirstContext, plan: SaleFirstPlan
 class SaleFirstBatchPlan:
   """One required plan per customer invoice a samlingsbetalning settles."""
 
-  plans: list[SaleFirstPlan]
+  plans: list[SaleFirstPlan] = field(default_factory=list)
   ok: bool = True
 
 
@@ -313,9 +313,9 @@ class SaleFirstBatchBooking:
   posted. With a `refusal`, `posted_journal_entry_ids` are the sales posted before it: each a correct booking of its
   invoice, which stands."""
 
-  journal_entry_ids: dict[str, str]
-  posted_journal_entry_ids: dict[str, str]
-  warnings: list[dict[str, str]]
+  journal_entry_ids: dict[str, str] = field(default_factory=dict)
+  posted_journal_entry_ids: dict[str, str] = field(default_factory=dict)
+  warnings: list[dict[str, str]] = field(default_factory=list)
   refusal: SaleFirstRefusal | None = None
 
   @property

@@ -1,7 +1,7 @@
 """One PSD2 session shared by several companies (port of src/extensions/general/enable-banking/lib/session-sharing.ts:
 fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC (db_objects:
 banking, python_service); ported early by banking.api.01 for the Enable Banking callback), findReusableSessions and
-unclaimedAccountsFor by banking.api.03, countLiveSiblings with banking.api.04.
+unclaimedAccountsFor by banking.api.03.
 
 These run across the user's companies (the TS used the service-role client): every query filters on the user's own
 rows explicitly (bank_connections.user_id, company_members).
@@ -21,6 +21,7 @@ from api.cash_accounts.ledger_slots import normalize_iban
 from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.psd2 import as_array, jtext, niban, promote_psd2_cash_account, upper_or_none
 from api.events.pg_timestamptz import postgres_json_timestamptz
+from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR
 
 log = structlog.get_logger("enable-banking/session-sharing")
 
@@ -79,7 +80,24 @@ async def fetch_cross_company_account_context(
     log.error("cross-company claim lookup failed (bank_connections)", activeCompanyId=active, error=str(e.orig))  # noqa: TRY400 - the TS log.error
     return None
 
+  # The user's live companies, the set user_company_ids() gives RLS: an archived company books nothing, so it claims nothing
+  # (crm#1241), and neither does one the user has left.
+  try:
+    async with session.begin_nested():
+      memberships = (
+        await session.execute(
+          text("SELECT cm.company_id FROM company_members cm JOIN companies co ON co.id = cm.company_id WHERE cm.user_id = :u AND co.archived_at IS NULL"),
+          {"u": user_id},
+        )
+      ).all()
+  except DBAPIError as e:
+    log.error("cross-company claim lookup failed (company_members)", activeCompanyId=active, error=str(e.orig))  # noqa: TRY400
+    return None
+  member_company_ids = list(dict.fromkeys(str(r[0]) for r in memberships))
+
   for row in connection_rows:
+    if str(row["company_id"]) not in member_company_ids:
+      continue
     for account in as_array(row["accounts_data"]):
       if not isinstance(account, dict):
         continue
@@ -93,14 +111,6 @@ async def fetch_cross_company_account_context(
         ctx.active_company_ibans.add(iban)
       elif iban not in ctx.claims:
         ctx.claims[iban] = ForeignIbanClaim(str(row["company_id"]), None)
-
-  try:
-    async with session.begin_nested():
-      memberships = (await session.execute(text("SELECT company_id FROM company_members WHERE user_id = :u"), {"u": user_id})).all()
-  except DBAPIError as e:
-    log.error("cross-company claim lookup failed (company_members)", activeCompanyId=active, error=str(e.orig))  # noqa: TRY400
-    return None
-  member_company_ids = list(dict.fromkeys(str(r[0]) for r in memberships))
 
   if member_company_ids:
     try:
@@ -264,24 +274,6 @@ async def renew_shared_bank_connection(
   return {"applied": True, "remapped": remapped, "unmatched": unmatched}
 
 
-async def count_live_siblings(session: AsyncSession, session_id: str, exclude_connection_id: UUID | str) -> int:
-  """The other non-revoked connections on a PSD2 session (ported by banking.api.04). A failed count reports one
-  sibling: revoking a session another company still syncs from takes its feed down, leaving one un-revoked costs a
-  row at Enable Banking that lapses within 90 days."""
-  try:
-    async with session.begin_nested():
-      count = (
-        await session.execute(
-          text("SELECT count(*) FROM bank_connections WHERE session_id = :s AND id <> CAST(:x AS uuid) AND status <> 'revoked'"),
-          {"s": session_id, "x": str(exclude_connection_id)},
-        )
-      ).scalar_one()
-  except DBAPIError as e:
-    log.error("sibling count failed, treating session as shared", sessionId="[REDACTED]", error=str(e.orig))  # noqa: TRY400 - the TS log.error
-    return 1
-  return int(count or 0)
-
-
 async def fan_out_session_renewal(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, int]:
   """Carry a renewed consent to every company sharing the old session (each renewal its own transaction, as each
   RPC call was). `input_`: {oldSessionId, newSessionId, consentExpires, excludeConnectionId, sessionAccounts}."""
@@ -294,8 +286,8 @@ async def fan_out_session_renewal(session: AsyncSession, input_: Mapping[str, An
     async with session.begin_nested():
       siblings = (
         await session.execute(
-          text("SELECT id, company_id FROM bank_connections WHERE session_id = :s AND id <> :x AND status <> 'revoked' ORDER BY id"),
-          {"s": old_session_id, "x": exclude},
+          text("SELECT id, company_id FROM bank_connections WHERE aggregator = :a AND session_id = :s AND id <> :x AND status <> 'revoked' ORDER BY id"),
+          {"a": ENABLE_BANKING_AGGREGATOR, "s": old_session_id, "x": exclude},
         )
       ).all()
   except DBAPIError as e:
@@ -355,14 +347,25 @@ def unclaimed_accounts_for(accounts: Sequence[Any], claimed_ibans: set[str] | fr
   return out
 
 
-async def _fetch_claimed_ibans(session: AsyncSession, user_id: str) -> set[str] | None:
+_OWN_ACCOUNT_RELEASING_STATUSES = frozenset({"expired", "revoked"})
+"""Connection statuses that let go of the attaching company's OWN account: a session the bank ended or a connection the
+user removed feeds nothing. Any other status may still feed it. The same rule as attach_shared_bank_session."""
+
+
+async def _fetch_claimed_ibans(session: AsyncSession, user_id: str, active_company_id: str) -> set[str] | None:
   """Every IBAN a company of the user is actually syncing (enabled rows only). None when the read failed: an empty
-  set would make every IBAN offerable, the one outcome this feature must never produce."""
+  set would make every IBAN offerable, the one outcome this feature must never produce.
+
+  The attaching company's own account is not a claim against itself unless a connection may still feed it. At a
+  one-session bank (SEB) a sibling's new login ends this company's session, and the sibling's session then covers this
+  company's account too: reusing it is the only way back that does not end the sibling's feed in turn."""
   try:
     async with session.begin_nested():
       rows = (
         await session.execute(
-          text(f"SELECT iban FROM cash_accounts WHERE company_id IN ({_USER_COMPANY_IDS}) AND enabled = true AND iban IS NOT NULL"),
+          text(f"""SELECT ca.iban, ca.company_id, ca.bank_connection_id, bc.status
+                    FROM cash_accounts ca LEFT JOIN bank_connections bc ON bc.id = ca.bank_connection_id
+                   WHERE ca.company_id IN ({_USER_COMPANY_IDS}) AND ca.enabled = true AND ca.iban IS NOT NULL"""),
           {"u": user_id},
         )
       ).all()
@@ -370,7 +373,11 @@ async def _fetch_claimed_ibans(session: AsyncSession, user_id: str) -> set[str] 
     log.warning("claimed iban lookup failed, offering nothing", error=str(e.orig))
     return None
   claimed: set[str] = set()
-  for (raw,) in rows:
+  for raw, company_id, bank_connection_id, status in rows:
+    # Free to move onto a shared session: no connection holds it, or the one that does feeds nothing any more. A bound
+    # row whose connection cannot be read stays a claim (fail closed).
+    if str(company_id) == active_company_id and (bank_connection_id is None or status in _OWN_ACCOUNT_RELEASING_STATUSES):
+      continue
     iban = normalize_iban(raw)
     if iban:
       claimed.add(iban)
@@ -417,10 +424,11 @@ async def find_reusable_sessions(session: AsyncSession, user_id: UUID | str, act
           await session.execute(
             text(f"""SELECT id, company_id, bank_name, provider, session_id, psu_type, consent_expires, accounts_data
                       FROM bank_connections
-                     WHERE user_id = CAST(:u AS uuid) AND status = 'active' AND company_id <> CAST(:c AS uuid)
+                     WHERE user_id = CAST(:u AS uuid) AND aggregator = :a AND status = 'active' AND company_id <> CAST(:c AS uuid)
                        AND session_id IS NOT NULL AND consent_expires > now()
                        AND company_id IN ({_USER_COMPANY_IDS})"""),
-            {"u": uid, "c": str(active_company_id)},
+            # Only an Enable Banking session is shareable; an Open Payments consent is bound to the one company that signed it.
+            {"u": uid, "c": str(active_company_id), "a": ENABLE_BANKING_AGGREGATOR},
           )
         )
         .mappings()
@@ -432,7 +440,7 @@ async def find_reusable_sessions(session: AsyncSession, user_id: UUID | str, act
   if not rows:
     return []
 
-  claimed_ibans = await _fetch_claimed_ibans(session, uid)
+  claimed_ibans = await _fetch_claimed_ibans(session, uid, str(active_company_id))
   if claimed_ibans is None:
     return []
   iban_carriers = await _fetch_iban_carriers(session, uid)

@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts (7 cases):
+"""Port of src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts (8 cases):
 buildPrefilledCredentials and companyIdDigits (api.open_banking.prefill_credentials, ported early by banking.api.03).
 The TS's `undefined` answer is None."""
 
@@ -40,20 +40,23 @@ EF = "enskild_firma"
 
 
 class TestCompanyIdDigits:
-  def test_strips_the_hyphen_from_an_organisationsnummer(self) -> None:
-    assert company_id_digits({"org_number": "556809-8239", "entity_type": AB}) == "5568098239"
-    assert company_id_digits({"org_number": "5568098239", "entity_type": AB}) == "5568098239"
+  def test_reads_the_12_digit_form_as_the_same_number(self) -> None:
+    assert company_id_digits({"org_number": "165544556672", "entity_type": AB}) == "5544556672"
 
-  def test_returns_null_when_the_number_is_missing_or_not_10_digits(self) -> None:
+  def test_strips_the_hyphen_from_an_organisationsnummer(self) -> None:
+    assert company_id_digits({"org_number": "554455-6672", "entity_type": AB}) == "5544556672"
+    assert company_id_digits({"org_number": "5544556672", "entity_type": AB}) == "5544556672"
+
+  def test_returns_null_when_the_number_is_missing_or_reads_as_none(self) -> None:
     assert company_id_digits({"org_number": None, "entity_type": AB}) is None
     assert company_id_digits({"org_number": "", "entity_type": AB}) is None
     assert company_id_digits({"org_number": "12345", "entity_type": AB}) is None
-    assert company_id_digits({"org_number": "165568098239", "entity_type": AB}) is None
+    assert company_id_digits({"org_number": "835544556672", "entity_type": AB}) is None
 
 
 class TestBuildPrefilledCredentials:
   def test_prefills_company_id_for_a_method_that_declares_it_never_the_personnummer(self) -> None:
-    assert build_prefilled_credentials(HANDELSBANKEN_BANKID, {"org_number": "556809-8239", "entity_type": AB}) == {"companyId": "5568098239"}
+    assert build_prefilled_credentials(HANDELSBANKEN_BANKID, {"org_number": "554455-6672", "entity_type": AB}) == {"companyId": "5544556672"}
 
   def test_sends_nothing_for_a_sole_trader(self) -> None:
     # Nordea business wants 12 digits, Handelsbanken 10; a prefilled field is locked on the page.
@@ -62,15 +65,15 @@ class TestBuildPrefilledCredentials:
 
   def test_sends_nothing_when_the_method_declares_no_company_id_credential(self) -> None:
     swedbank = {"name": "BANKID", "approach": "DECOUPLED", "hidden_method": True}
-    assert build_prefilled_credentials(swedbank, {"org_number": "556809-8239", "entity_type": AB}) is None
-    assert build_prefilled_credentials(None, {"org_number": "556809-8239", "entity_type": AB}) is None
+    assert build_prefilled_credentials(swedbank, {"org_number": "554455-6672", "entity_type": AB}) is None
+    assert build_prefilled_credentials(None, {"org_number": "554455-6672", "entity_type": AB}) is None
 
   def test_sends_nothing_when_the_value_would_fail_the_page_template(self) -> None:
     assert build_prefilled_credentials(HANDELSBANKEN_BANKID, {"org_number": None, "entity_type": AB}) is None
     assert build_prefilled_credentials(HANDELSBANKEN_BANKID, {"org_number": "55-68", "entity_type": AB}) is None
     twelve_digits = {"name": "X", "credentials": [{"name": "companyId", "template": "^\\d{12}$"}]}
-    assert build_prefilled_credentials(twelve_digits, {"org_number": "556809-8239", "entity_type": AB}) is None
+    assert build_prefilled_credentials(twelve_digits, {"org_number": "554455-6672", "entity_type": AB}) is None
 
   def test_treats_an_unparsable_template_as_no_constraint(self) -> None:
     method = {"name": "X", "credentials": [{"name": "companyId", "template": "("}]}
-    assert build_prefilled_credentials(method, {"org_number": "5568098239", "entity_type": AB}) == {"companyId": "5568098239"}
+    assert build_prefilled_credentials(method, {"org_number": "5544556672", "entity_type": AB}) == {"companyId": "5544556672"}

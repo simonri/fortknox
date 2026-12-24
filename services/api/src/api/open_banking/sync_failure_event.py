@@ -21,7 +21,7 @@ from api.open_banking.sync_lease import rate_limit_cooldown_ms
 log = structlog.get_logger("enable-banking:sync-failed")
 
 DIAGNOSTIC_MAX = 160
-_EB_CODE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+_EB_CODE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 
 
 def redact_diagnostic(value: str) -> str:
@@ -50,13 +50,13 @@ def _extract_eb_code(body: str) -> str | None:
   if isinstance(code, int | float) and not isinstance(code, bool):
     return str(int(code)) if float(code).is_integer() else str(code)
   candidate = code if isinstance(code, str) else parsed.get("error") if isinstance(parsed.get("error"), str) else None
-  return candidate if candidate is not None and _EB_CODE.match(candidate) else None
+  return candidate if candidate is not None and _EB_CODE.fullmatch(candidate) else None
 
 
 def _extract_provider_token(body: str) -> str | None:
   parsed = _parse(body)
   error = parsed.get("error") if isinstance(parsed, dict) else None
-  return error if isinstance(error, str) and _EB_CODE.match(error) else None
+  return error if isinstance(error, str) and _EB_CODE.fullmatch(error) else None
 
 
 def classify_bank_sync_failure(error: BaseException | Any) -> dict[str, Any]:

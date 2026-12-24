@@ -14,6 +14,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.service import TransactionMissingSekValueError
 from api.events.bus import event_bus
 from api.models.user import User
 from api.public_v1 import service as public_v1
@@ -22,9 +23,14 @@ from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.transactions import booking_duplicate
 from api.transactions import categorize_core as core_module
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-__all__ = ["Core", "core", "set_settings", "tx"]
+__all__ = ["Core", "core", "missing_sek_value_error", "race", "set_settings", "tx"]
+
+
+def missing_sek_value_error() -> TransactionMissingSekValueError:
+  return TransactionMissingSekValueError("tx-1", "CAD", "2024-11-15")
 
 
 @dataclass
@@ -40,6 +46,8 @@ class Core:
   mapping_calls: list[tuple[Any, ...]] = field(default_factory=list)
   reversed: list[tuple[Any, ...]] = field(default_factory=list)
   upserts: list[Any] = field(default_factory=list)
+  # The keywords of each upsert (booked_on_template_id, vat_registered at the f55bc8614 pin).
+  upsert_options: list[dict[str, Any]] = field(default_factory=list)
   # detectBookingDuplicate: a candidate dict, None, or a callable (target, exclude) -> candidate.
   duplicate: Any = None
   detect_calls: list[tuple[Any, Any]] = field(default_factory=list)
@@ -49,11 +57,15 @@ class Core:
   emitted: list[Any] = field(default_factory=list)
   propagated: list[tuple[Any, ...]] | None = None
   journal_entry_ids: list[str] = field(default_factory=list)
+  # snapshotSuggestions' answer, and recordDecisions' calls (snapshot, decisions, user_id).
+  suggestion_snapshot: dict[str, Any] = field(default_factory=dict)
+  recorded: list[tuple[Any, ...]] = field(default_factory=list)
+  rules: list[tuple[Any, ...]] = field(default_factory=list)
 
 
 @pytest.fixture
 def core(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, user: User) -> Core:
-  c = Core(session=session, company=company, user=user)
+  c = Core(session=session, company=company, user=user, suggestion_snapshot={"companyId": str(company), "byTransaction": {}})
   install_invoicing_fakes(monkeypatch)
   real_mapping = core_module.build_mapping_result_from_category
 
@@ -63,8 +75,8 @@ def core(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, 
       return real_mapping(*args)
     return dict(c.mapping(*args) if callable(c.mapping) else c.mapping)
 
-  async def create(_session: Any, company_id: Any, user_id: Any, transaction: Any, mapping_result: Any, notes: Any = None) -> Any:
-    c.created.append({"company_id": company_id, "user_id": user_id, "transaction": transaction, "mapping": mapping_result, "notes": notes})
+  async def create(_session: Any, company_id: Any, user_id: Any, transaction: Any, mapping_result: Any, notes: Any = None, options: Any = None) -> Any:
+    c.created.append({"company_id": company_id, "user_id": user_id, "transaction": transaction, "mapping": mapping_result, "notes": notes, "options": options})
     if isinstance(c.entry, BaseException):
       raise c.entry
     if c.entry == "posted":
@@ -77,14 +89,15 @@ def core(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, 
       lines = [(bank, amount, 0), (other, 0, amount)] if signed > 0 else [(other, amount, 0), (bank, 0, amount)]
       je = str(await posted_entry(session, company, user, lines))
       c.journal_entry_ids.append(je)
-      return {"id": je}
+      return {"id": je, "entry_date": transaction["date"], "lines": []}
     return c.entry
 
   async def reverse(*args: Any) -> None:
     c.reversed.append(args[1:])
 
-  async def upsert(*args: Any) -> None:
+  async def upsert(*args: Any, **options: Any) -> None:
     c.upserts.append(args[1:])
+    c.upsert_options.append(options)
 
   async def detect(_session: Any, _company: Any, target: Any, exclude: Any = None) -> Any:
     c.detect_calls.append((target, exclude))
@@ -101,6 +114,18 @@ def core(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, 
   async def emit(evt: Any, **_kw: Any) -> None:
     c.emitted.append(evt)
 
+  async def snapshot(*_args: Any) -> dict[str, Any]:
+    return c.suggestion_snapshot
+
+  async def record(_session: Any, *args: Any) -> None:
+    c.recorded.append(args)
+
+  async def save_rule(_session: Any, *args: Any) -> None:
+    c.rules.append(args)
+
+  async def all_resolvable(*_args: Any) -> list[str]:
+    return []
+
   monkeypatch.setattr(core_module, "build_mapping_result_from_category", mapping)
   monkeypatch.setattr(core_module, "create_transaction_journal_entry", create)
   monkeypatch.setattr(core_module, "reverse_orphaned_journal_entry", reverse)
@@ -110,6 +135,11 @@ def core(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, 
   monkeypatch.setattr(public_v1, "check_period_lock", period_lock)
   fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", period_lock)
   monkeypatch.setattr(event_bus, "emit", emit)
+  # The suggestion log, the merchant rule and the chart check.
+  monkeypatch.setattr(core_module, "snapshot_suggestions", snapshot)
+  monkeypatch.setattr(core_module, "record_decisions", record)
+  monkeypatch.setattr(core_module, "save_user_mapping_rule", save_rule)
+  monkeypatch.setattr(core_module, "find_unresolvable_accounts", all_resolvable)
   return c
 
 
@@ -122,6 +152,21 @@ def mute_propagation(monkeypatch: pytest.MonkeyPatch, c: Core) -> None:
     c.propagated.append(args[1:])
 
   monkeypatch.setattr(core_module, "propagate_underlag_for_booked_transaction", propagate)
+
+
+async def race(c: Core, monkeypatch: pytest.MonkeyPatch, tx_id: str) -> UUID:
+  """A concurrent categorization: after our read, another request links the row to its own posted verifikat."""
+  winner = await posted_entry(c.session, c.company, c.user, [("2013", 479, 0), ("1930", 0, 479)])
+  faked_create = core_module.create_transaction_journal_entry
+
+  async def create_then_lose(*args: Any, **kwargs: Any) -> Any:
+    entry = await faked_create(*args, **kwargs)
+    async with replica(c.session):
+      await c.session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :id"), {"je": winner, "id": UUID(tx_id)})
+    return entry
+
+  monkeypatch.setattr(core_module, "create_transaction_journal_entry", create_then_lose)
+  return winner
 
 
 async def tx(session: AsyncSession, company: UUID, user: User, *, amount: Any = -1616, tx_date: date = date(2026, 6, 1), **columns: Any) -> str:

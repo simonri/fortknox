@@ -35,7 +35,7 @@ CURRENCIES = ["SEK", "SEK", "SEK", "EUR", "USD"]
 RATES = [None, 11, 11.055, 0, 10.987654, 9.5, -1]
 
 
-def supplier_match(rng: random.Random) -> list[object]:
+def supplier_match(rng: random.Random, fx_rng: random.Random) -> list[object]:
   total = rng.choice(TOTALS) if rng.random() < 0.6 else rng.randint(1, 5_000_000) / 100
   paid = rng.choice([0, 0, 0, None, round(total * rng.choice([0.25, 0.5]), 2), 0.4])
   stored_remaining = rng.random() < 0.8
@@ -52,6 +52,11 @@ def supplier_match(rng: random.Random) -> list[object]:
   if rng.random() < 0.08:
     amount = round(rng.uniform(0.01, 50000), 2)
   amount_sek = None if tx_currency == "SEK" or rng.random() < 0.3 else -round(amount * rng.choice([10.5, 11, 11.077, 9.9]), 2)
+  fx: dict[str, float | None] = {}
+  if fx_rng.random() < 0.7:
+    fx["paymentRate"] = fx_rng.choice([None, 10.5, 11, 11.077, 9.9, 0])
+  if fx_rng.random() < 0.6:
+    fx["carriedSek"] = fx_rng.choice([None, 0, round(due * fx_rng.choice([10.5, 11, 11.055]) + fx_rng.choice([0, 0.01, -0.01]), 2)])
   return [
     {
       "invoice": {
@@ -64,6 +69,7 @@ def supplier_match(rng: random.Random) -> list[object]:
       },
       "transaction": {"amount": -amount, "currency": tx_currency, "amount_sek": amount_sek},
       "accountingMethod": rng.choice(["accrual", "cash", None, "", "cash"]),
+      **fx,
     }
   ]
 

@@ -372,7 +372,8 @@ class TestLegalPersonOrNaturalPerson:
     from api.invoices.peppol_registration import prepare_peppol_participant
 
     settings = {"org_number": f"18{PERSON}", "company_name": "X", "vat_number": None, "city": None, "country": "SE", "entity_type": None}
-    assert prepare_peppol_participant(settings) == {"ok": False, "code": "PEPPOL_REGISTRATION_PERSONAL_NUMBER"}
+    refused = prepare_peppol_participant(settings)
+    assert (refused.ok, refused.code) == (False, "PEPPOL_REGISTRATION_PERSONAL_NUMBER")
 
 
 # ── the wrong-company check (import-org-number-key) ────────────────────────────────────────────────────────────

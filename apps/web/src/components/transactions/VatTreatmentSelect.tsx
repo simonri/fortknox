@@ -9,8 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { Check } from "lucide-react";
 import { useTranslations } from "use-intl";
+import { CheckIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { VatTreatment } from "@/types";
 import { VAT_TREATMENT_OPTIONS } from "./transaction-types";
@@ -69,7 +69,7 @@ export default function VatTreatmentSelect<T extends VatSelectValue>({
           >
             <span className="absolute left-2 top-2 flex h-3.5 w-3.5 items-center justify-center">
               <SelectPrimitive.ItemIndicator>
-                <Check className="h-4 w-4 text-primary" />
+                <CheckIcon className="h-4 w-4 text-primary" />
               </SelectPrimitive.ItemIndicator>
             </span>
             <div>

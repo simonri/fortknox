@@ -17,8 +17,9 @@ import pytest
 from api.common.token_rate_limit import create_token_rate_limiter
 from api.invoices import reminder_action_endpoints, reminder_answer
 from api.invoices.reminder_answer import ReminderAnswer, load_reminder_answer, record_reminder_answer
-from api.invoices.reminders_enabled import REMINDERS_SENDING_ENABLED, reminders_active_for
+from api.invoices.reminders_enabled import reminders_active_for, reminders_sending_enabled
 from api.models.user import User
+from api.settings import settings
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, upsert_settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -302,7 +303,8 @@ class TestReminderActionPost:
 
 class TestRemindersActiveFor:
   def test_is_false_for_every_company_while_the_product_wide_switch_is_off(self) -> None:
-    assert REMINDERS_SENDING_ENABLED is False
+    # REMINDERS_SENDING_ENABLED is unset in tests.
+    assert reminders_sending_enabled() is False
     for setting in (True, False, None):
       assert reminders_active_for(setting) is False
 
@@ -310,3 +312,8 @@ class TestRemindersActiveFor:
     assert reminders_active_for(True, True) is True
     assert reminders_active_for(None, True) is False
     assert reminders_active_for(False, True) is False
+
+  @pytest.mark.parametrize(("value", "on"), [("true", True), ("", False), ("1", False), ("TRUE", False)])
+  def test_the_operators_variable_switches_sending_on_only_for_exactly_true(self, monkeypatch: pytest.MonkeyPatch, value: str, on: bool) -> None:
+    monkeypatch.setattr(settings, "REMINDERS_SENDING_ENABLED", value)
+    assert (reminders_sending_enabled(), reminders_active_for(True), reminders_active_for(None)) == (on, on, False)

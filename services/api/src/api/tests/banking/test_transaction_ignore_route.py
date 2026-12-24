@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.models.user import User
+from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import fetch_row, insert_transaction, refuse, replica, set_role
 from api.tests.ledger.conftest import anonymous
 from fastapi import FastAPI
@@ -31,7 +32,7 @@ async def ignored(session: AsyncSession, tx_id: UUID) -> Any:
 
 class TestIgnore:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    res = await anonymous(app, "POST", "/transactions/tx-1/ignore")
+    res = await anonymous(app, "POST", f"/transactions/{uuid4()}/ignore")
     assert res.status_code == 401
     assert res.json() == {"error": "Unauthorized"}
 
@@ -48,7 +49,7 @@ class TestIgnore:
     assert res.json() == {"error": "Transaction not found"}
 
   async def test_returns_409_when_the_transaction_is_already_booked(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    t = await tx(session, company, user, journal_entry_id=uuid4())
+    t = await tx(session, company, user, journal_entry_id=await posted_entry(session, company, user))
     res = await client.post(f"/transactions/{t}/ignore")
     assert res.status_code == 409
     assert "redan bokförd" in res.json()["error"]
@@ -61,7 +62,7 @@ class TestIgnore:
     async with replica(session):
       await session.execute(
         text("INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount) VALUES (:u, :c, :t, :je, 100)"),
-        {"u": user.id, "c": company, "t": t, "je": uuid4()},
+        {"u": user.id, "c": company, "t": t, "je": await posted_entry(session, company, user)},
       )
     res = await client.post(f"/transactions/{t}/ignore")
     assert res.status_code == 409
@@ -93,9 +94,19 @@ class TestIgnore:
     assert res.json() == {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."}
 
 
+class TestMalformedId:
+  """uuidParams: a path id that is not a uuid names no row, so the route answers its 404 before it reads."""
+
+  @pytest.mark.parametrize("method", ["POST", "DELETE"])
+  async def test_answers_the_routes_404_to_an_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, company: UUID, method: str) -> None:
+    res = await client.request(method, "/transactions/tx-1/ignore")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_TX_NOT_FOUND"
+
+
 class TestUnignore:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    res = await anonymous(app, "DELETE", "/transactions/tx-1/ignore")
+    res = await anonymous(app, "DELETE", f"/transactions/{uuid4()}/ignore")
     assert res.status_code == 401
     assert res.json() == {"error": "Unauthorized"}
 

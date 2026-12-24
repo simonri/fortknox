@@ -68,3 +68,9 @@ async def seed_collection_forwards(session: Any, case_id: UUID, payments: list[d
   positive, payment rows of another invoice or company and credit notes not crediting the case's invoice are
   skipped. Returns the number of items written. Refuses COLLECTION_CASE_NOT_FOUND."""
   raise PortStub("supabase/migrations/20261012030400_collection_payment_forwards.sql:seed_collection_forwards")
+
+
+def schedule_collection_forward_drain(session: Any, company_id: UUID | str | None) -> None:
+  """src/lib/collections/forward-hook.ts scheduleCollectionForwardDrain: report the company's waiting payment and
+  credit-note forwards to the collections provider once this request has answered. Behaving stub: nothing is scheduled,
+  the sync cron drains the outbox (invoicing.api.18)."""

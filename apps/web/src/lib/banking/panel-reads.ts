@@ -5,7 +5,10 @@
  * companies), and the active-company reads to the active company (api.open_banking.panel_reads).
  *
  * - fetchBankConnections: the panel's `bank_connections.select('*')` for the company, newest first.
- * - fetchUserCompanyConnections: the live connections in every company of the caller (the same-bank warning).
+ * - fetchEnableBankingConnections: the same rows as the panel lists them, without the Open Payments connections (its
+ *   `.eq('aggregator', 'enable_banking')`): those are listed and handled by their own section.
+ * - fetchUserCompanyConnections: the live connections in every company of the caller of this provider (the same-bank
+ *   warning).
  * - fetchBankConnectionCompany: the OAuth callback's owner lookup of one connection.
  * - fetchBookedCoverage: the picker's newest posted verifikat date and earliest completed SIE import start.
  * - fetchLatestImportedDate: the picker's latest-import probe (the connection and the rows it superseded).
@@ -53,6 +56,19 @@ async function dataRead<T>(path: string): Promise<PanelRead<T>> {
 
 export function fetchBankConnections(): Promise<PanelRead<BankConnection[]>> {
   return dataRead<BankConnection[]>("/bank-connections");
+}
+
+export async function fetchEnableBankingConnections(): Promise<
+  PanelRead<BankConnection[]>
+> {
+  const { data, error } =
+    await dataRead<Array<BankConnection & { aggregator?: string }>>(
+      "/bank-connections",
+    );
+  return {
+    data: data?.filter((c) => c.aggregator !== "open_payments") ?? null,
+    error,
+  };
 }
 
 export interface UserCompanyConnectionRow {

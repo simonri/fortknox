@@ -1,3 +1,4 @@
+// Port of Accounted's src/lib/reconciliation/proposal-pairs.ts (reconciliation), ported ahead whole for SkattekontoLinkProposalsDialog.
 import { roundOre } from "@/lib/money";
 import type { ReconciliationItem } from "./schemas";
 

@@ -31,6 +31,7 @@ const PUBLIC_ENV = [
   "FORTKNOX_CONTRACT_REVENUE_ENABLED",
   "FORTKNOX_FINANCE_LEASE_ENABLED",
   "FORTKNOX_FX_MONTHLY_REVALUATION_ENABLED",
+  "FORTKNOX_REMINDERS_SENDING_ENABLED",
 ];
 
 // The dev server's /sw.js, stamped from public/sw.template.js like the build's (scripts/write-service-worker.mjs).

@@ -13,9 +13,10 @@ In Fortknox:
   `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5). A Python module is imported once per
   process, so the per-process guards Accounted keeps on globalThis (lib/global-singleton.ts) are this module's own
   state;
-- `installEventOutbox()` (events.api.03) and `registerConnectPaymentsProvider()` (banking.api.14): wired in here by
-  those chunks. Until then the outcome is head's with EVENT_OUTBOX_MODE off and no Connect key, its defaults: the
-  bus never calls the outbox writer and every payments door answers unavailable;
+- `installEventOutbox()` (events.api.03): wired in here by that chunk. Until then the outcome is head's with
+  EVENT_OUTBOX_MODE off, its default: the bus never calls the outbox writer;
+- `registerConnectPaymentsProvider()`: here (api.transactions.payments.initiation_connect). Without a Connect key it
+  registers nothing and every payments door answers unavailable;
 - register the configured Peppol transports: here (api.invoices.transports, Qvalia and the connector);
 - register the outbound email service (SMTP, api.mailer.smtp) when it is configured: here.
 
@@ -80,6 +81,10 @@ def ensure_initialized() -> None:
   from api.invoices.transports import register_configured_peppol_transports
 
   register_configured_peppol_transports()
+  # Bank payments through Connect, when this installation has a connector key.
+  from api.transactions.payments.initiation_connect import register_connect_payments_provider
+
+  register_connect_payments_provider()
   # The core event-bus subscriptions (event log, document read, webhooks), made by importing the registry.
   import api.events.registry  # noqa: F401
 

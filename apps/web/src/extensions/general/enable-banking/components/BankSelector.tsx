@@ -6,10 +6,20 @@
 
 import { Input } from "@fortknox/ui/components/input";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ChevronRight, Landmark, Loader2, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
-import { bankMatchesQuery, searchAliasHint } from "@/lib/bank-sync/bank-search";
+import {
+  BuildingLibraryIcon,
+  ChevronRightIcon,
+  MagnifyingGlassIcon,
+  SpinnerIcon,
+} from "@/components/icons";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import {
+  bankMatchesQuery,
+  banksFoundElsewhere,
+  searchAliasHint,
+} from "@/lib/bank-sync/bank-search";
 import { matchBankByName } from "@/lib/banking/bank-match";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useAppRouter } from "@/lib/navigation/app-router";
@@ -31,6 +41,8 @@ const POPULAR_SWEDISH_BANKS = [
 ];
 
 interface BankSelectorProps {
+  /** The banks this door offers; every bank when absent. */
+  offered?: (bank: Bank) => boolean;
   onConnect: (bank: Bank) => void;
   onPsuTypeDetected?: (psuType: "personal" | "business") => void;
   isConnecting?: boolean;
@@ -44,7 +56,7 @@ interface BankSelectorProps {
  */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="px-1 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <h3 className="px-1 pb-2 text-xs font-medium text-muted-foreground">
       {children}
     </h3>
   );
@@ -62,7 +74,7 @@ function BankMark({ bank, connecting }: { bank: Bank; connecting: boolean }) {
   if (connecting) {
     return (
       <span className="flex h-8 w-8 shrink-0 items-center justify-center">
-        <Loader2
+        <SpinnerIcon
           className="h-4 w-4 animate-spin text-muted-foreground"
           aria-hidden="true"
         />
@@ -81,7 +93,10 @@ function BankMark({ bank, connecting }: { bank: Bank; connecting: boolean }) {
 
   return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary">
-      <Landmark className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      <BuildingLibraryIcon
+        className="h-4 w-4 text-muted-foreground"
+        aria-hidden="true"
+      />
     </span>
   );
 }
@@ -98,11 +113,13 @@ function BankRow({
   onConnect: (bank: Bank) => void;
 }) {
   const connecting = isConnecting && connectingBankName === bank.name;
+  const { canWrite, lockedTitle } = useViewerLock();
 
   return (
     <button
       type="button"
-      disabled={isConnecting}
+      disabled={!canWrite || isConnecting}
+      title={lockedTitle}
       onClick={() => onConnect(bank)}
       className={cn(
         // 32px mark + py-2 keeps the row at 48px: comfortably past the 44px
@@ -127,7 +144,7 @@ function BankRow({
           share of the state, the wording lives once in the line below the
           list. */}
       {!connecting && (
-        <ChevronRight
+        <ChevronRightIcon
           className="h-4 w-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
@@ -137,6 +154,7 @@ function BankRow({
 }
 
 export function BankSelector({
+  offered,
   onConnect,
   onPsuTypeDetected,
   isConnecting = false,
@@ -181,7 +199,10 @@ export function BankSelector({
     router.replace(
       `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
     );
-    const match = matchBankByName(banks, requested);
+    const match = matchBankByName(
+      offered ? banks.filter(offered) : banks,
+      requested,
+    );
     if (match) {
       onConnect(match);
     } else {
@@ -223,10 +244,27 @@ export function BankSelector({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onPsuTypeDetected is a stable setter, only run on mount
   }, [onPsuTypeDetected]);
 
-  const filteredBanks = banks.filter((bank) =>
+  const offeredBanks = offered ? banks.filter(offered) : banks;
+  const filteredBanks = offeredBanks.filter((bank) =>
     bankMatchesQuery(bank, searchQuery),
   );
   const aliasHint = searchAliasHint(filteredBanks, searchQuery);
+  // A bank the search finds but this list leaves out is connected through
+  // the BankID connection: one muted line says where, instead of "no match".
+  const elsewhere = banksFoundElsewhere(banks, offered, searchQuery);
+  const elsewhereHint =
+    elsewhere.length === 0
+      ? null
+      : elsewhere.length === 1
+        ? t("eb_bank_elsewhere_one", {
+            bank: elsewhere[0].name,
+            button: t("op_connect_button"),
+            group: t("op_group"),
+          })
+        : t("eb_bank_elsewhere_many", {
+            button: t("op_connect_button"),
+            group: t("op_group"),
+          });
 
   const showPopular = !isSandbox && !searchQuery;
   const popularBanks = showPopular
@@ -240,7 +278,7 @@ export function BankSelector({
     <div className={cn("space-y-4", className)}>
       {/* Search input */}
       <div className="relative">
-        <Search
+        <MagnifyingGlassIcon
           className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
@@ -279,7 +317,7 @@ export function BankSelector({
       {error && (
         <p
           role="alert"
-          className="px-1 text-[12.5px] leading-relaxed text-destructive"
+          className="px-1 text-xs leading-relaxed text-destructive"
         >
           {error}
         </p>
@@ -295,8 +333,8 @@ export function BankSelector({
                   ? `Inga banker matchar "${searchQuery}"`
                   : "Inga banker tillgängliga"}
               </p>
-              {searchQuery && (
-                <p className="mt-1 text-xs text-muted-foreground/70">
+              {searchQuery && !elsewhereHint && (
+                <p className="mt-1 text-xs text-muted-foreground">
                   Försök med ett annat sökord
                 </p>
               )}
@@ -312,7 +350,7 @@ export function BankSelector({
               {popularBanks.length > 0 && (
                 <section>
                   <SectionLabel>Populära banker</SectionLabel>
-                  <div className="divide-y divide-border border-t border-border">
+                  <div className="divide-y divide-border border-t-hairline">
                     {popularBanks.map((bank) => (
                       <BankRow
                         key={bank.name}
@@ -330,7 +368,7 @@ export function BankSelector({
                   {popularBanks.length > 0 && (
                     <SectionLabel>Alla banker</SectionLabel>
                   )}
-                  <div className="divide-y divide-border border-t border-border">
+                  <div className="divide-y divide-border border-t-hairline">
                     {otherBanks.map((bank) => (
                       <BankRow
                         key={bank.name}
@@ -348,11 +386,16 @@ export function BankSelector({
           {/* A row found through a brand name ("Bokio") is named after the
               bank that holds the account: one muted line says why. */}
           {aliasHint && (
-            <p className="px-1 text-[12.5px] leading-relaxed text-muted-foreground">
+            <p className="px-1 text-xs leading-relaxed text-muted-foreground">
               {t("bank_alias_hint", {
                 product: aliasHint.product,
                 bank: aliasHint.bank,
               })}
+            </p>
+          )}
+          {elsewhereHint && (
+            <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+              {elsewhereHint}
             </p>
           )}
         </>
@@ -362,16 +405,16 @@ export function BankSelector({
           than a tinted bordered panel, and it names the bank so the state is
           still readable when the chosen row has scrolled out of view. */}
       {isConnecting && connectingBankName && (
-        <p
+        <div
           role="status"
-          className="flex items-center gap-2 px-1 text-[12.5px] leading-relaxed text-muted-foreground"
+          className="flex items-center gap-2 px-1 text-xs leading-relaxed text-muted-foreground"
         >
-          <Loader2
+          <SpinnerIcon
             className="h-4 w-4 shrink-0 animate-spin"
             aria-hidden="true"
           />
           Ansluter till {connectingBankName}...
-        </p>
+        </div>
       )}
     </div>
   );

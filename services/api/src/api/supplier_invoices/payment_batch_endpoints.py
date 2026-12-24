@@ -6,7 +6,7 @@ preview/route.ts, [id]/route.ts, [id]/cancel/route.ts and [id]/file/route.ts (pu
   GET  /supplier-invoices/payment-batches              list batches with their derived settlement progress
   GET  /supplier-invoices/payment-batches/{id}         one batch with its items and the live invoice state
   POST /supplier-invoices/payment-batches/{id}/cancel  compare-and-set cancel of an active batch
-  GET  /supplier-invoices/payment-batches/{id}/file    the pain.001 file (stamps file_generated_at, download_count)
+  GET  /supplier-invoices/payment-batches/{id}/file    the payment file (stamps file_generated_at, download_count)
 
 The rules live in api.transactions.payments.batch_operations / batch_service (banking.api.06), shared with v1 and MCP.
 Creating a batch books nothing and settles nothing: settlement stays in mark-paid and bank matching.
@@ -26,7 +26,7 @@ from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
 from api.supplier_invoices.router import router
 from api.transactions.payments import batch_operations
-from api.transactions.payments.batch_service import preview_supplier_payment_batch
+from api.transactions.payments.batch_service import batch_file_bytes, preview_supplier_payment_batch
 
 
 def _ctx(ctx: RouteContext) -> batch_operations.PaymentBatchOperationContext:
@@ -144,6 +144,6 @@ async def download_payment_batch_file(request: Request, ctx: RouteContext, batch
     return agent_service.session_failure_response(outcome, ctx.log, ctx.request_id)
   data = outcome.data
   return Response(
-    content=data["content"],
+    content=batch_file_bytes(data),
     headers={"Content-Type": data["content_type"], "Content-Disposition": f'attachment; filename="{data["filename"]}"'},
   )

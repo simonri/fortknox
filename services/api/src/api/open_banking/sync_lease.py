@@ -1,31 +1,26 @@
-"""The shared bank sync lease (port of src/extensions/general/enable-banking/lib/sync-lease.ts and the SYNC_COOLDOWN_MS
-of src/lib/bank-sync/trigger-sync-contract.ts, ported early by banking.api.01).
+"""The shared bank sync lease (port of src/extensions/general/enable-banking/lib/sync-lease.ts, ported early by
+banking.api.01); the ordinary claim's length and how a held lease is read are api.transactions.trigger_sync_contract's.
 
 bank_connections.sync_lease_until: every sync (the hourly cron, "Synka nu", an agent) claims it before the bank is
 called, so overlapping runs never double up. A bank 429 holds it for the cooldown on every connection of the
 session: retrying next run would only spend another refused call.
 """
 
-from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.format import parse_iso_epoch_ms
 from api.open_banking.api_client import AspspUnavailableError, ConnectorSyncError
+from api.transactions.trigger_sync_contract import SYNC_COOLDOWN_MS as SYNC_COOLDOWN_MS
+from api.transactions.trigger_sync_contract import iso_ms as iso_ms
+from api.transactions.trigger_sync_contract import rate_limit_hold_until as rate_limit_hold_until
 
 log = structlog.get_logger("enable-banking")
 
-SYNC_COOLDOWN_MS = 15 * 60 * 1000
 DAILY_QUOTA_COOLDOWN_MS = 6 * 60 * 60 * 1000
 RATE_LIMIT_COOLDOWN_MS = 60 * 60 * 1000
-
-
-def iso_ms(ms: float) -> str:
-  """new Date(ms).toISOString()."""
-  return datetime.fromtimestamp(ms / 1000, UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 async def claim_sync_lease(session: AsyncSession, connection_id: str, now: float, duration_ms: float = SYNC_COOLDOWN_MS) -> bool:
@@ -50,21 +45,6 @@ async def hold_sync_lease(session: AsyncSession, target: dict[str, Any], until: 
     ),
     {"until": iso_ms(until), "key": target.get("sessionId") or target["connectionId"]},
   )
-
-
-def rate_limit_hold_until(connection: dict[str, Any], now: float) -> float | None:
-  """When the held lease is a bank rate-limit cooldown, the instant it ends (epoch ms); otherwise None. The lease
-  column carries both meanings, told apart by length: every ordinary claim or hold is SYNC_COOLDOWN_MS, every
-  rate-limit hold RATE_LIMIT_COOLDOWN_MS or more, so a lease ending later than one ordinary window from now can only
-  be a rate limit. (Ported by banking.api.03 for the manual sync.)"""
-  value = connection.get("sync_lease_until")
-  if not value:
-    return None
-  if isinstance(value, datetime):
-    until: float | None = value.timestamp() * 1000
-  else:
-    until = parse_iso_epoch_ms(str(value))
-  return until if until is not None and until - now > SYNC_COOLDOWN_MS else None
 
 
 def rate_limit_cooldown_ms(error: BaseException | Any) -> float | None:

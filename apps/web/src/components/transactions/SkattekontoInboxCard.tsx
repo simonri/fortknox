@@ -4,27 +4,24 @@
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
-import { Checkbox } from "@fortknox/ui/components/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
-import {
-  CHECKBOX_REVEAL_CLASS,
-  TD_CLASS,
-} from "@fortknox/ui/components/dry-table";
-import { AlertCircle, Link2, MoreHorizontal } from "lucide-react";
+import { RowSelectCheckbox, TD_CLASS } from "@fortknox/ui/components/dry-table";
 import { useRef } from "react";
 import { useTranslations } from "use-intl";
 import {
-  accountHue,
-  HUE_DOT_CLASS,
-} from "@/lib/bookkeeping/template-group-colors";
+  EllipsisHorizontalIcon,
+  ExclamationCircleIcon,
+  LinkIcon,
+} from "@/components/icons";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import type { TxColumnId } from "@/lib/transactions/columns-v2";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
 import type {
   SkattekontoBookingSuggestion,
   SkattekontoMatchSuggestion,
@@ -80,6 +77,7 @@ export default function SkattekontoInboxCard({
   accountLogo?: string | null;
 }) {
   const t = useTranslations("tx_skattekonto_card");
+  const { canWrite, lockedTitle } = useViewerLock();
   // See TransactionInboxCard: onCheckedChange has no event, so shift is
   // captured from the preceding click.
   const shiftHeld = useRef(false);
@@ -118,27 +116,24 @@ export default function SkattekontoInboxCard({
       {/* Always-visible selection checkbox (concept .cb) in a real first
           column: the full-bleed panel has no margin for it to hang in. */}
       <td className={cn(TD_CLASS, "select-none", "w-7 !pl-0 !pr-2")}>
-        {selectable && (
-          <Checkbox
-            checked={isSelected}
+        {selectable && canWrite && (
+          <RowSelectCheckbox
+            checked={!!isSelected}
             onClick={(e) => {
               shiftHeld.current = e.shiftKey;
             }}
             onCheckedChange={() => onToggleSelect?.(row.id, shiftHeld.current)}
             aria-label={t("select_row")}
-            className={cn(
-              "border-foreground duration-150",
-              "block",
-              isSelected ? "opacity-100" : CHECKBOX_REVEAL_CLASS,
-            )}
+            className="block"
           />
         )}
       </td>
+      {/* Datum, Kategori and Konto hide on a phone (below sm), as on the bank rows. */}
       {show("date") && (
         <td
           className={cn(
             TD_CLASS,
-            "!pl-0 whitespace-nowrap tabular-nums text-muted-foreground",
+            "hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground sm:table-cell",
           )}
         >
           {formatDate(row.transaktionsdatum)}
@@ -154,37 +149,29 @@ export default function SkattekontoInboxCard({
           {matchSuggestion && (
             <Badge
               variant="warning"
-              className="h-4 shrink-0 gap-1 px-1.5 py-0 text-[11px]"
+              className="h-4 shrink-0 gap-1 px-1.5 py-0 text-xs"
             >
-              <AlertCircle className="h-3 w-3" />
+              <ExclamationCircleIcon className="h-3 w-3" />
               {duplicateLabel}
             </Badge>
           )}
         </span>
       </td>
       {columns.has("category") && (
-        <td className={cn(TD_CLASS, "whitespace-nowrap")}>
+        <td className={cn(TD_CLASS, "hidden whitespace-nowrap sm:table-cell")}>
           {/* What Bokför will do; the dialog behind it is where the account changes. */}
           <button
             type="button"
             className={cn(
-              "inline-flex max-w-[16rem] items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-xs transition-colors duration-150",
+              "inline-flex max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-2.5 py-0.5 text-xs transition-colors duration-150",
               suggestionLabel
                 ? "text-foreground hover:bg-secondary/60"
                 : "text-muted-foreground hover:text-foreground",
             )}
             onClick={() => onBokfor(row)}
-            disabled={processing}
+            disabled={!canWrite || processing}
+            title={lockedTitle}
           >
-            {suggestionLabel && bookingSuggestion && (
-              <span
-                className={cn(
-                  "h-2 w-2 shrink-0 rounded-full",
-                  HUE_DOT_CLASS[accountHue(bookingSuggestion.account)],
-                )}
-                aria-hidden
-              />
-            )}
             <span className="truncate">
               {suggestionLabel ?? t("category_pick")}
             </span>
@@ -192,7 +179,12 @@ export default function SkattekontoInboxCard({
         </td>
       )}
       {columns.has("account") && (
-        <td className={cn(TD_CLASS, "whitespace-nowrap text-muted-foreground")}>
+        <td
+          className={cn(
+            TD_CLASS,
+            "hidden whitespace-nowrap text-muted-foreground sm:table-cell",
+          )}
+        >
           <span className="inline-flex items-center gap-2">
             {accountLogo && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -215,7 +207,7 @@ export default function SkattekontoInboxCard({
           )}
         >
           {isIncome ? "+" : ""}
-          {formatCurrency(amount)}
+          {formatRowAmount(amount)}
         </td>
       )}
       <td
@@ -224,13 +216,14 @@ export default function SkattekontoInboxCard({
         <span className="row-collapsible inline-flex items-center justify-end gap-2">
           {/* Likely duplicate: linking beats re-booking, so it leads. */}
           <Button
-            size="sm"
             variant="outline"
             onClick={() => (matchSuggestion ? onMatch(row) : onBokfor(row))}
             loading={processing}
+            disabled={!canWrite}
+            title={lockedTitle}
           >
             {!processing && matchSuggestion ? (
-              <Link2 className="mr-1 h-3 w-3" />
+              <LinkIcon className="h-3 w-3" />
             ) : null}
             {matchSuggestion ? t("link_to_voucher") : t("book")}
           </Button>
@@ -238,13 +231,13 @@ export default function SkattekontoInboxCard({
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 className="mr-2 text-muted-foreground hover:text-foreground"
                 aria-label={t("more_actions_aria")}
-                title={t("more_actions_aria")}
-                disabled={processing}
+                title={lockedTitle ?? t("more_actions_aria")}
+                disabled={!canWrite || processing}
               >
-                <MoreHorizontal className="h-4 w-4" />
+                <EllipsisHorizontalIcon className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

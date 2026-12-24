@@ -1,16 +1,21 @@
 """TS-behavior fakes for the owner stubs the supplier payment ports reach (banking.api.06): purchasing's
-src/lib/bankgiro/luhn.ts validators and salary's src/lib/salary/payment/bank-account.ts account rules. Each replaces
-its stub only while the stub's body still raises PortStub (fake_if_stubbed), so the cases run the real port once the
+src/lib/bankgiro/luhn.ts validators and attest policy reads, and salary's src/lib/salary/payment/bank-account.ts account
+rules. Each replaces its stub only while the stub's body still raises PortStub (fake_if_stubbed), so the cases run the real port once the
 owner lands. Each fake is the TS function translated line for line."""
 
 import re
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from api.payment_files import service as payment_files_service
 from api.salary import service as salary_service
+from api.supplier_invoices import attest_policy_read
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["install", "luhn_check_digit"]
 
@@ -136,6 +141,35 @@ def lookup_bic_by_bank_name(name_raw: str | None) -> str | None:
   return None
 
 
+# src/lib/supplier-invoices/attest-policy-read.ts loadAttestPolicyOn / loadAttestPolicy, attest-policy.ts invoiceNeedsAttest
+async def _policy(session: AsyncSession, company_id: Any) -> tuple[bool, Decimal | None]:
+  row = (await session.execute(text("SELECT enabled, threshold_amount FROM company_attest_policies WHERE company_id = :c"), {"c": company_id})).one_or_none()
+  return (row.enabled, row.threshold_amount) if row else (False, None)
+
+
+async def _method(session: AsyncSession, company_id: Any) -> str | None:
+  return (await session.execute(text("SELECT accounting_method FROM company_settings WHERE company_id = :c"), {"c": company_id})).scalar_one_or_none()
+
+
+async def load_attest_blocked_invoice_ids(session: AsyncSession, company_id: Any, invoice_ids: Any) -> set[str]:
+  enabled, threshold = await _policy(session, company_id)
+  if not enabled or await _method(session, company_id) == "cash":
+    return set()
+  rows = await session.execute(
+    text("SELECT id::text AS id, total FROM supplier_invoices WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[])) AND approved_at IS NULL"),
+    {"c": company_id, "ids": [str(i) for i in invoice_ids]},
+  )
+  return {r.id for r in rows if threshold is None or r.total >= threshold}
+
+
+async def load_company_attests_supplier_invoices(session: AsyncSession, company_id: Any) -> bool:
+  try:
+    async with session.begin_nested():
+      return await _method(session, company_id) != "cash" and (await _policy(session, company_id))[0]
+  except DBAPIError:
+    return True
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, payment_files_service, "validate_bankgiro_number", validate_bankgiro_number)
   fake_if_stubbed(monkeypatch, payment_files_service, "validate_plusgiro_number", validate_plusgiro_number)
@@ -145,3 +179,5 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, salary_service, "payee_account_parts", payee_account_parts)
   fake_if_stubbed(monkeypatch, salary_service, "lookup_bic_by_clearing", lookup_bic_by_clearing)
   fake_if_stubbed(monkeypatch, salary_service, "lookup_bic_by_bank_name", lookup_bic_by_bank_name)
+  fake_if_stubbed(monkeypatch, attest_policy_read, "load_attest_blocked_invoice_ids", load_attest_blocked_invoice_ids)
+  fake_if_stubbed(monkeypatch, attest_policy_read, "load_company_attests_supplier_invoices", load_company_attests_supplier_invoices)

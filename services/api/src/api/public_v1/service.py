@@ -152,10 +152,27 @@ def encode_default_cursor(row: dict[str, Any] | None) -> str | None:
 
 async def check_period_lock(session: AsyncSession, company_id: UUID | str, date: str) -> dict[str, Any]:
   """src/lib/api/v1/check-period-lock.ts checkPeriodLock: the period-lock verdict for a date, `{locked, reason?,
-  fiscal_period_id?}` (reason company_lock_date_covers / period_is_closed / period_locked_at_set, or
-  no_fiscal_period when unlocked for want of a covering period). Stub (PLAN 4.10), needed by bookkeeping.api.09 (the
-  draft-update and redate previews)."""
-  raise PortStub("src/lib/api/v1/check-period-lock.ts:checkPeriodLock")
+  fiscal_period_id?}` (reason company_lock_date_covers / period_is_closed / period_locked_at_set, lookup_failed when the
+  verdict could not be read, or no_fiscal_period when unlocked for want of a covering period: the engine's ensure-period
+  helper creates one). A check before the write, for a structured answer; the DB triggers stay authoritative. Ported ahead
+  with its TS body by banking.delta.17, whose categorize service asks it on every booking (stubs/banking.csv);
+  public_api.api.11 closes the file."""
+  from api.bookkeeping.period_status import resolve_period_lock_for_date
+
+  verdict = await resolve_period_lock_for_date(session, company_id, date)
+  status = verdict.status
+  if status.lookup_failed:
+    return {"locked": True, "reason": "lookup_failed"}
+  period = {"fiscal_period_id": status.period_id} if status.period_id else {}
+  if verdict.layer == "company_lock_date":
+    return {"locked": True, "reason": "company_lock_date_covers", **period}
+  if status.status == "closed":
+    return {"locked": True, "reason": "period_is_closed", **period}
+  if status.status == "locked":
+    return {"locked": True, "reason": "period_locked_at_set", **period}
+  if not status.period_id:
+    return {"locked": False, "reason": "no_fiscal_period"}
+  return {"locked": False, **period}
 
 
 def next_cursor_from_page(rows: list[dict[str, Any]], limit: int) -> str | None:

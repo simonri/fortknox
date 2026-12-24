@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/transactions/__tests__/booking-screen-fill.test.ts (banking.api.18), beside the web copy it covers.
+// Port of Accounted's src/lib/transactions/__tests__/booking-screen-fill.test.ts (banking.api.18).
 import { describe, expect, it } from "vitest";
 import type { BookingProposal } from "@/lib/bookkeeping/proposal";
 import { fillsUnasked, suggestionToFill } from "./booking-screen-fill";

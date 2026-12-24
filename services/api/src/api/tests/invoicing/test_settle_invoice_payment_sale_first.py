@@ -160,9 +160,13 @@ class TestTheSaleFirstForADeferringCompany:
     result = await w.settle(invoice)
     assert (result["ok"], result["code"]) == (False, "SALE_FIRST_REFUSED")
     refusal = result["refusal"]
+    period = await w.session.scalar(
+      text("SELECT id FROM fiscal_periods WHERE company_id = :c AND '2026-01-15' BETWEEN period_start AND period_end"), {"c": w.company}
+    )
     assert (refusal.ok, refusal.code, refusal.error) == (False, "PERIOD_LOCKED", None)
     assert refusal.details == {
       "reason": "company_lock_date_covers",
+      "fiscal_period_id": str(period),
       "invoice_date": "2026-01-15",
       "sale_first": True,
       "invoice_id": invoice["id"],

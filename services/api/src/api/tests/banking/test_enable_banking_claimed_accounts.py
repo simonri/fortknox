@@ -1,10 +1,11 @@
-"""Port of src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts (16 cases): partitionByClaim,
-hasSelectableAccounts and describeClaimedElsewhere (api.open_banking.claimed_accounts, ported early by banking.api.03).
-partition_by_claim answers the TS's `{own, claimedElsewhere}` as `(own, claimed_elsewhere)`."""
+"""Port of src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts (25 cases): partitionByClaim,
+partitionAccounts, describeMirrorCards, hasSelectableAccounts and describeClaimedElsewhere (api.open_banking.claimed_accounts, ported early by banking.api.03).
+partition_by_claim answers the TS's `{own, claimedElsewhere}` as `(own, claimed_elsewhere)`, partition_accounts' `{own,
+claimedElsewhere, mirrorCards}` as a tuple too."""
 
 from typing import Any
 
-from api.open_banking.claimed_accounts import describe_claimed_elsewhere, has_selectable_accounts, partition_by_claim
+from api.open_banking.claimed_accounts import describe_claimed_elsewhere, describe_mirror_cards, has_selectable_accounts, partition_accounts, partition_by_claim
 
 
 def account(uid: str, **over: Any) -> dict[str, Any]:
@@ -45,6 +46,64 @@ class TestPartitionByClaim:
     own, claimed_elsewhere = partition_by_claim(rows)
     assert [a["uid"] for a in own] == ["1", "3"]
     assert [a["uid"] for a in claimed_elsewhere] == ["2", "4"]
+
+
+class TestPartitionAccounts:
+  def test_leaves_a_card_account_that_is_off_out_of_the_listed_and_counted_accounts(self) -> None:
+    # crm#1097, a Svea connection after the card account was switched off: its details listed it as "Synkas ej" with its
+    # own balance, counted in "2 av 3 konton synkas".
+    main = account("a", name="Företagskonto", iban="SE1", enabled=True, balance=1000)
+    savings = account("b", name="Sparkonto", iban="SE2", enabled=True, balance=500)
+    card = account("c", name="SVEA_MQ_Debit_B2B", enabled=False, balance=100)
+    own, claimed_elsewhere, mirror_cards = partition_accounts([main, card, savings])
+    assert own == [main, savings]
+    assert len([a for a in own if a.get("enabled") is not False]) == 2
+    assert mirror_cards == [card]
+    assert claimed_elsewhere == []
+
+  def test_sets_aside_a_card_account_switched_on_before_the_rule_too_never_a_choice_on_or_off(self) -> None:
+    card = account("c", name="BOKIO_Debit_Business", enabled=True)
+    assert partition_accounts([card]) == ([], [], [card])
+
+  def test_keeps_a_card_account_with_its_own_iban_or_bban_as_an_account_of_its_own(self) -> None:
+    with_iban = account("d", name="SVEA_MQ_Debit_B2B", iban="SE4", enabled=False)
+    with_bban = account("e", name="SVEA_MQ_Debit_B2B", bban="1234", enabled=False)
+    own, _, mirror_cards = partition_accounts([with_iban, with_bban])
+    assert own == [with_iban, with_bban]
+    assert mirror_cards == []
+
+  def test_takes_the_card_out_before_the_claim_split_so_a_claim_flag_cannot_hide_it_in_the_disclosure(self) -> None:
+    flagged_card = account("f", name="SVEA_MQ_Debit_B2B", enabled=False, claimed_by_company_id="x")
+    claimed = account("g", iban="SE5", enabled=False, claimed_by_company_id="x")
+    assert partition_accounts([flagged_card, claimed]) == ([], [claimed], [flagged_card])
+
+  def test_splits_by_claim_exactly_like_partition_by_claim_when_no_card_account_is_present(self) -> None:
+    rows = [
+      account("1", iban="SE1"),
+      account("2", iban="SE2", enabled=False, claimed_by_company_id="x"),
+      account("3", iban="SE3", enabled=False),
+    ]
+    own, claimed_elsewhere, mirror_cards = partition_accounts(rows)
+    assert (own, claimed_elsewhere) == partition_by_claim(rows)
+    assert mirror_cards == []
+    assert partition_accounts([]) == ([], [], [])
+
+
+class TestDescribeMirrorCards:
+  def test_says_why_a_card_account_that_is_off_is_not_fetched(self) -> None:
+    cards = [account("c", name="SVEA_MQ_Debit_B2B", enabled=False)]
+    assert describe_mirror_cards(cards) == "Kortkontot SVEA_MQ_Debit_B2B hämtas inte: kortköpen finns redan på huvudkontot."
+
+  def test_says_the_same_of_a_card_account_an_old_row_still_has_switched_on_no_sync_fetches_it(self) -> None:
+    cards = [account("c", name="BOKIO_Debit_Business")]
+    assert describe_mirror_cards(cards) == "Kortkontot BOKIO_Debit_Business hämtas inte: kortköpen finns redan på huvudkontot."
+
+  def test_uses_the_plural_for_several_card_accounts_and_names_each(self) -> None:
+    cards = [account("c", name="SVEA_MQ_Debit_B2B", enabled=False), account("d", name="BOKIO_Debit_Business", enabled=False)]
+    assert describe_mirror_cards(cards) == "Kortkontona SVEA_MQ_Debit_B2B, BOKIO_Debit_Business hämtas inte: kortköpen finns redan på huvudkontot."
+
+  def test_returns_an_empty_string_for_no_card_accounts(self) -> None:
+    assert describe_mirror_cards([]) == ""
 
 
 class TestHasSelectableAccounts:

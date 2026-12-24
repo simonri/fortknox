@@ -1,16 +1,17 @@
-"""Port of tests/pg/bank-sync-result.pg.test.ts (12): the persist_bank_sync_result and persist_bank_sync_failure RPCs
-(api.open_banking.bank_sync), against the kept configuration-writer and bank-booking guards.
+"""Port of tests/pg/bank-sync-result.pg.test.ts (17): the persist_bank_sync_result and persist_bank_sync_failure RPCs
+(api.transactions.bank_sync), against the kept configuration-writer and bank-booking guards.
 
 The SQL ran SECURITY INVOKER under RLS. Fortknox drops RLS (PLAN 4.2): the caller's company comes from its request
 context, so the outsider of "enforces authenticated tenant scoping" persists against the outsider's own company (the
 release-reversed-entry-transactions precedent) and gets the same `not_found`. Its anonymous half is not here: there
-is no anonymous database caller (PLAN 4.1 step 4). The four races run on a scratch database of this module's own.
+is no anonymous database caller (PLAN 4.1 step 4). The five races run on a scratch database of this module's own.
 """
 
 import asyncio
 import json
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -18,11 +19,12 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.bookkeeping.journal_rpc import commit_journal_entry
-from api.open_banking.bank_sync import persist_bank_sync_failure, persist_bank_sync_result_rpc
-from api.open_banking.ingest_route import resolve_bank_ingest_route_rpc
+from api.cash_accounts.twin_repair import plan_cash_account_twins
 from api.tests.banking.pg_world import as_service, as_user, backend_pid, bank_configuration_token, refusal, scalar, scratch_engine_for, subset, wait_blocked
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.fixtures.scratch import scratch_database
+from api.transactions.bank_sync import persist_bank_sync_failure, persist_bank_sync_result_rpc
+from api.transactions.ingest_route import resolve_bank_ingest_route_rpc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -31,7 +33,10 @@ pytestmark = pytest.mark.asyncio
 SESSION = "pg-sync-session"
 START = "2026-01-02T10:00:00Z"
 COMPLETED = "2026-01-02T10:01:00Z"
+LATER_START = "2026-01-02T10:02:00Z"
+LATER_COMPLETED = "2026-01-02T10:03:00Z"
 ACCOUNT: dict[str, Any] = {"uid": "pg-sync-uid", "ledger_account": "1930", "enabled": True, "currency": "SEK"}
+OBSERVED: dict[str, Any] = {"uid": ACCOUNT["uid"], "balance": 25, "balance_updated_at": COMPLETED}
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +90,10 @@ class World:
 
   async def balance(self) -> Any:
     return await scalar(self.session, "SELECT balance FROM cash_accounts WHERE id = :id", id=self.cash_id)
+
+  async def reference(self) -> dict[str, Any]:
+    row = await self.session.execute(text("SELECT balance, balance_updated_at, balance_reference FROM cash_accounts WHERE id = :id"), {"id": self.cash_id})
+    return dict(row.mappings().one())
 
   async def set_accounts(self, accounts: list[Any]) -> None:
     await self.session.execute(
@@ -154,6 +163,55 @@ class TestBankSyncResultPersistence:
     await w.persist(start="2026-01-02T10:04:00Z", completed="2026-01-02T10:05:00Z")
     assert (await w.state())["accounts_data"][0]["balance"] == 80
     assert await w.balance() == Decimal("80")
+
+  async def test_stores_the_banks_day_and_type_on_the_cash_account_stamped_with_its_time(self, w: World) -> None:
+    await w.persist([{**OBSERVED, "balance_reference": {"date": "2026-01-01", "type": "closingBooked"}}])
+    stored = await w.reference()
+    assert subset(stored["balance_reference"], {"date": "2026-01-01", "type": "closingBooked"})
+    assert datetime.fromisoformat(stored["balance_reference"]["fetched_at"]) == stored["balance_updated_at"]
+    assert "balance_reference" not in (await w.state())["accounts_data"][0]
+    # A sync that skipped the refresh sends the same observation without its day, and keeps it.
+    await w.persist([OBSERVED], start=LATER_START, completed=LATER_COMPLETED)
+    assert (await w.reference())["balance_reference"] == stored["balance_reference"]
+
+  async def test_counts_the_day_as_part_of_the_observation_the_configuration_token_and_twin_plan_stay_put(self, w: World) -> None:
+    async def snapshot() -> tuple[str, str]:
+      plan = await plan_cash_account_twins(w.session, w.owner.company_id)
+      return await bank_configuration_token(w.session, w.owner.company_id), plan["fingerprint"]
+
+    before = await snapshot()
+    await w.persist([{**OBSERVED, "balance_reference": {"date": "2026-01-01", "type": "closingBooked"}}])
+    assert subset((await w.reference())["balance_reference"], {"date": "2026-01-01"})
+    assert await snapshot() == before
+
+  @pytest.mark.parametrize(
+    "patch",
+    [
+      {},
+      {"balance_reference": None},
+      {"balance_reference": {"date": "2026-02-30", "type": "closingBooked"}},
+      {"balance_reference": {"date": "2026-01-02T00:00:00Z", "type": "closingBooked"}},
+      {"balance_reference": "2026-01-02"},
+      # The port parses the day in Python, so the forms Postgres refuses are pinned too.
+      {"balance_reference": {"date": "1899-01-01"}},
+      {"balance_reference": {"date": "20260101"}},
+    ],
+    ids=["no reference", "a null reference", "an impossible day", "a timestamp", "a bare string", "a day before 1900", "a compact day"],
+  )
+  async def test_a_newer_balance_lands_and_clears_the_old_day_with(self, w: World, patch: dict[str, Any]) -> None:
+    await w.persist([{**OBSERVED, "balance_reference": {"date": "2026-01-01", "type": "CLBD"}}])
+    await w.persist([{"uid": ACCOUNT["uid"], "balance": 30, "balance_updated_at": LATER_COMPLETED, **patch}], start=LATER_START, completed=LATER_COMPLETED)
+    assert subset(await w.reference(), {"balance": Decimal("30"), "balance_reference": None})
+
+  async def test_keeps_the_day_without_a_type_and_stores_no_day_for_an_observation_without_a_balance(self, w: World) -> None:
+    await w.persist([{**OBSERVED, "balance_reference": {"date": "2024-02-29", "type": ""}}])
+    assert subset((await w.reference())["balance_reference"], {"date": "2024-02-29", "type": None})
+    await w.persist(
+      [{"uid": ACCOUNT["uid"], "balance_updated_at": LATER_COMPLETED, "balance_reference": {"date": "2026-01-02", "type": "CLBD"}}],
+      start=LATER_START,
+      completed=LATER_COMPLETED,
+    )
+    assert subset(await w.reference(), {"balance": Decimal("25"), "balance_reference": None})
 
   async def test_rolls_back_the_first_balance_write_when_a_later_account_observation_fails(self, w: World) -> None:
     await w.set_accounts([ACCOUNT, {"uid": "disabled", "dedup_scope": "fixed"}])
@@ -325,3 +383,19 @@ class TestBankSyncAndConfigurationConcurrency:
       await pending
       await other.commit()
       assert subset((await base.on(client).state())["accounts_data"][0], {"ledger_account": "1931", "balance": 25})
+
+  async def test_writes_a_balance_with_its_day_without_the_company_lock_that_configuration_writes_need(self, scratch_engine: AsyncEngine) -> None:
+    base = await committed_world(scratch_engine)
+    async with AsyncSession(scratch_engine, expire_on_commit=False) as client, AsyncSession(scratch_engine, expire_on_commit=False) as other:
+      await client.execute(text("SELECT id FROM companies WHERE id = :c FOR NO KEY UPDATE"), {"c": base.owner.company_id})
+      await other.execute(
+        text("""UPDATE cash_accounts SET balance = 7, balance_updated_at = CAST(CAST(:at AS text) AS timestamptz),
+                  balance_reference = jsonb_build_object('date', '2026-01-01', 'type', 'closingBooked', 'fetched_at', CAST(CAST(:at AS text) AS timestamptz))
+                 WHERE id = :id"""),
+        {"at": COMPLETED, "id": base.cash_id},
+      )
+      refused = await refusal(other, other.execute(text("UPDATE cash_accounts SET is_primary = true WHERE id = :id"), {"id": base.cash_id}))
+      assert refused.code == "PT409"
+      assert "CASH_ACCOUNT_OPERATION_BUSY" in refused.message
+      await client.rollback()
+      await other.rollback()

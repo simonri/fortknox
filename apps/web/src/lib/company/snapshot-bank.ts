@@ -1,4 +1,5 @@
 import { validateBankgiroNumber } from "@/lib/bankgiro/luhn";
+import { sameOrgNumber } from "@/lib/invariants/org-number";
 
 /**
  * Extract the company's bankgiro number from the cached TIC company snapshot
@@ -43,36 +44,5 @@ export function bankgiroFromTicSnapshot(
     const digits = accountNumber.replace(/[-\s]/g, "");
     if (validateBankgiroNumber(digits)) return digits;
   }
-  return null;
-}
-
-/**
- * sameOrgNumber, partyOrgKey and orgNumberKey of lib/invariants/org-number.ts
- * as the pin spells them (platform's; the web copy of that file is still at
- * the previous pin): whether two written numbers are the same number. A side
- * with nothing on it is not the same as anything.
- */
-function sameOrgNumber(
-  a: string | null | undefined,
-  b: string | null | undefined,
-): boolean {
-  const key = partyOrgKey(a);
-  return key !== null && key === partyOrgKey(b);
-}
-
-function partyOrgKey(value: string | null | undefined): string | null {
-  if (!value) return null;
-  return (
-    orgNumberKey(value) ??
-    (value.replace(/[^0-9A-Za-z]/g, "").toUpperCase() || null)
-  );
-}
-
-function orgNumberKey(raw: string): string | null {
-  const cleaned = raw
-    .replace(/[\s-]/g, "")
-    .replace(/^(\d{6})\+(\d{4})$/, "$1$2");
-  if (/^\d{10}$/.test(cleaned)) return cleaned;
-  if (/^(16|18|19|20)\d{10}$/.test(cleaned)) return cleaned.slice(2);
   return null;
 }

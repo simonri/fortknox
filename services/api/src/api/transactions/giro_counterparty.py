@@ -1,20 +1,88 @@
-"""The giro numbers a bank row names its counterparty by (src/lib/transactions/giro-counterparty.ts, banking.api.18).
+"""Whose giro number a bank row shows (port of src/lib/transactions/giro-counterparty.ts, banking.api.18; crm#1204): read
+from the bank's own text and the company's own records, never guessed.
 
-Behaving stub (PLAN 4.10, RULINGS 1) for documents.api.04: match on arrival's rules (api.documents.bank_match.decide)
-take giroKey and counterpartyGiroDigits from their owner, and the decide tests run them for real, as the TS tests did.
-This is the TS body of those two exports and the private helpers they read; banking.api.18 ports the rest of the file
-(the register, the reading, the messages) here and closes the stubs row.
+A bank row that names nobody but a bankgiro number is, in most cases, not a payment from or to that number's holder. It is
+Bankgirot settling through the company's OWN bankgiro: a deposit ("BG 123-4567 00012", "1234566: Bankgiro inbetalning")
+credits the day's incoming payments as one row, and a leverantörsbetalning ("LBE 123-4567") debits the day's supplier
+payments as one row. The bank prints the company's own number; the payers and payees are listed only in Bankgirot's
+specification.
+
+The reading, in order:
+  1. the bank gave a name (a merchant name, or words in its text): nothing to add;
+  2. Bankgirot's deposit or leverantörsbetalning phrasing: the company's own bankgiro, `on_file` when it is the giro in its
+     settings or on a cash account;
+  3. a giro number in the row equal to one the company has on file: own;
+  4. an outgoing row whose counterparty giro (the bank's counterparty account, or a BG/PG number in the text) is on exactly
+     one supplier card: that supplier's name;
+  5. otherwise nothing: a guess is worse than the number.
+
+Derived, never stored. The MCP transaction list, the BgMax attach and the supplier-invoice matcher
+(counterparty_giro_digits) read rows here. The web page reads them in the browser with its own copy
+(apps/web/src/lib/transactions/giro-counterparty.ts), which also holds the page's words (giroSentence, giroShortLabel).
+
+A row is a mapping of the bank-row fields the reading looks at: amount, description, original_description, merchant_name,
+counterparty_account, reference.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.money import to_double
-from api.payment_files.luhn import validate_bankgiro_number, validate_plusgiro_number
+from api.payment_files.luhn import format_bankgiro_number, format_plusgiro_number, validate_bankgiro_number, validate_plusgiro_number
 
 type GiroScheme = Literal["bankgiro", "plusgiro"]
+type OwnGiroKind = Literal["own_deposit", "own_payout"]
+
+
+@dataclass(frozen=True)
+class SupplierGiro:
+  scheme: GiroScheme
+  names: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class GiroRegister:
+  """Giro numbers as giro_key writes them (digits, no leading zeros)."""
+
+  own: Mapping[str, GiroScheme]
+  suppliers: Mapping[str, SupplierGiro]
+  """Every distinct supplier name that carries the number."""
+
+
+@dataclass(frozen=True)
+class OwnGiro:
+  """Bankgirot through the company's own giro: incoming payments (deposit) or supplier payments (payout), one row for
+  many."""
+
+  kind: OwnGiroKind
+  scheme: GiroScheme
+  giro: str
+  """Formatted, e.g. "123-4566"."""
+  on_file: bool
+  """True when the number is the company's own on file; False when only Bankgirot's phrasing says so."""
+
+
+@dataclass(frozen=True)
+class SupplierCounterparty:
+  scheme: GiroScheme
+  giro: str
+  name: str
+  """The one supplier card that carries the number."""
+  kind: Literal["supplier"] = "supplier"
+
+
+type GiroCounterparty = OwnGiro | SupplierCounterparty
+
+
+class GiroRegisterSource(TypedDict):
+  own: Iterable[Mapping[str, Any]]
+  """{bankgiro, plusgiro} of the company's settings and cash accounts."""
+  suppliers: Iterable[Mapping[str, Any]]
+  """{name, bankgiro, plusgiro} of the supplier cards."""
+
 
 _NON_DIGITS = js_re(r"\D", "g")
 _LEADING_ZEROS = js_re(r"^0+")
@@ -25,8 +93,36 @@ def giro_key(value: str | None) -> str:
   return _LEADING_ZEROS.sub("", _NON_DIGITS.sub("", value or ""), count=1)
 
 
+def format_giro(digits: str, scheme: GiroScheme) -> str:
+  return format_plusgiro_number(digits) if scheme == "plusgiro" else format_bankgiro_number(digits)
+
+
 def _is_valid(digits: str, scheme: GiroScheme) -> bool:
   return validate_plusgiro_number(digits) if scheme == "plusgiro" else validate_bankgiro_number(digits)
+
+
+def build_giro_register(source: GiroRegisterSource) -> GiroRegister:
+  own: dict[str, GiroScheme] = {}
+  for row in source["own"]:
+    if bg := giro_key(row.get("bankgiro")):
+      own[bg] = "bankgiro"
+    if pg := giro_key(row.get("plusgiro")):
+      own.setdefault(pg, "plusgiro")
+  suppliers: dict[str, SupplierGiro] = {}
+
+  def add(digits: str, scheme: GiroScheme, name: str) -> None:
+    if not digits or not name or digits in own:
+      return
+    entry = suppliers.get(digits) or SupplierGiro(scheme, ())
+    if all(n.lower() != name.lower() for n in entry.names):
+      entry = SupplierGiro(entry.scheme, (*entry.names, name))
+    suppliers[digits] = entry
+
+  for row in source["suppliers"]:
+    name = js_trim(row.get("name") or "")
+    add(giro_key(row.get("bankgiro")), "bankgiro", name)
+    add(giro_key(row.get("plusgiro")), "plusgiro", name)
+  return GiroRegister(own, suppliers)
 
 
 def _bank_text(row: Mapping[str, Any]) -> str:
@@ -55,19 +151,40 @@ def _amount(row: Mapping[str, Any]) -> float:
   return to_double(row.get("amount") or 0)
 
 
-def _own_phrase(row: Mapping[str, Any]) -> bool:
+def _own_phrase(row: Mapping[str, Any]) -> tuple[OwnGiroKind, str] | None:
+  """The kind and the giro digits of Bankgirot's settlement phrasing, or None."""
   text = _bank_text(row)
   if not text:
-    return False
+    return None
   amount = _amount(row)
   phrases = _OWN_DEPOSIT_PHRASES if amount > 0 else _OWN_PAYOUT_PHRASES if amount < 0 else ()
   for pattern in phrases:
     m = pattern.search(text)
     if m:
-      return validate_bankgiro_number(giro_key(m.group(1)))
+      digits = giro_key(m.group(1))
+      return ("own_deposit" if amount > 0 else "own_payout", digits) if validate_bankgiro_number(digits) else None
   if amount > 0 and _BARE_DEPOSIT_PHRASE.search(text) and _BARE_REFERENCE.search(row.get("reference") or ""):
-    return validate_bankgiro_number(giro_key(row.get("reference")))
-  return False
+    digits = giro_key(row.get("reference"))
+    if validate_bankgiro_number(digits):
+      return "own_deposit", digits
+  return None
+
+
+# Words a bank prints around a giro number that name nobody.
+# fmt: off
+_GENERIC_WORDS = frozenset({
+  "bg", "pg", "bi", "lb", "lbe", "lbs", "lbp", "bankgiro", "bankgirot", "plusgiro", "giro", "bggirering",
+  "girering", "inbetalning", "inbetalningar", "insättning", "insattning", "ins", "inb", "kontoins", "betalning", "bet", "via", "internet",
+  "ocr", "bm", "ref", "referens", "nr", "autogiro",
+})
+# fmt: on
+_WORD_BREAK = js_re(r"[^a-zåäöéü]+")
+
+
+def _names_nobody(row: Mapping[str, Any]) -> bool:
+  """True when neither the merchant name nor the bank's text carries a word beyond giro numbers and payment words."""
+  words = _WORD_BREAK.split(f"{_bank_text(row)} {row.get('merchant_name') or ''}".lower())
+  return not any(len(w) >= 2 and w not in _GENERIC_WORDS for w in words)
 
 
 class _Candidate(TypedDict):
@@ -119,6 +236,48 @@ def counterparty_giro_digits(row: Mapping[str, Any]) -> list[str]:
   """The giro numbers that identify the row's counterparty, for matching it to a supplier invoice: the bank's
   counterparty account and BG/PG numbers in its text. Empty for Bankgirot's settlement through the company's own giro,
   whose printed number is never the payee's."""
-  if _own_phrase(row):
+  if _own_phrase(row) is not None:
     return []
   return list(dict.fromkeys(c["digits"] for c in _candidates(row) if not c["bare"]))
+
+
+def may_read_giro(row: Mapping[str, Any]) -> bool:
+  """Whether the row can carry a giro reading at all: lets a caller skip loading the register."""
+  return _own_phrase(row) is not None or (_names_nobody(row) and len(_candidates(row)) > 0)
+
+
+def giro_counterparty_for_wire(reading: GiroCounterparty) -> dict[str, Any]:
+  """The reading as API and MCP rows carry it. `on_file: false` means only Bankgirot's phrasing says the giro is the
+  company's own."""
+  wire: dict[str, Any] = {"kind": reading.kind, "scheme": reading.scheme, "giro": reading.giro}
+  return wire | ({"name": reading.name} if isinstance(reading, SupplierCounterparty) else {"on_file": reading.on_file})
+
+
+def read_giro_counterparty(row: Mapping[str, Any], register: GiroRegister | None) -> GiroCounterparty | None:
+  if not _names_nobody(row):
+    return None
+  own: Mapping[str, GiroScheme] = register.own if register else {}
+
+  phrase = _own_phrase(row)
+  if phrase:
+    kind, digits = phrase
+    return OwnGiro(kind, "bankgiro", format_giro(digits, "bankgiro"), on_file=digits in own)
+  amount = _amount(row)
+  if amount == 0:
+    return None
+
+  found = _candidates(row)
+  own_hit = next((c["digits"] for c in found if c["digits"] in own), None)
+  if own_hit is not None:
+    scheme = own[own_hit]
+    return OwnGiro("own_deposit" if amount > 0 else "own_payout", scheme, format_giro(own_hit, scheme), on_file=True)
+
+  # A deposit's giro is the receiving one: only an outgoing payment names its payee by giro.
+  if amount > 0 or register is None:
+    return None
+  hits = [(c, register.suppliers[c["digits"]]) for c in found if not c["bare"] and c["digits"] in register.suppliers]
+  if len({name.lower() for _, entry in hits for name in entry.names}) != 1:
+    return None
+  candidate, entry = hits[0]
+  scheme = candidate["scheme"] or entry.scheme
+  return SupplierCounterparty(scheme, format_giro(candidate["digits"], scheme), entry.names[0])

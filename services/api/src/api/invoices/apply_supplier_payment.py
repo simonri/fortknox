@@ -8,7 +8,9 @@ residual is booked on BAS 3740 by the line builder.
 
 `plan_supplier_bank_match` is the whole plan of matching one bank row to one supplier invoice: the 6570 bank fee
 split, the overshoot guard, öresavrundning, the SEK and kursdifferens resolution and the kontantmetoden refusals, so
-every door (the dashboard POST, its preview and the v1 POST) plans the same way.
+every door (the dashboard POST, its preview and the v1 POST) plans the same way. A row in another currency than the
+invoice says how much of the remainder it pays through fx_settlement_outcome, at `paymentRate`: a payment far short of it
+is a part payment. 2440 is cleared at `carriedSek` when the ledger can say, so nothing is stranded.
 
 As in apply_invoice_payment, the math runs in the TS's doubles; amounts come back as Decimals, and the result dicts keep
 the TS's camelCase keys, as the bank-match callers read them.
@@ -92,8 +94,10 @@ def _fx_rate_missing(transaction_currency: str | None, invoice_currency: str | N
 def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   """planSupplierBankMatch: the whole payment plan of matching one bank row (`args.transaction` {amount (negative),
   currency, amount_sek?}) to one supplier invoice (`args.invoice` {total, paid_amount?, remaining_amount?, currency,
-  exchange_rate?, registration_journal_entry_id?}) under `args.accountingMethod`. Pure, and it refuses up front what
-  the generator would refuse mid-booking, so no voucher number is burnt.
+  exchange_rate?, registration_journal_entry_id?}) under `args.accountingMethod`. `args.paymentRate` is SEK per unit of
+  the invoice's currency on the payment day (None reads the band at the invoice's own rate), `args.carriedSek` what 244x
+  carries for the invoice (None when the ledger cannot say). Pure, and it refuses up front what the generator would refuse
+  mid-booking, so no voucher number is burnt.
 
   A row in another currency than the invoice says how much of the remainder it pays through fx_settlement_outcome, at
   `args.paymentRate` (SEK per unit of the invoice's currency on the payment day; the invoice's own rate reads the band

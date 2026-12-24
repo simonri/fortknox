@@ -9,7 +9,8 @@ business_event_entries_guard. The service-role door is a session with no user, w
 What runs now:
 - the helper's case, in full (its warnings are structlog warnings);
 - per scenario, "the old call shape books as before and links nothing", for the seven scenarios whose functions are
-  ported (at the previous pin; their deltas add p_event_ids / p_event_mode);
+  ported (their deltas add p_event_ids / p_event_mode), and with event ids for bulk_book_transactions and
+  match_batch_allocate;
 - the five-argument link_supplier_invoice_to_voucher call.
 
 What waits: the cases that pass event ids (shadow, a refused link under shadow, strict) need the ports' event
@@ -340,7 +341,7 @@ SCENARIOS: list[Any] = [
   ),
 ]
 # The calls with the event arguments: the functions at this pin take them, the others wait for their deltas.
-TAKES_EVENTS = (match_batch, link_invoice_fx, link_invoice_sek)
+TAKES_EVENTS = (bulk_new, bulk_existing, match_batch, link_invoice_fx, link_invoice_sek)
 EVENT_SCENARIOS: list[Any] = [
   scenario
   if scenario.values[0] in TAKES_EVENTS

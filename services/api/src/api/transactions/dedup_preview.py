@@ -1,39 +1,90 @@
-"""Read-only duplicate PREVIEW for the bank-file import wizard (port of src/lib/transactions/dedup-preview.ts).
+"""Read-only preview of the ingest dedup decision (port of src/lib/transactions/dedup-preview.ts): which rows ingest will
+skip as already stored, and why, answered BEFORE anything is written.
 
-Answers "which of these parsed rows will ingest skip as duplicates?" BEFORE the user confirms the import, reusing the
-execute-side machinery: Layer 1, exact `external_id` collisions against the company's stored ids; Layer 2, the
-content bridge against the SAME stored-row maps ingest builds (build_existing_transaction_maps), matched with the same
-(date, öre) bucketing, prefix containment, currency guard and COUNTING semantics (each stored twin is consumed once).
-
-Deliberately advisory: no cross-channel / hand-entered mirrors (they need the batch settlement account and import
-source, unknown at preview time, so the preview can only under-count), the cash-account guard runs with no batch
-account (never rejects), and nothing is written. ingest's own result.duplicates remains the truth.
+It runs the preparation and the per-row function the commit loop runs (api.transactions.ingest), over the same rows in
+the same order, so with the same stored state and options the preview and the commit agree row by row. It cannot know
+what another writer stores in between, nor what the caller leaves out: the bank-file wizard asks before the settlement
+account is picked, so the account guard may then never reject. Nothing is written: no inserts, no account re-enable, no
+hand-mirror adoption stamps.
 """
 
-from collections.abc import Mapping, Sequence
-from typing import Any, Literal, TypedDict
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, TypedDict
 from uuid import UUID
 
-from sqlalchemy import bindparam, text
-from sqlalchemy.dialects.postgresql import ARRAY, TEXT
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.transactions.external_id import content_bucket_key, descriptions_bridge, normalize_imported_description
-from api.transactions.ingest import DescBucket, build_existing_transaction_maps, consume_by_external_id
+from api.common.shared_types import IngestSkipReason
+from api.transactions.external_id import normalize_imported_description
+from api.transactions.ingest import (
+  build_existing_transaction_maps,
+  build_ingest_dedup_state,
+  decide_ingest_row,
+  fetch_stored_external_ids,
+  read_batch_cash_account,
+  rekey_incoming_external_ids,
+)
 
-_IDS = bindparam("ids", type_=ARRAY(TEXT))
+
+class IngestDedupPreviewOptions(TypedDict, total=False):
+  """The IngestOptions that change which rows are skipped."""
+
+  settlementAccount: str
+  stableExternalIds: bool
+  isNotBooked: Callable[[str], bool]
+
+
+class IngestDedupPreviewRow(TypedDict):
+  """What the commit will do with one row. `external_id` is the id the caller sent; the matched fields name the stored
+  row that stands for it (null when not skipped)."""
+
+  external_id: str
+  would_skip: bool
+  skip_reason: IngestSkipReason | None
+  matched_external_id: str | None
+  matched_transaction_id: str | None
+
+
+async def preview_ingest_dedup(
+  session: AsyncSession, company_id: UUID | str, rows: Sequence[Mapping[str, Any]], options: IngestDedupPreviewOptions | Mapping[str, Any] | None = None
+) -> list[IngestDedupPreviewRow]:
+  """previewIngestDedup: row by row, what ingest_transactions will do with `rows` under the same options, in input
+  order."""
+  if not rows:
+    return []
+  opts: Mapping[str, Any] = options or {}
+  stable_external_ids = opts.get("stableExternalIds") is True
+  existing_maps = await build_existing_transaction_maps(session, company_id, rows, opts.get("isNotBooked"))
+  rekeyed = rekey_incoming_external_ids(rows, existing_maps, stable_external_ids)
+  stored_external_ids = await fetch_stored_external_ids(session, company_id, [row["external_id"] for row in rekeyed])
+  account = await read_batch_cash_account(session, company_id, opts.get("settlementAccount"))
+  state = build_ingest_dedup_state(rekeyed, existing_maps, stored_external_ids, account, stable_external_ids)
+
+  preview: list[IngestDedupPreviewRow] = []
+  for sent, row in zip(rows, rekeyed, strict=True):
+    skip = decide_ingest_row(state, row, normalize_imported_description(row.get("description")))
+    preview.append(
+      {
+        "external_id": sent["external_id"],
+        "would_skip": skip is not None,
+        "skip_reason": skip.reason if skip else None,
+        "matched_external_id": skip.matched_external_id if skip else None,
+        "matched_transaction_id": skip.matched_transaction_id if skip else None,
+      }
+    )
+  return preview
 
 
 class PreviewTransaction(TypedDict, total=False):
-  """What the two dedup layers read: date, amount, description, external_id (derived EXACTLY like execute derives
-  it, generateExternalId) and an optional currency."""
+  """The wizard's row: external_id derived EXACTLY like execute derives it (generateExternalId), and import_source the one
+  execute will stamp ('camt053' / 'csv_<format>'), which the mirrors are gated on."""
 
   date: str
   amount: float | int | str
   description: str
   external_id: str
   currency: str | None
+  import_source: str | None
 
 
 class DuplicateReasons(TypedDict):
@@ -47,81 +98,20 @@ class DuplicatePreviewResult(TypedDict):
   by_reason: DuplicateReasons
 
 
-def _js_length(value: str) -> int:
-  """String.prototype.length: UTF-16 code units."""
-  return len(value.encode("utf-16-le")) // 2
-
-
-async def _existing_external_ids(session: AsyncSession, company_id: UUID | str, external_ids: list[str]) -> set[str]:
-  """The Layer-1 prefetch, chunked by 500 as ingestTransactions does. A refused chunk reads as no hits (the TS read
-  `data` and ignored the error)."""
-  found: set[str] = set()
-  for i in range(0, len(external_ids), 500):
-    chunk = external_ids[i : i + 500]
-    try:
-      async with session.begin_nested():
-        rows = await session.execute(
-          text("SELECT external_id FROM transactions WHERE company_id = :c AND external_id = ANY(:ids)").bindparams(_IDS), {"c": company_id, "ids": chunk}
-        )
-        found.update(r[0] for r in rows)
-    except DBAPIError:
-      continue
-  return found
-
-
-async def preview_duplicates(session: AsyncSession, company_id: UUID | str, raws: Sequence[Mapping[str, Any]]) -> DuplicatePreviewResult:
-  """previewDuplicates: indexes (ascending) of the parsed rows ingest would skip, with the count per layer."""
+async def preview_duplicates(
+  session: AsyncSession,
+  company_id: UUID | str,
+  raws: Sequence[PreviewTransaction] | Sequence[Mapping[str, Any]],
+  options: IngestDedupPreviewOptions | Mapping[str, Any] | None = None,
+) -> DuplicatePreviewResult:
+  """previewDuplicates: indexes (ascending) of the parsed bank-file rows execute will skip, with the count per layer.
+  ADVISORY while the settlement account is not known; the wizard passes it when the file's own account already is a cash
+  account (crm#1204)."""
   result: DuplicatePreviewResult = {"duplicate_row_indexes": [], "duplicate_count": 0, "by_reason": {"external_id": 0, "content_bridge": 0}}
-  if not raws:
-    return result
-
-  # The same stored-row universe execute-side ingest dedups against.
-  existing_maps = await build_existing_transaction_maps(session, company_id, raws)
-  existing_external_ids = await _existing_external_ids(session, company_id, [t["external_id"] for t in raws])
-  # Reserve every stored row an incoming id names before the loop, as ingest does.
-  for raw in raws:
-    if raw["external_id"] in existing_external_ids:
-      consume_by_external_id(existing_maps, raw["external_id"])
-
-  def flag(index: int, reason: Literal["external_id", "content_bridge"]) -> None:
+  for index, row in enumerate(await preview_ingest_dedup(session, company_id, raws, options)):
+    if not row["would_skip"]:
+      continue
     result["duplicate_row_indexes"].append(index)
     result["duplicate_count"] += 1
-    result["by_reason"][reason] += 1
-
-  for index, raw in enumerate(raws):
-    # Layer 1: exact id collision, identical to ingest's first check.
-    if raw["external_id"] in existing_external_ids:
-      flag(index, "external_id")
-      continue
-
-    # Layer 2: text bridge with counting semantics. Booked map first, then unbooked imports, mirroring ingest's
-    # consume order. The LONGEST bridging description wins, so a more specific twin is consumed before a generic one.
-    description = normalize_imported_description(raw["description"])
-    bucket_key = content_bucket_key(raw["date"], raw["amount"])
-    raw_currency = raw.get("currency")
-
-    def consume_text_bridge_twin(bucket: DescBucket, description: str = description, bucket_key: str = bucket_key, raw_currency: Any = raw_currency) -> bool:
-      entries = bucket.get(bucket_key)
-      if not entries:
-        return False
-      best_idx = -1
-      best_len = -1
-      for i, entry in enumerate(entries):
-        # Currency guard, null-tolerant as ingest: the bucket key carries no currency, so a known mismatch means two
-        # different movements.
-        same_currency = entry["currency"] is None or raw_currency is None or entry["currency"] == raw_currency
-        if not same_currency:
-          continue
-        length = _js_length(entry["desc"])
-        if descriptions_bridge(description, entry["desc"]) and length > best_len:
-          best_idx = i
-          best_len = length
-      if best_idx == -1:
-        return False
-      entries.pop(best_idx)
-      return True
-
-    if consume_text_bridge_twin(existing_maps.booked) or consume_text_bridge_twin(existing_maps.unbooked_imported):
-      flag(index, "content_bridge")
-
+    result["by_reason"]["external_id" if row["skip_reason"] == "external_id_match" else "content_bridge"] += 1
   return result

@@ -43,6 +43,9 @@ interface ImportMetaEnv {
   readonly FORTKNOX_CONTRACT_REVENUE_ENABLED?: string;
   readonly FORTKNOX_FINANCE_LEASE_ENABLED?: string;
   readonly FORTKNOX_FX_MONTHLY_REVALUATION_ENABLED?: string;
+  // "true" to switch on the reminders for overdue customer invoices (Accounted's NEXT_PUBLIC_REMINDERS_SENDING_ENABLED;
+  // the API reads its own variable of the same name).
+  readonly FORTKNOX_REMINDERS_SENDING_ENABLED?: string;
 }
 
 interface ImportMeta {

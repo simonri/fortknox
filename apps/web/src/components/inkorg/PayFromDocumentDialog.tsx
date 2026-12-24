@@ -1,10 +1,7 @@
 "use client";
 
 // Port of Accounted's src/components/inkorg/PayFromDocumentDialog.tsx (documents.web.02). Fortknox: next-intl is
-// use-intl; fetch('/api/...') is apiFetch on the API's path (Accounted's without /api). classifyPayeeChange is
-// banking's stub (lib/payments/payee-change.ts, banking.api.17) until banking lands: a payee check that cannot run
-// reads as a card that could not be read (payeeHeld), so the number shows with the line asking to check it and is
-// never presented as checked.
+// use-intl; fetch('/api/...') is apiFetch on the API's path (Accounted's without /api).
 
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -30,7 +27,6 @@ import {
   type CardPayeeSource,
   classifyPayeeChange,
 } from "@/lib/payments/payee-change";
-import { PortStub } from "@/lib/port-stub";
 import { formatDate } from "@/lib/utils";
 import { CopyRow } from "./PayInBankDialog";
 
@@ -40,22 +36,6 @@ type Card =
   | { status: "loading" }
   | { status: "failed" }
   | { status: "ready"; card: CardPayeeSource };
-
-/** Whether the document's account differs from the card's; null while the payee rules are banking's stub. */
-function payeeHeld(
-  reading: PayFromDocumentReading | null,
-  card: CardPayeeSource,
-): boolean | null {
-  try {
-    return (
-      classifyPayeeChange({ invoice: statedPayeeOfDocument(reading), card })
-        .kind === "changed"
-    );
-  } catch (error) {
-    if (error instanceof PortStub) return null;
-    throw error;
-  }
-}
 
 /**
  * "Jag betalar i banken" without Leverantörsfakturor (kontantmetoden): what
@@ -89,7 +69,7 @@ export function PayFromDocumentDialog({
 }) {
   const t = useTranslations("inkorg");
   const [answer, setAnswer] = useState<{ id: string; card: Card } | null>(null);
-  const loadedCard: Card = !matchedSupplierId
+  const card: Card = !matchedSupplierId
     ? { status: "none" }
     : answer?.id === matchedSupplierId
       ? answer.card
@@ -119,10 +99,12 @@ export function PayFromDocumentDialog({
     };
   }, [open, matchedSupplierId]);
 
-  const checked =
-    loadedCard.status === "ready" ? payeeHeld(reading, loadedCard.card) : false;
-  const card: Card = checked === null ? { status: "failed" } : loadedCard;
-  const held = checked === true;
+  const held =
+    card.status === "ready" &&
+    classifyPayeeChange({
+      invoice: statedPayeeOfDocument(reading),
+      card: card.card,
+    }).kind === "changed";
   const details = payFromDocumentDetails(reading, { held });
 
   return (

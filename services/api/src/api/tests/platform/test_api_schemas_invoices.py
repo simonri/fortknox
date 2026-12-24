@@ -35,7 +35,6 @@ from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.tests.platform.api_schemas_helpers import VALID_UUID, data, find, invoice, invoice_item, issues, ok, paths
 
 DEDUCTION_STUB = "api.invoices.service.deduction_line_issues"
-COUNTRY_STUB = "api.vat.service.normalize_country_code"
 
 
 class TestEnumSchemas:
@@ -230,7 +229,6 @@ class TestInvoicePreviewSchema:
     item = parsed["items"][0]
     assert {k: item[k] for k in ("description", "quantity", "unit", "unit_price")} == {"description": "", "quantity": 0, "unit": "", "unit_price": 0}
 
-  @pytest.mark.needs_stub(COUNTRY_STUB)
   def test_takes_every_field_the_write_path_uses(self) -> None:
     parsed = data(
       InvoicePreviewSchema,
@@ -257,7 +255,7 @@ class TestInvoicePreviewSchema:
       ("an impossible date", {"invoice_date": "2026-02-30"}),
       ("an unknown QR mode", {"qr_mode": "all"}),
       ("a customer id that is not a uuid", {"customer_id": "customer-1"}),
-      pytest.param("a delivery country that is no country", {"delivery_country": "XX"}, marks=pytest.mark.needs_stub(COUNTRY_STUB)),
+      pytest.param("a delivery country that is no country", {"delivery_country": "XX"}),
     ],
   )
   def test_refuses(self, label: str, raw: dict[str, object]) -> None:

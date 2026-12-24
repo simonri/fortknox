@@ -15,7 +15,7 @@ from api.salary.payment import pay_via_bank
 from api.salary.payment.salary_payment_orders import create_salary_payment_orders
 from api.tests.salary.conftest import anonymous, as_viewer, count, insert_cash_account, insert_employee, insert_row, insert_run, insert_run_employee
 from api.tests.tenancy.conftest import make_company
-from api.transactions.payments import payments_door
+from api.transactions.payments import order_switched_on
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -288,11 +288,11 @@ class TestPreparesThePayments:
     assert refused.json()["error"]["code"] == "SALARY_RUN_BANK_PAYMENT_NOT_READY"
 
   async def test_never_in_a_sandbox_company_or_without_a_provider(self, payroll: Payroll, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def closed(session: AsyncSession, company_id: Any) -> dict[str, Any]:
+    async def closed(ctx: Any) -> dict[str, Any]:
       return {"ok": False, "reason": "no_provider"}
 
     with monkeypatch.context() as patched:
-      patched.setattr(payments_door, "open_payments_door", closed)
+      patched.setattr(order_switched_on, "open_payments_door", closed)
       assert (await payroll.post()).json()["error"]["details"] == {"reason": "no_provider"}
     await payroll.make_sandbox()
     refused = (await payroll.post()).json()["error"]

@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping import settlement_account
 from api.bookkeeping.rows import pg_row
 from api.invoices import rot_rut_settle
-from api.transactions.is_booked import assert_transaction_bookable
+from api.transactions.is_booked import bank_row_refusal_code, decide_bank_row_rebooking
 
 # transaction_voucher_links rides along: a row bulk-booked into a samlingsverifikat carries journal_entry_id = NULL and
 # must still refuse.
@@ -59,18 +59,15 @@ async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: An
   if (transaction["currency"] or "SEK").upper() != "SEK":
     return {"ok": False, "kind": "code", "code": "ROT_RUT_MATCH_CURRENCY", "details": {"currency": transaction["currency"]}}
 
-  # A posted pointer or bank_line link refuses, a pointer left behind by a storno does not (issue #988), and an ignored
-  # row is refused before the voucher posts: its link could not land. Banking's decide_bank_row_rebooking (port/banking)
-  # replaces these two reads when it lands (FOLLOWUPS).
-  if transaction["is_ignored"]:
-    return {"ok": False, "kind": "code", "code": "BANK_ROW_IGNORED", "details": {"existingJournalEntryId": None}}
-  verdict = await assert_transaction_bookable(session, company_id, transaction)
-  if not verdict["ok"]:
+  # The gate every booking door asks: a posted pointer or bank_line link refuses, a pointer left behind by a storno does not
+  # (issue #988), and an ignored row is refused before the voucher posts: its link could not land.
+  rebooking = await decide_bank_row_rebooking(session, company_id, transaction, replace=False)
+  if rebooking["outcome"] == "refuse":
     return {
       "ok": False,
       "kind": "code",
-      "code": "BANK_ROW_READ_FAILED" if verdict["via"] == "read_error" else "ROT_RUT_MATCH_TX_ALREADY_LINKED",
-      "details": {"existingJournalEntryId": verdict["journalEntryId"]},
+      "code": bank_row_refusal_code(rebooking, "ROT_RUT_MATCH_TX_ALREADY_LINKED"),
+      "details": {"existingJournalEntryId": rebooking["journalEntryId"]},
     }
 
   # Debit the cash account THIS transaction belongs to, never a company-wide default (mirrors match-supplier-invoice).

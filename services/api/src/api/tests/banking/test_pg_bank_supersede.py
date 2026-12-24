@@ -195,12 +195,26 @@ class TestAtomicSupersession:
     tx = (await w.state())["transactions"][0]
     assert (tx["journal_entry_id"], tx["cash_account_id"], tx["bank_connection_id"]) == (str(entry_id), str(w.cash_id), str(w.survivor_id))
 
-  @pytest.mark.parametrize("kind", ["bank", "provider", "currency", "iban", "active-no-iban", "one-side-no-iban"])
+  @pytest.mark.parametrize("kind", ["bank", "provider", "aggregator", "currency", "iban", "active-no-iban", "one-side-no-iban"])
   async def test_leaves_a_distinct_sibling_untouched(self, w: World, kind: str) -> None:
     if kind == "bank":
       await w.sql("UPDATE bank_connections SET bank_name = 'Another bank' WHERE id = :id", id=w.old_id)
     if kind == "provider":
       await w.sql("UPDATE bank_connections SET provider = 'another-provider' WHERE id = :id", id=w.old_id)
+    if kind == "aggregator":
+      # The aggregator never changes after insert: the old row is replaced by an Open Payments one.
+      await w.sql("UPDATE cash_accounts SET bank_connection_id = NULL, external_uid = NULL WHERE id = :id", id=w.cash_id)
+      await w.sql("UPDATE transactions SET bank_connection_id = NULL WHERE bank_connection_id = :id", id=w.old_id)
+      await w.sql("DELETE FROM bank_connections WHERE id = :id", id=w.old_id)
+      await w.sql(
+        """INSERT INTO bank_connections(id, company_id, user_id, bank_name, provider, aggregator, bic, status, session_id, accounts_data)
+           VALUES (:id, :c, :u, 'Test bank', 'seb-se', 'open_payments', 'ESSESESS', 'expired', :s, CAST(:a AS jsonb))""",
+        id=w.old_id,
+        c=w.owner.company_id,
+        u=w.owner.user_id,
+        s=w.old_session,
+        a=json.dumps([OLD_ACCOUNT]),
+      )
     if kind == "currency":
       await w.change_accounts(w.old_id, [{**OLD_ACCOUNT, "currency": "EUR"}])
     if kind == "iban":

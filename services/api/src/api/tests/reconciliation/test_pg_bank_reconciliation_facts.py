@@ -566,7 +566,7 @@ class TestGetReconciliationStatusOverTheFacts:
     assert (await b.facts(*YEAR, scoped=False))["read_window_cash_accounts"] == 2
     assert (await b.facts(*YEAR))["read_window_cash_accounts"] is None
 
-  async def test_answers_nothing_about_a_company_to_a_user_who_is_not_a_member(self, session: AsyncSession, accounted_sql: None) -> None:
+  async def test_answers_nothing_about_a_company_to_a_user_who_is_not_a_member(self, session: AsyncSession) -> None:
     b = await open_books(session)
     await b.bank_row("2026-03-01", 100, entry=await b.on_bank("2026-03-01", 100))
     await b.on_bank("2026-03-02", -40)
@@ -830,22 +830,6 @@ class TestListAccountItemsOverTheItemsRead:
 # ── The covering-set legs ───────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def accounted_unexplained_bank_legs(
-  session: AsyncSession, company_id: UUID | str, account_number: str | None, low: date, high: date, own_transaction_ids: Sequence[UUID | str]
-) -> list[dict[str, Any]]:
-  """Accounted's own body, the twin the port is compared with, behind the membership RLS its tables had."""
-  company, _ = await bank_facts.readable_company(session, company_id)
-  return await db.rows(
-    session,
-    "SELECT * FROM pg_temp.get_unexplained_bank_legs(CAST(:c AS uuid), :account, :low, :high, CAST(:own AS uuid[]))",
-    {"c": company, "account": account_number, "low": low, "high": high, "own": [str(i) for i in own_transaction_ids]},
-  )
-
-
-def comparable(rows: Sequence[dict[str, Any]]) -> list[tuple[tuple[str, str], ...]]:
-  return sorted(tuple(sorted((k, str(v)) for k, v in row.items())) for row in rows)
-
-
 class TestGetUnexplainedBankLegs:
   async def test_leaves_out_scaffolding_and_every_verifikat_something_else_already_explains(self, session: AsyncSession, accounted_sql: None) -> None:
     b = await open_books(session)
@@ -864,10 +848,12 @@ class TestGetUnexplainedBankLegs:
     async def legs(account: str | None, own_ids: Sequence[UUID] = ()) -> list[tuple[str, str]]:
       async def read() -> list[tuple[str, str]]:
         async with as_user(session, b.reader):
-          args = (session, b.company_id, account, date(2026, 7, 1), date(2026, 7, 31), own_ids)
-          rows = await unexplained_bank_legs.get_unexplained_bank_legs(*args)
-          twin = await accounted_unexplained_bank_legs(*args)
-        assert comparable(rows) == comparable(twin)
+          rows = await unexplained_bank_legs.get_unexplained_bank_legs(session, b.company_id, account, date(2026, 7, 1), date(2026, 7, 31), own_ids)
+          accounted = await session.execute(
+            text("SELECT * FROM pg_temp.get_unexplained_bank_legs(:c, :account, DATE '2026-07-01', DATE '2026-07-31', CAST(:own AS uuid[]))"),
+            {"c": b.company_id, "account": account, "own": [str(i) for i in own_ids]},
+          )
+        assert rows == [dict(row) for row in accounted.mappings()]
         return sorted((str(row["journal_entry_id"]), row["account_number"]) for row in rows)
 
       return await both_paths(b, read)

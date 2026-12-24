@@ -1,4 +1,19 @@
-// Fortknox: web copy of paymentOrderWaitsFor from Accounted's src/lib/payments/orders/status.ts (banking.api.16), copied by parties.delta.01 for the customer and supplier pages.
+// Fortknox: web copy of the statuses (banking.web.09) and paymentOrderWaitsFor from Accounted's src/lib/payments/orders/status.ts (banking.api.16), copied by parties.delta.01 for the customer and supplier pages.
+export const PAYMENT_ORDER_STATUSES = [
+  "draft",
+  "approved",
+  "submitted",
+  "awaiting_signature",
+  "awaiting_second_signer",
+  "accepted",
+  "executed",
+  "rejected",
+  "cancelled",
+  "failed",
+] as const;
+
+export type PaymentOrderStatus = (typeof PAYMENT_ORDER_STATUSES)[number];
+
 export type PaymentOrderWaitsFor = "approval" | "signature";
 
 /**
@@ -18,3 +33,18 @@ export function paymentOrderWaitsFor(order: {
   if (order.status === "approved") return "signature";
   return null;
 }
+
+/**
+ * A signed payment the bank will pay on a later day (accepted, its execution
+ * date more than SCHEDULED_PAYMENT_AHEAD_DAYS away) is asked about this
+ * often, not on every status run: nothing happens to it at the bank before
+ * its day unless someone cancels it there. Every other payment at the bank
+ * is asked about on every run (isDueForStatusRead in sync.ts). Read on every
+ * run, the planned payments were 105 of the 122 bank reads of a run on
+ * 2026-11-12, some of them due in 2027, and the run grew by every payment
+ * planned. Well inside the day after which a row says the bank has stopped
+ * answering (BANK_SILENT_AFTER_MS, components/payments/payment-order-status.ts):
+ * a planned payment never reads as silent between two reads. Here, not in
+ * sync.ts, so the browser can read it.
+ */
+export const SCHEDULED_PAYMENT_READ_EVERY_MS = 6 * 60 * 60_000;

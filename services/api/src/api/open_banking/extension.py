@@ -28,7 +28,6 @@ Differences from the TS, each recorded in docs/port/DECISIONS.md:
   ported early).
 """
 
-import asyncio
 import json
 import math
 import re
@@ -39,7 +38,7 @@ from typing import Annotated, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -47,7 +46,8 @@ from starlette.responses import JSONResponse, Response
 from api.auth.rate_limit_http import check_rate_limit
 from api.cash_accounts import configuration
 from api.cash_accounts import service as cash_accounts_service
-from api.cash_accounts.ledger_slots import normalize_iban
+from api.cash_accounts.mirror_card_account import is_mirror_card_account, is_synced_account
+from api.cash_accounts.selection_refusal import bank_account_label, iban_last4, ledger_synced_elsewhere_message
 from api.common import zod
 from api.common.errors import error_response
 from api.common.js_error import UNDEFINED, truthy
@@ -59,36 +59,49 @@ from api.companies.capabilities import require_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.events.types import BankConnectionAccountSelectionChanged, BankConnectionConsentGranted, event
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext
+from api.mcp import service as connect
 from api.money import js_math_round
 from api.open_banking import api_client, retire_connection, session_sharing
 from api.open_banking import sync_lease as lease
 from api.open_banking.api_client import (
   BANK_UNAVAILABLE_MESSAGE,
   CONNECTOR_UNAVAILABLE_MESSAGE,
+  PROVIDER_CREDENTIALS_REFUSED_MESSAGE,
   REAUTH_REQUIRED_MESSAGE,
   SYNC_FAILED_MESSAGE,
   AspspUnavailableError,
   ConnectorSyncError,
+  ProviderCredentialError,
   SessionExpiredError,
 )
-from api.open_banking.bank_sync import (
+from api.open_banking.claimed_accounts import has_selectable_accounts
+from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_INCOMPLETE
+from api.open_banking.open_payments_sibling import find_open_payments_sibling, open_payments_sibling_message
+from api.open_banking.prefill_credentials import build_prefilled_credentials, wants_company_id
+from api.open_banking.psu_headers import psu_headers_of
+from api.open_banking.rate_limit_message import rate_limit_messages, retry_after_seconds
+from api.open_banking.run_connection_sync import run_connection_sync
+from api.open_banking.sync_all import CONTINUE_INITIAL_BACKFILL_ACTOR
+from api.open_banking.sync_failure_event import emit_bank_sync_failed
+from api.open_banking.trigger_sync import trigger_connection_sync
+from api.settings import settings
+from api.transactions.bank_aggregator import ENABLE_BANKING_AGGREGATOR, aggregator_of
+from api.transactions.bank_feed_switch_campaign import (
+  ENABLE_BANKING_SUNSET_MESSAGE,
+  enable_banking_closed_message,
+  enable_banking_closed_to_new,
+  enable_banking_sunset,
+)
+from api.transactions.bank_feed_switch_link import switch_deep_link
+from api.transactions.bank_sync import (
   BankSyncResultObsoleteError,
   is_bank_route_unresolved,
   is_bank_routing_conflict,
   persist_bank_route_needs_configuration,
   persist_bank_sync_failure,
-  persist_bank_sync_result,
 )
-from api.open_banking.claimed_accounts import has_selectable_accounts
-from api.open_banking.connect_proxy import hosted_eb_callback
-from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_TIMEOUT
-from api.open_banking.mirror_card_account import is_mirror_card_account
-from api.open_banking.prefill_credentials import build_prefilled_credentials, wants_company_id
-from api.open_banking.rate_limit_message import rate_limit_messages, retry_after_seconds
-from api.open_banking.sync_all import CONTINUE_INITIAL_BACKFILL_ACTOR, sync_all_accounts
-from api.open_banking.sync_failure_event import emit_bank_sync_failed
-from api.open_banking.trigger_sync import trigger_connection_sync
-from api.reconciliation import service as reconciliation
+from api.transactions.bank_sync_failure import recover_transaction
+from api.transactions.payments.order_request_signer import signer_from_request
 
 # error_response logs through structlog; the handlers' own lines go to ctx.log as the TS's did.
 _error_log = structlog.get_logger("enable-banking")
@@ -250,14 +263,17 @@ def _bank_rate_limited_response(connection_id: str, until: float, now: float) ->
   )
 
 
-async def _sie_overlap(session: AsyncSession, company_id: str, from_date: str) -> dict[str, Any] | None:
-  """A completed SIE import whose fiscal year reaches into the sync range: auto-categorization would double-book."""
-  return await _fetch_one(
-    session,
-    """SELECT id FROM sie_imports WHERE company_id = :c AND status = 'completed'
-        AND fiscal_year_end >= CAST(CAST(:f AS text) AS date) LIMIT 1""",
-    {"c": company_id, "f": from_date},
-  )
+def _present_person(request: Request, company_id: str) -> dict[str, str | None] | None:
+  """presentPerson: the person behind the request, when the bank can be told so (IP address and user agent both known). None
+  through the hosted connector, whose sync contract has no field for it: those reads stay background reads."""
+  signer = signer_from_request(request, None)
+  if psu_headers_of(signer) is None or connect.bank_connector_mode(company_id):
+    return None
+  return signer
+
+
+def _closed_to_new(bank_name: str | None) -> JSONResponse:
+  return _json({"error": enable_banking_closed_message(bank_name), "code": "ENABLE_BANKING_CLOSED"}, 409)
 
 
 async def _is_viewer(session: AsyncSession, company_id: str, user_id: str) -> bool:
@@ -351,6 +367,10 @@ async def attach_session(request: Request, ctx: ExtensionContext | None) -> Resp
   if blocked is not None:
     return blocked
 
+  # Reusing a session is a new Enable Banking connection too: closed with the campaign.
+  if enable_banking_closed_to_new():
+    return _closed_to_new(None)
+
   rl = await check_rate_limit(prefix="enable-banking:attach", identifier=user_id, **RATE_LIMIT_ATTACH)
   if not rl.ok:
     return rl.response  # type: ignore[return-value]
@@ -400,6 +420,14 @@ async def attach_session(request: Request, ctx: ExtensionContext | None) -> Resp
     return _error(ctx, error)
 
 
+def eb_callback_url() -> str:
+  """The Enable Banking redirect_url: the web app's /extensions/enable-banking/callback on FRONTEND_BASE_URL
+  (Accounted's `${NEXT_PUBLIC_APP_URL}/api/extensions/enable-banking/callback`; PLAN 1 decision 4 drops /api). The
+  bank's redirect carries no bearer, so the web page is the hop that calls the API route with one (DECISIONS banking
+  gate)."""
+  return f"{re.sub(r'/+$', '', settings.FRONTEND_BASE_URL)}/extensions/enable-banking/callback"
+
+
 # ── POST /connect ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -438,8 +466,8 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
     if is_reconnect:
       existing = await _fetch_one(
         session,
-        "SELECT id, bank_name, provider, session_id, psu_type FROM bank_connections WHERE id = CAST(:id AS uuid) AND company_id = :c",
-        {"id": reconnect_id if isinstance(reconnect_id, str) else json.dumps(reconnect_id), "c": company_id},
+        "SELECT id, bank_name, provider, session_id, psu_type FROM bank_connections WHERE id = CAST(:id AS uuid) AND company_id = :c AND aggregator = :a",
+        {"id": reconnect_id if isinstance(reconnect_id, str) else json.dumps(reconnect_id), "c": company_id, "a": ENABLE_BANKING_AGGREGATOR},
       )
       if existing is None:
         return _json({"error": "Connection not found"}, 404)
@@ -456,6 +484,21 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
       resolved_aspsp_country = aspsp_country
     if not truthy(resolved_aspsp_name):
       return _json({"error": "aspsp_name and aspsp_country are required"}, 400)
+
+    # The switch campaign is on: no new connection and no renewal here. Before any bank call or write.
+    if enable_banking_closed_to_new():
+      return _closed_to_new(str(resolved_aspsp_name))
+
+    # The bank is already connected through Open Payments, which holds its accounts: a second login here would be refused
+    # at the callback after the person has signed. force_new does not pass it, and a renewal is not asked.
+    if not is_reconnect:
+      sibling = await find_open_payments_sibling(session, company_id, str(resolved_aspsp_name))
+      if sibling is not None:
+        log.info(
+          "[enable-banking] Rejecting fresh connect: the bank is connected through Open Payments",
+          {"existing_id": sibling["id"], "bank": resolved_aspsp_name},
+        )
+        return _json({"error": open_payments_sibling_message(sibling), "code": "OPEN_PAYMENTS_CONNECTION_EXISTS", "existing_connection_id": sibling["id"]}, 409)
 
     # entity_type decides the default PSU type; org_number is the företags-ID some banks ask for on Enable Banking's
     # page. Read once, and only when one of them is needed.
@@ -512,9 +555,9 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
       # flow). Skipped for reconnect: that deliberately re-authorizes a known row.
       recent_pending = await _fetch_one(
         session,
-        """SELECT id, created_at FROM bank_connections WHERE company_id = :c AND bank_name = :b AND status = 'pending'
+        """SELECT id, created_at FROM bank_connections WHERE company_id = :c AND aggregator = :a AND bank_name = :b AND status = 'pending'
             ORDER BY created_at DESC LIMIT 1""",
-        {"c": company_id, "b": resolved_aspsp_name},
+        {"c": company_id, "a": ENABLE_BANKING_AGGREGATOR, "b": resolved_aspsp_name},
       )
       if recent_pending:
         created_at = recent_pending["created_at"]
@@ -531,9 +574,9 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
         async with session.begin_nested():
           swept_rows = (
             await session.execute(
-              text("""DELETE FROM bank_connections WHERE company_id = :c AND bank_name = :b AND status IN ('pending', 'error')
+              text("""DELETE FROM bank_connections WHERE company_id = :c AND aggregator = :a AND bank_name = :b AND status IN ('pending', 'error')
                        AND session_id IS NULL AND accounts_data IS NULL RETURNING id"""),
-              {"c": company_id, "b": resolved_aspsp_name},
+              {"c": company_id, "a": ENABLE_BANKING_AGGREGATOR, "b": resolved_aspsp_name},
             )
           ).all()
         await session.commit()
@@ -552,9 +595,9 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
           return await _fetch_one(
             session,
             """SELECT id, status, consent_expires, accounts_data FROM bank_connections
-                WHERE company_id = :c AND bank_name = :b AND status IN ('expired', 'error', 'pending_selection')
+                WHERE company_id = :c AND aggregator = :a AND bank_name = :b AND status IN ('expired', 'error', 'pending_selection')
                 ORDER BY created_at DESC LIMIT 1""",
-            {"c": company_id, "b": resolved_aspsp_name},
+            {"c": company_id, "a": ENABLE_BANKING_AGGREGATOR, "b": resolved_aspsp_name},
           )
 
         established_row = await find_established_row()
@@ -619,7 +662,7 @@ async def connect_bank(request: Request, ctx: ExtensionContext | None) -> Respon
             409,
           )
 
-    redirect_url = hosted_eb_callback()
+    redirect_url = eb_callback_url()
 
     # The host the user started from: the callback reads it back to return the browser home. An unregistered Host
     # header, or a failed lookup, collapses to the canonical origin.
@@ -751,13 +794,32 @@ async def sync_connection(request: Request, ctx: ExtensionContext | None) -> Res
 
   connection = await _fetch_one(
     session,
-    "SELECT * FROM bank_connections WHERE id = CAST(:id AS uuid) AND company_id = :c",
-    {"id": connection_id if isinstance(connection_id, str) else json.dumps(None if connection_id is UNDEFINED else connection_id), "c": company_id},
+    # An Open Payments connection is synced through its own route, never through here.
+    "SELECT * FROM bank_connections WHERE id = CAST(:id AS uuid) AND company_id = :c AND aggregator = :a",
+    {
+      "id": connection_id if isinstance(connection_id, str) else json.dumps(None if connection_id is UNDEFINED else connection_id),
+      "c": company_id,
+      "a": ENABLE_BANKING_AGGREGATOR,
+    },
   )
   if connection is None:
     return _json({"error": "Connection not found"}, 404)
   connection["id"] = str(connection["id"])
   log_connection_id = connection_id if connection_id is not UNDEFINED else None
+
+  # The Enable Banking feed is over: one typed refusal, no provider call, the row left as it is. The sentence is the
+  # toast; switch_url is where the person continues.
+  if enable_banking_sunset():
+    return _json(
+      {
+        "error": ENABLE_BANKING_SUNSET_MESSAGE,
+        "code": "ENABLE_BANKING_SUNSET",
+        "retryable": False,
+        "connection_id": connection["id"],
+        "switch_url": switch_deep_link(connection["id"]),
+      },
+      410,
+    )
 
   # 'error' is retryable: a transient upstream failure parks the connection in 'error' while the PSD2 session is still
   # alive. 'expired' stays rejected: a dead consent needs re-authorization via /connect.
@@ -765,18 +827,19 @@ async def sync_connection(request: Request, ctx: ExtensionContext | None) -> Res
     return _json({"error": "Connection is not active"}, 400)
 
   # The bank rate-limited this consent: a call it will refuse only spends quota, so this one is answered from the held
-  # cooldown.
-  rate_limited_until = lease.rate_limit_hold_until(connection, _now_ms())
+  # cooldown. A person present is let through: the hold guards the background budget their read does not draw on.
+  signer = _present_person(request, company_id)
+  rate_limited_until = None if signer else lease.rate_limit_hold_until(connection, _now_ms())
   if rate_limited_until is not None:
     return _bank_rate_limited_response(connection["id"], rate_limited_until, _now_ms())
 
   sync_started_at = _iso(_now_ms())
   try:
-    # Sync only the enabled subset (undefined enabled === true for rows that predate the per-account toggle).
+    # Sync only the enabled subset, never a mirror card account (is_synced_account).
     all_accounts = _stored_accounts(connection.get("accounts_data"))
-    accounts = [a for a in all_accounts if a.get("enabled") is not False]
+    accounts = [a for a in all_accounts if is_synced_account(a)]
     if not accounts:
-      return _json({"error": 'Inga konton är valda för synkning. Öppna "Hantera konton" för att aktivera minst ett.'}, 400)
+      return _json({"error": "Inga konton är valda för synkning. Öppna Välj konton för att aktivera minst ett."}, 400)
 
     # Hold the shared sync lease without checking it: a person asking for a sync is never put on a cooldown, but the
     # cron and the agent-triggered sync stay off this connection meanwhile. Best effort. Committed at once, as the TS's
@@ -793,77 +856,38 @@ async def sync_connection(request: Request, ctx: ExtensionContext | None) -> Res
     from_date = _iso_day(_now_ms() - days_back * _DAY_MS)
     ingest_fn = ctx.services.ingest_transactions if ctx.services is not None else None
 
-    # SIE overlap: skip auto-categorization when the range overlaps a completed SIE import (double-booking).
-    # Reconciliation still links bank transactions to existing GL lines.
-    sie_overlap = await _sie_overlap(session, company_id, from_date)
-    # Viewers get rawInsertOnly (no categorization).
-    is_viewer = await _is_viewer(session, company_id, user_id)
-
-    # strategy=longest when the caller asks for >= 30 days of history.
-    sync_options: dict[str, Any] = {
-      **({"skipAutoCategorization": True} if sie_overlap else {}),
-      **({"rawInsertOnly": True} if is_viewer else {}),
-      **({"strategy": "longest"} if days_back >= 30 else {}),
-    }
-    if sie_overlap:
-      log.info(
-        "SIE import overlap detected: suppressing auto-categorization", {"sieImportId": str(sie_overlap["id"]), "fromDate": from_date, "toDate": to_date}
-      )
-
-    results = await sync_all_accounts(session, company_id, user_id, connection["id"], accounts, from_date, to_date, ingest_fn, sync_options)
-    total_imported = sum(r["imported"] for r in results)
-    total_duplicates = sum(r["duplicates"] for r in results)
-
-    # On SIE overlap, a batch reconciliation sweep (one scoped run per enabled cash account, issue #1298). Skipped for
-    # viewers: reconciliation updates transactions, which viewers cannot do.
-    if sie_overlap and total_imported > 0 and not is_viewer:
-      try:
-        async with session.begin_nested():
-          recon_result = await reconciliation.run_unattended_reconciliation_sweep(session, company_id, user_id, date_from=from_date, date_to=to_date)
-          await session.execute(
-            text("UPDATE bank_connections SET last_sie_sweep = CAST(:s AS jsonb) WHERE id = :id"),
-            {"s": json.dumps(reconciliation.to_sweep_summary(recon_result, date_from=from_date, date_to=to_date)), "id": connection["id"]},
-          )
-        if recon_result.applied > 0 or recon_result.skipped_below_threshold > 0:
-          log.info(
-            "Post-sync batch reconciliation matched additional transactions",
-            {
-              "applied": recon_result.applied,
-              "skippedBelowThreshold": recon_result.skipped_below_threshold,
-              "accounts": [
-                {"accountNumber": a.account_number, "applied": a.applied, "skippedBelowThreshold": a.skipped_below_threshold} for a in recon_result.accounts
-              ],
-            },
-          )
-      except Exception:
-        pass  # Non-critical: transactions remain uncategorized for manual review
-
-    synced_at = _iso(_now_ms())
-    await persist_bank_sync_result(
+    # Viewers get rawInsertOnly: rows only, no categorization.
+    outcome = await run_connection_sync(
       session,
-      {
-        "companyId": company_id,
-        "connectionId": connection["id"],
-        "sessionId": connection.get("session_id"),
-        "startedAt": sync_started_at,
-        "completedAt": synced_at,
-        "accounts": accounts,
-      },
+      company_id=company_id,
+      user_id=user_id,
+      connection=connection,
+      accounts=accounts,
+      from_date=from_date,
+      to_date=to_date,
+      lookback_days=days_back,
+      raw_insert_only=await _is_viewer(session, company_id, user_id),
+      ingest=ingest_fn,
+      started_at=sync_started_at,
+      signer=signer,
+      log=log,
     )
-
-    # A bank that refused the requested window answered a narrower one: history_from is the LATEST effective date
-    # across the accounts, the date from which every account is complete (#2202).
-    narrowed_from = [r["effectiveFromDate"] for r in results if r.get("historyNarrowed") and r.get("effectiveFromDate")]
-    history_from = max(narrowed_from) if narrowed_from else None
-
     return _json(
       {
-        "imported": total_imported,
-        "duplicates": total_duplicates,
-        "last_synced_at": synced_at,
+        "imported": outcome.imported,
+        "duplicates": outcome.duplicates,
+        "last_synced_at": outcome.completed_at,
         "requested_from": from_date,
-        "history_narrowed": history_from is not None,
-        "history_from": history_from,
+        # A bank that refused the requested window answered a narrower one: said instead of reporting a truncated sync as
+        # complete (#2202).
+        "history_narrowed": outcome.history_from is not None,
+        "history_from": outcome.history_from,
+        # The bank had not handed out every page when the read stopped (PH 195).
+        "incomplete": outcome.truncated,
+        # Entries the bank sent but has not booked: a sync that imported nothing says why (PH 221).
+        "not_booked": outcome.not_booked,
+        # Booked entries in another currency than the account's, set aside (crm#1767).
+        "other_currency": outcome.other_currency,
       }
     )
   except Exception as error:
@@ -934,6 +958,17 @@ async def _sync_failure(
       },
     )
     return _json({"error": BANK_UNAVAILABLE_MESSAGE, "code": "BANK_UNAVAILABLE", "retryable": True, "connection_id": connection["id"]}, 503)
+
+  # Enable Banking refused the application's credentials (a 401/403 naming no session): about us, not this consent. The row
+  # keeps its status and gets no renewal advice. Never the body in the log.
+  if isinstance(error, ProviderCredentialError):
+    log.warn(
+      "[enable-banking] Sync: application credentials refused",
+      {"status": error.status, "user_id": user_id, "connection_id": log_connection_id, "bankName": connection.get("bank_name")},
+    )
+    return _json(
+      {"error": PROVIDER_CREDENTIALS_REFUSED_MESSAGE, "code": "BANK_PROVIDER_UNAVAILABLE", "retryable": True, "connection_id": connection["id"]}, 503
+    )
 
   # The connector hop failed (timeout, error envelope, contract mismatch): same treatment.
   if isinstance(error, ConnectorSyncError):
@@ -1091,6 +1126,10 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
     return _error(ctx, error)
   connection = snapshot["connection"]
 
+  # An Open Payments connection's accounts are chosen in its own dialog.
+  if aggregator_of(connection) != ENABLE_BANKING_AGGREGATOR:
+    return _json({"error": "Connection not found"}, 404)
+
   if connection["status"] not in ("pending_selection", "active"):
     return _json({"error": "Anslutningen kan inte konfigureras i nuvarande status."}, 400)
 
@@ -1160,7 +1199,8 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
         dict(r)
         for r in (
           await session.execute(
-            text("SELECT id, external_uid, bank_connection_id, ledger_account, iban, currency, enabled FROM cash_accounts WHERE company_id = :c"),
+            text("""SELECT ca.id, ca.external_uid, ca.bank_connection_id, ca.ledger_account, ca.iban, ca.currency, ca.enabled, ca.name, bc.bank_name
+                      FROM cash_accounts ca LEFT JOIN bank_connections bc ON bc.id = ca.bank_connection_id WHERE ca.company_id = :c"""),
             {"c": company_id},
           )
         )
@@ -1178,8 +1218,8 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
   reuse_row_by_uid: dict[Any, dict[str, Any]] = {}
   own_iban_row_ids: set[str] = set()
   for a in updated_accounts:
-    normalized = normalize_iban(a.get("iban"))
-    matches = [r for r in cash_rows if normalize_iban(r["iban"]) == normalized and r["currency"] == a.get("currency")] if normalized else []
+    physical = cash_accounts_service.physical_account_key(a)
+    matches = [r for r in cash_rows if cash_accounts_service.physical_account_key(r) == physical] if physical else []
     for match in matches:
       own_iban_row_ids.add(match["id"])
     reuse_row: dict[str, Any] | None = next((r for r in matches if r["ledger_account"] == a.get("ledger_account")), None) or (matches[0] if matches else None)
@@ -1194,15 +1234,16 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
     dict.fromkeys(r["bank_connection_id"] for r in cash_rows if r["bank_connection_id"] is not None and r["bank_connection_id"] != connection["id"])
   )
   revoked_connection_ids = await cash_accounts_service.get_revoked_connection_ids(session, company_id, foreign_connection_ids)
-  foreign_connected_ledgers = {
-    r["ledger_account"]
+  foreign_connected_rows = [
+    r
     for r in cash_rows
     if r["bank_connection_id"] is not None
     and r["bank_connection_id"] != connection["id"]
     and r["bank_connection_id"] not in revoked_connection_ids
     and r["enabled"] is not False
     and r["id"] not in own_iban_row_ids
-  }
+  ]
+  foreign_connected_ledgers = {r["ledger_account"] for r in foreign_connected_rows}
 
   effective_ledger_by_uid: dict[Any, str] = {}
   used_ledgers: set[str] = set()
@@ -1247,19 +1288,32 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
   if duplicate_ledgers:
     return _json({"error": "Flera bankkonton kan inte bokföras på samma konto. Välj olika bokföringskonton.", "duplicate_accounts": duplicate_ledgers}, 400)
   if conflicting_ledgers:
-    return _json({"error": "Bokföringskontot används redan av ett bankkonto från en annan bankanslutning.", "conflicting_accounts": conflicting_ledgers}, 400)
+    # Named: which bank account holds the ledger and which connection it comes through (crm#1021).
+    holders = []
+    for ledger in sorted(conflicting_ledgers):
+      holder = next((r for r in foreign_connected_rows if r["ledger_account"] == ledger), {})
+      label = bank_account_label({"name": holder.get("name"), "bank_name": holder.get("bank_name"), "iban_last4": iban_last4(holder.get("iban"))})
+      holders.append({"ledger": ledger, "label": label})
+    return _json({"error": ledger_synced_elsewhere_message(holders), "conflicting_accounts": conflicting_ledgers}, 400)
 
   # Second pass: allocate a free slot for CHECKED accounts with no ledger at all. Preparation only: a failure aborts
   # before any configuration or chart write.
-  for a in updated_accounts:
-    if a.get("uid") not in enabled_lookup or a.get("uid") in effective_ledger_by_uid:
-      continue
+  unplaced = [a for a in updated_accounts if a.get("uid") in enabled_lookup and a.get("uid") not in effective_ledger_by_uid]
+  for a in unplaced:
     try:
       resolved = await cash_accounts_service.resolve_psd2_ledger_account(
         session,
         company_id,
         user_id,
-        {"iban": a.get("iban"), "currency": a.get("currency"), "accountName": a.get("name"), "exclude": used_ledgers, "prepareOnly": True},
+        {
+          "iban": a.get("iban"),
+          "bban": a.get("bban"),
+          "consent": unplaced,
+          "currency": a.get("currency"),
+          "accountName": a.get("name"),
+          "exclude": used_ledgers,
+          "prepareOnly": True,
+        },
       )
     except Exception as alloc_error:
       return _error(ctx, alloc_error)
@@ -1284,6 +1338,9 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
     else:
       a["ledger_account"] = ledger
 
+  to_date = _iso_day(_now_ms())
+  from_date = _iso_day(_now_ms() - initial_lookback_days * _DAY_MS)
+
   # Release, chart creation, account promotion and routing commit together; the save refuses when the configuration
   # snapshot changed.
   selections: list[dict[str, Any]] = []
@@ -1295,7 +1352,17 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
     selection["reuse_cash_account_id"] = reuse["id"] if reuse and reuse["ledger_account"] == account.get("ledger_account") else None
     selections.append(selection)
   try:
-    saved = await configuration.save_bank_account_selection(session, company_id, user_id, connection["id"], snapshot["token"], selections)
+    # The first import's window is stored with the activation, so the cron takes it when the inline import is deferred or
+    # fails.
+    saved = await configuration.save_bank_account_selection(
+      session,
+      company_id,
+      user_id,
+      connection["id"],
+      snapshot["token"],
+      selections,
+      {"requestedFrom": from_date, "lookbackDays": initial_lookback_days} if connection["status"] == "pending_selection" else None,
+    )
   except Exception as error:
     return _error(ctx, error)
   await session.commit()
@@ -1359,11 +1426,21 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
       )
 
   if initial_sync_leased:
+    incomplete = False
     try:
-      initial_sync_summary = await _initial_backfill(ctx, company_id, user_id, connection, updated_accounts, initial_lookback_days)
+      summary, truncated = await _initial_backfill(
+        ctx, company_id, user_id, connection, updated_accounts, from_date, to_date, initial_lookback_days, _present_person(request, company_id)
+      )
+      if truncated:
+        incomplete = True
+        initial_sync_error = INITIAL_SYNC_INCOMPLETE
+        log.warn("[enable-banking] Inline initial backfill incomplete: the bank had more pages, cron will retry", {"connectionId": connection["id"], **summary})
+      else:
+        initial_sync_summary = summary
+        log.info("[enable-banking] Inline initial backfill complete", {"connectionId": connection["id"], **summary})
     except Exception as sync_error:
       initial_sync_error = str(sync_error)
-    if initial_sync_error is not None:
+    if initial_sync_error is not None and not incomplete:
       log.error(
         "[enable-banking] Inline initial backfill failed: cron will retry",
         {"connectionId": connection["id"], "error": initial_sync_error, "userId": user_id, "companyId": company_id},
@@ -1391,15 +1468,8 @@ async def _recover_after_cancel(session: AsyncSession) -> None:
   """Leave the request session usable after the race cancelled the syncs. Cancelled between statements (bank I/O),
   each account's savepoint has already rolled its writes back and the connection is fine: nothing to do. Cancelled
   inside a statement, the connection is invalidated and only a full rollback recovers the session; everything before
-  the backfill (the selection save, the lease claim) is committed already, so only the cancelled syncs' writes go.
-  A rollback expires every instance in the session, and the dispatcher still reads the authenticated user after the
-  handler returns, so the instances are detached first, keeping what they loaded."""
-  try:
-    async with session.begin_nested():
-      await session.execute(text("SELECT 1"))
-  except (SQLAlchemyError, OSError):
-    session.expunge_all()
-    await session.rollback()
+  the backfill (the selection save, the lease claim) is committed already, so only the cancelled syncs' writes go."""
+  await recover_transaction(session)
 
 
 async def _continue_backfill_in_worker(
@@ -1425,126 +1495,62 @@ async def _continue_backfill_in_worker(
 
 
 async def _initial_backfill(
-  ctx: ExtensionContext, company_id: str, user_id: str, connection: dict[str, Any], updated_accounts: list[dict[str, Any]], initial_lookback_days: int
-) -> dict[str, Any]:
-  """The inline initial backfill on activation, so the user has data the moment account selection is done."""
-  session = ctx.session
-  log = ctx.log
-  accounts_to_sync = [a for a in updated_accounts if a.get("enabled") is not False]
-  to_date = _iso_day(_now_ms())
-  from_date = _iso_day(_now_ms() - initial_lookback_days * _DAY_MS)
-
-  # The same guard the manual /sync and the cron apply. This path also runs on RENEWAL, and a fresh consent often makes
-  # the bank release history over an already-bookkept period: without the guard those rows would be auto-categorized
-  # into new verifikat (double-booking) instead of linked to the ones that describe them.
-  sie_overlap = await _sie_overlap(session, company_id, from_date)
-  is_viewer = await _is_viewer(session, company_id, user_id)
-
-  log.info(
+  ctx: ExtensionContext,
+  company_id: str,
+  user_id: str,
+  connection: dict[str, Any],
+  updated_accounts: list[dict[str, Any]],
+  from_date: str,
+  to_date: str,
+  lookback_days: int,
+  signer: dict[str, str | None] | None,
+) -> tuple[dict[str, Any], bool]:
+  """The inline initial backfill on activation, so the user has data the moment account selection is done: the response's
+  `initial_sync` and whether the bank still had pages when the read stopped."""
+  accounts_to_sync = [a for a in updated_accounts if is_synced_account(a)]
+  is_viewer = await _is_viewer(ctx.session, company_id, user_id)
+  ctx.log.info(
     "[enable-banking] Starting inline initial backfill",
     {
       "connectionId": connection["id"],
       "accountCount": len(accounts_to_sync),
-      "lookbackDays": initial_lookback_days,
+      "lookbackDays": lookback_days,
       "fromDate": from_date,
       "toDate": to_date,
-      "sieOverlap": bool(sie_overlap),
     },
   )
 
-  initial_sync_started_at = _iso(_now_ms())
-  ingest_fn = ctx.services.ingest_transactions if ctx.services is not None else None
-  options: dict[str, Any] = {
-    "strategy": "longest",
-    **({"skipAutoCategorization": True} if sie_overlap else {}),
-    **({"rawInsertOnly": True} if is_viewer else {}),
-  }
-  # The 60 s race bounds the account syncs only, as Promise.race([syncPromise, timeoutPromise]) did: the reads above
-  # and the sweep and persist below run outside it.
-  try:
-    results = await asyncio.wait_for(
-      sync_all_accounts(session, company_id, user_id, connection["id"], accounts_to_sync, from_date, to_date, ingest_fn, options), INITIAL_SYNC_TIMEOUT_S
-    )
-  except TimeoutError:
+  async def carry_on(options: dict[str, Any]) -> None:
     await _continue_backfill_in_worker(ctx, company_id, user_id, connection["id"], accounts_to_sync, from_date, to_date, options)
-    raise RuntimeError(INITIAL_SYNC_TIMEOUT) from None
 
-  total_imported = sum(r["imported"] for r in results)
-  total_duplicates = sum(r["duplicates"] for r in results)
-  min_dates = [r["returnedMinBookingDate"] for r in results if r.get("returnedMinBookingDate")]
-  max_dates = [r["returnedMaxBookingDate"] for r in results if r.get("returnedMaxBookingDate")]
-  returned_min = min(min_dates) if min_dates else None
-  returned_max = max(max_dates) if max_dates else None
-
-  # Post-backfill reconciliation sweep: link just-imported rows to the verifikat that already describe them. One run
-  # per enabled ledger account with a resolved cash-account scope (the pooled form can cross-link accounts,
-  # #1290/#1298); an unresolved scope skips that account instead of widening. The window opens at the OLDEST booking
-  # date the bank returned when that is older than the requested from date. The sweep writes bank-feed metadata only.
-  sweep_date_from = returned_min if returned_min and returned_min < from_date else from_date
-  total_auto_matched = 0
-  if sie_overlap and total_imported > 0 and not is_viewer:
-    ledger_accounts = list(dict.fromkeys(a["ledger_account"] for a in accounts_to_sync if isinstance(a.get("ledger_account"), str) and a["ledger_account"]))
-    for ledger_account in ledger_accounts:
-      try:
-        async with session.begin_nested():
-          scope = await reconciliation.resolve_cash_account_scope(session, company_id, ledger_account)
-          if not scope.found:
-            log.warn(
-              "[enable-banking] No cash_accounts row for ledger account; skipping its reconciliation sweep",
-              {"connectionId": connection["id"], "ledgerAccount": ledger_account},
-            )
-            continue
-          recon_result = await reconciliation.run_reconciliation(
-            session,
-            company_id,
-            user_id,
-            date_from=sweep_date_from,
-            date_to=to_date,
-            account_number=scope.account_number,
-            currency=scope.currency,
-            cash_account_id=scope.cash_account_id,
-            include_unassigned=scope.include_unassigned,
-            # Unattended: never commit low-confidence matches, but keep the 0.75-0.89 band for "Granska förslag".
-            confidence_threshold=reconciliation.DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD,
-            persist_suggestions=True,
-          )
-        total_auto_matched += recon_result.applied
-        if recon_result.applied > 0 or recon_result.skipped_below_threshold > 0:
-          log.info(
-            "[enable-banking] Post-backfill reconciliation linked imported rows to existing verifikat",
-            {
-              "connectionId": connection["id"],
-              "accountNumber": scope.account_number,
-              "applied": recon_result.applied,
-              "skippedBelowThreshold": recon_result.skipped_below_threshold,
-              "total": len(recon_result.matches),
-            },
-          )
-      except Exception:
-        pass  # Non-critical: rows stay unmatched for manual review.
-
-  await persist_bank_sync_result(
-    session,
-    {
-      "companyId": company_id,
-      "connectionId": connection["id"],
-      "sessionId": connection.get("session_id"),
-      "startedAt": initial_sync_started_at,
-      "completedAt": _iso(_now_ms()),
-      "accounts": accounts_to_sync,
-      "initialSync": {"requestedFrom": from_date, "returnedMin": returned_min, "returnedMax": returned_max, "lookbackDays": initial_lookback_days},
-    },
+  outcome = await run_connection_sync(
+    ctx.session,
+    company_id=company_id,
+    user_id=user_id,
+    connection=connection,
+    accounts=accounts_to_sync,
+    from_date=from_date,
+    to_date=to_date,
+    lookback_days=lookback_days,
+    first_sync=True,
+    raw_insert_only=is_viewer,
+    ingest=ctx.services.ingest_transactions if ctx.services is not None else None,
+    started_at=_iso(_now_ms()),
+    fetch_timeout_s=INITIAL_SYNC_TIMEOUT_S,
+    on_timeout=carry_on,
+    signer=signer,
+    log=ctx.log,
   )
-  summary = {
-    "imported": total_imported,
-    "duplicates": total_duplicates,
-    "auto_matched": total_auto_matched,
+  return {
+    "imported": outcome.imported,
+    "duplicates": outcome.duplicates,
+    "auto_matched": outcome.auto_matched,
     "requested_from": from_date,
-    "returned_min_date": returned_min,
-    "returned_max_date": returned_max,
-  }
-  log.info("[enable-banking] Inline initial backfill complete", {"connectionId": connection["id"], **summary})
-  return summary
+    "returned_min_date": outcome.returned_min,
+    "returned_max_date": outcome.returned_max,
+    "not_booked": outcome.not_booked,
+    "other_currency": outcome.other_currency,
+  }, outcome.truncated
 
 
 # ── DELETE /disconnect ───────────────────────────────────────────────────────────────────────────────────────────

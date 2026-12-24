@@ -11,7 +11,9 @@ import pytest
 from api.auth.rate_limit_http import RateLimitResult
 from api.integrations.context_factory import create_extension_context
 from api.integrations.types import ExtensionContext
+from api.mcp import service as connect
 from api.open_banking import extension
+from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import Response
@@ -72,7 +74,9 @@ def without_user(ctx: ExtensionContext) -> ExtensionContext:
   return dataclasses.replace(ctx, user_id="")
 
 
-def make_request(method: str, path: str, body: Any = None, *, raw: bytes | None = None, host: str = "test.local") -> Request:
+def make_request(
+  method: str, path: str, body: Any = None, *, raw: bytes | None = None, host: str = "test.local", headers: dict[str, str] | None = None
+) -> Request:
   """`new Request(url, { method, body: JSON.stringify(body) })`; `raw` sends bytes as they are."""
   payload = raw if raw is not None else json.dumps(body).encode()
   sent = False
@@ -90,11 +94,15 @@ def make_request(method: str, path: str, body: Any = None, *, raw: bytes | None 
     "path": f"/extensions/ext/enable-banking{path}",
     "raw_path": f"/extensions/ext/enable-banking{path}".encode(),
     "query_string": b"",
-    "headers": [(b"host", host.encode()), (b"content-type", b"application/json")],
+    "headers": [(b"host", host.encode()), (b"content-type", b"application/json"), *((k.encode(), v.encode()) for k, v in (headers or {}).items())],
     "scheme": "https",
     "server": (host, 443),
   }
   return Request(scope, receive)
+
+
+PERSON_HEADERS = {"x-forwarded-for": "203.0.113.7", "user-agent": "Mozilla/5.0 test"}
+"""A request whose sender the bank can be told about (presentPerson)."""
 
 
 def route(method: str, path: str) -> Any:
@@ -124,6 +132,7 @@ class Gates:
       self.rate_limit_calls.append(kwargs)
       return self.rate_limit
 
+    fake_if_stubbed(monkeypatch, connect, "bank_connector_mode", lambda company_id=None: None)
     monkeypatch.setattr(extension, "require_capability", require_capability)
     monkeypatch.setattr(extension, "check_rate_limit", check_rate_limit)
 

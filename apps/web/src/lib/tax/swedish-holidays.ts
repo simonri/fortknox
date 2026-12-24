@@ -1,9 +1,10 @@
-// Port of Accounted's src/lib/tax/swedish-holidays.ts for the salary run page. formatDateISO is copied from src/lib/calendar/utils.ts.
+// Web copy of Accounted's src/lib/tax/swedish-holidays.ts, copied ahead of tax.api.03 for the bank days of the payment dialogs (banking.web.10).
 /**
  * Swedish holidays including Easter calculation
  * Used for adjusting tax deadlines that fall on weekends or holidays
  */
 
+/** YYYY-MM-DD of the date's local calendar day (Accounted's src/lib/calendar/utils.ts formatDateISO). */
 function formatDateISO(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

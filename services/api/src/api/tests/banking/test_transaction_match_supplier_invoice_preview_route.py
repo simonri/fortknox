@@ -1,12 +1,15 @@
-"""Port of src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts (18): GET
+"""Port of src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts (23): GET
 /transactions/{id}/match-supplier-invoice/preview.
 
 The TS mocked nothing but Supabase: planSupplierBankMatch and the line builders ran for real. Here the transaction,
-supplier invoice, items, settings and cash accounts are database rows; invoicing's planSupplierBankMatch runs as its
-TS body while it is a stub (match_fakes.plan_supplier_bank_match), the builders are bookkeeping's port. A registered
-invoice's registration_journal_entry_id is a real posted verifikat.
+supplier invoice, items, settings and cash accounts are database rows, the plan and the builders the real ports. A
+registered invoice's registration_journal_entry_id is a real posted verifikat. The registration-first planner is a seam, as
+in the TS, and Riksbanken answers `riksbank.rate` (none unless a test sets one). A company books by faktureringsmetoden
+unless the test says otherwise.
 """
 
+import importlib
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -14,12 +17,15 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.bookkeeping import ledger_carried_sek
 from api.bookkeeping.supplier_invoice_entries import build_supplier_invoice_payment_lines
+from api.currency import riksbanken
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
 from api.tests.banking.match_fakes import insert_supplier_invoice, insert_supplier_items, payment_day_rate
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +34,24 @@ pytestmark = pytest.mark.asyncio
 __all__ = ["payment_day_rate"]
 
 BAG = {"6": "P1", "1": "KS1"}
+
+
+@dataclass
+class Riksbank:
+  rate: Any = None
+  calls: list[tuple[Any, ...]] = field(default_factory=list)
+
+
+@pytest.fixture(autouse=True)
+def riksbank(monkeypatch: pytest.MonkeyPatch) -> Riksbank:
+  bank = Riksbank()
+
+  async def fetch(*args: Any) -> Any:
+    bank.calls.append(args)
+    return {"currency": args[0], "rate": bank.rate, "date": args[1]} if bank.rate is not None else None
+
+  monkeypatch.setattr(riksbanken, "fetch_exchange_rate", fetch)
+  return bank
 
 
 async def tx(
@@ -50,6 +74,9 @@ async def tx(
 
 async def si(session: AsyncSession, company: UUID, user: User, *, registered: bool = True, items: list[dict[str, Any]] | None = None, **columns: Any) -> UUID:
   """A supplier invoice; registered (a registration verifikat on 2440) unless told otherwise."""
+  await session.execute(
+    text("INSERT INTO company_settings (company_id, accounting_method) VALUES (:c, 'accrual') ON CONFLICT (company_id) DO NOTHING"), {"c": company}
+  )
   if registered:
     columns["registration_journal_entry_id"] = await posted_entry(session, company, user)
   invoice_id = await insert_supplier_invoice(session, company, user.id, due_date=date(2099, 1, 1), **columns)
@@ -355,3 +382,153 @@ class TestRefusesWhatThePostRefuses:
     res = await preview(client, t, invoice)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "MATCH_SI_CASH_FX_UNSUPPORTED"
+
+
+class TestReadsWhatThePostReads:
+  """Beyond the TS suite: the inputs the route itself fetches."""
+
+  async def test_reads_a_part_payment_at_the_payment_day_rate_off_the_shared_rate_cache(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, riksbank: Riksbank
+  ) -> None:
+    riksbank.rate = Decimal("11.4")
+    t = await tx(session, company, user, -570, day=date(2026, 5, 12))
+    invoice = await si(session, company, user, currency="EUR", exchange_rate=11, total=100)
+    body = (await preview(client, t, invoice)).json()
+    assert riksbank.calls == [("EUR", "2026-05-12", None)]
+    assert body["is_fully_paid"] is False
+    assert (line(body, "2440")["debit_amount"], line(body, "1930")["credit_amount"], line(body, "7960")["debit_amount"]) == (550, 570, 20)
+
+  async def test_an_unreadable_accounting_method_refuses_rather_than_show_a_shape_it_may_not_book(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    t = await tx(session, company, user, -1000)
+    invoice = await si(session, company, user)
+    await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": company})
+    res = await preview(client, t, invoice)
+    assert (res.status_code, res.json()["error"]["code"]) == (409, "SETTINGS_ACCOUNTING_METHOD_MISSING")
+
+  @behind_pin(
+    "files",
+    "src/lib/bookkeeping/supplier-invoice-entries.ts",
+    "the cash builder takes the momskoder (chartVatTreatments); bookkeeping.delta.22 passes them here and in the POST",
+  )
+  async def test_kontantmetod_a_reverse_charge_cost_account_with_a_momskod_carries_its_own_basis_no_second_pair(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await session.execute(
+      text("""INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_type, normal_balance,
+                                             default_vat_treatment, default_vat_rate)
+              VALUES (:u, :c, '5420', 'Programvaror', 5, 'expense', 'debit', 'reverse_charge_eu_services', 0.25)"""),
+      {"u": user.id, "c": company},
+    )
+    t = await tx(session, company, user, -1000)
+    items = [{"description": "SaaS", "line_total": 1000, "vat_rate": 0, "vat_amount": 0, "account_number": "5420", "reverse_charge_rate": 0.25}]
+    invoice = await si(session, company, user, registered=False, total=1000, reverse_charge=True, supplier_type="eu_business", items=items)
+    await set_settings(session, company, accounting_method="cash")
+    body = (await preview(client, t, invoice)).json()
+    assert line(body, "5420")["debit_amount"] == 1000
+    assert not [row for row in body["lines"] if row["account_number"].startswith("45")]
+
+
+REGISTRATION_ENTRY = {
+  "entry_date": "2026-01-20",
+  "description": "Leverantörsfaktura",
+  "lines": [
+    {"account_number": "6110", "debit_amount": 600, "credit_amount": 0, "line_description": None},
+    {"account_number": "2641", "debit_amount": 150, "credit_amount": 0, "line_description": None},
+    {"account_number": "2440", "debit_amount": 0, "credit_amount": 750, "line_description": None},
+  ],
+  "total_debit": 750,
+  "total_credit": 750,
+  "balanced": True,
+  "note": "",
+}
+
+
+def plan_answers(monkeypatch: pytest.MonkeyPatch, plan: dict[str, Any]) -> list[tuple[Any, Any]]:
+  """planRegistrationBeforeSettlement (lib/supplier-invoices/registration-first.ts, purchasing.api.10) answering `plan`."""
+  calls: list[tuple[Any, Any]] = []
+
+  async def plan_registration(_ctx: Any, invoice: dict[str, Any], opts: Any) -> Any:
+    calls.append((str(invoice["id"]), opts))
+    return plan
+
+  module = importlib.import_module("api.supplier_invoices.registration_first")
+  monkeypatch.setattr(module, "plan_registration_before_settlement", plan_registration)
+  return calls
+
+
+class TestADeferredInvoicePaidBeforeBokfor:
+  async def unbooked(self, session: AsyncSession, company: UUID, user: User) -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, -750)
+    invoice = await si(session, company, user, registered=False, total=750)
+    await set_settings(session, company, accounting_method="accrual", defer_invoice_booking=True)
+    return t, invoice
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    res = await anonymous(app, "GET", f"/transactions/{uuid4()}/match-supplier-invoice/preview", params={"supplier_invoice_id": str(uuid4())})
+    assert res.status_code == 401
+
+  async def test_shows_the_registration_bokfor_books_first_above_the_2440_clearing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, invoice = await self.unbooked(session, company, user)
+    plan = {
+      "ok": True,
+      "required": True,
+      "supplierInvoiceId": str(invoice),
+      "entry": REGISTRATION_ENTRY,
+      "payableSek": 750,
+      "createsAccrualSchedules": False,
+    }
+    calls = plan_answers(monkeypatch, plan)
+    res = await preview(client, t, invoice)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["books_registration_first"] is True
+    assert body["registration_entry"] == REGISTRATION_ENTRY
+    assert line(body, "2440")["debit_amount"] == 750
+    assert calls == [(str(invoice), {"settlementDate": "2026-02-01"})]
+
+  async def test_clears_what_the_registration_will_leave_on_2440_off_its_dry_run_as_the_post_does(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # 141.36 + 35.34 EUR at 11.123: the registration credits 1965.44, the rate says 1965.43.
+    t = await tx(session, company, user, -176.7, currency="EUR", amount_sek=-1979.04)
+    invoice = await si(session, company, user, registered=False, currency="EUR", exchange_rate=Decimal("11.123"), total=176.7)
+    await set_settings(session, company, accounting_method="accrual", defer_invoice_booking=True)
+    plan = {
+      "ok": True,
+      "required": True,
+      "supplierInvoiceId": str(invoice),
+      "entry": REGISTRATION_ENTRY,
+      "payableSek": 1965.44,
+      "createsAccrualSchedules": False,
+    }
+    plan_answers(monkeypatch, plan)
+
+    async def no_ledger_read(*_args: Any) -> Any:
+      raise AssertionError("the dry run says what 2440 will carry")
+
+    monkeypatch.setattr(ledger_carried_sek, "carried_sek_of", no_ledger_read)
+    res = await preview(client, t, invoice)
+    assert res.status_code == 200, res.text
+    assert line(res.json(), "2440")["debit_amount"] == 1965.44
+
+  async def test_answers_the_bokfor_refusal_the_post_would_give(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, invoice = await self.unbooked(session, company, user)
+    details = {"invoice_date": "2025-12-20", "registration_first": True, "supplier_invoice_id": str(invoice)}
+    plan_answers(monkeypatch, {"ok": False, "code": "PERIOD_LOCKED", "details": details})
+    res = await preview(client, t, invoice)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "PERIOD_LOCKED"
+
+  async def test_an_invoice_that_needs_nothing_booked_first_previews_one_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, invoice = await self.unbooked(session, company, user)
+    plan_answers(monkeypatch, {"ok": True, "required": False})
+    body = (await preview(client, t, invoice)).json()
+    assert (body["books_registration_first"], body["registration_entry"]) == (False, None)

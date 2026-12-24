@@ -1,16 +1,25 @@
-"""src/lib/invoices/reminders-enabled.ts (ported early by invoicing.api.02): the product-wide kill switch for automatic
-invoice reminders.
+"""src/lib/invoices/reminders-enabled.ts (ported early by invoicing.api.02): the product-wide switch for automatic invoice
+reminders.
 
-Off since May 2026 (Accounted PR #583): re-enabling automatic reminder sending is a deliberate founder decision, and
-the reminder job is unscheduled (Accounted had no vercel.json cron entry since PR #559). The invoice settings UI and
-the job read this one flag.
+Off unless REMINDERS_SENDING_ENABLED is exactly "true" (Accounted's NEXT_PUBLIC_REMINDERS_SENDING_ENABLED), an operator's
+decision. While it is off everything stays dark: no batch is gathered, nothing sends, no turn-on offer shows. Each company
+still turns reminders on itself, and its batches wait for approval.
+
+A sender must be idempotent per (invoice, reminder level), decide how to treat the backlog of long-overdue and imported
+invoices, skip the invoices the collections provider pursues and start switched off for every company (accounted#104).
 """
 
-REMINDERS_SENDING_ENABLED: bool = False
+from api.common.public_flags import flag_enabled
+from api.settings import settings
+
+
+def reminders_sending_enabled() -> bool:
+  return flag_enabled(settings.REMINDERS_SENDING_ENABLED)
 
 
 def reminders_active_for(company_setting: bool | None, sending_enabled: bool | None = None) -> bool:
-  """Whether automatic reminders go out for a company: the kill switch AND the per-company toggle (only
-  an explicit true counts as on, like the opt-in default of migration 20261025084600)."""
-  enabled = REMINDERS_SENDING_ENABLED if sending_enabled is None else sending_enabled
+  """Whether automatic reminders go out for a company: the product-wide switch AND the per-company toggle (only an explicit
+  true counts as on, like the opt-in default of migration 20261025084600). Every surface that says reminders are sent after
+  N days reads this, never the company setting alone (crm#95)."""
+  enabled = reminders_sending_enabled() if sending_enabled is None else sending_enabled
   return enabled and company_setting is True

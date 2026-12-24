@@ -101,7 +101,7 @@ woocommerce.disconnected,webshops,todo,
 zettle.connected,webshops,todo,
 zettle.disconnected,webshops,todo,
 agi.submitted,salary,dropped,"removed upstream; Fortknox has no counterpart left: the payload model is out of services/api/src/api/events/types.py, and no emitter or subscriber names it"
-bank_connection.cash_account_mirror_failed,banking,delta,"removed upstream; services/api/src/api/events/types.py payload model and the event_log handler's list; Accounted declares and logs it but no code emits it (no emitter in src/), so there is none to port"
+bank_connection.cash_account_mirror_failed,banking,dropped,"removed upstream; Accounted declared and logged it but no code emitted it. Fortknox holds no payload model, handler entry or web reference of it any more"
 mcp.workflow_completed,mcp,dropped,removed upstream at f55bc8614
 receipt.confirmed,documents,dropped,"removed upstream; Fortknox has no counterpart left: events.delta.02 took the payload model out of services/api/src/api/events/types.py, and no emitter or subscriber names it (the event log's 'receipt' entity key stays, as in head event-log-handler.ts)"
 receipt.extracted,documents,dropped,removed upstream; Fortknox has no counterpart left: events.delta.02 took the payload model out of services/api/src/api/events/types.py; the receipt_extracted notification enum value and settings column stay (DB names stay Accounted's)

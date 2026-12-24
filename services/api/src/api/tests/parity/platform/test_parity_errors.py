@@ -7,9 +7,8 @@ A recorded `{"$error": message, ...props}` is a thrown Error with own props; her
 attributes. The recording carries Accounted's branding: expected strings are rebranded as error_registry.py was.
 
 The recording is at the f55bc8614 pin (platform.delta.05), registry included; error_registry.py reached the pin with
-platform.delta.06. Two subjects of other
-open work are left out while they are: the bank-sync hold sentences (banking's syncHoldMessage, a non-throwing stub
-in api.transactions.sync_hold_message) and a fractional öre amount in formatCurrency (lib/utils.ts, platform.delta.07).
+platform.delta.06. One subject of
+other open work is left out while it is: a fractional öre amount in formatCurrency (lib/utils.ts, platform.delta.07).
 """
 
 import re
@@ -28,7 +27,6 @@ from api.common.errors import get_structured_error
 from api.common.foreign_key_refusal import foreign_key_refusal
 from api.common.js_error import error_with
 from api.tests.port_manifest import pending_repin
-from api.transactions.sync_hold_message import sync_hold_message
 
 
 def _rebrand(value: Any) -> Any:
@@ -43,9 +41,6 @@ def _rebrand(value: Any) -> Any:
 
 UTILS_AT_PIN = "src/lib/utils.ts" not in pending_repin("files")
 
-# banking's syncHoldMessage words these codes itself; its stub answers None, so the registry's line stands meanwhile.
-SYNC_HOLD_CODES = ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED", "BANK_THROTTLED")
-
 
 def _code_of(value: Any) -> Any:
   if isinstance(value, dict):
@@ -56,8 +51,6 @@ def _code_of(value: Any) -> Any:
 
 def _waits_on_other_work(value: Any) -> bool:
   """A case whose answer comes from code another open chunk or module brings to the pin (module docstring)."""
-  if _code_of(value) in SYNC_HOLD_CODES and sync_hold_message(_code_of(value), None, "sv") is None:
-    return True
   if not UTILS_AT_PIN and _code_of(value) == "JOURNAL_ENTRY_NOT_BALANCED":
     details = value["error"].get("details") if isinstance(value.get("error"), dict) else None
     return isinstance(details, dict) and any(isinstance(v, Decimal) and v != int(v) for v in details.values())

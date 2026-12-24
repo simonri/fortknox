@@ -23,15 +23,18 @@ from api.cash_accounts import psd2
 from api.cash_accounts import service as cash_service
 from api.cash_accounts.ledger_slots import default_ledger_for_currency, normalize_iban
 from api.cash_accounts.manage import CashAccountRpcError
-from api.cash_accounts.psd2 import pick_keeper
 from api.cash_accounts.service import (
   CashAccountServiceError,
   ensure_manual_cash_account,
+  find_cash_account_currency_mismatch,
   find_free_ledger_account,
   get_revoked_connection_ids,
+  is_cash_account_currency_mismatch,
+  is_cash_account_disabled_payee,
   same_cash_account,
   upsert_from_psd2,
 )
+from api.cash_accounts.twins import pick_keeper
 from api.models.user import User
 from api.sie import service as sie_service
 from api.tests.banking.cash_world import World, hidden, statements
@@ -208,6 +211,79 @@ class TestFindFreeLedgerAccountSameBankAccountHolder:
       {"ledger_account": "1940", "bank_connection_id": "conn-live", "iban": "SE3", "currency": "SEK"},
     )
     assert await free(w, "SEK", iban=OWN) == "1937"
+
+
+# Fictitious numbers. The bank lists an empty second account first; the onboarding details on the seeded 1930 row name the
+# company's own account.
+SECOND: dict[str, Any] = {"iban": "SE0150000000055011112222", "bban": "55011112222", "currency": "SEK"}
+NAMED: dict[str, Any] = {"iban": "SE0250000000055013334444", "bban": "55013334444", "currency": "SEK"}
+
+
+async def place(w: World, account: dict[str, Any], consent: list[dict[str, Any]], exclude: set[str] | None = None) -> str | None:
+  return await find_free_ledger_account(w.session, w.company_id, "SEK", exclude or set(), iban=account["iban"], bban=account["bban"], consent=consent)
+
+
+async def resolve_each(w: World, consent: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """The picker's loop: each account of the consent in the bank's order, the ledgers handed out so far excluded."""
+  used: set[str] = set()
+  resolved: list[dict[str, Any]] = []
+  for account in consent:
+    answer = await resolve(w, {**account, "consent": consent, "exclude": set(used), "prepareOnly": True})
+    assert answer is not None
+    resolved.append(answer)
+    used.add(answer["ledgerAccount"])
+  return resolved
+
+
+@pytest.mark.asyncio
+class TestFindFreeLedgerAccountSeededRowGoesToTheAccountItsPaymentDetailsName:
+  CONSENT = (SECOND, NAMED)
+
+  async def seeded(self, w: World, account_number: str) -> None:
+    await w.rows({"ledger_account": "1930", "bank_connection_id": None, "iban": None, "clearing_number": "5501", "account_number": account_number})
+
+  async def test_lets_the_named_account_take_1930_whichever_order_the_bank_lists_them_in(self, w: World) -> None:
+    await self.seeded(w, "3334444")
+    assert await place(w, SECOND, [*self.CONSENT]) == "1931"
+    assert await place(w, NAMED, [*self.CONSENT], {"1931"}) == "1930"
+
+  async def test_keeps_the_first_come_rule_when_the_details_name_no_account_of_the_consent(self, w: World) -> None:
+    await self.seeded(w, "9999999")
+    assert await place(w, SECOND, [*self.CONSENT]) == "1930"
+
+  async def test_keeps_the_first_come_rule_for_a_caller_that_passes_no_consent(self, w: World) -> None:
+    await self.seeded(w, "3334444")
+    assert await free(w, "SEK", iban=SECOND["iban"]) == "1930"
+
+  async def test_resolve_hands_the_same_answer_to_each_account_of_the_consent(self, w: World) -> None:
+    await self.seeded(w, "3334444")
+    assert [r["ledgerAccount"] for r in await resolve_each(w, [*self.CONSENT])] == ["1931", "1930"]
+
+
+@pytest.mark.asyncio
+class TestFindFreeLedgerAccountSeededRowWhoseDetailsAreOnlyAPrintedIban:
+  # The seeded 1930 row has no clearing or account number, only the IBAN its invoices print (payee_iban), and that IBAN
+  # is the company's own account. The bank lists another account first.
+  FIRST = {"iban": "SE3180000842200000001861", "bban": "842200000001861", "currency": "SEK"}
+  PRINTED = {"iban": "SE7080000842200000006309", "bban": "842200000006309", "currency": "SEK"}
+  SEEDED = {"id": "seeded-row", "ledger_account": "1930", "bank_connection_id": None, "iban": None, "payee_iban": "SE70 8000 0842 2000 0000 6309"}
+
+  async def test_lets_the_account_the_printed_iban_names_take_1930_not_the_one_the_bank_lists_first(self, w: World) -> None:
+    await w.rows(self.SEEDED)
+    assert await place(w, self.FIRST, [self.FIRST, self.PRINTED]) == "1931"
+    assert await place(w, self.PRINTED, [self.FIRST, self.PRINTED], {"1931"}) == "1930"
+
+  async def test_resolve_suggests_1930_for_the_named_account_in_the_picker(self, w: World) -> None:
+    await w.rows(self.SEEDED)
+    assert [r["ledgerAccount"] for r in await resolve_each(w, [self.FIRST, self.PRINTED])] == ["1931", "1930"]
+
+  async def test_never_moves_the_seeded_row_to_another_account_when_the_named_account_has_a_row_of_its_own(self, w: World) -> None:
+    await w.rows(self.SEEDED, {"id": "own-row", "ledger_account": "1931", "bank_connection_id": None, "iban": self.PRINTED["iban"]})
+    assert await place(w, self.FIRST, [self.FIRST, self.PRINTED]) != "1930"
+    first, printed = await resolve_each(w, [self.FIRST, self.PRINTED])
+    assert "1930" not in (first["ledgerAccount"], printed["ledgerAccount"])
+    assert first["reuseCashAccountId"] != "seeded-row"
+    assert (printed["ledgerAccount"], printed["reuseCashAccountId"]) == ("1931", "own-row")
 
 
 async def allocate(w: World, input_: dict[str, Any]) -> str | None:
@@ -597,6 +673,29 @@ def lose_the_race(monkeypatch: pytest.MonkeyPatch, w: World, winner_currency: st
   monkeypatch.setattr(cash_service, "_insert_manual_row", racing)
 
 
+EUR_ON_1948 = {"ledger_account": "1948", "account_currency": "EUR", "currency": "GBP"}
+
+
+@pytest.mark.asyncio
+class TestFindCashAccountCurrencyMismatch:
+  # The read a door makes before it stages a row (gnubok_create_transactions), so the refusal ensure_manual_cash_account
+  # gives at approval is said first.
+  async def test_answers_the_refusal_for_a_row_in_another_currency_writing_nothing(self, w: World) -> None:
+    await w.rows({"id": "ca-eur", "ledger_account": "1948", "currency": "EUR", "bank_connection_id": None})
+    async with statements(w.session) as seen:
+      mismatch = await find_cash_account_currency_mismatch(w.session, w.company_id, "1948", "GBP")
+    assert mismatch is not None
+    assert (mismatch.code, mismatch.details) == ("CASH_ACCOUNT_CURRENCY_MISMATCH", EUR_ON_1948)  # type: ignore[attr-defined]
+    assert (inserts(seen), updates(seen)) == ([], [])
+
+  async def test_answers_null_for_the_row_currency_a_ledger_without_an_account_and_a_failed_read(self, w: World) -> None:
+    await w.rows({"id": "ca-eur", "ledger_account": "1948", "currency": "EUR", "bank_connection_id": None})
+    assert await find_cash_account_currency_mismatch(w.session, w.company_id, "1948", "eur") is None
+    assert await find_cash_account_currency_mismatch(w.session, w.company_id, "1949", "GBP") is None
+    async with hidden(w.session, "cash_accounts"):
+      assert await find_cash_account_currency_mismatch(w.session, w.company_id, "1948", "GBP") is None
+
+
 @pytest.mark.asyncio
 class TestEnsureManualCashAccount:
   # A company that disabled an account as unused and then puts transactions on its ledger again (bank-file import,
@@ -640,6 +739,9 @@ class TestEnsureManualCashAccount:
       with pytest.raises(CashAccountServiceError) as raised:
         await ensure_manual_cash_account(w.session, w.company_id, "1930", "SEK")
     assert raised.value.code == "CASH_ACCOUNT_DISABLED_PAYEE"  # type: ignore[attr-defined]
+    # A caller answers it as a refusal; a failure stays a failure.
+    assert is_cash_account_disabled_payee(raised.value) is True
+    assert is_cash_account_disabled_payee(Exception("ensureManualCashAccount lookup failed: timeout")) is False
     assert updates(seen) == []
     assert inserts(seen) == []
 
@@ -669,6 +771,13 @@ class TestEnsureManualCashAccount:
       with pytest.raises(CashAccountServiceError, match="denominated in USD, not SEK"):
         await ensure_manual_cash_account(w.session, w.company_id, "1935", "SEK")
     assert inserts(seen) == []
+
+  async def test_refuses_the_different_currency_naming_the_ledger_and_both_currencies(self, w: World) -> None:
+    await w.rows({"id": "ca-eur", "ledger_account": "1948", "currency": "EUR", "bank_connection_id": None})
+    with pytest.raises(CashAccountServiceError) as raised:
+      await ensure_manual_cash_account(w.session, w.company_id, "1948", "gbp")
+    assert is_cash_account_currency_mismatch(raised.value) is True
+    assert (raised.value.code, raised.value.details) == ("CASH_ACCOUNT_CURRENCY_MISMATCH", EUR_ON_1948)  # type: ignore[attr-defined]
 
   async def test_creates_a_manual_row_when_none_exists(self, w: World) -> None:
     new_id = await ensure_manual_cash_account(w.session, w.company_id, "1935", "sek")
