@@ -5221,11 +5221,11 @@ tests/pg/drop-unused-tables.pg.test.ts,pg_test,platform,4,84,done,services/api/s
 tests/pg/ekonomisk-forening-foundation.pg.test.ts,pg_test,platform,8,191,done,"services/api/src/api/tests/integrity/test_pg_ekonomisk_forening_foundation.py; cases 8/8, 1 behind_pin (tenancy.delta.07)"
 tests/pg/employee-opening-balances-categories.pg.test.ts,pg_test,import_export,11,289,todo,
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
-tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,todo,
+tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,done,cases 8/8 (test_pg_employee_pay_basis_audit.py); the behandlingshistorik_sources case is needs_stub until reports.api.03; a service-role request's x-accounted-actor header is the DBContext
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestEmployeeRecurringLines*, TestSalaryLineItemsBackLink; the RLS cases as PLAN 4.1 step 4/4.2: reads through company_scope, the write policies' current_user_can_write() as require_write_permission, a stranger's scoped delete reaches no row)"
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,done,cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614 by salary.delta.16
-tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,todo,
-tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,todo,
+tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,done,cases 8/8 (test_pg_employees_extra_tax_check.py)
+tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,done,cases 5/5 (test_pg_employees_fora_markup_check.py)
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,done,cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database); at f55bc8614
 tests/pg/entries-with-account-lines.pg.test.ts,pg_test,platform,4,206,done,"services/api/src/api/tests/integrity/test_pg_entries_with_account_lines.py; cases 3/4, 1 dropped (anon EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,bookkeeping,12,389,done,services/api/src/api/tests/bookkeeping/test_pg_entry_date_in_fiscal_period.py; cases 12/12
@@ -5397,13 +5397,13 @@ tests/pg/payment-failed-notification.pg.test.ts,pg_test,channels,4,79,todo,
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,68,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 2/2 (services/api/src/api/tests/banking/test_pg_payment_match_log_actions.py)
 tests/pg/payment-match-log-unmatched-index.pg.test.ts,pg_test,banking,1,118,todo,
 tests/pg/payment-order-settlement.pg.test.ts,pg_test,platform,13,311,done,"services/api/src/api/tests/integrity/test_pg_payment_order_settlement.py; cases 13/13: 12 run against the kept settle_payment_order_on_supplier_payment / unsettle_payment_order_on_supplier_payment_delete triggers, with orders written by tests/fixtures/payment_orders.create_order (create_payment_orders' INSERT; the RPC is banking's, banking.api.15), the invoice-before-order lock case on two connections in a scratch database; the RPC's already_in_payment refusals are needs_stub on api.transactions.payments.create_orders.create_payment_orders: 'answers an order created while a match is undone' whole, and the refusal steps of 'opens the order again' and scenario B as tests of their own"
-tests/pg/payment-orders-salary.pg.test.ts,pg_test,salary,23,612,todo,
+tests/pg/payment-orders-salary.pg.test.ts,pg_test,salary,23,612,done,cases 23/23 (test_pg_payment_orders_salary.py); the 2 signing cases are needs_stub until banking ports the claim and the release; the EXECUTE half of the viewer case dropped under PLAN 4.1 step 4
 tests/pg/payment-orders-skattekonto.pg.test.ts,pg_test,tax,16,422,todo,
 tests/pg/payment-orders.pg.test.ts,pg_test,platform,59,1277,done,"services/api/src/api/tests/integrity/test_pg_payment_orders.py; cases 58/59 (22 run, 2 of them split halves: the lifecycle trigger, settlement CHECK, batch lifecycle and CHECKs, refuse_batch_item_for_invoice_in_payment, cancel_open_payment_orders_for_closed_invoice, the composite cash account FK, delete/truncate/append-only guards, the audit poll filter, members read under company_scope; orders written by tests/fixtures/payment_orders.create_order); 38 needs_stub on the banking RPC stubs api.transactions.payments.create_orders.create_payment_orders and order_signing/order_release/order_sync/order_lifecycle (every refusal code, idempotency, payee check, claim, rebatch, release, sweep, resolve, the no write role guard); dropped under PLAN 4.1 step 4: the RPC EXECUTE grants (halves of two cases) and refuses direct writes from a browser session"
 tests/pg/payment-signers.pg.test.ts,pg_test,platform,1,31,done,"services/api/src/api/tests/integrity/test_pg_payment_signers.py; cases 1/1 (1 split): the trusted writer stores and reads back personal_number_enc; the anon/authenticated permission-denied half dropped under PLAN 4.1 step 4 (no client database roles, DECISIONS platform.tests.01)"
 tests/pg/payment-signing-links.pg.test.ts,pg_test,corporate,5,115,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,todo,
-tests/pg/payslip-text-rows.pg.test.ts,pg_test,salary,9,287,todo,
+tests/pg/payslip-text-rows.pg.test.ts,pg_test,salary,9,287,done,cases 11/11 (test_pg_payslip_text_rows.py); the generator counts 9: it misses the 2 typed it.each
 tests/pg/pending-operation-number.pg.test.ts,pg_test,agent,17,403,todo,
 tests/pg/pending-operations-batch-id.pg.test.ts,pg_test,agent,4,113,todo,
 tests/pg/pending-operations-cancel-quote-or-proforma.pg.test.ts,pg_test,agent,2,48,todo,

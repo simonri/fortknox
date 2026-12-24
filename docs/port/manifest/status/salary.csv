@@ -778,7 +778,7 @@ files,src/lib/salary/payment/payment-account.ts,done,ported early by salary.api.
 files,src/lib/salary/payment/pay-via-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/pay_via_bank.py; checked against f55bc8614 by salary.api.12, test_pay_via_bank.py
 files,src/lib/salary/vacation-liability-reconcile.ts,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py
 files,src/lib/salary/vacation-liability-remeasure.ts,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10)
-db_objects,function:create_salary_payment_orders,done,services/api/src/api/salary/payment/salary_payment_orders.py by salary.api.11; tests/pg/payment-orders-salary.pg.test.ts is open
+db_objects,function:create_salary_payment_orders,done,services/api/src/api/salary/payment/salary_payment_orders.py by salary.api.11; cases of tests/pg/payment-orders-salary.pg.test.ts in test_pg_payment_orders_salary.py (salary.tests.02)
 tests,src/app/api/salary/fora/__tests__/route.test.ts,done,cases 6/6 (test_fora_route.py)
 tests,src/app/api/salary/payment-account/__tests__/route.test.ts,done,"cases 6/6 (test_payment_account_route.py, real rows)"
 tests,src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,done,"cases 12/12 (test_premium_rules_routes.py, real rows)"
@@ -897,3 +897,13 @@ files,src/components/salary/premium-rules/ShiftPremiumRulesList.tsx,done,"apps/w
 files,src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx over the served /salary/premium-rules routes; tests: ShiftPremiumRulesPanel.test.tsx (Fortknox-only, 14 cases with the list)"
 stubs,web:apps/web/src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx,done,replaced by the full port (salary.web.05)
 chunks,salary.web.05,done,"all 11 file rows closed (6 ported early by salary.delta.01 and .03, part 1: 3, part 2: 2; ForaReportDialog and RunFoldSection compared to f55bc8614 again, no difference); no test files in the chunk"
+files,tests/pg/employee-pay-basis-audit.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_employee_pay_basis_audit.py; cases 8/8; the behandlingshistorik_sources case is needs_stub until reports.api.03; a service-role request's x-accounted-actor header is the DBContext
+tests,tests/pg/employee-pay-basis-audit.pg.test.ts,done,cases 8/8 (test_pg_employee_pay_basis_audit.py); the behandlingshistorik_sources case is needs_stub until reports.api.03; a service-role request's x-accounted-actor header is the DBContext
+files,tests/pg/employees-extra-tax-check.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_employees_extra_tax_check.py; cases 8/8
+tests,tests/pg/employees-extra-tax-check.pg.test.ts,done,cases 8/8 (test_pg_employees_extra_tax_check.py)
+files,tests/pg/employees-fora-markup-check.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_employees_fora_markup_check.py; cases 5/5
+tests,tests/pg/employees-fora-markup-check.pg.test.ts,done,cases 5/5 (test_pg_employees_fora_markup_check.py)
+files,tests/pg/payment-orders-salary.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_payment_orders_salary.py; cases 23/23; the 2 signing cases are needs_stub until banking ports the claim and the release; the EXECUTE half of the viewer case dropped under PLAN 4.1 step 4
+tests,tests/pg/payment-orders-salary.pg.test.ts,done,cases 23/23 (test_pg_payment_orders_salary.py); the 2 signing cases are needs_stub until banking ports the claim and the release; the EXECUTE half of the viewer case dropped under PLAN 4.1 step 4
+files,tests/pg/payslip-text-rows.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_payslip_text_rows.py; cases 11/11; the generator counts 9: it misses the 2 typed it.each
+tests,tests/pg/payslip-text-rows.pg.test.ts,done,cases 11/11 (test_pg_payslip_text_rows.py); the generator counts 9: it misses the 2 typed it.each

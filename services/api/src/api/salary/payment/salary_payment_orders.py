@@ -78,8 +78,8 @@ async def create_salary_payment_orders(
   cash_account_id: str,
   debtor_snapshot: Mapping[str, Any],
   requested_execution_date: str,
-  reference: str,
-  idempotency_key: str,
+  reference: str | None,
+  idempotency_key: str | None,
   confirmed_unpaid: bool,
   user_id: Any,
 ) -> dict[str, Any]:
@@ -94,9 +94,9 @@ async def create_salary_payment_orders(
     return _refused("sandbox", "bank payments are not available in a sandbox company")
 
   # The key leaves room for the colon and the employee id within the column's 200 characters.
-  if not 1 <= len(idempotency_key) <= 160:
+  if idempotency_key is None or not 1 <= len(idempotency_key) <= 160:
     return _refused("invalid_payload", "run, cash account, debtor, execution date and idempotency_key are required")
-  if not 1 <= len(reference.strip(" ")) <= 140:
+  if reference is None or not 1 <= len(reference.strip(" ")) <= 140:
     return _refused("invalid_payload", "the message is 1 to 140 characters")
 
   # The run, locked: a second preparation, an unapprove and the paid step queue behind this one.
