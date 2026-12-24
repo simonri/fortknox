@@ -550,12 +550,12 @@ files,src/components/expenses/__tests__/claimant-name-prefill.test.ts,done,cases
 files,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03); the hook's case is it.fails until purchasing.web.05
 files,src/lib/supplier-invoices/__tests__/reported-status.test.ts,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 files,src/lib/supplier-invoices/__tests__/attest-hold.test.ts,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
-files,src/lib/supplier-invoices/__tests__/to-pay.test.ts,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)
+files,src/lib/supplier-invoices/__tests__/to-pay.test.ts,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest); services/api/src/api/tests/purchasing/test_to_pay_lib.py (5/5)
 tests,src/components/expenses/__tests__/claimant-name-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)
 tests,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03); the hook's case is it.fails until purchasing.web.05
 tests,src/lib/supplier-invoices/__tests__/reported-status.test.ts,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 tests,src/lib/supplier-invoices/__tests__/attest-hold.test.ts,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
-tests,src/lib/supplier-invoices/__tests__/to-pay.test.ts,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)
+tests,src/lib/supplier-invoices/__tests__/to-pay.test.ts,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest); services/api/src/api/tests/purchasing/test_to_pay_lib.py (5/5)
 chunks,purchasing.delta.03,done,23/23 files; part 1 in 69c193b68
 files,src/components/supplier-invoices/UnderlagPreviewPane.tsx,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/UnderlagPreviewPane.tsx (the new-tab link is a button: the file is read with the bearer token and opened as an object URL)
 files,src/components/supplier-invoices/use-supplier-invoice-duplicates.ts,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/use-supplier-invoice-duplicates.ts
@@ -886,5 +886,6 @@ chunks,purchasing.api.10,done,
 files,src/lib/supplier-invoices/status-display.ts,done,"web only (its importers are pages and components): apps/web/src/lib/supplier-invoices/status-display.ts, read against f55bc8614"
 files,src/lib/supplier-invoices/__tests__/update-header.test.ts,done,services/api/src/api/tests/purchasing/test_update_header_lib.py; cases 17/17
 tests,src/lib/supplier-invoices/__tests__/update-header.test.ts,done,services/api/src/api/tests/purchasing/test_update_header_lib.py; cases 17/17
+stubs,web:apps/web/src/lib/supplier-invoices/status-display.ts,done,"the copy is the port (web only), read against f55bc8614"
 stubs,api.supplier_invoices.total_first.row_net_from_invoice_totals,done,ported: services/api/src/api/supplier_invoices/total_first.py
 chunks,purchasing.api.11,done,
