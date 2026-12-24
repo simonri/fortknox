@@ -85,10 +85,3 @@ Bank transactions, cash accounts and voucher series per account, bank file impor
 - tenancy_scope_test: 27
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == banking`.
-
-## Interrupted work: banking.web.10 part 2
-
-The agent on this part was killed on 2026-12-24 with uncommitted work, unverified. It is saved as whole files against
-the branch tip of that moment: `tar -tzf ~/.cache/fortknox/interrupted-2026-12-24/wf_2a6bf201-6bb-206.tgz` lists it. If you port this
-part, extract it at the root of your worktree first, review it against the TS, and finish it instead of starting over.
-Then delete this section.

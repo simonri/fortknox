@@ -458,6 +458,9 @@ describe("the payment signing link", () => {
     expect(formatSigningLinkExpiry("2026-10-17T12:05:00Z")).toBe(
       "17 oktober 2026 kl. 14:05",
     );
+    expect(formatSigningLinkExpiry("2026-10-17T22:30:00Z")).toBe(
+      "18 oktober 2026 kl. 00:30",
+    );
   });
 });
 
