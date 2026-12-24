@@ -52,12 +52,12 @@ p, div { margin: 0; }
 .stamp.void { border-color: {{ c.void }}; color: {{ c.void }}; }
 
 table.rows { width: 100%; border-collapse: collapse; table-layout: fixed; }
-table.rows thead th { font-size: 7pt; font-weight: normal; color: {{ b.accent_color }}; text-transform: uppercase; letter-spacing: 0.6pt; text-align: left; padding: 0 0 5pt 0; border-bottom: 0.75pt solid {{ c.ink }}; }
+table.rows thead th { font-size: 7pt; font-weight: normal; color: {{ b.accent_color }}; text-transform: uppercase; letter-spacing: 0.6pt; text-align: left; vertical-align: top; padding: 0 0 5pt 0; border-bottom: 0.75pt solid {{ c.ink }}; }
 table.rows td { padding: 5pt 0; border-bottom: 0.5pt solid {{ c.hairline }}; vertical-align: top; }
 table.rows .num { text-align: right; }
 table.rows .desc { padding-right: 8pt; }
 table.rows .art { padding-right: 6pt; }
-{% if v.show_article_number_column %}table.rows th { box-sizing: border-box; }{% endif %}
+table.rows .two-line { white-space: pre-line; }
 table.rows tr.keep { page-break-inside: avoid; }
 .text-row { font-style: italic; white-space: pre-wrap; }
 .row-subline { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 1pt; }
@@ -102,6 +102,7 @@ table.rows tr.keep { page-break-inside: avoid; }
 .area-row { display: flex; padding: 2.5pt 0; border-bottom: 0.5pt solid {{ c.outline }}; font-size: 8.5pt; }
 .area-row-label { width: 72pt; padding-right: 4pt; color: {{ b.accent_color }}; }
 .area-row-value { flex: 1; text-align: right; color: {{ c.ink }}; text-decoration: none; }
+.area-row-value.link { text-decoration: underline; }
 .area-row-value.strong { font-weight: bold; }
 .area-status-headline { font-size: 10pt; font-weight: bold; }
 .area-status-text { font-size: 8pt; color: {{ b.accent_color }}; margin-top: 4pt; }
@@ -164,23 +165,24 @@ table.rows tr.keep { page-break-inside: avoid; }
   {% if v.stamp %}<div class="stamp-frame"><div class="stamp {{ v.stamp.tone }}">{{ v.stamp.text }}</div></div>{% endif %}
 </div>
 
-{#- The TSX's column flex as percentages. The article number column (flex 1.1) takes its share from every other column. -#}
-{% set k = 1 if not v.show_article_number_column else 59 / 70 if v.is_delivery_note else 100 / (110 if v.show_vat_column else 101) %}
 <table class="rows">
+  <colgroup>{% for width in v.column_widths %}<col style="width: {{ width }}pt">{% endfor %}</colgroup>
   <thead>
     <tr>
-      {% if v.show_article_number_column %}<th class="art" style="width: {{ 1100 / 70 if v.is_delivery_note else 11 * k }}%">{{ v.columns.article_number }}</th>{% endif %}
-      <th class="desc" style="width: {{ (46 if not v.is_delivery_note else 78) * k }}%">{{ v.columns.description }}</th>
-      <th class="num" style="width: {{ (13 if not v.is_delivery_note else 22) * k }}%">{{ v.columns.qty }}</th>
-      {% if not v.is_delivery_note %}<th class="num" style="width: {{ 15 * k }}%">{{ v.columns.price }}</th>{% endif %}
-      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num" style="width: {{ 9 * k }}%">{{ v.columns.vat }}</th>{% endif %}
-      {% if not v.is_delivery_note %}<th class="num" style="width: {{ 16 * k }}%">{{ v.columns.total }}</th>{% endif %}
+      {% if v.show_article_number_column %}<th class="art">{{ v.columns.article_number }}</th>{% endif %}
+      <th class="desc">{{ v.columns.description }}</th>
+      <th class="num">{{ v.columns.qty }}</th>
+      {% if not v.is_delivery_note %}<th class="num">{{ v.columns.price }}</th>{% endif %}
+      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num">{{ v.columns.vat }}</th>{% endif %}
+      {% if not v.is_delivery_note %}<th class="num">{{ v.columns.total }}</th>{% endif %}
+      {#- Two lines each: the figure, then "inkl. moms". #}
+      {% if v.show_incl_vat_columns %}<th class="num two-line">{{ v.columns.price_incl_vat }}</th><th class="num two-line">{{ v.columns.total_incl_vat }}</th>{% endif %}
     </tr>
   </thead>
   <tbody>
     {% for row in v.rows %}
     {% if row.text is not none %}
-    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="6">{{ v.wf(row.text) }}</td></tr>
+    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="{{ v.column_widths | length }}">{{ v.wf(row.text) }}</td></tr>
     {% else %}
     <tr class="{{ 'keep' if row.keep }}">
       {% if v.show_article_number_column %}<td class="art">{{ v.wa(row.article_number) }}</td>{% endif %}
@@ -189,6 +191,7 @@ table.rows tr.keep { page-break-inside: avoid; }
       {% if not v.is_delivery_note %}<td class="num">{{ row.price }}</td>{% endif %}
       {% if not v.is_delivery_note and v.show_vat_column %}<td class="num">{{ row.vat }}</td>{% endif %}
       {% if not v.is_delivery_note %}<td class="num">{{ row.total }}</td>{% endif %}
+      {% if v.show_incl_vat_columns %}<td class="num">{{ row.price_incl_vat }}</td><td class="num">{{ row.total_incl_vat }}</td>{% endif %}
     </tr>
     {% endif %}
     {% endfor %}
@@ -215,9 +218,7 @@ table.rows tr.keep { page-break-inside: avoid; }
 {% for row in rows %}
 <div class="area-row">
   <div class="area-row-label">{{ v.wd(row.label) }}</div>
-  {#- react-pdf drew a <Link> returned from the area's render callback without its text (FOLLOWUPS.md): the
-      row prints its label and the link annotation, no value. -#}
-  {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
+  {% if row.href %}<a class="area-row-value link" href="{{ row.href }}">{{ row.value }}</a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
 </div>
 {% endfor %}
 {% endmacro %}

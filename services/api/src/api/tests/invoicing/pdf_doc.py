@@ -233,6 +233,8 @@ class Placed:
   right: float
   width: float
   ink_right: float
+  # The widest line's glyph runs alone, whatever the alignment (react-pdf's xAdvance).
+  glyphs: float
   lines: list[Line] = field(default_factory=list)
 
 
@@ -246,11 +248,13 @@ def _text_boxes(box: Any) -> Iterator[Any]:
 def _placed(index: int, block: Any) -> Placed:
   content_x = block.content_box_x()
   lines: list[Line] = []
+  glyphs = 0.0
   for line in block.children:
     if type(line).__name__ != "LineBox":
       continue
     runs = list(_text_boxes(line))
     text = "".join(run.text for run in runs)
+    glyphs = max(glyphs, sum(run.width for run in runs) * PX_TO_PT)
     right = max((run.position_x + run.width for run in runs), default=content_x)
     lines.append(Line(text=text, ink=(right - content_x) * PX_TO_PT, height=line.height * PX_TO_PT))
   top = block.position_y * PX_TO_PT
@@ -268,6 +272,7 @@ def _placed(index: int, block: Any) -> Placed:
     right=left + block.border_width() * PX_TO_PT,
     ink_right=max(left + block.border_width() * PX_TO_PT, ink_right),
     width=width,
+    glyphs=glyphs,
     lines=lines,
   )
 

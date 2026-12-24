@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from api.common.format import intl_decimal
+from api.common.js_json import js_number
+from api.common.zod import js_trim
 from api.invoices.vat_rules import (
   DOMESTIC_REVERSE_CHARGE_NOTICE,
   EXPORT_GOODS_NOTICE_SV,
@@ -19,6 +21,7 @@ from api.invoices.vat_rules import (
   LEGACY_EXPORT_NOTICE_SV,
   OUTSIDE_SCOPE_NOTICE_SV,
 )
+from api.money import to_double
 
 type PdfLang = Literal["sv", "en"]
 
@@ -29,6 +32,15 @@ def format_pdf_amount(amount: Any, language: str = "sv") -> str:
   """ "18 563,00" in Swedish, "18,563.00" in English; U+2212 printed as the ASCII minus."""
   text = intl_decimal(amount, locale="en-US" if language == "en" else "sv-SE", minimum_fraction_digits=2, maximum_fraction_digits=2)
   return text.replace("\u2212", "-")
+
+
+def format_pdf_quantity(quantity: Any, language: str = "sv") -> str:
+  """A row's quantity: "1,5" in Swedish, "1.5" in English. Every stored decimal is kept (the document never rounds the
+  quantity) and digits are not grouped; only the decimal separator follows the language."""
+  if quantity is None:
+    return ""
+  text = quantity if isinstance(quantity, str) else js_number(to_double(quantity))
+  return text if language == "en" else text.replace(".", ",", 1)
 
 
 def format_pdf_currency(amount: Any, currency: str | None = "SEK", language: str = "sv") -> str:
@@ -139,6 +151,10 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "colUnitPrice": "à-pris",
     "colVat": "Moms",
     "colTotal": "Belopp",
+    # After the ex-VAT columns on a document to a private person (incl_vat_columns_shown): the same figures with the
+    # row's VAT.
+    "colUnitPriceInclVat": "à-pris\ninkl. moms",
+    "colTotalInclVat": "Belopp\ninkl. moms",
     "discountLine": lambda percent: f"Rabatt {_js_num(percent)} %",
     "subtotal": "Delsumma:",
     "net": lambda rate: f"Netto {_js_num(rate)}%:",
@@ -166,7 +182,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "totalInSek": "Totalt i SEK:",
     "proformaNotice": "Detta är en proformafaktura och utgör ingen betalningsanmodan.",
     "quoteNotice": "Detta är en offert och utgör ingen faktura eller betalningsanmodan.",
-    "exemptNotice": "Undantag från skatteplikt, ML 3 kap.",
+    "exemptNotice": "Undantag från skatteplikt, ML 10 kap.",
     "exportServicesNotice": EXPORT_SERVICES_NOTICE_SV,
     "exportGoodsNotice": EXPORT_GOODS_NOTICE_SV,
     "legacyExportNotice": LEGACY_EXPORT_NOTICE_SV,
@@ -216,6 +232,8 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "colUnitPrice": "Unit price",
     "colVat": "VAT",
     "colTotal": "Amount",
+    "colUnitPriceInclVat": "Unit price\nincl. VAT",
+    "colTotalInclVat": "Amount\nincl. VAT",
     "discountLine": lambda percent: f"Discount {_js_num(percent)}%",
     "subtotal": "Subtotal:",
     "net": lambda rate: f"Net {_js_num(rate)}%:",
@@ -243,7 +261,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "totalInSek": "Total in SEK:",
     "proformaNotice": "This is a proforma invoice and is not a request for payment.",
     "quoteNotice": "This is a quote and is not an invoice or a request for payment.",
-    "exemptNotice": "Exempt from VAT (ML 3 kap., Swedish VAT Act).",
+    "exemptNotice": "Exempt from VAT (ML 10 kap., Swedish VAT Act).",
     "exportServicesNotice": "Service supplied outside Sweden, not subject to Swedish VAT (ML 6 kap. 33 §, Swedish VAT Act).",
     "exportGoodsNotice": "Export outside the EU, exempt from Swedish VAT (ML 10 kap. 64 §, Swedish VAT Act).",
     "legacyExportNotice": "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act).",
@@ -279,13 +297,42 @@ GRON_TEKNIK_BASE_NOTICE = "Skattereduktionen för grön teknik räknas på arbet
 _EN_UNIT_LABELS = {"st": "pcs", "tim": "h", "dag": "day", "månad": "month", "mån": "month", "vecka": "week", "år": "year", "kvm": "m2"}
 
 
-def unit_label(unit: str | None, lang: str) -> str:
-  raw = unit or ""
-  if lang != "en":
-    return raw
-  from api.common.zod import js_trim
+# Written-out units as (singular, plural), in the language of the word itself (an imported "piece" on a Swedish invoice is
+# still an English word). Words that are the same in both numbers (år, meter, kilometer, ord) are not here.
+_WORD_FORMS = (
+  ("dag", "dagar"),
+  ("månad", "månader"),
+  ("vecka", "veckor"),
+  ("timme", "timmar"),
+  ("day", "days"),
+  ("month", "months"),
+  ("week", "weeks"),
+  ("year", "years"),
+  ("hour", "hours"),
+  ("piece", "pieces"),
+)
+_FORMS_BY_WORD = {word: forms for forms in _WORD_FORMS for word in forms}
 
-  return _EN_UNIT_LABELS.get(js_trim(raw).lower(), raw)
+
+def _inflect(label: str, quantity: Any) -> str:
+  """Singular for exactly one (or minus one on a credit note), plural otherwise, 0 and 1,5 included ("0 dagar", "1.5
+  days"). A leading capital is kept."""
+  if quantity is None:
+    return label
+  word = js_trim(label)
+  forms = _FORMS_BY_WORD.get(word.lower())
+  if forms is None:
+    return label
+  inflected = forms[0] if abs(to_double(quantity)) == 1 else forms[1]
+  return inflected[0].upper() + inflected[1:] if word[0] != word[0].lower() else inflected
+
+
+def unit_label(unit: str | None, lang: str, quantity: Any = None) -> str:
+  """The unit as a document in `lang` prints it beside `quantity` (crm#1480): a written-out word follows the quantity,
+  an abbreviation (st, tim, mån, km, h, pcs) never does. Without a quantity the label is returned uninflected."""
+  raw = unit or ""
+  label = _EN_UNIT_LABELS.get(js_trim(raw).lower(), raw) if lang == "en" else raw
+  return _inflect(label, quantity)
 
 
 # ── pdf-glyph-widths.ts ──

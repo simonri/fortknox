@@ -26,6 +26,8 @@ from api.common.zod import js_trim
 from api.invoices import pdf_parts as P
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.display import is_text_like_line
+from api.invoices.fine_print import invoice_fine_print
+from api.invoices.line_amounts import compute_line_vat
 from api.invoices.payment_qr import InvoicePdfPaymentQr
 from api.invoices.pdf_payment_area import build_pdf_payment_area, document_has_payment_area, resolve_pdf_paid_state
 from api.invoices.rot_rut_rules import GRON_TEKNIK_WORK_TYPES, work_type_label
@@ -60,6 +62,37 @@ def article_number_column_shown(company: Mapping[str, Any], items: Sequence[Mapp
   if company.get("invoice_show_article_number") is not True:
     return False
   return any(not is_text_like_line(item) and _trim(item.get("article_number")) for item in items)
+
+
+def incl_vat_columns_shown(customer: Mapping[str, Any], document_type: str, items: Sequence[Mapping[str, Any]]) -> bool:
+  """Whether the line table prints the prices including moms after the ex-VAT columns: on a document with prices to a
+  private person, when a row carries VAT. The ex-VAT unit price and amount (ML 17 kap 24 § p.9) stay as they are; these
+  two columns come in addition. A document without VAT on any row (a seller that is not VAT-registered, an export) would
+  print the same figures twice, so it gets none."""
+  if customer.get("customer_type") != "individual":
+    return False
+  if document_type == "delivery_note":
+    return False
+  return any(not is_text_like_line(item) and to_double(item.get("vat_rate") or 0) > 0 for item in items)
+
+
+def unit_price_incl_vat(item: Mapping[str, Any]) -> float:
+  """A row's unit price including moms: the unit price plus its VAT at the row's own rate (compute_line_vat, the one
+  per-line VAT rule), to the öre. A row that carries no VAT prints its unit price unchanged, like its amount."""
+  unit_price = to_double(item.get("unit_price") or 0)
+  rate = 0 if to_double(item.get("vat_amount") or 0) == 0 else (item.get("vat_rate") or 0)
+  return round_ore_double(unit_price + compute_line_vat(unit_price, rate))
+
+
+# The TSX's column flex shares (pdf/styles.ts col*) with the padding each column keeps on its right.
+_COLUMN_FLEX = {"article_number": (1.1, 6), "description": (4.6, 8), "qty": (1.3, 0), "price": (1.5, 0), "vat": (0.9, 0), "total": (1.6, 0)}
+
+
+def _column_widths(columns: Sequence[str]) -> list[float]:
+  """Each column's width in points as react-pdf's flexbox shares the row: the padding first, the rest by flex."""
+  flex = [_COLUMN_FLEX[name] for name in columns]
+  unit = (P.CONTENT_WIDTH_PT - sum(padding for _, padding in flex)) / sum(share for share, _ in flex)
+  return [share * unit + padding for share, padding in flex]
 
 
 def build_pdf_vat_breakdown(items: Sequence[Mapping[str, Any]]) -> dict[float, dict[str, float]]:
@@ -197,6 +230,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
   is_delivery_note = doc_type == "delivery_note"
   is_proforma = doc_type == "proforma"
   is_quote = doc_type == "quote"
+  show_article_number_column = article_number_column_shown(company, items)
+  show_incl_vat_columns = incl_vat_columns_shown(customer, doc_type, items)
 
   amount_to_pay = get_amount_to_pay(invoice, company)
   paid_state = resolve_pdf_paid_state(invoice, doc_type, is_credit_note, amount_to_pay.to_pay)
@@ -248,7 +283,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
 
   fine_print: list[str] = []
   if not (is_quote or is_delivery_note or is_credit_note):
-    fine_print = [t for t in (company.get("invoice_late_fee_text"), company.get("invoice_credit_terms_text")) if isinstance(t, str) and _trim(t)]
+    texts = invoice_fine_print(company, lang, late_interest_invoice=invoice.get("is_late_interest_invoice") is True)
+    fine_print = [t for t in (texts.late_fee, texts.credit_terms) if t is not None]
 
   has_deduction_box = not is_delivery_note and not is_credit_note and deduction_total > 0
   deduction_fits = not has_deduction_box or P.fits_on_one_page(
@@ -328,10 +364,13 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
         "article_number": _trim(item.get("article_number")),
         "description": item.get("description") or "",
         "discount": labels["discountLine"](item.get("discount_percent")) if not is_delivery_note and discount > 0 else None,
-        "qty": f"{_num_text(item.get('quantity'))} {P.unit_label(item.get('unit'), lang)}",
+        "qty": f"{P.format_pdf_quantity(item.get('quantity'), lang)} {P.unit_label(item.get('unit'), lang, item.get('quantity'))}",
         "price": P.format_pdf_amount(item.get("unit_price"), lang),
         "vat": f"{_num_text(item.get('vat_rate') if item.get('vat_rate') is not None else 0)}%",
         "total": P.format_pdf_amount(item.get("line_total"), lang),
+        # The row's own figures with its VAT; the totals below are the stored ones, never a sum of these.
+        "price_incl_vat": P.format_pdf_amount(unit_price_incl_vat(item), lang) if show_incl_vat_columns else None,
+        "total_incl_vat": P.format_pdf_amount(line_incl_vat(item), lang) if show_incl_vat_columns else None,
         "keep": P.fits_on_one_page(budget, P.DESCRIPTION_COLUMN_PT, row_line_cap),
       }
     )
@@ -410,6 +449,16 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     if payment_area.slot.qr.vector is not None:
       qr_svg_path = qr_path_in_points(payment_area.slot.qr.vector)
 
+  column_names = [
+    *(["article_number"] if show_article_number_column else []),
+    "description",
+    "qty",
+    *(["price"] if not is_delivery_note else []),
+    *(["vat"] if not is_delivery_note and show_vat_column else []),
+    *(["total"] if not is_delivery_note else []),
+    *(["price", "total"] if show_incl_vat_columns else []),
+  ]
+
   running_header = " · ".join(
     part for part in (company.get("company_name"), " ".join(p for p in (name, invoice.get("invoice_number")) if p), customer.get("name")) if part
   )
@@ -444,7 +493,9 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     "stamp": stamp,
     "is_delivery_note": is_delivery_note,
     "show_vat_column": show_vat_column,
-    "show_article_number_column": article_number_column_shown(company, items),
+    "show_article_number_column": show_article_number_column,
+    "show_incl_vat_columns": show_incl_vat_columns,
+    "column_widths": _column_widths(column_names),
     "columns": {
       "article_number": labels["colArticleNumber"],
       "description": labels["colDescription"],
@@ -452,6 +503,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
       "price": labels["colUnitPrice"],
       "vat": labels["colVat"],
       "total": labels["colTotal"],
+      "price_incl_vat": labels["colUnitPriceInclVat"],
+      "total_incl_vat": labels["colTotalInclVat"],
     },
     "rows": table_rows,
     "note": note_view,

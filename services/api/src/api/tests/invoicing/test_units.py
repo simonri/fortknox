@@ -130,6 +130,44 @@ class TestNormalizeCustomUnit:
     assert len(normalize_custom_unit(long)) == UNIT_MAX_LENGTH
 
 
+class TestUnitLabelWithAQuantity:
+  """crm#1480: the PDF printed "2 dag" and "2 day": the unit never saw the quantity."""
+
+  def test_puts_a_written_out_swedish_unit_in_the_plural_unless_the_quantity_is_one(self) -> None:
+    assert unit_label("dag", "sv", 2) == "dagar"
+    assert unit_label("dag", "sv", 1) == "dag"
+    assert unit_label("månad", "sv", 3) == "månader"
+    assert unit_label("vecka", "sv", 0.5) == "veckor"
+    assert unit_label("dag", "sv", 0) == "dagar"
+    # A credit note row takes back one day.
+    assert unit_label("dag", "sv", -1) == "dag"
+    assert unit_label("dag", "sv", -2) == "dagar"
+
+  def test_does_the_same_in_english(self) -> None:
+    assert unit_label("dag", "en", 2) == "days"
+    assert unit_label("dag", "en", 1) == "day"
+    assert unit_label("månad", "en", 12) == "months"
+    assert unit_label("mån", "en", 2) == "months"
+    assert unit_label("vecka", "en", 1.5) == "weeks"
+    assert unit_label("år", "en", 2) == "years"
+
+  def test_inflects_a_stored_word_in_its_own_language_either_way_round(self) -> None:
+    assert unit_label("hour", "sv", 8) == "hours"
+    assert unit_label("piece", "en", 3) == "pieces"
+    assert unit_label("timmar", "sv", 1) == "timme"
+    assert unit_label("days", "en", 1) == "day"
+
+  def test_keeps_abbreviations_and_words_without_a_plural_form_unchanged(self) -> None:
+    for unit in ("tim", "km", "st", "mån", "kg", "kvm", "år", "meter", "paket"):
+      assert unit_label(unit, "sv", 2) == unit
+    assert unit_label("st", "en", 2) == "pcs"
+    assert unit_label("tim", "en", 2) == "h"
+
+  def test_keeps_a_leading_capital(self) -> None:
+    assert unit_label("Dag", "sv", 2) == "Dagar"
+    assert unit_label(" Dag ", "sv", 1) == "Dag"
+
+
 class TestUnitLabel:
   def test_maps_the_editor_units_to_english_on_an_english_document(self) -> None:
     assert unit_label("st", "en") == "pcs"
@@ -161,3 +199,4 @@ class TestUnitLabel:
   def test_tolerates_a_missing_unit(self) -> None:
     assert unit_label(None, "en") == ""
     assert unit_label(None, "sv") == ""
+    assert unit_label(None, "sv", 2) == ""

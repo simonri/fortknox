@@ -217,13 +217,13 @@ files,src/lib/invoices/peppol-send-service.ts,todo,partly ported early by invoic
 files,src/lib/invoices/amount-due.ts,done,"delta b0b481b9d..f55bc8614: +4/-2; services/api/src/api/invoices/amount_due.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/amount-due.ts (verbatim, invoicing.web.04, with its TS tests as vitest); ported early by invoicing.delta.07"
 files,src/lib/invoices/bank-payment-qr.ts,done,"delta b0b481b9d..f55bc8614: +68/-32; services/api/src/api/invoices/bank_payment_qr.py over api/invoices/qr_code.py (node-qrcode's create ported; ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/bank-payment-qr.ts (verbatim, invoicing.web.04, with its TS tests as vitest); the web copy apps/web/src/lib/invoices/bank-payment-qr.ts is at head by invoicing.delta.05; ported early by invoicing.delta.07"
 files,src/lib/invoices/payment-qr.ts,done,"delta b0b481b9d..f55bc8614: +23/-15; services/api/src/api/invoices/payment_qr.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/payment-qr.ts (verbatim, invoicing.web.04, with its TS tests as vitest); the autogiro reason is at head since invoicing.delta.03; the web copy apps/web/src/lib/invoices/payment-qr.ts is at head by invoicing.delta.05; ported early by invoicing.delta.07"
-files,src/lib/invoices/pdf/format.ts,delta,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
+files,src/lib/invoices/pdf/format.ts,done,"delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01); at head, ported early by invoicing.delta.09 (format_pdf_quantity)"
 files,src/lib/invoices/pdf/geometry.ts,delta,delta b0b481b9d..f55bc8614: +17/-5; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
-files,src/lib/invoices/pdf/labels.ts,delta,delta b0b481b9d..f55bc8614: +43/-11; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01); the export notice labels and localizeVatNotice's export branches are at head since invoicing.delta.03; the two override notices are at head by invoicing.delta.07; the article number column and the Autogiro block at head by invoicing.delta.09
+files,src/lib/invoices/pdf/labels.ts,delta,"delta b0b481b9d..f55bc8614: +43/-11; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01); the export notice labels and localizeVatNotice's export branches are at head since invoicing.delta.03; the two override notices are at head by invoicing.delta.07; the article number column and the Autogiro block at head by invoicing.delta.09; the incl-VAT headings and exemptNotice at head by invoicing.delta.09 (left: deliveryAddress, registeredOffice)"
 files,src/lib/invoices/pdf/text-fit.ts,delta,delta b0b481b9d..f55bc8614: +32/-3; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01); the article number column and the Autogiro block at head by invoicing.delta.09
 files,src/lib/invoices/pdf/payment-area.ts,done,delta b0b481b9d..f55bc8614: +18/-2; services/api/src/api/invoices/pdf_payment_area.py (ported early by invoicing.api.01); at head by invoicing.delta.09
 files,src/lib/invoices/pdf/styles.ts,delta,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/invoices/pdf_parts.py (branding) and templates/invoice_pdf.html (the stylesheet) (ported early by invoicing.api.01); the default colours come from branding-constants by invoicing.delta.07; the article number column and the Autogiro block at head by invoicing.delta.09
-files,src/lib/invoices/pdf-template.tsx,delta,delta b0b481b9d..f55bc8614: +263/-77; services/api/src/api/invoices/pdf_template.py + templates/invoice_pdf.html (WeasyPrint; text parity tests/parity/invoicing/test_parity_invoice_pdf.py) (ported early by invoicing.api.01); the article number column and the Autogiro block at head by invoicing.delta.09
+files,src/lib/invoices/pdf-template.tsx,delta,"delta b0b481b9d..f55bc8614: +263/-77; services/api/src/api/invoices/pdf_template.py + templates/invoice_pdf.html (WeasyPrint; text parity tests/parity/invoicing/test_parity_invoice_pdf.py) (ported early by invoicing.api.01); the article number column and the Autogiro block at head by invoicing.delta.09; the incl-VAT columns, the fine print in the invoice language, quantities and units by language and the payment link text at head by invoicing.delta.09 (left: the postal, delivery and registered office lines, org number display, outside_scope without a VAT row, and the summary, long fine print and payment area as separate units)"
 files,src/lib/invoices/pdf-glyph-widths.ts,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
 files,src/lib/invoices/pdf-fonts.ts,done,delta b0b481b9d..f55bc8614: +27/-73; services/api/src/api/invoices/pdf_render_helpers.py prepare_invoice_font (ported early by invoicing.api.01); at head by invoicing.delta.09
 files,src/lib/invoices/pdf-render-helpers.ts,delta,delta b0b481b9d..f55bc8614: +10/-196; services/api/src/api/invoices/pdf_render_helpers.py (Pillow for sharp; ported early by invoicing.api.01)
@@ -231,7 +231,7 @@ files,src/lib/invoices/render-invoice-pdf.ts,delta,delta b0b481b9d..f55bc8614: +
 files,src/lib/invoices/pdf-filename.ts,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/invoices/pdf_filename.py (ported early by invoicing.api.01); at head by invoicing.delta.09
 files,src/lib/invoices/seller-vat-number.ts,delta,"delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/seller-vat-number.ts (verbatim, invoicing.web.04, with its TS tests as vitest); the web copy apps/web/src/lib/invoices/seller-vat-number.ts is at head by invoicing.delta.05 (left: the Python half)"
 files,src/lib/invoices/branding-constants.ts,done,delta b0b481b9d..f55bc8614: +23/-3; services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/branding-constants.ts; ported early by invoicing.delta.07
-files,src/lib/invoices/unit-labels.ts,delta,delta b0b481b9d..f55bc8614: +56/-4; services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01)
+files,src/lib/invoices/unit-labels.ts,done,"delta b0b481b9d..f55bc8614: +56/-4; services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01); at head, ported early by invoicing.delta.09"
 files,src/lib/invoices/font-files.ts,done,services/api/src/api/invoices/service.py detect_invoice_font_file_format / to_invoice_font_data_url (ported early by invoicing.api.01)
 stubs,api.invoices.service.detect_invoice_font_file_format,done,ported by invoicing.api.01 (font-files.ts)
 stubs,api.invoices.service.get_invoice_font_content_type,done,ported by invoicing.api.01 (font-files.ts)
@@ -651,8 +651,8 @@ files,src/lib/invoices/__tests__/pdf-template-deduction.test.ts,done,services/ap
 tests,src/lib/invoices/__tests__/pdf-template-deduction.test.ts,done,cases 7/7 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_gron_teknik.py
 tests,src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,done,cases 9/9 (test_pdf_template_gron_teknik.py; layout through WeasyPrint's boxes)
-files,src/lib/invoices/__tests__/pdf-template-layout.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/invoicing/test_pdf_template_layout.py
-tests,src/lib/invoices/__tests__/pdf-template-layout.test.ts,delta,"delta b0b481b9d..f55bc8614: +2/-2; cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 2 port-only guards that a fitting word or statutory part never breaks at its hyphen or slash"
+files,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/invoicing/test_pdf_template_layout.py; at head by invoicing.delta.09: a comment-only change; the summary leaving the payment area behind on its page comes with pdf-template-zones.test.ts (invoicing.delta.10)
+tests,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,"delta b0b481b9d..f55bc8614: +2/-2; cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 2 port-only guards that a fitting word or statutory part never breaks at its hyphen or slash; at head by invoicing.delta.09: a comment-only change; the summary leaving the payment area behind on its page comes with pdf-template-zones.test.ts (invoicing.delta.10)"
 files,src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
 tests,src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,done,cases 1/1 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-logo.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_logo.py
@@ -664,7 +664,7 @@ tests,src/lib/invoices/__tests__/pdf-template-ocr.test.ts,done,cases 3/3 (test_p
 files,src/lib/invoices/__tests__/pdf-template-paid.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_paid.py
 tests,src/lib/invoices/__tests__/pdf-template-paid.test.ts,done,cases 13/13 (test_pdf_template_paid.py)
 files,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,delta,delta b0b481b9d..f55bc8614: +101/-0; services/api/src/api/tests/invoicing/test_pdf_template_payment_qr.py
-tests,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,delta,"delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py; the payment link's short value is checked on the view row, the PDF prints the link annotation without it as react-pdf did, FOLLOWUPS)"
+tests,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,delta,"delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py)"
 files,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
 tests,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,cases 9/9 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-zones.test.ts,delta,delta b0b481b9d..f55bc8614: +210/-14; services/api/src/api/tests/invoicing/test_pdf_template_zones.py
@@ -800,7 +800,7 @@ files,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,delta
 files,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,delta,delta b0b481b9d..f55bc8614: +156/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
 files,src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,delta,delta b0b481b9d..f55bc8614: +317/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
 files,src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,delta,delta b0b481b9d..f55bc8614: +133/-5; services/api/src/api/tests/invoicing/test_sync_draft_vat_headers.py
-files,src/lib/invoices/__tests__/unit-labels.test.ts,delta,delta b0b481b9d..f55bc8614: +44/-0; services/api/src/api/tests/invoicing/test_units.py
+files,src/lib/invoices/__tests__/unit-labels.test.ts,done,"delta b0b481b9d..f55bc8614: +44/-0; services/api/src/api/tests/invoicing/test_units.py; at head, ported early by invoicing.delta.09"
 files,src/lib/invoices/__tests__/units.test.ts,delta,delta b0b481b9d..f55bc8614: +47/-2; services/api/src/api/tests/invoicing/test_units.py
 files,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,services/api/src/api/tests/invoicing/test_vat_rules.py
 files,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,delta,delta b0b481b9d..f55bc8614: +169/-4; services/api/src/api/tests/invoicing/test_vat_rules.py
@@ -813,7 +813,7 @@ tests,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,delta
 tests,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,delta,"delta b0b481b9d..f55bc8614: +156/-1; cases 15/15 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
 tests,src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,delta,delta b0b481b9d..f55bc8614: +317/-1; cases 26/26 (test_supplier_voucher_matching.py)
 tests,src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,delta,"delta b0b481b9d..f55bc8614: +133/-5; cases 13/13 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
-tests,src/lib/invoices/__tests__/unit-labels.test.ts,delta,delta b0b481b9d..f55bc8614: +44/-0; cases 6/6 (test_units.py TestUnitLabel)
+tests,src/lib/invoices/__tests__/unit-labels.test.ts,done,"delta b0b481b9d..f55bc8614: +44/-0; cases 11/11 (test_units.py TestUnitLabel, TestUnitLabelWithAQuantity); ported early by invoicing.delta.09"
 tests,src/lib/invoices/__tests__/units.test.ts,delta,delta b0b481b9d..f55bc8614: +47/-2; cases 22/22 (test_units.py)
 tests,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,cases 6/6 (test_vat_rules.py)
 tests,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,delta,delta b0b481b9d..f55bc8614: +169/-4; cases 18/18 (test_vat_rules.py)
@@ -1259,12 +1259,12 @@ files,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,s
 tests,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
 files,src/lib/invoices/delivery-address.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/delivery-address.ts, the browser copy (left: the Python half)"
 files,src/lib/invoices/line-quantity.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.ts, the browser copy (left: the Python half)"
-files,src/lib/invoices/fine-print.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/fine-print.ts, the browser copy (left: the Python half)"
+files,src/lib/invoices/fine-print.ts,done,services/api/src/api/invoices/fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.ts (invoicing.delta.05)
 files,src/lib/invoices/send-order.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.ts, the browser copy (left: the Python half)"
 files,src/lib/invoices/__tests__/line-quantity.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
 tests,src/lib/invoices/__tests__/line-quantity.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
-files,src/lib/invoices/__tests__/fine-print.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/fine-print.test.ts, cases 3/3 (left: the Python half)"
-tests,src/lib/invoices/__tests__/fine-print.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/fine-print.test.ts, cases 3/3 (left: the Python half)"
+files,src/lib/invoices/__tests__/fine-print.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.test.ts
+tests,src/lib/invoices/__tests__/fine-print.test.ts,done,cases 3/3 (test_pdf_template_fine_print.py TestInvoiceFinePrint; also web 3/3)
 files,src/lib/invoices/__tests__/send-order.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 tests,src/lib/invoices/__tests__/send-order.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 files,src/components/invoices/link-voucher-amount.ts,done,apps/web/src/components/invoices/link-voucher-amount.ts (ported early by invoicing.delta.05)
@@ -1321,3 +1321,8 @@ tests,src/lib/invoices/__tests__/pdf-fonts-custom.test.ts,done,"cases 4/4 (test_
 files,src/lib/invoices/__tests__/pdf-template-article-number.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_article_number.py
 tests,src/lib/invoices/__tests__/pdf-template-article-number.test.ts,done,cases 7/7 (test_pdf_template_article_number.py)
 files,src/lib/invoices/register-booked-rules.ts,todo,in part: rateGivingBack ported early by invoicing.delta.09 in services/api/src/api/invoices/register_booked_rules.py for the registration linker; the rest is invoicing.api.26
+files,src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_fine_print.py
+tests,src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,done,cases 7/7 (test_pdf_template_fine_print.py)
+files,src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_incl_vat.py
+tests,src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,done,"cases 19/19 (test_pdf_template_incl_vat.py; a line table text is the cell box here, so the pinned left and right edges are react-pdf own figures and the tops WeasyPrint own)"
+chunks,invoicing.delta.09,done,"21/21 delta rows closed: 4 by part 1, 14 by part 2, 3 by part 3"

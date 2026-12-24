@@ -419,8 +419,7 @@ class TestOversizeFreeText:
     assert box["may_split"] is False
 
     landed_on: set[int] = set()
-    # The fixed layout keeps totals, the box and the payment area together, so it takes more filler rows to move the
-    # box to a later page.
+    # The fixed layout keeps the totals and the box together, so the filler rows move them as one.
     for fillers in (0, 4, 8, 12, 16, 24, 32, 40):
       filler = [make_item(sort_order=i, id=f"fill-{i}", description=f"Rad {i + 1}") for i in range(fillers)]
       pages = lay_out(props(invoice, [*filler, *rot_items]))

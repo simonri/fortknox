@@ -3398,7 +3398,7 @@ src/lib/invoices/__tests__/email-delivery-attention.test.ts,test,invoicing,16,13
 src/lib/invoices/__tests__/email-recipients.test.ts,test,invoicing,10,159,done,cases 10/10 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,invoicing,16,270,done,delta b0b481b9d..f55bc8614: +152/-1; cases 16/16 (test_pg_invoice_numbering.py; the mocked RPC is the real one); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,invoicing,11,255,done,"delta b0b481b9d..f55bc8614: +46/-58; cases 11/11 (test_duplicate_payment_detection.py) (the RPC mock is the ported get_unexplained_bank_legs, spied on); at head by invoicing.delta.08"
-src/lib/invoices/__tests__/fine-print.test.ts,test,invoicing,3,32,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/fine-print.test.ts, cases 3/3 (left: the Python half)"
+src/lib/invoices/__tests__/fine-print.test.ts,test,invoicing,3,32,done,cases 3/3 (test_pdf_template_fine_print.py TestInvoiceFinePrint; also web 3/3)
 src/lib/invoices/__tests__/fx-settlement-doors.test.ts,test,invoicing,15,152,done,cases 15/15 (test_fx_settlement_doors.py)
 src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,8,227,done,delta b0b481b9d..f55bc8614: +6/-1; cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14,351,done,delta b0b481b9d..f55bc8614: +5/-2; cases 14/14 (test_pg_invoice_schema.py; the anon EXECUTE case asks that a signed-in non-member is refused and the functiondef case asks a viewer refusal; no PostgREST roles under PLAN 4.1); at head by invoicing.delta.08
@@ -3478,16 +3478,16 @@ src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,invoicing,6,68,done
 src/lib/invoices/__tests__/pdf-template-article-number.test.ts,test,invoicing,7,117,done,cases 7/7 (test_pdf_template_article_number.py)
 src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,invoicing,3,82,done,cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)
 src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,invoicing,7,133,done,cases 7/7 (test_pdf_template_text.py)
-src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,test,invoicing,7,139,todo,
+src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,test,invoicing,7,139,done,cases 7/7 (test_pdf_template_fine_print.py)
 src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,test,invoicing,9,238,done,cases 9/9 (test_pdf_template_gron_teknik.py; layout through WeasyPrint's boxes)
-src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,test,invoicing,19,502,todo,
-src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,delta,"delta b0b481b9d..f55bc8614: +2/-2; cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 2 port-only guards that a fitting word or statutory part never breaks at its hyphen or slash"
+src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,test,invoicing,19,502,done,"cases 19/19 (test_pdf_template_incl_vat.py; a line table text is the cell box here, so the pinned left and right edges are react-pdf own figures and the tops WeasyPrint own)"
+src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,done,"delta b0b481b9d..f55bc8614: +2/-2; cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 2 port-only guards that a fitting word or statutory part never breaks at its hyphen or slash; at head by invoicing.delta.09: a comment-only change; the summary leaving the payment area behind on its page comes with pdf-template-zones.test.ts (invoicing.delta.10)"
 src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,invoicing,1,30,done,cases 1/1 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,invoicing,2,134,done,cases 2/2 (test_pdf_template_logo.py; placement from pypdfium2's image object)
 src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,invoicing,13,225,delta,delta b0b481b9d..f55bc8614: +136/-11; cases 6/6 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-ocr.test.ts,test,invoicing,3,60,done,cases 3/3 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-paid.test.ts,test,invoicing,13,238,done,cases 13/13 (test_pdf_template_paid.py)
-src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,14,397,delta,"delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py; the payment link's short value is checked on the view row, the PDF prints the link annotation without it as react-pdf did, FOLLOWUPS)"
+src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,14,397,delta,delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py)
 src/lib/invoices/__tests__/pdf-template-quantity.test.ts,test,invoicing,9,92,todo,
 src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,done,cases 9/9 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,test,invoicing,3,60,todo,
@@ -3575,7 +3575,7 @@ src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,36,1
 src/lib/invoices/__tests__/supplier-voucher-unlink.test.ts,test,invoicing,8,160,todo,
 src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,18,354,delta,"delta b0b481b9d..f55bc8614: +133/-5; cases 13/13 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
 src/lib/invoices/__tests__/uncredit-invoice.test.ts,test,invoicing,26,374,todo,
-src/lib/invoices/__tests__/unit-labels.test.ts,test,invoicing,11,85,delta,delta b0b481b9d..f55bc8614: +44/-0; cases 6/6 (test_units.py TestUnitLabel)
+src/lib/invoices/__tests__/unit-labels.test.ts,test,invoicing,11,85,done,"delta b0b481b9d..f55bc8614: +44/-0; cases 11/11 (test_units.py TestUnitLabel, TestUnitLabelWithAQuantity); ported early by invoicing.delta.09"
 src/lib/invoices/__tests__/units.test.ts,test,invoicing,30,215,delta,delta b0b481b9d..f55bc8614: +47/-2; cases 22/22 (test_units.py)
 src/lib/invoices/__tests__/vat-notice-citations.test.ts,test,invoicing,5,46,todo,
 src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,151,delta,delta b0b481b9d..f55bc8614: +3/-1; cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)

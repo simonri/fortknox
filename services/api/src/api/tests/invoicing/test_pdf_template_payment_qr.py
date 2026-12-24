@@ -19,7 +19,20 @@ from api.invoices.pdf_parts import PAYMENT_AREA_HEIGHT_PT, PAYMENT_QR_PT
 from api.invoices.pdf_template import qr_path_in_points
 from api.invoices.render_invoice_pdf import build_invoice_payment_qr_image
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
-from api.tests.invoicing.pdf_doc import PX_TO_PT, by_class, classes, dom, element_leaves, lay_out, local_name, pdf_props, placed_texts, render, view, walk
+from api.tests.invoicing.pdf_doc import (
+  PX_TO_PT,
+  by_class,
+  classes,
+  dom,
+  element_leaves,
+  lay_out,
+  local_name,
+  pdf_page_texts,
+  pdf_props,
+  placed_texts,
+  render,
+  walk,
+)
 
 ITEMS = [
   {
@@ -142,12 +155,14 @@ class TestPaymentRowsComeFromTheSharedBuilder:
     for row in expected:
       if row.key != "payment_link":
         assert row.value in texts
-    # The payment link prints short, and links to the full URL. react-pdf drew the link a `render` callback returned
-    # without its text (FOLLOWUPS.md, invoicing.api.01): the port's row carries the short value and the annotation.
+    # The payment link prints short, and links to the full URL.
     [link] = [el for el in area.iter() if local_name(el) == "a"]
     assert link.get("href") == "https://pay.example.test/x"
-    rendered = view(p)["payment_area"]
-    assert next(r for r in rendered.rows if r.key == "payment_link").value == "pay.example.test/x"
+    assert element_leaves(link) == ["pay.example.test/x"]
+    # In the page's ink, underlined.
+    placed = {t.text: t.box.style for t in placed_texts(lay_out(p))}
+    assert "underline" in placed["pay.example.test/x"]["text_decoration_line"]
+    assert placed["pay.example.test/x"]["color"] == placed["5050-1055"]["color"]
     # The due date belongs to the amount, left of the rows.
     assert "Förfallodatum" in texts
     assert texts.index("Förfallodatum") < texts.index("Bankgiro")
@@ -193,6 +208,11 @@ class TestPaymentQrGeometry:
     assert len(rows) > 3
     for placed in rows:
       assert placed.ink_right <= code_left, f"{placed.text[:40]!r} runs into the QR column"
+
+  def test_prints_the_payment_link_text_in_the_real_pdf_not_only_the_link_box(self) -> None:
+    [page] = pdf_page_texts(render(props(sent_invoice(payment_link_url="https://pay.example.test/x"), qr_company())))
+    assert "Betala online" in page
+    assert "pay.example.test/x" in page
 
   def test_renders_a_real_pdf_with_the_bank_app_code_drawn_as_a_vector_path(self) -> None:
     payment_qr = qr_for(sent_invoice(), qr_company(), make_customer())

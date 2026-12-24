@@ -21,6 +21,7 @@ the page count; the parity test extracts the text of both PDFs with pypdfium2.
 """
 
 import json
+import os
 import random
 import subprocess
 import tempfile
@@ -28,6 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RUN = HERE / "run.mjs"
+PDF_HOOKS = HERE / "invoicing_pdf_hooks.mjs"
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/invoicing/invoice_pdf.expected.json.gz"
 SEED = 20261122
 
@@ -340,7 +342,9 @@ def amount_cases(rng: random.Random) -> list[list[object]]:
 def record(module: str, export: str, cases_: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases_]}))
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
+  # server-only and react-pdf's one instance are resolved by the hooks (react-pdf needs React's client build).
+  env = {**os.environ, "NODE_OPTIONS": f"{os.environ.get('NODE_OPTIONS', '')} --import {PDF_HOOKS.as_uri()}".strip()}
+  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=env)
 
 
 def main() -> None:
