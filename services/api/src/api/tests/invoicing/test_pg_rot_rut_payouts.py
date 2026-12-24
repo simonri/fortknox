@@ -196,6 +196,18 @@ def payout_lines(bank: Decimal | int | str, receivable: Decimal | int | str) -> 
   )
 
 
+async def set_accounting_method(session: AsyncSession, company: Seeded, method: str) -> None:
+  await session.execute(
+    text("INSERT INTO company_settings (company_id, user_id, accounting_method) VALUES (:c, :u, :m)"),
+    {"c": company.company_id, "u": company.user_id, "m": method},
+  )
+
+
+def two_step_lines(money_in: int, revenue: int, vat: int, account: str = "1930") -> tuple[Line, ...]:
+  """A payout booked by hand the two-step way: money in against the share's revenue and moms."""
+  return (Line(account, debit_amount=money_in), Line("3001", credit_amount=revenue), Line("2611", credit_amount=vat))
+
+
 class Vouchers:
   """Accounted's seedVoucher took a random voucher number; here each company's vouchers count up from 1."""
 
@@ -318,41 +330,72 @@ class TestLinkRotRutPayoutVoucher:
       assert (await link(session, company.company_id, [request_id], voucher_id))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
     assert (await request_row(session, request_id))["settlement_journal_entry_id"] is None
 
-  async def test_links_a_kontantmetod_payout_booked_by_hand_as_the_shares_revenue_and_moms_and_nothing_alike(
+  # kontantmetodens two steps (#93)
+
+  async def test_links_a_hand_booked_payout_of_revenue_and_moms_from_the_bank_or_set_off_on_the_skattekonto(
     self, session: AsyncSession, seed_voucher: Vouchers
   ) -> None:
     company = await seed_company(session)
-    request_id = await seed_request(session, company, [3750])
-    share = (Line("3001", credit_amount=3000), Line("2611", credit_amount=750))
-    two_step = await seed_voucher(session, company, (Line("1930", debit_amount=3750), *share))
-    set_method = text("""
-      INSERT INTO company_settings (company_id, user_id, accounting_method) VALUES (:c, :u, :m)
-      ON CONFLICT (company_id) DO UPDATE SET accounting_method = EXCLUDED.accounting_method
-    """)
-    # Faktureringsmetoden never books the share as revenue at the payout.
-    await session.execute(set_method, {"c": company.company_id, "u": company.user_id, "m": "accrual"})
-    assert (await link(session, company.company_id, [request_id], two_step))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
-    await session.execute(set_method, {"c": company.company_id, "u": company.user_id, "m": "cash"})
+    await set_accounting_method(session, company, "cash")
+    from_bank = await seed_request(session, company, [3750])
+    set_off = await seed_request(session, company, [1250])
+    bank_voucher = await seed_voucher(session, company, two_step_lines(3750, 3000, 750))
+    skattekonto_voucher = await seed_voucher(session, company, two_step_lines(1250, 1000, 250, "1630"), "system")
+    before = await journal_count(session, company.company_id)
 
-    own_source = await seed_voucher(session, company, (Line("1930", debit_amount=3750), *share), "invoice_cash_payment")
-    # The share booked in full, with another cost on the same verifikat.
-    other_account = await seed_voucher(
-      session, company, (Line("1930", debit_amount=3750), *share, Line("5410", debit_amount=100), Line("2440", credit_amount=100))
-    )
-    other_amount = await seed_voucher(session, company, (Line("1930", debit_amount=3749), Line("3740", debit_amount=1), *share))
-    for voucher_id in (own_source, other_account, other_amount):
-      assert (await link(session, company.company_id, [request_id], voucher_id))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
-
-    result = await link(session, company.company_id, [request_id], two_step)
-    assert {k: result[k] for k in ("ok", "voucher_1513_credit", "share_credit", "bank_amount", "rounding")} == {
+    result = await link(session, company.company_id, [from_bank], bank_voucher)
+    assert {k: result[k] for k in ("ok", "expected_total", "voucher_1513_credit", "share_credit", "bank_amount", "rounding")} == {
       "ok": True,
+      "expected_total": 3750,
       "voucher_1513_credit": 0,
       "share_credit": 3750,
       "bank_amount": 3750,
       "rounding": 0,
     }
-    row = await request_row(session, request_id)
-    assert (row["status"], row["settlement_journal_entry_id"]) == ("paid", two_step)
+    second = await link(session, company.company_id, [set_off], skattekonto_voucher)
+    assert (second["ok"], second["share_credit"]) == (True, 1250)
+    for request_id, voucher_id in ((from_bank, bank_voucher), (set_off, skattekonto_voucher)):
+      row = await request_row(session, request_id)
+      assert (row["status"], row["settlement_journal_entry_id"]) == ("paid", voucher_id)
+    assert await journal_count(session, company.company_id) == before
+
+  async def test_a_1513_payout_keeps_working_and_reports_no_share(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
+    company = await seed_company(session)
+    await set_accounting_method(session, company, "cash")
+    request_id = await seed_request(session, company, [1000])
+    voucher_id = await seed_voucher(session, company, payout_lines(1000, 1000))
+    result = await link(session, company.company_id, [request_id], voucher_id)
+    assert (result["ok"], result["voucher_1513_credit"], result["share_credit"], result["rounding"]) == (True, 1000, 0, 0)
+
+  async def test_never_takes_anything_else_of_that_amount_for_a_payout(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
+    company = await seed_company(session)
+    await set_accounting_method(session, company, "cash")
+    request_id = await seed_request(session, company, [3750])
+    share = (Line("3001", credit_amount=3000), Line("2611", credit_amount=750))
+    refused_vouchers = {
+      "customer payment": await seed_voucher(session, company, two_step_lines(3750, 3000, 750), "invoice_cash_payment"),
+      "other account": await seed_voucher(
+        session, company, (Line("1930", debit_amount=3750), Line("3001", credit_amount=3000), Line("2440", credit_amount=750))
+      ),
+      "wrong amount": await seed_voucher(session, company, two_step_lines(3751, 3001, 750)),
+      "no money in": await seed_voucher(session, company, (Line("6570", debit_amount=3750), *share)),
+      # Not upstream's: the share booked in full, with another cost on the same verifikat, or with the money 1 kr short.
+      "another cost": await seed_voucher(
+        session, company, (Line("1930", debit_amount=3750), *share, Line("5410", debit_amount=100), Line("2440", credit_amount=100))
+      ),
+      "money short": await seed_voucher(session, company, (Line("1930", debit_amount=3749), Line("3740", debit_amount=1), *share)),
+    }
+
+    for name, voucher_id in refused_vouchers.items():
+      assert (await link(session, company.company_id, [request_id], voucher_id)).get("code") == "ROT_RUT_LINK_AMOUNT_MISMATCH", name
+    assert (await request_row(session, request_id))["settlement_journal_entry_id"] is None
+
+  async def test_faktureringsmetoden_keeps_the_share_on_1513_the_two_step_shape_is_refused(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
+    company = await seed_company(session)
+    await set_accounting_method(session, company, "accrual")
+    request_id = await seed_request(session, company, [3750])
+    voucher_id = await seed_voucher(session, company, two_step_lines(3750, 3000, 750))
+    assert (await link(session, company.company_id, [request_id], voucher_id)).get("code") == "ROT_RUT_LINK_AMOUNT_MISMATCH"
 
   async def test_refuses_cancelled_begaran_and_reversed_or_storno_verifikat(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
     company = await seed_company(session)

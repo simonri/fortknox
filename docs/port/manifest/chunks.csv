@@ -705,7 +705,7 @@ invoicing.delta.14,invoicing,delta,3,36,3443,src/lib/invoices/convert-to-invoice
 invoicing.delta.15,invoicing,delta,3,30,3357,src/lib/invoices/ensure-invoice-number.ts,src/lib/invoices/pdf-render-helpers.ts,done,"30/30 delta rows closed: 15 by part 1, 13 by part 2, 2 by part 3 (pdf-fonts, pdf-render-helpers)"
 invoicing.delta.16,invoicing,delta,3,28,3326,src/lib/invoices/pdf-template.tsx,src/lib/invoices/recurring-schedule-service.ts,done,"28/28 delta rows closed: 16 by part 1, 11 by part 2, 1 by part 3 (recurring-schedule-service, at head since invoicing.delta.04)"
 invoicing.delta.17,invoicing,delta,3,24,3476,src/lib/invoices/reminder-processor.ts,src/lib/invoices/transports/connector.ts,done,"24/24 delta rows closed: 14 by part 1, 6 by part 2, 4 by part 3"
-invoicing.delta.18,invoicing,delta,3,29,2970,src/lib/invoices/transports/index.ts,policy:invoice_deliveries.invoice_deliveries_select,todo,
+invoicing.delta.18,invoicing,delta,3,29,2970,src/lib/invoices/transports/index.ts,policy:invoice_deliveries.invoice_deliveries_select,done,29 of 29 rows closed
 purchasing.delta.01,purchasing,delta,3,6,2923,src/app/(dashboard)/expenses/new/page.tsx,src/app/(dashboard)/supplier-invoices/loading.tsx,todo,
 purchasing.delta.02,purchasing,delta,3,43,3315,src/app/(dashboard)/supplier-invoices/page.tsx,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.ts,todo,
 purchasing.delta.03,purchasing,delta,3,23,3248,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,src/components/expenses/__tests__/learned-account-prefill.test.ts,todo,

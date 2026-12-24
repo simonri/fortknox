@@ -1,6 +1,6 @@
 """src/lib/sales-orders/result.ts and respond.ts (ported early by invoicing.api.01): the kundorder services' result
-shape. A domain failure carries a structured-error code (errorResponseFromCode) and an unexpected database failure the
-raw error (errorResponse), so the routes and the MCP commit executor translate identically."""
+shape. A domain failure carries a structured-error code and an unexpected database failure the raw error, both
+answered through the dashboard's one responder (session_failure_response), so the routes and the MCP commit executor translate identically."""
 
 from dataclasses import dataclass, field
 from typing import Any
@@ -8,8 +8,8 @@ from typing import Any
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
+from api.agent import service as operations
 from api.bookkeeping.rows import pg_error_message
-from api.common.errors import error_response, error_response_from_code
 
 
 @dataclass(slots=True)
@@ -56,7 +56,6 @@ def code_from_pg_error(error: Any) -> str | None:
 
 
 def service_failure_response(failure: ServiceResult, log: Any, request_id: str | None = None) -> Response:
-  """respond.ts serviceFailureResponse: the failure on the canonical error envelope."""
-  if failure.db_error is not None:
-    return error_response(failure.db_error, log, request_id=request_id)
-  return error_response_from_code(failure.code or "INTERNAL_ERROR", log, request_id=request_id, details=failure.details)
+  """respond.ts serviceFailureResponse: the failure on the canonical error envelope (session_failure_response)."""
+  outcome = {"code": "INTERNAL_ERROR", "error": failure.db_error} if failure.db_error is not None else {"code": failure.code, "details": failure.details}
+  return operations.session_failure_response(outcome, log, request_id)

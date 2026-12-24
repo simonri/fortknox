@@ -371,7 +371,6 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   from api.tests.bookkeeping import invoice_fakes
 
   for name, fake in (
-    ("get_vat_treatment_for_rate", invoice_fakes.get_vat_treatment_for_rate),
     ("compute_deduction", invoice_fakes.compute_deduction),
     ("get_display_total", invoice_fakes.get_display_total),
   ):

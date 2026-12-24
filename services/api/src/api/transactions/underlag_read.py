@@ -9,9 +9,9 @@ import math
 from collections.abc import Mapping
 from typing import Any, Literal, TypedDict
 
+from api.bookkeeping.invoice_line_vat_treatment import get_vat_treatment_for_rate
 from api.bookkeeping.vat_registration import vat_treatment_for_registration
 from api.common.js_json import js_to_number
-from api.invoices import service as invoices
 from api.money import round_ore_double
 
 
@@ -143,7 +143,7 @@ def vat_treatment_after_account_change(
     return current
   if underlag_rate is None or underlag_rate not in SWEDISH_VAT_RATES:
     return current
-  return invoices.get_vat_treatment_for_rate(underlag_rate)
+  return get_vat_treatment_for_rate(underlag_rate)
 
 
 def template_vat_mismatch(*, template: Mapping[str, Any] | None, underlag_rate: float | None, vat_registered: bool | None = None) -> dict[str, float] | None:
@@ -156,7 +156,7 @@ def template_vat_mismatch(*, template: Mapping[str, Any] | None, underlag_rate: 
     return None
   treatment = vat_treatment_for_registration(template.get("vat_treatment"), vat_registered)
   # [...SWEDISH_VAT_RATES] iterates in insertion order: 25, 12, 6.
-  template_rate = next((rate for rate in (25, 12, 6) if invoices.get_vat_treatment_for_rate(rate) == treatment), None)
+  template_rate = next((rate for rate in (25, 12, 6) if get_vat_treatment_for_rate(rate) == treatment), None)
   if template_rate is None or template_rate == underlag_rate:
     return None
   return {"underlag": underlag_rate, "template": template_rate}

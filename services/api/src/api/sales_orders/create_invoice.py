@@ -8,16 +8,18 @@ DB trigger refuses over-invoicing even under a race. Quantities are the TS's dou
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.dates import today_iso_stockholm
+from api.common.dates import invoice_due_date, today_iso_stockholm
+from api.customers.invoice_defaults import invoice_marking_for_new_invoice, your_reference_for_new_invoice
 from api.invoices import build_invoice_write
+from api.invoices.consumer_credit import consumer_invoice_terms
 from api.invoices.drafts import insert_invoice_items
+from api.invoices.due_date import load_invoice_terms
 from api.invoices.insert_row import insert_returning
 from api.invoices.rows import select_one
 from api.sales_orders.load import load_sales_order
@@ -138,8 +140,8 @@ async def create_invoice_from_sales_order(session: AsyncSession, *, company_id: 
   invoice_date = input_.get("invoice_date") or today_iso_stockholm()
   due_date = input_.get("due_date")
   if not due_date:
-    terms = customer.get("default_payment_terms")
-    due_date = (date.fromisoformat(invoice_date) + timedelta(days=int(terms if terms is not None else 30))).isoformat()
+    terms = await load_invoice_terms(session, company_id, customer.get("default_payment_terms"))
+    due_date = invoice_due_date(invoice_date, consumer_invoice_terms(terms, customer.get("customer_type"), invoice_date))
   delivery_date = delivery_date_for(picked)
 
   picked_by_id = {str(p.item["id"]): p for p in picked}
@@ -176,11 +178,17 @@ async def create_invoice_from_sales_order(session: AsyncSession, *, company_id: 
     "default_dimensions": order.get("default_dimensions") or {},
     "items": items,
   }
-  # undefined keys stay absent: an order without references or number leaves them out.
-  if order.get("your_reference") is not None:
-    build_input["your_reference"] = order["your_reference"]
+  # undefined keys stay absent: an order without references, marking or number leaves them out.
+  # The order's Er referens, else the card's Fakturareferens (crm#1200).
+  your_reference = your_reference_for_new_invoice(order.get("your_reference"), customer)
+  if your_reference is not None:
+    build_input["your_reference"] = your_reference
   if order.get("our_reference") is not None:
     build_input["our_reference"] = order["our_reference"]
+  # The order's Märkning (its offert's or proforma's, or set on the order), else the card's.
+  invoice_marking = invoice_marking_for_new_invoice(order.get("invoice_marking"), customer)
+  if invoice_marking is not None:
+    build_input["invoice_marking"] = invoice_marking
   if order.get("order_number"):
     build_input["notes"] = f"Kundorder {order['order_number']}"
 

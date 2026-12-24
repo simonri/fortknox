@@ -1,6 +1,6 @@
 """Port of lib/bookkeeping/accruals/__tests__/from-invoices.test.ts (11 cases) plus extras on the idempotency and the
 failure count. createAccrualSchedule and postDueInstallments are replaced as the TS mocked them; the existing-schedule
-lookup runs against the real database. Owner stubs (invoicing's toSingleLine and getVatTreatmentForRate, ledger's
+lookup runs against the real database. Owner stubs (invoicing's toSingleLine, ledger's
 mergeDimensionBags and resolveSekAmount) are faked with their TS bodies while they are stubs."""
 
 import re
@@ -37,11 +37,6 @@ def to_single_line(value: str | None) -> str:
   return re.sub(r"\s+", " ", value or "").strip()
 
 
-def get_vat_treatment_for_rate(rate: float) -> str:
-  """vat-rules.ts getVatTreatmentForRate."""
-  return {25: "standard_25", 12: "reduced_12", 6: "reduced_6", 0: "exempt"}.get(rate, "standard_25")  # type: ignore[call-overload]
-
-
 def merge_dimension_bags(base: dict[str, str] | None = None, override: dict[str, str] | None = None) -> dict[str, str] | None:
   """dimension-resolver.ts mergeDimensionBags."""
   if not base and not override:
@@ -65,7 +60,6 @@ def resolve_sek_amount(amount: Any, amount_sek: Any, currency_code: str | None, 
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_engine_owner_stubs(monkeypatch)
   fake_while_stubbed(monkeypatch, invoicing, "to_single_line", to_single_line, "x")
-  fake_while_stubbed(monkeypatch, invoicing, "get_vat_treatment_for_rate", get_vat_treatment_for_rate, 25)
   fake_while_stubbed(monkeypatch, dimensions, "merge_dimension_bags", merge_dimension_bags, None, None)
   fake_while_stubbed(monkeypatch, currency, "resolve_sek_amount", resolve_sek_amount, 1, None, "SEK", None)
 

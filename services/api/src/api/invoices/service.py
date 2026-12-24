@@ -810,13 +810,6 @@ async def link_invoice_to_voucher(
   return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes, amount)
 
 
-def get_vat_treatment_for_rate(rate: float) -> str:
-  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate (api.invoices.vat_rules)."""
-  from api.bookkeeping.invoice_line_vat_treatment import get_vat_treatment_for_rate as impl
-
-  return impl(rate)
-
-
 def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
   """src/lib/invoices/line-amounts.ts computeLineNet (api.invoices.line_amounts)."""
   from api.invoices.line_amounts import compute_line_net as impl

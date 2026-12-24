@@ -3,7 +3,7 @@
 - src/lib/sales-orders/__tests__/transitions.test.ts (11): transition_sales_order.
 - src/lib/sales-orders/__tests__/register-delivery.test.ts (13): register_sales_order_delivery.
 - src/lib/sales-orders/__tests__/write.test.ts (23): update_sales_order, create_sales_order, has_open_invoices.
-- the createInvoiceFromSalesOrder block of create-invoice-from-order.test.ts (17).
+- the createInvoiceFromSalesOrder block of create-invoice-from-order.test.ts (25), plus the consumer's 50-day hold on the derived due date.
 
 The TS queued each Supabase answer over the fixtures.ts shapes; here the order, its lines and the customer are inserted
 with the same defaults (test_sales_order_routes.py's row helpers). A queued invoiced quantity is a live invoice line
@@ -13,6 +13,7 @@ service's read and its guarded write; a queued `{ error }` is a statement the da
 or answers what the TS mock answered.
 """
 
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -713,6 +714,11 @@ async def invoice_from_order(session: AsyncSession, company: UUID, user: User, *
   return await create_invoice_from_sales_order(session, company_id=company, user_id=user.id, order_id=str(ORDER), input_=input_)
 
 
+async def confirmed_order(session: AsyncSession, company: UUID, user: User, **order: Any) -> None:
+  await insert_order(session, company, user, status="confirmed", **order)
+  await insert_item(session, company)
+
+
 async def order_invoices(session: AsyncSession) -> list[dict[str, Any]]:
   rows = await session.execute(text("SELECT * FROM invoices WHERE sales_order_id = :o"), {"o": ORDER})
   return [dict(r) for r in rows.mappings()]
@@ -751,6 +757,72 @@ class TestCreateInvoiceFromSalesOrder:
     result = await invoice_from_order(session, company, user)
     assert (result.ok, result.code, result.details) == (False, "SALES_ORDER_INVOICE_FX_RATE_UNAVAILABLE", {"currency": "EUR"})
     assert await order_invoices(session) == []
+
+  # crm#1200: the order's Er referens, else the customer card's Fakturareferens.
+  @pytest.mark.parametrize(
+    ("order_reference", "built"),
+    [
+      pytest.param(None, "KST 4410", id="the customer card's Fakturareferens when the order has no Er referens"),
+      pytest.param("Anna Andersson", "Anna Andersson", id="the order's own Er referens over the customer card"),
+    ],
+  )
+  async def test_builds_the_invoice_with_er_referens(
+    self, session: AsyncSession, company: UUID, user: User, builder: BuildSpy, order_reference: str | None, built: str
+  ) -> None:
+    await order_customer(session, company, user, invoice_reference="KST 4410", contact_person="Karin Ek")
+    await confirmed_order(session, company, user, your_reference=order_reference)
+    assert (await invoice_from_order(session, company, user)).ok
+    assert builder.input["your_reference"] == built
+
+  # The order's Märkning (copied from its offert or proforma, or typed on the order), else the customer card's.
+  @pytest.mark.parametrize(
+    ("order_marking", "card_marking", "built"),
+    [
+      pytest.param("PO-4711", "4500012345", "PO-4711", id="the order's own over the customer card's"),
+      pytest.param(None, "4500012345", "4500012345", id="the customer card's when the order has none"),
+      pytest.param("   ", "4500012345", "4500012345", id="a blank one on the order is none"),
+      pytest.param(None, None, None, id="left out when neither has one"),
+    ],
+  )
+  async def test_builds_the_invoice_with_markning(
+    self, session: AsyncSession, company: UUID, user: User, builder: BuildSpy, order_marking: str | None, card_marking: str | None, built: str | None
+  ) -> None:
+    await order_customer(session, company, user, invoice_marking=card_marking)
+    await confirmed_order(session, company, user, invoice_marking=order_marking)
+    assert (await invoice_from_order(session, company, user)).ok
+    assert builder.input.get("invoice_marking") == built
+    assert ("invoice_marking" in builder.input) == (built is not None)
+
+  # The due date of a draft the caller leaves it off: calendar days from the invoice date, whatever the process zone,
+  # on the customer's terms.
+  async def test_due_date_counts_calendar_days_across_the_spring_clock_change_in_a_swedish_process(
+    self, session: AsyncSession, company: UUID, user: User, builder: BuildSpy, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await order_customer(session, company, user, default_payment_terms=30)
+    await confirmed_order(session, company, user)
+    monkeypatch.setenv("TZ", "Europe/Stockholm")
+    time.tzset()
+    try:
+      assert (await invoice_from_order(session, company, user, invoice_date="2026-02-28")).ok
+    finally:
+      monkeypatch.undo()
+      time.tzset()
+    assert builder.input["due_date"] == "2026-03-30"
+
+  async def test_due_date_of_a_customer_without_terms_takes_the_company_default(
+    self, session: AsyncSession, company: UUID, user: User, builder: BuildSpy
+  ) -> None:
+    await upsert_settings(session, company, user.id, invoice_default_days=10)
+    await order_customer(session, company, user, default_payment_terms=None)
+    await confirmed_order(session, company, user)
+    assert (await invoice_from_order(session, company, user, invoice_date="2026-09-02")).ok
+    assert builder.input["due_date"] == "2026-09-12"
+
+  async def test_due_date_of_a_consumer_is_held_at_50_days(self, session: AsyncSession, company: UUID, user: User, builder: BuildSpy) -> None:
+    await order_customer(session, company, user, customer_type="individual", default_payment_terms=60)
+    await confirmed_order(session, company, user)
+    assert (await invoice_from_order(session, company, user, invoice_date="2026-12-01")).ok
+    assert builder.input["due_date"] == "2027-01-20"
 
   async def test_still_creates_the_invoice_for_a_foreign_currency_order_when_the_rate_is_present(
     self, session: AsyncSession, company: UUID, user: User, builder: BuildSpy

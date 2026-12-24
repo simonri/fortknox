@@ -78,6 +78,7 @@ def make_sales_order(**overrides: Any) -> dict[str, Any]:
     "total": 1250,
     "your_reference": None,
     "our_reference": None,
+    "invoice_marking": None,
     "notes": None,
     "default_dimensions": {},
     "confirmed_at": None,

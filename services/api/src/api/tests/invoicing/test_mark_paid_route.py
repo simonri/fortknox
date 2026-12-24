@@ -100,7 +100,6 @@ async def w(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUI
   world = World(company, user.id)
   fake_engine_owner_stubs(monkeypatch)
   for name, fake in (
-    ("get_vat_treatment_for_rate", invoice_fakes.get_vat_treatment_for_rate),
     ("compute_deduction", invoice_fakes.compute_deduction),
     ("get_display_total", invoice_fakes.get_display_total),
   ):
