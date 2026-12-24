@@ -178,7 +178,7 @@ files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests
 tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,cases 5/5 (test_run_expense_claims_route.py)
 files,src/lib/salary/run-employees.ts,done,services/api/src/api/salary/run_employees.py; at f55bc8614; ported early by salary.delta.02
 files,src/lib/salary/expense-claim-lines.ts,delta,delta b0b481b9d..f55bc8614: +19/-34; ported early by salary.api.01: services/api/src/api/salary/expense_claim_lines.py (settleExpenseClaimsForBookedRun calls purchasing's stub api.expenses.service.settle_expense_claims_via_salary_run); flags and calculation invalidation ported by salary.delta.02; open: the expense-claim-payout-state module
-files,src/lib/salary/benefit-payments.ts,done,ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits); also web: apps/web/src/lib/salary/benefit-payments.ts
+files,src/lib/salary/benefit-payments.ts,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits); also web: apps/web/src/lib/salary/benefit-payments.ts"
 files,src/lib/salary/ku/ku10-generator.ts,dropped,deleted upstream at f55bc8614 without a successor: ku10_generator.py and its parity fixture removed early by salary.delta.07 (its last caller went with salary.delta.02)
 stubs,api.salary.service.generate_ku10_xml,done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 files,src/lib/salary/correct-run.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/correct_run.py
@@ -201,9 +201,9 @@ files,src/lib/salary/book-run.ts,done,ported early by salary.delta.05 at f55bc86
 db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 events,salary_run.approved,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
-files,src/lib/salary/agi/xml-generator.ts,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot); ported early by salary.delta.05 at f55bc8614 (parity fixtures re-recorded)"
-files,src/lib/salary/agi/generate-declaration.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py; ported early by salary.delta.05 at f55bc8614
-files,src/lib/salary/agi/reporting-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*)
+files,src/lib/salary/agi/xml-generator.ts,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot)"
+files,src/lib/salary/agi/generate-declaration.ts,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/agi/generate_declaration.py (the period reads are tax stubs: agi_period_runs, agi_period_filed)"
+files,src/lib/salary/agi/reporting-period.ts,done,"services/api/src/api/salary/agi/reporting_period.py, a re-export of services/api/src/api/tax/agi_reporting_period.py as at f55bc8614 (parity: tests/parity/salary/agi_reporting_period and agi_period_*); also web: apps/web/src/lib/salary/agi/reporting-period.ts"
 stubs,api.salary.service.generate_agi_xml,done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
 events,agi.generated,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)
 files,src/lib/salary/work-schedule.ts,done,ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it)
@@ -265,7 +265,7 @@ files,src/lib/salary/__tests__/salary-absence-days.pg.test.ts,done,services/api/
 tests,src/lib/salary/__tests__/salary-absence-days.pg.test.ts,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
 files,src/lib/salary/__tests__/salary-worked-days.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
 tests,src/lib/salary/__tests__/salary-worked-days.pg.test.ts,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
-files,src/lib/salary/agi/kontrollera-schemas.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/agi/kontrollera_schemas.py
+files,src/lib/salary/agi/kontrollera-schemas.ts,done,"ported early by salary.delta.06 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/agi/kontrollera_schemas.py"
 files,src/lib/salary/agi-submission-state.ts,done,"ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/agi_submission_state.py; also web: apps/web/src/lib/salary/agi-submission-state.ts (without agiFiledForRun, which only the server calls)"
 files,src/lib/salary/benefits.ts,done,"ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/benefits.py (bike only; parity calculate_bike_benefit; the car, meal and wellness calculators left with upstream)"
 files,src/lib/salary/create-run.ts,done,"services/api/src/api/salary/create_run.py; at f55bc8614, ported early by salary.delta.03"
@@ -476,7 +476,6 @@ files,src/components/salary/run/RunKpiCards.tsx,done,removed as upstream by sala
 files,src/components/salary/run/RunProgressBar.tsx,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunProgressBar.tsx; at f55bc8614 by salary.delta.01
 files,src/components/salary/run/types.ts,done,ported early by salary.web.01: apps/web/src/components/salary/run/types.ts; at f55bc8614 by salary.delta.01
 stubs,web:apps/web/src/components/salary/TaxTableStatus.tsx,done,replaced by the full port (salary.web.01): apps/web/src/components/salary/TaxTableStatus.tsx
-files,src/lib/salary/agi/reporting-period.ts,delta,delta b0b481b9d..f55bc8614: +11/-59; ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*); also web: apps/web/src/lib/salary/agi/reporting-period.ts (salary.web.01); web copy at f55bc8614 since salary.delta.01
 files,src/lib/salary/next-run-period.ts,done,"services/api/src/api/salary/next_run_period.py (runPeriodChoices is web only); also web: apps/web/src/lib/salary/next-run-period.ts (salary.web.01); at f55bc8614, ported early by salary.delta.03"
 files,src/lib/salary/tax-column.ts,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); also web: apps/web/src/lib/salary/tax-column.ts (salary.web.01, EmployeeTaxCard)"
 files,src/lib/salary/work-schedule.ts,done,"ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it); also web: apps/web/src/lib/salary/work-schedule.ts (salary.web.01, SalaryCalendar)"

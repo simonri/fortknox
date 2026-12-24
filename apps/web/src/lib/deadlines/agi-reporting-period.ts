@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/deadlines/agi-reporting-period.ts (verbatim; the server port lives in api.salary).
+// Web copy of Accounted's src/lib/deadlines/agi-reporting-period.ts (verbatim; the server port lives in api.tax).
 /**
  * The AGI redovisningsperiod of a salary run.
  *
