@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  mentionsPeriodPlaceholder,
   RECURRING_PERIOD_PLACEHOLDER_KEYS,
   RECURRING_PLACEHOLDER_KEYS,
-  mentionsPeriodPlaceholder,
 } from "@/lib/invoices/recurring-placeholders";
 
 // The web copy's share of Accounted's recurring-placeholders.test.ts; the substitution cases run against the API's port
