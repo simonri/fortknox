@@ -406,7 +406,7 @@ banking.api.17,banking,api,2,17,3162,src/lib/payments/orders/sync.ts,src/lib/tra
 banking.api.18,banking,api,2,21,3044,src/lib/transactions/bank-link.ts,src/lib/transactions/invoice-match-side.ts,done,all file rows closed in two parts
 banking.api.19,banking,api,2,21,3050,src/lib/transactions/link-learning.ts,src/lib/transactions/voucher-bank-leg.ts,done,all file rows closed in two parts
 banking.web.08,banking,web,2,26,3486,src/app/(dashboard)/payments/loading.tsx,src/components/bank-feed/poll-loop.ts,done,all file rows closed in three parts
-banking.web.09,banking,web,2,20,3167,src/components/bank-feed/return-link.ts,src/components/payments/BankIdSigningFlow.tsx,todo,
+banking.web.09,banking,web,2,20,3167,src/components/bank-feed/return-link.ts,src/components/payments/BankIdSigningFlow.tsx,done,all file rows closed in two parts
 banking.web.10,banking,web,2,11,3439,src/components/payments/BankPaymentsAllowance.tsx,src/components/payments/RequestSigningLinkDialog.tsx,todo,
 banking.web.11,banking,web,2,25,3418,src/components/payments/ResolvePaymentOrderDialog.tsx,src/components/transactions/use-held-underlag.ts,todo,
 banking.web.12,banking,web,2,2,263,src/components/transactions/use-transaction-underlag.ts,src/components/transactions/view-mode-storage.ts,todo,

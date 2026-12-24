@@ -1027,7 +1027,7 @@ src/components/bank-feed/__tests__/personal-number.test.ts,test,banking,3,28,don
 src/components/bank-feed/__tests__/poll-loop.test.ts,test,banking,10,152,done,banking.web.08 part 3: cases 10/10 (vitest: apps/web/src/components/bank-feed/poll-loop.test.ts)
 src/components/bank-feed/__tests__/return-link.test.ts,test,banking,9,90,done,banking.web.09 part 1: cases 9/9 (vitest: apps/web/src/components/bank-feed/return-link.test.ts)
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,done,banking.web.09 part 1: cases 10/10 (vitest: apps/web/src/components/bank-feed/signatory-client.test.ts)
-src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,todo,
+src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,done,banking.web.09 part 2: cases 2/2 (vitest: apps/web/src/components/bank-feed/verification-mail.test.ts)
 src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
 src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,todo,
@@ -1121,17 +1121,17 @@ src/components/onboarding/books/lib/__tests__/provider-import-registers.test.ts,
 src/components/onboarding/journey/__tests__/journey-layout.test.ts,test,onboarding,5,101,todo,
 src/components/onboarding/journey/__tests__/journey-suggestions.test.ts,test,onboarding,3,42,todo,
 src/components/orders/__tests__/payment-mapping-panels.test.ts,test,invoicing,3,37,todo,
-src/components/payments/__tests__/bank-held-payments-client.test.ts,test,banking,6,92,todo,
-src/components/payments/__tests__/bank-silent.test.ts,test,banking,5,46,todo,
-src/components/payments/__tests__/follow-up-delay.test.ts,test,banking,2,19,todo,
-src/components/payments/__tests__/invoice-document-preview.test.ts,test,banking,4,111,todo,
+src/components/payments/__tests__/bank-held-payments-client.test.ts,test,banking,6,92,done,ported early by banking.web.09: cases 6/6 (vitest: apps/web/src/components/payments/bank-held-payments-client.test.ts)
+src/components/payments/__tests__/bank-silent.test.ts,test,banking,5,46,done,ported early by banking.web.09: cases 5/5 (vitest: apps/web/src/components/payments/bank-silent.test.ts)
+src/components/payments/__tests__/follow-up-delay.test.ts,test,banking,2,19,done,ported early by banking.web.09: cases 2/2 (vitest: apps/web/src/components/payments/follow-up-delay.test.ts)
+src/components/payments/__tests__/invoice-document-preview.test.ts,test,banking,4,111,done,ported early by banking.web.09: cases 4/4 (vitest: apps/web/src/components/payments/invoice-document-preview.test.ts)
 src/components/payments/__tests__/payment-account-choice.test.ts,test,banking,7,52,todo,
-src/components/payments/__tests__/provider-code-text.test.ts,test,banking,5,83,todo,
-src/components/payments/__tests__/refused-start.test.ts,test,banking,3,32,todo,
-src/components/payments/__tests__/sign-again.test.ts,test,banking,4,28,todo,
-src/components/payments/__tests__/signing-finished.test.ts,test,banking,2,25,todo,
+src/components/payments/__tests__/provider-code-text.test.ts,test,banking,5,83,done,ported early by banking.web.09: cases 5/5 (vitest: apps/web/src/components/payments/provider-code-text.test.ts)
+src/components/payments/__tests__/refused-start.test.ts,test,banking,3,32,done,ported early by banking.web.09: cases 3/3 (vitest: apps/web/src/components/payments/refused-start.test.ts)
+src/components/payments/__tests__/sign-again.test.ts,test,banking,4,28,done,ported early by banking.web.09: cases 4/4 (vitest: apps/web/src/components/payments/sign-again.test.ts)
+src/components/payments/__tests__/signing-finished.test.ts,test,banking,2,25,done,banking.web.09 part 2: cases 2/2 (vitest: apps/web/src/components/payments/signing-finished.test.ts)
 src/components/payments/__tests__/signing-method.test.ts,test,banking,3,39,todo,
-src/components/payments/__tests__/to-sign-sections.test.ts,test,banking,1,14,todo,
+src/components/payments/__tests__/to-sign-sections.test.ts,test,banking,1,14,done,ported early by banking.web.09: cases 1/1 (vitest: apps/web/src/components/payments/to-sign-sections.test.ts)
 src/components/pending-operations/__tests__/approval-hover-preview-render.test.ts,test,agent,14,264,todo,
 src/components/pending-operations/__tests__/approval-results.test.ts,test,agent,6,71,todo,
 src/components/pending-operations/__tests__/built-verifikat.test.ts,test,agent,2,36,todo,

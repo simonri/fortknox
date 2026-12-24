@@ -46,7 +46,7 @@ vi.mock("@fortknox/ui/hooks/use-toast", () => ({
   toast: toastMock,
 }));
 
-// banking.web.09's hooks (stubs until it lands): what the server answers about the switch and about Open Payments.
+// banking.web.09's hooks: what the server answers about the switch and about Open Payments.
 const campaign = vi.hoisted(() => ({ progress: null as unknown }));
 vi.mock("@/components/bank-feed/use-bank-switch-campaign", () => ({
   useBankSwitchCampaign: () => ({
