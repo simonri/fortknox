@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from api.common.port_stub import PortStub
 from api.common.zod import js_trim
 from api.mcp import service as connector
 from api.transactions.bank_feed_errors import (
@@ -192,11 +193,19 @@ UNSET = _Unset.UNSET
 _override: BankFeedConnect | None | _Unset = UNSET
 
 
+def _ais_connector_mode() -> dict[str, str] | None:
+  try:
+    return connector.ais_connector_mode()
+  except PortStub:
+    # mcp's connector routing is not ported yet: no connector key can be configured, so there is no adapter.
+    return None
+
+
 def get_bank_feed_connect() -> BankFeedConnect | None:
   """getBankFeedConnect: the installation's adapter, or None without a connector key."""
   if not isinstance(_override, _Unset):
     return _override
-  upstream = connector.ais_connector_mode()
+  upstream = _ais_connector_mode()
   return BankFeedConnect(upstream) if upstream else None
 
 

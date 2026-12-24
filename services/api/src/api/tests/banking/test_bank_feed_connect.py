@@ -262,6 +262,10 @@ class TestGetBankFeedConnect:
     monkeypatch.setattr(connector, "ais_connector_mode", lambda: UPSTREAM)
     assert get_bank_feed_connect() is not None
 
+  @pytest.mark.skipif("PortStub" not in connector.ais_connector_mode.__code__.co_names, reason="mcp ported aisConnectorMode")
+  def test_is_none_while_mcp_has_not_ported_the_connector_routing(self) -> None:
+    assert get_bank_feed_connect() is None
+
   def test_honours_the_test_override_none_included(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(connector, "ais_connector_mode", lambda: UPSTREAM)
     set_bank_feed_connect_for_tests(None)
