@@ -104,3 +104,29 @@ db_objects,policy:deadlines.deadlines_insert,done,services/api/src/api/tests/tax
 db_objects,policy:deadlines.deadlines_update,done,services/api/src/api/tests/tax/test_deadline_routes.py TestPut test_returns_404_when_the_deadline_does_not_exist_in_the_company
 db_objects,policy:deadlines.deadlines_delete,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py TestRemoveDeadline test_is_not_found_for_another_companys_one_already_removed_or_a_malformed_id
 npm_deps,ics,replaced,"services/api/src/api/tax/ics_generator.py (an exact port of the ics 3.12.0 writer, no dependency)"
+files,src/lib/reports/ink2/account-mappings.ts,done,services/api/src/api/tax/ink2/account_mappings.py; parity fixture tax/ink2_tables
+files,src/lib/reports/ink2/ink2-engine.ts,done,services/api/src/api/tax/ink2/engine.py (reads in ink2/repository.py); parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/types.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/types.py; parity fixtures tax/ink2_tables and ink2_display_rows
+files,src/lib/reports/ink2/official-ink2r-coupling.json,done,ported early by tax.api.01: services/api/src/api/tax/ink2/official_ink2r_coupling.json (same data, biome layout)
+files,src/lib/reports/ink2/sru-generator.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/sru_generator.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/corporate-tax.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/corporate_tax.py
+files,src/lib/reports/ink2/periodiseringsfond-cohort.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/periodiseringsfond_cohort.py
+files,src/lib/reports/ink2/periodiseringsfond-uppraekning.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/periodiseringsfond_uppraekning.py (load_tax_year_spans is Ink2Repository.tax_year_spans); parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/prior-year-deficit.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/prior_year_deficit.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/sarskild-loneskatt-underlag.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/sarskild_loneskatt_underlag.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/schablonintakt.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/schablonintakt.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/sru/envelope.ts,done,ported early by tax.api.01: services/api/src/api/tax/sru/envelope.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/sru/format.ts,done,ported early by tax.api.01: services/api/src/api/tax/sru/format.py; parity fixture tax/ink2_sru_stamps
+files,src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
+files,src/lib/reports/ink2/__tests__/ink2-engine.test.ts,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
+files,src/lib/reports/ink2/__tests__/official-coupling.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
+tests,src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
+tests,src/lib/reports/ink2/__tests__/ink2-engine.test.ts,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
+tests,src/lib/reports/ink2/__tests__/official-coupling.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
+stubs,api.reports.service.ink2r_account_mappings,done,ported by tax.api.01: api.tax.ink2.account_mappings.INK2R_ACCOUNT_MAPPINGS (accounts/sru_mapping.py reads it)
+stubs,api.reports.service.is_account_in_mapping,done,ported by tax.api.01: api.tax.ink2.account_mappings.is_account_in_mapping
+stubs,api.reports.service.generate_ink2_declaration,done,ported by tax.api.01: api.tax.ink2.engine.generate_ink2_declaration
+stubs,api.reports.service.sru_amount,done,ported by tax.api.01: api.tax.sru.format.sru_amount
+stubs,api.tax.service.build_info_sru,done,ported by tax.api.01: api.tax.sru.envelope.build_info_sru
+stubs,api.tax.service.generate_sru_submission,done,ported by tax.api.01: api.tax.ink2.sru_generator.generate_sru_submission
+chunks,tax.api.01,done,

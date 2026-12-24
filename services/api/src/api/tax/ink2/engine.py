@@ -37,7 +37,7 @@ from api.closing import asset_building_tax
 from api.closing import service as closing
 from api.companies.entity_type import is_entity_type, uses_ink2
 from api.companies.org_number import company_identity_from
-from api.money import js_round2
+from api.money import js_round2, to_double
 from api.reports import service as reports
 from api.reports.sign_reclassification import SIGN_RECLASSIFICATION_RULES, SignReclassificationId, select_reclassified_accounts
 from api.tax.ink2.account_mappings import INK2R_ACCOUNT_MAPPINGS, INK2AccountMapping, is_account_in_mapping
@@ -186,7 +186,8 @@ async def generate_ink2_declaration(
   # view is the part not yet in 2099. Read as an amount, not a closed/open flag: a partial transfer (an öresutjämning
   # against 2099 in an open year) then moves exactly its own amount instead of switching the whole add-back off.
   unclosed_result = _result_on_result_accounts(closed_rows)
-  result_transferred = abs(_result_on_result_accounts(pre_closing_rows) - unclosed_result) >= _ONE_ORE
+  # Compared in doubles, as Accounted does: a transfer of exactly one öre lands on either side of the threshold.
+  result_transferred = abs(to_double(_result_on_result_accounts(pre_closing_rows)) - to_double(unclosed_result)) >= 0.01
   # Fully closed: nothing left on the result accounts, and either a transfer was found or our own year-end run linked one.
   # The link keeps the declared-versus-2099 alarm below alive when the pre-closing view fails to strip our closing (the two
   # views are then identical).

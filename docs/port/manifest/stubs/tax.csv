@@ -1,3 +1,7 @@
 stub,owner_module,needed_by_chunk,ts_source
 api.reports.service.has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:hasEuTrade
 api.reports.service.helarsmoms_has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade
+api.closing.asset_building_tax.load_building_tax_adjustment,closing,tax.api.01,src/lib/bokslut/assets/building-tax-service.ts:loadBuildingTaxAdjustment
+api.closing.service.MEMBERSHIP_FEE_ACCOUNT,closing,tax.api.01,"src/lib/reports/tax-adjustments.ts:MEMBERSHIP_FEE_ACCOUNT re-exported by tax-adjustment-service.ts (value stub, RULINGS ruling 1)"
+api.closing.service.get_schablonintakt_rate,closing,tax.api.01,"src/lib/bokslut/reserves/periodiseringsfond-service.ts:getSchablonintaktRate (real body ported ahead, pinned by tests/parity/tax/test_parity_ink2.py)"
+api.reports.sign_reclassification,reports,tax.api.01,"src/lib/reports/sign-reclassification.ts (real bodies ported ahead, pinned by tests/parity/tax/test_parity_ink2.py; reports.api.07 adds its tests)"

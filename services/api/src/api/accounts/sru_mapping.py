@@ -2,9 +2,9 @@
 by ledger.api.01).
 
 The code is the INK2R (räkenskapsschema) field the account lands in when an aktiebolag files its income tax return,
-taken from the same BAS-to-SRU mapping the INK2 engine files with (api.tax.ink2.account_mappings). One source of truth: the chart of accounts, the SIE #SRU records and the INK2R form can never disagree about
-where an account belongs. Enskild firma files the NE-bilaga instead, which maps by account range at filing time and
-never reads sru_code.
+taken from the same BAS-to-SRU mapping the INK2 engine files with (api.tax.ink2.account_mappings). One source of truth:
+the chart of accounts, the SIE #SRU records and the INK2R form can never disagree about where an account belongs. Enskild
+firma files the NE-bilaga instead, which maps by account range at filing time and never reads sru_code.
 """
 
 import re

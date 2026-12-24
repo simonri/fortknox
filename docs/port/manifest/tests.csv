@@ -4280,9 +4280,9 @@ src/lib/reports/__tests__/vat-settlement.test.ts,test,reports,25,529,todo,
 src/lib/reports/__tests__/xlsx-export.test.ts,test,reports,19,304,todo,
 src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,reports,4,45,todo,
 src/lib/reports/__tests__/zip-writer.test.ts,test,reports,10,143,todo,
-src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,tax,52,1142,todo,
-src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,tax,53,413,todo,
-src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,tax,5,123,todo,
+src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,tax,52,1142,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
+src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,tax,53,413,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
+src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,tax,5,123,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
 src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,tax,3,116,todo,
 src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,tax,14,166,todo,
 src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,tax,4,47,todo,

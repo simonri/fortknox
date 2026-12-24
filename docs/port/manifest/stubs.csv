@@ -511,7 +511,7 @@ api.vat.moms_box_mapping.vat_basis_account,vat,bookkeeping.delta.23,"src/lib/vat
 api.closing.service.propose_loss_carryforward,closing,bookkeeping.delta.24,src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward (test_previous_year_doors.py),todo,
 api.sie.service.previous_year_has_bookkeeping,import_export,bookkeeping.delta.24,src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping (test_previous_year_doors.py),todo,
 api.sie.service.ensure_sie_fiscal_period,import_export,bookkeeping.delta.24,src/lib/import/sie-import.ts:ensureFiscalPeriod (test_previous_year_doors.py),todo,
-api.reports.service.generate_ink2_declaration,reports,bookkeeping.delta.24,src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration (test_previous_year_doors.py replaces it),todo,
+api.reports.service.generate_ink2_declaration,reports,bookkeeping.delta.24,src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration (test_previous_year_doors.py replaces it),done,ported by tax.api.01: api.tax.ink2.engine.generate_ink2_declaration
 api.reports.service.generate_kassaflodesanalys_with_statement,reports,bookkeeping.delta.24,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement (test_previous_year_doors.py),todo,
 api.sie.opening_balance_existing.find_existing_opening_balance,import_export,bookkeeping.delta.28,"src/lib/import/opening-balance/existing.ts (whole file, ported ahead; import_export.api.19 closes the file)",todo,
 api.invoices.voucher_matching.link_invoice_to_voucher_rpc at f55bc8614 (invoicing.delta.18),invoicing,bookkeeping.delta.29,function:link_invoice_to_voucher at the pin: invoice_settlement_side() reads a booked kontantmetod invoice on its 1510 credit and books the FX residual; lift the needs_stub marker of tests/bookkeeping/test_pg_link_voucher_fx_residual.py with the delta,todo,
@@ -1078,8 +1078,8 @@ api.vat.service.is_vat_box_account,vat,ledger.api.01,src/lib/vat/account-vat-box
 api.bookkeeping.service.cost_account_reports_rc_basis,bookkeeping,ledger.api.01,src/lib/bookkeeping/vat-entries.ts:costAccountReportsRcBasis,done,"services/api/src/api/bookkeeping/vat_entries.py, delegated from service.py"
 api.bookkeeping.service.is_reverse_charge_basis_leg,bookkeeping,ledger.api.01,src/lib/bookkeeping/vat-entries.ts:isReverseChargeBasisLeg,done,"services/api/src/api/bookkeeping/vat_entries.py, delegated from service.py"
 api.reports.service.get_opening_balances,reports,ledger.api.01,src/lib/reports/opening-balances.ts:getOpeningBalances (with the OpeningBalances result type),todo,
-api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS,todo,
-api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping,todo,
+api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS,done,ported by tax.api.01: api.tax.ink2.account_mappings.INK2R_ACCOUNT_MAPPINGS (accounts/sru_mapping.py reads it)
+api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping,done,ported by tax.api.01: api.tax.ink2.account_mappings.is_account_in_mapping
 api.onboarding.service.guard_sandbox,onboarding,ledger.api.01,src/lib/sandbox/guard.ts:guardSandbox,todo,
 api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
 api.reports.service.fetch_payments_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf,todo,
@@ -1324,7 +1324,7 @@ api.onboarding.service.finish_sandbox_seed,onboarding,platform.knowledge.01,"fun
 api.accounts.service.get_bas_reference,ledger,auth.api.01,src/lib/bookkeeping/bas-reference.ts:getBASReference,done,ported: services/api/src/api/accounts/bas_reference.py (re-exported by api.accounts.service)
 api.closing.service.round_ore,closing,auth.api.01,src/lib/bokslut/rounding.ts:roundOre,todo,
 api.cash_accounts.service.resolve_account,banking,auth.api.01,src/lib/cash-accounts/resolve-account.ts:resolveAccount,done,ported: services/api/src/api/cash_accounts/service.py (tests/platform/test_resolve_account.py unmarked)
-api.reports.service.sru_amount,reports,auth.api.01,src/lib/reports/sru/format.ts:sruAmount,todo,
+api.reports.service.sru_amount,reports,auth.api.01,src/lib/reports/sru/format.ts:sruAmount,done,ported by tax.api.01: api.tax.sru.format.sru_amount
 api.closing.service.calculate_egenavgifter,closing,auth.api.01,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:calculateEgenavgifter,todo,
 api.closing.service.propose_avsattning,closing,auth.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAvsattning,todo,
 api.closing.service.calculate_bolagsskatt,closing,auth.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:calculateBolagsskatt,todo,
@@ -1447,7 +1447,7 @@ api.vat.service.current_vat_period,vat,platform.delta.04,src/lib/vat/period-defa
 api.vat.service.most_recent_ended_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.sie.service.validate_sie_file,import_export,platform.delta.04,src/lib/import/sie-parser.ts:validateSIEFile (swedish-calendar-doors.test.ts; needs_stub),todo,
-api.tax.service.build_info_sru,tax,platform.delta.04,src/lib/reports/sru/envelope.ts:buildInfoSru (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.tax.service.build_info_sru,tax,platform.delta.04,src/lib/reports/sru/envelope.ts:buildInfoSru (swedish-calendar-doors.test.ts; needs_stub),done,ported by tax.api.01: api.tax.sru.envelope.build_info_sru
 api.transactions.sync_hold_message.sync_hold_message,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (non-throwing: answers None, get_error_message asks it about every structured error)",todo,
 api.transactions.bank_feed_failure_text.bank_refusal_message,banking,platform.delta.05,src/lib/bank-feed/failure-text.ts:bankRefusalMessage (non-throwing: answers None; OPEN_BANKING_FAILURE_TEXTS with it),todo,
 api.bookkeeping.service.CannotReverseCollectedPaymentError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:CannotReverseCollectedPaymentError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported),done,ported early by bookkeeping.delta.20: services/api/src/api/bookkeeping/service.py
@@ -1473,7 +1473,7 @@ api.bookkeeping.service.deferral_period_past_details,bookkeeping,platform.delta.
 web:apps/web/src/lib/bank-sync/sync-hold-message.ts syncHoldMessage,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)",todo,
 web:apps/web/src/lib/bank-feed/failure-text.ts bankRefusalMessage,banking,platform.delta.05,"src/lib/bank-feed/failure-text.ts:bankRefusalMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)",todo,
 api.customers.personal_number_shape.expand_personnummer_to_12,parties,platform.delta.07,src/lib/invariants/personal-number-shape.ts:expandPersonnummerTo12,done,services/api/src/api/customers/personal_number_shape.py (parties.delta.03 part 1)
-api.tax.service.generate_sru_submission,tax,platform.delta.07,src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission (tests only),todo,
+api.tax.service.generate_sru_submission,tax,platform.delta.07,src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission (tests only),done,ported by tax.api.01: api.tax.ink2.sru_generator.generate_sru_submission
 api.tax.service.generate_ne_sru_submission,tax,platform.delta.07,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission (tests only),todo,
 api.reports.service.build_eskd_file,reports,platform.delta.07,src/lib/reports/vat-eskd-file.ts:buildESkdFile (tests only),todo,
 api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/file.ts:buildForaFile (tests only),done,api.salary.fora.file.build_fora_file by salary.api.11; the stub is gone
@@ -1851,6 +1851,10 @@ web:apps/web/src/lib/payments/bank-days.ts,banking,salary.web.05,"src/lib/paymen
 agent:src/lib/operations/agi-filings.ts operations,agent,salary (mcp_tools rows),the operation registry (agent.api.17) that defines gnubok_mark_agi_period_filed: it completes the month's system-generated AGI deadline,todo,
 api.reports.service.has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:hasEuTrade,todo,
 api.reports.service.helarsmoms_has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade,todo,
+api.closing.asset_building_tax.load_building_tax_adjustment,closing,tax.api.01,src/lib/bokslut/assets/building-tax-service.ts:loadBuildingTaxAdjustment,todo,
+api.closing.service.MEMBERSHIP_FEE_ACCOUNT,closing,tax.api.01,"src/lib/reports/tax-adjustments.ts:MEMBERSHIP_FEE_ACCOUNT re-exported by tax-adjustment-service.ts (value stub, RULINGS ruling 1)",todo,
+api.closing.service.get_schablonintakt_rate,closing,tax.api.01,"src/lib/bokslut/reserves/periodiseringsfond-service.ts:getSchablonintaktRate (real body ported ahead, pinned by tests/parity/tax/test_parity_ink2.py)",todo,
+api.reports.sign_reclassification,reports,tax.api.01,"src/lib/reports/sign-reclassification.ts (real bodies ported ahead, pinned by tests/parity/tax/test_parity_ink2.py; reports.api.07 adds its tests)",todo,
 api.auth.service.generate_invite_token,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:generateInviteToken (auth.api.01 ports it as api.auth.invite_tokens),done,"implemented by auth.api.01 (api.auth.invite_tokens, re-exported by api.auth.service)"
 api.auth.service.get_invite_expiry,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:getInviteExpiry,done,"implemented by auth.api.01 (api.auth.invite_tokens, re-exported by api.auth.service)"
 api.auth.service.provision_invited_user,auth,tenancy.api.01,"@supabase/auth-js auth.admin.inviteUserByEmail (invite provisioning with signups off, via Auth0; with the ProvisionError class)",done,implemented by the auth gate: api.auth.service.provision_invited_user (Auth0 account + password-change ticket + the invite mail; tests/auth/test_invite_provisioning.py)
