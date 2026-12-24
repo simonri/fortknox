@@ -101,14 +101,6 @@ def line_item_account(item_type: str, ctx: SalaryAccountContext) -> str:
   return base
 
 
-def get_line_item_account(item_type: str, employment_type: str = "employee") -> str:
-  """`line_item_account` without a personnel category, None for a type that books no money: the resolver of the
-  previous pin, for the callers salary.delta.12-15 move to `line_item_account`."""
-  if item_type not in LINE_ITEM_ACCOUNTS:
-    return None  # type: ignore[return-value]
-  return line_item_account(item_type, SalaryAccountContext(employment_type))
-
-
 def net_deduction_account(item_type: str, benefit_type: str | None, ctx: SalaryAccountContext) -> str:
   """The account a net deduction books on without an override. A benefit payment that names its benefit lowers the
   cost of that benefit (bostad 7381, kost 7382, bil 7385); unnamed, it keeps the item type's 7385."""
@@ -172,17 +164,13 @@ def split_vacation_liability_change(employees: Sequence[VacationLiabilityWeight]
   return sorted((p for p in parts if p["amount"] != 0), key=lambda p: p["account"])
 
 
+# The wage accounts resolve per employee (line_item_account), and so does the vacation accrual's expense side
+# (vacation_liability_change_account).
 SALARY_ACCOUNTS = {
-  "SALARY_EMPLOYEE": "7210",
-  "SALARY_OWNER": "7220",
-  "SALARY_BOARD": "7240",
-  "SICK_PAY": "7281",
-  "VACATION_PAY": "7285",
   "TAX_WITHHELD": "2710",
   "AVGIFTER_EXPENSE": "7510",
   "AVGIFTER_LIABILITY": "2731",
   "ORESUTJAMNING": "3740",
-  "VACATION_ACCRUAL_EXPENSE": "7290",
   "VACATION_ACCRUAL_LIABILITY": "2920",
   "VACATION_AVGIFTER_EXPENSE": "7519",
   "VACATION_AVGIFTER_LIABILITY": "2940",

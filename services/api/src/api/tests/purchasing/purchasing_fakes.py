@@ -26,7 +26,7 @@ from sqlalchemy import text
 _LINE_ITEM_ACCOUNTS = {"mileage_taxfree": "7331", "mileage_taxable": "7332", "expense_reimbursement": "2820"}
 
 
-def get_line_item_account(item_type: str, employment_type: str = "employee") -> str:
+def base_line_item_account(item_type: str) -> str:
   return _LINE_ITEM_ACCOUNTS[item_type]
 
 
@@ -260,6 +260,6 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, purchasing_schemas, "treatment_deducts_input_vat", treatment_deducts_input_vat)
   fake_if_stubbed(monkeypatch, purchasing_schemas, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)
   fake_if_stubbed(monkeypatch, salary_service, "load_payroll_config", load_payroll_config)
-  fake_if_stubbed(monkeypatch, salary_service, "get_line_item_account", get_line_item_account)
+  fake_if_stubbed(monkeypatch, salary_service, "base_line_item_account", base_line_item_account)
   fake_if_stubbed(monkeypatch, salary_service, "find_payslip_line_for_claim", find_payslip_line_for_claim)
   fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", check_period_lock)

@@ -138,15 +138,15 @@ def test_personnummer_format(name: str, fn: Callable[..., Any], parity_fixture: 
   assert_parity(fn, parity_fixture(f"salary/{name}.expected.json.gz"))
 
 
-def test_get_line_item_account(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/get_line_item_account.expected.json.gz")
+def test_line_item_account(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   assert_parity(
-    lambda item, employment=None: (
-      account_mapping.get_line_item_account(item) if employment is None else account_mapping.get_line_item_account(item, employment)
-    ),
-    fixture,
-    args=_plain_args,
+    lambda item, ctx: account_mapping.line_item_account(item, account_mapping.SalaryAccountContext(ctx["employmentType"], ctx["personnelCategory"])),
+    parity_fixture("salary/line_item_account.expected.json.gz"),
   )
+
+
+def test_split_vacation_liability_change(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(account_mapping.split_vacation_liability_change, parity_fixture("salary/split_vacation_liability_change.expected.json.gz"))
 
 
 @pytest.fixture

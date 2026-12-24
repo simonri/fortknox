@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { getCurrentVacationYear, vacationBasisControl } from "./vacation-year";
+import {
+  getCurrentVacationYear,
+  vacationBasisAgreementPrompt,
+  vacationBasisControl,
+  vacationYearBasisNeedsAgreement,
+} from "./vacation-year";
 
-// The cases of Accounted's src/lib/salary/__tests__/vacation-year.test.ts, run against the web copy.
+// The cases of Accounted's src/lib/salary/__tests__/vacation-year.test.ts, run against the web copy (the
+// vacationYearAgreementWarnings cases are the server port's: only the API and MCP doors call it).
 describe("getCurrentVacationYear", () => {
   it("calendar basis spans Jan 1 to Dec 31 of the same year", () => {
     expect(getCurrentVacationYear("2026-09-28", "calendar")).toEqual({
@@ -83,5 +89,36 @@ describe("vacationBasisControl", () => {
     expect(vacationBasisControl(undefined, false)).toEqual({
       state: "checking",
     });
+  });
+});
+
+describe("vacationYearBasisNeedsAgreement (semesterlagen 2 a §, 3 §)", () => {
+  it("the statutory 1 April to 31 March year stands without a kollektivavtal", () => {
+    expect(vacationYearBasisNeedsAgreement("statutory_apr_mar")).toBe(false);
+  });
+
+  it("the calendar year needs one", () => {
+    expect(vacationYearBasisNeedsAgreement("calendar")).toBe(true);
+  });
+});
+
+describe("vacationBasisAgreementPrompt", () => {
+  it("says nothing about the statutory year, saved or being chosen", () => {
+    expect(
+      vacationBasisAgreementPrompt("statutory_apr_mar", "statutory_apr_mar"),
+    ).toBe("none");
+    expect(vacationBasisAgreementPrompt("calendar", "statutory_apr_mar")).toBe(
+      "none",
+    );
+  });
+
+  it("a quiet note for a calendar year already saved", () => {
+    expect(vacationBasisAgreementPrompt("calendar", "calendar")).toBe("note");
+  });
+
+  it("asks for the confirmation while the calendar year is being chosen", () => {
+    expect(vacationBasisAgreementPrompt("statutory_apr_mar", "calendar")).toBe(
+      "confirm",
+    );
   });
 });

@@ -4,7 +4,7 @@ parts not ported yet (PLAN 4.10)."""
 from typing import Any
 
 from api.common.port_stub import PortStub
-from api.salary.account_mapping import get_line_item_account
+from api.salary.account_mapping import base_line_item_account
 from api.salary.agi.xml_generator import generate_agi_xml
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
 from api.salary.expense_claim_lines import find_payslip_line_for_claim
@@ -43,6 +43,7 @@ __all__ = [
   "JamkningIssue",
   "PayslipLinkEmail",
   "SalaryCalculationPolicySchema",
+  "base_line_item_account",
   "build_payslip_link_email",
   "compute_medelantal_anstallda",
   "decrypt_personnummer",
@@ -51,7 +52,6 @@ __all__ = [
   "extract_last4",
   "find_payslip_line_for_claim",
   "generate_agi_xml",
-  "get_line_item_account",
   "has_medelantal_override",
   "is_svea_bank_iban",
   "list_salary_payment_files",

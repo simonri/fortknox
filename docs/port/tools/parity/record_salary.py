@@ -20,7 +20,8 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | calculate_age.expected.json.gz                | src/lib/salary/personnummer-format.ts#calculateAge           | api.salary.personnummer.calculate_age                   |
 | calculate_age_at_year_start.expected.json.gz  | src/lib/salary/personnummer-format.ts#calculateAgeAtYearStart| api.salary.personnummer.calculate_age_at_year_start     |
 | expand_personnummer_to_12.expected.json.gz    | src/lib/salary/personnummer-format.ts#expandPersonnummerTo12 | api.salary.personnummer.expand_personnummer_to_12       |
-| get_line_item_account.expected.json.gz        | src/lib/salary/account-mapping.ts#getLineItemAccount         | api.salary.account_mapping.get_line_item_account        |
+| line_item_account.expected.json.gz            | src/lib/salary/account-mapping.ts#lineItemAccount            | api.salary.account_mapping.line_item_account            |
+| split_vacation_liability_change.expected.json.gz | src/lib/salary/account-mapping.ts#splitVacationLiabilityChange | api.salary.account_mapping.split_vacation_liability_change |
 | pain001.expected.json.gz                      | parity:salary_payment_oracle.ts#pain001At (generatePain001)  | api.salary.payment.pain001_generator.generate_pain001   |
 | bg_lb.expected.json.gz                        | parity:salary_payment_oracle.ts#bgLbAt (generateBgLb)        | api.salary.payment.bg_lb_generator.generate_bg_lb       |
 | bg_lb_tax_payment.expected.json.gz            | parity:salary_payment_oracle.ts#bankgiroPaymentBgLbAt        | api.salary.payment.bg_lb_generator.generate_bankgiro_payment_bg_lb |
@@ -102,7 +103,6 @@ LINE_ITEM_TYPES = [
   "oresavrundning",
   "correction",
   "other",
-  "unknown_type",
 ]
 PREMIUM_TYPES = ["overtime_50", "overtime_100", "ob_weekday_evening", "ob_weekend", "ob_night", "ob_holiday"]
 HOLIDAY_FROM = date(2025, 12, 1)
@@ -759,17 +759,34 @@ def main() -> None:
     record(
       "src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t
     )
-    employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
-    record(
-      "src/lib/salary/account-mapping.ts",
-      "getLineItemAccount",
-      [[item, emp] for item in LINE_ITEM_TYPES for emp in employment],
-      SALARY / "get_line_item_account.expected.json.gz",
-      t,
-    )
+    record_accounts(t)
     # Fixtures added after the first recording draw from their own seeded stream, so adding one never reshuffles
     # the inputs (and so the bytes) of the fixtures above.
     record_booking(t)
+
+
+def record_accounts(t: Path) -> None:
+  """The account resolver and the 7090/7290 split (recorded at f55bc8614 by salary.delta.12)."""
+  module = "src/lib/salary/account-mapping.ts"
+  rng = random.Random(f"{SEED}:accounts")
+  contexts = [
+    {"employmentType": employment, "personnelCategory": category}
+    for employment in ("employee", "company_owner", "board_member", "contractor")
+    for category in ("tjansteman", "arbetare", None)
+  ]
+  record(module, "lineItemAccount", [[i, c] for i in LINE_ITEM_TYPES for c in contexts], SALARY / "line_item_account.expected.json.gz", t)
+
+  def amount(top: int) -> float:
+    return rng.choice([rng.randint(0, top * 100) / 100, rng.randint(0, top), rng.uniform(0, top)])
+
+  splits: list[list[object]] = []
+  for _ in range(1_500):
+    roster = [
+      {"account": rng.choice(["7090", "7290"]), "liability": rng.choice([1, 1, 1, 0, -1]) * amount(80_000)}
+      for _ in range(rng.randint(0, 6))
+    ]
+    splits.append([roster, rng.choice([1, 1, -1]) * amount(50_000)])
+  record(module, "splitVacationLiabilityChange", splits, SALARY / "split_vacation_liability_change.expected.json.gz", t)
 
 
 def record_masks(t: Path) -> None:

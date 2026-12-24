@@ -4421,13 +4421,13 @@ src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,done,"cases 8/8 (t
 src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,todo,
 src/lib/salary/__tests__/vacation-category.test.ts,test,salary,21,263,done,cases 21/21 (test_vacation_category.py); at f55bc8614 by salary.delta.11
 src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,todo,
-src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows); salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
+src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,done,"cases 28/28 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows; the paging case on 1,001 booked payslips)"
 src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,todo,
 src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,todo,
 src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,todo,
 src/lib/salary/__tests__/vacation-net-days.test.ts,test,salary,9,87,todo,
-src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,salary,19,144,delta,delta b0b481b9d..f55bc8614: +77/-0; cases 8/8 (test_vacation_pay_rate.py)
-src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,delta,delta b0b481b9d..f55bc8614: +48/-1; cases 7/7 (test_vacation_year.py)
+src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,salary,19,144,done,"cases 19/19 (8 in test_vacation_pay_rate.py, all 19 in the web copy's vacation-pay-rate.test.ts; vacationDaysFromInput and the semestertillägg field helpers are web only)"
+src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,done,cases 14/14 (11 in test_vacation_year.py; the 3 vacationBasisAgreementPrompt cases in the web copy's vacation-year.test.ts)
 src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,todo,
 src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,todo,
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,salary,11,74,done,cases 11/11 (test_vaxa_stod.py)

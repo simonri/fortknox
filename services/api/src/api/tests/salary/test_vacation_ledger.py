@@ -1,4 +1,5 @@
-"""Port of src/lib/salary/__tests__/vacation-ledger.test.ts (21 cases): vacation-year boundaries and the ledger sync.
+"""Port of src/lib/salary/__tests__/vacation-ledger.test.ts (28 cases): vacation-year boundaries, the ledger sync
+and the paid days of a semesterår.
 
 The TS queued the company_settings basis, the employee, the opening balances, the open ledger rows and the booked
 run rows, and captured the upsert payload. Here they are rows in the migrated database and the payload is what the
@@ -294,6 +295,35 @@ class TestSyncVacationLedgerForEmployees:
     await rename_table(session, "employees")
     result = await sync_vacation_ledger_for_employees(session, company, ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"], "2026-07-13")
     assert result["ok"] is False
+
+
+@pytest.mark.asyncio
+class TestSyncPast1000BookedPayslips:
+  async def test_counts_the_vacation_days_of_every_booked_payslip_not_the_first_1000(self, ledger: Ledger) -> None:
+    await ledger.seed()
+    run = await insert_run(ledger.session, ledger.company, ledger.user.id, period_month=6, status="booked")
+    params = {"c": ledger.company, "e": ledger.employee_id, "r": run}
+    # A period holds one booked run, so the other 1,000 payslips are in later years, outside the ledger year.
+    await ledger.session.execute(
+      text(
+        "INSERT INTO salary_runs (id, company_id, user_id, period_year, period_month, payment_date, status, voucher_series) "
+        + "SELECT gen_random_uuid(), company_id, user_id, 2100 + n / 12, n % 12 + 1, payment_date, status, voucher_series "
+        + "FROM salary_runs, generate_series(1, 1000) AS n WHERE id = :r AND company_id = :c"
+      ),
+      {"c": ledger.company, "r": run},
+    )
+    payslips = (
+      "INSERT INTO salary_run_employees (id, salary_run_id, employee_id, company_id, employment_degree, monthly_salary, salary_type, vacation_days_taken) "
+      + "SELECT {id}, r.id, :e, :c, 100, 30000, 'monthly', {days} FROM salary_runs r WHERE r.company_id = :c AND {where}"
+    )
+    await ledger.session.execute(text(payslips.format(id="gen_random_uuid()", days=0, where="r.id <> :r")), params)
+    # The payslip with the days sorts last, past the first 1,000.
+    await ledger.session.execute(text(payslips.format(id="'ffffffff-ffff-4fff-bfff-ffffffffffff'", days=3, where="r.id = :r")), params)
+    count = await ledger.session.scalar(text("SELECT count(*) FROM salary_run_employees WHERE employee_id = :e"), {"e": ledger.employee_id})
+    assert count == 1001
+
+    assert (await ledger.sync("2026-07-13"))["ok"] is True
+    assert (await ledger.rows())[0]["taken_days"] == 3
 
 
 @pytest.mark.asyncio
