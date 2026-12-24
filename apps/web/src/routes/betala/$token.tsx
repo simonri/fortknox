@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  PaymentSigningLinkPage,
-  type SigningLinkPageData,
-} from "@/components/payments/PaymentSigningLinkPage";
+import { PaymentSigningLinkPage } from "@/components/payments/PaymentSigningLinkPage";
+import type { SigningLinkPageData } from "@/components/payments/signing-links-client";
 import { StandaloneMessage } from "@/components/standalone/StandalonePage";
 import { readLinkPage } from "@/lib/bank-feed/link-page";
 
