@@ -18,8 +18,8 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping import engine
 from api.bookkeeping.rows import pg_row
-from api.common.db import ActorType, DBContext, set_session_context
 from api.bookkeeping.service import TargetPeriodLockedError
+from api.common.db import ActorType, DBContext, set_session_context
 from api.invoices import service as invoices_service
 from api.models.user import User
 from api.supplier_invoices import registration_first
