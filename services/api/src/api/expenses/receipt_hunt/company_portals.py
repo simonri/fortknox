@@ -142,8 +142,9 @@ def normalize_portal_url(value: str | None) -> PortalUrlResult:
   href, origin, host = url_href(text), url_origin(text), url_hostname(text)
   if href is None or origin is None or host is None:
     return _REFUSED
-  # Credentials sit between the scheme and the host in the serialized link.
-  if not href.startswith(origin) or not _DOTTED_HOST.match(host):
+  # Credentials sit between the scheme and the host in the serialized link, so without any the origin is followed by the
+  # path's "/". The "/" matters: a user name can start with the host itself ("https://telia.se:pw@telia.se/").
+  if not href.startswith(origin + "/") or not _DOTTED_HOST.match(host):
     return _REFUSED
   if url_pathname(text) == "/" and not fragment and href.endswith("/"):
     href = href[:-1]

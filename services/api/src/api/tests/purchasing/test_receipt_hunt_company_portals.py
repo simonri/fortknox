@@ -117,6 +117,23 @@ class TestNormalizePortalUrl:
     assert normalize_portal_url("https://user:pass@minasidor.telia.se") == {"ok": False}
     assert normalize_portal_url("user@minasidor.telia.se") == {"ok": False}
 
+  @pytest.mark.parametrize(
+    "link",
+    [
+      "https://telia.se@telia.se/",
+      "https://telia.se:pw@telia.se/a",
+      "https://telia.se.@telia.se",
+      "https://telia.se:8443@telia.se:8443/",
+      "telia.se@telia.se",
+      "https://:pw@telia.se",
+    ],
+  )
+  def test_refuses_a_user_name_that_starts_with_the_links_own_host(self, link: str) -> None:
+    assert normalize_portal_url(link) == {"ok": False}
+
+  def test_an_empty_user_name_is_no_credential_and_is_left_out(self) -> None:
+    assert normalize_portal_url("https://@telia.se/a") == ok("https://telia.se/a")
+
   def test_refuses_a_host_without_a_dot_whitespace_and_nothing_at_all(self) -> None:
     for bad in ("localhost", "https://localhost:3000", "https://telia.", "minasidor telia.se", "", "   ", None):
       assert normalize_portal_url(bad) == {"ok": False}, bad
