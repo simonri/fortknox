@@ -4,7 +4,7 @@ src/extensions/general/invoice-inbox/index.ts, purchasing.api.02).
 Every shared-domain recipient is read (#2181): one mail can name the same inbox under two tags, or two inboxes at
 once. Each addressed inbox gets the mail's attachments filed (signature-sized inline images ignored, a body-only mail rendered to
 a PDF underlag, as is the body of a mail whose every attachment was refused, a Gmail "forward as attachment" unwrapped),
-and one InboundMailReceived history record whatever became of it. A young mail over the per-minute cap is handed back to
+one InboundMailReceived history record whatever became of it, and the mail itself recorded as an arrival. A young mail over the per-minute cap is handed back to
 Resend with a 429 before anything is filed or recorded. The fan-out is capped at five inboxes; the rest are recorded as fan_out_capped, never downloaded.
 
 The TS wrote with a service-role client (the webhook has no user): here the handler uses the request's session with a
@@ -34,6 +34,7 @@ from api.supplier_invoices.email_body_underlag import (
   normalise_content_id,
   render_email_body_underlag,
 )
+from api.supplier_invoices.inbound_arrival import record_inbound_mail_arrivals
 from api.supplier_invoices.inbox_common import check_inbox_quota, extension_log, respond, retry_after_header
 from api.supplier_invoices.inbox_provisioning import inbox_receives_mail
 from api.supplier_invoices.mail_parser import parse_eml
@@ -669,6 +670,25 @@ async def inbound(request: Request, _ctx: Any) -> Response:
         "attachments": [],
       },
     )
+
+  # The mail itself, per company that took it in: sender, text, headers and the whole .eml. After the filing so what it
+  # produced is known; best effort, it never changes the answer below.
+  await record_inbound_mail_arrivals(
+    session,
+    email=full_email,
+    event={"email_id": email_id, "from": from_, "to": to, "subject": subject, "message_id": message_id, "created_at": created_at},
+    targets=[
+      {
+        "company_id": target["companyId"],
+        "inbox_id": target["inboxId"],
+        "tags": target["tags"],
+        "reason": outcome.get("reason"),
+        "inbox_item_id": outcome.get("inbox_item_id"),
+        "attachments": outcome["attachments"],
+      }
+      for target, outcome in outcomes
+    ],
+  )
 
   def summary(outcome: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"processed": outcome["processed"]}

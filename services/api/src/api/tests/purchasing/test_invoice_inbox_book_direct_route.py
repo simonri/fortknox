@@ -7,8 +7,8 @@ the TS queued an answer for a compare-and-set that matched no row. What the TS r
 off the rows here: the claim, the bank row's link, the document's link and their basis. The agent module's collaborators
 the TS mocked (the pair guard, the paired receipt's follow-up, the suggestion log) are replaced on api.agent.service.
 
-The door's rules at the pin are lib/operations/inbox-book-direct.ts, agent's module: the cases of a rule the previous
-pin's door does not have wait for that stub.
+The door's rules at the pin are lib/operations/inbox-book-direct.ts, agent's module: every case past the
+body's own 400s waits for that stub.
 """
 
 import json
@@ -203,18 +203,38 @@ def error_of(response: Response) -> dict[str, Any]:
   return body_of(response)["error"]
 
 
+class TestTheDoorToTheSharedRules:
+  """Python-only: what the route hands api.agent.service.book_inbox_item_directly and what it answers."""
+
+  async def test_answers_the_booking_or_the_refusal_as_given(self, door: Door, monkeypatch: pytest.MonkeyPatch) -> None:
+    item, tx = str(uuid4()), str(uuid4())
+    booked = Fake({"ok": True, "journal_entry": {"id": "je-1"}, "transaction_id": tx})
+    monkeypatch.setattr(agent, "book_inbox_item_directly", booked)
+    response = await door.book(item, transaction_id=tx)
+    assert (response.status_code, body_of(response)) == (200, {"data": {"journal_entry": {"id": "je-1"}, "inbox_item_id": item, "transaction_id": tx}})
+    [(ctx, asked, body)] = booked.calls
+    assert (ctx.company_id, ctx.user_id, asked, str(body["transaction_id"])) == (door.company, door.user.id, item, tx)
+
+    refusal = Response(status_code=409)
+    booked.result = {"ok": False, "response": refusal}
+    assert await door.book(item) is refusal
+
+
 class TestBookDirectRefusals:
   async def test_returns_400_when_body_is_invalid(self, door: Door) -> None:
     assert (await door.book(str(uuid4()), {"fiscal_period_id": "not-a-uuid"})).status_code == 400
 
+  @NEEDS_DOOR
   async def test_returns_404_when_inbox_item_not_found(self, door: Door) -> None:
     assert (await door.book(str(uuid4()))).status_code == 404
 
+  @NEEDS_DOOR
   async def test_returns_409_when_item_already_linked_to_a_supplier_invoice(self, door: Door) -> None:
     item = await door.item()
     await door.point("invoice_inbox_items", item, "created_supplier_invoice_id", str(uuid4()))
     assert (await door.book(item)).status_code == 409
 
+  @NEEDS_DOOR
   async def test_returns_409_when_item_already_has_a_journal_entry(self, door: Door) -> None:
     item = await door.item()
     await door.point("invoice_inbox_items", item, "created_journal_entry_id", await door.other_entry())
@@ -279,10 +299,12 @@ class TestBookDirectRefusals:
     assert (await door.book(await door.item(), lines=lines)).status_code == 400
     assert door.entries == []
 
+  @NEEDS_DOOR
   async def test_returns_404_when_transaction_id_is_provided_but_not_found(self, door: Door) -> None:
     assert (await door.book(await door.item(), transaction_id=str(uuid4()))).status_code == 404
     assert door.entries == []
 
+  @NEEDS_DOOR
   async def test_returns_409_when_transaction_is_already_booked(self, door: Door) -> None:
     tx = await door.bank_row()
     await door.point("transactions", tx, "journal_entry_id", await door.other_entry())
@@ -311,6 +333,7 @@ class TestBookDirectRefusals:
 
 
 class TestBookDirect:
+  @NEEDS_DOOR
   async def test_books_a_standalone_entry_and_links_the_document(self, door: Door) -> None:
     document = await door.document()
     item = await door.item(document_id=document)
@@ -352,6 +375,7 @@ class TestBookDirect:
     assert checks == [{"id": "already_booked", "result": "pass", "detail": None}, {"id": "currency", "result": "pass", "detail": None}]
     assert door.bank_decision.calls == []
 
+  @NEEDS_DOOR
   async def test_records_nothing_when_the_verifikat_is_refused(self, door: Door) -> None:
     door.engine_error = RuntimeError("locked")
     item = await door.item(document_id=await door.document())
@@ -360,12 +384,14 @@ class TestBookDirect:
     assert door.inbox_decision.calls == []
     await door.expect_item_open(item)
 
+  @NEEDS_DOOR
   async def test_posts_each_line_with_its_own_dimensions_bag(self, door: Door) -> None:
     """The dialog tags lines one by one."""
     lines = [{**line("6540", 79.2, 0), "dimensions": {"1": "KS01", "6": "P001"}}, line("2641", 19.8, 0), line("1930", 0, 99)]
     assert (await door.book(await door.item(), lines=lines)).status_code == 200
     assert [posted.get("dimensions") for posted in door.entries[0]["lines"]] == [{"1": "KS01", "6": "P001"}, None, None]
 
+  @NEEDS_DOOR
   async def test_books_with_transaction_link(self, door: Door) -> None:
     """source_type=bank_transaction, source_id=transaction.id."""
     item, tx = await door.item(document_id=await door.document()), await door.bank_row()
@@ -407,6 +433,7 @@ class TestBookDirect:
     assert (str(booked["journal_entry_id"]), booked["link_basis"], booked["link_evidence"]) == (door.entry_ids[0], "user_created", evidence)
     assert await door.document_link(document) == (door.entry_ids[0], "user_created", evidence)
 
+  @NEEDS_DOOR
   async def test_keeps_an_existing_match_when_the_caller_omits_transaction_id(self, door: Door) -> None:
     tx = await door.bank_row()
     item = await door.item(document_id=await door.document(), matched_transaction_id=tx)
@@ -501,28 +528,34 @@ class TestBookDirectChannelContextNotes:
   """The chat answers (representation deltagare + syfte, sender note) reach the verifikat even through callers that
   never saw the chat: an absent notes field defaults to the rendered context."""
 
+  @NEEDS_DOOR
   async def test_defaults_notes_to_the_rendered_channel_context_when_the_request_sends_none(self, door: Door) -> None:
     item = await door.item(document_id=await door.document(), channel_context=WA_CONTEXT)
     assert (await door.book(item)).status_code == 200
     assert door.entries[0]["notes"] == "Representation: Anna Berg (Volvo), Jakob W · Syfte: uppföljning av avtal"
 
+  @NEEDS_DOOR
   async def test_lets_caller_supplied_notes_win_over_the_channel_context(self, door: Door) -> None:
     assert (await door.book(await door.item(channel_context=WA_CONTEXT), notes="Min egen anteckning")).status_code == 200
     assert door.entries[0]["notes"] == "Min egen anteckning"
 
+  @NEEDS_DOOR
   async def test_honors_an_explicitly_cleared_notes_field_instead_of_resurrecting_the_chat_context(self, door: Door) -> None:
     assert (await door.book(await door.item(channel_context=WA_CONTEXT), notes="")).status_code == 200
     assert door.entries[0].get("notes") is None
 
+  @NEEDS_DOOR
   async def test_treats_a_whitespace_only_notes_value_as_cleared(self, door: Door) -> None:
     assert (await door.book(await door.item(channel_context=WA_CONTEXT), notes="   ")).status_code == 200
     assert door.entries[0].get("notes") is None
 
+  @NEEDS_DOOR
   async def test_never_defaults_an_unreviewed_caption_onto_the_verifikat(self, door: Door) -> None:
     item = await door.item(channel_context={"channel": "whatsapp", "caption": "kvittot från igår, Annas sjukbesök, hon betalade"})
     assert (await door.book(item)).status_code == 200
     assert door.entries[0].get("notes") is None
 
+  @NEEDS_DOOR
   async def test_leaves_notes_undefined_when_the_item_has_no_channel_context(self, door: Door) -> None:
     assert (await door.book(await door.item(document_id=await door.document()))).status_code == 200
     assert door.entries[0].get("notes") is None
@@ -578,6 +611,7 @@ class TestBookDirectForeignCurrencyUnderlag:
     assert (await fetch_row(door.session, "transactions", tx))["journal_entry_id"] is None
     await door.expect_item_open(item)
 
+  @NEEDS_DOOR
   async def test_books_kronor_typed_by_hand_against_2893_with_reverse_charge_lines_with_no_bank_row(self, door: Door) -> None:
     """The way a receipt somebody paid privately is booked: no bank row, the owner's account credited, reverse charge on
     the kronor amount."""
@@ -596,10 +630,12 @@ class TestBookDirectForeignCurrencyUnderlag:
     ]
     assert await door.document_link(document) == (door.entry_ids[0], "user_created", None)
 
+  @NEEDS_DOOR
   async def test_books_kronor_typed_by_hand_against_1930_with_no_bank_row(self, door: Door) -> None:
     assert (await door.book(await door.item(extracted=extraction("EUR")), lines=SEK_AGAINST_BANK)).status_code == 200
     assert door.entries[0]["source_type"] == "inbox_item"
 
+  @NEEDS_DOOR
   async def test_books_a_foreign_underlag_against_its_bank_row_at_the_bank_row_amount(self, door: Door) -> None:
     item, tx = await door.item(document_id=await door.document(), extracted=extraction("EUR")), await door.bank_row(-1150)
     assert (await door.book(item, lines=SEK_AGAINST_BANK, transaction_id=tx)).status_code == 200
@@ -608,12 +644,14 @@ class TestBookDirectForeignCurrencyUnderlag:
     [context] = input_["bank_booking_context"]
     assert (context["transaction_id"], context["amount"], context["currency"], context["settlement_account"]) == (tx, -1150, "SEK", "1930")
 
+  @NEEDS_DOOR
   async def test_books_the_document_total_when_the_bank_row_it_is_booked_against_has_that_kronor_amount(self, door: Door) -> None:
     """The bank drew exactly the figure on the receipt: the currency was read wrongly, or the rate was one."""
     item, tx = await door.item(extracted=extraction("EUR")), await door.bank_row(-100)
     assert (await door.book(item, lines=FACE_COST_AND_BANK, transaction_id=tx)).status_code == 200
     assert len(door.entries) == 1
 
+  @NEEDS_DOOR
   async def test_does_not_compare_when_no_total_was_read_from_a_foreign_underlag(self, door: Door) -> None:
     assert (await door.book(await door.item(extracted=extraction("EUR", None)), lines=FACE_COST_AND_BANK)).status_code == 200
 
@@ -626,6 +664,7 @@ class TestBookDirectForeignCurrencyUnderlag:
     assert (error["code"], error["details"]) == ("TX_MISSING_SEK_VALUE", {"currency": "EUR", "transaction_id": tx})
     assert door.entries == []
 
+  @NEEDS_DOOR
   async def test_books_a_foreign_underlag_against_a_foreign_currency_bank_row_that_stores_its_kronor_amount(self, door: Door) -> None:
     cash = await insert_cash_account(door.session, door.company, ledger_account="1931", currency="EUR")
     tx = await door.bank_row(-100, currency="EUR", amount_sek=-1150, exchange_rate=11.5, cash_account_id=cash)
@@ -634,6 +673,7 @@ class TestBookDirectForeignCurrencyUnderlag:
     assert door.entries[0]["bank_booking_context"][0]["settlement_account"] == "1931"
     assert str((await fetch_row(door.session, "transactions", tx))["journal_entry_id"]) == door.entry_ids[0]
 
+  @NEEDS_DOOR
   @pytest.mark.parametrize("currency", ["SEK", "sek", None], ids=["SEK", "lower-case sek", "no currency read from the document"])
   async def test_still_books_a_standalone_verifikat_for_a_sek_underlag_at_its_own_total(self, door: Door, currency: str | None) -> None:
     """A SEK underlag's own total is kronor: VALID_BODY credits the bank with exactly the document total."""

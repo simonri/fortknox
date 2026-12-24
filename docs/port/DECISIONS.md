@@ -1711,3 +1711,6 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-24] purchasing.delta.06 (part 2): POST /items/:id/attach-document is removed, as upstream did; the web app never called it.
 - [2026-12-24] purchasing.delta.06 (part 3): POST /upload and /upload/complete no longer take matched_transaction_id or skip_extraction, as upstream; both are ignored if sent. The pipeline keeps skipExtraction, as upload-and-extract.ts does.
 - [2026-12-24] purchasing.delta.06 (fix): match on arrival reads a Peppol item from its archived UBL as upstream: BankMatchRefreshRules carries the optional peppol_reader and INBOX_BANK_MATCH_RULES binds it.
+- [2026-12-24] purchasing.delta.07 (part 1): GET /items/:id/history, PUT /items/:id/extracted-data and POST /items/:id/match-supplier of the invoice inbox are removed, as upstream did; the web app never called them.
+- [2026-12-24] purchasing.delta.07 (part 1): book-direct calls agent's stub book_inbox_item_directly instead of keeping the previous pin's door until agent.api.20: the door posts verifikat, and head's guards (paired underlag, VAT, competing bookings) live only in the shared function.
+- [2026-12-24] purchasing.delta.07 (part 1): the inbox routes' own viewer gate (_writer) is removed: the /extensions/ext dispatcher refuses viewers on every write method, as upstream's does.

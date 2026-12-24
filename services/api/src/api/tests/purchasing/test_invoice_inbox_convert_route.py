@@ -16,6 +16,7 @@ import csv
 import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -28,6 +29,7 @@ from api.bookkeeping.rows import pg_row
 from api.bookkeeping.supplier_invoice_entries import build_supplier_invoice_registration_entry_input
 from api.currency import riksbanken
 from api.models.user import User
+from api.supplier_invoices import inbox_item_routes
 from api.tests.banking.conftest import insert_document, insert_inbox_item, replica
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.port_manifest import CLOSED, MANIFEST
@@ -320,6 +322,27 @@ class TestConvert:
     assert data["id"] == str(created["id"])
     assert data["inbox_item_id"] == item_id
     assert str((await fetch_row(session, "invoice_inbox_items", item_id))["created_supplier_invoice_id"]) == str(created["id"])
+
+  async def test_passes_the_conversions_warnings_on(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Python-only: a non-blocking note of the conversion reaches the answer, as code and Swedish message."""
+    outcome = SimpleNamespace(
+      ok=True,
+      dry_run=False,
+      data={"invoice": {"id": "si-1"}, "items": []},
+      warnings=[{"code": "PAYEE_DETAILS_MISSING", "message_sv": "Bankuppgifter saknas.", "message_en": "Bank details are missing."}],
+    )
+
+    async def converted(*_a: Any, **_k: Any) -> Any:
+      return outcome
+
+    monkeypatch.setattr(inbox_item_routes, "convert_inbox_item_to_supplier_invoice", converted)
+    response, _ = await convert(session, company, user, str(uuid4()), world["body"])
+    assert body_of(response)["warnings"] == [{"code": "PAYEE_DETAILS_MISSING", "message": "Bankuppgifter saknas."}]
+    outcome.warnings = []
+    response, _ = await convert(session, company, user, str(uuid4()), world["body"])
+    assert "warnings" not in body_of(response)
 
   async def test_defaults_the_supplier_invoice_notes_to_the_rendered_whatsapp_channel_context(
     self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]

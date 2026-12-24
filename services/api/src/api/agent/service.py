@@ -479,7 +479,7 @@ async def find_underlag_candidates(session: AsyncSession, company_id: UUID | str
 async def book_inbox_item_directly(ctx: Any, inbox_item_id: str, body: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/operations/inbox-book-direct.ts bookInboxItemDirectly (ctx = OperationContext {session, company_id, user_id,
   log} with request_id): the rules of POST /items/{id}/book-direct and of the Inkorg's one click, on a
-  BookInboxItemDirectlySchema body. Answers `{ok: true, journalEntry, transactionId}` or `{ok: false, response}` (the
+  BookInboxItemDirectlySchema body. Answers `{ok: true, journal_entry, transaction_id}` or `{ok: false, response}` (the
   refusal already rendered). Stub (PLAN 4.10), needed by documents.tests.02 (the booking doors' underlag)."""
   raise PortStub("src/lib/operations/inbox-book-direct.ts:bookInboxItemDirectly")
 

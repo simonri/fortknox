@@ -1,7 +1,7 @@
 """The invoice-inbox item routes (src/extensions/general/invoice-inbox/index.ts, purchasing.api.02): list and read
-items, the processing timeline, the credit target, field edits and a wholesale BYO reading, supplier and transaction
-matches, delete, convert to a supplier invoice, direct booking, bulk booking, the booking suggestion, the purchases
-still missing their underlag and the received-mail history.
+items, the credit target, field edits, the purchase category, transaction matches, delete, convert to a supplier
+invoice, direct booking, bulk booking, the booking suggestion, the purchases still missing their underlag and the
+received-mail history.
 
 Each supabase call of the TS was its own statement: here each read runs in a savepoint (api.documents.repository.fetch)
 and hands back the error the way supabase-js did, so the route goes on as the TS did.
@@ -21,20 +21,16 @@ from api.agent import service as agent_service
 from api.agent.inbox_bank_match import never_checked, never_checked_to_check
 from api.agent.inbox_pairings import read_inbox_pairings
 from api.arkiv import service as arkiv
-from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
-from api.bookkeeping import engine, voucher_warnings_guard
-from api.bookkeeping.document_service import link_to_journal_entry
-from api.bookkeeping.invoice_entries import bank_booking_context
+from api.bookkeeping import voucher_warnings_guard
 from api.bookkeeping.mapping_engine import evaluate_mapping_rules
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_row
-from api.bookkeeping.service import bookkeeping_error_response, link_basis_columns
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.common.api_schemas.banking import BookInboxItemDirectlySchema, DashboardBulkBookInboxSchema
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.errors import error_response_from_code
 from api.common.js_error import error_message
-from api.common.js_json import js_stringify, js_to_number, to_js_value
+from api.common.js_json import js_to_number
 from api.common.logger import create_logger
 from api.common.zod import ZodValidationError, js_trim, parse, zod_output
 from api.companies.entity_type import resolve_company_entity_type
@@ -42,7 +38,6 @@ from api.currency.currency_utils import resolve_sek_amount_or_null
 from api.documents import inbox_bank_match, repository
 from api.documents.bank_match.fit import document_fit_gate
 from api.documents.bank_match.known_cards import read_card_known, read_card_of, read_known_cards
-from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.documents.inbox_item_actions import (
   UpdateInboxItemFieldsSchema,
@@ -53,7 +48,7 @@ from api.documents.inbox_item_actions import (
 )
 from api.documents.inbox_item_state import INBOX_ITEM_DOCUMENT_HOLD, with_document_hold
 from api.documents.inbox_kind import resolve_inbox_kind
-from api.documents.inbox_match import match_inbox_item_supplier, match_inbox_item_transaction
+from api.documents.inbox_match import match_inbox_item_transaction
 from api.documents.inbox_purchase_category import SetInboxPurchaseCategorySchema, set_inbox_item_purchase_category
 from api.documents.inkorg_decision import nothing_read
 from api.documents.inkorg_items import inbox_scope
@@ -68,12 +63,10 @@ from api.invoices.peppol_reading import peppol_reader
 from api.money import round_ore, to_double
 from api.parties.vendor_logos import read as vendor_logos
 from api.supplier_invoices import credit_target, upload_and_extract
-from api.supplier_invoices.extract_invoice_fields import parse_extraction_schema
 from api.supplier_invoices.fallback_kontering import build_fallback_kontering_lines
 from api.supplier_invoices.inbox_common import (
   CHECK_NEVER_CHECKED_ACTOR,
   BodyError,
-  check_inbox_quota,
   error_log,
   extension_log,
   failure_response,
@@ -87,7 +80,6 @@ from api.supplier_invoices.inbox_common import (
 from api.supplier_invoices.inbox_purchase_category import resolve_inbox_purchase_category_choices
 from api.supplier_invoices.invoice_words_account import accounts_moved_by_invoice_words, reading_lines_for_words
 from api.supplier_invoices.provider_retry import reading_retry_of
-from api.suppliers.match import match_supplier_id
 from api.transactions import categorize_core, filed_vat_categorize
 from api.transactions.purchases_without_underlag import fetch_purchases_without_underlag
 
@@ -302,41 +294,6 @@ def _supplier_name(reading: Any) -> str | None:
   return js_trim(name) if isinstance(name, str) else None
 
 
-# ── GET /items/:id/history ────────────────────────────────────────────────────────────────────────────────────────
-
-
-async def item_history(request: Request, ctx: ExtensionContext | None) -> Response:
-  if ctx is None:
-    return unauthorized()
-  item_id = path_id(request)
-  if not item_id:
-    return respond({"error": "Missing id"}, 400)
-
-  item = (
-    await repository.fetch(
-      ctx.session,
-      "SELECT id, correlation_id, company_id FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
-      {"id": item_id, "c": ctx.company_id},
-    )
-  ).first
-  if item is None:
-    return respond({"error": "Not found"}, 404)
-  if not item.get("correlation_id"):
-    return respond({"data": {"events": []}})
-
-  events = await repository.fetch(
-    ctx.session,
-    """
-      SELECT event_id, event_type, occurred_at, payload, actor, causation_id FROM processing_history
-       WHERE company_id = CAST(:c AS uuid) AND correlation_id = :corr ORDER BY occurred_at ASC LIMIT 100
-    """,
-    {"c": ctx.company_id, "corr": item["correlation_id"]},
-  )
-  if events.error is not None:
-    return respond({"error": _message(events.error)}, 500)
-  return respond({"data": {"events": [pg_row(e) for e in events.rows]}})
-
-
 # ── GET /items/:id/credit-target ──────────────────────────────────────────────────────────────────────────────────
 
 
@@ -536,100 +493,7 @@ async def set_purchase_category(request: Request, ctx: ExtensionContext | None) 
   return respond({"data": outcome["data"]})
 
 
-# ── PUT /items/:id/extracted-data ─────────────────────────────────────────────────────────────────────────────────
-
-
-async def replace_extracted_data(request: Request, ctx: ExtensionContext | None) -> Response:
-  """Replace the reading wholesale (BYO extraction): validated by the schema that gates the AI output, so downstream
-  consumers cannot tell agent-supplied from AI-extracted data."""
-  if ctx is None:
-    return unauthorized()
-  item_id = path_id(request)
-  if not item_id:
-    return respond({"error": "Missing id"}, 400)
-
-  # Rate-limited like fresh uploads: both paths inject extracted_data (ISO 27001 A.8.12, data-injection guard).
-  rl = await check_inbox_quota(ctx.session, ctx.company_id)
-  if not rl.ok:
-    return respond(
-      {"error": "För många förfrågningar, försök igen om en stund."},
-      429,
-      {"Retry-After": str(rl.retry_after_sec)} if rl.retry_after_sec else None,
-    )
-
-  try:
-    # BYO data gets 0.95 so the UI can tell it from a perfect AI parse (financial-data provenance, A.8.12).
-    extracted = {**parse_extraction_schema(await read_json(request)), "confidence": 0.95}
-  except BodyError as e:
-    return respond({"error": e.message}, 400)
-  except ZodValidationError as e:
-    return respond({"error": zod_error_message(e)}, 400)
-
-  item = (
-    await repository.fetch(
-      ctx.session,
-      "SELECT id, company_id, created_supplier_invoice_id FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
-      {"id": item_id, "c": ctx.company_id},
-    )
-  ).first
-  if item is None:
-    return respond({"error": "Not found"}, 404)
-  # Explicit tenant boundary assertion alongside the filter (V4.5.1 defense-in-depth).
-  if str(item["company_id"]) != ctx.company_id:
-    return respond({"error": "Not found"}, 404)
-  if item.get("created_supplier_invoice_id"):
-    return respond({"error": "Posten är redan kopplad till en leverantörsfaktura och kan inte ändras."}, 409)
-
-  # The agent's fields trigger the same supplier auto-link the AI path uses.
-  matched_supplier_id = await match_supplier_id(ctx.session, ctx.company_id, extracted["supplier"])
-
-  updated = await repository.fetch(
-    ctx.session,
-    """
-      UPDATE invoice_inbox_items SET extracted_data = CAST(:data AS jsonb), matched_supplier_id = CAST(:s AS uuid)
-       WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-      RETURNING id, extracted_data, matched_supplier_id
-    """,
-    {"data": _jsonb(extracted), "s": matched_supplier_id, "id": item_id, "c": ctx.company_id},
-  )
-  if updated.error is not None:
-    return respond({"error": _message(updated.error)}, 500)
-  if len(updated.rows) != 1:
-    return respond({"error": SINGLE_ROW_MESSAGE}, 500)
-
-  # Audit the BYO override (GDPR Art. 5(1)(f), SOC 2 CC9.2); a failure is logged and never blocks the response.
-  try:
-    await append_processing_history_with_session(
-      ctx.session,
-      AppendEventInput(
-        company_id=ctx.company_id,
-        correlation_id=item_id,
-        aggregate_type="Document",
-        aggregate_id=item_id,
-        event_type="DocumentExtractionOverridden",
-        payload={
-          "inbox_item_id": item_id,
-          "channel": "rest_api",
-          "has_supplier_org_number": extracted["supplier"].get("orgNumber") is not None,
-          "has_invoice_number": extracted["invoice"].get("invoiceNumber") is not None,
-          "extracted_total": extracted["totals"].get("total"),
-          "matched_supplier_id": matched_supplier_id,
-        },
-        actor={"type": "user", "id": ctx.user_id},
-        occurred_at=datetime.now(UTC),
-      ),
-    )
-  except Exception as audit_err:
-    extension_log.error("[invoice-inbox] Failed to append DocumentExtractionOverridden:", {"error": error_message(audit_err)})
-
-  return respond({"data": pg_row(updated.rows[0])})
-
-
-def _jsonb(value: Any) -> str:
-  return js_stringify(to_js_value(value))
-
-
-# ── POST /items/:id/match-supplier, /match-transaction, /unmatch-transaction ──────────────────────────────────────
+# ── POST /items/:id/match-transaction, /unmatch-transaction ──────────────────────────────────────────────────────
 
 
 async def _json_object(request: Request) -> Any:
@@ -638,29 +502,6 @@ async def _json_object(request: Request) -> Any:
   if body is None:
     raise TypeError("Cannot read properties of null")
   return body if isinstance(body, dict) else {}
-
-
-async def match_supplier(request: Request, ctx: ExtensionContext | None) -> Response:
-  """Rules in api.documents.inbox_match (v1: inbox-items.match-supplier)."""
-  if ctx is None:
-    return unauthorized()
-  item_id = path_id(request)
-  if not item_id:
-    return respond({"error": "Missing id"}, 400)
-  try:
-    body = await _json_object(request)
-  except BodyError:
-    return respond({"error": "Invalid JSON"}, 400)
-  supplier_id = body.get("supplier_id")
-  if not supplier_id or not isinstance(supplier_id, str):
-    return respond({"error": "supplier_id required"}, 400)
-
-  outcome = await match_inbox_item_supplier(operation_context(ctx), item_id, supplier_id)
-  if not outcome["ok"]:
-    return failure_response(outcome, ctx.request_id)
-  if outcome.get("dryRun"):
-    return respond({"data": outcome["preview"]})
-  return respond({"data": outcome["data"]})
 
 
 async def match_transaction(request: Request, ctx: ExtensionContext | None) -> Response:
@@ -810,16 +651,20 @@ async def convert_item(request: Request, ctx: ExtensionContext | None) -> Respon
   if outcome.dry_run:
     return respond({"data": outcome.preview})
   data = outcome.data or {}
-  return respond(
-    {
-      "data": {
-        **data["invoice"],
-        "items": data["items"],
-        "registration_journal_entry_id": data.get("registration_journal_entry_id"),
-        "inbox_item_id": data.get("inbox_item_id"),
-      }
+  answer: dict[str, Any] = {
+    "data": {
+      **data["invoice"],
+      "items": data["items"],
+      "registration_journal_entry_id": data.get("registration_journal_entry_id"),
+      "inbox_item_id": data.get("inbox_item_id"),
     }
-  )
+  }
+  # A non-blocking note, e.g. bank details the supplier card lacks. api.documents.inbox_convert (the previous pin's
+  # conversion) has none; its successor in the agent module does.
+  warnings = getattr(outcome, "warnings", None)
+  if warnings:
+    answer["warnings"] = [{"code": w["code"], "message": w["message_sv"]} for w in warnings]
+  return respond(answer)
 
 
 # ── POST /items/:id/book-direct ───────────────────────────────────────────────────────────────────────────────────
@@ -827,7 +672,8 @@ async def convert_item(request: Request, ctx: ExtensionContext | None) -> Respon
 
 async def book_direct(request: Request, ctx: ExtensionContext | None) -> Response:
   """Book the item directly as a manual verifikat (kontantmetoden, ad-hoc receipts): optionally against a bank
-  transaction, else a standalone verifikat. The source document is attached to the entry (BFL 5 kap 6 §)."""
+  transaction, else a standalone verifikat. Rules in the agent module's book_inbox_item_directly, shared with the
+  Inkorg's one click (POST /inkorg/items/{id}/book)."""
   if ctx is None:
     return unauthorized()
   item_id = path_id(request)
@@ -839,108 +685,10 @@ async def book_direct(request: Request, ctx: ExtensionContext | None) -> Respons
   except BodyError as e:
     return respond({"error": e.message}, 400)
 
-  fetched = await repository.fetch(
-    ctx.session,
-    """
-      SELECT id, document_id, status, created_supplier_invoice_id, created_journal_entry_id, matched_transaction_id, correlation_id, channel_context
-        FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-    """,
-    {"id": item_id, "c": ctx.company_id},
-  )
-  if fetched.error is not None:
-    # The real DB error, not a masked 404 (a lagging migration on a local DB was the common cause).
-    extension_log.error("[invoice-inbox/book-direct] Item lookup failed:", fetched.error)
-    return respond({"error": f"Kunde inte slå upp posten: {_message(fetched.error)}"}, 500)
-  if fetched.first is None:
-    return respond({"error": "Inbox item not found"}, 404)
-  item = pg_row(fetched.first)
-  if item.get("created_supplier_invoice_id"):
-    return respond({"error": "Posten är redan kopplad till en leverantörsfaktura."}, 409)
-  if item.get("created_journal_entry_id"):
-    return respond({"error": "Posten är redan bokförd."}, 409)
-
-  transaction: dict[str, Any] | None = None
-  body_transaction_id = _s(body.get("transaction_id"))
-  source_transaction_id = body_transaction_id if body_transaction_id is not None else item.get("matched_transaction_id")
-  if source_transaction_id:
-    tx = await repository.fetch(
-      ctx.session,
-      "SELECT id, journal_entry_id, cash_account_id, date, amount, currency FROM transactions WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
-      {"id": source_transaction_id, "c": ctx.company_id},
-    )
-    if tx.error is not None or tx.first is None:
-      return respond({"error": "Transaktion hittades inte"}, 404)
-    if tx.first.get("journal_entry_id"):
-      return respond({"error": "Transaktionen är redan bokförd"}, 409)
-    transaction = pg_row(tx.first)
-
-  # A WhatsApp item with NO notes field at all defaults to the rendered chat context; `notes: ""` is the user
-  # clearing it and stays cleared (presence decides, not truthiness). The caption is excluded.
-  if "notes" not in body:
-    effective_notes = render_channel_context_notes(item.get("channel_context"))
-  else:
-    effective_notes = js_trim(body["notes"]) or None
-
-  entry_input: dict[str, Any] = {
-    "fiscal_period_id": body["fiscal_period_id"],
-    "entry_date": body["entry_date"],
-    "description": body["description"],
-    "source_type": "bank_transaction" if body_transaction_id else "inbox_item",
-    "source_id": transaction["id"] if body_transaction_id and transaction is not None else item["id"],
-  }
-  try:
-    if transaction is not None:
-      settlement = await resolve_settlement_account(
-        ctx.session, ctx.company_id, transaction.get("cash_account_id"), create_logger("invoice-inbox.book-direct"), transaction.get("currency")
-      )
-      entry_input["bank_booking_context"] = [bank_booking_context(transaction, settlement)]
-    if effective_notes is not None:
-      entry_input["notes"] = effective_notes
-    entry_input["lines"] = body["lines"]
-    journal_entry = await engine.create_journal_entry(ctx.session, ctx.company_id, ctx.user_id, entry_input)
-  except Exception as err:
-    typed = bookkeeping_error_response(err)
-    if typed is not None:
-      return typed
-    return respond({"error": error_message(err) or "Kunde inte skapa verifikation"}, 400)
-
-  # Link the source document to the new entry. Best-effort: the entry itself is already posted.
-  if item.get("document_id"):
-    try:
-      # The verifikat was booked from this document.
-      await link_to_journal_entry(ctx.session, ctx.company_id, item["document_id"], str(journal_entry["id"]), link_basis_columns("user_created"))
-    except Exception as err:
-      extension_log.error("[invoice-inbox/book-direct] Document link failed:", {"error": error_message(err)})
-
-  # The transaction this verifikat settles: the one the caller named, or the one the item was already matched to.
-  booked_transaction_id = (transaction["id"] if transaction is not None else None) or item.get("matched_transaction_id")
-
-  if booked_transaction_id:
-    tx_update = await repository.fetch(
-      ctx.session,
-      """
-        UPDATE transactions SET journal_entry_id = CAST(:je AS uuid), is_business = true, category = 'uncategorized'
-         WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-      """,
-      {"je": str(journal_entry["id"]), "id": booked_transaction_id, "c": ctx.company_id},
-    )
-    if tx_update.error is not None:
-      extension_log.error("[invoice-inbox/book-direct] Transaction link failed:", tx_update.error)
-
-  # The FK marks the item resolved; status stays 'received' (terminal state is encoded by the links). The existing
-  # match is kept when the caller sent no transaction_id.
-  item_update = await repository.fetch(
-    ctx.session,
-    """
-      UPDATE invoice_inbox_items SET created_journal_entry_id = CAST(:je AS uuid), matched_transaction_id = CAST(:tx AS uuid)
-       WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-    """,
-    {"je": str(journal_entry["id"]), "tx": booked_transaction_id, "id": item_id, "c": ctx.company_id},
-  )
-  if item_update.error is not None:
-    return respond({"error": _message(item_update.error)}, 500)
-
-  return respond({"data": {"journal_entry": journal_entry, "inbox_item_id": item_id, "transaction_id": transaction["id"] if transaction is not None else None}})
+  outcome = await agent_service.book_inbox_item_directly(operation_context(ctx), item_id, body)
+  if not outcome["ok"]:
+    return cast(Response, outcome["response"])
+  return respond({"data": {"journal_entry": outcome["journal_entry"], "inbox_item_id": item_id, "transaction_id": outcome["transaction_id"]}})
 
 
 # ── POST /items/bulk-book ─────────────────────────────────────────────────────────────────────────────────────────

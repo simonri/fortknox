@@ -75,8 +75,8 @@ _TABLES = (
 
 
 def test_the_route_tables_are_not_empty() -> None:
-  assert len(WRITE_ROUTES) > 35
-  assert len(ID_ROUTES) > 30
+  assert len(WRITE_ROUTES) > 30
+  assert len(ID_ROUTES) > 25
   assert {"/supplier-invoices", "/expense-claims", "/mileage/trips", f"{_INBOX}/items"} <= set(LIST_ROUTES)
 
 

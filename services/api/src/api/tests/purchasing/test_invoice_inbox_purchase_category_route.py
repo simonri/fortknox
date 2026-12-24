@@ -7,16 +7,19 @@ import json
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from api.models.user import User
 from api.tests.banking.conftest import insert_inbox_item, replica
 from api.tests.fixtures.pg import insert_company, insert_user
 from api.tests.purchasing.conftest import fetch_row, set_role
-from api.tests.purchasing.inbox_harness import body_of, make_ctx, make_request, route
+from api.tests.purchasing.inbox_harness import body_of, invoice_inbox_registered, make_ctx, make_request, route
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+__all__ = ["invoice_inbox_registered"]
 
 READING: dict[str, Any] = {"supplier": {"name": None}, "invoice": {"currency": "SEK"}, "lineItems": [], "totals": {"total": 1}}
 HARDWARE = "expense.equipment.hardware"
@@ -46,11 +49,12 @@ async def detail(session: AsyncSession, company: UUID, user: User, item_id: str)
 
 
 class TestPutPurchaseCategory:
-  async def test_refuses_viewers(self, session: AsyncSession, company: UUID, user: User) -> None:
-    # The TS asked its dispatcher to (requireWrite); here the route is behind the inbox's write gate.
+  @pytest.mark.usefixtures("invoice_inbox_registered")
+  async def test_refuses_viewers(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     item_id = await item(session, company, user)
     await set_role(session, company, user.id, "viewer")
-    assert (await put(session, company, user, item_id, {"code": HARDWARE})).status_code == 403
+    response = await client.put(f"/extensions/ext/invoice-inbox/items/{item_id}/purchase-category", json={"code": HARDWARE})
+    assert response.status_code == 403
     row = await fetch_row(session, "invoice_inbox_items", item_id)
     assert row is not None and row["extracted_data"] == READING
 
