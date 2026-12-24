@@ -309,9 +309,8 @@ class TestToday:
     warnings = validate_sie_file(parsed)["warnings"]
     assert any("omföring" in warning.lower() for warning in warnings)
 
-  @pytest.mark.needs_stub("api.tax.service.build_info_sru")
   def test_an_sru_file_is_stamped_on_the_swedish_date_and_clock(self) -> None:
-    from api.tax.service import build_info_sru
+    from api.tax.sru.envelope import build_info_sru
 
     info = build_info_sru({"identity12": "165566778899", "name": "Test AB"}, NEW_YEAR_NIGHT)
     assert "#SKAPAD 20270101 003000" in info

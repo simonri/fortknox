@@ -38,7 +38,7 @@ BIRTHDAY_AHEAD = with_check("261275011")
 """Born 1926-12-15: the two-digit year equals this year's and the birthday is still ahead."""
 
 PEPPOL_AT_PIN = behind_pin("files", "src/lib/invoices/peppol-registration.ts", "the participant check reads swedish_number_kind")
-TAX_SRU = pytest.mark.needs_stub("api.tax.service.generate_sru_submission, api.tax.service.generate_ne_sru_submission")
+NE_SRU = pytest.mark.needs_stub("api.tax.service.generate_ne_sru_submission")
 
 
 @pytest.fixture(autouse=True)
@@ -79,7 +79,7 @@ def ink2_declaration(org_number: str) -> dict[str, Any]:
     "fiscalYear": {"id": "fp", "name": "2025", "start": "2025-01-01", "end": "2025-12-31", "isClosed": True},
     "ink2": {"7011": "20250101", "7012": "20251231", "7104": 0, "7114": 0, "7132": 0, "7133": 0},
     "ink2r": {},
-    "ink2s": {},
+    "ink2s": {"7011": "20250101", "7012": "20251231"},
     "sruBlockers": [],
     "companyInfo": {
       "companyName": "Testbolaget AB",
@@ -120,9 +120,9 @@ def ne_declaration(org_number: str) -> dict[str, Any]:
 
 
 def generate_sru(declaration: dict[str, Any]) -> Any:
-  from api.tax import service
+  from api.tax.ink2.sru_generator import generate_sru_submission
 
-  return service.generate_sru_submission(declaration)
+  return generate_sru_submission(declaration)
 
 
 def generate_ne_sru(declaration: dict[str, Any]) -> Any:
@@ -155,7 +155,6 @@ class TestTheIdentityAFilingCarries:
     refusal = find_missing_company_data(agi_company(f"16{PERSON}", "enskild_firma"))
     assert "12-siffrigt" not in str(refusal)
 
-  @TAX_SRU
   def test_ink2_writes_one_12_digit_identity_whatever_separator_the_number_was_stored_with(self) -> None:
     spaced = f"{LEGAL[:6]} {LEGAL[6:]}"
     submission = generate_sru(ink2_declaration(spaced))
@@ -166,12 +165,12 @@ class TestTheIdentityAFilingCarries:
     """The org_number half of the NE minor case."""
     assert to_redovisare12(YOUNG, "enskild_firma") == f"20{YOUNG}"
 
-  @TAX_SRU
+  @NE_SRU
   def test_ne_files_a_minor_under_the_same_century_as_moms_and_agi(self) -> None:
     assert f"#ORGNR 20{YOUNG}" in _get(generate_ne_sru(ne_declaration(YOUNG)), "infoSru")
     assert to_redovisare12(YOUNG, "enskild_firma") == f"20{YOUNG}"
 
-  @TAX_SRU
+  @NE_SRU
   def test_ne_refuses_a_number_that_is_not_a_person_instead_of_a_birth_century_on_a_company_number(self) -> None:
     with pytest.raises(Exception, match="personnummer"):
       generate_ne_sru(ne_declaration(LEGAL))
@@ -209,7 +208,7 @@ class TestAFilingIdentityFitsTheLegalForm:
     with pytest.raises(FilingIdentityError):
       to_redovisare12(stored, "aktiebolag")
 
-  @pytest.mark.needs_stub("api.skatteverket.service.generate_skattekonto_ocr, api.tax.service.generate_sru_submission")
+  @pytest.mark.needs_stub("api.skatteverket.service.generate_skattekonto_ocr")
   @pytest.mark.parametrize("stored", REFUSED_ON_AN_AKTIEBOLAG)
   def test_refuses_at_every_door(self, stored: str) -> None:
     from api.salary.agi import xml_generator
@@ -237,7 +236,7 @@ class TestAFilingIdentityFitsTheLegalForm:
     with pytest.raises(FilingIdentityError):
       to_redovisare12(stored, "enskild_firma")
 
-  @TAX_SRU
+  @NE_SRU
   def test_ne_and_ink2_refuse_the_same_way_with_no_placeholder_identity_in_a_file(self) -> None:
     with pytest.raises(FilingIdentityError):
       generate_ne_sru(ne_declaration(LEGAL))

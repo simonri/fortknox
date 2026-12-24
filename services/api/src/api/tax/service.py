@@ -18,16 +18,6 @@ def suggest_category(description: str) -> str | None:
   raise PortStub("src/lib/tax/expense-warnings.ts:suggestCategory")
 
 
-def build_info_sru(submitter: Any, now: Any) -> str:
-  raise PortStub("src/lib/reports/sru/envelope.ts:buildInfoSru")
-
-
-def generate_sru_submission(declaration: Any) -> Any:
-  """src/lib/reports/ink2/sru-generator.ts generateSRUSubmission: the INK2 INFO.SRU and BLANKETTER.SRU files
-  ({infoSru, blanketterSru}), the redovisare identity through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission")
-
-
 def generate_ne_sru_submission(declaration: Any) -> Any:
   """src/lib/reports/ne-bilaga/sru-generator.ts generateNESRUSubmission: the NE-bilaga SRU files, the owner's
   personnummer through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
