@@ -731,3 +731,8 @@ tests,src/lib/supplier-invoices/__tests__/released-underlag.test.ts,done,ported 
 stubs,api.bookkeeping.engine.commit_expense_payout_batch(business_events) (purchasing.delta.11),done,ported by purchasing.delta.11: services/api/src/api/bookkeeping/engine.py
 stubs,"api.bookkeeping.engine.commit_supplier_invoice_voucher_link(amount, link_basis, business_events) (purchasing.delta.11)",done,ported by purchasing.delta.11: services/api/src/api/bookkeeping/engine.py
 chunks,purchasing.delta.11,done,all 33 rows closed in 2 parts
+files,src/extensions/general/invoice-inbox/lib/provider-retry.ts,done,services/api/src/api/supplier_invoices/provider_retry.py (purchasing.api.07 part 1)
+files,src/extensions/general/invoice-inbox/__tests__/provider-retry.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_provider_retry.py; cases 22/22 (+3)
+tests,src/extensions/general/invoice-inbox/__tests__/provider-retry.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_provider_retry.py; cases 22/22 (+3)
+files,src/lib/bankgiro/domestic-account.ts,done,services/api/src/api/payment_files/domestic_account.py (salary's bank_account re-exports it); parity tests/parity/purchasing/test_parity_purchasing_api07.py
+stubs,api.supplier_invoices.provider_retry.retry_provider_unavailable_readings,done,ported: services/api/src/api/supplier_invoices/provider_retry.py

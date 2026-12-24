@@ -2,8 +2,8 @@
 src/lib/salary/payment/bank-account.ts, ported early by salary.api.01; checkEmployeeAccountChecksum calls
 purchasing's stub api.payment_files.service.validate_swedish_account_checksum).
 
-`resolve_domestic_bank_account` is the single source of truth: the employee forms and routes
-(`validate_employee_bank_account`), the supplier payee resolver and every payment-file generator derive from it.
+`resolve_domestic_bank_account` (the kernel's, api.payment_files.domestic_account) is the single source of truth: the
+employee forms and routes (`validate_employee_bank_account`), the supplier payee resolver and every payment-file generator derive from it.
 
 What resolves: a 4-digit clearing, or 5 digits starting with 8 (Swedbank/Sparbanken); an account of 5-10 digits, or
 the 11-digit form that repeats a 4-digit clearing as its prefix (the prefix is stripped). Both fields are optional
@@ -13,23 +13,17 @@ together, but one without the other cannot be paid.
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
 
 from api.payment_files import service as payment_files
+from api.payment_files.domestic_account import DomesticAccountProblem as DomesticAccountProblem
+from api.payment_files.domestic_account import is_payable_account_for
+from api.payment_files.domestic_account import is_valid_clearing as is_valid_clearing
+from api.payment_files.domestic_account import normalize_bank_number as normalize_bank_number
+from api.payment_files.domestic_account import resolve_domestic_bank_account as resolve_domestic_bank_account
 
 type BankIssueCode = Literal["clearing_format", "account_format", "account_required", "clearing_required"]
-type DomesticAccountProblem = Literal["clearing_format", "account_format"]
 type PayeeAccountProblem = DomesticAccountProblem
-
-_SPACE_OR_HYPHEN = re.compile(r"[\t\n\v\f\r    -     　﻿-]")
-_CLEARING = re.compile(r"[0-9]{4}|8[0-9]{4}")
-_ACCOUNT_5_10 = re.compile(r"[0-9]{5,10}")
-_ACCOUNT_11 = re.compile(r"[0-9]{11}")
-
-
-def normalize_bank_number(value: str | None) -> str:
-  """Spaces and hyphens stripped, so "8327-9" / "1234 5678" become plain digits."""
-  return _SPACE_OR_HYPHEN.sub("", value or "")
 
 
 def mask_payee_account(clearing: str | None, account: str | None) -> str:
@@ -44,11 +38,6 @@ def check_employee_account_checksum(clearing: str | None, account: str | None) -
 
 
 BANK_CHECKSUM_WARNING_SV = "Kontrollsiffran verkar inte stämma. Dubbelkolla numret, du kan spara ändå."
-
-
-def is_valid_clearing(clearing: str) -> bool:
-  """4-digit clearing, or a 5-digit Swedbank/Sparbanken clearing starting with 8."""
-  return _CLEARING.fullmatch(clearing) is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,38 +68,13 @@ def validate_employee_bank_account(clearing_raw: str | None, account_raw: str | 
   issues: list[BankIssue] = []
   if clearing and not is_valid_clearing(clearing):
     issues.append(_issue("clearing_number", "clearing_format"))
-  if account and not _is_payable_account_for(clearing, account):
+  if account and not is_payable_account_for(clearing, account):
     issues.append(_issue("bank_account_number", "account_format"))
   if clearing and not account:
     issues.append(_issue("bank_account_number", "account_required"))
   if account and not clearing:
     issues.append(_issue("clearing_number", "clearing_required"))
   return issues
-
-
-def _is_payable_account_for(clearing: str, account: str) -> bool:
-  if _ACCOUNT_5_10.fullmatch(account):
-    return True
-  return _ACCOUNT_11.fullmatch(account) is not None and len(clearing) == 4 and account.startswith(clearing)
-
-
-def resolve_domestic_bank_account(clearing_input: str | None, account_input: str | None) -> dict[str, Any]:
-  """`{"ok": True, "clearing4", "account_digits"}` for a payable pair, else `{"ok": False, "problem"}`. A 5-digit
-  Swedbank clearing carries its 5th digit as the account's leading digit; an 11-digit account repeating the clearing
-  has the prefix stripped."""
-  clearing = normalize_bank_number(clearing_input)
-  account = normalize_bank_number(account_input)
-  if not is_valid_clearing(clearing):
-    return {"ok": False, "problem": "clearing_format"}
-  if not _is_payable_account_for(clearing, account):
-    return {"ok": False, "problem": "account_format"}
-  clearing4 = clearing[:4]
-  account_digits = account
-  if len(clearing) == 5:
-    account_digits = clearing[4:] + account
-  elif len(account) == 11:
-    account_digits = account[4:]
-  return {"ok": True, "clearing4": clearing4, "account_digits": account_digits}
 
 
 PAYEE_ACCOUNT_PROBLEM_SV: dict[str, str] = {
