@@ -1,5 +1,5 @@
-"""Walking a salary run back one status (port of src/lib/salary/run-status-recall.ts, ported early by salary.api.01),
-shared by the dashboard routes, v1 and MCP:
+"""Walking a salary run back one status (port of src/lib/salary/run-status-recall.ts, ported early by salary.api.01, at
+f55bc8614), shared by the dashboard routes, v1 and MCP:
 
 - revert_salary_run_to_draft: review -> draft; the calculated amounts stay until the run is recalculated.
 - unapprove_salary_run: approved -> review, clearing the approval and the payment-file stamps; refused once the AGI

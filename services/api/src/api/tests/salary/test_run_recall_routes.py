@@ -1,5 +1,6 @@
 """Port of src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts (13 cases): POST /salary/runs/{id}/unapprove.
-The revert route had no test of its own; two cases pin its transition and refusal.
+The revert route had no test of its own; two cases pin its transition and refusal. The dry runs, which no route asks for
+(v1's lifecycle operations and the MCP staging preview do), are pinned on the service.
 
 sessionFailureResponse is the agent stub; the ledger owner fake (its TS body) answers while the stub raises. The
 emitted event is captured from the real bus.
@@ -10,8 +11,11 @@ from uuid import UUID
 
 import httpx
 import pytest
+import structlog
+from api.accounts.ops import LedgerOperationContext
 from api.agent import service as agent_service
 from api.models.user import User
+from api.salary.run_status_recall import revert_salary_run_to_draft, unapprove_salary_run
 from api.tests.ledger import owner_fakes as ledger_fakes
 from api.tests.salary.conftest import anonymous, count, insert_row, insert_run, rename_table, row, skip_writes
 from fastapi import FastAPI
@@ -195,3 +199,52 @@ class TestRevert:
     run_id = await insert_run(session, company, user.id, status="approved")
     res = await client.post(f"/salary/runs/{run_id}/revert")
     assert res.json()["error"]["code"] == "SALARY_RUN_REVERT_NOT_REVIEW"
+
+
+class TestDryRun:
+  """A dry run reads, checks and answers what would change; it writes nothing."""
+
+  async def test_unapprove_names_what_it_would_clear_and_delete(self, session: AsyncSession, user: User, company: UUID, emitted: list) -> None:
+    generated_at = datetime(2026, 7, 1, 10, tzinfo=UTC)
+    run_id = await insert_run(session, company, user.id, status="approved", payment_file_format="pain001", payment_file_generated_at=generated_at)
+    agi_id = await agi(session, company, user, run_id, "generated")
+    before = await row(session, "salary_runs", run_id)
+    outcome = await unapprove_salary_run(self._context(session, company, user), str(run_id), dry_run=True)
+    assert (outcome.ok, outcome.dry_run) == (True, True)
+    assert outcome.preview is not None
+    assert datetime.fromisoformat(outcome.preview.pop("payment_file_generated_at")) == generated_at
+    assert outcome.preview == {
+      "salary_run_id": str(run_id),
+      "would_change_status_from": "approved",
+      "would_change_status_to": "review",
+      "would_clear": ["approved_by", "approved_at", "agi_generated_at", "payment_file_format", "payment_file_generated_at"],
+      "would_delete_agi_declaration_id": str(agi_id),
+      "payslips_already_sent": 0,
+      "warnings": ["A payment file was generated for this run. Confirm it was not sent to the bank before recalling the approval."],
+    }
+    assert await row(session, "salary_runs", run_id) == before
+    assert await count(session, "SELECT count(*) FROM agi_declarations WHERE id = :id", id=agi_id) == 1
+    assert emitted == []
+
+  async def test_unapprove_of_a_correction_run_would_delete_no_declaration(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, status="approved", is_correction=True)
+    await agi(session, company, user, run_id, "generated")
+    outcome = await unapprove_salary_run(self._context(session, company, user), str(run_id), dry_run=True)
+    assert outcome.preview is not None
+    assert outcome.preview["would_delete_agi_declaration_id"] is None
+    assert outcome.preview["warnings"] == []
+
+  async def test_revert_says_the_amounts_stay_and_changes_nothing(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, status="review")
+    outcome = await revert_salary_run_to_draft(self._context(session, company, user), str(run_id), dry_run=True)
+    assert outcome.preview == {
+      "salary_run_id": str(run_id),
+      "would_change_status_from": "review",
+      "would_change_status_to": "draft",
+      "note": "The calculated amounts stay until the run is recalculated; nothing is booked or deleted.",
+    }
+    assert (await row(session, "salary_runs", run_id))["status"] == "review"
+
+  @staticmethod
+  def _context(session: AsyncSession, company: UUID, user: User) -> LedgerOperationContext:
+    return LedgerOperationContext(session=session, company_id=company, log=structlog.get_logger(), user_id=user.id)
