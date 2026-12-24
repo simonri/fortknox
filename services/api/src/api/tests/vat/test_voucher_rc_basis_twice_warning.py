@@ -68,8 +68,10 @@ async def with_6541(filer: Filer) -> None:
   )
   await filer.session.execute(
     text(
-      "INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, "
-      "normal_balance, default_vat_treatment, default_vat_rate) VALUES (:u, :c, '6541', 'IT-tjänster EU', 6, '65', 'expense', 'debit', 'reverse_charge_eu_services', 0.25)"
+      """INSERT INTO chart_of_accounts
+           (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance,
+            default_vat_treatment, default_vat_rate)
+         VALUES (:u, :c, '6541', 'IT-tjänster EU', 6, '65', 'expense', 'debit', 'reverse_charge_eu_services', 0.25)"""
     ),
     {"u": filer.user_id, "c": filer.company_id},
   )
