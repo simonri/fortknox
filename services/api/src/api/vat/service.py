@@ -1,8 +1,7 @@
 """VAT services: the names other modules call. What is still a PortStub (PLAN 4.10) says which TS export it stands for."""
 
-from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,11 +30,13 @@ from api.vat.country_codes import (
   vat_number_country_prefix,
 )
 from api.vat.declaration_totals_rpc import get_vat_declaration_totals
+from api.vat.filed_period_for_date import filed_vat_periods_of_dates
 from api.vat.period_defaults import current_vat_period, most_recent_ended_vat_period
 from api.vat.supplier_invoice_line_checks import default_vat_rate_for_treatment, treatment_deducts_input_vat
 from api.vat.vat_number import derive_swedish_vat_number, is_valid_swedish_vat_number, normalize_vat_number, vat_registered_without_org_number
 from api.vat.vat_rate_unit import normalize_vat_rate_to_fraction
 from api.vat.vies_client import validate_vat_number, vat_validation_columns
+from api.vat.voucher_vat_impact import momsredovisning_shape_of_lines
 
 if TYPE_CHECKING:
   from api.vat.filing_record import VatFilingRecord
@@ -113,14 +114,6 @@ async def get_vat_ruta_source_lines(
   raise PortStub("function:get_vat_ruta_source_lines")
 
 
-def momsredovisning_shape_of_lines(lines: Sequence[Mapping[str, Any]], tax_accounts: Sequence[str]) -> Literal["net_account_shape", "tax_account_shape"] | None:
-  """src/lib/vat/voucher-vat-impact.ts momsredovisningShapeOfLines: the momsredovisning shape of a verifikat with these
-  lines ({account_number, debit_amount, credit_amount}), or None when it is an ordinary verifikat the rutor read.
-  `tax_accounts` is skattekonto_shape_accounts for the company. Stub (PLAN 4.10) for bookkeeping.tests.07
-  (tests/pg/voucher-vat-impact-shapes)."""
-  raise PortStub("src/lib/vat/voucher-vat-impact.ts:momsredovisningShapeOfLines")
-
-
 async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID | str, before: str | None, after: str | None) -> list[dict[str, Any]]:
   """src/lib/vat/filed-periods-reopened.ts filedVatPeriodsReopenedBy: the filed momsdeklaration periods
   ({tax_period, period_start, period_end, filed_on}, earliest first) that are locked today (start on or before
@@ -142,13 +135,6 @@ async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID 
     if f["period_start"] <= before and (after is None or f["period_end"] > after)
   ]
   return sorted(reopened, key=lambda p: p["period_start"])
-
-
-async def filed_vat_periods_of_dates(session: AsyncSession, company_id: UUID | str, dates: list[str]) -> dict[str, dict[str, str]]:
-  """The filed momsperiod of each date that lies in one, `{date: {tax_period, period_start, period_end, filed_on}}`,
-  in one read of the filing record; a date outside every filed period has no entry. Raises when the record cannot be
-  read."""
-  raise PortStub("src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates")
 
 
 async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dry_run: bool = False) -> Any:

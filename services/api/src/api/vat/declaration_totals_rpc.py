@@ -413,6 +413,41 @@ _TOTALS = text(f"""
 )
 
 
+_SPECIAL = text(f"""
+  WITH {_COMPANY},
+  {_SPECIAL_ENTRIES}
+  SELECT id AS journal_entry_id, reason FROM special
+""").bindparams(
+  bindparam("start", type_=Date()),
+  bindparam("end", type_=Date()),
+  *(bindparam(name, type_=ARRAY(Text())) for name in ("ruta", "net", "shape_ruta", "shape_net", "tax")),
+)
+
+
+async def vat_declaration_special_entries(
+  session: AsyncSession, company_id: UUID, start: date, end: date, ruta_accounts: list[str], net_accounts: list[str]
+) -> list[dict[str, Any]]:
+  """vat_declaration_special_entries(...) with p_net_shape_* the same lists as p_ruta_accounts and p_net_accounts, as every
+  TS caller passes them: `{journal_entry_id, reason}` of each verifikat the rutor treat apart (carried_opening_balance and
+  kontantmetod_cutoff of any period and momsredovisning_shape in this one are left out; counted_opening_balance is read)."""
+  from api.tax.service import skattekonto_shape_accounts
+
+  rows = await session.execute(
+    _SPECIAL,
+    {
+      "company_id": company_id,
+      "start": start,
+      "end": end,
+      "ruta": ruta_accounts,
+      "net": net_accounts,
+      "shape_ruta": ruta_accounts,
+      "shape_net": net_accounts,
+      "tax": await skattekonto_shape_accounts(session, company_id),
+    },
+  )
+  return [{"journal_entry_id": str(row.journal_entry_id), "reason": row.reason} for row in rows]
+
+
 def _decimal(value: str | None) -> Decimal | None:
   return None if value is None else Decimal(value)
 

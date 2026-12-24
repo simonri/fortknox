@@ -104,3 +104,34 @@ db_objects,function:get_vat_declaration_totals,done,services/api/src/api/vat/dec
 db_objects,function:vat_declaration_special_entries,done,services/api/src/api/vat/declaration_totals_rpc.py _SPECIAL_ENTRIES: the CTEs get_vat_declaration_totals reads and get_vat_ruta_source_lines will share
 stubs,api.vat.service.get_vat_declaration_totals,done,ported: services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service)
 chunks,vat.tests.01,done,both files closed; get_vat_declaration_totals ported with them
+files,src/lib/vat/check-review-service.ts,done,services/api/src/api/vat/check_review_service.py
+files,src/lib/vat/__tests__/check-review-service.test.ts,done,services/api/src/api/tests/vat/test_check_review_service.py
+tests,src/lib/vat/__tests__/check-review-service.test.ts,done,"cases 9/9 (test_check_review_service.py; reports' declaration, verdict and period dates faked as the TS mocked them)"
+files,src/lib/vat/check-review-store.ts,done,services/api/src/api/vat/check_review_store.py (rows: vat/repository.py VatCheckReviewRepository)
+files,src/lib/vat/__tests__/check-review-store.test.ts,done,services/api/src/api/tests/vat/test_check_review_store.py
+tests,src/lib/vat/__tests__/check-review-store.test.ts,done,cases 4/4 (test_check_review_store.py)
+files,src/lib/vat/check-reviews.ts,done,services/api/src/api/vat/check_reviews.py
+files,src/lib/vat/__tests__/check-reviews.test.ts,done,services/api/src/api/tests/vat/test_check_reviews.py
+tests,src/lib/vat/__tests__/check-reviews.test.ts,done,"cases 14/14 (test_check_reviews.py; findings recorded from Accounted, reports' checks are not ported)"
+files,src/lib/vat/document-vat.ts,done,services/api/src/api/vat/document_vat.py
+files,src/lib/vat/__tests__/document-vat.test.ts,done,services/api/src/api/tests/vat/test_document_vat.py
+tests,src/lib/vat/__tests__/document-vat.test.ts,done,cases 19/19 (test_document_vat.py; the same 19 over the web copy in apps/web/src/lib/vat/document-vat.test.ts)
+files,src/lib/vat/filed-period-changes.ts,done,services/api/src/api/vat/filed_period_changes.py + filed_period_changes_repository.py; VatFilingChangeSchema: vat/schemas.py
+files,src/lib/vat/__tests__/filed-period-changes.test.ts,done,services/api/src/api/tests/vat/test_filed_period_changes.py
+tests,src/lib/vat/__tests__/filed-period-changes.test.ts,done,cases 22/22 (test_filed_period_changes.py; special entries compared with Accounted's SQL twin; dynamic accounts and deferral shares faked as the TS mocked them)
+files,src/lib/vat/filed-period-for-date.ts,done,services/api/src/api/vat/filed_period_for_date.py
+files,src/lib/vat/__tests__/filed-period-for-date.test.ts,done,services/api/src/api/tests/vat/test_filed_period_for_date.py
+tests,src/lib/vat/__tests__/filed-period-for-date.test.ts,done,cases 8/8 (test_filed_period_for_date.py)
+files,src/lib/vat/filed-period-lock.ts,done,services/api/src/api/vat/filed_period_lock.py
+files,src/lib/vat/__tests__/filed-period-lock.test.ts,done,services/api/src/api/tests/vat/test_filed_period_lock.py
+tests,src/lib/vat/__tests__/filed-period-lock.test.ts,done,cases 18/18 (test_filed_period_lock.py)
+files,src/lib/vat/kontantmetod-cutoff-preflight.ts,done,services/api/src/api/vat/kontantmetod_cutoff_preflight.py
+files,src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,done,services/api/src/api/tests/vat/test_kontantmetod_cutoff_preflight.py
+tests,src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,done,cases 10/10 (test_kontantmetod_cutoff_preflight.py; check_period_lock faked as the TS mocked it)
+files,src/lib/vat/kontantmetod-cutoff-vat-facts.ts,done,services/api/src/api/vat/kontantmetod_cutoff_vat_facts.py
+files,src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,done,services/api/src/api/tests/vat/test_kontantmetod_cutoff_vat_facts.py
+tests,src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,done,cases 5/5 (test_kontantmetod_cutoff_vat_facts.py)
+files,src/lib/vat/eu-trade.ts,replaced,a re-export for doors that hold a declaration: they import has_eu_trade and helarsmoms_has_eu_trade from api.reports.service
+stubs,api.vat.service.filed_vat_periods_of_dates,done,ported: services/api/src/api/vat/filed_period_for_date.py (re-exported by api.vat.service)
+stubs,api.vat.service.momsredovisning_shape_of_lines,done,ported: services/api/src/api/vat/voucher_vat_impact.py (re-exported by api.vat.service)
+stubs,web:apps/web/src/lib/vat/document-vat.ts,done,"ported: the web file is the f55bc8614 text; vat owns it (vat.api.02), with its suite"

@@ -4765,22 +4765,22 @@ src/lib/usage/__tests__/paying.test.ts,test,billing,18,184,todo,
 src/lib/usage/__tests__/requests.test.ts,test,billing,5,103,todo,
 src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,done,cases 12/12 (test_account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.test.ts)
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,45,505,done,cases 45/45 (test_account_vat_treatment.py; the inferDomesticSalesRate half of 2 cases waits for reports.api.09 as needs_stub)
-src/lib/vat/__tests__/check-review-service.test.ts,test,vat,9,191,todo,
-src/lib/vat/__tests__/check-review-store.test.ts,test,vat,4,112,todo,
-src/lib/vat/__tests__/check-reviews.test.ts,test,vat,14,216,todo,
+src/lib/vat/__tests__/check-review-service.test.ts,test,vat,9,191,done,"cases 9/9 (test_check_review_service.py; reports' declaration, verdict and period dates faked as the TS mocked them)"
+src/lib/vat/__tests__/check-review-store.test.ts,test,vat,4,112,done,cases 4/4 (test_check_review_store.py)
+src/lib/vat/__tests__/check-reviews.test.ts,test,vat,14,216,done,"cases 14/14 (test_check_reviews.py; findings recorded from Accounted, reports' checks are not ported)"
 src/lib/vat/__tests__/country-codes.test.ts,test,vat,25,238,done,cases 25/25 (test_country_codes.py; the getCountryOptions case in apps/web/src/lib/vat/country-codes.test.ts)
-src/lib/vat/__tests__/document-vat.test.ts,test,vat,19,196,todo,
+src/lib/vat/__tests__/document-vat.test.ts,test,vat,19,196,done,cases 19/19 (test_document_vat.py; the same 19 over the web copy in apps/web/src/lib/vat/document-vat.test.ts)
 src/lib/vat/__tests__/eu-countries.test.ts,test,vat,3,23,done,cases 3/3 (test_eu_countries.py)
 src/lib/vat/__tests__/filed-period-chain.test.ts,test,vat,20,367,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; needs_stub until vat.api.03 ports voucher-filed-period-warning.ts, the 6 staged-note cases until agent.api.24 ports filed-vat-note.ts too)"
-src/lib/vat/__tests__/filed-period-changes.test.ts,test,vat,22,461,todo,
-src/lib/vat/__tests__/filed-period-for-date.test.ts,test,vat,8,103,todo,
-src/lib/vat/__tests__/filed-period-lock.test.ts,test,vat,18,151,todo,
+src/lib/vat/__tests__/filed-period-changes.test.ts,test,vat,22,461,done,cases 22/22 (test_filed_period_changes.py; special entries compared with Accounted's SQL twin; dynamic accounts and deferral shares faked as the TS mocked them)
+src/lib/vat/__tests__/filed-period-for-date.test.ts,test,vat,8,103,done,cases 8/8 (test_filed_period_for_date.py)
+src/lib/vat/__tests__/filed-period-lock.test.ts,test,vat,18,151,done,cases 18/18 (test_filed_period_lock.py)
 src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,vat,2,57,done,cases 2/2 (test_filed_periods_reopened.py)
 src/lib/vat/__tests__/filing-record-store.test.ts,test,vat,57,1262,done,"cases 57/57 (test_filing_record_store.py, on real Postgres; plus the period conflict on the update path of both writers)"
 src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,vat,2,107,done,"cases 2/2 (test_filing_record_store.py: test_keeps_one_row_through_mark_mark_again_and_undo, test_undoes_a_manual_mark_of_a_quarter)"
 src/lib/vat/__tests__/filing-record.test.ts,test,vat,18,240,done,cases 18/18 (test_filing_record.py; ported early by vat.api.01 part 1)
-src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,vat,10,149,todo,
-src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,vat,5,110,todo,
+src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,vat,10,149,done,cases 10/10 (test_kontantmetod_cutoff_preflight.py; check_period_lock faked as the TS mocked it)
+src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,vat,5,110,done,cases 5/5 (test_kontantmetod_cutoff_vat_facts.py)
 src/lib/vat/__tests__/landing-step.test.ts,test,vat,5,30,todo,
 src/lib/vat/__tests__/moms-box-mapping.test.ts,test,vat,18,207,done,cases 18/18 (test_moms_box_mapping.py)
 src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,vat,21,295,todo,

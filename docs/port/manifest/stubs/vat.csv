@@ -8,3 +8,9 @@ api.reports.service.resolve_period_dates,reports,vat.api.01,src/lib/reports/vat-
 api.agent.service.staged_filed_vat_note,agent,vat.api.01,src/lib/pending-operations/filed-vat-note.ts:stagedFiledVatNote (filed-period-chain.test.ts)
 api.tax.service.skattekonto_shape_accounts,tax,vat.tests.01,"function:skattekonto_shape_accounts (RPC, db_objects tax/python_service; read by get_vat_declaration_totals)"
 api.invoices.service.vat_invoice_deferral_shares,invoicing,vat.tests.01,"function:vat_invoice_deferral_shares (RPC, db_objects invoicing/python_service, with its helper vat_invoice_deferral_schedules; read by get_vat_declaration_totals)"
+api.reports.vat_declaration.calculate_vat_declaration,reports,vat.api.02,src/lib/reports/vat-declaration.ts:calculateVatDeclaration (check-review-service.ts; raises)
+"api.reports.vat_declaration (RUTA_49_TERMS, is_moms_account, vat_ruta_contributions, read_deferred_sale_lines, fetch_invoice_deferral_shares)",reports,vat.api.02,"src/lib/reports/vat-declaration.ts: the declaration fold filed-period-changes.ts and voucher-vat-impact.ts read (their bodies, parity in tests/parity/vat/test_parity_filed_periods.py)"
+api.reports.vat_close_check.vat_filing_verdict,reports,vat.api.02,src/lib/reports/vat-close-check.ts:vatFilingVerdict (check-review-service.ts; raises)
+api.reports.vat_declaration_checks.self_assessed_vat_without_any_input_vat,reports,vat.api.02,src/lib/reports/vat-declaration-checks.ts:selfAssessedVatWithoutAnyInputVat (its body; check-reviews.ts)
+api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,vat.api.02,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts (filed-period-changes.ts)
+api.public_v1.service.check_period_lock,public_api,vat.api.02,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (kontantmetod-cutoff-preflight.ts)
