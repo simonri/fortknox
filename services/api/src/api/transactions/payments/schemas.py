@@ -78,13 +78,18 @@ class PaidSchema(ZodModel):
 type ResolvePaymentOrderSchema = Annotated[NotAtBankSchema | PaidSchema, Field(discriminator="resolution")]
 
 
-class PrepareSkattekontoSchema(SkattekontoSourceFields):
+class _SkattekontoOrderFields(ZodModel):
   cash_account_id: Uuid
   amount: Annotated[ZMoney, gt(0)] | None = Field(None, description="Kronor and öre; omitted, it is what the declaration (source) or the next charge asks for.")
   execution_date: IsoDay | None = None
   dry_run: Annotated[
     ZBool, Field(description="Every rule runs and the payment that would be created is answered; nothing is written. The dialog's preview.")
   ] = OMIT
+
+
+class PrepareSkattekontoSchema(SkattekontoSourceFields, _SkattekontoOrderFields):
+  """The order's own fields, then the source's, as in the TS: a pydantic model takes the last base's fields first, and
+  the order is the one the refusal names them in."""
 
 
 class IssueSigningLinkSchema(ZodModel):
@@ -101,11 +106,13 @@ class SigningPollSchema(ZodModel):
   psu_authoriser_id: PsuAuthoriserId | None = None
 
 
-class SigningMethodSchema(SigningPollSchema):
+class SigningMethodSchema(ZodModel):
   """`method`: BankID in our screen (same_device, qr) or on the bank's own page (redirect); a bank that signs only there
-  gets redirect whatever is asked."""
+  gets redirect whatever is asked. The other two are SigningPollSchema's, in the TS's order."""
 
   method: Literal["same_device", "qr", "redirect"]
+  personal_number: PersonalNumber | None = None
+  psu_authoriser_id: PsuAuthoriserId | None = None
 
 
 class StartSigningSchema(ZodModel):

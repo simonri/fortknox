@@ -157,7 +157,6 @@ describe("Transaktioner: the row keeps the booking the person set", () => {
     );
   });
 
-  // Behind the pin: TransactionInboxCard hands the drawer no proposalOwn until banking.delta.06.
   it("marks it as the person's on the row: its why, not a recommendation with a confidence", () => {
     expect(PAGE_SRC).toContain(flat("own: isPersonChoice(s)"));
     expect(CARD_SRC).toContain(
