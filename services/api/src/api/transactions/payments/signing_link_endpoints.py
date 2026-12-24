@@ -78,7 +78,7 @@ async def get_basket(ctx: SigningLinkRouteContext) -> Response:
 
 @router.get("/betala/{token}/page", summary="Get the page of a payment signing link", response_model=None)
 @with_signing_link_token("payment_signing_link.page", stage="follow_up")
-async def get_link_page(ctx: SigningLinkRouteContext) -> Response:
+async def get_signing_link_page(ctx: SigningLinkRouteContext) -> Response:
   """`status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the
   basket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,
   whatever the door says. A link that opens nothing is the token routes' 404."""

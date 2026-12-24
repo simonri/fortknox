@@ -12189,7 +12189,7 @@
         ],
         "summary": "Get the page of a signatory link",
         "description": "`status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the\ncompany, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing\nis the token routes' 404.",
-        "operationId": "get_link_page",
+        "operationId": "get_connect_invite_page",
         "parameters": [
           {
             "name": "token",
@@ -14863,7 +14863,7 @@
         ],
         "summary": "Get the page of a payment signing link",
         "description": "`status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the\nbasket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,\nwhatever the door says. A link that opens nothing is the token routes' 404.",
-        "operationId": "get_link_page",
+        "operationId": "get_signing_link_page",
         "parameters": [
           {
             "name": "token",

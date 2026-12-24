@@ -57,8 +57,11 @@ class TestClassifyBankSyncFailure:
     assert len(classify_bank_sync_failure(Exception("x" * 2_000))["diagnostic"]) == 160
 
   def test_refuses_a_code_with_a_trailing_newline(self) -> None:
-    code = "ASPSP_ERROR\n"
-    assert "ASPSP_ERROR" not in json.dumps(classify_bank_sync_failure(AspspUnavailableError(503, json.dumps({"error": code}))))
+    def code_of(code: str) -> Any:
+      return classify_bank_sync_failure(AspspUnavailableError(503, json.dumps({"code": code}), "ladder-exhausted", None)).get("ebCode")
+
+    assert code_of("ASPSP_ERROR") == "ASPSP_ERROR"
+    assert code_of("ASPSP_ERROR\n") is None
 
   def test_never_persists_provider_bodies_or_identifiers(self) -> None:
     leaky = SessionExpiredError(403, '{"code":403,"error":"SESSION_CLOSED","detail":"account SE1234567890123456 owner anna@example.com"}')

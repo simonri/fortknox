@@ -656,6 +656,9 @@ import type {
   GetByraBrandResponses,
   GetCollectionsSettingsData,
   GetCollectionsSettingsResponses,
+  GetConnectInvitePageData,
+  GetConnectInvitePageErrors,
+  GetConnectInvitePageResponses,
   GetConnectionData,
   GetConnectionErrors,
   GetConnectionResponses,
@@ -732,12 +735,6 @@ import type {
   GetLinkConnectionData,
   GetLinkConnectionErrors,
   GetLinkConnectionResponses,
-  GetLinkPage2Data,
-  GetLinkPage2Errors,
-  GetLinkPage2Responses,
-  GetLinkPageData,
-  GetLinkPageErrors,
-  GetLinkPageResponses,
   GetLinkVerificationData,
   GetLinkVerificationErrors,
   GetLinkVerificationResponses,
@@ -811,6 +808,9 @@ import type {
   GetSessionUserResponses,
   GetSettingsData,
   GetSettingsResponses,
+  GetSigningLinkPageData,
+  GetSigningLinkPageErrors,
+  GetSigningLinkPageResponses,
   GetSignupAccessData,
   GetSignupAccessResponses,
   GetSkattekontoAccountData,
@@ -8480,12 +8480,16 @@ export const bankReturn = <ThrowOnError extends boolean = false>(
  * company, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing
  * is the token routes' 404.
  */
-export const getLinkPage = <ThrowOnError extends boolean = false>(
-  options: Options<GetLinkPageData, ThrowOnError>,
-): RequestResult<GetLinkPageResponses, GetLinkPageErrors, ThrowOnError> =>
+export const getConnectInvitePage = <ThrowOnError extends boolean = false>(
+  options: Options<GetConnectInvitePageData, ThrowOnError>,
+): RequestResult<
+  GetConnectInvitePageResponses,
+  GetConnectInvitePageErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).get<
-    GetLinkPageResponses,
-    GetLinkPageErrors,
+    GetConnectInvitePageResponses,
+    GetConnectInvitePageErrors,
     ThrowOnError
   >({ url: "/koppla/{token}/page", ...options });
 
@@ -10018,12 +10022,16 @@ export const getBasket = <ThrowOnError extends boolean = false>(
  * basket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,
  * whatever the door says. A link that opens nothing is the token routes' 404.
  */
-export const getLinkPage2 = <ThrowOnError extends boolean = false>(
-  options: Options<GetLinkPage2Data, ThrowOnError>,
-): RequestResult<GetLinkPage2Responses, GetLinkPage2Errors, ThrowOnError> =>
+export const getSigningLinkPage = <ThrowOnError extends boolean = false>(
+  options: Options<GetSigningLinkPageData, ThrowOnError>,
+): RequestResult<
+  GetSigningLinkPageResponses,
+  GetSigningLinkPageErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).get<
-    GetLinkPage2Responses,
-    GetLinkPage2Errors,
+    GetSigningLinkPageResponses,
+    GetSigningLinkPageErrors,
     ThrowOnError
   >({ url: "/betala/{token}/page", ...options });
 

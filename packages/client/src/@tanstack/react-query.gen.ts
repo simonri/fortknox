@@ -259,6 +259,7 @@ import {
   getBookingScreen,
   getByraBrand,
   getCollectionsSettings,
+  getConnectInvitePage,
   getConnection,
   getContractRevenue,
   getCounterparts,
@@ -288,8 +289,6 @@ import {
   getK3Transition,
   getLinkBank,
   getLinkConnection,
-  getLinkPage,
-  getLinkPage2,
   getLinkVerification,
   getMcpConnector,
   getMe,
@@ -318,6 +317,7 @@ import {
   getSalaryPain001,
   getSessionUser,
   getSettings,
+  getSigningLinkPage,
   getSignupAccess,
   getSkattekontoAccount,
   getStockCount,
@@ -1107,6 +1107,8 @@ import type {
   GetBookingScreenData,
   GetByraBrandData,
   GetCollectionsSettingsData,
+  GetConnectInvitePageData,
+  GetConnectInvitePageError,
   GetConnectionData,
   GetConnectionError,
   GetContractRevenueData,
@@ -1154,10 +1156,6 @@ import type {
   GetLinkBankError,
   GetLinkConnectionData,
   GetLinkConnectionError,
-  GetLinkPage2Data,
-  GetLinkPage2Error,
-  GetLinkPageData,
-  GetLinkPageError,
   GetLinkVerificationData,
   GetLinkVerificationError,
   GetMcpConnectorData,
@@ -1205,6 +1203,8 @@ import type {
   GetSalaryPain001Error,
   GetSessionUserData,
   GetSettingsData,
+  GetSigningLinkPageData,
+  GetSigningLinkPageError,
   GetSignupAccessData,
   GetSkattekontoAccountData,
   GetStockCountData,
@@ -11998,8 +11998,9 @@ export const bankReturnOptions = (options?: Options<BankReturnData>) =>
     queryKey: bankReturnQueryKey(options),
   });
 
-export const getLinkPageQueryKey = (options: Options<GetLinkPageData>) =>
-  createQueryKey("getLinkPage", options);
+export const getConnectInvitePageQueryKey = (
+  options: Options<GetConnectInvitePageData>,
+) => createQueryKey("getConnectInvitePage", options);
 
 /**
  * Get the page of a signatory link
@@ -12008,15 +12009,17 @@ export const getLinkPageQueryKey = (options: Options<GetLinkPageData>) =>
  * company, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing
  * is the token routes' 404.
  */
-export const getLinkPageOptions = (options: Options<GetLinkPageData>) =>
+export const getConnectInvitePageOptions = (
+  options: Options<GetConnectInvitePageData>,
+) =>
   queryOptions<
     unknown,
-    GetLinkPageError,
+    GetConnectInvitePageError,
     unknown,
-    ReturnType<typeof getLinkPageQueryKey>
+    ReturnType<typeof getConnectInvitePageQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getLinkPage({
+      const { data } = await getConnectInvitePage({
         ...options,
         ...queryKey[0],
         signal,
@@ -12024,7 +12027,7 @@ export const getLinkPageOptions = (options: Options<GetLinkPageData>) =>
       });
       return data;
     },
-    queryKey: getLinkPageQueryKey(options),
+    queryKey: getConnectInvitePageQueryKey(options),
   });
 
 export const listLinkBanksQueryKey = (options: Options<ListLinkBanksData>) =>
@@ -14299,8 +14302,9 @@ export const getBasketOptions = (options: Options<GetBasketData>) =>
     queryKey: getBasketQueryKey(options),
   });
 
-export const getLinkPage2QueryKey = (options: Options<GetLinkPage2Data>) =>
-  createQueryKey("getLinkPage2", options);
+export const getSigningLinkPageQueryKey = (
+  options: Options<GetSigningLinkPageData>,
+) => createQueryKey("getSigningLinkPage", options);
 
 /**
  * Get the page of a payment signing link
@@ -14309,15 +14313,17 @@ export const getLinkPage2QueryKey = (options: Options<GetLinkPage2Data>) =>
  * basket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,
  * whatever the door says. A link that opens nothing is the token routes' 404.
  */
-export const getLinkPage2Options = (options: Options<GetLinkPage2Data>) =>
+export const getSigningLinkPageOptions = (
+  options: Options<GetSigningLinkPageData>,
+) =>
   queryOptions<
     unknown,
-    GetLinkPage2Error,
+    GetSigningLinkPageError,
     unknown,
-    ReturnType<typeof getLinkPage2QueryKey>
+    ReturnType<typeof getSigningLinkPageQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getLinkPage2({
+      const { data } = await getSigningLinkPage({
         ...options,
         ...queryKey[0],
         signal,
@@ -14325,7 +14331,7 @@ export const getLinkPage2Options = (options: Options<GetLinkPage2Data>) =>
       });
       return data;
     },
-    queryKey: getLinkPage2QueryKey(options),
+    queryKey: getSigningLinkPageQueryKey(options),
   });
 
 /**

@@ -7779,7 +7779,7 @@ export type BankReturnResponses = {
   200: unknown;
 };
 
-export type GetLinkPageData = {
+export type GetConnectInvitePageData = {
   body?: never;
   path: {
     /**
@@ -7791,16 +7791,17 @@ export type GetLinkPageData = {
   url: "/koppla/{token}/page";
 };
 
-export type GetLinkPageErrors = {
+export type GetConnectInvitePageErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type GetLinkPageError = GetLinkPageErrors[keyof GetLinkPageErrors];
+export type GetConnectInvitePageError =
+  GetConnectInvitePageErrors[keyof GetConnectInvitePageErrors];
 
-export type GetLinkPageResponses = {
+export type GetConnectInvitePageResponses = {
   /**
    * Successful Response
    */
@@ -9431,7 +9432,7 @@ export type GetBasketResponses = {
   200: unknown;
 };
 
-export type GetLinkPage2Data = {
+export type GetSigningLinkPageData = {
   body?: never;
   path: {
     /**
@@ -9443,16 +9444,17 @@ export type GetLinkPage2Data = {
   url: "/betala/{token}/page";
 };
 
-export type GetLinkPage2Errors = {
+export type GetSigningLinkPageErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type GetLinkPage2Error = GetLinkPage2Errors[keyof GetLinkPage2Errors];
+export type GetSigningLinkPageError =
+  GetSigningLinkPageErrors[keyof GetSigningLinkPageErrors];
 
-export type GetLinkPage2Responses = {
+export type GetSigningLinkPageResponses = {
   /**
    * Successful Response
    */

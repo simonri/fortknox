@@ -55,7 +55,7 @@ def _not_found(ctx: InviteRouteContext) -> Response:
 
 @router.get("/koppla/{token}/page", summary="Get the page of a signatory link", response_model=None)
 @with_invite_token("bank_feed.page", stage="open")
-async def get_link_page(ctx: InviteRouteContext) -> Response:
+async def get_connect_invite_page(ctx: InviteRouteContext) -> Response:
   """`status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the
   company, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing
   is the token routes' 404."""
