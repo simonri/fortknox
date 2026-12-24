@@ -25,13 +25,15 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import rot_rut_entries
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.customers.rot_rut_outstanding import rot_rut_customer_outstanding
+from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.money import round_ore
 
 _log = structlog.get_logger("invoices/rot-rut-reclaim")
 
 # Invoice statuses a refused share can reopen.
-_REOPENABLE_INVOICE_STATUSES = ("paid", "partially_paid", "sent", "overdue")
+_REOPENABLE_INVOICE_STATUSES = ("paid", *OWED_INVOICE_STATUSES)
 
 
 class ReclaimRpcError(Exception):
@@ -304,6 +306,8 @@ async def reclaim_rot_rut_refusal(session: AsyncSession, user_id: Any, company_i
           "bookingDate": booking_date,
           "legs": [{"invoiceId": leg["invoice_id"], "invoiceNumber": leg["invoice_number"], "amount": leg["amount"]} for leg in legs],
         },
+        # The posting port's event: the person (or the approved operation) booked the refused share back.
+        lambda: {"linkBasis": link_basis_columns("user_created")},
       )
       journal_entry_id = str(entry["id"])
     except Exception as engine_error:

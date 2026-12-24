@@ -41,6 +41,7 @@ def make_item(**overrides: Any) -> dict[str, Any]:
     "vat_rate": 25,
     "vat_amount": 250,
     "article_id": None,
+    "article_number": None,
     "revenue_account": None,
     "sales_order_item_id": None,
     "deduction_type": None,

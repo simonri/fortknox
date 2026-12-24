@@ -409,6 +409,29 @@ class TestEligibilityBlockers:
     arende = result["value"]["arende"]
     assert (arende["pris_for_arbete"], arende["begart_belopp"], arende["betalt_belopp"]) == (625, 187, 437)
 
+  def test_drops_the_ore_from_pris_for_arbete_and_betalt_belopp_instead_of_rounding_them_up(self) -> None:
+    # "Uppgifter om belopp ska anges i hela krontal så att öretal faller bort" (lag 2009:194, 5 §). 802,80 kr labor +
+    # 200,70 moms = 1 003,50 kr; the invoice credits ROT 301 kr, so the buyer paid 702,50 kr: 1 003 and 702.
+    invoice = make_rot_invoice([make_item(line_total=802.8, vat_amount=200.7, deduction_amount=301, labor_hours=5)], deduction_total=301)
+    result = evaluate_invoice_for_file("rot", invoice)
+    assert result["ok"] is True
+    arende = result["value"]["arende"]
+    assert (arende["pris_for_arbete"], arende["betalt_belopp"], arende["begart_belopp"]) == (1003, 702, 301)
+    xml = build("rot", "Halv krona", [invoice])["xml"]
+    assert "<ns2:PrisForArbete>1003</ns2:PrisForArbete>" in xml
+    assert "<ns2:BetaltBelopp>702</ns2:BetaltBelopp>" in xml
+
+  def test_states_betalt_belopp_as_what_the_buyer_paid_ore_dropped_when_the_credit_carries_ore(self) -> None:
+    # A foreign invoice keeps öre on its SEK credit: 125 EUR at 10,0264 = 1 253,30 kr, credit 37,50 EUR = 375,99 kr, so
+    # the buyer paid 877,31 kr. Subtracting the truncated begärt from the price would state 878, a krona never paid.
+    invoice = make_eur_rot_invoice(
+      {"unit_price": 100, "line_total": 100, "vat_amount": 25, "deduction_amount": 37.5, "labor_hours": 2}, exchange_rate=10.0264, deduction_total=37.5
+    )
+    result = evaluate_invoice_for_file("rot", invoice)
+    assert result["ok"] is True
+    arende = result["value"]["arende"]
+    assert (arende["pris_for_arbete"], arende["begart_belopp"], arende["betalt_belopp"]) == (1253, 375, 877)
+
   def test_ore_rounds_the_deduction_sum_before_flooring_so_float_noise_cannot_drop_a_krona(self) -> None:
     common = {"deduction_type": "rut", "work_type": "STAD", "labor_hours": 1, "housing_designation": None}
     items = [

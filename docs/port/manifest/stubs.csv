@@ -1507,7 +1507,7 @@ api.tax.service.generate_sru_submission,tax,platform.delta.07,src/lib/reports/in
 api.tax.service.generate_ne_sru_submission,tax,platform.delta.07,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission (tests only),todo,
 api.reports.service.build_eskd_file,reports,platform.delta.07,src/lib/reports/vat-eskd-file.ts:buildESkdFile (tests only),todo,
 api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/file.ts:buildForaFile (tests only),todo,
-api.invoices.service.beslut_file_is_for_company,invoicing,platform.delta.07,src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany (tests only),todo,
+api.invoices.service.beslut_file_is_for_company,invoicing,platform.delta.07,src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany (tests only),done,services/api/src/api/invoices/rot_rut_beslut_import.py beslut_file_is_for_company; invoicing.delta.11 part 2
 api.arkiv.service.settings_mismatches,arkiv,platform.delta.07,src/lib/arkiv/lint/checks.ts:settingsMismatches (tests only),todo,
 api.migration_providers.service.classify_customer,import_export,platform.delta.07,src/lib/import/shared/classify.ts:classifyCustomer (tests only),todo,
 api.migration_providers.service.import_skattekonto_file,import_export,platform.delta.07,src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile (tests only),todo,

@@ -1,4 +1,4 @@
-"""Ports of src/lib/invoices/__tests__/render-invoice-pdf.test.ts (12) and render-invoice-pdf-callers.test.ts (2).
+"""Ports of src/lib/invoices/__tests__/render-invoice-pdf.test.ts (17) and render-invoice-pdf-callers.test.ts (2).
 
 The one invoice render entry point (api.invoices.render_invoice_pdf): the payee is applied before the QR is resolved,
 the resolved code reaches the template as ONE image (PNG with a 4-module quiet zone, or a vector path for the bank-app
@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from api.invoices import pdf_template
 from api.invoices import render_invoice_pdf as render_module
 from api.invoices.payment_qr import ResolvedInvoicePaymentQr
 from api.invoices.qr_code import QrDataTooLongError
@@ -135,6 +136,24 @@ class TestRenderInvoicePdfBuffer:
     assert result.payment_qr == ResolvedInvoicePaymentQr(kind=None, mode="auto", reason="no_printed_giro")
     assert spy.last.payment_qr is None
 
+  async def test_draws_no_code_for_a_frozen_payee_that_is_only_a_bank_account_never_the_companys_bankgiro(self, spy: RenderSpy, prepare: Prepare) -> None:
+    payee = {
+      "bank_name": "Handelsbanken",
+      "clearing_number": "6000",
+      "account_number": "658159712",
+      "bankgiro": None,
+      "plusgiro": None,
+      "swish": None,
+      "iban": None,
+      "bic": None,
+      "bank_code": None,
+      "foreign_account_number": None,
+    }
+    result = await render(invoice=sent_invoice(payment_details=payee), customer=make_customer(customer_type="swedish_business"))
+    # The payee's account decides, not the company's bankgiro: a code must pay where the page says (crm#1191).
+    assert result.payment_qr == ResolvedInvoicePaymentQr(kind=None, mode="auto", reason="bank_account_only")
+    assert spy.last.payment_qr is None
+
   async def test_honours_the_invoice_qr_mode(self, spy: RenderSpy, prepare: Prepare) -> None:
     result = await render(invoice=sent_invoice(qr_mode="none"))
     assert result.payment_qr == ResolvedInvoicePaymentQr(kind=None, mode="none", reason="mode_none")
@@ -192,6 +211,56 @@ class TestCountPdfPages:
   async def test_is_returned_with_every_render_so_the_editor_can_show_it(self, spy: RenderSpy, prepare: Prepare) -> None:
     spy.buffer = b"<< /Type /Pages >> << /Type /Page >> << /Type /Page >>"
     assert (await render()).page_count == 2
+
+
+@pytest.mark.asyncio
+class TestRenderInvoiceDocument:
+  """renderInvoiceDocument: the payment area stays on the summary page. The template's layouts are given per render."""
+
+  @staticmethod
+  def laid_out(monkeypatch: pytest.MonkeyPatch, *renders: tuple[str, pdf_template.InvoicePdfPlacement]) -> list[int | None]:
+    """The payment_area_page each render was asked for."""
+    asked: list[int | None] = []
+
+    def lay_out(props: pdf_template.InvoicePdfProps) -> tuple[Any, pdf_template.InvoicePdfPlacement]:
+      asked.append(props.payment_area_page)
+      return renders[len(asked) - 1]
+
+    monkeypatch.setattr(pdf_template, "lay_out_invoice_pdf", lay_out)
+    return asked
+
+  @staticmethod
+  async def document(spy: RenderSpy) -> tuple[Any, int | None]:
+    await render()
+    return pdf_template.lay_out_invoice_document(spy.last)
+
+  @staticmethod
+  def placed(*, can_follow: bool, payment_area_page: int) -> pdf_template.InvoicePdfPlacement:
+    return pdf_template.InvoicePdfPlacement(fine_print_can_follow=can_follow, summary_page=1, payment_area_page=payment_area_page)
+
+  async def test_renders_once_when_the_payment_area_is_on_the_summary_page(self, spy: RenderSpy, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = self.laid_out(monkeypatch, ("one", self.placed(can_follow=True, payment_area_page=1)))
+    assert await self.document(spy) == ("one", None)
+    assert asked == [None]
+
+  async def test_renders_once_when_the_fine_print_travels_with_the_payment_area_wherever_that_lands(
+    self, spy: RenderSpy, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    asked = self.laid_out(monkeypatch, ("short", self.placed(can_follow=False, payment_area_page=2)))
+    assert await self.document(spy) == ("short", None)
+    assert asked == [None]
+
+  async def test_keeps_the_payment_area_on_the_summary_page_and_moves_a_long_fine_print_after_it(self, spy: RenderSpy, monkeypatch: pytest.MonkeyPatch) -> None:
+    pushed, moved = self.placed(can_follow=True, payment_area_page=2), self.placed(can_follow=True, payment_area_page=1)
+    asked = self.laid_out(monkeypatch, ("pushed", pushed), ("moved", moved))
+    assert await self.document(spy) == ("moved", 1)
+    assert asked == [None, 1]
+
+  async def test_keeps_the_first_render_when_the_summary_ends_too_low_to_hold_the_payment_area(self, spy: RenderSpy, monkeypatch: pytest.MonkeyPatch) -> None:
+    pushed = self.placed(can_follow=True, payment_area_page=2)
+    asked = self.laid_out(monkeypatch, ("pushed", pushed), ("moved", pushed))
+    assert await self.document(spy) == ("pushed", None)
+    assert asked == [None, 1]
 
 
 # ── render-invoice-pdf-callers.test.ts ──────────────────────────────────────────────────────────────────────────

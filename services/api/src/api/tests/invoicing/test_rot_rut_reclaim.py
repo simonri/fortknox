@@ -90,6 +90,8 @@ class World:
     self.user = user
     self.period: UUID | None = None
     self.entry_calls: list[tuple[Any, ...]] = []
+    # The reclaim entry's posting context.
+    self.postings: list[dict[str, Any]] = []
     self.entry_error: Exception | None = None
     self.before_answer: Callable[[], Awaitable[None]] | None = None
 
@@ -155,7 +157,8 @@ I2 = "a1000000-0000-4000-8000-000000000002"
 def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> World:
   w = World(session, company, user)
 
-  async def create_reclaim_entry(session: AsyncSession, company_id: Any, user_id: Any, input_: Any) -> dict[str, Any]:
+  async def create_reclaim_entry(session: AsyncSession, company_id: Any, user_id: Any, input_: Any, posting: Any) -> dict[str, Any]:
+    w.postings.append(posting())
     w.entry_calls.append((company_id, user_id, input_))
     if w.entry_error is not None:
       raise w.entry_error
@@ -248,6 +251,7 @@ class TestReclaimRotRutRefusal:
 
     outcome = await reclaim(world)
     [(_, _, entry_input)] = world.entry_calls
+    assert [p["linkBasis"]["link_basis"] for p in world.postings] == ["user_created"]
     assert outcome == {
       "ok": True,
       "journal_entry_id": outcome["journal_entry_id"],

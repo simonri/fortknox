@@ -16,6 +16,7 @@ class TestHasRequiredSellerVatNumber:
 
   def test_exempts_credit_notes_proformas_quotes_and_delivery_notes(self) -> None:
     broken = {"vat_registered": True, "vat_number": None}
+    assert has_required_seller_vat_number(broken, {"credited_invoice_id": None, "total": -500, "document_type": "invoice"}) is True
     assert has_required_seller_vat_number(broken, {"credited_invoice_id": "inv-0", "document_type": "invoice"}) is True
     for document_type in ("proforma", "quote", "delivery_note"):
       assert has_required_seller_vat_number(broken, {"credited_invoice_id": None, "document_type": document_type}) is True

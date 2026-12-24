@@ -335,7 +335,6 @@ class TestOneTenDigitKey:
     assert to_redovisare12(plus, "enskild_firma") == f"19{born_1925}"
     assert to_redovisare12(born_1925, "enskild_firma") == f"20{born_1925}"
 
-  @pytest.mark.needs_stub("api.invoices.service.beslut_file_is_for_company")
   def test_a_beslutsfil_is_this_companys_whichever_form_either_side_writes_the_number_in(self) -> None:
     from api.invoices.service import beslut_file_is_for_company
 

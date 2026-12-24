@@ -1,6 +1,5 @@
-"""Port of src/lib/invoices/__tests__/rot-rut-settle.test.ts (27 of 29; attachRotRutPayoutVoucher
-comes with invoicing.delta.17): settle_rot_rut_payout_request and
-settle_rot_rut_payout_request_set over real begäran, item, bank-row and verifikat rows.
+"""Port of src/lib/invoices/__tests__/rot-rut-settle.test.ts (29): settle_rot_rut_payout_request,
+settle_rot_rut_payout_request_set and attach_rot_rut_payout_voucher over real begäran, item, bank-row and verifikat rows.
 
 The TS mocked the voucher writers (createRotRutPayoutEntry / createRotRutPayoutSetEntry), logMatchEvent,
 clearSettledInvoiceSuggestions, propagateUnderlagForBookedTransaction and getPayoutOreRounding, and queued every
@@ -21,7 +20,7 @@ import pytest_asyncio
 from api.bookkeeping import rot_rut_entries
 from api.invoices import rot_rut_settle
 from api.invoices.rot_rut_payout_recognition import PayoutRecognition, PayoutRecognitionResult
-from api.invoices.rot_rut_settle import settle_rot_rut_payout_request, settle_rot_rut_payout_request_set
+from api.invoices.rot_rut_settle import attach_rot_rut_payout_voucher, settle_rot_rut_payout_request, settle_rot_rut_payout_request_set
 from api.models.user import User
 from api.tests.fixtures.pg import insert_transaction
 from api.tests.invoicing.conftest import insert_invoice
@@ -560,3 +559,44 @@ class TestSettleRotRutPayoutRequestSet:
     outcome = await settle_set(w)
     assert (outcome["ok"], outcome["kind"], outcome["stage"]) == (False, "error", "book")
     assert [(await w.request_row(r))["settlement_journal_entry_id"] for r in (REQUEST_ID, REQUEST_ID_2)] == [None, None]
+
+
+class TestAttachRotRutPayoutVoucher:
+  """Issue #93: a set-off on the skattekonto is the payout, booked by the skattekonto booking with the payout's lines;
+  this points the begäran at it with the settle's own writes."""
+
+  @staticmethod
+  async def attach(w: World, journal_entry_id: str) -> dict[str, Any]:
+    return await attach_rot_rut_payout_voucher(w.session, w.company, {"requestId": REQUEST_ID, "journalEntryId": journal_entry_id, "amount": 3000})
+
+  async def test_settles_the_begaran_on_the_verifikat_mirrors_a_full_payout_and_clears_hints(self, w: World) -> None:
+    await w.request()
+    item = await w.item(REQUEST_ID, 3000)
+    voucher = await w.voucher()
+    outcome = await self.attach(w, voucher)
+    assert (outcome["ok"], outcome["fullyPaid"], outcome["request"]["status"]) == (True, True, "paid")
+    row = await w.request_row()
+    assert (str(row["settlement_journal_entry_id"]), row["status"], row["decided_total"]) == (voucher, "paid", Decimal(3000))
+    assert row["decided_at"] is not None
+    assert await w.decided_amount(item) == Decimal(3000)
+    assert w.cleared == [(w.company, "rot_rut_payout_request", REQUEST_ID, {"exceptTransactionId": None})]
+
+  async def test_refuses_a_begaran_that_is_already_settled_or_lost_the_cas_and_one_not_found(self, w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    voucher = await w.voucher()
+    assert await self.attach(w, voucher) == {"ok": False, "kind": "code", "code": "ROT_RUT_REQUEST_NOT_FOUND"}
+
+    await w.request()
+    # Another settle attaches between the read and the CAS.
+    settleable = rot_rut_settle._attach_settlement_voucher
+
+    async def after_a_competing_settle(*args: Any) -> Any:
+      await w.settle_competing(REQUEST_ID)
+      return await settleable(*args)
+
+    with monkeypatch.context() as patched:
+      patched.setattr(rot_rut_settle, "_attach_settlement_voucher", after_a_competing_settle)
+      assert await self.attach(w, voucher) == {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_RACE"}
+    assert str((await w.request_row())["settlement_journal_entry_id"]) != voucher
+
+    assert await self.attach(w, voucher) == {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_INVALID_STATE"}
+    assert (w.entry_calls, w.cleared) == ([], [])

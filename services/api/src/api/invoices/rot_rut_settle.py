@@ -518,3 +518,43 @@ async def settle_rot_rut_payout_request_set(session: AsyncSession, user_id: Any,
     transactionId=str(transaction_id) if transaction_id else None,
   )
   return {"ok": True, "requests": settled, "journalEntryId": journal_entry_id, "amount": amount}
+
+
+async def attach_rot_rut_payout_voucher(session: AsyncSession, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
+  """attachRotRutPayoutVoucher: point a begäran at a payout verifikat booked outside the settle flow (a set-off on the
+  skattekonto is Skatteverket's payout received there instead of the bank; its verifikat may still be a draft), with the settle's own
+  writes (the CAS, the decided mirror, the hint sweep). params: requestId, journalEntryId, amount.
+
+  {ok: True, request, fullyPaid} | {ok: False, kind: 'code', code} | {ok: False, kind: 'error', error}."""
+  request_id = params["requestId"]
+  try:
+    async with session.begin_nested():
+      row = (
+        (
+          await session.execute(
+            text(f"SELECT {SETTLED_REQUEST_COLUMNS} FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)"),
+            {"c": str(company_id), "id": str(request_id)},
+          )
+        )
+        .mappings()
+        .first()
+      )
+  except DBAPIError as e:
+    return {"ok": False, "kind": "error", "error": e}
+  if row is None:
+    return {"ok": False, "kind": "code", "code": "ROT_RUT_REQUEST_NOT_FOUND"}
+  request = pg_row(row)
+  if not _is_settleable(request):
+    return {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_INVALID_STATE"}
+
+  amount = round_ore_double(params["amount"])
+  fully_paid = amount >= _num(request["requested_total"])
+  updated, error = await _attach_settlement_voucher(session, company_id, request, str(params["journalEntryId"]), amount, fully_paid)
+  if error is not None:
+    return {"ok": False, "kind": "error", "error": error}
+  if updated is None:
+    return {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_RACE"}
+  if fully_paid:
+    await _mirror_decided_amounts(session, request_id)
+  await clear_settled_invoice_suggestions(session, company_id, "rot_rut_payout_request", request_id, {"exceptTransactionId": None})
+  return {"ok": True, "request": updated, "fullyPaid": fully_paid}

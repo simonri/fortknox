@@ -910,8 +910,10 @@ async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, 
 
 def beslut_file_is_for_company(beslut: Any, company_org_number: str | None) -> bool:
   """src/lib/invoices/rot-rut-beslut-file.ts beslutFileIsForCompany: whether a ROT/RUT beslutsfil's utförare is this
-  company, whichever form either side writes the number in. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany")
+  company, whichever form either side writes the number in (api.invoices.rot_rut_beslut_import)."""
+  from api.invoices.rot_rut_beslut_import import beslut_file_is_for_company as impl
+
+  return impl(beslut, company_org_number)
 
 
 async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID | str, now: Any) -> int:

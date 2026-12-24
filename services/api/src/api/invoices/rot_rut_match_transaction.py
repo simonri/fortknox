@@ -25,13 +25,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping import settlement_account
 from api.bookkeeping.rows import pg_row
 from api.invoices import rot_rut_settle
-from api.transactions import link_journal_entry
-from api.transactions.is_booked import has_bank_line_junction_row
+from api.transactions.is_booked import assert_transaction_bookable
 
 # transaction_voucher_links rides along: a row bulk-booked into a samlingsverifikat carries journal_entry_id = NULL and
 # must still refuse.
 _TRANSACTION = """
-  SELECT t.id, t.date, t.amount, t.currency, t.journal_entry_id, t.cash_account_id,
+  SELECT t.id, t.date, t.amount, t.currency, t.journal_entry_id, t.reconciliation_method, t.is_ignored, t.cash_account_id,
          COALESCE((SELECT json_agg(json_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role))
                      FROM transaction_voucher_links l WHERE l.transaction_id = t.id), '[]'::json) AS transaction_voucher_links
     FROM transactions t
@@ -53,7 +52,6 @@ async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: An
   if row is None:
     return {"ok": False, "kind": "code", "code": "TX_CATEGORIZE_TX_NOT_FOUND"}
   transaction = pg_row(row)
-  junction_links = transaction.pop("transaction_voucher_links")
 
   if not (transaction["amount"] > 0):
     return {"ok": False, "kind": "code", "code": "ROT_RUT_MATCH_NOT_INCOME", "details": {"amount": transaction["amount"]}}
@@ -61,14 +59,18 @@ async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: An
   if (transaction["currency"] or "SEK").upper() != "SEK":
     return {"ok": False, "kind": "code", "code": "ROT_RUT_MATCH_CURRENCY", "details": {"currency": transaction["currency"]}}
 
-  # Only a LIVE (posted) pointer or a bank_line junction row blocks: a pointer left behind by a storno reads as "utan
-  # koppling" in the UI and must stay matchable (same predicate as link-journal-entry, issue #988).
-  if has_bank_line_junction_row(junction_links) or await link_journal_entry.has_live_journal_entry_link(session, company_id, transaction["journal_entry_id"]):
+  # A posted pointer or bank_line link refuses, a pointer left behind by a storno does not (issue #988), and an ignored
+  # row is refused before the voucher posts: its link could not land. Banking's decide_bank_row_rebooking (port/banking)
+  # replaces these two reads when it lands (FOLLOWUPS).
+  if transaction["is_ignored"]:
+    return {"ok": False, "kind": "code", "code": "BANK_ROW_IGNORED", "details": {"existingJournalEntryId": None}}
+  verdict = await assert_transaction_bookable(session, company_id, transaction)
+  if not verdict["ok"]:
     return {
       "ok": False,
       "kind": "code",
-      "code": "ROT_RUT_MATCH_TX_ALREADY_LINKED",
-      "details": {"existingJournalEntryId": transaction["journal_entry_id"]},
+      "code": "BANK_ROW_READ_FAILED" if verdict["via"] == "read_error" else "ROT_RUT_MATCH_TX_ALREADY_LINKED",
+      "details": {"existingJournalEntryId": verdict["journalEntryId"]},
     }
 
   # Debit the cash account THIS transaction belongs to, never a company-wide default (mirrors match-supplier-invoice).
