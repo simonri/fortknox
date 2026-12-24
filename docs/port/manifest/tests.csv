@@ -3581,9 +3581,9 @@ src/lib/invoices/__tests__/vat-notice-citations.test.ts,test,invoicing,5,46,done
 src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,151,done,delta b0b481b9d..f55bc8614: +3/-1; cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)
 src/lib/invoices/__tests__/vat-rules-country.test.ts,test,invoicing,6,64,done,cases 6/6 (test_vat_rules.py)
 src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,31,435,done,delta b0b481b9d..f55bc8614: +169/-4; cases 31/31 (test_vat_rules.py)
-src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,44,447,delta,delta b0b481b9d..f55bc8614: +4/-116; cases 60/60 (test_vat_rules.py)
+src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,44,447,done,delta b0b481b9d..f55bc8614: +4/-116; cases 44/44 (test_vat_rules.py; the cases of the removed helpers dropped)
 src/lib/invoices/__tests__/voucher-label.test.ts,test,invoicing,5,46,done,cases 5/5 (test_delta03_early_lib_tests.py; also as vitest on the web copy)
-src/lib/invoices/__tests__/voucher-link-events.test.ts,test,invoicing,2,26,todo,
+src/lib/invoices/__tests__/voucher-link-events.test.ts,test,invoicing,2,26,done,delta b0b481b9d..f55bc8614: new; cases 2/2 (test_voucher_link_events.py)
 src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,test,invoicing,8,116,todo,
 src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,invoicing,45,1711,delta,"delta b0b481b9d..f55bc8614: +320/-86; cases 38/39 (test_voucher_matching_fx.py; the filtering mock's recorded filters are the statements and parameters sent to Postgres). Dropped: 'unused queued mock helper stays importable', a guard on the TS mock factory with no Python counterpart"
 src/lib/invoices/__tests__/voucher-matching-sale-first.test.ts,test,invoicing,6,242,todo,

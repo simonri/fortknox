@@ -699,7 +699,7 @@ invoicing.delta.08,invoicing,delta,3,31,3073,src/lib/invoices/__tests__/delete-d
 invoicing.delta.09,invoicing,delta,3,21,3456,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,"21/21 delta rows closed: 4 by part 1, 14 by part 2, 3 by part 3"
 invoicing.delta.10,invoicing,delta,3,22,2886,src/lib/invoices/__tests__/pdf-template-notices.test.ts,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,"22/22 delta rows closed: 12 by part 1, 10 by part 2 (peppol-inbound.ts, peppol-registration.ts, peppol-transport.ts, transports/qvalia.ts and transports/index.ts brought to head early with their tests)"
 invoicing.delta.11,invoicing,delta,3,25,3359,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,"25/25 delta rows closed: 8 by part 1, 16 by part 2, 1 by part 3 (settle-invoice-payment-sale-first)"
-invoicing.delta.12,invoicing,delta,3,17,3420,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,src/lib/invoices/__tests__/voucher-link-events.test.ts,todo,
+invoicing.delta.12,invoicing,delta,3,17,3420,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,src/lib/invoices/__tests__/voucher-link-events.test.ts,done,
 invoicing.delta.13,invoicing,delta,3,24,3382,src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,src/lib/invoices/contrast-check.ts,todo,
 invoicing.delta.14,invoicing,delta,3,36,3443,src/lib/invoices/convert-to-invoice.ts,src/lib/invoices/editor/voucher-preview.ts,todo,
 invoicing.delta.15,invoicing,delta,3,30,3357,src/lib/invoices/ensure-invoice-number.ts,src/lib/invoices/pdf-render-helpers.ts,todo,

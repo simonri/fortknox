@@ -8333,9 +8333,9 @@ src/lib/invoices/__tests__/vat-notice-citations.test.ts,test,api,46,invoicing,in
 src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,api,151,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/invoicing/test_invoice_source_shapes.py; at head by invoicing.delta.12
 src/lib/invoices/__tests__/vat-rules-country.test.ts,test,api,64,invoicing,invoicing.api.13,done,services/api/src/api/tests/invoicing/test_vat_rules.py
 src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,api,435,invoicing,invoicing.api.13,done,delta b0b481b9d..f55bc8614: +169/-4; services/api/src/api/tests/invoicing/test_vat_rules.py; at head by invoicing.delta.12
-src/lib/invoices/__tests__/vat-rules.test.ts,test,api,447,invoicing,invoicing.api.13,delta,delta b0b481b9d..f55bc8614: +4/-116; services/api/src/api/tests/invoicing/test_vat_rules.py
+src/lib/invoices/__tests__/vat-rules.test.ts,test,api,447,invoicing,invoicing.api.13,done,delta b0b481b9d..f55bc8614: +4/-116; services/api/src/api/tests/invoicing/test_vat_rules.py; also web: apps/web/src/lib/invoices/vat-rules.test.ts; at head by invoicing.delta.12
 src/lib/invoices/__tests__/voucher-label.test.ts,test,api,46,invoicing,invoicing.api.27,done,services/api/src/api/tests/invoicing/test_delta03_early_lib_tests.py
-src/lib/invoices/__tests__/voucher-link-events.test.ts,test,api,26,invoicing,invoicing.delta.12,todo,
+src/lib/invoices/__tests__/voucher-link-events.test.ts,test,api,26,invoicing,invoicing.delta.12,done,delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/invoicing/test_voucher_link_events.py; invoicing.delta.12
 src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,test,api,116,invoicing,invoicing.delta.13,todo,
 src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,api,1711,invoicing,invoicing.api.14,delta,delta b0b481b9d..f55bc8614: +320/-86; services/api/src/api/tests/invoicing/test_voucher_matching_fx.py; the supplier finder cases are at head by invoicing.delta.12
 src/lib/invoices/__tests__/voucher-matching-sale-first.test.ts,test,api,242,invoicing,invoicing.delta.13,todo,

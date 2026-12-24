@@ -804,7 +804,7 @@ files,src/lib/invoices/__tests__/unit-labels.test.ts,done,"delta b0b481b9d..f55b
 files,src/lib/invoices/__tests__/units.test.ts,done,delta b0b481b9d..f55bc8614: +47/-2; services/api/src/api/tests/invoicing/test_units.py; at head by invoicing.delta.12
 files,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,services/api/src/api/tests/invoicing/test_vat_rules.py
 files,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,done,delta b0b481b9d..f55bc8614: +169/-4; services/api/src/api/tests/invoicing/test_vat_rules.py; at head by invoicing.delta.12
-files,src/lib/invoices/__tests__/vat-rules.test.ts,delta,delta b0b481b9d..f55bc8614: +4/-116; services/api/src/api/tests/invoicing/test_vat_rules.py
+files,src/lib/invoices/__tests__/vat-rules.test.ts,done,delta b0b481b9d..f55bc8614: +4/-116; services/api/src/api/tests/invoicing/test_vat_rules.py; also web: apps/web/src/lib/invoices/vat-rules.test.ts; at head by invoicing.delta.12
 files,src/lib/invoices/transports/__tests__/connector.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
 files,src/lib/invoices/transports/__tests__/index.test.ts,delta,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
 files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +102/-3; services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10; the connector-label case landed with invoicing.api.13)
@@ -817,7 +817,7 @@ tests,src/lib/invoices/__tests__/unit-labels.test.ts,done,"delta b0b481b9d..f55b
 tests,src/lib/invoices/__tests__/units.test.ts,done,"delta b0b481b9d..f55bc8614: +47/-2; cases 30/30 (test_units.py, plus one port-only UTF-16 case)"
 tests,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,cases 6/6 (test_vat_rules.py)
 tests,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,done,delta b0b481b9d..f55bc8614: +169/-4; cases 31/31 (test_vat_rules.py)
-tests,src/lib/invoices/__tests__/vat-rules.test.ts,delta,delta b0b481b9d..f55bc8614: +4/-116; cases 60/60 (test_vat_rules.py)
+tests,src/lib/invoices/__tests__/vat-rules.test.ts,done,delta b0b481b9d..f55bc8614: +4/-116; cases 44/44 (test_vat_rules.py; the cases of the removed helpers dropped)
 tests,src/lib/invoices/transports/__tests__/connector.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 13/13 (test_peppol_connector_transport.py)
 tests,src/lib/invoices/transports/__tests__/index.test.ts,delta,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,cases 42/42 (test_peppol_send_route.py)
@@ -1364,3 +1364,6 @@ tests,src/lib/invoices/__tests__/vat-notice-citations.test.ts,done,"delta b0b481
 files,src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,done,delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/invoicing/test_supplier_voucher_matching_share.py; invoicing.delta.12
 tests,src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,done,"delta b0b481b9d..f55bc8614: new; cases 27/27 (test_supplier_voucher_matching_share.py, plus port-only cases)"
 stubs,api.invoices.sek_booked_settlement.sek_booked_settlement,done,implemented by invoicing.delta.12
+files,src/lib/invoices/__tests__/voucher-link-events.test.ts,done,delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/invoicing/test_voucher_link_events.py; invoicing.delta.12
+tests,src/lib/invoices/__tests__/voucher-link-events.test.ts,done,delta b0b481b9d..f55bc8614: new; cases 2/2 (test_voucher_link_events.py)
+chunks,invoicing.delta.12,done,
