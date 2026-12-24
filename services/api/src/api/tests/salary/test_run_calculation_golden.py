@@ -454,6 +454,12 @@ def in_order(rows: list[Row]) -> list[Row]:
   return sorted(rows, key=lambda row: (row["salary_run_employee_id"], row["sort_order"], row["item_type"], row["description"]))
 
 
+def kept_sorted(engine_lines: list[Row], kept: int) -> list[Row]:
+  """The engine's lines with the payslip's own (the first `kept`) in a fixed order: the calculation reads those by ctid,
+  which is no insertion order once Postgres reuses freed space. The derived lines after them keep the order they came in."""
+  return sorted(engine_lines[:kept], key=lambda li: json.dumps(li, sort_keys=True)) + engine_lines[kept:]
+
+
 async def assert_golden(db: PayrollDb, scenario: str, run_id: str) -> None:
   golden = GOLDEN[scenario]
   db.company_name = f"company-{scenario.lower()}"
@@ -464,7 +470,11 @@ async def assert_golden(db: PayrollDb, scenario: str, run_id: str) -> None:
 
   calls = [{"input": without_nulls(call["input"]), "line_items": without_nulls(call["line_items"])} for call in db.engine_calls]
   assert [call["input"] for call in calls] == [call["input"] for call in golden["engine_calls"]]
-  assert [call["line_items"] for call in calls] == [call["line_items"] for call in golden["engine_calls"]]
+  kept = {(row["item_type"], row["amount"]) for row in golden["salary_line_items"] if row["id"] != "<generated>"}
+  kept_counts = [sum((li["itemType"], li["amount"]) in kept for li in call["line_items"]) for call in golden["engine_calls"]]
+  assert [kept_sorted(call["line_items"], n) for call, n in zip(calls, kept_counts, strict=True)] == [
+    kept_sorted(call["line_items"], n) for call, n in zip(golden["engine_calls"], kept_counts, strict=True)
+  ]
 
   assert like(await stored(db, "salary_runs"), golden["salary_runs"]) == golden["salary_runs"]
 

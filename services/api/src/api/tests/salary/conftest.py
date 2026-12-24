@@ -7,6 +7,8 @@ statement the database refuses: `refuse`). Owner-module stubs the routes reach a
 """
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from itertools import count
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -145,6 +147,16 @@ async def refuse(session: AsyncSession, table: str, when: str = "BEFORE UPDATE O
   await session.execute(text(f"CREATE TRIGGER {name} {when} ON {table} FOR EACH ROW EXECUTE FUNCTION pg_temp.{name}()"))
 
 
+_FIRST_CREATED_AT = datetime(2026, 1, 1, 8, tzinfo=UTC)
+_created = count()
+
+
+def next_created_at() -> datetime:
+  """A created_at after every one handed out before. A test's rows share one transaction, so their default (now()) ties,
+  and ctid does not break the tie by insertion order: Postgres reuses the space of rolled-back rows on earlier pages."""
+  return _FIRST_CREATED_AT + timedelta(seconds=next(_created))
+
+
 async def insert_row(session: AsyncSession, table: str, values: dict[str, Any]) -> UUID:
   columns = list(values)
   return (
@@ -205,6 +217,7 @@ async def insert_run_employee(session: AsyncSession, company_id: UUID, run_id: U
       "employment_degree": 100,
       "monthly_salary": 30000,
       "salary_type": "monthly",
+      "created_at": next_created_at(),
       **values,
     },
   )

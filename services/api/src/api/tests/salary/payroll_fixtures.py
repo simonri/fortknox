@@ -28,6 +28,7 @@ from api.salary.tax_tables import clear_tax_table_cache
 from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES
 from api.tax import service as tax_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.salary.conftest import next_created_at
 from api.tests.salary.owner_fakes import is_swedish_holiday_iso
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -193,6 +194,7 @@ class PayrollDb:
           for key, value in row.items()
         }
         values["company_id"] = str(self.company_id)
+        values.setdefault("created_at", next_created_at().isoformat())
         if "user_id" in Model.metadata.tables[table].columns:
           values["user_id"] = str(self.user.id)
         if table == "employees":
