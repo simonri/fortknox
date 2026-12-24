@@ -4400,14 +4400,14 @@ src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,salary,8,163,done
 src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,test,salary,10,233,done,cases 10/10 (test_sammaloneregeln_kollektivavtal.py on real rows; 1 of its own on the variable vacation pay record)
 src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,salary,0,802,done,"cases 0/0 (data: 17 scenarios, compared with the TS export field by field)"
 src/lib/salary/__tests__/scenarios/agreements.test.ts,test,salary,0,159,done,cases 12/12 runnable scenarios (test_agreements.py; the 5 todo scenarios are skipped as in the TS; tax holiday stub faked with the TS calendar)
-src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,done,"cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area: the law-baseline and vacation-liability runs and the true-up case are behind_pin, strict xfail, until salary.delta.11 brings law_baseline_scenarios.py and vacation_liability_scenarios.py)"
+src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,done,cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area)
 src/lib/salary/__tests__/scenarios/catalogue.ts,test,salary,0,147,done,"cases 0/0 (types and the source registry, compared with the TS export)"
 src/lib/salary/__tests__/scenarios/formulas.ts,test,salary,0,209,done,cases 0/0 (every function compared with the TS over sample inputs)
 src/lib/salary/__tests__/scenarios/harness.ts,test,salary,0,353,done,"cases 0/0 (helpers; run_payslip and actual_for compared with the TS over the 33 payslip scenarios of the law-baseline and vacation-liability catalogues, whole engine result included)"
-src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,todo,
-src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,todo,
-src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,salary,0,508,todo,
-src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,test,salary,0,308,todo,
+src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,done,"cases 0/0 (data: 35 scenarios, compared field by field with the TS export)"
+src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,done,cases 35/35 runnable scenarios (test_law_baseline.py)
+src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,salary,0,508,done,"cases 0/0 (data: 17 scenarios, compared field by field with the TS export)"
+src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,test,salary,0,308,done,"cases 16/16 runnable scenarios (test_vacation_liability.py; VL-17 is todo and skipped as in the TS; real rows, with the trial balance, ledger sync and owed-day count stubbed as in the TS)"
 src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,salary,8,104,todo,
 src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,salary,5,269,todo,
 src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,20,670,delta,"delta b0b481b9d..f55bc8614: +233/-3; cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS)"
@@ -4421,7 +4421,7 @@ src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,done,"cases 8/8 (t
 src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,todo,
 src/lib/salary/__tests__/vacation-category.test.ts,test,salary,21,263,delta,delta b0b481b9d..f55bc8614: +64/-0; cases 16/16 (test_vacation_category.py)
 src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,todo,
-src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows)"
+src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows); salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
 src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,todo,
 src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,todo,
 src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,todo,

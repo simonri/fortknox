@@ -14,6 +14,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+import pytest_asyncio
 from api.models.user import User
 from api.public_v1 import service as public_v1
 from api.reports import service as reports
@@ -27,11 +28,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 
-@pytest.fixture
-def world(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-  """The mocked owners: the ledger sync (always ok), the trial balance (2920 at 10 000, 2940 at 3 142) and the
+@pytest_asyncio.fixture
+async def world(session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  """A company on the calendar vacation year, and the mocked owners: the ledger sync (always ok), the trial balance (2920 at 10 000, 2940 at 3 142) and the
   period-lock verdict (unlocked unless a test sets `lock`)."""
   state: dict[str, Any] = {"sync_calls": [], "lock": {"locked": False}}
+  await session.execute(text("UPDATE company_settings SET salary_vacation_year_basis = 'calendar' WHERE company_id = :c"), {"c": company})
 
   async def sync(session: AsyncSession, company_id: Any, employee_ids: list[str], as_of: str | None = None) -> dict[str, Any]:
     state["sync_calls"].append((list(employee_ids), as_of))

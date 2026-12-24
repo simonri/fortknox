@@ -13,7 +13,7 @@ from uuid import UUID
 
 import pytest
 from api.models.user import User
-from api.salary.vacation_ledger import sync_vacation_ledger_for_employees
+from api.salary.vacation_ledger import compute_entitled_days, paid_days_earned_in, sync_vacation_ledger_for_employees
 from api.salary.vacation_year import get_closable_year_start, get_vacation_year_bounds, get_vacation_year_start
 from api.tests.salary.conftest import insert_employee, insert_line_item, insert_run, insert_run_employee, rename_table
 from sqlalchemy import text
@@ -197,10 +197,26 @@ class TestSyncVacationLedgerForEmployees:
     assert (await ledger.sync("2026-10-15"))["ok"] is True
     assert (await ledger.rows())[0]["accrued_days"] == 6.5
 
-  async def test_keeps_the_flat_entitlement_on_a_sammanfallande_calendar_year(self, ledger: Ledger) -> None:
+  async def test_counts_a_short_weeks_days_off_as_paid_days_at_each_payslips_factor(self, ledger: Ledger) -> None:
+    # Four days a week: 20 days off use the year's 25 paid days, so nothing is left to save or pay out at the close.
+    await ledger.seed(runs=[booked(6, 15, vacation_paid_days_per_day_off=1.25), booked(7, 5, vacation_paid_days_per_day_off=1.25)])
+    assert (await ledger.sync("2026-07-13"))["ok"] is True
+    row = (await ledger.rows())[0]
+    assert (row["entitled_days"], row["taken_days"]) == (25, 25)
+
+  async def test_pro_rates_entitled_days_for_a_hire_during_a_sammanfallande_calendar_year(self, ledger: Ledger) -> None:
+    # Hired 2026-05-19: 227 of 365 days employed, 227/365 x 25 = 15.55, rounded UP to 16 (Semesterlagen 7 §).
     await ledger.seed(basis="calendar", employment_start="2026-05-19")
     assert (await ledger.sync("2026-07-13"))["ok"] is True
-    assert (await ledger.rows())[0]["entitled_days"] == 25
+    row = (await ledger.rows())[0]
+    # Earning and taking share the year: nothing accrues toward another one.
+    assert (row["entitled_days"], row["accrued_days"]) == (16, 0)
+
+  async def test_a_hire_on_1_june_earns_15_paid_days_of_the_calendar_year(self, ledger: Ledger) -> None:
+    await ledger.seed(basis="calendar", employment_start="2026-06-01")
+    assert (await ledger.sync("2026-12-31"))["ok"] is True
+    row = (await ledger.rows())[0]
+    assert (row["vacation_year_start"], row["entitled_days"]) == ("2026-01-01", 15)
 
   async def test_seeds_entitled_and_saved_days_from_the_cutover_opening_row(self, ledger: Ledger) -> None:
     await ledger.seed(opening={"cutover_date": "2026-07-01", "vacation_paid_days_remaining": 12.5, "vacation_saved_days_by_year": {"2025": 5}})
@@ -367,3 +383,37 @@ class TestCategorizedVacationLines:
     assert row["unpaid_days"] == 0
     assert row["advance_days"] == 0
     assert row["saved_days_taken"] == {}
+
+
+class TestComputeEntitledDays:
+  @pytest.mark.parametrize(
+    ("year_start", "employment_start", "paid_days"),
+    [
+      ("2026-01-01", "2020-03-01", 25),
+      ("2026-01-01", "2026-01-01", 25),
+      # 214 of 365 days: 14.66, rounded up.
+      ("2026-01-01", "2026-06-01", 15),
+      # A leap year divides by 366: 184/366 x 25 = 12.57.
+      ("2028-01-01", "2028-07-01", 13),
+      # Always up: one day employed earns a paid day, 364 of 365 earn all 25.
+      ("2026-01-01", "2026-12-31", 1),
+      ("2026-01-01", "2026-01-02", 25),
+      # Hired after the year: nothing earned in it.
+      ("2026-01-01", "2027-02-01", 0),
+    ],
+  )
+  def test_calendar_basis_the_year_is_its_own_intjanandear(self, year_start: str, employment_start: str, paid_days: int) -> None:
+    assert compute_entitled_days("calendar", year_start, 25, employment_start) == paid_days
+
+  @pytest.mark.parametrize(("employment_start", "paid_days"), [("2015-01-01", 25), ("2025-05-19", 22), ("2026-04-01", 0)])
+  def test_statutory_basis_the_year_before_the_semesterar_is_the_intjanandear(self, employment_start: str, paid_days: int) -> None:
+    assert compute_entitled_days("statutory_apr_mar", "2026-04-01", 25, employment_start) == paid_days
+
+  # Employed through 30 June 2026: 181 of 365 days, 12.40, rounded up.
+  @pytest.mark.parametrize(("employment_end", "paid_days"), [("2026-06-30", 13), ("2025-12-31", 0), ("2027-03-31", 25)])
+  def test_an_employment_end_inside_the_intjanandear_ends_the_employed_days(self, employment_end: str, paid_days: int) -> None:
+    assert compute_entitled_days("calendar", "2026-01-01", 25, "2020-03-01", employment_end) == paid_days
+
+  def test_a_kollektivavtal_entitlement_above_25_days_pro_rates_the_same_way(self) -> None:
+    # 214/365 x 30 = 17.59.
+    assert paid_days_earned_in("2026-01-01", "2027-01-01", 30, "2026-06-01") == 18

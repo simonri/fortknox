@@ -87,7 +87,7 @@ files,src/lib/salary/one-off-tax.ts,done,ported early by salary.api.01: services
 files,src/lib/salary/calculated-line-items.ts,done,ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/calculated_line_items.py; also web: apps/web/src/lib/salary/calculated-line-items.ts
 files,src/lib/salary/run-status-recall.ts,delta,delta b0b481b9d..f55bc8614: +36/-9; ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
 files,src/lib/salary/shift-premium-engine.ts,done,services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso); ported early by salary.api.01; at f55bc8614 since salary.delta.08 (parity: compute_premium_lines)
-files,src/lib/salary/vacation-category.ts,delta,"delta b0b481b9d..f55bc8614: +34/-17; ported early by salary.api.01: services/api/src/api/salary/vacation_category.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/vacation-category.ts (keep ""also web"" when closing)"
+files,src/lib/salary/vacation-category.ts,done,"services/api/src/api/salary/vacation_category.py; also web: apps/web/src/lib/salary/vacation-category.ts (since salary.delta.03); whole at f55bc8614, ported early by salary.delta.11"
 stubs,api.salary.service.encrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.decrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.validate_jamkning,done,ported: services/api/src/api/salary/jamkning_rules.py (salary.api.01; re-exported from api.salary.service)
@@ -183,7 +183,7 @@ files,src/lib/salary/ku/ku10-generator.ts,dropped,deleted upstream at f55bc8614 
 stubs,api.salary.service.generate_ku10_xml,done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 files,src/lib/salary/correct-run.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/correct_run.py
 files,src/lib/salary/payslips/links.ts,delta,delta b0b481b9d..f55bc8614: +4/-4; ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
-files,src/lib/salary/vacation-ledger.ts,delta,delta b0b481b9d..f55bc8614: +180/-166; ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
+files,src/lib/salary/vacation-ledger.ts,done,"services/api/src/api/salary/vacation_ledger.py; ported early by salary.api.01; whole at f55bc8614, ported early by salary.delta.11"
 files,src/lib/salary/vacation-year.ts,delta,delta b0b481b9d..f55bc8614: +54/-2; ported early by salary.api.01: services/api/src/api/salary/vacation_year.py; also web: apps/web/src/lib/salary/vacation-year.ts (replaces the tenancy.web.01 stub)
 files,src/lib/salary/run-underlag.ts,done,"ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs); at f55bc8614, ported early by salary.delta.09 (declaredAvgifter, the one org number reader); the template prints declaredAvgifter with salary.delta.14"
 files,src/lib/salary/pdf/run-underlag-template.tsx,delta,delta b0b481b9d..f55bc8614: +39/-33; ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
@@ -295,7 +295,7 @@ files,src/lib/salary/employee-soft-delete.ts,done,services/api/src/api/salary/em
 files,src/lib/salary/jamkning-patch.ts,done,"web only: apps/web/src/lib/salary/jamkning-patch.ts (its one consumer is the employee edit page, salary.web.01)"
 files,src/lib/salary/list-runs.ts,done,services/api/src/api/salary/list_runs.py
 files,src/lib/salary/lonevaxling.ts,done,ported early by salary.delta.07 at f55bc8614: services/api/src/api/salary/lonevaxling.py (calculateLoneVaxling and its parity fixture removed as upstream)
-files,src/lib/salary/semesterberedning.ts,delta,delta b0b481b9d..f55bc8614: +259/-99; services/api/src/api/salary/semesterberedning.py (dayValueSek ported early by salary.api.04; preview/commit year close and bookedVacationBalances here); dayValueSek at f55bc8614 by salary.delta.06 (the year close passes no day-value policy yet)
+files,src/lib/salary/semesterberedning.ts,done,"services/api/src/api/salary/semesterberedning.py; whole at f55bc8614, ported early by salary.delta.11"
 files,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,services/api/src/api/tests/salary/test_derive_absence_line_items.py; at f55bc8614 by salary.delta.06
 tests,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,cases 85/85 (test_derive_absence_line_items.py); at f55bc8614 by salary.delta.06
 files,src/lib/salary/__tests__/deviation-period.test.ts,done,services/api/src/api/tests/salary/test_deviation_period.py; at f55bc8614 by salary.delta.06
@@ -414,7 +414,7 @@ files,src/lib/salary/worked-days.ts,done,"services/api/src/api/salary/worked_day
 files,src/lib/salary/__tests__/cutover-parity.test.ts,done,services/api/src/api/tests/salary/test_cutover_parity.py; at f55bc8614 by salary.delta.06
 files,src/lib/salary/__tests__/traktamente.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_traktamente.py
 files,src/lib/salary/__tests__/vacation-category.test.ts,delta,delta b0b481b9d..f55bc8614: +64/-0; services/api/src/api/tests/salary/test_vacation_category.py
-files,src/lib/salary/__tests__/vacation-ledger.test.ts,delta,delta b0b481b9d..f55bc8614: +99/-7; services/api/src/api/tests/salary/test_vacation_ledger.py
+files,src/lib/salary/__tests__/vacation-ledger.test.ts,delta,"delta b0b481b9d..f55bc8614: +99/-7; services/api/src/api/tests/salary/test_vacation_ledger.py; salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
 files,src/lib/salary/__tests__/vacation-pay-rate.test.ts,delta,delta b0b481b9d..f55bc8614: +77/-0; services/api/src/api/tests/salary/test_vacation_pay_rate.py
 files,src/lib/salary/__tests__/vacation-year.test.ts,delta,delta b0b481b9d..f55bc8614: +48/-1; services/api/src/api/tests/salary/test_vacation_year.py
 files,src/lib/salary/__tests__/vaxa-stod.test.ts,done,services/api/src/api/tests/salary/test_vaxa_stod.py
@@ -424,7 +424,7 @@ files,src/lib/salary/__tests__/ytd.test.ts,done,services/api/src/api/tests/salar
 tests,src/lib/salary/__tests__/cutover-parity.test.ts,done,"cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure); at f55bc8614 by salary.delta.06"
 tests,src/lib/salary/__tests__/traktamente.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
 tests,src/lib/salary/__tests__/vacation-category.test.ts,delta,delta b0b481b9d..f55bc8614: +64/-0; cases 16/16 (test_vacation_category.py)
-tests,src/lib/salary/__tests__/vacation-ledger.test.ts,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows)"
+tests,src/lib/salary/__tests__/vacation-ledger.test.ts,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows); salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
 tests,src/lib/salary/__tests__/vacation-pay-rate.test.ts,delta,delta b0b481b9d..f55bc8614: +77/-0; cases 8/8 (test_vacation_pay_rate.py)
 tests,src/lib/salary/__tests__/vacation-year.test.ts,delta,delta b0b481b9d..f55bc8614: +48/-1; cases 7/7 (test_vacation_year.py)
 tests,src/lib/salary/__tests__/vaxa-stod.test.ts,done,cases 11/11 (test_vaxa_stod.py)
@@ -717,12 +717,24 @@ files,src/lib/salary/__tests__/scenarios/PROCESS.md,done,"services/api/src/api/t
 files,src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,done,services/api/src/api/tests/salary/scenarios/agreements_scenarios.py
 tests,src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,done,"cases 0/0 (data: 17 scenarios, compared with the TS export field by field)"
 files,src/lib/salary/__tests__/scenarios/agreements.test.ts,done,services/api/src/api/tests/salary/scenarios/test_agreements.py
-tests,src/lib/salary/__tests__/scenarios/agreements.test.ts,done,"cases 12/12 runnable scenarios (test_agreements.py; the 5 todo scenarios are skipped as in the TS; tax holiday stub faked with the TS calendar)"
+tests,src/lib/salary/__tests__/scenarios/agreements.test.ts,done,cases 12/12 runnable scenarios (test_agreements.py; the 5 todo scenarios are skipped as in the TS; tax holiday stub faked with the TS calendar)
 files,src/lib/salary/__tests__/scenarios/catalogue.test.ts,done,services/api/src/api/tests/salary/scenarios/test_catalogue.py
-tests,src/lib/salary/__tests__/scenarios/catalogue.test.ts,done,"cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area: the law-baseline and vacation-liability runs and the true-up case are behind_pin, strict xfail, until salary.delta.11 brings law_baseline_scenarios.py and vacation_liability_scenarios.py)"
-files,src/lib/salary/__tests__/scenarios/catalogue.ts,done,"services/api/src/api/tests/salary/scenarios/catalogue.py (scenario_params added: one definition of skip todo / strict xfail engine-bug for the area tests)"
+tests,src/lib/salary/__tests__/scenarios/catalogue.test.ts,done,cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area)
+files,src/lib/salary/__tests__/scenarios/catalogue.ts,done,services/api/src/api/tests/salary/scenarios/catalogue.py (scenario_params added: one definition of skip todo / strict xfail engine-bug for the area tests)
 tests,src/lib/salary/__tests__/scenarios/catalogue.ts,done,"cases 0/0 (types and the source registry, compared with the TS export)"
 files,src/lib/salary/__tests__/scenarios/formulas.ts,done,services/api/src/api/tests/salary/scenarios/formulas.py
-tests,src/lib/salary/__tests__/scenarios/formulas.ts,done,"cases 0/0 (every function compared with the TS over sample inputs)"
+tests,src/lib/salary/__tests__/scenarios/formulas.ts,done,cases 0/0 (every function compared with the TS over sample inputs)
 files,src/lib/salary/__tests__/scenarios/harness.ts,done,services/api/src/api/tests/salary/scenarios/harness.py
 tests,src/lib/salary/__tests__/scenarios/harness.ts,done,"cases 0/0 (helpers; run_payslip and actual_for compared with the TS over the 33 payslip scenarios of the law-baseline and vacation-liability catalogues, whole engine result included)"
+files,src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,done,services/api/src/api/tests/salary/scenarios/law_baseline_scenarios.py
+files,src/lib/salary/__tests__/scenarios/law-baseline.test.ts,done,services/api/src/api/tests/salary/scenarios/test_law_baseline.py
+files,src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,done,services/api/src/api/tests/salary/scenarios/vacation_liability_scenarios.py
+files,src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,done,services/api/src/api/tests/salary/scenarios/test_vacation_liability.py
+tests,src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,done,"cases 0/0 (data: 35 scenarios, compared field by field with the TS export)"
+tests,src/lib/salary/__tests__/scenarios/law-baseline.test.ts,done,cases 35/35 runnable scenarios (test_law_baseline.py)
+tests,src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,done,"cases 0/0 (data: 17 scenarios, compared field by field with the TS export)"
+tests,src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,done,"cases 16/16 runnable scenarios (test_vacation_liability.py; VL-17 is todo and skipped as in the TS; real rows, with the trial balance, ledger sync and owed-day count stubbed as in the TS)"
+files,src/lib/salary/procentregeln-liability.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/procentregeln_liability.py
+files,src/lib/salary/vacation-liability-days.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_days.py
+files,src/lib/salary/vacation-liability-plan.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py
+files,src/lib/salary/vacation-liability-valuation.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_valuation.py
