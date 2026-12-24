@@ -1,5 +1,5 @@
 """Shapes of the årsredovisning report as its JSON carries them (src/lib/bokslut/arsredovisning/types.ts). The shapes owned
-by files still to be ported (the disclosure matrix, the first K3 year, the kassaflödesanalys and the omission of it) are
+by files still to be ported (the disclosure matrix, the first K3 year and the kassaflödesanalys) are
 plain mappings until closing.api.03 closes the file."""
 
 from typing import Any, Literal, NotRequired, TypedDict
@@ -89,6 +89,26 @@ class EgenKapitalRow(TypedDict):
   label: str
   # Positive = credit balance (typical for equity).
   amount: Number
+
+
+type CashFlowOmissionRule = Literal["allowed", "requires_confirmation", "forbidden"]
+
+
+class CashFlowOmissionState(TypedDict):
+  # What the product may do for this company and year.
+  rule: CashFlowOmissionRule
+  # The user asked to leave the statement out (persisted choice).
+  requested: bool
+  # The user confirmed the company is not a större företag.
+  confirmed: bool
+  # Final outcome: the statement is left out of this document.
+  omitted: bool
+  # K3 mindre företag: left out by the product whatever the choice, until the statement meets K3 kapitel 7 (model.py
+  # apply_cash_flow_omission).
+  withheld: NotRequired[bool]
+  # The form always carries the statement whatever its size (a bostadsrättsförening, ÅRL 2 kap. 1 §): never withheld, never
+  # omitted.
+  required_by_form: NotRequired[bool]
 
 
 class StatementRow(TypedDict):
@@ -282,7 +302,7 @@ class ArsredovisningData(TypedDict):
   # K3 only: the kassaflödesanalys (indirect method), the generator's report without its fiscal_period_id.
   kassaflodesanalys: NotRequired[dict[str, Any]]
   # K3 only: the choice to leave the kassaflödesanalys out and whether the law lets this company do so.
-  kassaflodesanalys_omission: NotRequired[dict[str, Any]]
+  kassaflodesanalys_omission: NotRequired[CashFlowOmissionState]
   # The specification of changes in equity (ÅRL 6 kap. 2 § andra stycket, K3 6.3). Absent only on versions saved before
   # it existed.
   equity_specification: NotRequired[EquitySpecification]

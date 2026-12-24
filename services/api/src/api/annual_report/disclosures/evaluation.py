@@ -8,6 +8,7 @@ answers are stored under the id, agents and the UI match on the code.
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from api.annual_report.compliance_types import AnnualReportComplianceIssue
 from api.annual_report.disclosures.k3_mindre import K3_MINDRE_REQUIREMENTS
 from api.annual_report.disclosures.types import (
   DisclosureAnswer,
@@ -93,14 +94,14 @@ def evaluate_disclosures(ctx: DisclosureContext) -> list[DisclosureEvaluation]:
   return [evaluate_requirement(requirement, ctx) for requirement in requirements_for(ctx.framework, ctx.size)]
 
 
-def disclosure_issues(evaluations: Iterable[DisclosureEvaluation]) -> list[dict[str, Any]]:
-  """Completeness issues (AnnualReportComplianceIssue): one error per requirement that is missing or not supported."""
-  issues: list[dict[str, Any]] = []
+def disclosure_issues(evaluations: Iterable[DisclosureEvaluation]) -> list[AnnualReportComplianceIssue]:
+  """Completeness issues: one error per requirement that is missing or not supported."""
+  issues: list[AnnualReportComplianceIssue] = []
   for evaluation in evaluations:
     if evaluation["status"] not in ("missing", "unsupported"):
       continue
     message = evaluation["message"]
-    issue = {
+    issue: AnnualReportComplianceIssue = {
       "code": evaluation["code"],
       "severity": "error",
       "section": "management_report" if evaluation["placement"] == "management_report" else "notes",
