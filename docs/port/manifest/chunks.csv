@@ -716,7 +716,7 @@ purchasing.delta.07,purchasing,delta,3,8,3238,src/extensions/general/invoice-inb
 purchasing.delta.08,purchasing,delta,3,22,3392,src/extensions/general/invoice-inbox/lib/upload-and-extract.ts,src/lib/expenses/payer.ts,done,all 22 rows closed across 3 parts
 purchasing.delta.09,purchasing,delta,3,30,3373,src/lib/mileage/__tests__/mileage-service.engine-input.json,src/lib/supplier-invoices/__tests__/create.engine-input.test.ts,done,
 purchasing.delta.10,purchasing,delta,3,26,3484,src/lib/supplier-invoices/__tests__/create.test.ts,src/lib/supplier-invoices/__tests__/uncredit-restore.test.ts,done,
-purchasing.delta.11,purchasing,delta,3,33,2883,src/lib/supplier-invoices/book-service.ts,supplier_invoice.received,todo,
+purchasing.delta.11,purchasing,delta,3,33,2883,src/lib/supplier-invoices/book-service.ts,supplier_invoice.received,done,all 33 rows closed in 2 parts
 salary.delta.01,salary,delta,3,23,3467,scripts/salary/recalculate-draft-run.ts,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,todo,
 salary.delta.02,salary,delta,3,37,3482,src/app/api/salary/employees/[id]/recurring-lines/route.ts,src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,todo,
 salary.delta.03,salary,delta,3,31,3363,src/app/api/salary/runs/[id]/payment/pain001/route.ts,src/components/salary/OpeningBalancesPanel.tsx,todo,

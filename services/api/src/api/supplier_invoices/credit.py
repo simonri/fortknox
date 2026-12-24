@@ -8,9 +8,9 @@ deferring company's original without a verifikat is booked first by the Bokför 
 original whose rows do not add up to its payable is refused before anything is written; the original
 moves to 'credited' with nothing left to pay; periodisering schedules on the original stop (best effort). From the
 inbox, the item's reading gives the date, number and document, the credit must be for the whole invoice, and the item
-is marked converted.
+is marked converted, its staged conversions rejected as superseded.
 
-At f55bc8614 (purchasing.delta.10) but for the staged conversions the credit supersedes, which purchasing.delta.11 brings.
+At f55bc8614 (purchasing.delta.10, purchasing.delta.11).
 """
 
 import datetime as dt
@@ -22,6 +22,7 @@ from typing import Annotated, Any
 from pydantic import ConfigDict
 
 from api.accounts.ops import attempt, db_message, sqlstate
+from api.agent import service as agent
 from api.bookkeeping import accruals_service, booking_mode, posting_port
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
@@ -707,6 +708,7 @@ async def credit_supplier_invoice(
     )
     if item_update.error is not None:
       ctx.log.warning("credit: marking the inbox item handled failed", inboxItemId=item["id"], error=db_message(item_update.error))
+    await agent.reject_superseded_inbox_conversions(ctx.session, company, item["id"], credit_note_id)
 
   try:
     credited = event(SupplierInvoiceCredited(supplier_invoice=original, credit_note=credit_note, company_id=company, user_id=str(ctx.user_id)))

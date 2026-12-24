@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.agent import service as agent
 from api.bookkeeping import accruals_service
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.accruals_service import CancelSchedulesResult
@@ -162,8 +163,15 @@ async def test_normalizes_copied_item_storage_but_keeps_original_items_for_rever
 
 
 async def test_credits_from_an_inbox_credit_note_its_date_number_and_document(
-  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, credit_seams: CreditSeams
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, credit_seams: CreditSeams, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+  superseded: list[tuple[str, str, str]] = []
+
+  async def reject_superseded(_session: Any, company_id: Any, inbox_item_id: Any, supplier_invoice_id: str) -> int:
+    superseded.append((str(company_id), str(inbox_item_id), supplier_invoice_id))
+    return 0
+
+  monkeypatch.setattr(agent, "reject_superseded_inbox_conversions", reject_superseded)
   invoice = await original(session, company, user)
   document_id = await insert_document(session, company, user.id)
   await put(
@@ -191,6 +199,8 @@ async def test_credits_from_an_inbox_credit_note_its_date_number_and_document(
   assert str(credit["document_id"]) == str(document_id)
   item = await rows(session, "SELECT created_supplier_invoice_id FROM invoice_inbox_items WHERE id = :id", id=INBOX_ITEM_ID)
   assert item[0]["created_supplier_invoice_id"] == credit["id"]
+  # The item's staged conversions must stop looking approvable.
+  assert superseded == [(str(company), INBOX_ITEM_ID, str(credit["id"]))]
 
 
 async def test_refuses_a_partial_credit_note_with_400_si_credit_partial(
