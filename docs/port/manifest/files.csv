@@ -9107,8 +9107,8 @@ src/lib/payments/orders/__tests__/readiness.test.ts,test,api,111,banking,banking
 src/lib/payments/orders/__tests__/return-url.test.ts,test,api,49,banking,banking.api.15,done,banking.api.15 part 2: apps/web/src/lib/payments/orders/return-url.test.ts (cases 6/6); the Python builder: services/api/src/api/tests/banking/test_payments_order_return_url.py
 src/lib/payments/orders/__tests__/signed-payment.test.ts,test,api,309,banking,banking.api.15,done,banking.api.15 part 2: services/api/src/api/tests/banking/test_payments_order_signed_payment.py; cases 21/22: 'reads in slices of ID_READ_CHUNK ids' dropped (the ids are one bound array)
 src/lib/payments/orders/__tests__/signing-links.test.ts,test,api,415,banking,banking.api.16,done,banking.api.16 part 1: services/api/src/api/tests/banking/test_payments_order_signing_links.py; cases 30/30
-src/lib/payments/orders/__tests__/signing.test.ts,test,api,1983,banking,banking.api.16,todo,
-src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,api,167,banking,banking.api.16,todo,
+src/lib/payments/orders/__tests__/signing.test.ts,test,api,1983,banking,banking.api.16,done,"banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_signing_start.py, test_payments_order_signing_restart.py and test_payments_order_signing_poll.py; cases 86/86; the browser half of the permanent failures comparison waits for the web chunk (FOLLOWUPS)"
+src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,api,167,banking,banking.api.16,done,banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_skattekonto_day.py; cases 16/16
 src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,api,94,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py TestAnExecutedSkattekontoPaymentAndItsBankDebit; cases 3/3
 src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,test,api,432,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,test,api,84,banking,banking.api.16,todo,
@@ -9149,10 +9149,10 @@ src/lib/payments/orders/signed-payment.ts,lib,api,287,banking,banking.api.15,don
 src/lib/payments/orders/signing-link-expiry.ts,lib,api,11,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/signing_link_expiry.py
 src/lib/payments/orders/signing-link-route.ts,lib,api,107,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_link_route.py
 src/lib/payments/orders/signing-links.ts,lib,api,643,banking,banking.api.16,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_links.py
-src/lib/payments/orders/signing.ts,lib,api,1558,banking,banking.api.16,todo,
-src/lib/payments/orders/skattekonto-day.ts,lib,api,206,banking,banking.api.16,todo,"refusal and preparation halves ported early by banking.api.15 (services/api/src/api/transactions/payments/order_skattekonto_day.py: skattekonto_day_refusal, day_taken_refusal, is_day_taken_error, skattekonto_payment_day_for, read_open_skattekonto_order_on_day, is_skattekonto_day_in_payment); the rest with banking.api.16"
+src/lib/payments/orders/signing.ts,lib,api,1558,banking,banking.api.16,done,"banking.api.16 part 2: services/api/src/api/transactions/payments/order_signing.py (the two RPCs in order_claim.py); a marker, a payment id and a release are committed before the next bank call, as Accounted autocommitted them"
+src/lib/payments/orders/skattekonto-day.ts,lib,api,206,banking,banking.api.16,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_day.py (the refusal and preparation halves by banking.api.15)
 src/lib/payments/orders/skattekonto-sources.ts,lib,api,541,banking,banking.api.16,todo,ported whole early by banking.api.10 and banking.api.15 part 2 (services/api/src/api/transactions/payments/order_skattekonto_sources.py); banking.api.16 ports its tests
-src/lib/payments/orders/skattekonto-underway.ts,lib,api,83,banking,banking.api.16,todo,
+src/lib/payments/orders/skattekonto-underway.ts,lib,api,83,banking,banking.api.16,todo,ported early by banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_underway.py; its tests are part 3's
 src/lib/payments/orders/status.ts,lib,api,226,banking,banking.api.16,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/order_status.py
 src/lib/payments/orders/switched-on.ts,lib,api,52,banking,banking.api.16,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
 src/lib/payments/orders/sync.ts,lib,api,1035,banking,banking.api.17,todo,

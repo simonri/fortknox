@@ -48,7 +48,8 @@ class PaymentOrderWorld:
   async def change(self, table: str, id_: Any, columns: Mapping[str, Any]) -> None:
     if columns:
       async with replica(self.session):
-        await self.session.execute(text(f"UPDATE {table} SET {', '.join(f'{c} = :{c}' for c in columns)} WHERE id = :id"), {**columns, "id": id_})
+        moved = ", ".join(f"{c} = :{c}" for c in columns)
+        await self.session.execute(text(f"UPDATE {table} SET {moved} WHERE id = :row_id"), {**columns, "row_id": id_})
 
   async def waiting(self, status: str = "submitted", *, signing: Mapping[str, Any] | None = None, in_signing: bool = True, **columns: Any) -> UUID:
     """waitingOrder: an order whose payment the bank holds, claimed long ago in a signing whose columns are `signing`."""

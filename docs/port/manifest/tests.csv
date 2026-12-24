@@ -3859,8 +3859,8 @@ src/lib/payments/orders/__tests__/readiness.test.ts,test,banking,10,111,done,por
 src/lib/payments/orders/__tests__/return-url.test.ts,test,banking,6,49,done,banking.api.15 part 2: apps/web/src/lib/payments/orders/return-url.test.ts (cases 6/6); the Python builder: services/api/src/api/tests/banking/test_payments_order_return_url.py
 src/lib/payments/orders/__tests__/signed-payment.test.ts,test,banking,22,309,done,banking.api.15 part 2: services/api/src/api/tests/banking/test_payments_order_signed_payment.py; cases 21/22: 'reads in slices of ID_READ_CHUNK ids' dropped (the ids are one bound array)
 src/lib/payments/orders/__tests__/signing-links.test.ts,test,banking,30,415,done,banking.api.16 part 1: services/api/src/api/tests/banking/test_payments_order_signing_links.py; cases 30/30
-src/lib/payments/orders/__tests__/signing.test.ts,test,banking,86,1983,todo,
-src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,banking,16,167,todo,
+src/lib/payments/orders/__tests__/signing.test.ts,test,banking,86,1983,done,"banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_signing_start.py, test_payments_order_signing_restart.py and test_payments_order_signing_poll.py; cases 86/86; the browser half of the permanent failures comparison waits for the web chunk (FOLLOWUPS)"
+src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,banking,16,167,done,banking.api.16 part 2: services/api/src/api/tests/banking/test_payments_order_skattekonto_day.py; cases 16/16
 src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,banking,3,94,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py TestAnExecutedSkattekontoPaymentAndItsBankDebit; cases 3/3
 src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,test,banking,24,432,todo,
 src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,test,banking,8,84,todo,
