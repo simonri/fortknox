@@ -915,3 +915,5 @@ tests,tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,done,cases 3/3 (te
 tests,tests/pg/salary-calculation-policy.pg.test.ts,done,"cases 7/7 (test_pg_salary_calculation_policy.py, 16 runs: the rejected one-off percentages are parametrized)"
 tests,tests/pg/salary-correction-pays-difference.pg.test.ts,done,cases 9/10 (test_pg_salary_correction_pays_difference.py); dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
 tests,tests/pg/salary-deviation-period.pg.test.ts,done,cases 5/5 (test_pg_salary_deviation_period.py)
+files,tests/pg/posting-parity-payroll.pg.test.ts,done,services/api/src/api/tests/salary/test_pg_posting_parity_payroll.py; cases 4/4; the staged scope (agent.api.24) and the trial balance (reports) stand in only while those owners are stubs; amounts compared through trim_scale; dropped: the PostgREST shim grammar check
+tests,tests/pg/posting-parity-payroll.pg.test.ts,done,cases 4/4 (test_pg_posting_parity_payroll.py); the staged scope (agent.api.24) and the trial balance (reports) stand in only while those owners are stubs; amounts compared through trim_scale; dropped: the PostgREST shim grammar check
