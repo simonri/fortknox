@@ -60,24 +60,26 @@ export function configFacts(): unknown {
 /** Every instance the settings give over the years, one line each: type, date, period, label, notice, linked period. */
 export function schedule(row: Row, years: number[]): string[] {
   const settings = settingsOf(row);
-  return config.getApplicableDeadlineConfigs(settings).flatMap((c) =>
-    years.flatMap((year) =>
-      c
-        .generateDates(year, settings)
-        .map((i) =>
-          [
-            c.type,
-            i.year,
-            i.month,
-            i.day,
-            i.period,
-            i.periodLabel,
-            i.taxAssessmentNoticeId ?? "",
-            JSON.stringify(generator.createLinkedReportPeriod(i, c.type)),
-          ].join("|"),
-        ),
-    ),
-  );
+  return config
+    .getApplicableDeadlineConfigs(settings)
+    .flatMap((c) =>
+      years.flatMap((year) =>
+        c
+          .generateDates(year, settings)
+          .map((i) =>
+            [
+              c.type,
+              i.year,
+              i.month,
+              i.day,
+              i.period,
+              i.periodLabel,
+              i.taxAssessmentNoticeId ?? "",
+              JSON.stringify(generator.createLinkedReportPeriod(i, c.type)),
+            ].join("|"),
+          ),
+      ),
+    );
 }
 
 /** What detection expects on a day, the settled helårsmoms periods and the räkenskapsår helpers. */
@@ -136,10 +138,10 @@ export async function feed(
   includeTaxDeadlines: boolean,
   includeInvoices: boolean,
 ): Promise<string> {
-  const ics = await generateCalendarFeed(
-    { deadlines, invoices } as never,
-    { includeTaxDeadlines, includeInvoices },
-  );
+  const ics = await generateCalendarFeed({ deadlines, invoices } as never, {
+    includeTaxDeadlines,
+    includeInvoices,
+  });
   return ics.replace(/^DTSTAMP:.*\r$/gm, "DTSTAMP:X\r");
 }
 

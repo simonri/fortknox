@@ -256,8 +256,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/byra/tasks/rules/[id]/done/[date],DELETE PUT,src/app/api/byra/tasks/rules/[id]/done/[date]/route.ts,tenancy,,custom,,52,done,services/api/src/api/teams/task_endpoints.py PUT/DELETE /byra/tasks/rules/{rule_id}/done/{date}
 /api/byra/tasks/rules/[id],DELETE PATCH,src/app/api/byra/tasks/rules/[id]/route.ts,tenancy,,custom,,37,done,services/api/src/api/teams/task_endpoints.py PATCH/DELETE /byra/tasks/rules/{rule_id}
 /api/byra/tasks/rules,POST,src/app/api/byra/tasks/rules/route.ts,tenancy,,custom,,18,done,services/api/src/api/teams/task_endpoints.py POST /byra/tasks/rules
-/api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,173,todo,
-/api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,todo,
+/api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,173,done,GET /calendar/feed/{token}
+/api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,done,GET POST PUT DELETE /calendar/feed
 /api/cash-accounts/[id]/archive,POST,src/app/api/cash-accounts/[id]/archive/route.ts,banking,,route_context,,38,todo,
 /api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,done,POST /cash-accounts/{cash_account_id}/primary
 /api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,done,PATCH/DELETE /cash-accounts/{cash_account_id}
@@ -318,10 +318,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/customers/merge/undo,POST,src/app/api/customers/merge/undo/route.ts,parties,,route_context,,23,done,POST /customers/merge/undo
 /api/customers/personal-number-repair/cron,GET,src/app/api/customers/personal-number-repair/cron/route.ts,parties,,custom,,59,replaced,"actor customers.personal_number_repair in services/api/src/api/customers/jobs.py (enqueued by an operator, no schedule)"
 /api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,,69,done,delta b0b481b9d..f55bc8614: +10/-89; GET/POST /customers; at the pin: POST on api.customers.commands.create_customer
-/api/deadlines/[id]/complete,POST,src/app/api/deadlines/[id]/complete/route.ts,tax,,route_context,,74,todo,
-/api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,115,todo,
-/api/deadlines,GET POST,src/app/api/deadlines/route.ts,tax,,route_context,,99,todo,
-/api/deadlines/status/cron,GET,src/app/api/deadlines/status/cron/route.ts,tax,,custom,,29,todo,
+/api/deadlines/[id]/complete,POST,src/app/api/deadlines/[id]/complete/route.ts,tax,,route_context,,74,done,POST /deadlines/{deadline_id}/complete
+/api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,115,done,GET PUT DELETE /deadlines/{deadline_id}
+/api/deadlines,GET POST,src/app/api/deadlines/route.ts,tax,,route_context,,99,done,GET POST /deadlines
+/api/deadlines/status/cron,GET,src/app/api/deadlines/status/cron/route.ts,tax,,custom,,29,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 /api/digital-mailboxes/[provider]/receive,DELETE POST,src/app/api/digital-mailboxes/[provider]/receive/route.ts,channels,,route_context,,100,todo,
 /api/digital-mailboxes/[provider]/representative,GET,src/app/api/digital-mailboxes/[provider]/representative/route.ts,channels,,route_context,,44,todo,
 /api/digital-mailboxes/[provider]/send,DELETE POST,src/app/api/digital-mailboxes/[provider]/send/route.ts,channels,,route_context,,39,todo,
@@ -860,10 +860,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,,69,done,"delta b0b481b9d..f55bc8614: +27/-61; GET/POST /suppliers; at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 /api/support/ask,POST,src/app/api/support/ask/route.ts,workspace,,route_context,yes,193,todo,
 /api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,,189,todo,
-/api/tax-assessment-notices/[id],PATCH,src/app/api/tax-assessment-notices/[id]/route.ts,tax,,route_context,,146,todo,
-/api/tax-assessment-notices,GET POST,src/app/api/tax-assessment-notices/route.ts,tax,,route_context,,126,todo,
-/api/tax-deadlines/cron,GET,src/app/api/tax-deadlines/cron/route.ts,tax,,custom,,116,todo,
-/api/tax-deadlines/generate,POST,src/app/api/tax-deadlines/generate/route.ts,tax,,route_context,,53,todo,
+/api/tax-assessment-notices/[id],PATCH,src/app/api/tax-assessment-notices/[id]/route.ts,tax,,route_context,,146,done,PATCH /tax-assessment-notices/{notice_id}
+/api/tax-assessment-notices,GET POST,src/app/api/tax-assessment-notices/route.ts,tax,,route_context,,126,done,GET POST /tax-assessment-notices
+/api/tax-deadlines/cron,GET,src/app/api/tax-deadlines/cron/route.ts,tax,,custom,,116,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+/api/tax-deadlines/generate,POST,src/app/api/tax-deadlines/generate/route.ts,tax,,route_context,,53,done,POST /tax-deadlines/generate
 /api/team/accept,GET POST,src/app/api/team/accept/route.ts,tenancy,,custom,,340,done,"delta b0b481b9d..f55bc8614: +142/-34; services/api/src/api/teams/team_endpoints.py (GET/POST /team/accept) at the pin by tenancy.delta.02: GET reads the token from X-Invite-Token only (a query token is 400), every answer private no-store with Vary, a settled invitation answers 410 with a reason or 200 alreadyMember, the prepared profile; POST spends the invitation through pending_invites.redeem_company_invitation (single-use claim)"
 /api/team/invite/[id],DELETE POST,src/app/api/team/invite/[id]/route.ts,tenancy,,custom,,172,done,"delta b0b481b9d..f55bc8614: +0/-5; services/api/src/api/teams/team_endpoints.py (POST/DELETE /team/invite/{id}): ensureInitialized removed upstream, nothing to port"
 /api/team/invite,POST,src/app/api/team/invite/route.ts,tenancy,,route_context,,234,done,delta b0b481b9d..f55bc8614: +26/-8; services/api/src/api/teams/team_endpoints.py (POST /team/invite) at the pin by tenancy.delta.02: companyIds (member invitations only) checked against the team's clients and stored as team_invitations.company_ids

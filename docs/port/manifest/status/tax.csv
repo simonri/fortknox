@@ -71,16 +71,16 @@ files,src/lib/tax/__tests__/annual-report-deadlines.test.ts,done,services/api/sr
 tests,src/lib/tax/__tests__/annual-report-deadlines.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
 files,src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
 tests,src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
-routes,/api/calendar/feed/[token],done,GET /calendar/feed/{token}
-routes,/api/calendar/feed,done,GET POST PUT DELETE /calendar/feed
-routes,/api/deadlines,done,GET POST /deadlines
-routes,/api/deadlines/[id],done,GET PUT DELETE /deadlines/{deadline_id}
-routes,/api/deadlines/[id]/complete,done,POST /deadlines/{deadline_id}/complete
-routes,/api/tax-assessment-notices,done,GET POST /tax-assessment-notices
-routes,/api/tax-assessment-notices/[id],done,PATCH /tax-assessment-notices/{notice_id}
-routes,/api/tax-deadlines/generate,done,POST /tax-deadlines/generate
-routes,/api/deadlines/status/cron,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
-routes,/api/tax-deadlines/cron,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+routes,src/app/api/calendar/feed/[token]/route.ts,done,GET /calendar/feed/{token}
+routes,src/app/api/calendar/feed/route.ts,done,GET POST PUT DELETE /calendar/feed
+routes,src/app/api/deadlines/route.ts,done,GET POST /deadlines
+routes,src/app/api/deadlines/[id]/route.ts,done,GET PUT DELETE /deadlines/{deadline_id}
+routes,src/app/api/deadlines/[id]/complete/route.ts,done,POST /deadlines/{deadline_id}/complete
+routes,src/app/api/tax-assessment-notices/route.ts,done,GET POST /tax-assessment-notices
+routes,src/app/api/tax-assessment-notices/[id]/route.ts,done,PATCH /tax-assessment-notices/{notice_id}
+routes,src/app/api/tax-deadlines/generate/route.ts,done,POST /tax-deadlines/generate
+routes,src/app/api/deadlines/status/cron/route.ts,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+routes,src/app/api/tax-deadlines/cron/route.ts,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 crons,/api/deadlines/status/cron,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 crons,/api/tax-deadlines/cron,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 stubs,api.worker.cron_placeholders.deadlines_status,done,services/api/src/api/deadlines/jobs.py
