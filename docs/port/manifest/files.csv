@@ -3050,9 +3050,9 @@ src/components/dashboard/system-notice.ts,component,web,58,reports,reports.web.0
 src/components/dashboard/use-company-row-details.ts,component,web,39,reports,reports.web.07,todo,
 src/components/dashboard/use-nav-favorites.ts,component,web,58,reports,reports.web.07,todo,
 src/components/deadlines/DeadlineForm.tsx,component,web,311,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
-src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,todo,
-src/components/deadlines/DeadlineList.tsx,component,web,220,tax,tax.web.01,todo,
-src/components/deadlines/DeadlineRow.tsx,component,web,214,tax,tax.web.01,todo,
+src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineGroupCard.tsx; test DeadlineList.test.tsx
+src/components/deadlines/DeadlineList.tsx,component,web,220,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineList.tsx; test DeadlineList.test.tsx
+src/components/deadlines/DeadlineRow.tsx,component,web,214,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineRow.tsx (the source document opens through openApiFile); test DeadlineList.test.tsx
 src/components/dimensions/BulkTagWorkbench.tsx,component,web,907,ledger,ledger.web.01,done,"delta b0b481b9d..f55bc8614: +94/-46; apps/web/src/components/dimensions/BulkTagWorkbench.tsx (GET /dimensions/tagging/lines and POST /dimensions/tagging/apply through apiFetch); ledger.delta.01: retag_block chips and blocked count (RetagBlock shape copied locally: retag-lock.ts is server code), formatVoucher, LoadError/AttnLine states, LateReveal"
 src/components/dimensions/DimensionCombobox.tsx,component,web,371,ledger,ledger.web.01,done,"delta b0b481b9d..f55bc8614: +35/-66; apps/web/src/components/dimensions/DimensionCombobox.tsx; ledger.delta.01: useComboboxNavigation, catalogue strings (dimensions.combobox_*), locale-aware errors; heroicons"
 src/components/dimensions/DimensionValueForm.tsx,component,web,222,ledger,ledger.web.01,done,"delta b0b481b9d..f55bc8614: +3/-3; apps/web/src/components/dimensions/DimensionValueForm.tsx (react-hook-form + zod + @hookform/resolvers added to apps/web: npm_deps keep); ledger.delta.01: TrashIcon, h-4 w-4, t(form_create_value)"
@@ -3741,9 +3741,9 @@ src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.
 src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,todo,
 src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,todo,
 src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,todo,
-src/components/skattekonto/SkattekontoBookDialog.tsx,component,web,862,tax,tax.web.01,todo,
+src/components/skattekonto/SkattekontoBookDialog.tsx,component,web,862,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
 src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,component,web,275,tax,tax.web.03,todo,
-src/components/skattekonto/SkattekontoMatchDialog.tsx,component,web,372,tax,tax.web.01,todo,
+src/components/skattekonto/SkattekontoMatchDialog.tsx,component,web,372,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
 src/components/skattekonto/use-ledger-proposal-count.ts,component,web,43,tax,tax.web.03,todo,
 src/components/skattekonto/use-skattekonto-account.ts,component,web,55,tax,tax.web.03,todo,
 src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,web,82,skatteverket,skatteverket.web.01,todo,
@@ -10370,7 +10370,7 @@ src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverke
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
-src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01), 13/13"
 src/lib/skatteverket/__tests__/ombud-access.test.ts,test,api,74,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,api,78,skatteverket,skatteverket.api.07,todo,
@@ -10385,7 +10385,7 @@ src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,api,154,skatteverk
 src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,api,656,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,api,117,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,api,117,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,api,79,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,api,79,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
 src/lib/skatteverket/__tests__/sync-order.test.ts,test,api,33,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/bank-counterpart.ts,lib,api,76,skatteverket,skatteverket.api.05,todo,
 src/lib/skatteverket/connection-state.ts,lib,api,36,skatteverket,skatteverket.api.07,todo,
@@ -10396,7 +10396,7 @@ src/lib/skatteverket/format.ts,lib,api,61,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,api,89,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
-src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts (tax.web.01; only web code reads it, so skatteverket.api.06 has nothing left to port)"
 src/lib/skatteverket/ombud-access.ts,lib,api,81,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/ombud-appointment.ts,lib,api,89,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/ombud-verify-retry.ts,lib,api,70,skatteverket,skatteverket.api.07,todo,
@@ -10409,7 +10409,7 @@ src/lib/skatteverket/skattekonto-dedup.ts,lib,api,167,skatteverket,skatteverket.
 src/lib/skatteverket/skattekonto-link.ts,lib,api,777,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/skattekonto-ocr.ts,lib,api,135,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/skattekonto-open-rows.ts,lib,api,98,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/skattekonto-twin-probe.ts,lib,api,43,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/skattekonto-twin-probe.ts,lib,api,43,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts (tax.web.01; only the book dialog reads it, so skatteverket.api.07 has nothing left to port)"
 src/lib/skatteverket/sync-order.ts,lib,api,21,skatteverket,skatteverket.api.06,todo,
 src/lib/status-display.ts,lib,api,29,platform,platform.api.10,done,apps/web/src/lib/status-display.ts (UI shape and values; no API counterpart)
 src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,api,369,billing,billing.api.02,todo,
@@ -10665,7 +10665,7 @@ src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,api,651,tax,tax.api.02,
 src/lib/tax/__tests__/deadline-generator.test.ts,test,api,2123,tax,tax.api.03,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,api,184,tax,tax.api.04,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
 src/lib/tax/__tests__/ku-signal.test.ts,test,api,67,tax,tax.api.04,todo,
-src/lib/tax/annual-report-deadlines.ts,lib,api,36,tax,tax.api.04,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; the web copy is tax.web.01 (stub row web:apps/web/src/lib/tax/annual-report-deadlines.ts)
+src/lib/tax/annual-report-deadlines.ts,lib,api,36,tax,tax.api.04,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/annual-report-deadlines.ts with its suite (tax.web.01)
 src/lib/tax/deadline-config.ts,lib,api,1358,tax,tax.api.02,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
 src/lib/tax/deadline-generator.ts,lib,api,1481,tax,tax.api.03,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
 src/lib/tax/expense-warnings.ts,lib,api,57,tax,tax.api.03,done,services/api/src/api/tax/expense_warnings.py (parity fixtures tax/expense_*); also web: apps/web/src/lib/tax/expense-warnings.ts (brought to the pin)

@@ -33,7 +33,7 @@ files,src/lib/deadlines/status-engine.ts,done,services/api/src/api/deadlines/sta
 files,src/lib/deadlines/completion.ts,done,services/api/src/api/deadlines/completion.py; ported early by tax.api.01
 files,src/lib/deadlines/open.ts,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01; also web: apps/web/src/lib/deadlines/open.ts (tax.web.01)
 files,src/lib/deadlines/removal.ts,done,services/api/src/api/deadlines/removal.py; ported early by tax.api.01
-files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; the web copy is tax.web.01 (stub row web:apps/web/src/lib/tax/annual-report-deadlines.ts)
+files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/annual-report-deadlines.ts with its suite (tax.web.01)
 files,src/lib/tax/deadline-config.ts,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
 files,src/lib/tax/deadline-generator.ts,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
 files,src/lib/tax/fiscal-year-eu-trade.ts,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
@@ -167,10 +167,26 @@ files,src/app/(dashboard)/deadlines/loading.tsx,done,apps/web/src/routes/_app/de
 files,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx (reads: GET /deadlines/page, apps/web/src/lib/deadlines/page-reads.ts); test -deadlines-route.test.tsx"
 files,src/app/(dashboard)/skattekonto/loading.tsx,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 files,src/lib/worklist/overdue-summary.ts,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
-pages,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx); its list and form come with parts 2 and 3 of tax.web.01"
+pages,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)"
 files,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
-pages,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx); its book and match dialogs come with part 3 of tax.web.01"
+pages,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)"
 files,src/components/deadlines/DeadlineForm.tsx,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
 stubs,web:apps/web/src/components/deadlines/DeadlineForm.tsx DeadlineForm,done,apps/web/src/components/deadlines/DeadlineForm.tsx
 files,src/lib/skatteverket/interest-period.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
 files,src/lib/skatteverket/__tests__/interest-period.test.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
+files,src/components/deadlines/DeadlineGroupCard.tsx,done,apps/web/src/components/deadlines/DeadlineGroupCard.tsx; test DeadlineList.test.tsx
+files,src/components/deadlines/DeadlineList.tsx,done,apps/web/src/components/deadlines/DeadlineList.tsx; test DeadlineList.test.tsx
+files,src/components/deadlines/DeadlineRow.tsx,done,apps/web/src/components/deadlines/DeadlineRow.tsx (the source document opens through openApiFile); test DeadlineList.test.tsx
+files,src/components/skattekonto/SkattekontoBookDialog.tsx,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
+files,src/components/skattekonto/SkattekontoMatchDialog.tsx,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
+stubs,web:apps/web/src/components/deadlines/DeadlineList.tsx DeadlineList,done,apps/web/src/components/deadlines/DeadlineList.tsx
+stubs,web:apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx,done,ported by tax.web.01
+stubs,web:apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx,done,ported by tax.web.01
+stubs,web:source-pin suites waiting on tax.web.01,done,"the skattekonto page is at the pin; its use-bulk-selection case runs, and the settings, salary and year-end layout suite runs once its other owners close too"
+stubs,web:apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts,done,"ported whole by tax.web.01, whose book dialog stages the payload"
+files,src/lib/skatteverket/manual-verifikat-prefill.ts,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts (tax.web.01; only web code reads it, so skatteverket.api.06 has nothing left to port)"
+files,src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01), 13/13"
+files,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts (tax.web.01; only the book dialog reads it, so skatteverket.api.07 has nothing left to port)"
+files,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
+chunks,tax.web.01,done,
+stubs,web:apps/web/src/lib/tax/annual-report-deadlines.ts,done,ported whole by tax.web.01; cases 3/3
