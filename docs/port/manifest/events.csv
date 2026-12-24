@@ -41,7 +41,7 @@ invoice.cancelled,invoicing,todo,
 invoice.created,invoicing,done,"services/api/src/api/events/types.py InvoiceCreated; emitted through api.events.bus by invoices/endpoints.py (POST /invoices), collection_endpoints.py, convert_to_invoice.py, self_billed_sale.py and recurring_schedule_service.py"
 invoice.draft_deleted,invoicing,done,services/api/src/api/events/types.py InvoiceDraftDeleted; emitted through api.events.bus by invoices/drafts.py (DELETE /invoices/{id} of an unnumbered draft)
 invoice.match_confirmed,invoicing,done,"services/api/src/api/events/types.py InvoiceMatchConfirmed; emitted through api.events.bus by banking's transactions/invoice_match_endpoints.py, link_journal_entry.py and batch_allocation_events.py"
-invoice.paid,invoicing,done,services/api/src/api/events/types.py InvoicePaid; emitted through api.events.bus by invoices/paid_events.py emit_invoice_paid_if_settled (called by settle_invoice_payment.py
+invoice.paid,invoicing,done,"services/api/src/api/events/types.py InvoicePaid; emitted through api.events.bus by invoices/paid_events.py emit_invoice_paid_if_settled (called by settle_invoice_payment.py, the mark-paid and payment-match settlement)"
 invoice.sent,invoicing,done,"services/api/src/api/events/types.py InvoiceSent; emitted through api.events.bus by invoices/issue_and_book.py (mark-sent, bulk Bokför), send_endpoints.py (POST /invoices/{id}/send) and recurring_schedule_service.py (auto-send)"
 invoice.uncredited,invoicing,todo,
 journal_entry.cancelled,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts cancelDraftEntry (api.bookkeeping.engine, bookkeeping.api.05)"

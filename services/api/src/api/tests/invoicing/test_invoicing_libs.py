@@ -17,6 +17,7 @@ from api.invoices.delivery_recipient_statuses import (
   annotate_unmatched_report_detail,
   is_destructive_delivery_status,
   mask_address_to_domain,
+  shows_recipient_breakdown,
   unmatched_report_recipients,
 )
 from api.invoices.invoice_customer import invoice_lacks_customer
@@ -115,6 +116,26 @@ def test_is_destructive_delivery_status_only_for_outcomes_where_the_invoice_did_
   assert is_destructive_delivery_status("delivered") is False
   assert is_destructive_delivery_status("sent") is False
   assert is_destructive_delivery_status(None) is False
+
+
+_DELIVERED = {"status": "delivered", "status_at": "2026-11-16T10:00:00Z"}
+
+
+def test_shows_recipient_breakdown_hides_it_for_one_recipient_whose_result_is_the_overall_status() -> None:
+  assert shows_recipient_breakdown("delivered", {"to:1": _DELIVERED}, 1) is False
+
+
+def test_shows_recipient_breakdown_for_one_recipient_whose_result_differs_from_the_overall_status() -> None:
+  # A forward target bounced: the send reads bounced, the listed recipient delivered.
+  assert shows_recipient_breakdown("bounced", {"to:1": _DELIVERED}, 1) is True
+
+
+def test_shows_recipient_breakdown_whenever_there_are_several_recipients() -> None:
+  assert shows_recipient_breakdown("delivered", {"to:1": _DELIVERED, "cc:1": _DELIVERED}, 2) is True
+
+
+def test_shows_recipient_breakdown_hides_it_when_the_provider_reported_no_recipient() -> None:
+  assert shows_recipient_breakdown("delivered", {}, 2) is False
 
 
 # ── invoice-customer.test.ts ─────────────────────────────────────────────────────────────────────────────────────

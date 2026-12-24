@@ -7,29 +7,13 @@ bound parameters, but the needle keeps its letters-and-digits shape so the ILIKE
 
 import re
 
+from api.common.invariants.reference_number import normalize_ocr_reference as normalize_ocr_reference
+
 DUPLICATE_AMOUNT_TOLERANCE_PCT = 0.02
 """Acceptable amount drift (±) when matching a bank tx to an invoice amount."""
 
 DUPLICATE_DATE_WINDOW_DAYS = 60
 """Date window (±days) around the payment / invoice date."""
-
-_MAX_LIKE_NEEDLE_LENGTH = 200
-
-
-def escape_like_pattern(value: str) -> str:
-  """Escape LIKE/ILIKE wildcards (`%`, `_`, `\\`) and truncate to 200 characters before embedding the value in an
-  ILIKE pattern, so "50% Off AB" does not over-match and long inputs stay bounded."""
-  truncated = value[:_MAX_LIKE_NEEDLE_LENGTH] if len(value) > _MAX_LIKE_NEEDLE_LENGTH else value
-  return truncated.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def normalize_ocr_reference(value: str | None) -> str:
-  """The digits of a Swedish payment reference (OCR / fakturanummer): banks emit "2026-0042", "2026 0042",
-  "2026/0042"; the OCR equality is over the digits only. "" for nullish/empty."""
-  if not value:
-    return ""
-  return re.sub(r"\D", "", value)
-
 
 _LEGAL_FORM_TOKENS = frozenset(
   (

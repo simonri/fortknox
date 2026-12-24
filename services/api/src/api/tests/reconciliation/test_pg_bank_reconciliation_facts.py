@@ -31,7 +31,6 @@ from api.common.gl_lines import get_unlinked_gl_lines
 from api.reconciliation import bank_facts, candidates, db
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching
 from api.tests.fixtures.pg import Line, as_user, insert_posted_bank_journal_entry, insert_user, scalar
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.reconciliation.bank_books import Books, matches, open_books
 from api.tests.reconciliation.rows import L, bank_lines
 from api.transactions import unexplained_bank_legs
@@ -567,9 +566,7 @@ class TestGetReconciliationStatusOverTheFacts:
     assert (await b.facts(*YEAR, scoped=False))["read_window_cash_accounts"] == 2
     assert (await b.facts(*YEAR))["read_window_cash_accounts"] is None
 
-  async def test_answers_nothing_about_a_company_to_a_user_who_is_not_a_member(
-    self, session: AsyncSession, accounted_sql: None, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_answers_nothing_about_a_company_to_a_user_who_is_not_a_member(self, session: AsyncSession, accounted_sql: None) -> None:
     b = await open_books(session)
     await b.bank_row("2026-03-01", 100, entry=await b.on_bank("2026-03-01", 100))
     await b.on_bank("2026-03-02", -40)
@@ -589,7 +586,6 @@ class TestGetReconciliationStatusOverTheFacts:
     assert await entry_counts(b) == (1, 2)
     assert await entry_counts(outsider) == (0, 0)
 
-    fake_if_stubbed(monkeypatch, unexplained_bank_legs, "get_unexplained_bank_legs", accounted_unexplained_bank_legs)
     async with as_user(session, outsider.reader):
       assert await unexplained_bank_legs.get_unexplained_bank_legs(session, b.company_id, "1930", date(2026, 1, 1), date(2026, 12, 31), []) == []
 
@@ -837,7 +833,7 @@ class TestListAccountItemsOverTheItemsRead:
 async def accounted_unexplained_bank_legs(
   session: AsyncSession, company_id: UUID | str, account_number: str | None, low: date, high: date, own_transaction_ids: Sequence[UUID | str]
 ) -> list[dict[str, Any]]:
-  """Accounted's own body, while banking's port is a stub, behind the membership RLS its tables had."""
+  """Accounted's own body, the twin the port is compared with, behind the membership RLS its tables had."""
   company, _ = await bank_facts.readable_company(session, company_id)
   return await db.rows(
     session,
@@ -846,11 +842,12 @@ async def accounted_unexplained_bank_legs(
   )
 
 
+def comparable(rows: Sequence[dict[str, Any]]) -> list[tuple[tuple[str, str], ...]]:
+  return sorted(tuple(sorted((k, str(v)) for k, v in row.items())) for row in rows)
+
+
 class TestGetUnexplainedBankLegs:
-  async def test_leaves_out_scaffolding_and_every_verifikat_something_else_already_explains(
-    self, session: AsyncSession, accounted_sql: None, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    fake_if_stubbed(monkeypatch, unexplained_bank_legs, "get_unexplained_bank_legs", accounted_unexplained_bank_legs)
+  async def test_leaves_out_scaffolding_and_every_verifikat_something_else_already_explains(self, session: AsyncSession, accounted_sql: None) -> None:
     b = await open_books(session)
     opened = await b.on_bank("2026-07-10", 62500)
     await b.bank_row("2026-07-11", 25750, entry=await b.on_bank("2026-07-11", 25750))
@@ -867,7 +864,10 @@ class TestGetUnexplainedBankLegs:
     async def legs(account: str | None, own_ids: Sequence[UUID] = ()) -> list[tuple[str, str]]:
       async def read() -> list[tuple[str, str]]:
         async with as_user(session, b.reader):
-          rows = await unexplained_bank_legs.get_unexplained_bank_legs(session, b.company_id, account, date(2026, 7, 1), date(2026, 7, 31), own_ids)
+          args = (session, b.company_id, account, date(2026, 7, 1), date(2026, 7, 31), own_ids)
+          rows = await unexplained_bank_legs.get_unexplained_bank_legs(*args)
+          twin = await accounted_unexplained_bank_legs(*args)
+        assert comparable(rows) == comparable(twin)
         return sorted((str(row["journal_entry_id"]), row["account_number"]) for row in rows)
 
       return await both_paths(b, read)

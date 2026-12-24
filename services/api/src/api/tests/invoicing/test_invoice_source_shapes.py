@@ -118,6 +118,9 @@ NOT_BOOKING: dict[str, str] = {
   # arcim-migration/lib/complete-invoice-lines.ts): those rows are bookkept in the source system and never state a
   # delivery.
   "invoices/completion_work.py": "import completion, no booking",
+  # lib/invoices/register-booked-invoice.ts: registers an invoice the books already hold, or links the row the register
+  # holds without its verifikat (crm#1302): no verifikat is ever written there.
+  "invoices/register_booked_invoice.py": "registration of a booked invoice, no booking",
 }
 
 COLUMN_LIST = re.compile(r"^\s*[\w:!.*()]+(\s*,\s*[\w:!.*()]+)+\s*$")

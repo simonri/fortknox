@@ -277,8 +277,9 @@ async def detect_ledger_duplicate_voucher(
   window_ms = VOUCHER_DUPLICATE_DATE_WINDOW_DAYS * _DAY_MS
   low_date, high_date = _iso_day(date_ms - window_ms), _iso_day(date_ms + window_ms)
 
-  settlement_account: str | None = None
-  if target_account:
+  # The invoice-match door resolves the account itself, fail-closed; an absent key looks it up here.
+  settlement_account: str | None = (target.get("settlement_account") or "").strip() or None
+  if "settlement_account" not in target and target_account:
     ca = await _rows(
       session, "SELECT ledger_account FROM cash_accounts WHERE company_id = :c AND id = CAST(:id AS uuid)", {"c": company_id, "id": target_account}
     )

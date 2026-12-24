@@ -1,11 +1,12 @@
-"""Ports of src/lib/invoices/__tests__/duplicate-payment-detection.test.ts (34) and explaining-voucher-sets.test.ts (11):
+"""Ports of src/lib/invoices/__tests__/duplicate-payment-detection.test.ts (46) and explaining-voucher-sets.test.ts (11):
 the 1:1 duplicate-voucher detector, the explaining-set detector and its batch form (api.invoices.duplicate_payment_detection).
 
 The TS mock answered each query with its queued rows. Here every verifikat is a posted journal entry of the company
 (its bank leg plus a counter line, written with trigger enforcement off as the banking suites do), every link anchor a
 real row, and the ids the TS named ('je-1', 'A57') are uuids kept in a name map. A queued `{ error }` is a table the
 query cannot read (renamed inside the test's transaction). The TS's `from` call assertions read the SQL the session
-sent: the SELECTs on the six tables, in order, with their bound values.
+sent: the SELECTs on the tables below, in order, with their bound values. The batch form's RPC mock is the ported
+get_unexplained_bank_legs, spied on.
 """
 
 from collections.abc import AsyncIterator, Sequence
@@ -17,6 +18,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.invoices import duplicate_payment_detection
 from api.invoices.duplicate_payment_detection import (
   detect_duplicate_payment_voucher,
   detect_explaining_voucher_set,
@@ -27,6 +29,7 @@ from api.models.user import User
 from api.tests.banking.cash_world import hidden
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import insert_entry, insert_period
+from api.transactions.unexplained_bank_legs import get_unexplained_bank_legs
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +40,7 @@ _TABLES = (
   "journal_entries",
   "invoice_payments",
   "supplier_invoice_payments",
+  "supplier_invoices",
   "transaction_voucher_links",
   "transactions",
   "cash_accounts",
@@ -194,6 +198,8 @@ class Ledger:
 @pytest_asyncio.fixture
 async def ledger(session: AsyncSession, company: UUID, user: User) -> Ledger:
   period = await insert_period(session, company, user.id)
+  # The verifikat here skip the triggers that keep the ledger index, so the reads go through the journal.
+  await session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": company})
   return Ledger(session, company, user, period)
 
 
@@ -267,8 +273,16 @@ class TestDetectDuplicatePaymentVoucher:
 
   async def test_excludes_jes_already_linked_from_another_transaction(self, session: AsyncSession, ledger: Ledger) -> None:
     await ledger.voucher_entry("je-4", date_="2026-05-15", debit=1000)
-    await ledger.transaction(uid(2), entry="je-4")
+    await ledger.transaction(uid(2), entry="je-4", tx_date=date(2026, 5, 1), amount=999)
     assert await detect_duplicate_payment_voucher(session, one(ledger)) is None
+
+  async def test_flags_a_voucher_linked_to_this_rows_twin_a_duplicate_import_whose_copy_is_already_booked(self, session: AsyncSession, ledger: Ledger) -> None:
+    # The ledger rule keeps a voucher whose linking row is this row's twin: same öre, same currency, date in the window.
+    je = await ledger.voucher_entry("je-twin", date_="2026-05-14", debit=1000)
+    await ledger.transaction(uid(2), entry="je-twin", tx_date=date(2026, 5, 14), amount=1000)
+    result = await detect_duplicate_payment_voucher(session, one(ledger))
+    assert result is not None
+    assert (result["journal_entry_id"], result["reason"]) == (je, "exact_amount_within_window")
 
   async def test_excludes_storno_entries(self, session: AsyncSession, ledger: Ledger) -> None:
     await ledger.voucher_entry("je-storno", date_="2026-05-15", debit=1000, source_type="storno")
@@ -286,23 +300,36 @@ class TestDetectDuplicatePaymentVoucher:
     assert result["journal_entry_id"] == same
     assert result["reason"] == "exact_amount_same_date"
 
-  async def test_matches_absolute_value_for_negative_transaction_amounts_expense(self, session: AsyncSession, ledger: Ledger) -> None:
-    await ledger.voucher_entry("je-x", date_="2026-05-15", debit=250)
-    # The detector is amount-direction agnostic: it finds JEs that book the same magnitude on the bank side.
+  async def test_matches_an_outflow_against_a_credit_on_the_bank_account_never_against_a_debit(self, session: AsyncSession, ledger: Ledger) -> None:
+    # Money out is a credit on the bank account.
+    je = await ledger.voucher_entry("je-out", date_="2026-05-15", credit=250)
     result = await detect_duplicate_payment_voucher(session, one(ledger, transactionAmount=-250))
     assert result is not None
+    assert result["journal_entry_id"] == je
     assert result["amount"] == 250
+
+  async def test_does_not_take_a_receipt_voucher_bank_debit_for_an_outflow_of_the_same_amount(self, session: AsyncSession, ledger: Ledger) -> None:
+    await ledger.voucher_entry("je-in", date_="2026-05-15", debit=250)
+    assert await detect_duplicate_payment_voucher(session, one(ledger, transactionAmount=-250)) is None
 
   async def test_skips_lines_whose_amount_differs_by_more_than_0_01(self, session: AsyncSession, ledger: Ledger) -> None:
     await ledger.voucher_entry("je-off", date_="2026-05-15", debit=1001)
     assert await detect_duplicate_payment_voucher(session, one(ledger)) is None
 
   async def test_ignores_the_caller_transaction_even_if_it_carries_a_journal_entry_id_link(self, session: AsyncSession, ledger: Ledger) -> None:
+    # The TS queues the caller's link as the answer of the invoice_payments read, where a row without a bank
+    # transaction settles nothing.
     je = await ledger.voucher_entry("je-caller", date_="2026-05-15", debit=1000)
-    caller = await ledger.transaction(uid(3), entry="je-caller")
-    result = await detect_duplicate_payment_voucher(session, one(ledger, transactionId=caller))
+    await ledger.invoice_payment("je-caller", None)
+    result = await detect_duplicate_payment_voucher(session, one(ledger, transactionId=uid(3)))
     assert result is not None
     assert result["journal_entry_id"] == je
+
+  async def test_a_voucher_the_caller_row_itself_links_is_reconciled_not_a_duplicate(self, session: AsyncSession, ledger: Ledger) -> None:
+    # The ledger detector's own rule: the row is never its own twin, and its link counts like any other.
+    await ledger.voucher_entry("je-caller", date_="2026-05-15", debit=1000)
+    caller = await ledger.transaction(uid(3), entry="je-caller")
+    assert await detect_duplicate_payment_voucher(session, one(ledger, transactionId=caller)) is None
 
   # ── FX: the bank line may be foreign, the 19xx debit is always SEK ──
 
@@ -366,6 +393,99 @@ class TestDetectDuplicatePaymentVoucher:
     assert result is not None
     assert result["journal_entry_id"] == je
     assert result["amount_verified"] is True
+
+
+class TestSupplierMatchReading:
+  """The supplier match reading (skipClaimed, accounted#58): two supplier invoices of 1500 kr paid from two bank rows
+  five days apart, no provider ids on either row, and E8 pays the first invoice from its own row. The content-only twin
+  rule names E8 for the second row; the supplier reading must not, or the second invoice cannot be paid."""
+
+  def outflow(self, ledger: Ledger) -> dict[str, Any]:
+    return one(ledger, transactionId=uid(5), transactionDate="2026-04-21", transactionAmount=-1500, bankAccountNumber="1930")
+
+  async def payment_of_first(self, ledger: Ledger, *, linked: bool) -> str:
+    je = await ledger.voucher_entry("je-e8", date_="2026-04-16", credit=1500, label="E8", source_type="supplier_invoice_paid")
+    if linked:
+      await ledger.transaction(uid(4), entry="je-e8", tx_date=date(2026, 4, 16), amount=-1500)
+    return je
+
+  async def test_the_customer_reading_keeps_the_twin_rule_the_first_payment_is_named(self, session: AsyncSession, ledger: Ledger) -> None:
+    je = await self.payment_of_first(ledger, linked=True)
+    result = await detect_duplicate_payment_voucher(session, self.outflow(ledger))
+    assert result is not None and result["journal_entry_id"] == je
+
+  async def test_skips_the_payment_of_another_invoice_linked_to_its_own_row_and_books_the_second_invoice(self, session: AsyncSession, ledger: Ledger) -> None:
+    await self.payment_of_first(ledger, linked=True)
+    async with reads(session) as seen:
+      assert await detect_duplicate_payment_voucher(session, self.outflow(ledger), {"skipClaimed": True}) is None
+    # E8 was skipped by its bank-row link alone: no claim reads were needed.
+    assert "supplier_invoice_payments" not in seen.tables
+
+  async def test_skips_a_mark_paid_payment_of_another_invoice_no_bank_row_behind_it(self, session: AsyncSession, ledger: Ledger) -> None:
+    await self.payment_of_first(ledger, linked=False)
+    await ledger.supplier_payment("je-e8", None)
+    async with reads(session) as seen:
+      assert await detect_duplicate_payment_voucher(session, self.outflow(ledger), {"skipClaimed": True}) is None
+    assert seen.tables.count("supplier_invoice_payments") == 1
+    # One scan, then one without E8.
+    assert seen.tables.count("journal_entries") == 2
+
+  async def test_still_names_a_hand_booking_that_no_invoice_and_no_bank_row_claims(self, session: AsyncSession, ledger: Ledger) -> None:
+    await self.payment_of_first(ledger, linked=True)
+    je = await ledger.voucher_entry("je-hand", date_="2026-04-20", credit=1500, label="A31")
+    result = await detect_duplicate_payment_voucher(session, self.outflow(ledger), {"skipClaimed": True})
+    assert result is not None
+    assert (result["journal_entry_id"], result["voucher_label"], result["amount"]) == (je, "A31", 1500)
+
+  async def test_throws_when_a_claim_read_fails_so_the_door_runs_its_detection_failure_path(self, session: AsyncSession, ledger: Ledger) -> None:
+    await ledger.voucher_entry("je-hand", date_="2026-04-20", credit=1500)
+    async with hidden(session, "supplier_invoice_payments"):
+      with pytest.raises(RuntimeError, match="voucher claim lookup failed"):
+        await detect_duplicate_payment_voucher(session, self.outflow(ledger), {"skipClaimed": True})
+
+
+class TestScopedToTheRowsSettlementAccount:
+  """The 1:1 detector compares the bank row only with vouchers on the account the money landed on: a Stripe charge on
+  1686 was refused as a duplicate of a 1930 voucher of the same amount."""
+
+  def charge(self, ledger: Ledger, **over: Any) -> dict[str, Any]:
+    return one(ledger, transactionDate="2026-05-15", transactionAmount=1250, **over)
+
+  async def test_a_1686_row_is_not_a_duplicate_of_a_1930_debit_of_the_same_amount(self, session: AsyncSession, ledger: Ledger) -> None:
+    stripe = await insert_cash_account(session, ledger.company, ledger_account="1686")
+    await ledger.voucher_entry("je-bank", date_="2026-05-12", debit=1250)
+    assert await detect_duplicate_payment_voucher(session, self.charge(ledger, cashAccountId=stripe)) is None
+
+  async def test_a_1686_debit_of_the_same_amount_is_a_candidate_for_the_1686_row(self, session: AsyncSession, ledger: Ledger) -> None:
+    stripe = await insert_cash_account(session, ledger.company, ledger_account="1686")
+    await ledger.voucher_entry("je-bank", date_="2026-05-12", debit=1250)
+    je = await ledger.voucher_entry("je-psp", date_="2026-05-15", debit=1250, account="1686")
+    result = await detect_duplicate_payment_voucher(session, self.charge(ledger, cashAccountId=stripe))
+    assert result is not None
+    assert (result["journal_entry_id"], result["bank_account_number"], result["reason"]) == (je, "1686", "exact_amount_same_date")
+
+  async def test_an_explicit_bank_account_number_scopes_the_scan_without_a_lookup(self, session: AsyncSession, ledger: Ledger) -> None:
+    await ledger.voucher_entry("je-bank", date_="2026-05-12", debit=1250)
+    async with reads(session) as seen:
+      assert await detect_duplicate_payment_voucher(session, self.charge(ledger, bankAccountNumber="1686")) is None
+    assert "cash_accounts" not in seen.tables
+
+  async def test_a_row_without_a_cash_account_keeps_the_whole_19xx_range(self, session: AsyncSession, ledger: Ledger) -> None:
+    je = await ledger.voucher_entry("je-bank", date_="2026-05-12", debit=1250)
+    # A clearing account is outside the legacy range.
+    await ledger.voucher_entry("je-psp", date_="2026-05-15", debit=1250, account="1686")
+    async with reads(session) as seen:
+      result = await detect_duplicate_payment_voucher(session, self.charge(ledger, cashAccountId=None))
+    assert result is not None
+    assert (result["journal_entry_id"], result["bank_account_number"]) == (je, "1930")
+    assert "cash_accounts" not in seen.tables
+
+  async def test_throws_when_the_cash_account_lookup_fails_instead_of_widening_the_scan(self, session: AsyncSession, ledger: Ledger) -> None:
+    await ledger.voucher_entry("je-bank", date_="2026-05-15", debit=1250)
+    async with hidden(session, "cash_accounts"), reads(session) as seen:
+      with pytest.raises(RuntimeError, match="cash account lookup failed"):
+        await detect_duplicate_payment_voucher(session, self.charge(ledger, cashAccountId=uuid4()))
+    assert "journal_entries" not in seen.tables
 
 
 # ── detectExplainingVoucherSet ──
@@ -473,13 +593,14 @@ class TestDetectExplainingVoucherSetForTransaction:
     assert found is None
     assert seen.tables == ["transactions"]
 
-  async def test_fails_open_when_the_cash_account_lookup_errors_instead_of_widening_the_scan(self, session: AsyncSession, ledger: Ledger) -> None:
+  async def test_throws_when_the_cash_account_lookup_errors_instead_of_widening_the_scan_or_answering_no_set(
+    self, session: AsyncSession, ledger: Ledger
+  ) -> None:
     cash_account = await insert_cash_account(session, ledger.company, ledger_account="1940")
     tx = await ledger.transaction(uid(31), amount=100, tx_date=date(2026, 7, 31), cash_account_id=cash_account)
-    async with hidden(session, "cash_accounts"):
-      async with reads(session) as seen:
-        found = await detect_explaining_voucher_set_for_transaction(session, str(ledger.company), tx)
-    assert found is None
+    async with hidden(session, "cash_accounts"), reads(session) as seen:
+      with pytest.raises(RuntimeError, match="cash account lookup failed"):
+        await detect_explaining_voucher_set_for_transaction(session, str(ledger.company), tx)
     assert seen.tables == ["transactions", "cash_accounts"]
 
   async def test_resolves_the_settlement_account_from_the_cash_account_before_scanning(self, session: AsyncSession, ledger: Ledger) -> None:
@@ -509,13 +630,21 @@ class TestDetectExplainingVoucherSets:
   async def leg(self, ledger: Ledger, name: str, date_: str, *, debit: Any = 0, credit: Any = 0, source_type: str | None = "invoice_paid") -> str:
     return await ledger.voucher_entry(name, date_=date_, debit=debit, credit=credit, label=name, source_type=source_type)
 
-  async def test_explains_the_bankgirot_aggregate_with_the_two_mark_paid_vouchers_in_one_scan(self, session: AsyncSession, ledger: Ledger) -> None:
+  async def test_explains_the_bankgirot_aggregate_with_the_two_mark_paid_vouchers_in_one_scan(
+    self, session: AsyncSession, ledger: Ledger, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    calls: list[tuple[Any, ...]] = []
+
+    async def spy(session: AsyncSession, *args: Any) -> list[dict[str, Any]]:
+      calls.append(args)
+      return await get_unexplained_bank_legs(session, *args)
+
+    monkeypatch.setattr(duplicate_payment_detection, "get_unexplained_bank_legs", spy)
     await self.leg(ledger, "A57", "2026-07-31", debit=62500)
     await self.leg(ledger, "A58", "2026-07-31", debit=25750)
     await self.leg(ledger, "A56", "2026-07-20", debit=150)
 
-    async with reads(session) as seen:
-      sets = await run(session, ledger, [row(uid(1), "2026-07-31", 88250), row(uid(2), "2026-07-30", -999)])
+    sets = await run(session, ledger, [row(uid(1), "2026-07-31", 88250), row(uid(2), "2026-07-30", -999)])
 
     found = sets.get(uid(1))
     assert found is not None
@@ -528,19 +657,9 @@ class TestDetectExplainingVoucherSets:
     assert found["same_date"] is True
     assert found["total"] == 88250
     assert uid(2) not in sets
-    # One entries query, one lines query, four anchor lookups: never per row.
-    assert seen.tables == [
-      "journal_entries",
-      "journal_entry_lines",
-      "invoice_payments",
-      "supplier_invoice_payments",
-      "transactions",
-      "transaction_voucher_links",
-    ]
-    # The scan covers the union of the rows' ±7-day windows and the account.
-    assert "2026-07-23" in seen.params("journal_entries")
-    assert "2026-08-07" in seen.params("journal_entries")
-    assert "1930" in seen.params("journal_entry_lines")
+    # One read for the whole batch, never per row: the union of the rows' ±7-day windows on the account, the rows
+    # themselves named.
+    assert calls == [(str(ledger.company), "1930", date(2026, 7, 23), date(2026, 8, 7), [uid(1), uid(2)])]
 
   async def test_returns_nothing_when_no_set_of_vouchers_sums_exactly_to_a_row(self, session: AsyncSession, ledger: Ledger) -> None:
     await self.leg(ledger, "A1", "2026-07-31", debit=62500)
@@ -591,7 +710,7 @@ class TestDetectExplainingVoucherSets:
     assert len(sets) == 1
     assert [ledger.name(v["journal_entry_id"]) for v in sets[uid(1)]["vouchers"]] == ["A1"]
 
-  async def test_drops_vouchers_a_bank_transaction_already_explains_but_never_the_rows_being_explained(self, session: AsyncSession, ledger: Ledger) -> None:
+  async def test_searches_only_what_the_read_leaves_unexplained_naming_the_rows_being_explained(self, session: AsyncSession, ledger: Ledger) -> None:
     await self.leg(ledger, "A57", "2026-07-31", debit=62500)
     await self.leg(ledger, "A58", "2026-07-31", debit=25750)
     await self.leg(ledger, "A59", "2026-07-31", debit=25750)
@@ -609,12 +728,7 @@ class TestDetectExplainingVoucherSets:
     await self.leg(ledger, "A2", "2026-07-31", debit=500, source_type="correction")
     await self.leg(ledger, "A3", "2026-07-31", debit=1000, source_type="opening_balance")
 
-    async with reads(session) as seen:
-      sets = await run(session, ledger, [row(uid(1), "2026-07-31", 1000)])
-
-    assert sets == {}
-    # Scaffolding never reaches the anchor lookups either.
-    assert seen.tables == ["journal_entries", "journal_entry_lines"]
+    assert await run(session, ledger, [row(uid(1), "2026-07-31", 1000)]) == {}
 
   async def test_skips_rows_that_cannot_be_stated_in_sek_or_carry_no_amount_without_scanning_for_them(self, session: AsyncSession, ledger: Ledger) -> None:
     async with reads(session) as seen:
@@ -633,13 +747,17 @@ class TestDetectExplainingVoucherSets:
     assert sets == {}
     assert seen.calls == []
 
-  async def test_fails_open_nothing_when_a_link_lookup_resolves_with_an_error(self, session: AsyncSession, ledger: Ledger) -> None:
+  async def test_fails_open_nothing_when_the_read_resolves_with_an_error(self, session: AsyncSession, ledger: Ledger) -> None:
     await self.leg(ledger, "A1", "2026-07-31", debit=1000)
     async with hidden(session, "transactions"):
       sets = await run(session, ledger, [row(uid(1), "2026-07-31", 1000)])
     assert sets == {}
 
-  async def test_fails_open_nothing_when_the_ledger_scan_throws(self, session: AsyncSession, ledger: Ledger) -> None:
-    async with hidden(session, "journal_entries"):
-      sets = await run(session, ledger, [row(uid(1), "2026-07-31", 1000)])
-    assert sets == {}
+  async def test_fails_open_nothing_when_the_read_throws(self, session: AsyncSession, ledger: Ledger, monkeypatch: pytest.MonkeyPatch) -> None:
+    await self.leg(ledger, "A1", "2026-07-31", debit=1000)
+
+    async def down(*_args: Any) -> list[dict[str, Any]]:
+      raise RuntimeError("db down")
+
+    monkeypatch.setattr(duplicate_payment_detection, "get_unexplained_bank_legs", down)
+    assert await run(session, ledger, [row(uid(1), "2026-07-31", 1000)]) == {}

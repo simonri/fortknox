@@ -1,4 +1,4 @@
-"""Ports of src/lib/invoices/__tests__/ocr-keys.test.ts (11), duplicate-payment-guard.test.ts (21),
+"""Ports of src/lib/invoices/__tests__/ocr-keys.test.ts (11), duplicate-payment-guard.test.ts (14),
 duplicate-guard-currency.test.ts (18) and apply-invoice-payment.test.ts (27): the pure libs mark-paid ported early.
 
 purchasing's luhn.ts generateOcrReference / validateOcrReference are stubs; the invoicing conftest fakes them with
@@ -29,7 +29,6 @@ from api.invoices.duplicate_payment_guard import (
   counterparty_needle,
   counterparty_search_terms,
   counterparty_sweep_logic,
-  escape_like_pattern,
   normalize_ocr_reference,
 )
 from api.invoices.ocr_keys import MIN_REFERENCE_KEY_DIGITS, distinctive_reference_keys, invoice_reference_keys, matches_normalized_reference
@@ -92,31 +91,6 @@ class TestDistinctiveReferenceKeys:
 
 
 # ── duplicate-payment-guard.ts ──
-
-
-class TestEscapeLikePattern:
-  def test_escapes_a_literal_percent_so_it_matches_only_itself(self) -> None:
-    assert escape_like_pattern("50% rabatt") == "50\\% rabatt"
-
-  def test_escapes_a_literal_underscore_so_it_is_not_a_single_char_wildcard(self) -> None:
-    assert escape_like_pattern("konto_1930") == "konto\\_1930"
-
-  def test_escapes_a_literal_backslash_so_it_does_not_consume_the_next_char(self) -> None:
-    assert escape_like_pattern("a\\b") == "a\\\\b"
-
-  def test_escapes_backslash_percent_and_underscore_together_without_double_escaping(self) -> None:
-    assert escape_like_pattern("a\\b%c_d") == "a\\\\b\\%c\\_d"
-
-  def test_leaves_ordinary_text_untouched(self) -> None:
-    assert escape_like_pattern("Faktura 2026-0042") == "Faktura 2026-0042"
-
-  def test_caps_the_needle_at_200_characters_to_bound_db_work_on_oversized_input(self) -> None:
-    escaped = escape_like_pattern("a" * 250)
-    assert escaped == "a" * 200
-    assert len(escaped) == 200
-
-  def test_truncates_before_escaping_so_the_source_length_is_the_bound(self) -> None:
-    assert escape_like_pattern("%" * 250) == "\\%" * 200
 
 
 class TestNormalizeOcrReference:

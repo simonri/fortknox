@@ -4,7 +4,7 @@ Luhn check digit, purchasing's bankgiro/luhn.ts generateOcrReference). Equality 
 
 from typing import Literal, TypedDict
 
-from api.invoices.duplicate_payment_guard import normalize_ocr_reference
+from api.common.invariants.reference_number import normalize_ocr_reference
 from api.payment_files import service as luhn
 
 type InvoiceReferenceForm = Literal["invoice_number", "ocr"]

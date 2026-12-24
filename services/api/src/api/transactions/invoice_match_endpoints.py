@@ -428,6 +428,7 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
         "transactionCurrency": transaction["currency"],
         "transactionAmountSek": transaction["amount_sek"],
         "transactionExchangeRate": transaction["exchange_rate"],
+        "cashAccountId": transaction["cash_account_id"],
       },
     )
     if not force:

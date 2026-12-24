@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import structlog
 from api.invoices import peppol_document
-from api.invoices.display import credit_confirm_number, is_text_like_line
+from api.invoices.display import invoice_display_number, is_text_like_line
 from api.invoices.peppol_document import (
   PEPPOL_CUSTOMER_MISSING_MESSAGE_EN,
   PEPPOL_CUSTOMER_MISSING_MESSAGE_SV,
@@ -16,18 +16,6 @@ from api.invoices.peppol_document import (
 )
 
 LOG = structlog.get_logger()
-
-
-class TestCreditConfirmNumber:
-  def test_uses_our_own_invoice_number_when_present(self) -> None:
-    assert credit_confirm_number({"invoice_number": "F-2026010", "external_invoice_number": None}) == "F-2026010"
-
-  def test_falls_back_to_the_external_number_for_self_billed_invoices(self) -> None:
-    assert credit_confirm_number({"invoice_number": None, "external_invoice_number": "SB-2026-17"}) == "SB-2026-17"
-
-  def test_returns_none_when_the_invoice_carries_no_number_at_all(self) -> None:
-    assert credit_confirm_number({"invoice_number": None, "external_invoice_number": None}) is None
-    assert credit_confirm_number({}) is None
 
 
 class TestIsTextLikeLine:
@@ -46,6 +34,18 @@ class TestIsTextLikeLine:
     assert is_text_like_line({"line_type": "product", "quantity": 0, "unit_price": 250}) is False
     assert is_text_like_line({"line_type": "product", "quantity": 0, "unit_price": -250}) is False
     assert is_text_like_line({"quantity": 3, "unit_price": 99.5}) is False
+
+
+class TestInvoiceDisplayNumber:
+  def test_shows_a_received_self_billing_invoice_by_the_customer_number_not_as_a_draft(self) -> None:
+    assert invoice_display_number({"invoice_number": None, "external_invoice_number": "S2263"}) == "S2263"
+
+  def test_shows_our_own_number_when_there_is_one(self) -> None:
+    assert invoice_display_number({"invoice_number": "F-1042", "external_invoice_number": None}) == "F-1042"
+
+  def test_shows_the_draft_label_when_there_is_no_number_at_all(self) -> None:
+    assert invoice_display_number({"invoice_number": None, "external_invoice_number": None}) == "(Utkast)"
+    assert invoice_display_number({"invoice_number": None}) == "(Utkast)"
 
 
 ISSUES = [

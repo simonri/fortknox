@@ -1,8 +1,8 @@
-"""The tracked invoice email (port of src/lib/invoices/invoice-deliveries.ts reserveInvoiceDelivery and
-sendTrackedInvoiceEmail, ported early by invoicing.api.02; recordManualInvoiceDelivery lives in issue_and_book.py).
+"""The tracked invoice email and the imported original (port of src/lib/invoices/invoice-deliveries.ts;
+recordManualInvoiceDelivery lives in issue_and_book.py).
 
-The service-only RPCs reserve_invoice_delivery, capture_invoice_delivery_payload and finalize_invoice_delivery are
-ported in here (db_objects python_service). Each re-authorizes the actor as a writable member of the company
+The service-only RPCs reserve_invoice_delivery, capture_invoice_delivery_payload, finalize_invoice_delivery and
+record_imported_invoice_delivery are ported in here (db_objects python_service). Each re-authorizes the actor as a writable member of the company
 (authorize_invoice_delivery_service_actor) and binds every transition to the reserved invoice; the
 enforce_invoice_delivery_immutability trigger stays the backstop for the row's lifecycle.
 """
@@ -37,6 +37,14 @@ class TrackedInvoiceEmailResult:
   message_id: str | None = None
   error: str | None = None
   tracking_warning: Literal["finalize_failed", "failure_record_failed", "failure_cleanup_failed"] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ArchivedDocument:
+  """The archived PDF an earlier delivery sent."""
+
+  id: str
+  sha256_hash: str
 
 
 def _addresses(value: str | list[str] | None) -> list[str]:
@@ -204,13 +212,22 @@ async def send_tracked_invoice_email(
   filename: str,
   pdf_buffer: bytes,
   extra_attachments: Sequence[EmailAttachment] = (),
+  archived_document: ArchivedDocument | None = None,
 ) -> TrackedInvoiceEmailResult:
   """Archive the PDF, capture the delivery snapshot, send, and record the terminal state. A snapshot that cannot be
   persisted blocks the send (InvoiceDeliverySnapshotError). `extra_attachments` are the invoice's own attachments
-  (invoice_attachments.py), emailed after the PDF in this order with their original file names."""
-  document = await document_service.upload_document(
-    session, user_id, company_id, {"name": filename, "buffer": pdf_buffer, "type": PDF_CONTENT_TYPE}, {"upload_source": "system"}
-  )
+  (invoice_attachments.py), emailed after the PDF in this order with their original file names.
+  `archived_document`: the archive already holds `pdf_buffer`, a resend of the file an earlier delivery archived
+  (crm#1339); the delivery then points at that document instead of archiving a copy, and a failed send never deletes
+  it: it belongs to the delivery that archived it."""
+  if archived_document is not None:
+    document_id, sha256_hash = archived_document.id, archived_document.sha256_hash
+  else:
+    document = await document_service.upload_document(
+      session, user_id, company_id, {"name": filename, "buffer": pdf_buffer, "type": PDF_CONTENT_TYPE}, {"upload_source": "system"}
+    )
+    document_id, sha256_hash = str(document["id"]), document.get("sha256_hash")
+  owns_document = archived_document is None
 
   capture_error: str | None = None
   captured_id: str | None = None
@@ -231,10 +248,10 @@ async def send_tracked_invoice_email(
           "subject": subject,
           "body_text": text_body,
           "body_html": html,
-          "document_id": str(document["id"]),
+          "document_id": document_id,
           "filename": filename,
           "content_type": PDF_CONTENT_TYPE,
-          "sha256": document.get("sha256_hash"),
+          "sha256": sha256_hash,
         },
       )
   except _RpcRefusal as e:
@@ -242,10 +259,11 @@ async def send_tracked_invoice_email(
   except DBAPIError as e:
     capture_error = pg_error_message(e)
   if capture_error is not None or captured_id != delivery_id:
-    try:
-      await document_service.delete_document(session, company_id, str(document["id"]))
-    except Exception:
-      pass
+    if owns_document:
+      try:
+        await document_service.delete_document(session, company_id, document_id)
+      except Exception:
+        pass
     raise InvoiceDeliverySnapshotError(f"Failed to persist invoice delivery snapshot: {capture_error or 'unknown error'}")
 
   # Brand mail: the company stays the displayed sender but rides the brand's verified sender domain when it has one.
@@ -265,7 +283,6 @@ async def send_tracked_invoice_email(
       attachments=[EmailAttachment(filename=filename, content=pdf_buffer, content_type=PDF_CONTENT_TYPE), *extra_attachments],
     )
   )
-  document_id = str(document["id"])
 
   if not result.success:
     failed_id = await _try_finalize(
@@ -280,7 +297,7 @@ async def send_tracked_invoice_email(
     )
     failure_recorded = failed_id == delivery_id
     cleanup_failed = False
-    if failure_recorded:
+    if failure_recorded and owns_document:
       try:
         cleanup = await document_service.delete_document(session, company_id, document_id)
         cleanup_failed = not cleanup.get("ok")
@@ -316,3 +333,79 @@ async def send_tracked_invoice_email(
     document_id=document_id,
     tracking_warning=None if finalized_id == delivery_id else "finalize_failed",
   )
+
+
+async def _record_imported_rpc(
+  session: AsyncSession, *, company_id: Any, invoice_id: Any, actor_user_id: Any, provider: str, provider_message_id: str, document_id: Any
+) -> str | None:
+  actor_id = await _authorize_actor(session, company_id, actor_user_id)
+  if not (provider or "").strip(" ") or not (provider_message_id or "").strip(" "):
+    raise _RpcRefusal("imported invoice delivery needs its provider reference")
+  company = str(company_id)
+  invoice = await session.execute(
+    text("SELECT 1 FROM invoices i WHERE i.id = CAST(:i AS uuid) AND i.company_id = CAST(:c AS uuid)"), {"i": str(invoice_id), "c": company}
+  )
+  if invoice.first() is None:
+    raise _RpcRefusal("invoice not found in company")
+  document = (
+    await session.execute(
+      text("SELECT file_name, mime_type, sha256_hash FROM document_attachments WHERE id = CAST(:d AS uuid) AND company_id = CAST(:c AS uuid)"),
+      {"d": str(document_id), "c": company},
+    )
+  ).first()
+  if document is None:
+    raise _RpcRefusal("imported invoice document not found in company")
+  delivery_id = (
+    await session.execute(
+      text("""
+        INSERT INTO invoice_deliveries (company_id, user_id, invoice_id, channel, status, provider, provider_message_id,
+                                        document_attachment_id, attachment_filename, attachment_content_type, attachment_sha256, sent_at)
+        VALUES (CAST(:c AS uuid), CAST(:u AS uuid), CAST(:i AS uuid), 'import', 'sent', :provider, :message_id,
+                CAST(:d AS uuid), :filename, :content_type, :sha256, now())
+        ON CONFLICT (invoice_id) WHERE channel = 'import' DO NOTHING RETURNING id
+      """),
+      {
+        "c": company,
+        "u": actor_id,
+        "i": str(invoice_id),
+        "provider": provider,
+        "message_id": provider_message_id,
+        "d": str(document_id),
+        "filename": document.file_name,
+        "content_type": document.mime_type,
+        "sha256": document.sha256_hash,
+      },
+    )
+  ).scalar_one_or_none()
+  return None if delivery_id is None else str(delivery_id)
+
+
+async def record_imported_invoice_delivery(
+  session: AsyncSession, *, company_id: Any, user_id: Any, invoice_id: Any, provider: str, provider_message_id: str, document_id: Any
+) -> str | None:
+  """Record the invoice PDF imported from the previous system (Fortnox) as the invoice's archived copy: a delivery with
+  channel 'import', no recipients and no message. The evidence columns come from the stored document, and an invoice
+  keeps one imported original: the delivery id, or None when it already holds one (another run got there first)."""
+  try:
+    async with session.begin_nested():
+      return await _record_imported_rpc(
+        session,
+        company_id=company_id,
+        invoice_id=invoice_id,
+        actor_user_id=user_id,
+        provider=provider,
+        provider_message_id=provider_message_id,
+        document_id=document_id,
+      )
+  except _RpcRefusal as e:
+    raise InvoiceDeliverySnapshotError(f"Failed to persist imported invoice delivery: {e}") from e
+  except DBAPIError as e:
+    raise InvoiceDeliverySnapshotError(f"Failed to persist imported invoice delivery: {pg_error_message(e) or 'unknown error'}") from e
+
+
+async def fetch_invoices_with_imported_copy(session: AsyncSession, company_id: Any) -> set[str]:
+  """The company's invoices that already hold an imported original, whoever imported it."""
+  rows = await session.execute(
+    text("SELECT invoice_id::text FROM invoice_deliveries WHERE company_id = CAST(:c AS uuid) AND channel = 'import'"), {"c": str(company_id)}
+  )
+  return set(rows.scalars())

@@ -1,5 +1,5 @@
 """Ports of four src/lib/invoices/__tests__ files of invoicing.api.07: late-payment-interest.test.ts (18 cases),
-matchable-statuses.test.ts (18, at head in src/lib/bookkeeping), match-payment-plan.test.ts (9) and payment-history-gap.test.ts (10).
+matchable-statuses.test.ts (18, at head in src/lib/bookkeeping), match-payment-plan.test.ts (29) and payment-history-gap.test.ts (10).
 
 The TS mocked fetchExchangeRate (here riksbanken.fetch_exchange_rate, monkeypatched the same way) and the Supabase
 read of fetchInvoicePaymentVouchers (here real journal_entries rows; the failed lookup is a refused statement).
@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.currency import riksbanken
 from api.invoices.late_payment_interest import calculate_late_payment_interest, get_annual_interest_rate, get_referensranta_at
-from api.invoices.match_payment_plan import plan_transaction_invoice_match
+from api.invoices.match_payment_plan import fx_paid_in_invoice_currency, plan_match_payment, plan_transaction_invoice_match
 from api.invoices.matchable_statuses import (
   MATCHABLE_INVOICE_STATUSES,
   MATCHABLE_SUPPLIER_INVOICE_STATUSES,
@@ -219,6 +219,7 @@ class RateMock:
 
 
 SESSION: Any = object()
+EUR_100: dict[str, Any] = {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100}
 
 
 def sek_tx(amount: Any) -> dict[str, Any]:
@@ -287,15 +288,45 @@ class TestPlanTransactionInvoiceMatchCrossCurrency:
     rates.result = {"currency": "EUR", "rate": Decimal(11), "date": "2026-09-30"}
     ok = await plan_transaction_invoice_match(SESSION, sek_tx(1100), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
     assert ok["ok"] is True
-    assert ok["fx"] == {"required": True, "rate": 11, "paidInInvoiceCurrency": 100}
+    assert ok["fx"] == {"required": True, "rate": 11, "paidInInvoiceCurrency": 100, "source": "riksbanken"}
     assert ok["paidAmount"] == 100
     assert rates.calls[0] == ("EUR", "2026-09-30", SESSION)
 
-    # 1105 SEK = 100.4545 EUR: a sub-unit overshoot, still refused cross-currency.
-    over = await plan_transaction_invoice_match(SESSION, sek_tx(1105), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
+    # 1150 SEK = 104.5455 EUR: an overshoot outside the full-settlement band, still refused cross-currency.
+    over = await plan_transaction_invoice_match(SESSION, sek_tx(1150), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
     assert over["ok"] is False
     assert (over["code"], over["currency"], over["absorbsOre"]) == ("MATCH_AMOUNT_EXCEEDS_REMAINING", "EUR", False)
-    assert over["details"]["transaction_amount"] == Decimal("100.4545")
+    assert over["details"]["transaction_amount"] == Decimal("104.5455")
+
+  async def test_takes_the_callers_manual_rate_over_riksbankens_and_says_where_the_rate_came_from(self, rates: RateMock) -> None:
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(1100), EUR_100, {"manualExchangeRate": 11})
+    assert r["ok"] is True
+    assert r["fx"] == {"required": True, "rate": 11, "paidInInvoiceCurrency": 100, "source": "manual"}
+    assert rates.calls == []
+
+  async def test_settles_in_full_when_the_converted_payment_lies_within_the_band_of_the_remaining_amount(self, rates: RateMock) -> None:
+    # PH 227: an 8 800 EUR invoice booked at 11.1145 paid in full reached the bank as 97 419.96 kr. At Riksbanken's
+    # 11.1385 that read as 8 746.24 EUR, a partial payment with a phantom kursvinst.
+    rates.result = {"currency": "EUR", "rate": Decimal("11.1385"), "date": "2026-10-26"}
+    invoice = {"currency": "EUR", "total": 8800, "paid_amount": 0, "remaining_amount": 8800}
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("97419.96")), invoice)
+    assert r["ok"] is True
+    assert r["fx"] == {"required": True, "rate": Decimal("11.1385"), "paidInInvoiceCurrency": 8800, "source": "riksbanken"}
+    assert r["paidAmount"] == 8800
+    assert (r["plan"]["newStatus"], r["plan"]["newRemaining"]) == ("paid", 0)
+
+    # A little over the remaining (the bank's rate beat the mid rate) settles too.
+    over = await plan_transaction_invoice_match(SESSION, sek_tx(1115), EUR_100)
+    assert (over["ok"], over["paidAmount"], over["plan"]["newStatus"]) == (True, 100, "paid")
+
+  async def test_keeps_a_payment_outside_the_band_a_partial_payment_measured_against_the_remaining_amount(self, rates: RateMock) -> None:
+    rates.result = {"currency": "EUR", "rate": Decimal(11), "date": "2026-09-30"}
+    # 1000 SEK = 90.9091 EUR of 100: 9 % short, a real partial payment.
+    partial = await plan_transaction_invoice_match(SESSION, sek_tx(1000), EUR_100)
+    assert (partial["ok"], partial["paidAmount"], partial["plan"]["newStatus"]) == (True, Decimal("90.9091"), "partially_paid")
+    # The second half of an invoice already half paid: 545 SEK = 49.5455 EUR of the 50 still owed settles it.
+    rest = await plan_transaction_invoice_match(SESSION, sek_tx(545), {**EUR_100, "paid_amount": 50, "remaining_amount": 50})
+    assert (rest["ok"], rest["paidAmount"], rest["plan"]["newStatus"], rest["plan"]["newRemaining"]) == (True, 50, "paid", 0)
 
   async def test_reports_an_unavailable_rate_instead_of_guessing_one(self, rates: RateMock) -> None:
     rates.result = None
@@ -319,8 +350,141 @@ class TestPlanTransactionInvoiceMatchCrossCurrency:
       {"currency": "SEK", "total": 1100, "paid_amount": 0, "remaining_amount": 1100},
     )
     assert r["ok"] is True
-    assert r["fx"] == {"required": True, "rate": 1, "paidInInvoiceCurrency": 1100}
+    assert r["fx"] == {"required": True, "rate": 1, "paidInInvoiceCurrency": 1100, "source": "riksbanken"}
     assert r["paidAmount"] == 1100
+
+
+INVOICE_337: dict[str, Any] = {"currency": "SEK", "total": Decimal("337.5"), "paid_amount": 0, "remaining_amount": Decimal("337.5")}
+
+
+@pytest.mark.asyncio
+class TestPlanTransactionInvoiceMatchOverpaymentAccount:
+  async def test_settles_exactly_the_remaining_and_hands_the_excess_to_3740_under_the_cap(self) -> None:
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(340), INVOICE_337, {"overpaymentAccount": "3740"})
+    assert r["ok"] is True
+    assert r["overpayment"] == {"account": "3740", "amount": Decimal("2.5")}
+    assert r["paidAmount"] == Decimal("337.5")
+    assert (r["plan"]["newStatus"], r["plan"]["newPaidAmount"], r["plan"]["newRemaining"], r["plan"]["oreSettled"]) == ("paid", Decimal("337.5"), 0, False)
+
+  async def test_refuses_3740_at_the_cap_and_takes_any_excess_on_2420(self) -> None:
+    capped = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("347.5")), INVOICE_337, {"overpaymentAccount": "3740"})
+    assert (capped["ok"], capped["code"], capped["details"]["excess"]) == (False, "MATCH_OVERPAYMENT_ROUNDING_CAP", 10)
+    advance = await plan_transaction_invoice_match(SESSION, sek_tx(5000), INVOICE_337, {"overpaymentAccount": "2420"})
+    assert (advance["ok"], advance["overpayment"]) == (True, {"account": "2420", "amount": Decimal("4662.5")})
+
+  async def test_books_no_overpayment_without_an_account_for_a_sub_krona_overshoot_or_for_an_unknown_account(self) -> None:
+    bare = await plan_transaction_invoice_match(SESSION, sek_tx(340), INVOICE_337)
+    assert (bare["ok"], bare["code"]) == (False, "MATCH_AMOUNT_EXCEEDS_REMAINING")
+    ore = await plan_transaction_invoice_match(SESSION, sek_tx(338), INVOICE_337, {"overpaymentAccount": "2420"})
+    assert (ore["ok"], ore["overpayment"], ore["plan"]["oreSettled"]) == (True, None, True)
+    unknown = await plan_transaction_invoice_match(SESSION, sek_tx(340), INVOICE_337, {"overpaymentAccount": "3990"})
+    assert (unknown["ok"], unknown["code"]) == (False, "MATCH_AMOUNT_EXCEEDS_REMAINING")
+
+  async def test_keeps_refusing_a_foreign_overshoot_with_an_account_named(self) -> None:
+    tx = {"amount": 105, "amount_sek": Decimal("1207.5"), "currency": "EUR", "exchange_rate": Decimal("11.5"), "date": "2026-09-30"}
+    r = await plan_transaction_invoice_match(SESSION, tx, EUR_100, {"overpaymentAccount": "2420"})
+    assert (r["ok"], r["code"], r["absorbsOre"]) == (False, "MATCH_AMOUNT_EXCEEDS_REMAINING", False)
+
+
+class TestPlanMatchPayment:
+  """The step after FX, run as-is by the dashboard match route and its preview (crm#1045): the same outcome as the
+  agent's plan for the same amounts."""
+
+  INVOICE = {"currency": "SEK", "total": Decimal("837.5"), "paid_amount": 0, "remaining_amount": Decimal("418.75")}
+
+  def test_refuses_a_krona_or_more_over_without_an_account_naming_the_excess(self) -> None:
+    assert plan_match_payment(self.INVOICE, 420, pure_sek=True) == {
+      "ok": False,
+      "code": "MATCH_AMOUNT_EXCEEDS_REMAINING",
+      "currency": "SEK",
+      "absorbsOre": True,
+      "details": {"transaction_amount": 420, "remaining_amount": Decimal("418.75"), "excess": Decimal("1.25")},
+    }
+
+  def test_settles_the_remaining_amount_and_hands_the_excess_to_the_named_account(self) -> None:
+    r = plan_match_payment(self.INVOICE, 420, pure_sek=True, overpayment_account="3740")
+    assert (r["ok"], r["paidAmount"], r["overpayment"]) == (True, Decimal("418.75"), {"account": "3740", "amount": Decimal("1.25")})
+    plan = r["plan"]
+    assert (plan["newPaidAmount"], plan["newRemaining"], plan["isFullyPaid"], plan["newStatus"]) == (Decimal("418.75"), 0, True, "paid")
+
+  @pytest.mark.asyncio
+  async def test_agrees_with_plan_transaction_invoice_match_on_the_same_sek_amounts(self) -> None:
+    step = plan_match_payment(self.INVOICE, 420, pure_sek=True, overpayment_account="2420")
+    plan = await plan_transaction_invoice_match(SESSION, sek_tx(420), self.INVOICE, {"overpaymentAccount": "2420"})
+    assert plan == {**step, "fx": {"required": False}}
+
+
+@pytest.mark.asyncio
+class TestPlanTransactionInvoiceMatchFeeAccount:
+  """crm#1364: a card payment the customer made in full, paid out to the bank net of the payment provider's fee. Named,
+  the fee settles the invoice."""
+
+  INVOICE = {"currency": "SEK", "total": 10000, "paid_amount": 0, "remaining_amount": 10000}
+  FEE = {"feeAccount": "6570"}
+
+  async def test_settles_the_invoice_in_full_and_hands_the_shortfall_to_6570_as_the_fee(self) -> None:
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("9809.5")), self.INVOICE, self.FEE)
+    assert (r["ok"], r["paidAmount"], r["overpayment"], r["fee"]) == (True, 10000, None, {"account": "6570", "amount": Decimal("190.5")})
+    plan = r["plan"]
+    assert (plan["newStatus"], plan["newPaidAmount"], plan["newRemaining"], plan["isFullyPaid"], plan["oreSettled"]) == ("paid", 10000, 0, True, False)
+
+  async def test_stays_a_partial_payment_without_the_account_and_books_no_fee_when_the_payment_settles_anyway(self) -> None:
+    bare = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("9809.5")), self.INVOICE)
+    assert (bare["ok"], bare["fee"]) == (True, None)
+    assert (bare["plan"]["newStatus"], bare["plan"]["newPaidAmount"], bare["plan"]["newRemaining"]) == ("partially_paid", Decimal("9809.5"), Decimal("190.5"))
+    # Exact, and a sub-krona gap (öresavrundning on 3740): nothing for 6570.
+    exact = await plan_transaction_invoice_match(SESSION, sek_tx(10000), self.INVOICE, self.FEE)
+    assert (exact["ok"], exact["fee"], exact["plan"]["newStatus"]) == (True, None, "paid")
+    ore = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("9999.5")), self.INVOICE, self.FEE)
+    assert (ore["ok"], ore["fee"], ore["plan"]["newStatus"], ore["plan"]["oreSettled"]) == (True, None, "paid", True)
+
+  async def test_refuses_a_shortfall_of_a_tenth_or_more_of_the_remaining_amount_that_is_a_partial_payment_not_a_fee(self) -> None:
+    assert await plan_transaction_invoice_match(SESSION, sek_tx(9000), self.INVOICE, self.FEE) == {
+      "ok": False,
+      "code": "MATCH_PAYMENT_FEE_NOT_ALLOWED",
+      "currency": "SEK",
+      "details": {"transaction_amount": 9000, "remaining_amount": 10000, "shortfall": 1000, "reason": "cap"},
+    }
+    # Just under the cap is a fee.
+    under = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("9000.01")), self.INVOICE, self.FEE)
+    assert (under["ok"], under["fee"]) == (True, {"account": "6570", "amount": Decimal("999.99")})
+
+  async def test_measures_the_fee_against_what_is_still_owed_after_earlier_partial_payments(self) -> None:
+    partly = {"currency": "SEK", "total": 10000, "paid_amount": 6000, "remaining_amount": 4000}
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(3900), partly, self.FEE)
+    assert (r["ok"], r["paidAmount"], r["fee"]) == (True, 4000, {"account": "6570", "amount": 100})
+    assert (r["plan"]["newPaidAmount"], r["plan"]["newRemaining"], r["plan"]["newStatus"]) == (10000, 0, "paid")
+
+  async def test_refuses_a_fee_on_a_cross_currency_match_and_ignores_an_unknown_account(self, rates: RateMock) -> None:
+    rates.result = {"rate": Decimal("11.5"), "date": "2026-09-30"}
+    # 1100 SEK = 95.65 EUR: outside the full-settlement band, so a shortfall.
+    fx = await plan_transaction_invoice_match(SESSION, sek_tx(1100), EUR_100, self.FEE)
+    assert (fx["ok"], fx["code"], fx["details"]["reason"]) == (False, "MATCH_PAYMENT_FEE_NOT_ALLOWED", "currency")
+    unknown = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("9809.5")), self.INVOICE, {"feeAccount": "6064"})
+    assert (unknown["ok"], unknown["fee"], unknown["plan"]["newStatus"]) == (True, None, "partially_paid")
+
+  async def test_agrees_with_plan_match_payment_on_the_same_sek_amounts(self) -> None:
+    step = plan_match_payment(self.INVOICE, Decimal("9809.5"), pure_sek=True, fee_account="6570")
+    plan = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("9809.5")), self.INVOICE, self.FEE)
+    assert plan == {**step, "fx": {"required": False}}
+
+
+class TestFxPaidInInvoiceCurrency:
+  INVOICE = {"total": 8800, "paid_amount": 0, "remaining_amount": 8800}
+
+  def test_snaps_to_the_remaining_amount_inside_the_band_either_side(self) -> None:
+    assert fx_paid_in_invoice_currency(Decimal("97419.96"), Decimal("11.1385"), self.INVOICE) == 8800
+    assert fx_paid_in_invoice_currency(8800 * Decimal("11.1385") * Decimal("1.019"), Decimal("11.1385"), self.INVOICE) == 8800
+
+  def test_converts_at_the_rate_to_four_decimals_outside_the_band(self) -> None:
+    assert fx_paid_in_invoice_currency(8800 * 11 * Decimal("0.97"), 11, self.INVOICE) == 8536
+    assert fx_paid_in_invoice_currency(1000, 11, self.INVOICE) == Decimal("90.9091")
+
+  def test_falls_back_to_total_minus_paid_when_remaining_amount_is_not_on_the_row(self) -> None:
+    assert fx_paid_in_invoice_currency(545, 11, {"total": 100, "paid_amount": 50}) == 50
+
+  def test_never_snaps_an_invoice_with_nothing_left(self) -> None:
+    assert fx_paid_in_invoice_currency(11, 11, {"total": 100, "paid_amount": 100, "remaining_amount": 0}) == 1
 
 
 # ── payment-history-gap.test.ts ──────────────────────────────────────────────────────────────────────────────────

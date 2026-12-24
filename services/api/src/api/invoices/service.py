@@ -443,7 +443,7 @@ from api.invoices.rot_rut_payout_matching import OPEN_ROT_RUT_PAYOUT_STATUSES as
 def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
   with backslash, % and _ escaped so an ILIKE matches them literally."""
-  from api.invoices.duplicate_payment_guard import escape_like_pattern as impl
+  from api.auth.like_pattern import escape_like_pattern as impl
 
   return impl(value)
 
@@ -501,7 +501,7 @@ def duplicate_date_window_days() -> int:
 
 def normalize_ocr_reference(value: str | None) -> str:
   """normalizeOcrReference: the reference's digits only ('' for none)."""
-  from api.invoices.duplicate_payment_guard import normalize_ocr_reference as impl
+  from api.common.invariants.reference_number import normalize_ocr_reference as impl
 
   return impl(value)
 
@@ -550,15 +550,16 @@ def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek:
 # ── Stubs for banking.api.02 (the /transactions routes) ──
 
 
-async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any] | None:
+async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any], opts: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
   """src/lib/invoices/duplicate-payment-detection.ts detectDuplicatePaymentVoucher: the posted, unlinked verifikat
-  whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
-  transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
+  whose bank leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
+  transactionCurrency, transactionAmountSek, transactionExchangeRate, bankAccountNumber?, cashAccountId?}; `opts`
+  {skipClaimed?}, the supplier match's reading), as a DuplicateVoucherCandidate
   {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
   unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
   from api.invoices.duplicate_payment_detection import detect_duplicate_payment_voucher as impl
 
-  return cast(dict[str, Any] | None, await impl(session, args))
+  return cast(dict[str, Any] | None, await impl(session, args, opts))
 
 
 async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any]) -> dict[str, Any] | None:

@@ -433,6 +433,7 @@ async def duplicate_payment_check(ctx: RouteContext, transaction_id: str) -> Res
         "transactionCurrency": tx["currency"],
         "transactionAmountSek": tx["amount_sek"],
         "transactionExchangeRate": tx["exchange_rate"],
+        "cashAccountId": tx["cash_account_id"],
       },
     )
   except Exception as err:

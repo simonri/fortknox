@@ -52,14 +52,14 @@ class Sweeps(list[Sweep]):
 
 @asynccontextmanager
 async def sweeps(session: AsyncSession) -> AsyncIterator[Sweeps]:
-  """The TS's recorded `.from()` calls: every SELECT on transactions or invoices the sweep sent."""
+  """The TS's recorded `.from()` calls: every SELECT on transactions, open_bank_rows or invoices the sweep sent."""
   seen = Sweeps()
   engine = session.bind.sync_engine if hasattr(session.bind, "sync_engine") else session.get_bind().sync_engine  # type: ignore[union-attr]
 
   def record(_conn: Any, clause: Any, multiparams: Any, params: Any, _execution_options: Any) -> None:
     flat = " ".join(str(clause).split())
     bound_params = multiparams[0] if multiparams and isinstance(multiparams[0], dict) else params or {}
-    for table in ("transactions", "invoices"):
+    for table in ("transactions", "open_bank_rows", "invoices"):
       if flat.startswith("SELECT") and f"FROM {table} WHERE" in flat:
         seen.append(Sweep(table, flat, dict(bound_params)))
 
@@ -279,7 +279,7 @@ class TestFindDuplicatePaymentCandidatesForInvoice:
         session, bank, {**SEK_INVOICE, "invoice_number": "063", "customer_name": None, "total": 62500, "total_sek": 62500}, 62500, "2026-07-31"
       )
     # No name sweep at all: straight to the two aggregate queries.
-    assert [s.table for s in seen] == ["transactions", "invoices"]
+    assert [s.table for s in seen] == ["open_bank_rows", "invoices"]
     assert bound(seen[0], "payment") == 62500
     assert [c["match_reason"] for c in candidates] == ["aggregate_exact"]
 
@@ -298,7 +298,7 @@ class TestFindDuplicatePaymentCandidatesForInvoice:
     assert "ILIKE" not in seen[0].sql
 
 
-INVOICE_063: dict[str, Any] = {**SEK_INVOICE, "invoice_number": "063", "customer_name": "Twelve Football AB", "total": 62500, "total_sek": 62500}
+INVOICE_063: dict[str, Any] = {**SEK_INVOICE, "invoice_number": "063", "customer_name": "Kundbolaget AB", "total": 62500, "total_sek": 62500}
 
 
 class TestBankgirotAggregateRows:
@@ -317,11 +317,10 @@ class TestBankgirotAggregateRows:
     async with sweeps(session) as seen:
       candidates = await customer(session, bank, INVOICE_063, 62500, "2026-07-31")
 
-    assert [s.table for s in seen] == ["transactions", "transactions", "invoices"]
+    assert [s.table for s in seen] == ["transactions", "open_bank_rows", "invoices"]
     # Rows larger than the payment, unbooked, kronor, on the payment day ± 7.
     rows = seen[1]
     assert bound(rows, "payment") == 62500
-    assert "journal_entry_id IS NULL" in rows.sql
     assert SEK_ROWS in rows.sql and "ILIKE" not in rows.sql
     assert (rows.params["dlo"], rows.params["dhi"]) == ("2026-07-24", "2026-08-07")
     # Other open invoices only: this one is excluded by number.

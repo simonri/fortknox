@@ -16,10 +16,10 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.invariants.reference_number import normalize_ocr_reference
 from api.common.js_error import js_str
 from api.common.js_regex import js_re
 from api.invoices.duplicate_guard_currency import invoice_amount_sek, normalize_currency_code
-from api.invoices.duplicate_payment_guard import normalize_ocr_reference
 from api.invoices.ocr_keys import distinctive_reference_keys, matches_normalized_reference
 from api.money import js_math_round, to_double
 

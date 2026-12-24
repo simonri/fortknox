@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.events.bus import event_bus
 from api.events.types import InvoiceDraftDeleted, event
+from api.invoices.recurring_draft_period import restore_schedule_period_for_removed_draft, spawning_schedule_of
 from api.money import from_double
 
 log = structlog.get_logger("invoices/drafts")
@@ -54,7 +55,8 @@ async def delete_draft_invoice(
   session: AsyncSession, *, company_id: Any, user_id: Any, invoice_id: str, expected_invoice_number: Any = _UNSET
 ) -> DeleteDraftResult:
   """Unnumbered draft: hard deleted (no F-series number consumed) and invoice.draft_deleted emitted. Numbered draft:
-  makulerad (status 'cancelled', number retained, ML 17 kap 24§). Only drafts."""
+  makulerad (status 'cancelled', number retained, ML 17 kap 24§). Only drafts. Either way the recurring schedule whose
+  latest run spawned the draft gets its period back, so the next run bills it instead of skipping it."""
   company = str(company_id)
   try:
     async with session.begin_nested():
@@ -71,8 +73,11 @@ async def delete_draft_invoice(
         .mappings()
         .first()
       )
+      # Read now: the hard delete below nulls its last_invoice_id.
+      spawning_schedule = await spawning_schedule_of(session, company, invoice_id)
   except DBAPIError:
     invoice = None
+    spawning_schedule = None
   if invoice is None:
     return DeleteDraftResult(ok=False, code="INVOICE_NOT_FOUND")
   if invoice["status"] != "draft":
@@ -99,6 +104,8 @@ async def delete_draft_invoice(
       return DeleteDraftResult(ok=False, code="INVOICE_DELETE_FAILED", cause={"message": pg_error_message(e), "code": pg_error_code(e)})
     if not removed:
       return DeleteDraftResult(ok=False, code="INVOICE_CANCEL_RACE")
+    if spawning_schedule is not None:
+      await restore_schedule_period_for_removed_draft(session, company_id=company, invoice_id=invoice_id, schedule=spawning_schedule, outcome="deleted")
     await event_bus.emit(event(InvoiceDraftDeleted(invoice_id=invoice_id, company_id=company, user_id=str(user_id))), session=session)
     return DeleteDraftResult(ok=True, outcome="deleted")
 
@@ -118,6 +125,8 @@ async def delete_draft_invoice(
     return DeleteDraftResult(ok=False, code="INVOICE_DELETE_FAILED", cause={"message": pg_error_message(e), "code": pg_error_code(e)})
   if not updated:
     return DeleteDraftResult(ok=False, code="INVOICE_CANCEL_RACE")
+  if spawning_schedule is not None:
+    await restore_schedule_period_for_removed_draft(session, company_id=company, invoice_id=invoice_id, schedule=spawning_schedule, outcome="cancelled")
   return DeleteDraftResult(ok=True, outcome="cancelled", invoice_number=current_number)
 
 

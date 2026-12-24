@@ -182,8 +182,9 @@ class TestQuoteDefaultsAndConversionIndex:
     row = (await session.execute(text("SELECT quote_status, valid_until FROM invoices WHERE id = :id"), {"id": invoice_id})).one()
     assert (row.quote_status, row.valid_until) == (None, None)
 
-  @behind_pin("files", "src/lib/invoices/__tests__/generate-quote-number.pg.test.ts", "the one-live-conversion index changed at the pin")
-  async def test_allows_one_live_invoice_per_converted_source_and_another_once_the_first_is_cancelled(self, session: AsyncSession) -> None:
+  async def test_allows_one_whole_live_invoice_per_converted_quote_and_another_once_the_first_is_cancelled(self, session: AsyncSession) -> None:
+    # invoices_converted_source_guard replaced the unique index (crm#1196: a quote may be invoiced in parts up to its
+    # net); a second whole invoice of the same quote is still refused.
     c = await seed_company(session)
     customer_id = await insert_customer(session, c.user_id, c.company_id)
     quote_id = await insert_invoice_row(
@@ -191,7 +192,7 @@ class TestQuoteDefaultsAndConversionIndex:
     )
 
     first = await insert_invoice_row(session, c.user_id, c.company_id, customer_id, invoice_number="F-901", converted_from_id=quote_id)
-    async with refused(session, "idx_invoices_one_live_conversion"):
+    async with refused(session, "INVOICE_QUOTE_ALREADY_INVOICED"):
       await insert_invoice_row(session, c.user_id, c.company_id, customer_id, invoice_number="F-902", converted_from_id=quote_id)
 
     await session.execute(text("UPDATE invoices SET status = 'cancelled' WHERE id = :id"), {"id": first})
