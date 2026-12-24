@@ -3559,7 +3559,7 @@ src/components/salary/LineAccountField.tsx,component,web,83,salary,salary.web.05
 src/components/salary/MunicipalityCombobox.tsx,component,web,170,salary,salary.web.02,done,apps/web/src/components/salary/MunicipalityCombobox.tsx; at f55bc8614 since salary.delta.03
 src/components/salary/NewEmployeeDialog.tsx,component,web,607,salary,salary.web.02,done,apps/web/src/components/salary/NewEmployeeDialog.tsx; at f55bc8614 since salary.delta.03
 src/components/salary/OpeningBalancesPanel.tsx,component,web,542,salary,salary.web.03,done,apps/web/src/components/salary/OpeningBalancesPanel.tsx (no TS test; 4 cases in routes/_app/salary/-salary-pages-mount.test.tsx); at f55bc8614 since salary.delta.03
-src/components/salary/PaySalaryViaBankDialog.tsx,component,web,353,salary,salary.web.05,todo,
+src/components/salary/PaySalaryViaBankDialog.tsx,component,web,353,salary,salary.web.05,done,"apps/web/src/components/salary/PaySalaryViaBankDialog.tsx over the served POST /salary/runs/{id}/payment/pay-via-bank; the frame, account setup, allowance line and BankID signing are banking stubs (stubs/salary.csv), so it renders nothing until banking.web.09-11; tests: PaySalaryViaBankDialog.test.tsx (Fortknox-only, 6 cases)"
 src/components/salary/PaymentBankList.tsx,component,web,244,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/PaymentBankList.tsx; at f55bc8614 by salary.delta.04
 src/components/salary/PaymentFilePanel.tsx,component,web,499,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/PaymentFilePanel.tsx; at f55bc8614 by salary.delta.04
 src/components/salary/SalaryBankPaymentSection.tsx,component,web,186,salary,salary.web.05,done,ported early by salary.delta.01: apps/web/src/components/salary/SalaryBankPaymentSection.tsx
@@ -3568,8 +3568,8 @@ src/components/salary/SalaryOverridePanel.tsx,component,web,243,salary,salary.we
 src/components/salary/SemestertillaggRateInput.tsx,component,web,47,salary,salary.web.05,done,ported early by salary.delta.01: apps/web/src/components/salary/SemestertillaggRateInput.tsx
 src/components/salary/TaxPaymentPanel.tsx,component,web,345,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/TaxPaymentPanel.tsx; at f55bc8614 by salary.delta.04 (banking's PayDeclarationViaBankButton is a stub)
 src/components/salary/TaxTableStatus.tsx,component,web,141,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/TaxTableStatus.tsx; replaces tenancy's stub; at f55bc8614 by salary.delta.04
-src/components/salary/VacationLiabilityConfirmDialog.tsx,component,web,329,salary,salary.web.05,todo,
-src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx,component,web,478,salary,salary.web.05,todo,
+src/components/salary/VacationLiabilityConfirmDialog.tsx,component,web,329,salary,salary.web.05,done,"apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx (ReconcileVacationLiabilityDialog waits for the reports module's SemesterskuldView); tests: VacationLiabilityConfirmDialog.test.tsx (Fortknox-only, 6 cases)"
+src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx,component,web,478,salary,salary.web.05,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx; tests: ShiftPremiumRuleDialog.test.tsx (Fortknox-only, 8 cases)"
 src/components/salary/premium-rules/ShiftPremiumRulesList.tsx,component,web,213,salary,salary.web.05,todo,
 src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx,component,web,180,salary,salary.web.05,todo,
 src/components/salary/run/ForaReportDialog.tsx,component,web,249,salary,salary.web.05,done,ported early by salary.delta.01: apps/web/src/components/salary/run/ForaReportDialog.tsx
@@ -10274,7 +10274,7 @@ src/lib/salary/vacation-days-pay.ts,lib,api,645,salary,salary.api.13,done,servic
 src/lib/salary/vacation-ledger.ts,lib,api,438,salary,salary.api.10,done,"services/api/src/api/salary/vacation_ledger.py; ported early by salary.api.01; whole at f55bc8614, ported early by salary.delta.11"
 src/lib/salary/vacation-liability-days.ts,lib,api,189,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_days.py
 src/lib/salary/vacation-liability-method.ts,lib,api,32,salary,salary.api.13,done,"services/api/src/api/salary/vacation_liability_method.py; web copy apps/web/src/lib/salary/vacation-liability-method.ts; at f55bc8614, ported early by salary.delta.03"
-src/lib/salary/vacation-liability-plan.ts,lib,api,221,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py
+src/lib/salary/vacation-liability-plan.ts,lib,api,221,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py; also web: apps/web/src/lib/salary/vacation-liability-plan.ts (the two line texts)
 src/lib/salary/vacation-liability-reconcile.ts,lib,api,277,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py
 src/lib/salary/vacation-liability-remeasure.ts,lib,api,194,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10)
 src/lib/salary/vacation-liability-valuation.ts,lib,api,342,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_valuation.py

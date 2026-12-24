@@ -9,7 +9,8 @@ export type { VerificationState };
  * tenancy.delta.04 for the payment accounts, and the availability, the company's verification (read and started),
  * the monthly usage and withIncludedPayments by tenancy.web.09 for BankPaymentsSettingsContent, and the creditor
  * lookup by parties.delta.03 for SupplierForm, and listPaymentOrders with the order fields the salary run page reads by
- * salary.delta.01. The rest of the client (payment orders, batches, packs) comes with banking's port of the file.
+ * salary.delta.01, and remainingBankPayments, the salary run's pay-via-bank calls and approvePaymentOrders for
+ * PaySalaryViaBankDialog by salary.web.05. The rest of the client (payment orders, batches, packs) comes with banking's port of the file.
  * Fortknox: the routes are the API's /payments/... through apiFetch; until banking serves them the reads fail, which
  * the settings treat as no picks (giro numbers) or show as the section's load-failed line (bank payments).
  */
@@ -173,6 +174,14 @@ export function fetchBankPaymentsUsage(
   );
 }
 
+/** What the month still takes, from a usage answer of any server version. */
+export function remainingBankPayments(usage: BankPaymentsUsage): number {
+  return (
+    usage.remaining_payments ??
+    Math.max(0, usage.included_payments - usage.payments_sent)
+  );
+}
+
 /** A usage read before packs were bought, with the cap they raised it to (null stays null). */
 export function withIncludedPayments(
   usage: BankPaymentsUsage | null,
@@ -232,6 +241,117 @@ export function listPaymentOrders(
   if (params.salaryRunId) search.set("salary_run_id", params.salaryRunId);
   const query = search.toString();
   return send<PaymentOrder[]>(`/payments/orders${query ? `?${query}` : ""}`);
+}
+
+export interface SalaryBankPaymentWarning {
+  code: "after_payday" | "date_moved";
+  payday?: string;
+  from?: string;
+  to?: string;
+}
+
+/** The dry run of a salary run paid through the bank: who is paid what, from where and when. */
+export interface SalaryBankPaymentPreview {
+  salary_run_id: string;
+  period: string;
+  payment_date: string | null;
+  cash_account_id: string;
+  debtor: { bank_name: string | null; bic: string | null };
+  currency: string;
+  requested_execution_date: string;
+  /** The day asked for when it was no banking day the bank takes. */
+  date_moved_from: string | null;
+  /** The message each employee sees on the payment. */
+  reference: string;
+  payees: Array<{
+    employee_id: string;
+    name: string;
+    masked_account: string;
+    amount: number;
+    known_account: boolean;
+  }>;
+  total: number;
+  zero_payouts: number;
+  /** Employees whose payment is already approved, at the bank or executed: left out. */
+  in_payment: number;
+  /** Drafts of the run nobody approved, replaced by this preparation. */
+  replaces_drafts: number;
+  /** Set when the person must confirm the salaries were not paid another way (a paid or booked run, or a payment file). */
+  confirmation_required: {
+    status: string;
+    payment_file_generated_at: string | null;
+  } | null;
+  /**
+   * A correction run (rättelsekörning): every amount is the difference against
+   * the run it corrects, and an employee it overpaid is left out and named here.
+   */
+  correction: {
+    corrects_run_id: string;
+    overpaid: Array<{ employee_id: string; name: string; amount: number }>;
+  } | null;
+  warnings: SalaryBankPaymentWarning[];
+}
+
+export interface PreparedSalaryBankPayment {
+  orders: PaymentOrder[];
+  replaced_draft_ids: string[];
+  warnings: SalaryBankPaymentWarning[];
+  total: number;
+}
+
+export interface SalaryBankPaymentInput {
+  salaryRunId: string;
+  cashAccountId: string;
+  executionDate: string | null;
+  confirmedUnpaid: boolean;
+}
+
+function salaryBankPaymentBody(input: SalaryBankPaymentInput, dryRun: boolean) {
+  return JSON.stringify({
+    cash_account_id: input.cashAccountId,
+    execution_date: input.executionDate,
+    confirmed_unpaid: input.confirmedUnpaid,
+    ...(dryRun ? { dry_run: true } : {}),
+  });
+}
+
+/** The dry run of paying a salary run through the bank: every rule, nothing written. The dialog's preview. */
+export function previewSalaryBankPayment(
+  input: SalaryBankPaymentInput,
+): Promise<SalaryBankPaymentPreview> {
+  return send<SalaryBankPaymentPreview>(
+    `/salary/runs/${input.salaryRunId}/payment/pay-via-bank`,
+    {
+      method: "POST",
+      body: salaryBankPaymentBody(input, true),
+    },
+  );
+}
+
+/** One draft payment per employee with a payout, to be approved and signed like supplier payments. */
+export function prepareSalaryBankPayment(
+  input: SalaryBankPaymentInput,
+): Promise<PreparedSalaryBankPayment> {
+  return send<PreparedSalaryBankPayment>(
+    `/salary/runs/${input.salaryRunId}/payment/pay-via-bank`,
+    {
+      method: "POST",
+      body: salaryBankPaymentBody(input, false),
+    },
+  );
+}
+
+export function approvePaymentOrders(input: {
+  orderIds: string[];
+  confirmedPayeeInvoiceIds: string[];
+}): Promise<{ approved: string[] }> {
+  return send<{ approved: string[] }>("/payments/orders/approve", {
+    method: "POST",
+    body: JSON.stringify({
+      order_ids: input.orderIds,
+      confirmed_payee_invoice_ids: input.confirmedPayeeInvoiceIds,
+    }),
+  });
 }
 
 export function fetchPaymentsAvailability(): Promise<PaymentsAvailability> {

@@ -732,7 +732,7 @@ tests,src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,done,"c
 tests,src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,done,"cases 16/16 runnable scenarios (test_vacation_liability.py; VL-17 is todo and skipped as in the TS; real rows, with the trial balance, ledger sync and owed-day count stubbed as in the TS)"
 files,src/lib/salary/procentregeln-liability.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/procentregeln_liability.py
 files,src/lib/salary/vacation-liability-days.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_days.py
-files,src/lib/salary/vacation-liability-plan.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py
+files,src/lib/salary/vacation-liability-plan.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py; also web: apps/web/src/lib/salary/vacation-liability-plan.ts (the two line texts)
 files,src/lib/salary/vacation-liability-valuation.ts,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_valuation.py
 files,src/lib/salary/__tests__/scheduled-day-hours.test.ts,done,services/api/src/api/tests/salary/test_scheduled_day_hours.py
 tests,src/lib/salary/__tests__/scheduled-day-hours.test.ts,done,"cases 12/12 (8 it blocks, one of them over 5 schedules; test_scheduled_day_hours.py)"
@@ -888,3 +888,8 @@ files,src/lib/salary/__tests__/variable-vacation-pay.test.ts,done,services/api/s
 tests,src/lib/salary/__tests__/variable-vacation-pay.test.ts,done,"cases 34/34 (services/api/src/api/tests/salary/test_variable_vacation_pay.py; parity fixtures salary/summarize_payslip, paid_with_salary_issue, payslip_variable_vacation_pay, unpaid_variable_vacation_pay)"
 stubs,web:apps/web/src/lib/salary/vacation-liability-method.ts,done,kept as the web copy by salary.api.13; same bodies as the TS at f55bc8614
 chunks,salary.api.13,done,all rows closed (parts 1-2)
+files,src/components/salary/PaySalaryViaBankDialog.tsx,done,"apps/web/src/components/salary/PaySalaryViaBankDialog.tsx over the served POST /salary/runs/{id}/payment/pay-via-bank; the frame, account setup, allowance line and BankID signing are banking stubs (stubs/salary.csv), so it renders nothing until banking.web.09-11; tests: PaySalaryViaBankDialog.test.tsx (Fortknox-only, 6 cases)"
+files,src/components/salary/VacationLiabilityConfirmDialog.tsx,done,"apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx (ReconcileVacationLiabilityDialog waits for the reports module's SemesterskuldView); tests: VacationLiabilityConfirmDialog.test.tsx (Fortknox-only, 6 cases)"
+files,src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx; tests: ShiftPremiumRuleDialog.test.tsx (Fortknox-only, 8 cases)"
+stubs,web:apps/web/src/components/salary/PaySalaryViaBankDialog.tsx,done,replaced by the full port (salary.web.05)
+stubs,web:apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx,done,replaced by the full port (salary.web.05)

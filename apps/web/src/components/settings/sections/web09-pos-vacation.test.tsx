@@ -28,8 +28,8 @@ import { VacationLiabilitySettings } from "./VacationLiabilitySettings";
 
 /**
  * Fortknox-only cases (Accounted had no test for these tenancy.web.09 sections): Kassasystem's reads, connect, save
- * and the failed-read states over the API, and Semesterlöneskuld's choice going through its confirm dialog (a stub
- * that closes itself until salary ports it).
+ * and the failed-read states over the API, and Semesterlöneskuld's choice going through its confirm dialog
+ * (salary's, whose own cases are in VacationLiabilityConfirmDialog.test.tsx).
  */
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -374,6 +374,15 @@ describe("VacationLiabilitySettings", () => {
   });
 
   it("never saves a choice itself: the confirm dialog decides, and closing it restores the saved method", async () => {
+    respond = (call) =>
+      call.path === "/salary/vacation-liability/method"
+        ? json({
+            data: {
+              preview: { method: "accrual", catch_up: null },
+              preview_token: "tok",
+            },
+          })
+        : undefined;
     const onSaved = vi.fn();
     await renderNode(
       <VacationLiabilitySettings settings={settings} onSaved={onSaved} />,
@@ -384,8 +393,49 @@ describe("VacationLiabilitySettings", () => {
     expect(select.disabled).toBe(false);
     fireEvent.change(select, { target: { value: "accrual" } });
     await settle();
+    expect(select.value).toBe("accrual");
+    expect(screen.getByText(ts.vacation_liability_to_accrual)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: sv.common.cancel }));
+    await settle();
     expect(select.value).toBe("remeasure");
     expect(onSaved).not.toHaveBeenCalled();
-    expect(writes()).toEqual([]);
+    expect(writes()).toEqual([
+      {
+        method: "POST",
+        path: "/salary/vacation-liability/method",
+        body: { method: "accrual", dry_run: true },
+      },
+    ]);
+  });
+
+  it("saves the choice once the dialog has switched the method", async () => {
+    respond = (call) =>
+      call.path === "/salary/vacation-liability/method"
+        ? json({
+            data: {
+              preview: { method: "accrual", catch_up: null },
+              preview_token: "tok",
+            },
+          })
+        : undefined;
+    const onSaved = vi.fn();
+    await renderNode(
+      <VacationLiabilitySettings settings={settings} onSaved={onSaved} />,
+    );
+    fireEvent.change(screen.getByLabelText(ts.vacation_liability_label), {
+      target: { value: "accrual" },
+    });
+    await settle();
+    fireEvent.click(
+      screen.getByRole("button", { name: ts.vacation_liability_switch }),
+    );
+    await settle();
+    expect(writes().at(-1)?.body).toEqual({
+      method: "accrual",
+      preview_token: "tok",
+    });
+    expect(onSaved).toHaveBeenCalledWith({
+      salary_vacation_liability_method: "accrual",
+    });
   });
 });
