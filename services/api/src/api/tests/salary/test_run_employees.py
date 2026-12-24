@@ -427,10 +427,13 @@ class TestLivePayTypeAndLateDays:
     run_id = await insert_run(session, company, user.id)
     eid = await insert_employee(session, company, user.id)
     sre = await insert_run_employee(session, company, run_id, eid)
-    worked = {"company_id": company, "employee_id": eid, "work_date": date(2026, 6, 10), "hours": 8, "carried_to_run_id": run_id}
-    await insert_row(session, "salary_worked_days", worked)
+    late = {"company_id": company, "employee_id": eid, "hours": 8, "carried_to_run_id": run_id}
+    for day in (date(2026, 10, 20), date(2026, 10, 19)):
+      await insert_row(session, "salary_absence_days", {**late, "absence_date": day, "absence_type": "vab"})
+    await insert_row(session, "salary_worked_days", {**late, "work_date": date(2026, 10, 21)})
     result = await remove_employee_from_run(session, company_id=company, salary_run_id=str(run_id), employee_id=str(eid), dry_run=dry_run)
-    assert result == {"ok": False, "code": "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS", "details": {"late_dates": ["2026-06-10"]}}
+    late_dates = ["2026-10-19", "2026-10-20", "2026-10-21"]
+    assert result == {"ok": False, "code": "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS", "details": {"late_dates": late_dates}}
     assert (await row(session, "salary_run_employees", sre))["id"] == sre
 
   async def test_a_correction_run_also_answers_for_the_late_days_carried_to_the_run_it_corrects(self, session: AsyncSession, user: User, company: UUID) -> None:
