@@ -4771,7 +4771,7 @@ src/lib/vat/__tests__/check-reviews.test.ts,test,vat,14,216,done,"cases 14/14 (t
 src/lib/vat/__tests__/country-codes.test.ts,test,vat,25,238,done,cases 25/25 (test_country_codes.py; the getCountryOptions case in apps/web/src/lib/vat/country-codes.test.ts)
 src/lib/vat/__tests__/document-vat.test.ts,test,vat,19,196,done,cases 19/19 (test_document_vat.py; the same 19 over the web copy in apps/web/src/lib/vat/document-vat.test.ts)
 src/lib/vat/__tests__/eu-countries.test.ts,test,vat,3,23,done,cases 3/3 (test_eu_countries.py)
-src/lib/vat/__tests__/filed-period-chain.test.ts,test,vat,20,367,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; needs_stub until vat.api.03 ports voucher-filed-period-warning.ts, the 6 staged-note cases until agent.api.24 ports filed-vat-note.ts too)"
+src/lib/vat/__tests__/filed-period-chain.test.ts,test,vat,20,367,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; the 6 staged-note cases needs_stub until agent.api.24 ports filed-vat-note.ts)"
 src/lib/vat/__tests__/filed-period-changes.test.ts,test,vat,22,461,done,cases 22/22 (test_filed_period_changes.py; special entries compared with Accounted's SQL twin; dynamic accounts and deferral shares faked as the TS mocked them)
 src/lib/vat/__tests__/filed-period-for-date.test.ts,test,vat,8,103,done,cases 8/8 (test_filed_period_for_date.py)
 src/lib/vat/__tests__/filed-period-lock.test.ts,test,vat,18,151,done,cases 18/18 (test_filed_period_lock.py)
@@ -4794,12 +4794,12 @@ src/lib/vat/__tests__/period-stepping.test.ts,test,vat,5,40,done,cases 5/5 (test
 src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,vat,4,35,done,cases 4/4 (test_purchase_category_vat_nature.py)
 src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,vat,18,185,done,"cases 18/18 (14 in test_rc_basis_supplier_default.py, the 4 rcGapClassification cases in web rc-basis-gap-classification.test.ts)"
 src/lib/vat/__tests__/reverse-charge-box.test.ts,test,vat,25,244,done,"cases 25/25 (test_reverse_charge_box.py, from banking.delta.17)"
-src/lib/vat/__tests__/seller-country.test.ts,test,vat,30,227,todo,
+src/lib/vat/__tests__/seller-country.test.ts,test,vat,30,227,done,cases 30/30 (test_seller_country.py; the web copy runs them too)
 src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,vat,38,259,done,cases 38/38 (test_supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.test.ts)
 src/lib/vat/__tests__/vat-number.test.ts,test,vat,15,87,done,cases 15/15 (test_vat_number.py; also web: apps/web/src/lib/vat/vat-number.test.ts)
 src/lib/vat/__tests__/vies-client.test.ts,test,vat,34,268,done,cases 34/34 (test_vies_client.py; +1 the 10 s timeout)
-src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,vat,16,301,todo,
-src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,vat,6,106,todo,
+src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,vat,16,301,done,cases 16/16 (test_voucher_filed_period_warning.py)
+src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,vat,6,106,done,cases 6/6 (test_voucher_rc_basis_twice_warning.py; reports' chart reading and rule stood in while they are stubs)
 src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,vat,25,387,done,"cases 29/29 (test_voucher_vat_impact.py, ported early by vat.api.02 part 2; tax's skattekonto accounts and reports' dynamic accounts faked as the TS mocked them)"
 src/lib/vendor-logos/__tests__/collect.test.ts,test,parties,5,177,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
 src/lib/vendor-logos/__tests__/domain.test.ts,test,parties,8,71,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py

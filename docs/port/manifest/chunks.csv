@@ -203,7 +203,7 @@ tax.api.02,tax,api,4,10,3862,src/lib/reports/ink2/official-ink2r-coupling.json,s
 tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,todo,
 tax.web.01,tax,web,4,10,4129,src/app/(dashboard)/deadlines/loading.tsx,src/components/skattekonto/SkattekontoMatchDialog.tsx,todo,
 tax.web.02,tax,web,4,8,1181,src/extensions/general/calendar/components/CalendarDayCell.tsx,src/extensions/general/calendar/components/ViewModeSelector.tsx,dropped,every file deleted upstream at f55bc8614
-vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-client.ts,done,"all rows closed in 2 parts; filed-period-chain.test.ts waits for vat.api.03 and agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
+vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-client.ts,done,"all rows closed in 2 parts; filed-period-chain.test.ts's staged notes wait for agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
 billing.api.01,billing,api,5,8,1091,src/app/api/billing/checkout/route.ts,src/lib/stripe/subscription-sync.ts,todo,
 billing.web.01,billing,web,5,4,267,src/app/(dashboard)/settings/billing/page.tsx,src/components/billing/UpgradeNote.tsx,todo,
 channels.api.01,channels,api,5,18,3492,src/app/api/extensions/push-notifications/cron/route.ts,src/extensions/general/mail/lib/google-oauth.ts,todo,
@@ -470,7 +470,7 @@ skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverk
 tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,todo,
 tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,src/components/skattekonto/use-skattekonto-account.ts,todo,
 vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
-vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,todo,
+vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02
 billing.api.02,billing,api,5,20,3009,src/app/api/billing/payment-packs/route.ts,src/lib/usage/summary.ts,todo,
 channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,todo,
 channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,todo,

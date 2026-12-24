@@ -73,6 +73,7 @@ same for every case.
 | `record_bookkeeping_api17.py` | bookkeeping.api.17: storno-target.ts' `correctionDateInFirstOpenPeriod` over 3,000 seeded runs of open, closed and locked fiscal years (calendar and broken, with years missing, in any order), lock dates and todays (`bookkeeping/test_parity_bookkeeping_api17.py`). |
 | `record_vat_document_vat.py` | purchasing.delta.10's stub of lib/vat/document-vat.ts: allocateDocumentVat over its suite's figures, every mismatch reason, the per-line fallback and 2,000 seeded documents, and statedVatTolerance (`vat/test_parity_document_vat.py`). |
 | `record_vat_filed_periods.py` | vat.api.02 part 1 (with `vat_reviews_oracle.ts`): the findings, fingerprints and reviewable rule of VAT check reviews, filing baselines, what a verifikat moves in the rutor, the momsredovisning shape, deferred sale lines, filed period locks and statedVatFromExtraction (`vat/test_parity_filed_periods.py`, `tests/vat/test_check_reviews.py`). |
+| `record_vat_seller_country.py` | vat.api.03: seller-country.ts' sellerCountry, swedishVatNumberAbroad, countryFromAddress and looksForeign over 11,001 seeded sellers: VAT numbers, IBANs, org numbers and addresses with country names and codes, postcodes, US states and contact details in every order (`vat/test_parity_seller_country.py`). |
 | `services/api/src/api/tests/parity/conftest.py` | The Python side: the `parity_fixture` loader and the `assert_parity` exact compare. |
 
 ## Recording

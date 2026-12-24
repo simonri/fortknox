@@ -2,7 +2,8 @@
 the composition seam, the VAT block's check and the real reading of the declaration, on real Postgres. The unit tests of each
 part stub every seam on both sides, so this is the test that fails when two of the parts stop fitting each other.
 
-The guard answers "nothing to ask" when a block fails (a stub included), so every case waits for the check itself."""
+The guard answers "nothing to ask" when a block fails (a stub included), so tax's skattekonto accounts and reports' reading of
+the chart are stood in while they are stubs: no case has an account of its own classification."""
 
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import date
@@ -12,11 +13,14 @@ from unittest.mock import Mock
 import pytest
 from api.agent import service as agent
 from api.bookkeeping.voucher_warnings_guard import run_voucher_warnings_guard
+from api.reports import vat_revenue_accounts
+from api.tax import service as tax_service
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry
+from api.tests.parties.owner_fakes import fake_if_stubbed
 from api.tests.vat.conftest import Filer, MakeFiler
 from sqlalchemy import text
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.vat.voucher_filed_period_warning.filed_period_voucher_warning")]
+pytestmark = pytest.mark.asyncio
 
 Lines = list[dict[str, Any]]
 SILENT = {"ok": True, "acknowledged": []}
@@ -35,6 +39,19 @@ def mirrored(lines: Lines) -> Lines:
 
 
 BANK_FEE = [line("6570", debit=45), line("1930", credit=45)]
+
+
+@pytest.fixture(autouse=True)
+def _owner_reads(monkeypatch: pytest.MonkeyPatch) -> None:
+  async def tax_accounts(*_: Any) -> list[str]:
+    return ["1630"]
+
+  async def no_own_classification(session: Any, company_id: Any) -> dict[str, Any]:
+    await session.execute(text("SELECT 1 FROM chart_of_accounts WHERE company_id = :c LIMIT 1"), {"c": company_id})
+    return {"mappingByAccount": {}, "explicitAccounts": set()}
+
+  fake_if_stubbed(monkeypatch, tax_service, "skattekonto_shape_accounts", tax_accounts)
+  fake_if_stubbed(monkeypatch, vat_revenue_accounts, "fetch_dynamic_vat_accounts", no_own_classification)
 
 
 @pytest.fixture

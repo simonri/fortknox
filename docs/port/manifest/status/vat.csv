@@ -69,7 +69,7 @@ tests,src/lib/vat/__tests__/vat-number.test.ts,done,cases 15/15 (test_vat_number
 files,src/lib/vat/__tests__/vies-client.test.ts,done,services/api/src/api/tests/vat/test_vies_client.py
 tests,src/lib/vat/__tests__/vies-client.test.ts,done,cases 34/34 (test_vies_client.py; +1 the 10 s timeout)
 files,src/lib/vat/__tests__/filed-period-chain.test.ts,done,services/api/src/api/tests/vat/test_filed_period_chain.py
-tests,src/lib/vat/__tests__/filed-period-chain.test.ts,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; needs_stub until vat.api.03 ports voucher-filed-period-warning.ts, the 6 staged-note cases until agent.api.24 ports filed-vat-note.ts too)"
+tests,src/lib/vat/__tests__/filed-period-chain.test.ts,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; the 6 staged-note cases needs_stub until agent.api.24 ports filed-vat-note.ts)"
 stubs,api.vat.service.normalize_vat_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
 stubs,api.vat.service.is_valid_swedish_vat_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
 stubs,api.vat.service.derive_swedish_vat_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
@@ -86,7 +86,7 @@ stubs,api.vat.moms_box_mapping.booking_vat_role,done,ported: services/api/src/ap
 stubs,api.vat.moms_box_mapping.vat_basis_account,done,ported: services/api/src/api/vat/moms_box_mapping.py
 stubs,web:apps/web/src/lib/vat/moms-box-mapping.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 stubs,web:apps/web/src/lib/vat/vat-number.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
-chunks,vat.api.01,done,"all rows closed in 2 parts; filed-period-chain.test.ts waits for vat.api.03 and agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
+chunks,vat.api.01,done,"all rows closed in 2 parts; filed-period-chain.test.ts's staged notes wait for agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
 files,tests/pg/committed-at-preservation.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_committed_at_preservation.py
 tests,tests/pg/committed-at-preservation.pg.test.ts,done,cases 11/11 (test_pg_committed_at_preservation.py; service_role is a backend session without a user; the EXECUTE case asserts the trigger is the only caller: no roles under PLAN 4.1 step 4)
 files,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
@@ -163,3 +163,18 @@ stubs,api.vat.moved_correction_vat.correction_landing,done,ported: services/api/
 stubs,api.vat.service.set_oss_account_countries,done,"ported: services/api/src/api/vat/oss_account_countries.py, which api.vat.service.set_oss_account_countries calls"
 stubs,api.vat.moms_box_mapping,done,ported: services/api/src/api/vat/moms_box_mapping.py (vat.api.01)
 chunks,vat.api.02,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
+files,src/lib/vat/seller-country.ts,done,"services/api/src/api/vat/seller_country.py (ported ahead by banking.delta.17, held to the TS by tests/parity/vat/test_parity_seller_country.py); also web: apps/web/src/lib/vat/seller-country.ts"
+files,src/lib/vat/__tests__/seller-country.test.ts,done,services/api/src/api/tests/vat/test_seller_country.py; also web: apps/web/src/lib/vat/seller-country.test.ts
+tests,src/lib/vat/__tests__/seller-country.test.ts,done,cases 30/30 (test_seller_country.py; the web copy runs them too)
+files,src/lib/vat/voucher-filed-period-warning.ts,done,services/api/src/api/vat/voucher_filed_period_warning.py
+files,src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,done,services/api/src/api/tests/vat/test_voucher_filed_period_warning.py
+tests,src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,done,cases 16/16 (test_voucher_filed_period_warning.py)
+files,src/lib/vat/voucher-rc-basis-twice-warning.ts,done,services/api/src/api/vat/voucher_rc_basis_twice_warning.py (its rule rcBasisCountedTwice is reports.api.07's stub api.reports.rc_basis_gaps)
+files,src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,done,services/api/src/api/tests/vat/test_voucher_rc_basis_twice_warning.py
+tests,src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,done,cases 6/6 (test_voucher_rc_basis_twice_warning.py; reports' chart reading and rule stood in while they are stubs)
+stubs,api.vat.voucher_filed_period_warning.filed_period_voucher_warning,done,ported: services/api/src/api/vat/voucher_filed_period_warning.py
+stubs,api.vat.voucher_rc_basis_twice_warning.rc_basis_twice_voucher_warning,done,ported: services/api/src/api/vat/voucher_rc_basis_twice_warning.py
+stubs,api.vat.seller_country,done,ported whole: services/api/src/api/vat/seller_country.py
+stubs,web:apps/web/src/lib/vat/seller-country.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.03)
+stubs,web:apps/web/src/lib/vat/seller-country.ts SellerRegion SupplierTypeForRegion,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.03)
+chunks,vat.api.03,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02

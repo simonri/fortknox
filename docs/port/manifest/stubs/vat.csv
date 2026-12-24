@@ -17,3 +17,4 @@ api.public_v1.service.check_period_lock,public_api,vat.api.02,src/lib/api/v1/che
 api.reports.vat_declaration.fetch_vat_account_totals,reports,vat.api.02,"src/lib/reports/vat-declaration.ts:fetchVatAccountTotals (behaving stub over vat's get_vat_declaration_totals: momsredovisning-marks.ts asks the shapes)"
 api.reports.vat_settlement.vat_period_holding,reports,vat.api.02,"src/lib/reports/vat-settlement.ts:vatPeriodHolding (behaving stub with the TS body: voucher-vat-impact.ts)"
 "web:apps/web/src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS",reports,vat.api.02,"src/lib/reports/vat-declaration.ts: the two account lists partly-settled-rest.ts reads (owner-module values, RULINGS 1)"
+api.reports.rc_basis_gaps.rc_basis_counted_twice,reports,vat.api.03,"src/lib/reports/rc-basis-gaps.ts:rcBasisCountedTwice (reports.api.07; RcBasisCountedTwice typed beside it)"

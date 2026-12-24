@@ -12,8 +12,7 @@ Deterministic, the first that answers wins:
      state, by name or by its two letters, before a ZIP code.
 An unknown seller stays unknown; looks_foreign says apart whether it looks foreign, so the caller can ask the person.
 
-A seller identity is a mapping with the extraction's supplier keys: vatNumber, iban, orgNumber, address. Ported ahead by
-banking.delta.17 (stubs/banking.csv).
+A seller identity is a mapping with the extraction's supplier keys: vatNumber, iban, orgNumber, address.
 """
 
 import re
