@@ -6,9 +6,9 @@ propagate_underlag_for_booked_transaction.
 What the doors must not do, on the same fixtures: move a document that already sits on another verifikat, or anchor a
 superseded version.
 
-No ported door takes the step yet. The batch match and the expense payout take it themselves at the pin, so their cases
-are expected failures (behind_pin) until their delta chunks close; TestTheDoorsBookTheRow makes the same calls and asks
-only for the booking, so those cases fail on the underlag and nothing else. The other doors hand the booking to functions
+The expense payout takes the step. The batch match takes it itself at the pin, so its case is an expected failure
+(behind_pin) until its delta chunk closes; TestTheDoorsBookTheRow makes the same call and asks only for the booking, so
+that case fails on the underlag and nothing else. The other doors hand the booking to functions
 that are not ported (needs_stub): bookCustomerBankMatch and bookSupplierBankMatch behind the match routes, the latter also
 for the debit of a signed payment order, bookInboxItemDirectly behind book-direct, and commitPendingOperation behind the
 approval of a staged match.
@@ -53,7 +53,6 @@ THE_STEP = "the door propagates the row's underlag"
 CUSTOMER_DOOR = pytest.mark.needs_stub("api.invoices.service.book_customer_bank_match")
 SUPPLIER_DOOR = pytest.mark.needs_stub("api.invoices.service.book_supplier_bank_match")
 BATCH = behind_pin("files", "src/lib/transactions/match-batch.ts", THE_STEP)
-EXPENSE_PAYOUT = behind_pin("files", "src/lib/expenses/expense-claim-actions.ts", THE_STEP)
 BOOK_DIRECT = pytest.mark.needs_stub("api.agent.service.book_inbox_item_directly")
 V1_CUSTOMER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-invoice")
 V1_SUPPLIER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-supplier-invoice")
@@ -463,7 +462,6 @@ class TestASupplierBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
 
 
 class TestAnExpensePayoutMatchedToABankRowCarriesTheRowsUnderlagOntoItsVerifikat:
-  @EXPENSE_PAYOUT
   async def test_one_row_one_registered_claim(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await expect_underlag_landed(session, await expense_payout(client, session, await make_seed(session, user)))
 
