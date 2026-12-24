@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.pdf.number_text import pdf_amount
 from api.common.pdf.render import render_pdf
+from api.common.swedish_months import swedish_month_name
 from api.companies.branding_config import get_branding
 from api.companies.context import get_company_display_name
 from api.companies.org_number import read_company_org_number
@@ -26,8 +27,6 @@ from api.salary.rows import attempt, json_row, json_rows
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 UNDERLAG_STATUSES = ("booked", "corrected")
-
-MONTH_NAMES = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 
 
 def _iso_ms(now: datetime) -> str:
@@ -156,11 +155,14 @@ def run_underlag_pdf_context(data: dict[str, Any]) -> dict[str, Any]:
   return {
     "title": "Lönesammanställning",
     "data": data,
-    "period_label": f"{MONTH_NAMES[int(data['periodMonth']) - 1]} {data['periodYear']}",
+    "period_label": f"{swedish_month_name(int(data['periodMonth']))} {data['periodYear']}",
     "generated_date": data["generatedAt"][:10],
     "vouchers": [e["voucher"] for e in data["entries"] if e["voucher"]],
     "rows": [{**r, "amounts": [pdf_amount(r[k]) for k in AMOUNT_KEYS]} for r in data["rows"]],
     "totals": [pdf_amount(data["totals"][k]) for k in AMOUNT_KEYS],
+    # AGI amounts are whole kronor and Skatteverket computes the avgift on whole-krona underlag with öretal dropped, so
+    # the declared amount sits under the öre-exact total it differs from (crm#1149).
+    "declared_avgifter": pdf_amount(data["declaredAvgifter"]) if data["declaredAvgifter"] is not None else None,
     "entries": [
       {
         **e,

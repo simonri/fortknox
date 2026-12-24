@@ -69,7 +69,7 @@ files,src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,done,servic
 tests,src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,done,cases 13/13 (test_run_recall_routes.py); at f55bc8614 by salary.delta.03
 files,src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
 files,src/lib/salary/personnummer.ts,done,"services/api/src/api/salary/personnummer.py; at f55bc8614, ported early by salary.delta.07"
-files,src/lib/salary/personnummer-format.ts,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
+files,src/lib/salary/personnummer-format.ts,done,services/api/src/api/salary/personnummer.py; also web: apps/web/src/lib/salary/personnummer-format.ts (the kernel helpers it re-exports are in apps/web/src/lib/customers/personal-number-shape.ts; vitest personnummer-format.test.ts); at f55bc8614 by salary.delta.14
 files,src/lib/salary/employment-rules.ts,done,ported early by salary.api.01: services/api/src/api/salary/employment_rules.py
 files,src/lib/salary/employee-update-rules.ts,done,"ported early by salary.api.01: services/api/src/api/salary/employee_update_rules.py; also web, the sammalöneregeln check: apps/web/src/lib/salary/employee-update-rules.ts; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 files,src/lib/salary/jamkning-rules.ts,done,"ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py; at f55bc8614 by salary.delta.13 (the diff only removes the unused JamkningField type, which had no Python counterpart)"
@@ -180,18 +180,18 @@ files,src/lib/salary/benefit-payments.ts,done,"ported early by salary.delta.05 a
 files,src/lib/salary/ku/ku10-generator.ts,dropped,deleted upstream at f55bc8614 without a successor: ku10_generator.py and its parity fixture removed early by salary.delta.07 (its last caller went with salary.delta.02); checked against head by salary.delta.13
 stubs,api.salary.service.generate_ku10_xml,done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 files,src/lib/salary/correct-run.ts,done,"ported early by salary.delta.06 at f55bc8614, checked against head by salary.delta.13: services/api/src/api/salary/correct_run.py"
-files,src/lib/salary/payslips/links.ts,delta,delta b0b481b9d..f55bc8614: +4/-4; ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
+files,src/lib/salary/payslips/links.ts,done,services/api/src/api/salary/payslips/links.py; at f55bc8614 (comment changes only)
 files,src/lib/salary/vacation-ledger.ts,done,"services/api/src/api/salary/vacation_ledger.py; ported early by salary.api.01; whole at f55bc8614, ported early by salary.delta.11"
 files,src/lib/salary/vacation-year.ts,done,"ported early by salary.api.01: services/api/src/api/salary/vacation_year.py; at f55bc8614 ported early by salary.delta.12 (kollektivavtal check and warning); also web: apps/web/src/lib/salary/vacation-year.ts (vacationBasisAgreementPrompt only there, vacationYearAgreementWarnings only on the server)"
 files,src/lib/salary/run-underlag.ts,done,"ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs); at f55bc8614, ported early by salary.delta.09 (declaredAvgifter, the one org number reader); the template prints declaredAvgifter with salary.delta.14"
-files,src/lib/salary/pdf/run-underlag-template.tsx,delta,delta b0b481b9d..f55bc8614: +39/-33; ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
-files,src/lib/salary/posted-run-entries.ts,delta,delta b0b481b9d..f55bc8614: +47/-3; ported early by salary.api.01: services/api/src/api/salary/posted_run_entries.py; salary.delta.02 ported postedNetPayAccount and bookedNetPayAccount; salary.delta.03 the voucher label through format_voucher
+files,src/lib/salary/pdf/run-underlag-template.tsx,done,services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context; at f55bc8614 by salary.delta.14
+files,src/lib/salary/posted-run-entries.ts,done,"services/api/src/api/salary/posted_run_entries.py; at f55bc8614 since salary.delta.03, checked by salary.delta.14"
 files,src/lib/salary/payslips/build-payslip-data.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/build_payslip_data.py (parity: build_payslip_data); at f55bc8614 by salary.delta.06
 files,src/lib/salary/payslips/section-snapshot.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/section_snapshot.py
-files,src/lib/salary/pdf/payslip-template.tsx,delta,delta b0b481b9d..f55bc8614: +49/-36; ported early by salary.api.01: services/api/src/api/salary/templates/salary/payslip.html (WeasyPrint) + payslips/payslip_pdf.py
+files,src/lib/salary/pdf/payslip-template.tsx,done,services/api/src/api/salary/templates/salary/payslip.html (WeasyPrint) + payslips/payslip_pdf.py; at f55bc8614 by salary.delta.14
 files,src/lib/salary/vaxa-stod.ts,done,ported early by salary.api.01: services/api/src/api/salary/vaxa_stod.py
 files,src/lib/salary/payslips/send.ts,done,"services/api/src/api/salary/payslips/send.py; at f55bc8614, ported early by salary.delta.03"
-files,src/lib/salary/payslips/email-template.ts,delta,delta b0b481b9d..f55bc8614: +4/-8; ported early by salary.api.01: services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service)
+files,src/lib/salary/payslips/email-template.ts,done,services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service; months from api.common.swedish_months); at f55bc8614 by salary.delta.14
 stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/api/salary/payslips/email_template.py (salary.api.01; re-exported from api.salary.service)
 files,src/lib/salary/declared-avgifter.ts,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines); also web at f55bc8614: apps/web/src/lib/salary/declared-avgifter.ts; ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.13 (declared_avgifter_for_run, declared_avgifter_rows_for_run)"
 files,src/lib/salary/salary-entries.ts,delta,"delta b0b481b9d..f55bc8614: +297/-128; ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch); salary.delta.02 skips text rows in the salary lines; salary.delta.03 books the remeasurement lines under 'remeasure' (not the stored underlag); salary.delta.09 brings the rest to f55bc8614 (posting port and salaryRunBusinessEvent, arbetare accounts, activation from the built lines, no empty salary voucher, regionalt stöd); salary.delta.10 stores the remeasurement underlag (upsertRunRemeasurement, linkRunRemeasurement), nothing left open"
@@ -323,7 +323,7 @@ chunks,salary.api.04,done,"all 27 rows closed: 9 libs ported early by salary.api
 files,src/lib/salary/manual-payslip-lines.ts,done,"web only: apps/web/src/lib/salary/manual-payslip-lines.ts; ported early by salary.delta.03 (AddPayslipLineDialog reads it), at f55bc8614; catalogue checked against the Python ports by tests/salary/test_web_salary_contract.py; checked against head by salary.delta.13"
 files,src/lib/salary/mark-paid.ts,done,services/api/src/api/salary/mark_paid.py; at f55bc8614; ported early by salary.delta.02; checked against head by salary.delta.13
 files,src/lib/salary/medelantal.ts,done,services/api/src/api/salary/medelantal.py (re-exported from api.salary.service for bokslut/iXBRL; parity: tests/parity/salary/{compute,resolve}_medelantal.expected.json.gz)
-files,src/lib/salary/payment/payment-file-archive.ts,delta,delta b0b481b9d..f55bc8614: +12/-1; services/api/src/api/salary/payment/payment_file_archive.py (no TS test file; 5 cases in test_payment_file_archive.py)
+files,src/lib/salary/payment/payment-file-archive.ts,done,services/api/src/api/salary/payment/payment_file_archive.py (no TS test file; 6 cases in test_payment_file_archive.py); at f55bc8614 by salary.delta.14
 files,src/lib/salary/payment/payment-format.ts,done,"server half by salary.api.01 (SALARY_PAYMENT_FILE_FORMATS, parse_salary_payment_format in api.salary.payment.build_payment_file); whole file for the web: apps/web/src/lib/salary/payment-format.ts (salaryBankListUrl answers the Fortknox path without /api)"
 files,src/lib/salary/payslip-calendar.ts,done,web only: apps/web/src/lib/salary/payslip-calendar.ts; also web: apps/web/src/lib/salary/deviation-period.ts (the pure monthWindow/runDeviationWindow of deviation-period.ts)
 files,src/lib/salary/payslip-zip-report.ts,done,web only: apps/web/src/lib/salary/payslip-zip-report.ts (its consumer is the salary run page)
@@ -372,20 +372,20 @@ files,src/lib/salary/__tests__/recurring-lines.test.ts,done,services/api/src/api
 tests,src/lib/salary/__tests__/recurring-lines.test.ts,done,cases 9/9 (test_recurring_lines.py); at f55bc8614 by salary.delta.07
 files,src/lib/salary/__tests__/register-locks.test.ts,done,services/api/src/api/tests/salary/test_register_locks.py; at f55bc8614 by salary.delta.08
 tests,src/lib/salary/__tests__/register-locks.test.ts,done,"cases 69/69 (test_register_locks.py; real rows per scenario; the TS's call assertions are the tables read, a failed read a temp view raising 'boom')"
-files,src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,delta,delta b0b481b9d..f55bc8614: +147/-0; services/api/src/api/tests/salary/test_build_payslip_data.py
-tests,src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,delta,delta b0b481b9d..f55bc8614: +147/-0; cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)
-files,src/lib/salary/payslips/__tests__/links.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/salary/test_payslip_links.py
-tests,src/lib/salary/payslips/__tests__/links.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 11/11 (test_payslip_links.py; real salary_payslip_links rows)
+files,src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,done,services/api/src/api/tests/salary/test_build_payslip_data.py; at f55bc8614 by salary.delta.14
+tests,src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,done,cases 36/36 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py); at f55bc8614 by salary.delta.14
+files,src/lib/salary/payslips/__tests__/links.test.ts,done,services/api/src/api/tests/salary/test_payslip_links.py; at f55bc8614 (comment change only)
+tests,src/lib/salary/payslips/__tests__/links.test.ts,done,cases 11/11 (test_payslip_links.py; real salary_payslip_links rows); at f55bc8614
 files,src/lib/salary/payslips/__tests__/section-snapshot.test.ts,done,services/api/src/api/tests/salary/test_payslip_section_snapshot.py
 tests,src/lib/salary/payslips/__tests__/section-snapshot.test.ts,done,cases 8/8 (test_payslip_section_snapshot.py; real salary_runs rows)
-files,src/lib/salary/pdf/__tests__/bank-list-template.test.ts,delta,delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/tests/salary/test_salary_pdf_templates.py
-tests,src/lib/salary/pdf/__tests__/bank-list-template.test.ts,delta,delta b0b481b9d..f55bc8614: +4/-3; cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2)
-files,src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,delta,delta b0b481b9d..f55bc8614: +16/-0; services/api/src/api/tests/salary/test_salary_pdf_templates.py
-tests,src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 2/2 (test_salary_pdf_templates.py; the template now reads the optional deviationPeriodLabel/bankAccount as optional)
+files,src/lib/salary/pdf/__tests__/bank-list-template.test.ts,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py; at f55bc8614 by salary.delta.14
+tests,src/lib/salary/pdf/__tests__/bank-list-template.test.ts,done,cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2); at f55bc8614 by salary.delta.14
+files,src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py; at f55bc8614 by salary.delta.14
+tests,src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,done,cases 4/4 (test_salary_pdf_templates.py; the template reads deviationPeriodLabel/bankAccount as optional); at f55bc8614 by salary.delta.14
 files,src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
 tests,src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,done,cases 2/2 (test_salary_pdf_templates.py)
-files,src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/salary/test_salary_pdf_templates.py
-tests,src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 2/2 (test_salary_pdf_templates.py)
+files,src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py; at f55bc8614 by salary.delta.14
+tests,src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,done,cases 3/3 (test_salary_pdf_templates.py); at f55bc8614 by salary.delta.14
 chunks,salary.api.06,done,"all 27 rows closed: 13 libs ported early by salary.api.01, rates-calendar and recalculate-draft-run here, 12 test files (135/135 cases); parity record_salary_api06.py"
 files,src/lib/salary/__tests__/run-employees.test.ts,done,services/api/src/api/tests/salary/test_run_employees.py
 files,src/lib/salary/__tests__/run-underlag.test.ts,done,services/api/src/api/tests/salary/test_run_underlag.py
@@ -476,7 +476,6 @@ stubs,web:apps/web/src/components/salary/TaxTableStatus.tsx,done,replaced by the
 files,src/lib/salary/next-run-period.ts,done,"services/api/src/api/salary/next_run_period.py (runPeriodChoices is web only); also web: apps/web/src/lib/salary/next-run-period.ts (salary.web.01); at f55bc8614, ported early by salary.delta.03"
 files,src/lib/salary/tax-column.ts,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); also web: apps/web/src/lib/salary/tax-column.ts (salary.web.01, EmployeeTaxCard)"
 files,src/lib/salary/work-schedule.ts,done,"ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it); also web: apps/web/src/lib/salary/work-schedule.ts (salary.web.01, SalaryCalendar)"
-files,src/lib/salary/personnummer-format.ts,delta,"delta b0b481b9d..f55bc8614: +34/-38; ported early by salary.api.01: services/api/src/api/salary/personnummer.py; also web: apps/web/src/lib/salary/personnummer-format.ts (salary.web.01, tax-column's extractBirthDate); the kontrollsiffra message at f55bc8614 by salary.delta.06; the server half at f55bc8614 by salary.delta.07; left: the web copy"
 files,src/lib/payments/bank-account.ts,done,"services/api/src/api/salary/payment/bank_account.py (SVEA_BANK_BICS, is_svea_bank_iban, settings_bank_bic by salary.delta.04; the resolver upstream moved to lib/bankgiro/domestic-account.ts still lives here until purchasing.api.07); also web: apps/web/src/lib/payments/bank-account.ts; renamed upstream from src/lib/salary/payment/bank-account.ts"
 files,src/lib/salary/payment/bank-list.ts,done,services/api/src/api/salary/payment/bank_list.py; also web: apps/web/src/lib/salary/payment/bank-list.ts (the SalaryBankList type PaymentBankList reads); at f55bc8614 by salary.delta.14
 files,src/lib/salary/deviation-period.ts,done,"ported early by salary.api.01: services/api/src/api/salary/deviation_period.py; also web: apps/web/src/lib/salary/deviation-period.ts (monthWindow, runDeviationWindow, hasCustomDeviationWindow); at f55bc8614 by salary.delta.06, checked against head by salary.delta.13"
@@ -750,3 +749,6 @@ chunks,salary.delta.13,done,"all 19 rows closed (part 1: 6, part 2: 7, part 3: 6
 files,src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,done,apps/web/src/lib/salary/payment/seb-bank-instructions.test.ts
 tests,src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,done,cases 8/8 (apps/web/src/lib/salary/payment/seb-bank-instructions.test.ts; the messages were at head already)
 stubs,api.cash_accounts.paying_account.resolve_paying_account,done,"ported: banking's api.transactions.payments.paying_account, taken unchanged from origin/port/banking by salary.delta.14; the stub module and the settings-debtor fallback are gone"
+files,src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
+tests,src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,done,cases 4/4 (test_salary_pdf_templates.py)
+chunks,salary.delta.14,done,"all 31 rows closed (part 1: 10, part 2: 21)"

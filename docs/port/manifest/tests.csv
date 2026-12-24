@@ -4451,17 +4451,17 @@ src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,
 src/lib/salary/payment/__tests__/payable.test.ts,test,salary,13,175,done,cases 13/13 (test_payable.py; the chain reads run over real rows)
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,salary,5,30,done,cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)
 src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,test,salary,4,51,done,cases 8/8 (apps/web/src/lib/salary/payment/seb-bank-instructions.test.ts; the messages were at head already)
-src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,36,576,delta,delta b0b481b9d..f55bc8614: +147/-0; cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)
+src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,36,576,done,cases 36/36 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py); at f55bc8614 by salary.delta.14
 src/lib/salary/payslips/__tests__/channel-options.test.ts,test,salary,6,44,todo,
-src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 11/11 (test_payslip_links.py; real salary_payslip_links rows)
+src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,done,cases 11/11 (test_payslip_links.py; real salary_payslip_links rows); at f55bc8614
 src/lib/salary/payslips/__tests__/load-payslip.test.ts,test,salary,6,117,todo,
 src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,salary,8,139,done,cases 8/8 (test_payslip_section_snapshot.py; real salary_runs rows)
 src/lib/salary/payslips/__tests__/send-digital-mailbox.test.ts,test,salary,6,139,done,"cases 6/6 (test_send_digital_mailbox.py; the channels functions are faked while they are stubs; plus 4 cases for deliver_payslips_to_mailbox); at f55bc8614, ported early by salary.delta.03"
-src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,49,delta,delta b0b481b9d..f55bc8614: +4/-3; cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2)
-src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,4,76,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 2/2 (test_salary_pdf_templates.py; the template now reads the optional deviationPeriodLabel/bankAccount as optional)
+src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,49,done,cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2); at f55bc8614 by salary.delta.14
+src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,4,76,done,cases 4/4 (test_salary_pdf_templates.py; the template reads deviationPeriodLabel/bankAccount as optional); at f55bc8614 by salary.delta.14
 src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,salary,2,93,done,cases 2/2 (test_salary_pdf_templates.py)
-src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,test,salary,4,140,todo,
-src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,3,112,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 2/2 (test_salary_pdf_templates.py)
+src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,test,salary,4,140,done,cases 4/4 (test_salary_pdf_templates.py)
+src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,3,112,done,cases 3/3 (test_salary_pdf_templates.py); at f55bc8614 by salary.delta.14
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,invoicing,43,722,delta,"delta b0b481b9d..f55bc8614: +90/-0; cases 35/35 (pickLines 14 and deliveryDateFor 4 in test_sales_order_libs.py; createInvoiceFromSalesOrder 17 in test_sales_order_services.py, the mocked builder a spy over the real one)"
 src/lib/sales-orders/__tests__/fixtures.ts,test,invoicing,0,98,delta,delta b0b481b9d..f55bc8614: +1/-0; cases 0/0 (fixtures)
 src/lib/sales-orders/__tests__/lines.test.ts,test,invoicing,9,165,done,cases 9/9 (test_sales_order_libs.py TestNormalizeSalesOrderLines)
