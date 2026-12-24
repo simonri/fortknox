@@ -72,7 +72,7 @@ files,src/lib/salary/personnummer.ts,done,"services/api/src/api/salary/personnum
 files,src/lib/salary/personnummer-format.ts,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 files,src/lib/salary/employment-rules.ts,done,ported early by salary.api.01: services/api/src/api/salary/employment_rules.py
 files,src/lib/salary/employee-update-rules.ts,done,"ported early by salary.api.01: services/api/src/api/salary/employee_update_rules.py; also web, the sammalöneregeln check: apps/web/src/lib/salary/employee-update-rules.ts; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
-files,src/lib/salary/jamkning-rules.ts,delta,delta b0b481b9d..f55bc8614: +0/-2; ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
+files,src/lib/salary/jamkning-rules.ts,done,"ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py; at f55bc8614 by salary.delta.13 (the diff only removes the unused JamkningField type, which had no Python counterpart)"
 files,src/lib/salary/payroll-config.ts,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
 files,src/lib/salary/absence.ts,done,ported early by salary.api.01: services/api/src/api/salary/absence.py; at f55bc8614 by salary.delta.01
 files,src/lib/salary/register-locks.ts,delta,delta b0b481b9d..f55bc8614: +911/-130; ported early by salary.api.01: services/api/src/api/salary/register_locks.py; the head port is in place (salary.delta.01); the previous pin's lock removed by salary.delta.08; nothing known open
@@ -176,9 +176,9 @@ tests,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.t
 files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_expense_claims_route.py; at f55bc8614 by salary.delta.02
 tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,cases 5/5 (test_run_expense_claims_route.py)
 files,src/lib/salary/run-employees.ts,done,services/api/src/api/salary/run_employees.py; at f55bc8614; ported early by salary.delta.02
-files,src/lib/salary/expense-claim-lines.ts,delta,delta b0b481b9d..f55bc8614: +19/-34; ported early by salary.api.01: services/api/src/api/salary/expense_claim_lines.py (settleExpenseClaimsForBookedRun calls purchasing's stub api.expenses.service.settle_expense_claims_via_salary_run); flags and calculation invalidation ported by salary.delta.02; open: the expense-claim-payout-state module
+files,src/lib/salary/expense-claim-lines.ts,done,services/api/src/api/salary/expense_claim_lines.py; ported early by salary.api.01; at f55bc8614 by salary.delta.13 (the open claims come from expense_claim_payout_state.py; settleExpenseClaimsForBookedRun calls purchasing's settle_expense_claims_via_salary_run)
 files,src/lib/salary/benefit-payments.ts,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits); also web: apps/web/src/lib/salary/benefit-payments.ts"
-files,src/lib/salary/ku/ku10-generator.ts,dropped,deleted upstream at f55bc8614 without a successor: ku10_generator.py and its parity fixture removed early by salary.delta.07 (its last caller went with salary.delta.02)
+files,src/lib/salary/ku/ku10-generator.ts,dropped,deleted upstream at f55bc8614 without a successor: ku10_generator.py and its parity fixture removed early by salary.delta.07 (its last caller went with salary.delta.02); checked against head by salary.delta.13
 stubs,api.salary.service.generate_ku10_xml,done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 files,src/lib/salary/correct-run.ts,done,"ported early by salary.delta.06 at f55bc8614, checked against head by salary.delta.13: services/api/src/api/salary/correct_run.py"
 files,src/lib/salary/payslips/links.ts,delta,delta b0b481b9d..f55bc8614: +4/-4; ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
@@ -293,7 +293,7 @@ files,src/lib/salary/employee-commands.ts,done,"services/api/src/api/salary/empl
 files,src/lib/salary/employee-soft-delete.ts,done,"services/api/src/api/salary/employee_soft_delete.py; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 files,src/lib/salary/jamkning-patch.ts,done,"web only: apps/web/src/lib/salary/jamkning-patch.ts (its one consumer is the employee edit page, salary.web.01)"
 files,src/lib/salary/list-runs.ts,done,services/api/src/api/salary/list_runs.py
-files,src/lib/salary/lonevaxling.ts,done,ported early by salary.delta.07 at f55bc8614: services/api/src/api/salary/lonevaxling.py (calculateLoneVaxling and its parity fixture removed as upstream)
+files,src/lib/salary/lonevaxling.ts,done,ported early by salary.delta.07 at f55bc8614: services/api/src/api/salary/lonevaxling.py (calculateLoneVaxling and its parity fixture removed as upstream); checked against head by salary.delta.13
 files,src/lib/salary/semesterberedning.ts,done,"services/api/src/api/salary/semesterberedning.py; whole at f55bc8614, ported early by salary.delta.11"
 files,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,services/api/src/api/tests/salary/test_derive_absence_line_items.py; at f55bc8614 by salary.delta.06
 tests,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,cases 85/85 (test_derive_absence_line_items.py); at f55bc8614 by salary.delta.06
@@ -322,8 +322,8 @@ tests,src/lib/salary/__tests__/list-runs.test.ts,done,cases 9/9 (test_list_runs.
 files,src/lib/salary/__tests__/lonevaxling.test.ts,done,services/api/src/api/tests/salary/test_lonevaxling.py; at f55bc8614 by salary.delta.07
 tests,src/lib/salary/__tests__/lonevaxling.test.ts,done,cases 2/2 (test_lonevaxling.py); at f55bc8614 by salary.delta.07
 chunks,salary.api.04,done,"all 27 rows closed: 9 libs ported early by salary.api.01, employee-commands/employee-soft-delete/list-runs/calculateLoneVaxling ported here, jamkning-patch to the web app; 13 test files, 225/225 cases (plus 15 employee-commands cases); dayValueSek ported early from salary.api.08"
-files,src/lib/salary/manual-payslip-lines.ts,done,"web only: apps/web/src/lib/salary/manual-payslip-lines.ts; ported early by salary.delta.03 (AddPayslipLineDialog reads it), at f55bc8614; catalogue checked against the Python ports by tests/salary/test_web_salary_contract.py"
-files,src/lib/salary/mark-paid.ts,done,services/api/src/api/salary/mark_paid.py; at f55bc8614; ported early by salary.delta.02
+files,src/lib/salary/manual-payslip-lines.ts,done,"web only: apps/web/src/lib/salary/manual-payslip-lines.ts; ported early by salary.delta.03 (AddPayslipLineDialog reads it), at f55bc8614; catalogue checked against the Python ports by tests/salary/test_web_salary_contract.py; checked against head by salary.delta.13"
+files,src/lib/salary/mark-paid.ts,done,services/api/src/api/salary/mark_paid.py; at f55bc8614; ported early by salary.delta.02; checked against head by salary.delta.13
 files,src/lib/salary/medelantal.ts,done,services/api/src/api/salary/medelantal.py (re-exported from api.salary.service for bokslut/iXBRL; parity: tests/parity/salary/{compute,resolve}_medelantal.expected.json.gz)
 files,src/lib/salary/payment/payment-file-archive.ts,delta,delta b0b481b9d..f55bc8614: +12/-1; services/api/src/api/salary/payment/payment_file_archive.py (no TS test file; 5 cases in test_payment_file_archive.py)
 files,src/lib/salary/payment/payment-format.ts,done,"server half by salary.api.01 (SALARY_PAYMENT_FILE_FORMATS, parse_salary_payment_format in api.salary.payment.build_payment_file); whole file for the web: apps/web/src/lib/salary/payment-format.ts (salaryBankListUrl answers the Fortknox path without /api)"
@@ -745,3 +745,7 @@ tests,src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,done,"case
 files,src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,done,services/api/src/api/tests/salary/test_shift_premium_engine_forms.py
 tests,src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,done,cases 19/19 (test_shift_premium_engine_forms.py)
 stubs,api.salary.service.get_line_item_account,done,"getLineItemAccount removed upstream at f55bc8614: replaced by api.salary.service.base_line_item_account (services/api/src/api/salary/account_mapping.py, salary.delta.12)"
+files,src/lib/salary/expense-claim-payout-state.ts,done,ported early by salary.delta.13 at f55bc8614: services/api/src/api/salary/expense_claim_payout_state.py
+files,src/lib/salary/__tests__/expense-claim-payout-state.test.ts,done,ported early by salary.delta.13: services/api/src/api/tests/salary/test_expense_claim_payout_state.py
+tests,src/lib/salary/__tests__/expense-claim-payout-state.test.ts,done,"cases 12/13 (test_expense_claim_payout_state.py, real rows; the one-row-array embed is PostgREST's wire shape and has no counterpart); ported early by salary.delta.13"
+chunks,salary.delta.13,done,"all 19 rows closed (part 1: 6, part 2: 7, part 3: 6); expense-claim-payout-state.ts and its test (salary.api.11) ported early"

@@ -4340,7 +4340,7 @@ src/lib/salary/__tests__/employees-vacation-pay-rate.pg.test.ts,pg_test,salary,4
 src/lib/salary/__tests__/employer-switches.test.ts,test,salary,9,102,todo,
 src/lib/salary/__tests__/employment-degree.test.ts,test,salary,12,176,done,cases 12/12 (test_employment_degree.py; the absence pin reads load_and_derive_absence until salary.delta.15 loads the run in one step); at f55bc8614 by salary.delta.06
 src/lib/salary/__tests__/expense-claim-lines.test.ts,test,salary,15,268,done,"cases 15/15 (test_expense_claim_lines.py; the diff only mocks invalidate-calculation, which runs for real here); at f55bc8614 by salary.delta.06"
-src/lib/salary/__tests__/expense-claim-payout-state.test.ts,test,salary,13,174,todo,
+src/lib/salary/__tests__/expense-claim-payout-state.test.ts,test,salary,13,174,done,"cases 12/13 (test_expense_claim_payout_state.py, real rows; the one-row-array embed is PostgREST's wire shape and has no counterpart); ported early by salary.delta.13"
 src/lib/salary/__tests__/extra-tax.test.ts,test,salary,17,165,todo,
 src/lib/salary/__tests__/franvaro-specnummer.pg.test.ts,pg_test,platform,4,202,done,services/api/src/api/tests/integrity/test_pg_franvaro_specnummer.py; cases 4/4
 src/lib/salary/__tests__/invalidate-calculation.test.ts,test,salary,17,393,todo,
