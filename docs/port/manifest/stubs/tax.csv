@@ -9,3 +9,5 @@ api.reports.service.load_booked_tax_adjustments,reports,tax.api.02,src/lib/repor
 api.invoices.overdue.OVERDUE_INVOICE_SQL,invoicing,tax.web.01,"src/lib/invoices/overdue.ts:filterOverdueInvoices as SQL (value stub with the real rule, RULINGS ruling 1; pinned by tests/tax/test_deadline_routes.py TestPage; GET /deadlines/page)"
 web:apps/web/src/components/deadlines/DeadlineForm.tsx DeadlineForm,tax,tax.web.01,"src/components/deadlines/DeadlineForm.tsx:DeadlineForm (renders nothing; part 2 of the chunk replaces the file)"
 web:apps/web/src/components/deadlines/DeadlineList.tsx DeadlineList,tax,tax.web.01,"src/components/deadlines/DeadlineList.tsx:DeadlineList (renders nothing; part 3 of the chunk replaces the file)"
+api.vat.service.get_vat_declaration_totals,vat,tax.tests.01,"function:get_vat_declaration_totals (RPC, db_objects python_service; tests/pg/vat-skattekonto-counter-entries)"
+api.vat.service.get_vat_ruta_source_lines,vat,tax.tests.01,"function:get_vat_ruta_source_lines (RPC, db_objects python_service; tests/pg/vat-skattekonto-counter-entries)"

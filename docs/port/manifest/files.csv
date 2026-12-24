@@ -12007,7 +12007,7 @@ tests/pg/payment-orders-skattekonto.pg.test.ts,pg_test,api,422,tax,tax.tests.02,
 tests/pg/payment-orders.pg.test.ts,pg_test,api,1277,platform,platform.tests.10,done,"services/api/src/api/tests/integrity/test_pg_payment_orders.py; cases 58/59 (22 run, 2 of them split halves: the lifecycle trigger, settlement CHECK, batch lifecycle and CHECKs, refuse_batch_item_for_invoice_in_payment, cancel_open_payment_orders_for_closed_invoice, the composite cash account FK, delete/truncate/append-only guards, the audit poll filter, members read under company_scope; orders written by tests/fixtures/payment_orders.create_order); banking.api.15 un-skipped the create_payment_orders cases; banking.api.16 and banking.api.17 the rest (claim, rebatch, sweep, and the releases and resolutions that need a claim); dropped under PLAN 4.1 step 4: the RPC EXECUTE grants (halves of two cases) and refuses direct writes from a browser session"
 tests/pg/payment-signers.pg.test.ts,pg_test,api,31,platform,platform.tests.10,done,"services/api/src/api/tests/integrity/test_pg_payment_signers.py; cases 1/1 (1 split): the trusted writer stores and reads back personal_number_enc; the anon/authenticated permission-denied half dropped under PLAN 4.1 step 4 (no client database roles, DECISIONS platform.tests.01)"
 tests/pg/payment-signing-links.pg.test.ts,pg_test,api,115,corporate,corporate.tests.01,todo,
-tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,todo,
+tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py
 tests/pg/payslip-text-rows.pg.test.ts,pg_test,api,287,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_payslip_text_rows.py; cases 11/11; the generator counts 9: it misses the 2 typed it.each
 tests/pg/pending-operation-number.pg.test.ts,pg_test,api,403,agent,agent.tests.02,todo,
 tests/pg/pending-operations-batch-id.pg.test.ts,pg_test,api,113,agent,agent.tests.01,todo,
@@ -12179,7 +12179,7 @@ tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,api,220,import_export,imp
 tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py
 tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,todo,
 tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,todo,
-tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,api,176,tax,tax.tests.01,todo,
+tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,api,176,tax,tax.tests.01,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py
 tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,api,306,tax,tax.tests.02,todo,
 tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,api,34,tax,tax.tests.02,todo,
 tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,api,72,tax,tax.tests.02,todo,
@@ -12285,7 +12285,7 @@ tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,api,215,vat,vat.tests.02,t
 tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,api,167,vat,vat.tests.02,todo,
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,api,391,reconciliation,reconciliation.tests.01,done,delta b0b481b9d..f55bc8614: +47/-14; services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 7/7 (6 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals and bookkeeping's record_kontantmetod_cutoff_link; the grants case keeps its one-signature half)
 tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,api,95,vat,vat.tests.02,todo,
-tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,api,337,tax,tax.tests.01,todo,
+tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,api,337,tax,tax.tests.01,done,services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py
 tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,api,352,vat,vat.tests.02,todo,
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,api,282,closing,closing.tests.01,todo,
 tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,api,161,vat,vat.tests.02,todo,

@@ -190,3 +190,10 @@ files,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,"also web: apps/web/sr
 files,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
 chunks,tax.web.01,done,
 stubs,web:apps/web/src/lib/tax/annual-report-deadlines.ts,done,ported whole by tax.web.01; cases 3/3
+files,tests/pg/payroll-rates-calendar.pg.test.ts,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py
+tests,tests/pg/payroll-rates-calendar.pg.test.ts,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py; cases 1/1
+files,tests/pg/skattekonto-booking-invariants.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py
+tests,tests/pg/skattekonto-booking-invariants.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)
+files,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py
+tests,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,"services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py; cases 9/9 (8 needs_stub on vat's get_vat_declaration_totals and get_vat_ruta_source_lines, run once against Accounted's SQL functions and green; the ACL case is the one-door half, its grants have no counterpart)"
+chunks,tax.tests.01,done,
