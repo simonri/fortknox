@@ -4580,7 +4580,7 @@ src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,purchasing,7,90,don
 src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,purchasing,15,194,done,services/api/src/api/tests/purchasing/test_supplier_credit_target.py; cases 15/15
 src/lib/supplier-invoices/__tests__/credit.engine-input.test.ts,test,purchasing,5,294,done,at f55bc8614 (purchasing.delta.10): services/api/src/api/tests/purchasing/test_supplier_invoice_credit_engine_input.py; cases 5/5
 src/lib/supplier-invoices/__tests__/credit.test.ts,test,purchasing,32,658,done,at f55bc8614 (purchasing.delta.10): services/api/src/api/tests/purchasing/test_supplier_credit_service.py; cases 32/32
-src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,test,purchasing,52,652,todo,
+src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,test,purchasing,52,652,done,"ported: services/api/src/api/tests/purchasing/test_duplicate_lookup_lib.py (41) and apps/web/src/lib/supplier-invoices/duplicate-lookup-query.test.ts (vitest, 11, by purchasing.delta.04); cases 52/52"
 src/lib/supplier-invoices/__tests__/editor-amounts.test.ts,test,purchasing,8,72,done,"apps/web/src/lib/supplier-invoices/editor-amounts.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 8/8"
 src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,32,506,done,"apps/web/src/lib/supplier-invoices/form-payload.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 32/32; the API schema halves in services/api/src/api/tests/purchasing/test_supplier_invoice_editor_payload.py"
 src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,21,457,done,at f55bc8614 (purchasing.delta.10): services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_lib.py; cases 21/21
