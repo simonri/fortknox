@@ -3,7 +3,7 @@ guard of categorize_matched_transaction (#1553).
 
 The junction rows ride along on the transaction read; a 'bank_line' row naming a posted verifikat makes the row booked
 even with a NULL pointer, while a reversed verifikat or a residual 'other' row does not. The links and verifikat are
-database rows; the faked engine answers null and the period lock is the TS's locked verdict.
+database rows; the period is open and the faked engine answers null, so a booking past the guard refuses after it.
 """
 
 from datetime import date
@@ -27,7 +27,7 @@ __all__ = ["core"]
 def world(core: Core, monkeypatch: pytest.MonkeyPatch) -> Core:
   mute_propagation(monkeypatch, core)
   core.entry = None
-  core.period_lock = {"locked": True, "reason": "period_is_closed", "fiscal_period_id": "fp-2026"}
+  core.period_lock = {"locked": False}
   return core
 
 
@@ -67,7 +67,8 @@ async def test_returns_409_and_writes_nothing_for_a_row_split_over_several_verif
   result = await run(world, tx_id)
 
   assert result["status"] == 409
-  assert "already has a journal entry" in result["error"]
+  assert result["errorCode"] == "TRANSACTION_ALREADY_CATEGORIZED"
+  assert "redan bokförd" in result["error"]
   row = await fetch_row(world.session, "transactions", UUID(tx_id))
   assert (row["journal_entry_id"], row["category"]) == (None, "uncategorized")
   assert world.created == []
@@ -91,6 +92,6 @@ async def test_lets_a_row_carrying_only_a_residual_other_row_past_the_guard(worl
 
   result = await run(world, tx_id)
 
-  # Reached the engine (which fails closed on the locked period here): the junction guard did not fire.
+  # Reached the engine: the junction guard did not fire.
   assert result["status"] != 409
   assert world.created != []

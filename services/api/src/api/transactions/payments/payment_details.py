@@ -1,10 +1,8 @@
 """The payment details a document states for its payee (bankgiro, plusgiro, IBAN, BIC), each validated on its own: port of
 src/lib/payments/payment-details.ts.
 
-A behaving stub (PLAN 4.10): purchasing.delta.10 moved it here from supplier_invoices/payment_details_backfill.py, where
-the previous pin had it, and added stated_payee_columns; banking.api.17 ports its test file and closes it. Supplier invoices
-keep the details as the invoice's stated payee and fill the supplier card's gaps with them; payments compares the stated
-payee with the card before it pays.
+Supplier invoices keep the details as the invoice's stated payee and fill the supplier card's gaps with them
+(supplier_invoices/payment_details_backfill.py); payments compares the stated payee with the card before it pays.
 """
 
 from collections.abc import Mapping

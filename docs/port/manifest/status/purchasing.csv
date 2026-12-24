@@ -682,10 +682,6 @@ tests,src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,done,ported earl
 stubs,files:src/lib/mileage/mileage-service.ts,done,ported: services/api/src/api/expenses/mileage_service.py (posting through api.bookkeeping.posting_port)
 stubs,api.expenses.receipt_hunt.agent_worklist.verifikat_next_step_kinds,done,ported: services/api/src/api/expenses/receipt_hunt/agent_worklist.py
 stubs,api.expenses.receipt_hunt.agent_worklist.VERIFIKAT_WINDOW,done,ported: services/api/src/api/expenses/receipt_hunt/agent_worklist.py
-files,src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 2/2"
-tests,src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 2/2"
-files,src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 1/1 (it.each of 2)"
-tests,src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 1/1 (it.each of 2)"
 files,src/lib/supplier-invoices/__tests__/create-payee.test.ts,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (1 needs_stub on api.transactions.payments.payee_registration.assess_registered_payee, banking.api.17)"
 tests,src/lib/supplier-invoices/__tests__/create-payee.test.ts,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (1 needs_stub on api.transactions.payments.payee_registration.assess_registered_payee, banking.api.17)"
 files,src/lib/supplier-invoices/__tests__/create.engine-input.json,done,"services/api/src/api/tests/purchasing/fixtures/supplier_invoice_create.engine-input.json (verbatim), read by the port of create.engine-input.test.ts"
@@ -814,8 +810,8 @@ tests,src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.t
 files,src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_unlink_voucher_route.py; cases 6/6
 tests,src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_unlink_voucher_route.py; cases 6/6
 files,src/lib/supplier-invoices/self-billing/document.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/self_billing/document.py
-stubs,api.transactions.payments.signed_payment.find_signed_bank_payment,done,"signed_payment.py re-exports services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
-stubs,api.transactions.payments.signed_payment.signed_bank_payment_details,done,"signed_payment.py re-exports services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
+stubs,api.transactions.payments.signed_payment.find_signed_bank_payment,done,"services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
+stubs,api.transactions.payments.signed_payment.signed_bank_payment_details,done,"services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
 files,src/lib/categories/purchase-categories.ts,done,services/api/src/api/supplier_invoices/purchase_categories.py (PurchaseCategoryAccountPack replaces the ledger pack's own SePurchaseCategoryPack); also web: apps/web/src/lib/categories/purchase-categories.ts
 files,src/lib/categories/purchase-category-names.ts,done,services/api/src/api/supplier_invoices/purchase_category_names.py (names spelled in Python: the API image has no apps/web messages; test_purchase_categories.py holds them equal to sv.json/en.json)
 files,src/lib/categories/__tests__/inbox-purchase-category.test.ts,done,services/api/src/api/tests/purchasing/test_inbox_purchase_category_evidence.py; cases 27/27 (real Postgres; a failed read injected at the repository)
@@ -909,3 +905,20 @@ stubs,web:apps/web/src/components/supplier-invoices/use-attest-policy-on.ts,done
 stubs,web:apps/web/src/components/inbox/use-underlag-bank-candidates.ts,done,ported: apps/web/src/components/inbox/use-underlag-bank-candidates.ts (purchasing.web.05)
 stubs,web:payment-preview-lines.test.ts case waiting on purchasing.web.05,done,the SupplierPaymentDialog pin runs since purchasing.web.05 closed
 chunks,purchasing.web.05,done,"all 21 file rows and 3 test rows closed in 2 parts (11 files ported early by purchasing.delta.01, .02 and .04); original cases 19/19 (attest-steps-render 2, duplicate-warnings-render 12, vat-guidance-render 5)"
+stubs,web:apps/web/src/components/payments/PayViaBankDialog.tsx,done,"apps/web/src/components/payments/PayViaBankDialog.tsx, banking's port of the file (merge of banking)"
+stubs,web:apps/web/src/components/payments/SupplierPayeeAlertLine.tsx,done,"apps/web/src/components/payments/SupplierPayeeAlertLine.tsx, banking's port of the file (merge of banking)"
+stubs,web:apps/web/src/components/payments/BankHeldPaymentNotes.tsx useBankHeldPaymentWarnings,done,"apps/web/src/components/payments/BankHeldPaymentNotes.tsx, banking's port of the file (merge of banking)"
+stubs,web:apps/web/src/lib/payments/orders/bank-held-codes.ts,done,"apps/web/src/lib/payments/orders/bank-held-codes.ts, banking's port of the file (merge of banking)"
+stubs,web:apps/web/src/components/payments/payee-change-client.ts fetchPayeeAlertMarkers,done,"apps/web/src/components/payments/payee-change-client.ts, banking's port of the file (merge of banking)"
+stubs,web:apps/web/src/components/payments/PaymentsVerificationLine.tsx,done,"apps/web/src/components/payments/PaymentsVerificationLine.tsx, banking's port of the file (merge of banking)"
+stubs,web:apps/web/src/lib/payments/orders/readiness.ts,done,"apps/web/src/lib/payments/orders/readiness.ts, banking's port of the file (merge of banking)"
+stubs,api.transactions.payments.order_status,done,"services/api/src/api/transactions/payments/order_status.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.payments.batch_service.batch_file_bytes,done,"services/api/src/api/transactions/payments/batch_service.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.filed_vat_categorize.filed_period_categorize_warning,done,"services/api/src/api/transactions/filed_vat_categorize.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.categorize_core.BulkBookInboxFiledVatQuestion,done,"services/api/src/api/transactions/categorize_core.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.service.stamp_new_inbox_item_if_document_linked,done,services/api/src/api/transactions/inbox_underlag.py (merge of banking); the callers import it from there
+stubs,api.transactions.service.locked_journal_entry_ids,done,services/api/src/api/transactions/inbox_underlag.py (merge of banking); the callers import it from there
+stubs,api.transactions.is_booked.decide_bank_row_rebooking,done,"services/api/src/api/transactions/is_booked.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.is_booked.bank_row_refusal_code,done,"services/api/src/api/transactions/is_booked.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.payments.payment_details,done,"services/api/src/api/transactions/payments/payment_details.py, banking's port of the file (merge of banking)"
+stubs,api.transactions.payments.payee_registration,done,"services/api/src/api/transactions/payments/payee_registration.py, banking's port of the file (merge of banking)"

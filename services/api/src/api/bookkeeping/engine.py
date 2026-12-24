@@ -804,8 +804,8 @@ async def commit_bulk_booking(session: AsyncSession, company_id: UUID | str, use
   """commitBulkBooking: bulk_book_transactions, a new samlingsverifikat or a link to an existing one."""
   from api.transactions.bulk_book import bulk_book_transactions_rpc
 
-  _unported_door_params("commitBulkBooking", input_, "business_events")
   method = input_.get("commit_method")
+  events = input_.get("business_events") or {}
   return await bulk_book_transactions_rpc(
     session,
     input_["tx_ids"],
@@ -814,6 +814,8 @@ async def commit_bulk_booking(session: AsyncSession, company_id: UUID | str, use
     company_id,
     user_id,
     commit_method=method if method is not None else default_commit_method(get_actor()),
+    event_ids=events.get("ids"),
+    event_mode=events.get("mode"),
   )
 
 
@@ -821,8 +823,19 @@ async def commit_match_batch_allocation(session: AsyncSession, company_id: UUID 
   """commitMatchBatchAllocation: match_batch_allocate, one verifikat for a bank row settling several invoices."""
   from api.reconciliation.match_batch_allocate import match_batch_allocate
 
-  _unported_door_params("commitMatchBatchAllocation", input_, "fee_lines", "cash_lines", "debt_lines", "business_events")
-  return await match_batch_allocate(session, input_["transaction_id"], input_["allocations"], company_id, user_id)
+  events = input_.get("business_events") or {}
+  return await match_batch_allocate(
+    session,
+    input_["transaction_id"],
+    input_["allocations"],
+    company_id,
+    user_id,
+    fee_lines=input_.get("fee_lines") or None,
+    cash_lines=input_.get("cash_lines") or None,
+    debt_lines=input_.get("debt_lines") or None,
+    event_ids=events.get("ids"),
+    event_mode=events.get("mode"),
+  )
 
 
 async def commit_expense_payout_batch(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:

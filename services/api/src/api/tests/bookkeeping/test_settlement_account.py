@@ -4,11 +4,8 @@ no bank row of its own, against real cash_accounts rows.
 The TS mocked Supabase. Here the reads run against Postgres; the branches real rows cannot reach (a read error, a row
 without ledger_account, which the NOT NULL / length >= 4 constraints forbid) replace the module's read helper, as the
 TS queued a `{data, error}` result. The TS's filter assertions (findCalls) are covered by rows the filter must skip.
-
-banking's primaryIneligibleReason and paymentBankRow are faked with their TS bodies while they are PortStubs.
 """
 
-import re
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,45 +14,14 @@ from api.bookkeeping import settlement_account
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.bookkeeping.settlement_account import resolve_primary_bank_account, resolve_settlement_account
 from api.cash_accounts import primary
-from api.cash_accounts import service as cash_accounts
 from api.common.errors import error_response, get_structured_error
 from api.common.structured_errors import get_error_entry
 from api.tests.fixtures.pg import seed_company
-from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-
-_BANK_ACCOUNT = re.compile(r"19[2-9][0-9]")
-
-
-def primary_ineligible_reason(account: Any) -> str | None:
-  """cash-accounts/primary.ts primaryIneligibleReason (with invoice-payee.ts isBankCashAccount)."""
-  if not account.get("enabled"):
-    return "disabled"
-  if (account.get("currency") or "").upper() != "SEK":
-    return "not_sek"
-  if _BANK_ACCOUNT.fullmatch(account["ledger_account"]) is None:
-    return "not_bank_account"
-  return None
-
-
-def payment_bank_row(rows: Any) -> Any:
-  """cash-accounts/primary.ts paymentBankRow (with currencies.ts isLedgerCurrency)."""
-  primary_row = next((row for row in rows if row.get("is_primary")), None)
-  if primary_row is not None and primary_ineligible_reason(primary_row) is None:
-    return primary_row
-  banks = [row for row in rows if row["enabled"] and (row.get("kind") or "bank") == "bank" and (row.get("currency") or "SEK") == "SEK"]
-  return banks[0] if len(banks) == 1 else None
-
-
-@pytest.fixture(autouse=True)
-def _banking_stub(monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_while_stubbed(monkeypatch, primary, "payment_bank_row", payment_bank_row, [])
-  fake_while_stubbed(monkeypatch, cash_accounts, "primary_ineligible_reason", primary_ineligible_reason, {"enabled": True})
 
 
 class Log:

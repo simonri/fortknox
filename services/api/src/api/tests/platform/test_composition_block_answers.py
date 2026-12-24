@@ -122,7 +122,6 @@ class TestPaymentAttestGate:
       await PAYMENT_ATTEST_GATE.blocked_invoice_ids(SESSION, "company-1", ["a"])
     assert caught.value is failed
 
-  @pytest.mark.needs_stub("api.transactions.payments.attest_gate.PaymentAttestGate")
   async def test_cycle_guard_sees_a_real_path_control_the_payment_file_reaches_the_gate(self) -> None:
     assert reaches("api.transactions.payments.batch_service", lambda node: node == "api.common.composition.payment_attest_gate") is not None
 
@@ -171,12 +170,10 @@ class TestBankLineSuggestions:
     # The value the policy version reads (direct-booking.ts at f55bc8614).
     assert BANK_LINE_SUGGESTIONS.policy_version() == "direct-booking.6;assistant_sure=0.8;counterpart_seen=3;calibrator=none"
 
-  @pytest.mark.needs_stub("api.transactions.propose.bank_proposal_rules_revision")
   async def test_rules_revision_and_policy_version_the_constants_the_log_recorded_before(self) -> None:
     assert BANK_LINE_SUGGESTIONS.rules_revision("company-1") == "bank-proposals.7"
     assert BANK_LINE_SUGGESTIONS.policy_version() == direct_booking.DIRECT_BOOKING_POLICY_VERSION
 
-  @pytest.mark.needs_stub("api.transactions.propose.bank_proposal_rules_revision")
   async def test_rules_revision_a_company_proposed_for_by_the_precedent_rules_records_them(self, monkeypatch: pytest.MonkeyPatch) -> None:
     from api.settings import settings
 
@@ -198,7 +195,6 @@ class TestBankLineSuggestions:
       await BANK_LINE_SUGGESTIONS.propose(SESSION, "company-1", transactions)
     assert caught.value is failure
 
-  @pytest.mark.needs_stub("api.transactions.direct_booking.confidence_band")
   async def test_confidence_band_the_direct_booking_policy_band_of_the_offer(self) -> None:
     offer = {
       "id": "rule:r1",

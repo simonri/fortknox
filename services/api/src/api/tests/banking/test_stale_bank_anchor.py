@@ -7,8 +7,9 @@ from uuid import UUID
 
 import pytest
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.reconciliation.rows import L, bank_lines, cash_account, entry, failing_statements, junction, reverse, transaction
+from api.tests.reconciliation.rows import L, bank_lines, cash_account, entry, failing_statements, junction, reverse, supplier_invoice, transaction
 from api.transactions.stale_bank_anchor import find_stale_bank_anchors
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -71,7 +72,17 @@ class TestFindStaleBankAnchors:
     s, tx, row = await sale(session)
     other = await entry(session, s, 2, bank_lines(4277), on=ON)
     await junction(session, s, tx, other, 4277)
-    assert await find_stale_bank_anchors(session, s.company_id, [row]) == set()
+    paid = await transaction(session, s, 4277, ON)
+    unanchored = await transaction(session, s, 4277, ON)
+    await session.execute(
+      text("""
+        INSERT INTO supplier_invoice_payments (supplier_invoice_id, payment_date, amount, transaction_id, user_id, company_id)
+        VALUES (:invoice, :on, 4277, :tx, :u, :c)
+      """),
+      {"invoice": await supplier_invoice(session, s, 4277), "on": ON, "tx": paid, "u": s.user_id, "c": s.company_id},
+    )
+    rows = [row, {**row, "id": str(paid)}, {**row, "id": str(unanchored)}]
+    assert await find_stale_bank_anchors(session, s.company_id, rows) == {str(unanchored)}
 
   @pytest.mark.parametrize("read", ["FROM journal_entries", "FROM journal_entry_lines", "FROM transaction_voucher_links"])
   async def test_offers_nothing_when_a_read_fails(self, session: AsyncSession, read: str) -> None:

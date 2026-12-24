@@ -21,11 +21,15 @@ import httpx
 import structlog
 
 from api.common import fetch as fetch_module
+from api.common.dates import bank_booking_day, today_iso_stockholm
 from api.common.js_json import js_number
 from api.common.js_number import js_parse_float
+from api.common.require_https import require_https_url
 from api.common.zod import js_trim
 from api.mcp import service as connect
+from api.open_banking.account_currency import usable_currency
 from api.open_banking.history_window import DAY_MS, date_from_days_before, history_window_days, iso_day, parse_utc_day
+from api.open_banking.psu_headers import is_psu_header_refusal
 from api.open_banking.transaction_label import derive_transaction_label
 from api.settings import settings
 from api.transactions.external_id import FALLBACK_DESCRIPTION
@@ -42,7 +46,12 @@ RETRY_AFTER_MAX_MS = 24 * 60 * 60 * 1000
 REAUTH_REQUIRED_MESSAGE = "Bankanslutningen har löpt ut. Förnya anslutningen för att fortsätta synka."
 SYNC_FAILED_MESSAGE = "Banksynkningen misslyckades. Försök igen, eller förnya anslutningen om felet kvarstår."
 BANK_UNAVAILABLE_MESSAGE = "Banken svarade inte just nu (tillfälligt fel hos banken). Försök igen om en stund. Anslutningen behöver inte förnyas."
+PROVIDER_CREDENTIALS_REFUSED_MESSAGE = "Bankleverantören släppte inte in oss just nu. Försök igen om en stund. Anslutningen behöver inte förnyas."
 CONNECTOR_UNAVAILABLE_MESSAGE = "Synkningen via Accounted Connect misslyckades tillfälligt. Försök igen om en stund. Anslutningen behöver inte förnyas."
+
+# Raised when the instance has no route to Enable Banking: no connector key and no complete own signing credentials. Written
+# for the user: the routes forward a raised message to the client as `error`.
+BANK_NOT_CONFIGURED_MESSAGE = "Bankkoppling är inte konfigurerad i den här miljön. Importera kontoutdraget som fil så länge."
 
 # A 401/403 body naming one of these (case and punctuation folded) means the session is gone for good.
 _SESSION_DEAD_NEEDLES = (
@@ -67,6 +76,17 @@ class SessionExpiredError(Exception):
 
   def __init__(self, status: int, body: str) -> None:
     super().__init__(f"Bank session expired ({status}): {body}")
+    self.status = status
+    self.body = body
+
+
+class ProviderCredentialError(Exception):
+  """Enable Banking (or the connector in front of it) refused OUR credentials: a 401/403 that names no session
+  (is_credential_rejection). Not a dead consent and not a bank problem: the row is left exactly as it is and the caller
+  answers "try again later". `body` is for the server log only."""
+
+  def __init__(self, status: int, body: str) -> None:
+    super().__init__(f"Enable Banking refused the application credentials ({status})")
     self.status = status
     self.body = body
 
@@ -157,6 +177,12 @@ def is_session_expired_response(status: int, body: str) -> bool:
   return any(needle in normalized for needle in _SESSION_DEAD_NEEDLES)
 
 
+def is_credential_rejection(status: int, body: str) -> bool:
+  """isCredentialRejection: a 401/403 WITHOUT a session-dead signal in the body, which is how Enable Banking answers when
+  the application itself is no longer let in. It says nothing about any PSD2 session."""
+  return status in (401, 403) and not is_session_expired_response(status, body)
+
+
 def parse_retry_after(header: str | None, now_ms: float | None = None) -> float | None:
   """A Retry-After header (delta-seconds or an HTTP date) as milliseconds, None when absent, unparseable or over a
   day."""
@@ -185,10 +211,26 @@ def is_quota_limit(body: str) -> bool:
 
 async def authenticated_fetch(endpoint: str, init: fetch_module.FetchInit | None = None) -> httpx.Response:
   connector = connect.bank_connector_mode()
-  url = f"{connector['baseUrl']}{endpoint}" if connector else f"{api_base_url()}{endpoint}"
+  # No connector and no complete own client: refuse at the one door every bank call goes through, with a message a user can
+  # read. The signer's error names the missing setting; the names go to the log instead.
+  if not connector and not connect.has_signing_credentials():
+    log.error(
+      "[enable-banking] Bank upstream not configured",
+      endpoint=endpoint,
+      hint="set ENABLE_BANKING_APP_ID and ENABLE_BANKING_PRIVATE_KEY (or their _PRODUCTION variants), or GNUBOK_CONNECTOR_KEY",
+    )
+    raise RuntimeError(BANK_NOT_CONFIGURED_MESSAGE)
+  # The direct path sends the signed Enable Banking JWT: refuse a plaintext base URL.
+  url = f"{connector['baseUrl']}{endpoint}" if connector else f"{require_https_url(api_base_url(), 'ENABLE_BANKING_API_URL')}{endpoint}"
   authorization = f"Bearer {connector['key']}" if connector else connect.get_authorization_header()
   init = dict(init or {})
-  headers = {"Authorization": authorization, "Content-Type": "application/json", **dict(init.get("headers") or {})}
+  headers = {
+    "Authorization": authorization,
+    "Content-Type": "application/json",
+    # Connect reads the caller's contract version on every family.
+    **({connect.CONTRACT_VERSION_HEADER: connect.CONTRACT_VERSION} if connector else {}),
+    **dict(init.get("headers") or {}),
+  }
   async with asyncio.timeout(FETCH_TIMEOUT_S):
     response = await fetch_module.fetch(url, {**init, "headers": headers})  # type: ignore[typeddict-item]
     await response.aread()
@@ -317,13 +359,27 @@ async def create_session(code: str, connector_state: str | None = None) -> dict[
   return response.json()
 
 
+def _envelope_error_code(body: str) -> str | None:
+  """The code of an Enable Banking error envelope ({"error": "CLOSED_SESSION", ...}), None for any other body."""
+  try:
+    envelope = json.loads(body)
+  except ValueError:
+    return None
+  error = envelope.get("error") if isinstance(envelope, dict) else None
+  return error if isinstance(error, str) else None
+
+
 async def delete_session(session_id: str) -> None:
-  """Revoke a session (DELETE /sessions/{id}). A session Enable Banking already dropped is logged as a warning;
-  any failure raises."""
+  """Revoke a session (DELETE /sessions/{id}). A session Enable Banking already dropped (404, a 401/403 naming it, or a 400
+  whose error code is CLOSED_SESSION) is logged as a warning; any failure raises."""
   response = await authenticated_fetch(f"/sessions/{session_id}", {"method": "DELETE"})
   if not _ok(response):
     body = response.text
-    already_gone = response.status_code == 404 or is_session_expired_response(response.status_code, body)
+    already_gone = (
+      response.status_code == 404
+      or is_session_expired_response(response.status_code, body)
+      or (response.status_code == 400 and _envelope_error_code(body) == "CLOSED_SESSION")
+    )
     line = {"status": response.status_code, "statusText": response.reason_phrase, "body": body, "sessionId": session_id}
     if already_gone:
       log.warning("[enable-banking] deleteSession: session already gone at Enable Banking", **line)
@@ -384,19 +440,13 @@ async def get_preferred_auth_method_details(aspsp_name: str, country: str, psu_t
     return select_preferred_auth_method((aspsp or {}).get("auth_methods"), psu_type)
   except Exception as error:
     log.error(  # noqa: TRY400 - the TS console.error
-      "[enable-banking] getPreferredAuthMethod failed; using ASPSP default",
+      "[enable-banking] getPreferredAuthMethodDetails failed; using ASPSP default",
       aspspName=aspsp_name,
       country=country,
       psuType=psu_type,
       error=str(error),
     )
     return None
-
-
-async def get_preferred_auth_method(aspsp_name: str, country: str, psu_type: str) -> str | None:
-  """The value to send as auth_method on POST /auth, or None for the ASPSP default."""
-  method = await get_preferred_auth_method_details(aspsp_name, country, psu_type)
-  return method.get("name") if method else None
 
 
 def _iso_now_plus_days(days: int) -> str:
@@ -485,16 +535,6 @@ DEFAULT_PAGE_SIZE = 500
 type TransactionsFetchStrategy = Literal["default", "longest"]
 
 
-class TransactionsFetchError(Exception):
-  """getAccountTransactions' non-OK response, with the status and raw body so the pagination caller can run the
-  same first-page strategy/window fallbacks as get_all_transactions_with_raw."""
-
-  def __init__(self, status: int, body: str) -> None:
-    super().__init__(f"Failed to get transactions ({status}): {body}")
-    self.status = status
-    self.body = body
-
-
 def _form_value(value: str) -> str:
   """One URLSearchParams value: every byte but ASCII alphanumerics and `*-._` percent-encoded, a space as `+`."""
   return quote_plus(value, safe="*").replace("~", "%7E")
@@ -515,9 +555,16 @@ def _transactions_endpoint(account_uid: str, date_from: str | None, date_to: str
   return f"/accounts/{account_uid}/transactions?{query}"
 
 
-async def get_account_balances(account_uid: str) -> list[dict[str, Any]]:
-  """GET /accounts/{uid}/balances: the balances the ASPSP reports (an empty list when it sends none)."""
-  response = await authenticated_fetch_with_retry(f"/accounts/{account_uid}/balances")
+async def get_account_balances(account_uid: str, psu: dict[str, str] | None = None) -> list[dict[str, Any]]:
+  """GET /accounts/{uid}/balances: the balances the ASPSP reports (an empty list when it sends none). `psu` is the
+  person who asked (api.open_banking.psu_headers); None for a background read."""
+  endpoint = f"/accounts/{account_uid}/balances"
+  response = await authenticated_fetch_with_retry(endpoint, {"headers": psu} if psu else None)
+  if not _ok(response) and psu and is_psu_header_refusal(response.text):
+    log.warning(
+      "[enable-banking] getAccountBalances: bank refused the PSU headers, reading in the background", status=response.status_code, accountUid=account_uid
+    )
+    response = await authenticated_fetch_with_retry(endpoint)
   if not _ok(response):
     body = response.text
     log.error("[enable-banking] getAccountBalances failed", status=response.status_code, statusText=response.reason_phrase, body=body, accountUid=account_uid)
@@ -552,16 +599,18 @@ def js_amount(value: Any) -> Decimal:
   return Decimal(js_number(number))
 
 
-def _today_iso() -> str:
-  """new Date().toISOString().split('T')[0]."""
-  return datetime.now(UTC).strftime("%Y-%m-%d")
-
-
-async def get_account_balance(account_uid: str) -> dict[str, Any] | None:
+async def get_account_balance(account_uid: str, psu: dict[str, str] | None = None, account_currency: str | None = None) -> dict[str, Any] | None:
   """One BALANCES call: the booked amount (else the first reported balance) and the available amount when the ASPSP
-  reports one, `{amount, date, available}` with Decimal amounts. None when the ASPSP reports no balances at all: the
-  caller keeps its previous stored value instead of a fabricated 0."""
-  balances = await get_account_balances(account_uid)
+  reports one, `{amount, referenceDate, type, available}` with Decimal amounts. None when the ASPSP reports no balances at
+  all: the caller keeps its previous stored value instead of a fabricated 0.
+
+  `referenceDate` and `type` are the bank's own day (None when it gave none) and type for the booked amount: a
+  closingBooked balance is the close of that day, often yesterday. `account_currency` is the currency the account is
+  stored under: a balance in another currency is never this account's balance (crm#1767); one without a usable currency
+  code stays a candidate."""
+  reported = await get_account_balances(account_uid, psu)
+  wanted = usable_currency(account_currency)
+  balances = [b for b in reported if usable_currency((b.get("balance_amount") or {}).get("currency")) in (None, wanted)] if wanted else reported
   balance = _pick_balance_by_type(balances, BOOKED_BALANCE_TYPES) or (balances[0] if balances else None)
   if not balance:
     return None
@@ -569,40 +618,10 @@ async def get_account_balance(account_uid: str) -> dict[str, Any] | None:
   available = js_amount(available_balance["balance_amount"]["amount"]) if available_balance else None
   return {
     "amount": js_amount(balance["balance_amount"]["amount"]),
-    "date": balance.get("reference_date") or _today_iso(),
+    "referenceDate": balance.get("reference_date") or None,
+    "type": balance.get("balance_type"),
     "available": available if available is not None and available.is_finite() else None,
   }
-
-
-async def get_account_transactions(
-  account_uid: str,
-  date_from: str | None = None,
-  date_to: str | None = None,
-  continuation_key: str | None = None,
-  strategy: TransactionsFetchStrategy | None = None,
-) -> dict[str, Any]:
-  """One page of GET /accounts/{uid}/transactions. A dead session raises SessionExpiredError, a 429 the rate-limited
-  AspspUnavailableError, any other refusal TransactionsFetchError."""
-  response = await authenticated_fetch_with_retry(_transactions_endpoint(account_uid, date_from, date_to, continuation_key, strategy))
-  if not _ok(response):
-    body = response.text
-    log.error(
-      "[enable-banking] getAccountTransactions failed",
-      status=response.status_code,
-      statusText=response.reason_phrase,
-      body=body,
-      accountUid=account_uid,
-      dateFrom=date_from,
-      dateTo=date_to,
-      strategy=strategy,
-      hasContinuationKey=bool(continuation_key),
-    )
-    if is_session_expired_response(response.status_code, body):
-      raise SessionExpiredError(response.status_code, body)
-    if response.status_code == 429:
-      raise bank_rate_limited(response.status_code, response.headers.get("retry-after"), body, date_from)
-    raise TransactionsFetchError(response.status_code, body)
-  return response.json()
 
 
 # Lookback windows (days before date_to) stepped through when an ASPSP rejects the requested history: descending, so
@@ -614,6 +633,12 @@ def _is_aspsp_error(body: str) -> bool:
   """Enable Banking's envelope for an upstream-bank failure: the same for a window beyond the bank's limit and for a
   bank refusing right now, so the recovery plan decides with what the account accepted before (#2202)."""
   return "ASPSP_ERROR" in body or "interacting with ASPSP" in body
+
+
+def _is_wrong_transactions_period(body: str) -> bool:
+  """Enable Banking's 422 WRONG_TRANSACTIONS_PERIOD: the bank refused the window. Seen at Nordea for windows the same
+  accounts answered the day before and after, so it is read like ASPSP_ERROR."""
+  return "WRONG_TRANSACTIONS_PERIOD" in body
 
 
 def _next_narrower_date_from(current_date_from: str | None, date_to: str | None) -> str | None:
@@ -641,15 +666,18 @@ def plan_first_page_recovery(
   date_to: str | None,
   accepted_history_days: int | None,
 ) -> dict[str, Any]:
-  """planFirstPageRecovery, shared by both pagination loops (only page 0 without a continuation_key: a key is scoped
+  """planFirstPageRecovery, for get_all_transactions_with_raw (only page 0 without a continuation_key: a key is scoped
   to the window/strategy that produced it): {'type': 'drop-strategy'} | {'type': 'narrow', 'dateFrom'} |
   {'type': 'aspsp-unavailable', 'reason'} | {'type': 'give-up'}."""
-  if status != 400 or page != 0 or has_continuation_key:
+  if page != 0 or has_continuation_key:
+    return {"type": "give-up"}
+  period_refused = status == 422 and _is_wrong_transactions_period(body)
+  if status != 400 and not period_refused:
     return {"type": "give-up"}
   # Drop an unsupported strategy first: preserves the full requested window.
   if active_strategy:
     return {"type": "drop-strategy"}
-  if not _is_aspsp_error(body):
+  if not period_refused and not _is_aspsp_error(body):
     return {"type": "give-up"}
   # A window this account has fetched before says width is not the problem: stop. Wider than that: retry once at
   # the known-good width instead of spending three rungs on a bank that is saying no.
@@ -694,55 +722,6 @@ def _log_recovery(recovery: dict[str, Any], account_uid: str, strategy: str | No
     )
 
 
-async def get_all_transactions(
-  account_uid: str,
-  date_from: str | None = None,
-  date_to: str | None = None,
-  strategy: TransactionsFetchStrategy | None = None,
-  options: Mapping[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-  """Every page of the account's transactions (at most MAX_PAGINATION_PAGES), with the same first-page fallbacks as
-  get_all_transactions_with_raw. `options`: {acceptedHistoryDays} (HistoryWindowOptions)."""
-  all_transactions: list[dict[str, Any]] = []
-  continuation_key: str | None = None
-  page = 0
-  active_strategy: str | None = strategy
-  active_date_from = date_from  # narrowed in place when the ASPSP rejects the window
-  while True:
-    try:
-      response = await get_account_transactions(account_uid, active_date_from, date_to, continuation_key, active_strategy)  # type: ignore[arg-type]
-    except TransactionsFetchError as error:
-      recovery = plan_first_page_recovery(
-        status=error.status,
-        body=error.body,
-        page=page,
-        has_continuation_key=bool(continuation_key),
-        active_strategy=active_strategy,
-        active_date_from=active_date_from,
-        date_to=date_to,
-        accepted_history_days=(options or {}).get("acceptedHistoryDays"),
-      )
-      _log_recovery(recovery, account_uid, active_strategy, active_date_from, date_to, error.body)
-      if recovery["type"] == "drop-strategy":
-        active_strategy = None
-        continue
-      if recovery["type"] == "narrow":
-        active_date_from = recovery["dateFrom"]
-        continue
-      if recovery["type"] == "aspsp-unavailable":
-        raise _bank_unavailable(account_uid, error.status, error.body, recovery["reason"], active_date_from, date_to) from error
-      raise
-    all_transactions.extend(response["transactions"])
-    continuation_key = response.get("continuation_key")
-    page += 1
-    if page >= MAX_PAGINATION_PAGES:
-      log.warning(f"[enable-banking] Pagination cap reached ({MAX_PAGINATION_PAGES} pages) for account {account_uid}")
-      break
-    if not continuation_key:
-      break
-  return all_transactions
-
-
 async def get_all_transactions_with_raw(
   account_uid: str,
   date_from: str | None = None,
@@ -751,19 +730,34 @@ async def get_all_transactions_with_raw(
   options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """Every page with the raw response text for archival: `{transactions, rawPages, requestedDateFrom,
-  effectiveDateFrom, narrowed}`. An unsupported strategy is dropped once, an ASPSP_ERROR first page narrows the window
+  effectiveDateFrom, narrowed, truncated}`. An unsupported strategy is dropped once, an ASPSP_ERROR first page narrows the window
   (90/60/30, or straight to options.acceptedHistoryDays), and a refusal narrowing cannot fix raises
-  AspspUnavailableError. effectiveDateFrom is the date_from the bank finally answered (#2202)."""
+  AspspUnavailableError. effectiveDateFrom is the date_from the bank finally answered (#2202). truncated: paging stopped
+  at MAX_PAGINATION_PAGES while the bank still handed out a continuation key, so the window is incomplete (PH 195).
+  `options`: {acceptedHistoryDays, psu} (psu: the person who asked, dropped once if the bank refuses the headers)."""
   all_transactions: list[dict[str, Any]] = []
   raw_pages: list[str] = []
   continuation_key: str | None = None
   page = 0
   active_strategy: str | None = strategy
   active_date_from = date_from
+  active_psu: dict[str, str] | None = (options or {}).get("psu")
   while True:
-    response = await authenticated_fetch_with_retry(_transactions_endpoint(account_uid, active_date_from, date_to, continuation_key, active_strategy))
+    response = await authenticated_fetch_with_retry(
+      _transactions_endpoint(account_uid, active_date_from, date_to, continuation_key, active_strategy), {"headers": active_psu} if active_psu else None
+    )
     if not _ok(response):
       body = response.text
+      # Before any other recovery: a refused PSU header says nothing about the strategy or the window.
+      if active_psu and is_psu_header_refusal(body):
+        log.warning(
+          "[enable-banking] getAllTransactionsWithRaw: bank refused the PSU headers, reading in the background",
+          status=response.status_code,
+          accountUid=account_uid,
+          page=page,
+        )
+        active_psu = None
+        continue
       recovery = plan_first_page_recovery(
         status=response.status_code,
         body=body,
@@ -799,6 +793,10 @@ async def get_all_transactions_with_raw(
       if is_session_expired_response(response.status_code, body):
         log.warning("[enable-banking] getAllTransactionsWithRaw: bank session expired", **line)
         raise SessionExpiredError(response.status_code, body)
+      # A 401/403 naming no session is the application being refused, not this consent.
+      if is_credential_rejection(response.status_code, body):
+        log.warning("[enable-banking] getAllTransactionsWithRaw: application credentials refused", **line)
+        raise ProviderCredentialError(response.status_code, body)
       if response.status_code == 429:
         log.warning("[enable-banking] getAllTransactionsWithRaw: bank rate limit", **line)
         raise bank_rate_limited(response.status_code, response.headers.get("retry-after"), body, active_date_from)
@@ -811,10 +809,10 @@ async def get_all_transactions_with_raw(
     all_transactions.extend(data["transactions"])
     continuation_key = data.get("continuation_key")
     page += 1
+    if not continuation_key:
+      break
     if page >= MAX_PAGINATION_PAGES:
       log.warning(f"[enable-banking] Pagination cap reached ({MAX_PAGINATION_PAGES} pages) for account {account_uid}")
-      break
-    if not continuation_key:
       break
   return {
     "transactions": all_transactions,
@@ -822,6 +820,7 @@ async def get_all_transactions_with_raw(
     "requestedDateFrom": date_from,
     "effectiveDateFrom": active_date_from,
     "narrowed": active_date_from != date_from,
+    "truncated": bool(continuation_key),
   }
 
 
@@ -895,11 +894,16 @@ def convert_transaction(tx: Mapping[str, Any], account_currency: str) -> dict[st
     if is_credit
     else pick_account_identifier(tx.get("creditor_account"), tx.get("creditor_account_additional_identification"))
   )
-  booking_date = tx.get("booking_date")
+  # The bank's dates as Swedish days: a date as written, a date-time with an offset on the day it fell on in Stockholm.
+  raw_booking_date = tx.get("booking_date")
+  booking_date = bank_booking_day(raw_booking_date)
+  value_date = bank_booking_day(tx.get("value_date"))
   out: dict[str, Any] = {
-    "id": tx.get("entry_reference") or tx.get("transaction_id") or f"{'undefined' if booking_date is None else booking_date}_{_template_number(raw_amount)}",
-    "date": tx.get("value_date") or booking_date or _today_iso(),
-    "booking_date": booking_date or tx.get("value_date") or _today_iso(),
+    "id": tx.get("entry_reference")
+    or tx.get("transaction_id")
+    or f"{'undefined' if raw_booking_date is None else raw_booking_date}_{_template_number(raw_amount)}",
+    "date": value_date or booking_date or today_iso_stockholm(),
+    "booking_date": booking_date or value_date or today_iso_stockholm(),
     "amount": amount,
     "currency": tx["transaction_amount"].get("currency") or account_currency,
     "description": description,
@@ -907,6 +911,9 @@ def convert_transaction(tx: Mapping[str, Any], account_currency: str) -> dict[st
   optional = {
     "counterparty_name": counterparty_name,
     "counterparty_account": counterparty_account,
+    "reference": js_trim(tx.get("reference_number") or "") or None,
+    "value_date": value_date,
+    "provider_transaction_id": tx.get("entry_reference") or tx.get("transaction_id") or None,
     "merchant_category_code": tx.get("merchant_category_code"),
     "bank_transaction_code": bank_transaction_code,
     "proprietary_bank_transaction_code": proprietary_bank_transaction_code,

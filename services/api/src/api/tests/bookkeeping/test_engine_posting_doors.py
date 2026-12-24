@@ -121,7 +121,7 @@ DOORS: list[Any] = [
 EVENT_DOORS: list[Any] = [pytest.param(bulk_new, BULK_BOOK, id="commitBulkBooking"), *DOORS]
 
 
-PORTED = (PAYOUT, LINK_SUPPLIER)
+PORTED = (BULK_BOOK, MATCH_BATCH, PAYOUT, LINK_SUPPLIER)
 
 
 def on_the_function_delta(params: list[Any]) -> list[Any]:

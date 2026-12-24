@@ -51,7 +51,7 @@ from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
 from api.supplier_invoices.route_from_arkiv import VOUCHER_TYPES, put_in_underlag_by_a_person, route_classified_document
 from api.suppliers.match import match_supplier_id
-from api.transactions.service import stamp_new_inbox_item_if_document_linked
+from api.transactions.inbox_underlag import stamp_new_inbox_item_if_document_linked
 
 log = create_logger("invoice-inbox")
 

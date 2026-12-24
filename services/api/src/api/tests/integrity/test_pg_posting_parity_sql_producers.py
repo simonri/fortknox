@@ -24,15 +24,12 @@ strict with nothing refused links every verifikat, and detect_voucher_gaps finds
 The TS's PostgREST shim and its grammar assertion have no counterpart: the doors run on the test's session, and the
 rpc-input record wraps the Python ports where the doors call them.
 
-What runs now: the bulk-book, match-batch, voucher-link and payout doors are ported at the previous pin (their deltas
-bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split halves: their
-verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written. Left out of the half's comparison but
-still run: the bulk link to a posted verifikat (the previous pin refuses rows dated apart from it,
-BULK_BOOK_DATE_MISMATCH), the three match-batch flows (match_transaction_batch calls match_batch_allocate without the
-user and the service door refuses, FOLLOWUPS), the voucher links' outcomes (no voucherRemaining before the pin) and the
-bulk calls' bodies (no commit method before the pin, 'bulk_accept' at it). The IB correction flow waits for
-import_export's opening balance services (import_export.api.08) and its replacement function; shadow and strict wait
-for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
+What runs now: the bulk-book door is at the pin, the match-batch, voucher-link and payout doors are ported at the previous
+pin (their deltas bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split
+halves: their verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written.
+Left out of the half's comparison but still run: the voucher links' outcomes (no voucherRemaining before the pin). The IB
+correction flow waits for import_export's opening balance services (import_export.api.08) and its replacement function;
+shadow and strict wait for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
 
 Amounts are compared by value: the dump trims their scale (trim_scale) and the fixture's are trimmed alike
 (booked_by_value), as numeric keeps whatever scale each writer gave it.
@@ -58,7 +55,7 @@ from api.common.db import DBContext, set_session_context
 from api.expenses import claims_service, payout_batch_rpc
 from api.invoices import supplier_voucher_matching, voucher_matching
 from api.money import to_double
-from api.reconciliation import service as reconciliation_service
+from api.reconciliation import match_batch_allocate as match_batch_rpc
 from api.sie import service as sie_service
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.fixtures.pg import insert_fiscal_period, scalar, seed_company, set_active_company
@@ -81,11 +78,10 @@ OPENING_BALANCES = ", ".join(
     "api.sie.service.commit_opening_balance_replacement",
   )
 )
-# The doors at the pin: the bodies they send (bulk_book's commit method, match_batch's user) and, for shadow and
+# The doors at the pin: the bodies they send (match_batch's user) and, for shadow and
 # strict, the event ids they pass the functions.
 DOORS_AT_PIN = ", ".join(
   (
-    "files:src/lib/transactions/bulk-book.ts",
     "files:src/lib/transactions/match-batch.ts",
     "files:src/lib/invoices/voucher-matching.ts",
     "files:src/lib/invoices/supplier-voucher-matching.ts",
@@ -97,7 +93,7 @@ ALL = f"{OPENING_BALANCES}, {DOORS_AT_PIN}"
 # The six SQL posting functions whose calls the rpc-input record keeps: the module attribute each door calls through.
 SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
   ("bulk_book_transactions", bulk_book, "bulk_book_transactions_rpc"),
-  ("match_batch_allocate", reconciliation_service, "match_batch_allocate"),
+  ("match_batch_allocate", match_batch_rpc, "match_batch_allocate"),
   ("link_invoice_to_voucher", voucher_matching, "link_invoice_to_voucher_rpc"),
   ("link_supplier_invoice_to_voucher", supplier_invoices_service, "link_supplier_invoice_to_voucher"),
   ("create_expense_payout_batch", payout_batch_rpc, "create_expense_payout_batch"),
@@ -131,7 +127,9 @@ class Calls:
     return taken
 
 
-OPTIONAL = {"p_event_ids", "p_event_mode", "p_amount", "p_link_basis"}
+# Parameters the port names otherwise than the SQL function.
+SQL_PARAMETER_NAMES = {("match_batch_allocate", "transaction_id"): "tx_id"}
+OPTIONAL_PARAMETERS = {"p_event_ids", "p_event_mode", "p_amount", "p_link_basis", "p_fee_lines", "p_cash_lines", "p_debt_lines"}
 
 
 @pytest.fixture
@@ -146,9 +144,9 @@ def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> Calls:
     def wrap(*args: Any, _fn: str = fn, _original: Any = original, _signature: Any = signature, **kwargs: Any) -> Any:
       bound = _signature.bind(*args, **kwargs)
       bound.apply_defaults()
-      body = {f"p_{name}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
-      # Accounted's doors name the event parameters, a stated share and a link basis only when they send them.
-      body = {k: v for k, v in body.items() if k not in OPTIONAL or v != _signature.parameters[k.removeprefix("p_")].default}
+      body = {f"p_{SQL_PARAMETER_NAMES.get((_fn, name), name)}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
+      # Accounted's doors name the event and extra row parameters, a stated share and a link basis only when they send them.
+      body = {k: v for k, v in body.items() if k not in OPTIONAL_PARAMETERS or v != _signature.parameters[k.removeprefix("p_")].default}
       actor = get_actor()
       body["p_actor_type"] = actor.type if actor else None
       body["p_actor_label"] = actor.label if actor else None
@@ -564,7 +562,9 @@ async def bulk(seed: Seed, body: dict[str, Any]) -> Any:
 
 async def match(seed: Seed, tx_id: str, allocations: list[dict[str, Any]]) -> Any:
   return outcome_of(
-    await as_owner(lambda: match_batch.match_transaction_batch(seed.session, seed.company_id, seed.user_id, LOG, tx_id, {"allocations": allocations}))
+    await owner_session(
+      seed, lambda: match_batch.match_transaction_batch(seed.session, seed.company_id, seed.user_id, LOG, tx_id, {"allocations": allocations})
+    )
   )
 
 
@@ -820,24 +820,8 @@ FLOWS: list[Flow] = [
 ]
 # The flows whose doors are ported (at the previous pin): all but the IB correction, which is last.
 PORTED_FLOWS = FLOWS[:-1]
-# Flows the doors at the previous pin answer differently; they still run in the halves, so the voucher numbers after
-# them hold, and their dumps are compared by the whole cases. bulk_book refuses rows dated apart from the posted
-# verifikat they link to (BULK_BOOK_DATE_MISMATCH), which the pin allows; match_transaction_batch calls
-# match_batch_allocate without the user, which the service door refuses (BATCH_UNAUTHORIZED, FOLLOWUPS).
-AHEAD_OF_THE_PORT = {
-  "bulk book: two rows linked to a posted verifikat (no new verifikat)",
-  "match batch: one deposit against two customer invoices",
-  "match batch: one deposit against a EUR invoice (kursdifferens inside)",
-  "match batch: one payment against two supplier invoices",
-}
 # Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
 # voucherRemaining before invoicing's voucher-matching deltas.
-# Flows whose verifikat equal the fixture's but whose call body does not: bulk_book sends no commit method ('bulk_accept'
-# at the pin).
-BODIES_AHEAD_OF_THE_PORT = {
-  "bulk book: a samlingsverifikat of two bank fees, own lines",
-  "bulk book: three bank fees through a company template, one line per row",
-}
 OUTCOMES_AHEAD_OF_THE_PORT = {
   "voucher link: a EUR customer invoice settled by a SEK voucher (kursdifferens verifikat)",
   "voucher link: a SEK customer invoice (no verifikat of its own)",
@@ -1134,16 +1118,16 @@ class TestPostingParitySqlProducers:
     expected = booked(fixture()["dumps"][: len(PORTED_FLOWS)])
 
     def half(dumps: list[dict[str, Any]]) -> list[dict[str, Any]]:
-      return [{**d, "outcomes": None} if d["flow"] in OUTCOMES_AHEAD_OF_THE_PORT else d for d in booked_by_value(dumps) if d["flow"] not in AHEAD_OF_THE_PORT]
+      return [{**d, "outcomes": None} if d["flow"] in OUTCOMES_AHEAD_OF_THE_PORT else d for d in booked_by_value(dumps)]
 
     assert half(booked(run.dumps)) == half(expected)
 
     # The calls to the six functions, where the doors at the previous pin send the pin's body.
     def bodies(dumps: list[dict[str, Any]]) -> dict[str, Any]:
-      return {d["flow"]: bulk_lines_as_set(d["rpc"]) for d in dumps if d["flow"] not in AHEAD_OF_THE_PORT | BODIES_AHEAD_OF_THE_PORT}
+      return {d["flow"]: bulk_lines_as_set(d["rpc"]) for d in dumps}
 
     assert bodies(run.dumps) == bodies(fixture()["dumps"][: len(PORTED_FLOWS)])
-    assert all(d["rpc"] for d in run.dumps if d["flow"] not in AHEAD_OF_THE_PORT)
+    assert all(d["rpc"] for d in run.dumps)
 
   async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, rpc_calls: Calls, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)

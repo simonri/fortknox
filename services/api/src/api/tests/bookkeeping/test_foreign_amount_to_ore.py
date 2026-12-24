@@ -23,10 +23,8 @@ from api.money import js_math_round, multiply_ore
 from api.tests.port_manifest import behind_pin
 
 SEK_BOOKED_SETTLEMENT = "api.invoices.sek_booked_settlement.sek_booked_settlement"
-SUPPLIER_PAYMENT_HEAD = behind_pin("files", "src/lib/invoices/apply-supplier-payment.ts", "2440 cleared at sekOfForeign of the remaining")
 BATCH_PREVIEW_HEAD = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "an optional row currency, 1510 at sekOfForeign")
 # The pairs the old-pin single-match doors round on the double to the other side of the half öre.
-ON_THE_DOUBLE = frozenset({0, 1, 2, 3, 4, 6, 12})
 
 PAIRS: list[tuple[float, float, float]] = [
   (1630, 11.1465, 18168.8),
@@ -104,7 +102,7 @@ class TestAForeignAmountInOre:
     )
     assert ore(result["arSek"]) == ore(sek)
 
-  @pytest.mark.parametrize(("amount", "rate", "sek"), pairs(SUPPLIER_PAYMENT_HEAD, ON_THE_DOUBLE))
+  @pytest.mark.parametrize(("amount", "rate", "sek"), pairs())
   def test_clears_2440_at_the_rpc_answer_on_the_supplier_single_match(self, amount: float, rate: float, sek: float) -> None:
     planned = plan_supplier_bank_match(
       {

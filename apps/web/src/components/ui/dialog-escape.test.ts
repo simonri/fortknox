@@ -132,6 +132,9 @@ describe("createEditTracker", () => {
   });
 });
 
+/** The formatter wraps long expressions, so the wiring is compared without layout. */
+const flat = (s: string) => s.replace(/[\s;]/g, "").replace(/,([)}\]])/g, "$1");
+
 describe.each([
   [
     "NewSupplierInvoiceDialog",
@@ -183,8 +186,8 @@ describe.each([
   it.skipIf(waiting.length > 0)(
     "lets Escape close it until something changed instead of always holding it",
     () => {
-      expect(source).toContain(hold);
-      expect(source).toContain(tracked);
+      expect(flat(source)).toContain(flat(hold));
+      expect(flat(source)).toContain(flat(tracked));
       expect(source).not.toContain(
         "onEscapeKeyDown={(e) => e.preventDefault()}",
       );

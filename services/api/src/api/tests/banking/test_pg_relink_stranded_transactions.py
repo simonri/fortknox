@@ -82,11 +82,22 @@ async def test_lists_by_default_then_links_a_unique_pairing_with_a_record_and_ne
   written = await relink(session, owner.company_id, dry_run=False)
   assert [(r["transaction_id"], r["relinked"]) for r in written] == [(str(row), True)]
   state = (
-    (await session.execute(text("SELECT is_business, category, reconciliation_method, journal_entry_id FROM transactions WHERE id = :id"), {"id": row}))
+    (
+      await session.execute(
+        text("SELECT is_business, category, reconciliation_method, link_basis, link_evidence, journal_entry_id FROM transactions WHERE id = :id"), {"id": row}
+      )
+    )
     .mappings()
     .one()
   )
-  assert dict(state) == {"is_business": True, "category": "expense_office", "reconciliation_method": "auto_exact", "journal_entry_id": entry}
+  assert dict(state) == {
+    "is_business": True,
+    "category": "expense_office",
+    "reconciliation_method": "auto_exact",
+    "link_basis": "rule_amount_date",
+    "link_evidence": {"rule_id": "auto_exact_unique"},
+    "journal_entry_id": entry,
+  }
   history = (
     (
       await session.execute(

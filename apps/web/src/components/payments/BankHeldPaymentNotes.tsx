@@ -1,28 +1,22 @@
-import { markPortStub } from "@/lib/port-stub";
+"use client";
 
-/**
- * Stubs of Accounted's src/components/payments/BankHeldPaymentNotes.tsx (banking.web.09), with its signatures:
- * readBankHeldPaymentSentences for the credit confirms (InboxCreditNotePanel, the supplier invoice page), and
- * useBankHeldPaymentWarnings with BankHeldPaymentNotes for SupplierPaymentDialog. The real ones ask which supplier
- * invoices a bank payment holds (bank-held-payments-client.ts) and say one sentence per payment. Until banking ports
- * them they mark themselves and say nothing about held payments, as at the previous pin, rather than blocking every
- * credit and payment. banking replaces this file with the port.
- */
-export type BankHeldPaymentVia = "bank_row" | "other";
+// Port of Accounted's src/components/payments/BankHeldPaymentNotes.tsx (banking.web.09).
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { AttnLine } from "@/components/ui/attn-line";
+import { UNSIGNED_BANK_PAYMENT_WARNING } from "@/lib/payments/orders/bank-held-codes";
+import { PAYMENTS_PAGE_PATH } from "@/lib/payments/orders/page-path";
+import type {
+  BankHeldPaymentVia,
+  BankHeldPaymentWarning,
+} from "@/lib/payments/orders/signed-payment";
+import {
+  askAboutBankHeldPayments,
+  type BankHeldPaymentAnswer,
+} from "./bank-held-payments-client";
 
-/** src/lib/payments/orders/signed-payment.ts BankHeldPaymentWarning (banking.api.16), the fields the dialogs read. */
-export interface BankHeldPaymentWarning {
-  code: string;
-  message_sv: string;
-  message_en: string;
-  supplier_invoice_id?: string;
-  payment_order_id?: string;
-}
-
-export interface BankHeldPaymentWarnings {
-  warnings: BankHeldPaymentWarning[];
-  failed: boolean;
-  /** The answer for the invoices asked about has not come yet. */
+export interface BankHeldPaymentWarnings extends BankHeldPaymentAnswer {
+  /** The answer for the invoices asked about has not come yet: hold the confirm meanwhile (BANK_PAYMENT_CHECK_TIMEOUT_MS at most). */
   pending: boolean;
 }
 
@@ -32,34 +26,118 @@ const NOTHING_ASKED: BankHeldPaymentWarnings = {
   pending: false,
 };
 
+/**
+ * What to tell the person about payments the bank holds for these supplier
+ * invoices, asked again whenever the invoices change. While the answer is on
+ * its way, what the last one said of an invoice still asked about stays, so
+ * nothing flashes, and `pending` holds the confirm, for
+ * BANK_PAYMENT_CHECK_TIMEOUT_MS (bank-held-payments-client.ts) at most. Pass
+ * no ids to ask nothing (a closed dialog, a customer invoice).
+ */
 export function useBankHeldPaymentWarnings(
-  _supplierInvoiceIds: readonly string[],
-  _via: BankHeldPaymentVia,
+  supplierInvoiceIds: readonly string[],
+  via: BankHeldPaymentVia,
 ): BankHeldPaymentWarnings {
-  markPortStub(
-    "src/components/payments/BankHeldPaymentNotes.tsx:useBankHeldPaymentWarnings",
-  );
-  return NOTHING_ASKED;
+  const asked = [...new Set(supplierInvoiceIds)];
+  const ids = asked.join(",");
+  const key = `${via}:${ids}`;
+  const [read, setRead] = useState<
+    BankHeldPaymentAnswer & { key: string; answered: boolean }
+  >({
+    key,
+    answered: false,
+    warnings: [],
+    failed: false,
+  });
+  // Other invoices asked about (adjusted during render, not in an effect):
+  // until their answer comes, only what was said of those still asked about stays.
+  if (read.key !== key) {
+    const still = new Set(asked);
+    setRead({
+      key,
+      answered: false,
+      failed: false,
+      warnings: read.warnings.filter(
+        (warning) =>
+          !!warning.supplier_invoice_id &&
+          still.has(warning.supplier_invoice_id),
+      ),
+    });
+  }
+
+  useEffect(() => {
+    if (!ids) return;
+    let cancelled = false;
+    void askAboutBankHeldPayments(ids.split(","), via).then((answer) => {
+      if (!cancelled)
+        setRead({ key: `${via}:${ids}`, answered: true, ...answer });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ids, via]);
+
+  if (!ids) return NOTHING_ASKED;
+  return {
+    warnings: read.warnings,
+    failed: read.failed,
+    pending: !read.answered,
+  };
 }
 
+/**
+ * The sentences, in the reader's language, for a confirm dialog's text: asked
+ * when the confirm is asked for, for BANK_PAYMENT_CHECK_TIMEOUT_MS at most.
+ * `checkFailed` is the dialog's sentence for a check that did not run.
+ */
 export async function readBankHeldPaymentSentences(
-  _supplierInvoiceIds: readonly string[],
-  _via: BankHeldPaymentVia,
-  _locale: string,
-  _checkFailed: string,
+  supplierInvoiceIds: readonly string[],
+  via: BankHeldPaymentVia,
+  locale: string,
+  checkFailed: string,
 ): Promise<string[]> {
-  markPortStub(
-    "src/components/payments/BankHeldPaymentNotes.tsx:readBankHeldPaymentSentences",
-  );
-  return [];
+  const answer = await askAboutBankHeldPayments(supplierInvoiceIds, via);
+  return [
+    ...answer.warnings.map((warning) =>
+      locale === "en" ? warning.message_en : warning.message_sv,
+    ),
+    ...(answer.failed ? [checkFailed] : []),
+  ];
 }
 
-export function BankHeldPaymentNotes(_props: {
+/**
+ * One sentence per payment the bank holds, said before the person confirms
+ * paying or closing the invoice another way: ochre with the way to
+ * Betalningar while a signed payment still goes out on its date (or the
+ * check did not run), blue for an unsigned one, which never executes.
+ * Renders nothing when there is none.
+ */
+export function BankHeldPaymentNotes({
+  warnings,
+  failed = false,
+}: {
   warnings: readonly BankHeldPaymentWarning[];
   failed?: boolean;
 }) {
-  markPortStub(
-    "src/components/payments/BankHeldPaymentNotes.tsx:BankHeldPaymentNotes",
+  const t = useTranslations("bank_held_payment");
+  const locale = useLocale();
+  if (warnings.length === 0 && !failed) return null;
+  const toPayments = { label: t("open_payments"), href: PAYMENTS_PAGE_PATH };
+  return (
+    <div className="space-y-2" data-testid="bank-held-payment-notes">
+      {warnings.map((warning, index) => {
+        const unsigned = warning.code === UNSIGNED_BANK_PAYMENT_WARNING;
+        return (
+          <AttnLine
+            key={`${warning.code}:${warning.payment_order_id ?? index}`}
+            tone={unsigned ? "info" : "warning"}
+            action={unsigned ? undefined : toPayments}
+          >
+            {locale === "en" ? warning.message_en : warning.message_sv}
+          </AttnLine>
+        );
+      })}
+      {failed && <AttnLine action={toPayments}>{t("check_failed")}</AttnLine>}
+    </div>
   );
-  return null;
 }

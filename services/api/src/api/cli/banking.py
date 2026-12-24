@@ -10,8 +10,8 @@ scripts/repair-stranded-categorized-transactions.ts.
   uv run python -m api.cli banking repair-stranded-categorized-transactions --company <uuid> --actor-user-id <uuid> \\
     --execute [--include-locked] [--include-sandbox]
 
-Both are dry runs by default and write one company at a time after a typed confirmation; never run by a loop (the
-founder decides per company). `--env` names a Fortknox settings file (FORTKNOX_POSTGRES_* of the target); the banner
+Both are dry runs by default and write one company at a time after a typed confirmation; never run by a loop (an
+operator decides per company). `--env` names a Fortknox settings file (FORTKNOX_POSTGRES_* of the target); the banner
 prints the database it points at. The twin merge lives in api.cash_accounts.heal_twins, the stranded-row repair in
 api.transactions.stranded_repair; these commands list, confirm and drive them as the TS scripts did.
 """

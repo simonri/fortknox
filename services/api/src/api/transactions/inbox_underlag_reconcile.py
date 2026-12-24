@@ -58,6 +58,8 @@ class ReconcileStrandedInboxUnderlagSummary(TypedDict):
   companiesTouched: int
   historyAppended: int
   failures: int
+  # Scanned items in companies archived by a migration reset, left alone: their rows are immutable by trigger.
+  skippedResetArchives: int
 
 
 class _StrandedItem(TypedDict):
@@ -82,6 +84,7 @@ def _empty_summary(execute: bool) -> ReconcileStrandedInboxUnderlagSummary:
     "companiesTouched": 0,
     "historyAppended": 0,
     "failures": 0,
+    "skippedResetArchives": 0,
   }
 
 
@@ -108,6 +111,14 @@ async def _fetch_stranded_candidates(session: AsyncSession) -> list[_StrandedIte
   return [
     {"id": str(r.id), "company_id": str(r.company_id), "matched_transaction_id": str(r.matched_transaction_id), "document_id": _s(r.document_id)} for r in rows
   ]
+
+
+async def _fetch_reset_source_company_ids(session: AsyncSession) -> set[str]:
+  """Companies archived by a migration reset. Every row of such a company is immutable
+  (block_migration_reset_source_mutation), so a link or stamp there is refused every night. Keyed on the table the
+  trigger reads, so the skip and the refusal can never disagree."""
+  async with session.begin_nested():
+    return {str(c) for c in (await session.execute(text("SELECT source_company_id FROM company_migration_resets"))).scalars()}
 
 
 @dataclass
@@ -139,9 +150,20 @@ async def reconcile_stranded_inbox_underlag(
     return summary
   summary["scanned"] = len(candidates)
 
+  # A failed read only costs the skip: the trigger still refuses every write in an archive.
+  reset_sources: set[str] = set()
+  if candidates:
+    try:
+      reset_sources = await _fetch_reset_source_company_ids(session)
+    except DBAPIError as err:
+      run_log.warning("inbox underlag reconcile: could not read migration reset archives; none skipped this run", error=str(getattr(err, "orig", err)))
+
   # Group per company so the resolvers run one batched lookup per tenant.
   by_company: dict[str, list[_StrandedItem]] = {}
   for item in candidates:
+    if item["company_id"] in reset_sources:
+      summary["skippedResetArchives"] += 1
+      continue
     by_company.setdefault(item["company_id"], []).append(item)
 
   run = _RunState(execute=execute, actor_id=actor_id if actor_id is not None else DEFAULT_RECONCILE_ACTOR_ID, log=run_log, summary=summary, budget=budget)
@@ -156,6 +178,16 @@ async def reconcile_stranded_inbox_underlag(
 
   if summary["truncated"]:
     run_log.warning("inbox underlag reconcile: link budget spent; unlinked items deferred to the next run", max_items=budget, deferred=summary["deferred"])
+  # A document anchored to another verifikat never heals by itself and the per-item warning reaches nobody: one error per
+  # run with the counts, so the conflicts get a person.
+  if summary["anchoredElsewhere"] > 0:
+    run_log.error(
+      "inbox underlag reconcile: documents anchored to another verifikat need a human",
+      anchored_elsewhere=summary["anchoredElsewhere"],
+      unlinked_locked=summary["unlinkedLocked"],
+      still_unlinked=summary["stillUnlinked"],
+      stranded_on_booked=summary["strandedOnBooked"],
+    )
   return summary
 
 

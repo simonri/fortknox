@@ -14,11 +14,11 @@ import {
 } from "@fortknox/ui/components/select";
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import { isSaneDateString } from "@/lib/utils";
 import {
   type CreateTransactionInput,
@@ -29,6 +29,8 @@ import {
 interface TransactionFormProps {
   onSubmit: (data: CreateTransactionInput) => Promise<void>;
   isLoading: boolean;
+  /** Set by a host that owns the primary (a drawer's fixed footer): the form takes this id and renders no submit row of its own; the host's button submits it through the `form` attribute. */
+  formId?: string;
 }
 
 const currencies: readonly Currency[] = CURRENCIES;
@@ -36,6 +38,7 @@ const currencies: readonly Currency[] = CURRENCIES;
 export default function TransactionForm({
   onSubmit,
   isLoading,
+  formId,
 }: TransactionFormProps) {
   const t = useTranslations("tx_form");
   const schema = useMemo(
@@ -76,7 +79,7 @@ export default function TransactionForm({
 
   // Set date default on client only to avoid hydration mismatch
   useEffect(() => {
-    setValue("date", format(new Date(), "yyyy-MM-dd"));
+    setValue("date", todayIsoStockholm());
   }, []);
 
   const onFormSubmit = (data: FormData) => {
@@ -90,7 +93,11 @@ export default function TransactionForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+    <form
+      id={formId}
+      onSubmit={handleSubmit(onFormSubmit)}
+      className="space-y-4"
+    >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="date">{t("date_label")}</Label>
@@ -158,7 +165,9 @@ export default function TransactionForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="notes">{t("notes_label")}</Label>
+        <Label htmlFor="notes" optional>
+          {t("notes_label")}
+        </Label>
         <Textarea
           id="notes"
           placeholder={t("notes_placeholder")}
@@ -166,9 +175,11 @@ export default function TransactionForm({
         />
       </div>
 
-      <Button type="submit" className="w-full" loading={isLoading}>
-        {isLoading ? t("saving") : t("save")}
-      </Button>
+      {!formId && (
+        <Button type="submit" className="w-full" loading={isLoading}>
+          {isLoading ? t("saving") : t("save")}
+        </Button>
+      )}
     </form>
   );
 }

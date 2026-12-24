@@ -19,7 +19,7 @@ from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.documents import repository
 from api.documents.inkorg_pairs import may_be_booked_half, may_pair, pair_inbox_items, pair_with_booked_halves, purchase_facts
 from api.documents.inkorg_pairs_read import RegisteredStates, read_arrival_ids, read_arrival_outputs, read_deliveries_of, read_registered_states
-from api.transactions.service import locked_journal_entry_ids
+from api.transactions.inbox_underlag import locked_journal_entry_ids
 
 _ID_CHUNK = 100
 

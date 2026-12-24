@@ -600,9 +600,9 @@ async def create_supplier_invoice(
   # a person approves the new one.
   scanned_supplier = inbox_stated_payment_details(inbox_item["extracted_data"] if inbox_item is not None else None)
   payee = await payee_registration.assess_registered_payee(session, company, str(supplier["id"]), scanned_supplier)
-  if payee.alert is not None:
-    log.info("supplier invoice states bank details the supplier card lacks", supplierId=supplier["id"], alert=payee.alert)
-  if scanned_supplier is not None and payee.backfill:
+  if payee["alert"] is not None:
+    log.info("supplier invoice states bank details the supplier card lacks", supplierId=supplier["id"], alert=payee["alert"])
+  if scanned_supplier is not None and payee["backfill"]:
     written = await purchasing.backfill_supplier_payment_details(session, company, str(supplier["id"]), scanned_supplier)
     if written:
       log.info("supplier payment details filled from the scanned invoice", supplierId=supplier["id"], fields=list(written))
@@ -623,8 +623,8 @@ async def create_supplier_invoice(
   # occasion (ML 2023:200 13 kap. 24-25 §§), and a meal lost its income-tax deduction in 2017 (IL 16 kap. 2 §).
   warnings: list[dict[str, str]] = []
   # Only an invoice someone will pay: a privately paid one is settled here.
-  if payee.alert is not None and not paid_privately:
-    warnings.append(payee_registration.payee_alert_warning(payee.alert))
+  if payee["alert"] is not None and not paid_privately:
+    warnings.append(payee_registration.payee_alert_warning(payee["alert"]))
   if not reverse_charge and any(_REPRESENTATION_ACCOUNT.match(i["account_number"]) and to_double(i["vat_amount"]) > 0 for i in items):
     warnings.append(
       {
@@ -659,7 +659,7 @@ async def create_supplier_invoice(
       "reverse_charge_kind": reverse_charge_kind,
       "payment_reference": body.get("payment_reference") or None,
       # What the document itself says to pay to, validated: a payment compares it with the supplier card.
-      **payee.stated,
+      **payee["stated"],
       "paid_with_private_funds": paid_privately,
       "subtotal": subtotal,
       "subtotal_sek": sek["subtotal_sek"],

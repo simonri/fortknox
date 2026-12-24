@@ -3,6 +3,7 @@ of its own for it (lib/operations' supplier-payment-batch tests exercise it thro
 cases pin the port's statements against real rows: the dry-run create, cancel's compare-and-set, the detail read, the
 progress read and the download stamp. list_payment_batches waits on public_v1's cursor codec (needs_stub)."""
 
+import hashlib
 import json
 from decimal import Decimal
 from typing import Any
@@ -11,7 +12,8 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.models.user import User
-from api.tests.banking.test_payments_batch_service import insert_invoice, set_company
+from api.tests.banking.conftest import insert_cash_account
+from api.tests.banking.test_payments_batch_service import BANK_ACCOUNT, SVEA, SWEDBANK_IDS, insert_invoice, set_company
 from api.transactions.payments.batch_operations import (
   PaymentBatchOperationContext,
   cancel_payment_batch,
@@ -35,14 +37,16 @@ async def ctx(session: AsyncSession, company: UUID, user: User) -> PaymentBatchO
   return PaymentBatchOperationContext(session=session, company_id=company, user_id=user.id)
 
 
-async def insert_batch(ctx: PaymentBatchOperationContext, invoice_id: str, *, status: str = "created") -> str:
+async def insert_batch(
+  ctx: PaymentBatchOperationContext, invoice_id: str, *, status: str = "created", format_: str = "pain001", debtor: dict[str, Any] = DEBTOR
+) -> str:
   batch_id = uuid4()
   await ctx.session.execute(
     text("""
       INSERT INTO supplier_payment_batches (id, company_id, user_id, format, status, total_amount, item_count, msg_id, debtor_snapshot, created_at)
-      VALUES (:id, :c, :u, 'pain001', :s, 737.5, 1, 'FORTKNOX-5566778899-BAAAA', CAST(:d AS jsonb), CAST(CAST(:t AS text) AS timestamptz))
+      VALUES (:id, :c, :u, :f, :s, 737.5, 1, 'FORTKNOX-5566778899-BAAAA', CAST(:d AS jsonb), CAST(CAST(:t AS text) AS timestamptz))
     """),
-    {"id": batch_id, "c": ctx.company_id, "u": ctx.user_id, "s": status, "d": json.dumps(DEBTOR), "t": "2026-08-10T12:00:00Z"},
+    {"id": batch_id, "c": ctx.company_id, "u": ctx.user_id, "f": format_, "s": status, "d": json.dumps(debtor), "t": "2026-08-10T12:00:00Z"},
   )
   await ctx.session.execute(
     text("""
@@ -65,7 +69,7 @@ def test_staged_payee_label_masks_a_bank_account() -> None:
 class TestBatchOperations:
   async def test_the_dry_run_create_previews_and_writes_nothing(self, ctx: PaymentBatchOperationContext) -> None:
     inv = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id)  # type: ignore[arg-type]
-    outcome = await create_payment_batch(ctx, {"format": "pain001", "items": [{"supplier_invoice_id": inv}]}, dry_run=True)
+    outcome = await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": inv}]}, dry_run=True)
     assert outcome.ok and outcome.dry_run
     preview: dict[str, Any] = outcome.preview
     assert preview["item_count"] == 1
@@ -76,7 +80,7 @@ class TestBatchOperations:
     assert count == 0
 
   async def test_a_refused_plan_answers_the_registry_code(self, ctx: PaymentBatchOperationContext) -> None:
-    outcome = await create_payment_batch(ctx, {"format": "pain001", "items": [{"supplier_invoice_id": str(uuid4())}]}, dry_run=True)
+    outcome = await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": str(uuid4())}]}, dry_run=True)
     assert outcome.code == "SI_BATCH_INELIGIBLE_INVOICE"
 
   async def test_cancel_is_a_compare_and_set_on_created(self, ctx: PaymentBatchOperationContext) -> None:
@@ -131,3 +135,49 @@ class TestBatchOperations:
     assert outcome.ok
     assert [str(b["id"]) for b in outcome.data["batches"]] == [batch_id]
     assert outcome.data["next_cursor"] is None
+
+  async def test_an_iban_refusal_names_the_paying_account_and_where_to_fill_it_in(self, ctx: PaymentBatchOperationContext) -> None:
+    await set_company(ctx.session, ctx.company_id, iban=None)  # type: ignore[arg-type]
+    await insert_cash_account(ctx.session, ctx.company_id, name="Företagskonto", is_primary=True)  # type: ignore[arg-type]
+    inv = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id)  # type: ignore[arg-type]
+    outcome = await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": inv}]}, dry_run=True)
+    assert outcome.code == "SI_BATCH_DEBTOR_INCOMPLETE"
+    assert outcome.message_sv is not None and outcome.message_sv.startswith("Betalfilen betalar från Företagskonto (1930), men kontot saknar IBAN.")
+    assert (outcome.details["missing"], outcome.details["account"]["ledger_account"]) == ("iban", "1930")
+
+  async def test_a_giro_payee_through_swedbanks_iso2_agreement_is_refused_in_words(self, ctx: PaymentBatchOperationContext) -> None:
+    await set_company(ctx.session, ctx.company_id, bic="SWEDSESS", **SWEDBANK_IDS)  # type: ignore[arg-type]
+    bankgiro = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id)  # type: ignore[arg-type]
+    outcome = await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": bankgiro}]}, dry_run=True)
+    assert outcome.code == "SI_BATCH_INELIGIBLE_INVOICE"
+    assert outcome.message_sv is not None and outcome.message_sv.startswith("Swedbanks ISO 2.0-avtal betalar bara till bankkonton")
+    assert outcome.details == {"invoices": [{"id": bankgiro, "reason": "swedbank_iso2_giro_payee"}]}
+
+    # Mixed with another reason, the registry sentence stands.
+    paid = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id, status="paid", remaining_amount=0)  # type: ignore[arg-type]
+    mixed = await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": bankgiro}, {"supplier_invoice_id": paid}]}, dry_run=True)
+    assert (mixed.code, mixed.message_sv) == ("SI_BATCH_INELIGIBLE_INVOICE", None)
+
+  async def test_a_bank_account_payee_is_refused_in_words_where_the_bank_takes_only_an_lb_file(self, ctx: PaymentBatchOperationContext) -> None:
+    await set_company(ctx.session, ctx.company_id, **SVEA)  # type: ignore[arg-type]
+    inv = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id, supplier=BANK_ACCOUNT)  # type: ignore[arg-type]
+    outcome = await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": inv}]}, dry_run=True)
+    assert outcome.code == "SI_BATCH_INELIGIBLE_INVOICE"
+    assert outcome.message_sv is not None and outcome.message_sv.startswith("Företagets bank tar bara emot Bankgirots LB-fil")
+    assert outcome.details == {"invoices": [{"id": inv, "reason": "lb_bank_account_payee"}]}
+
+  async def test_the_preview_names_the_lb_form_the_bank_takes(self, ctx: PaymentBatchOperationContext) -> None:
+    await set_company(ctx.session, ctx.company_id, **SVEA)  # type: ignore[arg-type]
+    inv = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id)  # type: ignore[arg-type]
+    preview = (await create_payment_batch(ctx, {"items": [{"supplier_invoice_id": inv}]}, dry_run=True)).preview
+    assert preview["format"] == "bg_lb"
+    assert "a Bankgirot LB file, the only form the company's bank takes" in preview["note"]
+
+  async def test_an_lb_download_is_hashed_over_the_latin1_bytes_the_bank_takes(self, ctx: PaymentBatchOperationContext) -> None:
+    inv = await insert_invoice(ctx.session, ctx.company_id, ctx.user_id)  # type: ignore[arg-type]
+    batch_id = await insert_batch(ctx, inv, format_="bg_lb", debtor={**DEBTOR, "bic": "SVEASESS", "bankgiro": "9912346"})
+    data = (await download_payment_batch_file(ctx, batch_id)).data
+    assert (data["charset"], data["content_type"]) == ("iso-8859-1", "text/plain; charset=iso-8859-1")
+    assert data["filename"].endswith(".txt")
+    assert "LEVERANTÖRSBETALNINGAR" in data["content"]
+    assert data["sha256"] == hashlib.sha256(data["content"].encode("iso-8859-1")).hexdigest()

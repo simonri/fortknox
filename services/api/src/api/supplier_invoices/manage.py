@@ -37,7 +37,7 @@ from api.supplier_invoices.attest_policy_read import load_accounting_method, loa
 from api.supplier_invoices.lifecycle import can_mark_supplier_invoice_bank_entered, payable_supplier_invoice_statuses, resolve_unsettled_status
 from api.supplier_invoices.released_underlag import registered_again_as
 from api.supplier_invoices.rows import update_rows
-from api.transactions.payments import signed_payment
+from api.transactions.payments import order_signed_payment
 
 NOT_FOUND = OperationOutcome(ok=False, code="SI_NOT_FOUND")
 
@@ -443,8 +443,8 @@ async def set_supplier_invoice_bank_entered(ctx: OperationContext, supplier_invo
     return OperationOutcome(ok=False, code="SI_BANK_ENTERED_NOT_PAYABLE", details={"currentStatus": invoice["status"]})
   # Typing the payment into the internet bank by hand beside a bank payment signed for the same invoice pays the
   # supplier twice (crm#1243).
-  if entered and (signed := await signed_payment.find_signed_bank_payment(ctx.session, company, supplier_invoice_id)) is not None:
-    return OperationOutcome(ok=False, code="SI_BANK_PAYMENT_UNDER_WAY", details=signed_payment.signed_bank_payment_details(signed))
+  if entered and (signed := await order_signed_payment.find_signed_bank_payment(ctx.session, company, supplier_invoice_id)) is not None:
+    return OperationOutcome(ok=False, code="SI_BANK_PAYMENT_UNDER_WAY", details=order_signed_payment.signed_bank_payment_details(signed))
 
   # Marking an already-marked invoice keeps the first timestamp; clearing is allowed in any status.
   current = invoice.get("bank_entered_at")

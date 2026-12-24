@@ -7,7 +7,7 @@ user_id: the registrant. service_request_actor() now reads the person from app.a
 (api.common.db.DBContext.acting_user_id) first. Only the audit triggers call it; no permission check does.
 
 Revision ID: 0017_audit_acting_user
-Revises: 0016_customers_org_check_cr
+Revises: 0017_bank_row_booked_anchors
 Create Date: 2026-12-23
 """
 
@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "0017_audit_acting_user"
-down_revision: str | None = "0016_customers_org_check_cr"
+down_revision: str | None = "0017_bank_row_booked_anchors"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

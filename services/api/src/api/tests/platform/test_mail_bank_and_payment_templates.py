@@ -301,7 +301,6 @@ class TestPaymentSigningRequestMail:
 
 
 class TestFormatSigningLinkExpiry:
-  @pytest.mark.needs_stub("api.transactions.payments.signing_link_expiry.format_signing_link_expiry")
   def test_tells_the_expiry_in_stockholm_time(self) -> None:
     assert signing_link_expiry.format_signing_link_expiry("2026-01-10T07:30:00.000Z") == "10 januari 2026 kl. 08:30"
 

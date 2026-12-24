@@ -1,4 +1,4 @@
-"""Port of tests/pg/release-bank-rows-on-entry-delete.pg.test.ts (19): 20260920191000_release_bank_rows_on_entry_delete
+"""Port of tests/pg/release-bank-rows-on-entry-delete.pg.test.ts (20): 20260920191000_release_bank_rows_on_entry_delete
 (refs #2057), kept in SQL as the release_bank_row_when_verifikat_deleted triggers on transactions and
 transaction_voucher_links.
 
@@ -162,12 +162,23 @@ class TestARowThatIsStillAnchoredOrWasNeverTheLieIsLeftAlone:
     main = await posted(session, s, 1)
     residual = await posted(session, s, 2)
     tx = await insert_handled_tx(session, s, journal_entry_id=main)
+    await insert_voucher_link(session, s, tx, residual)
+
+    await hard_delete_entries(session, [main])
+
+    assert subset(await tx_state(session, tx), {"journal_entry_id": None, "is_business": True, "category": "expense_office"})
+
+  async def test_pointer_deleted_with_only_a_supplementary_link_left_released_it_books_no_bank_amount(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    main = await posted(session, s, 1)
+    residual = await posted(session, s, 2)
+    tx = await insert_handled_tx(session, s, journal_entry_id=main)
     await insert_voucher_link(session, s, tx, residual, role="other")
 
     await hard_delete_entries(session, [main])
 
-    # Mirrors is_transaction_booked(): every junction role counts as an anchor.
-    assert subset(await tx_state(session, tx), {"journal_entry_id": None, "is_business": True, "category": "expense_office"})
+    # Mirrors public.bank_row_anchors: only a bank_line link anchors a row.
+    assert subset(await tx_state(session, tx), RELEASED)
 
   async def test_a_link_deleted_while_the_pointer_names_another_verifikat_not_released(self, session: AsyncSession) -> None:
     s = await seed_company(session)
@@ -180,7 +191,7 @@ class TestARowThatIsStillAnchoredOrWasNeverTheLieIsLeftAlone:
 
     assert subset(await tx_state(session, tx), {"journal_entry_id": main, "is_business": True})
 
-  async def test_a_payment_row_still_names_the_bank_row_not_released_the_payment_register_owns_that(self, session: AsyncSession) -> None:
+  async def test_a_payment_row_that_lost_its_verifikat_holds_nothing_released_and_the_payment_register_keeps_its_row(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     entry = await posted(session, s)
     tx = await insert_handled_tx(session, s, journal_entry_id=entry)
@@ -201,13 +212,13 @@ class TestARowThatIsStillAnchoredOrWasNeverTheLieIsLeftAlone:
 
     await hard_delete_entries(session, [entry])
 
-    # The FK nulls the payment row's verifikat but the row stays, and is_transaction_booked() keeps calling the bank
-    # row booked. Releasing it here would recreate the half-anchored state of #2061; deciding the invoice's fate is
-    # the payment register's job, so this boundary is asserted, not hidden.
-    state = await tx_state(session, tx)
-    assert state["journal_entry_id"] is None
-    assert state["is_business"] is True
-    assert await scalar(session, "SELECT public.is_transaction_booked(:t)", t=tx) is True
+    # The FK nulls the payment row's verifikat, so it names no verifikat at all and the bank row's money is on no ledger:
+    # every reader answers open, as public.bank_row_anchors does. The invoice's fate stays the payment register's job:
+    # its row is not touched.
+    assert subset(await tx_state(session, tx), RELEASED)
+    assert await scalar(session, "SELECT public.is_transaction_booked(:t)", t=tx) is False
+    payments = await rows(session, "SELECT journal_entry_id, transaction_id FROM public.invoice_payments WHERE invoice_id = :i", i=invoice_id)
+    assert [(p["journal_entry_id"], p["transaction_id"]) for p in payments] == [(None, tx)]
 
   async def test_a_private_row_is_business_false_is_never_touched(self, session: AsyncSession) -> None:
     s = await seed_company(session)

@@ -9,11 +9,12 @@ business_event_entries_guard. The service-role door is a session with no user, w
 What runs now:
 - the helper's case, in full (its warnings are structlog warnings);
 - per scenario, "the old call shape books as before and links nothing", for the seven scenarios whose functions are
-  ported (at the previous pin; their deltas add p_event_ids / p_event_mode);
+  ported (their deltas add p_event_ids / p_event_mode), and with event ids for bulk_book_transactions and
+  match_batch_allocate;
 - the five-argument link_supplier_invoice_to_voucher call.
 
-What waits: the cases that pass event ids (shadow, a refused link under shadow, strict) need the ports' event
-parameters (the deltas of the five posting functions, and the posting mode of bookkeeping.api.18); the IB replacement
+What waits: the other functions' cases that pass event ids (shadow, a refused link under shadow, strict) need the ports'
+event parameters (the deltas of the four posting functions, and the posting mode of bookkeeping.api.18); the IB replacement
 scenario and the ten-argument call wait for import_export's commit_opening_balance_replacement port.
 
 Not ported, under PLAN 4.1 step 4 (no database roles): the helper's grants case and the grants, SECURITY DEFINER,
@@ -48,7 +49,6 @@ pytestmark = pytest.mark.asyncio
 # The ports' event parameters: the deltas of the posting functions still open at this pin, and the posting mode.
 EVENT_PARAMS = ", ".join(
   (
-    "function:bulk_book_transactions",
     "function:link_invoice_to_voucher",
     "api.bookkeeping.posting_mode.posting_events_mode",
   )
@@ -338,11 +338,11 @@ SCENARIOS: list[Any] = [
     marks=pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT),
   ),
 ]
-# The calls with the event arguments: match_batch_allocate, link_supplier_invoice_to_voucher and
+# The calls with the event arguments: bulk_book_transactions, match_batch_allocate, link_supplier_invoice_to_voucher and
 # create_expense_payout_batch take them, the other functions wait for their deltas.
 EVENT_SCENARIOS: list[Any] = [
   scenario
-  if scenario.values[0] in (match_batch, link_supplier_fx, payout)
+  if scenario.values[0] in (bulk_new, bulk_existing, match_batch, link_supplier_fx, payout)
   else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
   for scenario in SCENARIOS
 ]

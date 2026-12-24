@@ -1,4 +1,4 @@
-"""Port of src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (5 cases, 7 rows): find_invoice_match_suggestion
+"""Port of src/lib/invoices/__tests__/invoice-match-suggestion.test.ts (6 cases, 8 rows): find_invoice_match_suggestion
 (api.transactions.invoice_match_suggestion, ported early by banking.api.01), the gates and the returned code +
 candidate shape. The TS's table mock (`setTable('suppliers' | 'supplier_invoices' | 'customers' | 'invoices')`) is
 rows of the company; the invoicing helpers the intercept reaches are owner stubs, faked with their TS behavior while
@@ -12,6 +12,7 @@ import pytest
 from api.models.user import User
 from api.tests.banking.categorize_fakes import insert_row, install_invoicing_fakes
 from api.tests.banking.ingest_world import statements
+from api.tests.port_manifest import behind_pin
 from api.transactions.invoice_match_suggestion import find_invoice_match_suggestion
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -179,3 +180,41 @@ async def test_returns_tx_categorize_suggest_ci_match_for_a_plain_151x_receipt_a
       ]
     },
   }
+
+
+async def _reference_reasons(session: AsyncSession, company: UUID, user: User, numbers: list[str], reference: str) -> list[tuple[str, str]]:
+  """The candidates (invoice_number, match_reason) for a 5 000 kr receipt that carries only a reference."""
+  customer = await insert_row(session, "customers", user_id=user.id, company_id=company, name="Kund AB")
+  for number in numbers:
+    await insert_row(
+      session,
+      "invoices",
+      user_id=user.id,
+      company_id=company,
+      customer_id=customer,
+      invoice_number=number,
+      invoice_date=date(2026, 4, 12),
+      due_date=date(2026, 5, 12),
+      status="sent",
+      remaining_amount=5000,
+      total=5000,
+      currency="SEK",
+      total_sek=5000,
+    )
+  receipt = {**SUPPLIER_PAYMENT, "amount": 5000, "merchant_name": None, "description": "Bankgiro inbetalning", "reference": reference}
+  suggestion = await find_invoice_match_suggestion(
+    session, company, {"transaction": receipt, "debitAccount": "1930", "creditAccount": "1510", "isBusiness": True}, Log()
+  )
+  assert suggestion is not None
+  return [(c["invoice_number"], c["match_reason"]) for c in suggestion["details"]["candidates"]]
+
+
+@behind_pin("files", "src/lib/invoices/ocr-keys.ts", "a reference is read as Bankgirot's length-digit OCR")
+async def test_names_an_invoice_by_bankgirots_length_digit_ocr(session: AsyncSession, company: UUID, user: User) -> None:
+  # 316 + length digit 5 + check digit 8.
+  assert await _reference_reasons(session, company, user, ["316"], "31658") == [("316", "ocr_exact")]
+
+
+async def test_never_names_it_over_an_invoice_the_reference_names_by_its_number(session: AsyncSession, company: UUID, user: User) -> None:
+  # 31658 is also invoice 31658's own number: that reading stands alone.
+  assert await _reference_reasons(session, company, user, ["316", "31658"], "31658") == [("31658", "ocr_exact")]

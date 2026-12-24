@@ -7,6 +7,9 @@ from datetime import datetime
 from typing import Annotated, Any, Literal, NoReturn, TypedDict
 from uuid import UUID
 
+import structlog
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK
@@ -17,7 +20,10 @@ from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
+from api.money import round_ore_double, to_double
 from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
+
+log = structlog.get_logger("agent")
 
 # src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
 # (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
@@ -113,8 +119,7 @@ def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_f
   `write_failure_codes` is a failed database write: its own envelope with the database reason under details.reason.
 
   Ported ahead by tenancy.delta.02 (stubs/tenancy.csv): the settings save's BOOKKEEPING_LOCK_REOPENS_FILED_VAT refusal
-  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys). No Fortknox outcome
-  carries a `remediation` yet, so none is passed on; agent brings that with lib/operations."""
+  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys)."""
   from api.common.error_messages import get_error_message
   from api.common.errors import error_response, error_response_from_code
   from api.common.js_error import UNDEFINED
@@ -142,6 +147,7 @@ def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_f
     details=details if details is not None else UNDEFINED,
     message_sv=message_sv or None,
     message_en=message_en if message_sv and message_en else None,
+    remediation=field("remediation") or None,
   )
 
 
@@ -190,10 +196,11 @@ def assistant_suggestion_from_read(read: dict[str, Any], tx: dict[str, Any], ent
   raise PortStub("src/lib/agent/categorize/read.ts:assistantSuggestionFromRead")
 
 
-def merge_assistant_suggestion(proposals: list[dict[str, Any]], suggestion: dict[str, Any]) -> list[dict[str, Any]]:
-  """mergeAssistantSuggestion: the list without its earlier 'assistant' entry, the suggestion placed before the first
-  catalog proposal when it is at least ASSISTANT_LIKELY, else last."""
-  raise PortStub("src/lib/agent/categorize/read.ts:mergeAssistantSuggestion")
+def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/agent/categorize/candidates.ts candidateFromProposal: a booking proposal as the account candidate the
+  tier-2 selector reasons over, `{account, label, vatTreatment, vatUnknown?, source, confidence, matchReason?}`. Stub
+  (PLAN 4.10), needed by banking.delta.12 (counterparty-refund-direction.test.ts)."""
+  raise PortStub("src/lib/agent/categorize/candidates.ts:candidateFromProposal")
 
 
 async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
@@ -293,6 +300,9 @@ PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/package
 # bookkeeping.tests.07.
 JOURNAL_ENTRIES_STRIKE_LINES = OperationStub("journal-entries.strike-lines", "src/lib/operations/journal-entries.ts:journalEntriesStrikeLines")
 JOURNAL_ENTRIES_CORRECT_METADATA = OperationStub("journal-entries.correct-metadata", "src/lib/operations/journal-entries.ts:journalEntriesCorrectMetadata")
+# journalEntriesRedate of the same file: "Flytta till annat datum" behind v1 and an approved proposal, on
+# {journal_entry_id, new_entry_date}. Needed by banking.tests.06.
+JOURNAL_ENTRIES_REDATE = OperationStub("journal-entries.redate", "src/lib/operations/journal-entries.ts:journalEntriesRedate")
 
 
 # src/lib/operations/accrual-schedules.ts (agent.api.17): the "Ny periodisering" create fields, their period refine
@@ -677,18 +687,32 @@ def result_accounts(accounts: Sequence[str | None]) -> list[str]:
   return sorted({a for a in accounts if a and re.fullmatch(r"[3-8][0-9]{3}", a)})
 
 
-async def load_entry_lines(session: AsyncSession, company_id: Any, journal_entry_id: str | None) -> list[dict[str, Any]]:
-  """src/lib/suggestion-log/inbox.ts loadEntryLines: the posted lines of a verifikat ({account, debit, credit}) for a
-  decision row. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.11: answers no lines, the TS's answer when they
-  cannot be read, while record_inbox_decision records nothing; agent.api.26 ports it."""
-  return []
-
-
 async def reject_superseded_inbox_conversions(session: AsyncSession, company_id: Any, inbox_item_id: Any, supplier_invoice_id: str) -> int:
   """src/lib/pending-operations/supersede.ts rejectSupersededInboxConversions: the staged conversions of an inbox item that
   was registered another way stop looking approvable. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.11: rejects
   none, the TS's answer when they cannot be rejected (it never throws); agent.api.24 ports it."""
   return 0
+
+
+def duplicate_check(verdict: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/suggestion-log/checks.ts duplicateCheck: the booking-time duplicate guard's outcome (DuplicateVerdict) as a
+  check; a bypassed candidate is a warning that names it. A value stub with its TS body (RULINGS ruling 1), needed by
+  banking.delta.16; agent.api.26 replaces it."""
+  kind = verdict["kind"]
+  if kind == "clear":
+    return passed("duplicate")
+  if kind == "allowed_none":
+    # allow_duplicate was set, but no candidate was found: nothing was bypassed.
+    return passed("duplicate", "allow_duplicate")
+  if kind == "detection_failed":
+    return {"id": "duplicate", "result": "warn", "detail": "detection_failed"}
+  if verdict["journal_entry_id"]:
+    candidate = f"journal_entry:{verdict['journal_entry_id']}"
+  elif verdict["transaction_id"]:
+    candidate = f"transaction:{verdict['transaction_id']}"
+  else:
+    candidate = "unknown"
+  return {"id": "duplicate", "result": "warn", "detail": f"{'force' if kind == 'forced' else 'allow_duplicate'}:{candidate}"}
 
 
 async def snapshot_inbox_extraction(session: AsyncSession, company_id: Any, item: Mapping[str, Any]) -> dict[str, Any]:
@@ -718,6 +742,52 @@ async def record_inbox_decision(
   it."""
 
 
+async def load_entry_lines(session: AsyncSession, company_id: Any, journal_entry_id: Any) -> list[dict[str, Any]]:
+  """src/lib/suggestion-log/inbox.ts loadEntryLines: the posted lines ({account, debit, credit}) of a verifikat, for doors
+  that do not have them at hand; [] when they cannot be read. Its TS body, needed by banking.delta.17 (the bulk inbox
+  booking); agent.api.26 replaces it."""
+  if not journal_entry_id:
+    return []
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text("""
+            SELECT l.account_number, l.debit_amount, l.credit_amount
+              FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+             WHERE e.id = CAST(:id AS uuid) AND e.company_id = :c
+          """),
+          {"id": str(journal_entry_id), "c": company_id},
+        )
+      ).all()
+  except DBAPIError as err:
+    log.warning("could not read the booked lines for the decision", companyId=str(company_id), journalEntryId=str(journal_entry_id), error=str(err))
+    return []
+  return [{"account": account, "debit": to_double(debit or 0), "credit": to_double(credit or 0)} for account, debit, credit in rows]
+
+
+def booked_totals(lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+  """src/lib/suggestion-log/inbox-classify.ts bookedTotals: the total and VAT a verifikat books, for doors that post
+  lines rather than an invoice: the larger side once VAT is set aside, and the net of the 26xx lines (a reverse charge's
+  self-assessed pair counts for neither). Its TS body, needed by banking.delta.17; agent.api.26 replaces it."""
+  debit = credit = vat = 0.0
+  for line in lines:
+    if line["account"].startswith("26"):
+      vat = vat + line["debit"] - line["credit"]
+    else:
+      debit += line["debit"]
+      credit += line["credit"]
+  return {"total": round_ore_double(max(debit, credit)), "vat_amount": round_ore_double(abs(vat))}
+
+
+async def refuse_when_pair_booked(session: AsyncSession, company_id: Any, item_id: Any) -> dict[str, Any] | None:
+  """src/lib/operations/inbox-pair-guard.ts refuseWhenPairBooked: the refusal ({ok: False, code, details, message_sv,
+  message_en}) when the other half of an inbox item's purchase, the invoice or the receipt it came with, is booked
+  already. Behaving PortStub (PLAN 4.10), needed by banking.delta.17 (the bulk inbox booking): refuses nothing, the TS's
+  answer when the pairing cannot be read; agent.api.20 ports it."""
+  return None
+
+
 async def get_booking_why_data(session: AsyncSession, company_id: UUID, journal_entry_id: str, *, log: Any) -> dict[str, Any] | None:
   """src/lib/suggestion-log/receipt-display-data.ts getBookingWhyData: what "Därför bokades den så" renders for one
   verifikat (its commit actor, its decisions, the people the view names), or None when the company has no such verifikat.
@@ -738,9 +808,9 @@ def cost_account_for(category: PurchaseCategoryCode, counterparty_account: str |
   return accounts[0] if accounts else None
 
 
-async def refuse_when_pair_booked(session: AsyncSession, company_id: Any, item_id: Any) -> dict[str, Any] | None:
-  """src/lib/operations/inbox-pair-guard.ts refuseWhenPairBooked: the refusal ({ok: False, code, details, message_sv,
-  message_en}) when the other half of an inbox item's purchase, the invoice or the receipt it came with, is booked
-  already. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.08 (the expense claim doors): refuses nothing, the
-  TS's answer when the pairing cannot be read; agent.api.20 ports it."""
-  return None
+async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID | str, today: str) -> dict[str, Any] | None:
+  """src/lib/worklist/categories.ts listSkattekontoPaymentDue: the next skattekonto charge on or after `today` that the synced saldo does
+  not cover, less the bank payments already on their way: SkattekontoPaymentDue {due, charge, balance (None without a snapshot), amount
+  (always above 0), count, ocr (None when no reference can be derived), bankgiro}, or None when nothing is to be paid in. Never raises: a
+  failed read is logged and answers None. Stub (PLAN 4.10) for banking.api.15 (preparing a skattekonto payment)."""
+  raise PortStub("src/lib/worklist/categories.ts:listSkattekontoPaymentDue")

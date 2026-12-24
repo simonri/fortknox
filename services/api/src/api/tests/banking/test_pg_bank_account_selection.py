@@ -1,4 +1,4 @@
-"""Port of tests/pg/bank-account-selection.pg.test.ts (25): the read_bank_configuration and save_bank_account_selection
+"""Port of tests/pg/bank-account-selection.pg.test.ts (42): the read_bank_configuration and save_bank_account_selection
 RPCs (api.cash_accounts.configuration), the promotion they run, and the kept configuration-writer guard.
 
 Caller roles become session contexts (pg_world). Not here: the `anon` row of "denies %s writes" (no anonymous database
@@ -8,6 +8,7 @@ scratch database of this module's own.
 """
 
 import asyncio
+import inspect
 import json
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, replace
@@ -33,7 +34,7 @@ from api.tests.banking.pg_world import (
   subset,
   wait_blocked,
 )
-from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, insert_user, seed_company
+from api.tests.fixtures.pg import Line, Seeded, insert_company_member, insert_posted_journal_entry, insert_user, seed_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -79,7 +80,7 @@ class World:
   async def token(self) -> str:
     return (await self.snapshot())["token"]
 
-  async def save(self, token: str, selections: Any = None, chart: Any = None, actor: UUID | None = None) -> dict[str, Any]:
+  async def save(self, token: str, selections: Any = None, chart: Any = None, actor: UUID | None = None, **initial_sync: Any) -> dict[str, Any]:
     return await save_bank_account_selection_rpc(
       self.session,
       self.owner.company_id,
@@ -88,6 +89,7 @@ class World:
       token,
       json.loads(json.dumps(SELECTION if selections is None else selections)),
       json.loads(json.dumps(CHARTS if chart is None else chart)),
+      **initial_sync,
     )
 
   async def state(self) -> dict[str, Any]:
@@ -544,6 +546,367 @@ class TestAnUncheckedAccountOfAnotherPhysicalAccountYieldsItsLedger:
       c=w.owner.company_id,
     )
     assert held == [{"bank_connection_id": w.connection_id, "external_uid": "selection-a", "iban": ACCOUNTS[0]["iban"]}]
+
+
+# crm#1021: a bank account was allocated 1931 next to the seeded 1930 row (an allocator rule fixed since, crm#129), and
+# both rows were reconciled before the user moved the account to 1930, where the imported history is. The move adopts the
+# 1930 row and retires the account's own row. Sign-offs are append-only history and stay where they are.
+MOVE_B: dict[str, Any] = {**SELECTION[1]}
+CARRIED: dict[str, Any] = {
+  "invoice_payee": True,
+  "payee_iban": ACCOUNTS[0]["iban"],
+  "bank_name": "Testbanken",
+  "clearing_number": "1234",
+  "account_number": "5678901",
+  "bic": "TESTSESS",
+}
+CLEARED: dict[str, Any] = {**dict.fromkeys(CARRIED), "invoice_payee": False}
+
+
+@dataclass(frozen=True, slots=True)
+class MoveWorld(World):
+  async def move(self, ledger: str) -> dict[str, Any]:
+    return await self.save(await self.token(), *move_to(ledger))
+
+  async def seeded_row(self, iban: str | None = None) -> str:
+    return str(
+      await scalar(
+        self.session,
+        """INSERT INTO cash_accounts(company_id, ledger_account, currency, iban, name, is_primary, source)
+           VALUES (:c, '1930', 'SEK', :iban, 'Företagskonto (SEK)', true, 'manual') RETURNING id""",
+        c=self.owner.company_id,
+        iban=iban,
+      )
+    )
+
+  async def on_own_ledger(self) -> str:
+    await self.move("1931")
+    own = next(r for r in await self.rows() if r["external_uid"] == "selection-a")
+    assert subset(own, {"ledger_account": "1931", "bank_connection_id": str(self.connection_id)})
+    return own["id"]
+
+  async def sign_off(self, cash_account_id: str) -> str:
+    id_ = uuid4()
+    await self.sql(
+      """INSERT INTO account_reconciliations(id, company_id, account_key, through_date, signed_by)
+         VALUES (:id, :c, :key, '2026-09-30', :u)""",
+      id=id_,
+      c=self.owner.company_id,
+      key=f"bank:{cash_account_id}",
+      u=self.owner.user_id,
+    )
+    return str(id_)
+
+  async def sign_offs(self) -> list[dict[str, Any]]:
+    return await rows(
+      self.session,
+      "SELECT id::text, account_key, through_date::text, reopened_at FROM account_reconciliations WHERE company_id = :c ORDER BY id",
+      c=self.owner.company_id,
+    )
+
+  async def refused_move(self, actor: UUID | None = None) -> tuple[str | None, str, dict[str, Any]]:
+    """The refusal of moving the account to 1930, which left nothing behind."""
+    before = await self.state()
+    token = await self.token()
+    if actor is not None:
+      await as_user(self.session, actor, self.owner.company_id)
+    refused = await refusal(self.session, self.save(token, *move_to("1930"), actor))
+    if actor is not None:
+      await as_service(self.session)
+    assert await self.state() == before
+    return refused.code, refused.message, json.loads(refused.detail or "{}")
+
+  async def payee_on(self, cash_account_id: str) -> None:
+    await self.sql(
+      """UPDATE cash_accounts SET invoice_payee = true, payee_iban = :iban, bank_name = 'Testbanken', clearing_number = '1234',
+           account_number = '5678901', bic = 'TESTSESS' WHERE id = :id""",
+      id=cash_account_id,
+      iban=ACCOUNTS[0]["iban"],
+    )
+    await self.sql(
+      "INSERT INTO invoice_payee_defaults(company_id, currency, cash_account_id) VALUES (:c, 'SEK', :id)", c=self.owner.company_id, id=cash_account_id
+    )
+
+  async def payee_of(self, cash_account_id: str) -> dict[str, Any]:
+    [found] = await rows(self.session, f"SELECT {', '.join(CARRIED)} FROM cash_accounts WHERE id = :id", id=cash_account_id)
+    return found
+
+  async def defaults(self) -> list[dict[str, Any]]:
+    return await rows(self.session, "SELECT currency, cash_account_id::text FROM invoice_payee_defaults WHERE company_id = :c", c=self.owner.company_id)
+
+
+def move_to(ledger: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+  return [{**SELECTION[0], "ledger_account": ledger}, MOVE_B], charts_for(ledger, MOVE_B["ledger_account"])
+
+
+@pytest_asyncio.fixture
+async def m(w: World) -> MoveWorld:
+  # The imported history on 1930: posted lines the move must leave alone.
+  await insert_posted_journal_entry(w.session, w.owner, voucher_number=0, entry_date=date(2026, 1, 3), lines=[Line("1930", 500, 0), Line("2999", 0, 500)])
+  return MoveWorld(w.session, w.owner, w.voucher_id, w.connection_id)
+
+
+class TestMovingAnAccountOntoTheLedgerAManualOrReleasedRowHolds:
+  async def test_adopts_the_seeded_1930_row_takes_the_account_history_along_and_keeps_both_sign_offs(self, m: MoveWorld) -> None:
+    seeded = await m.seeded_row()
+    own = await m.on_own_ledger()
+    history = sorted([await m.transaction_on(own), await m.transaction_on(own)])
+    # Most of the reported account's rows were ignored as already booked by the import.
+    await m.sql("UPDATE transactions SET is_ignored = true WHERE id = :id", id=history[0])
+    signed = sorted([await m.sign_off(own), await m.sign_off(seeded)])
+    signed_before = await m.sign_offs()
+
+    result = await m.move("1930")
+
+    assert subset(result["accounts"][0], {"uid": "selection-a", "enabled": True, "ledger_account": "1930"})
+    assert result["mirrors"][0] == {
+      "cashAccountId": seeded,
+      "moved": 2,
+      "retired": [{"id": own, "ledger_account": "1931", "outcome": "deleted", "moved": 2}],
+    }
+    rows_after = await m.rows()
+    assert rows_after[0] == row(seeded, "1930", "selection-a", m.connection_id, True)
+    assert own not in [r["id"] for r in rows_after]
+    assert await rows(m.session, "SELECT iban, source FROM cash_accounts WHERE id = :id", id=seeded) == [
+      {"iban": ACCOUNTS[0]["iban"], "source": "enable_banking"}
+    ]
+    assert await m.transactions_of(seeded) == history
+    assert await scalar(m.session, "SELECT is_ignored FROM transactions WHERE id = :id", id=history[0]) is True
+    # Sign-offs are append-only history: none rewritten, re-keyed or removed.
+    assert await m.sign_offs() == signed_before
+    assert sorted(s["id"] for s in signed_before) == signed
+
+  async def test_keeps_a_row_with_booked_transactions_on_its_old_ledger_as_a_manual_row_sign_off_included(self, m: MoveWorld) -> None:
+    seeded = await m.seeded_row()
+    own = await m.on_own_ledger()
+    booked = await m.transaction_on(own, m.voucher_id)
+    open_ = await m.transaction_on(own)
+    await m.sign_off(own)
+
+    result = await m.move("1930")
+
+    assert result["mirrors"][0] == {
+      "cashAccountId": seeded,
+      "moved": 1,
+      "retired": [{"id": own, "ledger_account": "1931", "outcome": "demoted-to-manual", "moved": 1}],
+    }
+    assert await m.transactions_of(seeded) == [open_]
+    assert await m.transactions_of(own) == [booked]
+    assert await rows(m.session, "SELECT ledger_account, bank_connection_id, external_uid FROM cash_accounts WHERE id = :id", id=own) == [
+      {"ledger_account": "1931", "bank_connection_id": None, "external_uid": None}
+    ]
+
+  async def test_moves_an_account_without_an_iban_onto_the_seeded_row_as_well(self, m: MoveWorld) -> None:
+    await m.sql("UPDATE bank_connections SET accounts_data = jsonb_set(accounts_data, '{0}', (accounts_data->0) - 'iban') WHERE id = :id", id=m.connection_id)
+    seeded = await m.seeded_row()
+    own = await m.on_own_ledger()
+    history = [await m.transaction_on(own)]
+    await m.sign_off(own)
+
+    result = await m.move("1930")
+
+    assert subset(result["mirrors"][0], {"cashAccountId": seeded, "retired": [{"id": own, "outcome": "deleted"}]})
+    assert await m.transactions_of(seeded) == history
+
+  async def test_adopts_a_reconciled_row_left_on_a_superseded_connection(self, m: MoveWorld) -> None:
+    old_connection = await m.connection([], status="revoked")
+    await m.sql("UPDATE bank_connections SET superseded_by = :by WHERE id = :id", by=m.connection_id, id=old_connection)
+    released = str(
+      await scalar(
+        m.session,
+        """INSERT INTO cash_accounts(company_id, bank_connection_id, external_uid, ledger_account, currency, iban)
+           VALUES (:c, :b, 'old-a', '1930', 'SEK', :iban) RETURNING id""",
+        c=m.owner.company_id,
+        b=old_connection,
+        iban=ACCOUNTS[0]["iban"],
+      )
+    )
+    await m.sign_off(released)
+    own = await m.on_own_ledger()
+    await m.sign_off(own)
+
+    result = await m.move("1930")
+
+    assert subset(result["mirrors"][0], {"cashAccountId": released, "retired": [{"id": own, "outcome": "deleted"}]})
+    assert subset((await m.rows())[0], {"id": released, "ledger_account": "1930", "external_uid": "selection-a", "bank_connection_id": str(m.connection_id)})
+
+  @pytest.mark.parametrize(
+    "dependency",
+    ["reconciliation-attachment", "invoice-configuration"],
+    ids=["a reconciliation attachment", "invoice payee details and the keeper has its own"],
+  )
+  async def test_refuses_the_move_and_names_the_account_when_its_own_row_has(self, m: MoveWorld, dependency: str) -> None:
+    seeded = await m.seeded_row()
+    own = await m.on_own_ledger()
+    if dependency == "reconciliation-attachment":
+      attachment = uuid4()
+      await m.sql(
+        """INSERT INTO account_reconciliation_attachments(id, company_id, account_key, through_date, uploaded_by, file_name, mime_type,
+             size_bytes, storage_bucket, storage_path, sha256)
+           VALUES (:id, :c, :key, '2026-09-30', :u, 'statement.pdf', 'application/pdf', 0, 'pg-crm-1021', :path, repeat('a', 64))""",
+        id=attachment,
+        c=m.owner.company_id,
+        key=f"bank:{own}",
+        u=m.owner.user_id,
+        path=str(attachment),
+      )
+    else:
+      # Two sets of payee details would have to be merged: that stays a person's call.
+      await m.sql("UPDATE cash_accounts SET bankgiro = '123-4567' WHERE id = :id", id=own)
+      await m.sql("UPDATE cash_accounts SET bankgiro = '765-4321' WHERE id = :id", id=seeded)
+
+    code, message, detail = await m.refused_move()
+
+    assert (code, message) == ("23514", "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES")
+    assert subset(
+      detail,
+      {
+        "ledger_account": "1930",
+        "dependencies": [dependency],
+        "cash_account": {"id": own, "ledger_account": "1931", "iban_last4": "0041", "currency": "SEK", "connection_live": True},
+      },
+    )
+
+  async def test_names_the_account_and_its_bank_when_another_live_connection_syncs_the_same_account_onto_the_ledger(self, m: MoveWorld) -> None:
+    other_id = await m.connection([{"uid": "twin-a", "currency": "SEK", "iban": ACCOUNTS[0]["iban"], "enabled": True, "ledger_account": "1930"}])
+    await m.sql("UPDATE bank_connections SET bank_name = 'Other bank' WHERE id = :id", id=other_id)
+    twin = str(
+      await scalar(
+        m.session,
+        """INSERT INTO cash_accounts(company_id, bank_connection_id, external_uid, ledger_account, currency, iban, name)
+           VALUES (:c, :b, 'twin-a', '1930', 'SEK', :iban, 'Företagskonto') RETURNING id""",
+        c=m.owner.company_id,
+        b=other_id,
+        iban=ACCOUNTS[0]["iban"],
+      )
+    )
+
+    code, message, detail = await m.refused_move()
+
+    assert (code, message) == ("23505", "CASH_ACCOUNT_LEDGER_CLAIMED")
+    assert subset(
+      detail,
+      {
+        "ledger_account": "1930",
+        "cash_account": {"id": twin, "name": "Företagskonto", "bank_name": "Other bank", "iban_last4": "0041", "connection_live": True},
+      },
+    )
+
+  async def test_names_a_manual_row_of_another_physical_account(self, m: MoveWorld) -> None:
+    other = await m.seeded_row("SE0000000000000000000049")
+    await m.sql("UPDATE cash_accounts SET name = 'Sparkonto' WHERE id = :id", id=other)
+
+    code, message, detail = await m.refused_move()
+
+    assert (code, message) == ("23514", "CASH_ACCOUNT_KEEPER_IDENTITY_CONFLICT")
+    assert subset(detail, {"ledger_account": "1930", "cash_account": {"id": other, "name": "Sparkonto", "iban_last4": "0049", "connection_live": False}})
+
+
+# crm#1445: connecting the bank made the account's own row the invoice payee (the account's details and the SEK default)
+# while its history was on the keeper. Those details describe the account, so they move with it.
+class TestThePayeeDetailsOfTheAccountMoveWithIt:
+  async def test_carries_the_payee_details_and_the_default_onto_the_keeper_and_retires_the_row(self, m: MoveWorld) -> None:
+    seeded = await m.seeded_row()
+    own = await m.on_own_ledger()
+    await m.payee_on(own)
+    # A feed copy of a row the keeper already holds, ignored before the move.
+    copy = await m.transaction_on(own)
+    await m.sql("UPDATE transactions SET is_ignored = true WHERE id = :id", id=copy)
+
+    result = await m.move("1930")
+
+    assert result["mirrors"][0] == {
+      "cashAccountId": seeded,
+      "moved": 1,
+      "retired": [{"id": own, "ledger_account": "1931", "outcome": "deleted", "moved": 1}],
+    }
+    assert await m.payee_of(seeded) == CARRIED
+    assert await m.defaults() == [{"currency": "SEK", "cash_account_id": seeded}]
+    assert await m.transactions_of(seeded) == [copy]
+
+  async def test_leaves_a_row_kept_for_its_booked_history_without_the_payee_details(self, m: MoveWorld) -> None:
+    seeded = await m.seeded_row()
+    own = await m.on_own_ledger()
+    await m.payee_on(own)
+    await m.transaction_on(own, m.voucher_id)
+
+    result = await m.move("1930")
+
+    assert subset(result["mirrors"][0], {"cashAccountId": seeded, "retired": [{"id": own, "outcome": "demoted-to-manual"}]})
+    assert await m.payee_of(seeded) == CARRIED
+    assert await m.payee_of(own) == CLEARED
+    assert await m.defaults() == [{"currency": "SEK", "cash_account_id": seeded}]
+
+  async def test_still_refuses_a_member_who_may_not_change_where_invoices_are_paid(self, m: MoveWorld) -> None:
+    await m.seeded_row()
+    own = await m.on_own_ledger()
+    await m.payee_on(own)
+    member = await insert_user(m.session)
+    await insert_company_member(m.session, m.owner.company_id, member, "member")
+
+    code, message, detail = await m.refused_move(member)
+
+    assert (code, message) == ("23514", "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES")
+    assert subset(detail, {"dependencies": ["invoice-configuration", "invoice-default"], "cash_account": {"id": own}})
+
+
+class TestTheFirstSyncWindowIsSavedWithTheActivation:
+  async def window(self, w: World) -> dict[str, Any]:
+    [found] = await rows(
+      w.session,
+      """SELECT status, initial_sync_requested_from::text AS requested_from, initial_sync_lookback_days AS lookback_days
+           FROM bank_connections WHERE id = :id""",
+      id=w.connection_id,
+    )
+    return found
+
+  async def test_writes_the_picked_window_in_the_statement_that_activates_the_connection(self, w: World) -> None:
+    await w.save(await w.token(), initial_sync={"requested_from": "2026-01-01", "lookback_days": 180})
+    assert await self.window(w) == {"status": "active", "requested_from": "2026-01-01", "lookback_days": 180}
+
+  async def test_still_answers_the_six_argument_call_and_then_saves_no_window(self, w: World) -> None:
+    await w.save(await w.token())
+    assert await self.window(w) == {"status": "active", "requested_from": None, "lookback_days": None}
+
+  async def test_leaves_the_window_of_an_active_connection_alone_on_a_later_selection_save(self, w: World) -> None:
+    await w.save(await w.token(), initial_sync={"requested_from": "2026-01-01", "lookback_days": 180})
+    await w.save(await w.token(), initial_sync={"requested_from": "2026-06-01", "lookback_days": 30})
+    assert subset(await self.window(w), {"requested_from": "2026-01-01", "lookback_days": 180})
+
+  async def test_keeps_the_window_of_a_done_first_import_when_a_renewal_activates_the_connection_again(self, w: World) -> None:
+    await w.sql(
+      """UPDATE bank_connections SET initial_sync_completed_at = now(), initial_sync_requested_from = '2025-10-01',
+           initial_sync_lookback_days = 120 WHERE id = :id""",
+      id=w.connection_id,
+    )
+    await w.save(await w.token(), initial_sync={"requested_from": "2026-06-01", "lookback_days": 30})
+    assert await self.window(w) == {"status": "active", "requested_from": "2025-10-01", "lookback_days": 120}
+
+  @pytest.mark.parametrize(
+    "invalid",
+    [
+      [1],
+      {"lookback_days": 30},
+      {"requested_from": "2999-01-01", "lookback_days": 30},
+      {"requested_from": "2026-01-01", "lookback_days": 0},
+      {"requested_from": "2026-01-01", "lookback_days": 1.5},
+      {"requested_from": "2026-01-01", "lookback_days": "30"},
+      {"requested_from": "2026-01-01", "lookback_days": 366},
+    ],
+    ids=["not an object", "a missing date", "a date in the future", "zero days", "a fraction of a day", "days as text", "more than a year"],
+  )
+  async def test_refuses_without_a_write(self, w: World, invalid: Any) -> None:
+    before = await w.state()
+    token = await w.token()
+    refused = await refusal(w.session, w.save(token, initial_sync=invalid))
+    assert (refused.code, refused.message) == ("22023", "BANK_SELECTION_INVALID")
+    assert await w.state() == before
+
+  async def test_leaves_no_sql_signature_behind_and_the_window_optional(self, w: World) -> None:
+    # The TS pinned the grants of the seven-argument signature and that the six-argument one is gone.
+    count = "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = :name"
+    assert await scalar(w.session, count, name="save_bank_account_selection") == 0
+    assert inspect.signature(save_bank_account_selection_rpc).parameters["initial_sync"].default is None
 
 
 # ── Configuration writers and company coordination: two connections that really commit ──────────────────────

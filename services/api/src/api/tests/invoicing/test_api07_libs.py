@@ -285,15 +285,15 @@ class TestPlanTransactionInvoiceMatchCrossCurrency:
     rates.result = {"currency": "EUR", "rate": Decimal(11), "date": "2026-09-30"}
     ok = await plan_transaction_invoice_match(SESSION, sek_tx(1100), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
     assert ok["ok"] is True
-    assert ok["fx"] == {"required": True, "rate": 11, "paidInInvoiceCurrency": 100}
+    assert ok["fx"] == {"required": True, "rate": 11, "paidInInvoiceCurrency": 100, "source": "riksbanken"}
     assert ok["paidAmount"] == 100
     assert rates.calls[0] == ("EUR", "2026-09-30", SESSION)
 
-    # 1105 SEK = 100.4545 EUR: a sub-unit overshoot, still refused cross-currency.
-    over = await plan_transaction_invoice_match(SESSION, sek_tx(1105), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
+    # 1150 SEK = 104.5455 EUR: outside the full-settlement band, still refused cross-currency (no öre band).
+    over = await plan_transaction_invoice_match(SESSION, sek_tx(1150), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
     assert over["ok"] is False
     assert (over["code"], over["currency"], over["absorbsOre"]) == ("MATCH_AMOUNT_EXCEEDS_REMAINING", "EUR", False)
-    assert over["details"]["transaction_amount"] == Decimal("100.4545")
+    assert over["details"]["transaction_amount"] == Decimal("104.5455")
 
   async def test_reports_an_unavailable_rate_instead_of_guessing_one(self, rates: RateMock) -> None:
     rates.result = None
@@ -317,7 +317,7 @@ class TestPlanTransactionInvoiceMatchCrossCurrency:
       {"currency": "SEK", "total": 1100, "paid_amount": 0, "remaining_amount": 1100},
     )
     assert r["ok"] is True
-    assert r["fx"] == {"required": True, "rate": 1, "paidInInvoiceCurrency": 1100}
+    assert r["fx"] == {"required": True, "rate": 1, "paidInInvoiceCurrency": 1100, "source": "riksbanken"}
     assert r["paidAmount"] == 1100
 
 

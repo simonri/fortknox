@@ -1,16 +1,29 @@
-// Port of Accounted's src/components/transactions/__tests__/review-underlag.test.ts (banking.web.06, ported early by banking.web.02).
+// Port of Accounted's src/components/transactions/__tests__/review-underlag.test.ts (banking.delta.06, ported early by banking.delta.05).
 
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { UploadedFile } from "@/components/bookkeeping/DocumentUploadZone";
 import type { AvailableInboxDoc } from "@/components/bookkeeping/InboxDocumentPicker";
+import type { UnderlagFacts } from "@/lib/transactions/underlag-read";
 import {
   type CarriedUnderlag,
   carriedDocumentIds,
+  heldUnderlag,
+  pinRefused,
+  pinUnderlag,
+  readAfterPin,
+  readAfterUnpin,
+  removedUpload,
+  shownUnderlag,
+  transactionUnderlagId,
   underlagForReview,
+  underlagLinkTargets,
   underlagToCarry,
+  unpinUnderlag,
   uploadInFlight,
+  withInboxDoc,
+  withoutDocument,
 } from "./review-underlag";
 
 /**
@@ -145,54 +158,463 @@ describe("uploadInFlight", () => {
   });
 });
 
-// Fortknox: the page is the /transactions route file. The wiring block runs once QuickReviewDialog (banking.web.05)
-// and the page have landed; until then it is skipped.
-const DIALOG_PATH = path.resolve(__dirname, "./QuickReviewDialog.tsx");
-const PAGE_PATH = path.resolve(__dirname, "../../routes/_app/transactions.tsx");
-const wired = fs.existsSync(DIALOG_PATH) && fs.existsSync(PAGE_PATH);
-
-describe.skipIf(!wired)("wiring", () => {
-  const DIALOG_SRC = wired ? fs.readFileSync(DIALOG_PATH, "utf8") : "";
-  const PAGE_SRC = wired ? fs.readFileSync(PAGE_PATH, "utf8") : "";
-
-  it("the dialog opens with the carried underlag attached and does not read it again", () => {
-    expect(DIALOG_SRC).toMatch(
-      /useState<UploadedFile\[\]>\(\(\) => carriedUnderlag\?\.files \?\? \[\]\)/,
-    );
-    expect(DIALOG_SRC).toMatch(
-      /useState<AvailableInboxDoc\[\]>\(\(\) => carriedUnderlag\?\.inboxDocs \?\? \[\]\)/,
-    );
-    expect(DIALOG_SRC).toContain(
-      "setPickedInboxDocs(carriedUnderlag?.inboxDocs ?? [])",
-    );
-    expect(DIALOG_SRC).toContain("carriedDocIds.has(readDocId)");
+/**
+ * crm#1101: a document attached in a booking dialog lived in the dialog's
+ * state until the booking linked it, so closing the dialog forgot it. The
+ * first one is now the transaction's own underlag the moment it lands
+ * (pinned through the attach route; the orderings are in
+ * underlag-controller.test.ts); a row pins one document, so the rest are
+ * only held, and the booking links them all.
+ */
+describe("transactionUnderlagId", () => {
+  it("takes what this dialog pinned or took off over everything else", () => {
+    expect(
+      transactionUnderlagId({
+        session: "doc-new",
+        read: "doc-read",
+        rowPin: "doc-row",
+      }),
+    ).toBe("doc-new");
+    // Taken off here: none, whatever the read or the row still say.
+    expect(
+      transactionUnderlagId({
+        session: null,
+        read: "doc-read",
+        rowPin: "doc-row",
+      }),
+    ).toBeNull();
   });
 
-  it('"Byt" hands over what underlagToCarry keeps, and waits for an upload in flight', () => {
-    expect(DIALOG_SRC).toContain(
-      "onChangeTemplate(underlagToCarry({ files: uploadedFiles, inboxDocs: pickedInboxDocs }))",
+  it('then the route read (pinned or matched in the inkorg), its "none" included', () => {
+    expect(transactionUnderlagId({ read: "doc-matched", rowPin: null })).toBe(
+      "doc-matched",
     );
-    expect(DIALOG_SRC).toContain("disabled={uploadInFlight(uploadedFiles)}");
+    // The list's pin went stale (detached elsewhere): the read wins.
+    expect(transactionUnderlagId({ read: null, rowPin: "doc-row" })).toBeNull();
+  });
+
+  it("and the row pin only while the read is on its way", () => {
+    expect(transactionUnderlagId({ rowPin: "doc-row" })).toBe("doc-row");
+    expect(transactionUnderlagId({})).toBeNull();
+  });
+});
+
+describe("readAfterPin / readAfterUnpin", () => {
+  it("shows the pin to every reader of the route before its revalidation lands", () => {
+    expect(readAfterPin(undefined, "doc-1", "kvitto.pdf")).toEqual({
+      source: "pinned",
+      document: { id: "doc-1", file_name: "kvitto.pdf", mime_type: null },
+      inbox_item_id: null,
+      facts: null,
+    });
+  });
+
+  it("never carries another document's facts onto the pin", () => {
+    const facts: UnderlagFacts = {
+      supplier: null,
+      date: null,
+      total: 125,
+      subtotal: 100,
+      vat_amount: 25,
+      vat_rate: 25,
+      currency: "SEK",
+      kind: null,
+    };
+    const before = {
+      source: "matched" as const,
+      document: { id: "doc-old", file_name: "a.pdf", mime_type: null },
+      inbox_item_id: "inbox-1",
+      facts,
+    };
+    expect(readAfterPin(before, "doc-new", "b.pdf").facts).toBeNull();
+    expect(
+      readAfterPin(
+        {
+          ...before,
+          document: { id: "doc-new", file_name: "b.pdf", mime_type: null },
+        },
+        "doc-new",
+        "b.pdf",
+      ).facts,
+    ).toBe(facts);
+  });
+
+  it("shows no underlag once it was taken off", () => {
+    expect(readAfterUnpin()).toEqual({
+      source: null,
+      document: null,
+      inbox_item_id: null,
+      facts: null,
+    });
+  });
+});
+
+describe("heldUnderlag", () => {
+  const pinnedUpload = upload({ id: "doc-pinned", uploadKey: "upload-1" });
+  const second = upload({
+    id: "doc-second",
+    uploadKey: "upload-2",
+    fileName: "second.pdf",
+  });
+  const pick = inboxDoc();
+
+  it("leaves out the transaction's own underlag, which the row keeps", () => {
+    expect(
+      heldUnderlag(
+        { files: [pinnedUpload, second], inboxDocs: [pick] },
+        "doc-pinned",
+      ),
+    ).toEqual({
+      files: [second],
+      inboxDocs: [pick],
+    });
+    expect(
+      heldUnderlag({ files: [second], inboxDocs: [pick] }, "doc-inbox-1"),
+    ).toEqual({ files: [second], inboxDocs: [] });
+  });
+
+  it("holds everything when the row has no underlag (its pin failed)", () => {
+    const attached = { files: [pinnedUpload, second], inboxDocs: [pick] };
+    expect(heldUnderlag(attached, null)).toBe(attached);
+  });
+
+  it('so "Byt" never carries the row\'s own underlag into the next review', () => {
+    expect(
+      underlagToCarry(
+        heldUnderlag({ files: [pinnedUpload], inboxDocs: [] }, "doc-pinned"),
+      ),
+    ).toBeNull();
+    expect(
+      underlagToCarry(
+        heldUnderlag(
+          { files: [pinnedUpload, second], inboxDocs: [] },
+          "doc-pinned",
+        ),
+      ),
+    ).toEqual({
+      files: [second],
+      inboxDocs: [],
+    });
+  });
+});
+
+describe("underlagLinkTargets", () => {
+  it("links finished uploads, then picks with the inbox item each consumes, all against the row", () => {
+    const attached = {
+      files: [
+        upload({ id: "doc-a", fileName: "a.pdf", uploadKey: "upload-a" }),
+        upload({ id: undefined, status: "uploading", uploadKey: "upload-b" }),
+        upload({ id: undefined, status: "error", uploadKey: "upload-c" }),
+      ],
+      inboxDocs: [
+        inboxDoc(),
+        inboxDoc({
+          document_id: "doc-inbox-2",
+          inbox_item_id: "inbox-2",
+          supplier_name: null,
+          file_name: "kvitto.jpg",
+        }),
+      ],
+    };
+    expect(underlagLinkTargets(attached, "tx-1")).toEqual([
+      { documentId: "doc-a", fileName: "a.pdf", transactionId: "tx-1" },
+      {
+        documentId: "doc-inbox-1",
+        fileName: "Leverantör AB",
+        inboxItemId: "inbox-1",
+        transactionId: "tx-1",
+      },
+      {
+        documentId: "doc-inbox-2",
+        fileName: "kvitto.jpg",
+        inboxItemId: "inbox-2",
+        transactionId: "tx-1",
+      },
+    ]);
+  });
+
+  it("links the document pinned to the row as well: an anchor the booking route failed to make is then reported", () => {
+    const pinned = upload({
+      id: "doc-pinned",
+      uploadKey: "upload-1",
+      fileName: "kvitto.pdf",
+    });
+    const second = upload({
+      id: "doc-second",
+      uploadKey: "upload-2",
+      fileName: "second.pdf",
+    });
+    expect(
+      underlagLinkTargets(
+        { files: [pinned, second], inboxDocs: [] },
+        "tx-1",
+      ).map((t) => t.documentId),
+    ).toEqual(["doc-pinned", "doc-second"]);
+  });
+
+  it("links nothing when nothing is attached", () => {
+    expect(underlagLinkTargets({ files: [], inboxDocs: [] }, "tx-1")).toEqual(
+      [],
+    );
+  });
+});
+
+describe("withoutDocument", () => {
+  it("takes the document out of the uploads and the picks, and keeps the rest", () => {
+    const attached = {
+      files: [
+        upload({ id: "a", uploadKey: "ua" }),
+        upload({ id: "b", uploadKey: "ub" }),
+      ],
+      inboxDocs: [
+        inboxDoc({ document_id: "a" }),
+        inboxDoc({ document_id: "c", inbox_item_id: "inbox-c" }),
+      ],
+    };
+    expect(withoutDocument(attached, "a")).toEqual({
+      files: [upload({ id: "b", uploadKey: "ub" })],
+      inboxDocs: [inboxDoc({ document_id: "c", inbox_item_id: "inbox-c" })],
+    });
+  });
+
+  it("changes nothing for a document that is not attached", () => {
+    const attached = { files: [upload()], inboxDocs: [inboxDoc()] };
+    expect(withoutDocument(attached, "other")).toEqual(attached);
+  });
+});
+
+describe("withInboxDoc", () => {
+  it("adds a pick once", () => {
+    const once = withInboxDoc({ files: [], inboxDocs: [] }, inboxDoc());
+    expect(once.inboxDocs).toEqual([inboxDoc()]);
+    expect(withInboxDoc(once, inboxDoc())).toBe(once);
+  });
+});
+
+describe("shownUnderlag", () => {
+  const none = { documentId: null, fileName: null };
+
+  it("shows the row's own underlag first, with the name the route read", () => {
+    expect(
+      shownUnderlag(
+        { files: [upload()], inboxDocs: [] },
+        { documentId: "own", fileName: "kvitto.pdf" },
+      ),
+    ).toEqual({
+      documentId: "own",
+      mime: null,
+      fileName: "kvitto.pdf",
+    });
+  });
+
+  it("else the first finished upload, with its own type and name", () => {
+    const pending = upload({
+      id: undefined,
+      status: "uploading",
+      uploadKey: "u0",
+    });
+    const done = upload({
+      id: "up",
+      file: { type: "image/jpeg" } as File,
+      fileName: "foto.jpg",
+    });
+    expect(
+      shownUnderlag({ files: [pending, done], inboxDocs: [inboxDoc()] }, none),
+    ).toEqual({
+      documentId: "up",
+      mime: "image/jpeg",
+      fileName: "foto.jpg",
+    });
+  });
+
+  it("else the first pick, with its file name", () => {
+    expect(shownUnderlag({ files: [], inboxDocs: [inboxDoc()] }, none)).toEqual(
+      {
+        documentId: "doc-inbox-1",
+        mime: null,
+        fileName: "receipt.pdf",
+      },
+    );
+  });
+
+  it("shows nothing when nothing is attached", () => {
+    expect(shownUnderlag({ files: [], inboxDocs: [] }, none)).toEqual({
+      documentId: null,
+      mime: null,
+      fileName: null,
+    });
+  });
+});
+
+describe("removedUpload", () => {
+  const own = upload({ id: "doc-own", uploadKey: "upload-own" });
+  const other = upload({ id: "doc-other", uploadKey: "upload-other" });
+
+  it("reads the x in the upload list as a removal of that finished upload", () => {
+    expect(removedUpload([own, other], [other])).toBe(own);
+    expect(removedUpload([own, other], [own])).toBe(other);
+  });
+
+  it("matches on uploadKey: the same upload in another state, or a new drop, is no removal", () => {
+    const stillUploading = {
+      ...own,
+      id: undefined,
+      status: "uploading" as const,
+    };
+    expect(removedUpload([own, other], [stillUploading, other])).toBeNull();
+    expect(removedUpload([own], [own, other])).toBeNull();
+  });
+
+  it("is null for an upload that never got a document id", () => {
+    const failed = upload({
+      id: undefined,
+      status: "error",
+      uploadKey: "upload-failed",
+    });
+    expect(removedUpload([failed, other], [other])).toBeNull();
+  });
+});
+
+describe("pinRefused", () => {
+  it("reads a 4xx as a refusal the booking would meet too, and offline or a server error as not one", () => {
+    expect(pinRefused(409)).toBe(true);
+    expect(pinRefused(404)).toBe(true);
+    expect(pinRefused(0)).toBe(false);
+    expect(pinRefused(500)).toBe(false);
+    expect(pinRefused(503)).toBe(false);
+  });
+});
+
+describe("pinUnderlag / unpinUnderlag", () => {
+  function response(status: number, body: unknown = {}): Response {
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => body,
+    } as Response;
+  }
+
+  it('pins through the attach route, the one "Matcha mot underlag" and the agent use', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(200, { data: {} }));
+    await expect(pinUnderlag("tx-1", "doc-1", fetchImpl)).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "/transactions/tx-1/attach-document",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document_id: "doc-1" }),
+      },
+    );
+  });
+
+  it("takes it off with DELETE on the same route", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(200, { data: {} }));
+    await expect(unpinUnderlag("tx-1", fetchImpl)).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "/transactions/tx-1/attach-document",
+      { method: "DELETE" },
+    );
+  });
+
+  it("hands a refusal back with its status and envelope, and never throws", async () => {
+    const refusal = {
+      error: {
+        code: "DOC_DETACH_POSTED",
+        message: "Underlaget är redan räkenskapsinformation.",
+      },
+    };
+    await expect(
+      unpinUnderlag("tx-1", vi.fn().mockResolvedValue(response(409, refusal))),
+    ).resolves.toEqual({
+      ok: false,
+      status: 409,
+      body: refusal,
+    });
+    await expect(
+      pinUnderlag(
+        "tx-1",
+        "doc-1",
+        vi.fn().mockRejectedValue(new Error("offline")),
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      status: 0,
+      body: null,
+    });
+  });
+});
+
+// Fortknox: biome wraps lines, adds semicolons and trailing commas and writes double quotes, so the pins compare the
+// code with all of that taken out.
+const flat = (s: string) =>
+  s
+    .replace(/[\s;]/g, "")
+    .replace(/'/g, '"')
+    .replace(/,([)}\]])/g, "$1");
+
+describe("wiring", () => {
+  const DIALOG_SRC = flat(
+    fs.readFileSync(path.resolve(__dirname, "QuickReviewDialog.tsx"), "utf8"),
+  );
+  const PAGE_SRC = flat(
+    fs.readFileSync(
+      path.resolve(__dirname, "../../routes/_app/transactions.tsx"),
+      "utf8",
+    ),
+  );
+
+  it("the dialog opens with the carried underlag attached and does not read it again", () => {
+    expect(DIALOG_SRC).toContain(
+      flat("useState<UploadedFile[]>(() => carriedUnderlag?.files ?? [])"),
+    );
+    expect(DIALOG_SRC).toContain(
+      flat(
+        "useState<AvailableInboxDoc[]>(() => carriedUnderlag?.inboxDocs ?? [])",
+      ),
+    );
+    expect(DIALOG_SRC).toContain(
+      flat("setPickedInboxDocs(carriedUnderlag?.inboxDocs ?? [])"),
+    );
+    expect(DIALOG_SRC).toContain(flat("carriedDocIds.has(readDocId)"));
+  });
+
+  it('"Byt" hands over the held underlag (the row carries its own), and waits for an upload or a pin in flight', () => {
+    expect(DIALOG_SRC).toContain(
+      flat("onChangeTemplate(underlagToCarry(held))"),
+    );
+    expect(DIALOG_SRC).toContain(
+      flat("disabled={uploadInFlight(uploadedFiles) || underlagState.busy}"),
+    );
   });
 
   it('the page carries it from "Byt" to the review its picker opens, and nowhere else', () => {
-    expect(PAGE_SRC).toMatch(
-      /function handleChangeTemplate\(underlag: ReviewUnderlag \| null\)/,
+    expect(PAGE_SRC).toContain(
+      flat("function handleChangeTemplate(underlag: ReviewUnderlag | null)"),
     );
     expect(PAGE_SRC).toContain(
-      "setTemplatePickerUnderlag(underlag ? { ...underlag, transactionId: quickReview.transaction.id } : null)",
-    );
-    expect(PAGE_SRC).toMatch(
-      /underlagForReview\(templatePickerUnderlag, \{\s*transactionId: transaction\.id,\s*fromPicker: templatePickerOpen,\s*\}\)/,
+      flat(
+        "setTemplatePickerUnderlag(underlag ? { ...underlag, transactionId: quickReview.transaction.id } : null)",
+      ),
     );
     expect(PAGE_SRC).toContain(
-      "carriedUnderlag={quickReview?.underlag ?? null}",
+      flat(
+        "underlagForReview(templatePickerUnderlag, {transactionId: transaction.id,fromPicker: templatePickerOpen,})",
+      ),
+    );
+    expect(PAGE_SRC).toContain(
+      flat("carriedUnderlag={quickReview?.underlag ?? null}"),
     );
     // A picker opened from the row starts without a carried underlag.
     const openCategoryDialog = PAGE_SRC.slice(
-      PAGE_SRC.indexOf("function openCategoryDialog("),
-      PAGE_SRC.indexOf("function openReview("),
+      PAGE_SRC.indexOf(flat("function openCategoryDialog(")),
+      PAGE_SRC.indexOf(flat("function openReview(")),
     );
-    expect(openCategoryDialog).toContain("setTemplatePickerUnderlag(null)");
+    expect(openCategoryDialog).toContain(
+      flat("setTemplatePickerUnderlag(null)"),
+    );
   });
 });

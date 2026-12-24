@@ -3,6 +3,8 @@
 The scoring helpers (CONFIDENCE, amountsMatchExact, amountsMatchFuzzy, customerNameMatches,
 descriptionMentionsReference) were ported early by invoicing.api.01 for voucher-matching.ts; invoicing.api.06 adds
 the matcher itself (calculateMatchScore, findInvoiceMatchCandidates, findMatchingInvoices, getBestInvoiceMatch).
+banking.delta.18 split it, as f55bc8614 does, into the pool a batch reads once (load_invoice_match_pool) and the pure scoring of
+one row against it (match_invoice_candidates, best_invoice_match); the scoring rules are still b0b481b9d's (invoicing.delta.15).
 
 Amounts are the doubles PostgREST handed the TS; the comparisons run on floats as the TS did. Invoice rows are the
 PostgREST JSON shape (pg_row), with the `customer` and `credit_notes` embeds.
@@ -213,20 +215,17 @@ _PAID_SQL = text("""
 """)
 
 
-async def find_invoice_match_candidates(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any]) -> InvoiceMatchResult:
-  """findInvoiceMatchCandidates: the open customer invoices an income bank row may pay, sorted by confidence (ties
-  prefer the invoice asking to be paid to the account the money landed on), plus the foreign-currency invoices
-  withheld for a missing SEK conversion."""
-  if _amount(transaction.get("amount")) <= 0:
-    return _empty_result()
-
+async def load_invoice_match_pool(session: AsyncSession, company_id: Any) -> dict[str, Any]:
+  """loadInvoiceMatchPool: the open, payable customer invoices of a company, {invoices: [...]} ordered by id, read once for a
+  whole batch of bank rows. A failed invoice read is an empty pool; a failed payment-voucher read raises, because without it a
+  status-leaked paid invoice would be offered again."""
   # Proformas, delivery notes and quotes are never receivables. One SELECT ordered by id, as the pages were; a failed
   # read answers no matches.
   try:
     async with session.begin_nested():
       invoices = [pg_row(r) for r in (await session.execute(_CANDIDATES_SQL, {"c": str(company_id)})).mappings().all()]
   except DBAPIError:
-    return _empty_result()
+    return {"invoices": []}
 
   # Defensive filter: an invoice credited by a live credit note, or a sent/overdue invoice whose payment voucher
   # exists although the status leaked, would double-book the receipt. Partially paid invoices take more payments.
@@ -243,8 +242,15 @@ async def find_invoice_match_candidates(session: AsyncSession, company_id: Any, 
     async with session.begin_nested():
       rows = (await session.execute(_PAID_SQL, {"c": str(company_id), "ids": full_candidate_ids})).all()
     paid_ids = {str(row.invoice_id) for row in rows}
-  filtered_invoices = [inv for inv in payable_invoices if str(inv["id"]) not in paid_ids]
-  if not filtered_invoices:
+  return {"invoices": [inv for inv in payable_invoices if str(inv["id"]) not in paid_ids]}
+
+
+def match_invoice_candidates(transaction: Mapping[str, Any], pool: Mapping[str, Any]) -> InvoiceMatchResult:
+  """matchInvoiceCandidates: score one income bank row against a loaded pool. The candidates sorted by confidence (ties prefer the
+  invoice asking to be paid to the account the money landed on), plus the foreign-currency invoices withheld for a missing SEK
+  conversion. Pure."""
+  filtered_invoices = pool["invoices"]
+  if _amount(transaction.get("amount")) <= 0 or not filtered_invoices:
     return _empty_result()
 
   matches: list[InvoiceMatch] = []
@@ -320,6 +326,19 @@ async def find_invoice_match_candidates(session: AsyncSession, company_id: Any, 
   matches.sort(key=lambda m: (-m["confidence"], -prefers(m)))
 
   return {"matches": matches, "unconvertedFxCount": len(unconverted_fx_invoices), "unconvertedFxInvoices": unconverted_fx_invoices}
+
+
+def best_invoice_match(transaction: Mapping[str, Any], pool: Mapping[str, Any], min_confidence: float = 0.80) -> InvoiceMatch | None:
+  """bestInvoiceMatch: the highest-confidence match for one bank row when it reaches `min_confidence`, else None. Pure."""
+  matches = match_invoice_candidates(transaction, pool)["matches"]
+  return matches[0] if matches and matches[0]["confidence"] >= min_confidence else None
+
+
+async def find_invoice_match_candidates(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any]) -> InvoiceMatchResult:
+  """findInvoiceMatchCandidates: one row against its own read of the pool."""
+  if _amount(transaction.get("amount")) <= 0:
+    return _empty_result()
+  return match_invoice_candidates(transaction, await load_invoice_match_pool(session, company_id))
 
 
 async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> InvoiceMatch | None:

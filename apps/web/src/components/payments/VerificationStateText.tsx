@@ -1,14 +1,10 @@
 "use client";
 
+// Port of Accounted's src/components/payments/VerificationStateText.tsx (banking.web.11, ported early by tenancy.web.09).
 import { useTranslations } from "use-intl";
 import { useFormat } from "@/lib/hooks/use-format";
 import type { VerificationState } from "@/lib/payments/orders/verification-state";
 import { formatDateTime } from "@/lib/utils";
-
-/**
- * Port of Accounted's src/components/payments/VerificationStateText.tsx (banking.web.11's row), ported ahead whole by
- * tenancy.web.09 for BankPaymentsSettingsContent. Row: docs/port/manifest/stubs/tenancy.csv.
- */
 
 /** What the sentence needs: the derived state and its dates (GET .../verification). */
 export interface VerificationStateLike {

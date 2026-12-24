@@ -1,14 +1,16 @@
 """Ports of three small banking lib suites whose subjects were ported early (banking.api.01 / .03):
 
-- src/lib/bank-sync/__tests__/initial-sync-error.test.ts (5 cases): classifyInitialSyncError.
-- src/lib/bank-sync/__tests__/mirror-card-account.test.ts (4 cases): isMirrorCardAccount, MIRROR_CARD_ACCOUNT_NAMES.
-- src/lib/cash-accounts/__tests__/ledger-slots.test.ts (7 cases): overflowLedgerSlots, bankLedgerName,
-  holderAdoptableBy.
+- src/lib/bank-sync/__tests__/initial-sync-error.test.ts (6 cases): classifyInitialSyncError.
+- src/lib/bank-sync/__tests__/mirror-card-account.test.ts (8 cases): isMirrorCardAccount, isSyncedAccount, MIRROR_CARD_ACCOUNT_NAMES.
+- src/lib/cash-accounts/__tests__/ledger-slots.test.ts (19 cases): overflowLedgerSlots, bankLedgerName,
+  holderAdoptableBy, paymentDetailsPointAt, seededRowBelongsToAnother.
 """
 
-from api.cash_accounts.ledger_slots import bank_ledger_name, holder_adoptable_by, overflow_ledger_slots
-from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_TIMEOUT, classify_initial_sync_error
-from api.open_banking.mirror_card_account import MIRROR_CARD_ACCOUNT_NAMES, is_mirror_card_account
+from typing import Any
+
+from api.cash_accounts.ledger_slots import bank_ledger_name, holder_adoptable_by, overflow_ledger_slots, payment_details_point_at, seeded_row_belongs_to_another
+from api.cash_accounts.mirror_card_account import MIRROR_CARD_ACCOUNT_NAMES, is_mirror_card_account, is_synced_account
+from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_INCOMPLETE, INITIAL_SYNC_TIMEOUT, classify_initial_sync_error
 
 
 class TestClassifyInitialSyncError:
@@ -17,6 +19,9 @@ class TestClassifyInitialSyncError:
 
   def test_reads_the_timeout_code(self) -> None:
     assert classify_initial_sync_error(INITIAL_SYNC_TIMEOUT) == "timeout"
+
+  def test_reads_the_incomplete_code_the_bank_had_more_pages(self) -> None:
+    assert classify_initial_sync_error(INITIAL_SYNC_INCOMPLETE) == "incomplete"
 
   def test_treats_any_other_message_as_a_failure_never_as_text_to_show(self) -> None:
     assert (
@@ -34,6 +39,7 @@ class TestClassifyInitialSyncError:
   def test_keeps_the_wire_values_the_accounts_route_and_its_tests_assert_on(self) -> None:
     assert INITIAL_SYNC_DEFERRED == "initial_sync_deferred"
     assert INITIAL_SYNC_TIMEOUT == "initial_sync_timeout"
+    assert INITIAL_SYNC_INCOMPLETE == "initial_sync_incomplete"
 
 
 class TestIsMirrorCardAccount:
@@ -47,8 +53,8 @@ class TestIsMirrorCardAccount:
     assert is_mirror_card_account({"name": "BOKIO_Debit_Business", "iban": "", "bban": "  "}) is True
 
   def test_never_flags_an_account_that_has_its_own_iban_or_bban(self) -> None:
-    assert is_mirror_card_account({"name": "BOKIO_Debit_Business", "iban": "SE5796600000096603145318"}) is False
-    assert is_mirror_card_account({"name": "BOKIO_Debit_Business", "bban": "96603145318"}) is False
+    assert is_mirror_card_account({"name": "BOKIO_Debit_Business", "iban": "SE4550000000058398257466"}) is False
+    assert is_mirror_card_account({"name": "BOKIO_Debit_Business", "bban": "58398257466"}) is False
 
   def test_never_flags_an_unknown_account_without_identifiers(self) -> None:
     assert is_mirror_card_account({"name": "Kortkonto"}) is False
@@ -58,6 +64,25 @@ class TestIsMirrorCardAccount:
 
   def test_keeps_the_known_name_list_explicit(self) -> None:
     assert sorted(MIRROR_CARD_ACCOUNT_NAMES) == ["BOKIO_Debit_Business", "SVEA_MQ_Debit_B2B"]
+
+
+class TestIsSyncedAccount:
+  def test_syncs_an_account_that_is_switched_on_a_missing_flag_counting_as_on(self) -> None:
+    assert is_synced_account({"name": "Företagskonto", "iban": "SE1", "enabled": True}) is True
+    assert is_synced_account({"name": "Företagskonto", "iban": "SE1"}) is True
+    assert is_synced_account({"name": "Företagskonto", "iban": "SE1", "enabled": None}) is True
+
+  def test_never_syncs_an_account_that_is_switched_off(self) -> None:
+    assert is_synced_account({"name": "Sparkonto", "iban": "SE2", "enabled": False}) is False
+
+  def test_never_syncs_a_mirror_card_account_even_one_an_old_row_still_has_switched_on(self) -> None:
+    assert is_synced_account({"name": "SVEA_MQ_Debit_B2B", "enabled": True}) is False
+    assert is_synced_account({"name": "BOKIO_Debit_Business"}) is False
+    assert is_synced_account({"name": "SVEA_MQ_Debit_B2B", "enabled": False}) is False
+
+  def test_syncs_a_card_account_that_has_its_own_iban_or_bban_like_any_other_account(self) -> None:
+    assert is_synced_account({"name": "SVEA_MQ_Debit_B2B", "iban": "SE3", "enabled": True}) is True
+    assert is_synced_account({"name": "SVEA_MQ_Debit_B2B", "bban": "1234", "enabled": True}) is True
 
 
 class TestOverflowLedgerSlots:
@@ -97,3 +122,68 @@ class TestHolderAdoptableBy:
   def test_an_account_without_an_iban_cannot_take_over_a_row_that_has_one(self) -> None:
     assert holder_adoptable_by({"iban": self.IBAN, "currency": "SEK", "live": False}, {"iban": None, "currency": "SEK"}) is False
     assert holder_adoptable_by({"iban": self.IBAN, "currency": "SEK", "live": False}, {"currency": "SEK"}) is False
+
+
+# Two accounts of one SEB consent (fictitious numbers): an empty second account listed first, then the company's own.
+SECOND: dict[str, Any] = {"iban": "SE0150000000055011112222", "bban": "55011112222", "currency": "SEK"}
+OWN: dict[str, Any] = {"iban": "SE0250000000055013334444", "bban": "55013334444", "currency": "SEK"}
+
+
+class TestPaymentDetailsPointAt:
+  def test_finds_the_account_from_clearing_plus_account_number(self) -> None:
+    assert payment_details_point_at({"clearing_number": "5501", "account_number": "3334444"}, OWN) is True
+    assert payment_details_point_at({"clearing_number": "5501", "account_number": "3334444"}, SECOND) is False
+
+  def test_takes_the_clearing_number_out_of_the_account_field_once_and_tolerates_a_digit_or_two_missing(self) -> None:
+    assert payment_details_point_at({"clearing_number": "5501", "account_number": "5501 33344"}, OWN) is True
+    assert payment_details_point_at({"clearing_number": "5501", "account_number": "5501 33344"}, SECOND) is False
+
+  def test_matches_the_account_number_alone_when_the_iban_carries_no_clearing_number(self) -> None:
+    handelsbanken = {"iban": "SE0360000000000123456789", "currency": "SEK"}
+    assert payment_details_point_at({"clearing_number": "6123", "account_number": "123 456 789"}, handelsbanken) is True
+
+  def test_ignores_details_too_short_to_tell_accounts_apart(self) -> None:
+    assert payment_details_point_at({"clearing_number": None, "account_number": "4444"}, OWN) is False
+    assert payment_details_point_at({"clearing_number": "5501", "account_number": None}, OWN) is False
+    assert payment_details_point_at({}, OWN) is False
+
+
+class TestSeededRowBelongsToAnother:
+  SEEDED: dict[str, Any] = {"iban": None, "currency": "SEK", "clearing_number": "5501", "account_number": "3334444"}
+
+  def test_leaves_the_seeded_row_to_the_account_its_details_name(self) -> None:
+    assert seeded_row_belongs_to_another(self.SEEDED, SECOND, [SECOND, OWN]) is True
+    assert seeded_row_belongs_to_another(self.SEEDED, OWN, [SECOND, OWN]) is False
+
+  def test_matches_the_asking_account_by_bban_when_the_bank_gives_no_iban(self) -> None:
+    own = {"bban": OWN["bban"], "currency": "SEK"}
+    assert seeded_row_belongs_to_another(self.SEEDED, own, [{"bban": SECOND["bban"], "currency": "SEK"}, own]) is False
+
+  def test_keeps_the_first_come_rule_when_no_account_or_more_than_one_matches(self) -> None:
+    assert seeded_row_belongs_to_another({**self.SEEDED, "account_number": "9999999"}, SECOND, [SECOND, OWN]) is False
+    twin = {"iban": "SE0450000000099013334444", "currency": "SEK"}
+    assert seeded_row_belongs_to_another(self.SEEDED, SECOND, [SECOND, OWN, twin]) is False
+    assert seeded_row_belongs_to_another({"iban": None, "currency": "SEK"}, SECOND, [SECOND, OWN]) is False
+
+  def test_only_counts_accounts_in_the_seeded_rows_currency(self) -> None:
+    assert seeded_row_belongs_to_another(self.SEEDED, SECOND, [SECOND, {**OWN, "currency": "EUR"}]) is False
+
+  def test_leaves_the_seeded_row_to_the_account_its_printed_iban_names_when_it_has_no_number(self) -> None:
+    printed = {"iban": None, "currency": "SEK", "clearing_number": None, "account_number": None, "payee_iban": "se02 5000 0000 0550 1333 4444"}
+    assert seeded_row_belongs_to_another(printed, SECOND, [SECOND, OWN]) is True
+    assert seeded_row_belongs_to_another(printed, OWN, [SECOND, OWN]) is False
+
+  def test_keeps_the_first_come_rule_when_the_printed_iban_names_no_account_of_the_consent(self) -> None:
+    elsewhere = {"iban": None, "currency": "SEK", "payee_iban": "SE9912000000000000000001"}
+    assert seeded_row_belongs_to_another(elsewhere, SECOND, [SECOND, OWN]) is False
+
+  def test_leaves_the_seeded_row_to_the_account_the_number_names_when_the_printed_iban_names_another(self) -> None:
+    contradicting = {**self.SEEDED, "payee_iban": SECOND["iban"]}
+    assert seeded_row_belongs_to_another(contradicting, SECOND, [SECOND, OWN]) is True
+    assert seeded_row_belongs_to_another(contradicting, OWN, [SECOND, OWN]) is False
+    # An account neither detail names never takes the row first.
+    third = {"iban": "SE0550000000055015556666", "bban": "55015556666", "currency": "SEK"}
+    assert seeded_row_belongs_to_another(contradicting, third, [third, SECOND, OWN]) is True
+
+  def test_never_applies_to_a_row_with_an_iban_of_its_own(self) -> None:
+    assert seeded_row_belongs_to_another({**self.SEEDED, "iban": OWN["iban"]}, SECOND, [SECOND, OWN]) is False

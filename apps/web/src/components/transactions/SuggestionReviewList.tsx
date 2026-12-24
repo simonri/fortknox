@@ -10,11 +10,13 @@ import {
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { EllipsisHorizontalIcon } from "@/components/icons";
 import { EmptyState } from "@/components/ui/empty-state";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
 import type { TransactionWithInvoice } from "./transaction-types";
 
 /**
@@ -45,6 +47,7 @@ export function SuggestionReviewList({
   rerunning,
 }: SuggestionReviewListProps) {
   const t = useTranslations("tx_review");
+  const { canWrite, lockedTitle } = useViewerLock();
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -79,22 +82,22 @@ export function SuggestionReviewList({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("intro", { count: items.length })}
         </p>
         <div className="flex items-center gap-2">
           <Button
-            size="sm"
             variant="outline"
-            disabled={bulkBusy}
+            disabled={!canWrite || bulkBusy}
+            title={lockedTitle}
             loading={rerunning}
             onClick={() => void onRerunMatching()}
           >
             {t("rerun")}
           </Button>
           <Button
-            size="sm"
-            disabled={items.length === 0}
+            disabled={!canWrite || items.length === 0}
+            title={lockedTitle}
             loading={bulkBusy}
             onClick={() => void confirmAll()}
           >
@@ -109,7 +112,7 @@ export function SuggestionReviewList({
           description={t("empty_description")}
         />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="-mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -132,7 +135,7 @@ export function SuggestionReviewList({
                     <td
                       className={cn(
                         TD_CLASS,
-                        "whitespace-nowrap tabular-nums text-muted-foreground",
+                        "whitespace-nowrap date-figures text-muted-foreground",
                       )}
                     >
                       {formatDate(tx.date)}
@@ -146,12 +149,14 @@ export function SuggestionReviewList({
                         "whitespace-nowrap text-right tabular-nums",
                       )}
                     >
-                      {formatCurrency(tx.amount, tx.currency)}
+                      {formatRowAmount(tx.amount, tx.currency)}
                     </td>
-                    <td className={cn(TD_CLASS, "whitespace-nowrap")}>
+                    <td
+                      className={cn(TD_CLASS, "whitespace-nowrap date-figures")}
+                    >
                       {voucher ? (
                         <span className="tabular-nums">
-                          {voucher.voucher_series}-{voucher.voucher_number}
+                          {formatVoucher(voucher)}
                           <span className="text-muted-foreground">
                             {" · "}
                             {formatDate(voucher.entry_date)}
@@ -179,9 +184,9 @@ export function SuggestionReviewList({
                     >
                       <div className="flex items-center justify-end gap-1">
                         <Button
-                          size="sm"
                           variant="outline"
-                          disabled={bulkBusy || !voucher}
+                          disabled={!canWrite || bulkBusy || !voucher}
+                          title={lockedTitle}
                           loading={busy}
                           onClick={() => void runRows([tx.id], onConfirm)}
                         >
@@ -190,12 +195,12 @@ export function SuggestionReviewList({
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
-                              size="icon-sm"
+                              size="icon"
                               variant="ghost"
-                              disabled={busy || bulkBusy}
+                              disabled={!canWrite || busy || bulkBusy}
                               aria-label={t("row_menu")}
                             >
-                              <MoreHorizontal className="h-4 w-4" />
+                              <EllipsisHorizontalIcon className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">

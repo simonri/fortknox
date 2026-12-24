@@ -1,25 +1,12 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
-
-/**
- * Stub of Accounted's src/components/bank-feed/use-bank-switch-campaign.ts (banking.web.09), for the Kopplingar
- * section (ConnectionsSettingsContent, tenancy.delta.06). It answers what the hook answers when the read of
- * GET /bank/open-payments/switch-progress failed: loaded, no progress, no deadline, so no surface shows anything
- * campaign-related. banking replaces it with the port. Row: docs/port/manifest/stubs/tenancy.csv.
- */
-
-/** banking's open-payments-client.ts BankSwitchProgressView, as far as the Kopplingar rows read it. */
-export interface BankSwitchProgressView {
-  campaign: {
-    on: boolean;
-    deadline: string | null;
-    days_left: number | null;
-    passed: boolean;
-  };
-  /** Null when the campaign does not apply to the company. */
-  company: { pending: Array<{ connection_id: string }> } | null;
-}
+// Port of Accounted's src/components/bank-feed/use-bank-switch-campaign.ts (banking.web.09).
+import { useCallback, useEffect, useState } from "react";
+import { useCompanyOptional } from "@/contexts/CompanyContext";
+import {
+  type BankSwitchProgressView,
+  fetchBankSwitchProgress,
+} from "./open-payments-client";
 
 export interface BankSwitchCampaignState {
   /** The read has answered (with an answer or a failure): what follows can act on `progress`. */
@@ -32,11 +19,67 @@ export interface BankSwitchCampaignState {
   refresh: () => void;
 }
 
-const noop = () => {};
+// One answer per company per page load: the Kopplingar rows and the deep link
+// handler read the same promise.
+const cache = new Map<string, Promise<BankSwitchProgressView | null>>();
 
+function load(
+  companyId: string,
+  force = false,
+): Promise<BankSwitchProgressView | null> {
+  const existing = force ? undefined : cache.get(companyId);
+  if (existing) return existing;
+  const promise = fetchBankSwitchProgress().catch((): null => {
+    cache.delete(companyId);
+    return null;
+  });
+  cache.set(companyId, promise);
+  return promise;
+}
+
+/**
+ * The switch campaign as it applies to the active company (GET
+ * /api/bank/open-payments/switch-progress): whether it is on, the deadline,
+ * and which Enable Banking connections still wait. Everything about the
+ * campaign in the browser hangs off this one read.
+ */
 export function useBankSwitchCampaign(): BankSwitchCampaignState {
-  markPortStub(
-    "src/components/bank-feed/use-bank-switch-campaign.ts:useBankSwitchCampaign",
-  );
-  return { loaded: true, progress: null, deadline: null, refresh: noop };
+  const companyId = useCompanyOptional()?.company?.id ?? null;
+  const [state, setState] = useState<{
+    companyId: string | null;
+    progress: BankSwitchProgressView | null;
+    loaded: boolean;
+  }>({
+    companyId: null,
+    progress: null,
+    loaded: false,
+  });
+  const [generation, setGeneration] = useState(0);
+
+  useEffect(() => {
+    if (!companyId) return;
+    let cancelled = false;
+    load(companyId, generation > 0).then((progress) => {
+      if (!cancelled) setState({ companyId, progress, loaded: true });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId, generation]);
+
+  const refresh = useCallback(() => setGeneration((g) => g + 1), []);
+
+  const current = state.companyId === companyId ? state : null;
+  const progress = current?.progress ?? null;
+  const deadline =
+    progress?.campaign.on && progress.company
+      ? progress.company.deadline
+      : null;
+  // Without a company there is nothing to load: the surfaces may proceed.
+  return {
+    loaded: companyId === null || Boolean(current?.loaded),
+    progress,
+    deadline,
+    refresh,
+  };
 }

@@ -8,5 +8,5 @@ from typing import Any
 from api.common.port_stub import PortStub
 
 
-async def filed_period_voucher_warning(session: Any, company_id: Any, input: Any) -> Any:  # noqa: A002 (the TS name)
+async def filed_period_voucher_warning(session: Any, company_id: Any, input: Any, subject: str = "voucher") -> Any:  # noqa: A002 (the TS name)
   raise PortStub("src/lib/vat/voucher-filed-period-warning.ts:filedPeriodVoucherWarning")

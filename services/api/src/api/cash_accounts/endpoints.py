@@ -1,12 +1,14 @@
 """Cash account routes (ports of src/app/api/cash-accounts/**, banking.api.01):
 
   GET    /cash-accounts                  the company's cash accounts (?enabled_only=true), each with its bank_connection
-  POST   /cash-accounts                  a bank account typed in by hand (201)
+  POST   /cash-accounts                  a bank account typed in by hand, or a company card (kind 'card') (201)
   PATCH  /cash-accounts/{id}             verifikationsserie, payee fields, name, invoice_payee, enabled
   DELETE /cash-accounts/{id}             remove an account that never became bookkeeping (?dry_run=true previews)
   POST   /cash-accounts/{id}/primary     make the account the company's primary
   GET    /cash-accounts/payee-defaults   bank-type accounts and the per-currency payee defaults
   PUT    /cash-accounts/payee-defaults   set or clear the default payee account for one currency
+  POST   /cash-accounts/{id}/archive     turn an account that must be kept off (?dry_run=true previews; banking.api.10)
+  GET    /cash-accounts/ledger-suggestions  the 19xx account the books say a bank account belongs on (banking.api.10)
 
 The rules live in api.cash_accounts.manage, shared with the v1 operations and the MCP tools. Success shapes are
 `{ data }`; operation failures answer the canonical `{ error: { code, message } }` envelope.
@@ -21,10 +23,17 @@ from sqlalchemy import text
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.cash_accounts import invoice_payee, manage
+from api.cash_accounts import invoice_payee, ledger_suggestions, manage
 from api.cash_accounts.service import list_for_company
-from api.common.api_schemas.settings import CreateCashAccountSchema, RemoveCashAccountQuerySchema, SetInvoicePayeeDefaultSchema, UpdateCashAccountSchema
-from api.common.errors import error_response
+from api.common.api_schemas.settings import (
+  CreateCashAccountRequestSchema,
+  LedgerSuggestionsQuerySchema,
+  RemoveCashAccountQuerySchema,
+  SetInvoicePayeeDefaultSchema,
+  UpdateCashAccountSchema,
+  split_create_cash_account_request,
+)
+from api.common.errors import error_response, error_response_from_code
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
@@ -74,12 +83,14 @@ async def list_cash_accounts(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("cash_accounts.create", require_write=True)
 async def create_cash_account(request: Request, ctx: RouteContext) -> Response:
   """Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
-  unless one is given. Owner/admin only: it becomes a printable payee."""
+  unless one is given. Owner/admin only: it becomes a printable payee. With kind 'card': a company card (företagskort)
+  on a liability account (2480-2489, 2890, 2894, 2896, 2899), the suggested one unless given; also owner/admin only."""
   try:
-    body = zod_output(await validate_body(request, CreateCashAccountSchema))
+    kind, body = split_create_cash_account_request(await validate_body(request, CreateCashAccountRequestSchema))
   except ValidationFailed as failed:
     return failed.response
-  return _answer(await manage.create_cash_account(_op_ctx(ctx), body), ctx, 201)
+  create = manage.create_card_account if kind == "card" else manage.create_cash_account
+  return _answer(await create(_op_ctx(ctx), zod_output(body)), ctx, 201)
 
 
 @router.get("/cash-accounts/payee-defaults", summary="Invoice payee accounts and defaults", response_model=None)
@@ -106,6 +117,22 @@ async def set_payee_default(request: Request, ctx: RouteContext) -> Response:
   except ValidationFailed as failed:
     return failed.response
   return _answer(await manage.set_cash_account_payee_default(_op_ctx(ctx), body), ctx)
+
+
+@router.get("/cash-accounts/ledger-suggestions", summary="Suggest ledger accounts from the books", response_model=None)
+@with_route_context("cash_accounts.ledger_suggestions")
+async def list_ledger_suggestions(request: Request, ctx: RouteContext) -> Response:
+  """The connected bank accounts whose own bookkeeping says they belong on another 19xx ledger account (crm#1066), each
+  with the evidence, the names, and the bank picker's own save request that would make the change. Read only.
+  ?connection_id= keeps the suggestions that involve an account of that connection."""
+  try:
+    query = validate_query(request.query_params, LedgerSuggestionsQuerySchema)
+  except ValidationFailed as failed:
+    return failed.response
+  result = await ledger_suggestions.load_ledger_suggestions(ctx.session, ctx.company_id, connection_id=query.connection_id)
+  if not result.connection_found:
+    return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  return _json({"data": {"suggestions": result.suggestions}})
 
 
 def _not_found(ctx: RouteContext) -> Response:
@@ -149,3 +176,18 @@ async def make_primary(ctx: RouteContext, cash_account_id: str) -> Response:
   """An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction
   (make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary."""
   return _answer(await manage.set_primary_cash_account(_op_ctx(ctx), cash_account_id), ctx)
+
+
+@router.post("/cash-accounts/{cash_account_id}/archive", summary="Archive a cash account", response_model=None)
+@with_route_context("cash_accounts.archive", require_write=True)
+async def archive_cash_account(request: Request, ctx: RouteContext, cash_account_id: str) -> Response:
+  """Turn off a bank account that removal must keep (its ledger holds the company's own history, or a row on it was
+  booked), every row kept; a refusal names the reason in its own code (409). ?dry_run=true answers the same checks
+  without writing. Owner/admin only."""
+  try:
+    query = validate_query(request.query_params, RemoveCashAccountQuerySchema)
+  except ValidationFailed as failed:
+    return failed.response
+  if not is_uuid(cash_account_id):
+    return _not_found(ctx)
+  return _answer(await manage.archive_cash_account(_op_ctx(ctx), cash_account_id, dry_run=query.dry_run == "true"), ctx)

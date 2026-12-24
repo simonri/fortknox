@@ -1,16 +1,12 @@
 """Stubs for the hosted-connector helpers (src/lib/connect/*, owned by mcp) that other modules call before mcp lands
-(PLAN 4.10). Each raises PortStub until the mcp executor ports it. The dataclasses are owner values (RULINGS 1): the
-shapes the hosted connector routes receive."""
+(PLAN 4.10). Each raises PortStub until the mcp executor ports it."""
 
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 from typing import Any, Literal, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.requests import Request
-from starlette.responses import Response
 
 from api.common.port_stub import PortStub
+from api.settings import settings
 
 
 def bank_connector_mode(company_id: str | None = None) -> dict[str, str] | None:
@@ -23,6 +19,164 @@ CONNECTOR_COMPANY_HEADER = "X-Connector-Company"
 """src/lib/connect/instance/upstreams.ts CONNECTOR_COMPANY_HEADER: the header naming the company an Enable Banking
 authorization is for, sent to the hosted bank proxy in connector mode (it meters the per-company quota). Owner value
 (RULINGS 1) for banking.api.03's startAuthorization."""
+
+CONNECTOR_CONNECTION_HEADER = "X-Connector-Connection"
+"""packages/connect-contract/src/index.ts CONNECTOR_HEADERS.connection. Owner value (RULINGS 1)."""
+
+CONTRACT_VERSION_HEADER = "X-Connect-Contract-Version"
+"""packages/connect-contract/src/index.ts CONNECTOR_HEADERS.contractVersion. Owner value (RULINGS 1)."""
+
+CONTRACT_VERSION = "2026-10-17"
+"""packages/connect-contract/src/index.ts CONTRACT_VERSION: the wire contract this installation speaks. Owner value
+(RULINGS 1)."""
+
+
+def connector_headers(*, key: str, company_id: str | None = None, connection_handle: str | None = None, json: bool = False) -> dict[str, str]:
+  """src/lib/connect/instance/connector-fetch.ts connectorHeaders: authorization, contract version and, when given, the
+  JSON, company and connection headers. Ported ahead for banking.delta.07's connector-mode sync (sync.ts)."""
+  headers = {"Authorization": f"Bearer {key}", CONTRACT_VERSION_HEADER: CONTRACT_VERSION}
+  if json:
+    headers["Content-Type"] = "application/json"
+    headers["Accept"] = "application/json"
+  if company_id:
+    headers[CONNECTOR_COMPANY_HEADER] = company_id
+  if connection_handle:
+    headers[CONNECTOR_CONNECTION_HEADER] = connection_handle
+  return headers
+
+
+CONNECTOR_UNREACHABLE_CODE = "CONNECTOR_UNREACHABLE"
+"""src/lib/connect/instance/connector-error.ts CONNECTOR_UNREACHABLE_CODE: no answer arrived. Owner value (RULINGS 1)."""
+
+
+class ConnectorCallError(Exception):
+  """src/lib/connect/instance/connector-error.ts ConnectorCallError: a failed call to Accounted Connect. `code` is the
+  service's own, `HTTP_<status>` for an answer without its envelope, or an adapter-side code. Owner class (RULINGS 1) for
+  banking.api.10's bank feed adapter."""
+
+  def __init__(
+    self,
+    message: str,
+    *,
+    code: str,
+    retryable: bool,
+    detail: str | None = None,
+    status: int | None = None,
+    provider_code: str | None = None,
+    retry_after_seconds: float | None = None,
+  ) -> None:
+    super().__init__(message)
+    self.code = code
+    self.retryable = retryable
+    self.detail = detail
+    self.status = status
+    self.provider_code = provider_code
+    self.retry_after_seconds = retry_after_seconds
+
+
+type AisOperation = Literal[
+  "banks",
+  "bank",
+  "createConsent",
+  "startConsentSigning",
+  "pollConsentSigning",
+  "consentStatus",
+  "accounts",
+  "balances",
+  "syncTransactions",
+  "revokeConsent",
+]
+
+
+class ConnectorOperationDef(TypedDict):
+  method: Literal["GET", "POST", "PUT", "DELETE"]
+  path: str
+  company: bool
+
+
+AIS_OPERATIONS: dict[AisOperation, ConnectorOperationDef] = {
+  "banks": {"method": "POST", "path": "/banks", "company": True},
+  "bank": {"method": "POST", "path": "/bank", "company": True},
+  "createConsent": {"method": "POST", "path": "/consents", "company": True},
+  "startConsentSigning": {"method": "POST", "path": "/consents/signings", "company": True},
+  "pollConsentSigning": {"method": "POST", "path": "/consents/signings/poll", "company": True},
+  "consentStatus": {"method": "POST", "path": "/consents/status", "company": True},
+  "accounts": {"method": "POST", "path": "/accounts", "company": True},
+  "balances": {"method": "POST", "path": "/accounts/balances", "company": True},
+  "syncTransactions": {"method": "POST", "path": "/sync", "company": True},
+  "revokeConsent": {"method": "POST", "path": "/consents/revoke", "company": True},
+}
+"""packages/connect-contract/src/index.ts AIS_OPERATIONS without its zod schemas: method, path under `/api/connect/ais` and
+whether the company header is required. Owner value (RULINGS 1) for banking.api.10's bank feed adapter; the owner adds the
+request and response schemas."""
+
+
+def ais_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts aisConnectorMode: `{baseUrl, key}` of the service's account information family
+  (`<connect url>/api/connect/ais`) when this installation has a connector key, else None. Stub for banking.api.10."""
+  raise PortStub("src/lib/connect/instance/upstreams.ts:aisConnectorMode")
+
+
+type PaymentsOperation = Literal[
+  "bank",
+  "verification",
+  "startVerification",
+  "createPayment",
+  "paymentStatus",
+  "cancelPayment",
+  "createBasket",
+  "basketStatus",
+  "startSigning",
+  "pollSigning",
+  "lookupCreditor",
+  "lookupGiroNumbers",
+]
+
+PAYMENTS_OPERATIONS: dict[PaymentsOperation, ConnectorOperationDef] = {
+  "bank": {"method": "POST", "path": "/bank", "company": True},
+  "verification": {"method": "POST", "path": "/verification", "company": True},
+  "startVerification": {"method": "POST", "path": "/verification/start", "company": True},
+  "createPayment": {"method": "POST", "path": "/payments", "company": True},
+  "paymentStatus": {"method": "POST", "path": "/payments/status", "company": True},
+  "cancelPayment": {"method": "POST", "path": "/payments/cancel", "company": True},
+  "createBasket": {"method": "POST", "path": "/baskets", "company": True},
+  "basketStatus": {"method": "POST", "path": "/baskets/status", "company": True},
+  "startSigning": {"method": "POST", "path": "/signings", "company": True},
+  "pollSigning": {"method": "POST", "path": "/signings/poll", "company": True},
+  "lookupCreditor": {"method": "POST", "path": "/creditor-lookup", "company": True},
+  "lookupGiroNumbers": {"method": "POST", "path": "/giro-numbers", "company": True},
+}
+"""packages/connect-contract/src/index.ts PAYMENTS_OPERATIONS without its zod schemas: method, path under
+`/api/connect/payments` and whether the company header is required. Owner value (RULINGS 1) for banking.api.14's payments
+adapter; the owner adds the request and response schemas."""
+
+PAYMENTS_WRITE_OPERATIONS: frozenset[PaymentsOperation] = frozenset({"createPayment", "cancelPayment", "createBasket", "startSigning"})
+"""packages/connect-contract/src/index.ts PAYMENTS_WRITE_OPERATIONS: the operations that carry an idempotency key and are never
+sent to the provider twice. Owner value (RULINGS 1)."""
+
+
+def payments_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts paymentsConnectorMode: `{baseUrl, key}` of the service's payments family
+  (`<connect url>/api/connect/payments`) when this installation has a connector key, else None. Stub for banking.api.14."""
+  raise PortStub("src/lib/connect/instance/upstreams.ts:paymentsConnectorMode")
+
+
+async def call_connector_operation(
+  *,
+  upstream: dict[str, str],
+  operation: str,
+  definition: ConnectorOperationDef,
+  body: Any,
+  timeout_ms: float,
+  company_id: str | None = None,
+  connection_handle: str | None = None,
+  fetch: Any = None,
+) -> Any:
+  """src/lib/connect/instance/connector-fetch.ts callConnectorOperation: one whole round trip. `operation` names it in the
+  errors (`ais.banks`), `definition` is its entry of the contract's operation table, `fetch` an api.common.fetch
+  replacement. The request is checked against the contract before anything is sent, the answer parsed by it, and every
+  failure is a ConnectorCallError. Stub for banking.api.10's bank feed adapter."""
+  raise PortStub("src/lib/connect/instance/connector-fetch.ts:callConnectorOperation")
 
 
 async def disconnect_bank_connection(session: AsyncSession, company_id: str, user_id: str, connection_id: str, expected_token: str) -> dict[str, Any]:
@@ -95,114 +249,18 @@ def safe_parse_peppol_operation_response(operation: PeppolOperation, value: Any)
   raise PortStub("packages/connect-contract/src/index.ts:PEPPOL_OPERATIONS")
 
 
+def has_signing_credentials() -> bool:
+  """src/lib/connect/upstreams/enable-banking-jwt.ts hasSigningCredentials: both halves of an own Enable Banking client are
+  set, the app id and the signing key. Ported ahead for banking.delta.08's authenticatedFetch."""
+  app_id = settings.ENABLE_BANKING_APP_ID_PRODUCTION or settings.ENABLE_BANKING_APP_ID
+  private_key = settings.ENABLE_BANKING_PRIVATE_KEY_PRODUCTION or settings.ENABLE_BANKING_PRIVATE_KEY
+  return bool(app_id and private_key)
+
+
 def get_authorization_header() -> str:
   """src/lib/connect/upstreams/enable-banking-jwt.ts getAuthorizationHeader: `Bearer <RS256 JWT>` for the Enable
   Banking API, minted from the app id and private key and cached until shortly before it expires."""
   raise PortStub("src/lib/connect/upstreams/enable-banking-jwt.ts:getAuthorizationHeader")
-
-
-# --- src/lib/connect/hosted/keys.ts ---
-
-
-@dataclass
-class ValidatedConnectorKey:
-  """src/lib/connect/hosted/keys.ts ValidatedConnectorKey; `limits` is ConnectorKeyLimits
-  (bank_connections_per_company, skv_connections_per_company, peppol_connections_per_company, sync_min_interval_s)."""
-
-  id: str
-  org_number: str
-  instance_url: str | None
-  scopes: list[str]
-  status: str
-  current_period_end: str | None
-  limits: dict[str, int] = field(default_factory=dict)
-
-
-# --- src/lib/connect/hosted/with-connector-auth.ts ---
-
-
-@dataclass
-class ConnectorContext:
-  """src/lib/connect/hosted/with-connector-auth.ts ConnectorContext (`session` is the TS's service-role client)."""
-
-  request_id: str
-  log: Any
-  session: AsyncSession | None
-  key: ValidatedConnectorKey
-
-
-type ConnectorHandler = Callable[[Request, ConnectorContext], Awaitable[Response]]
-
-
-def with_connector_auth(operation: str, handler: ConnectorHandler, *, service: str | None = None) -> Callable[[Request], Awaitable[Response]]:
-  """src/lib/connect/hosted/with-connector-auth.ts withConnectorAuth: validates the `gnubok_ck_` connector key
-  (Bearer or X-Connector-Key; 401/403/429), runs `handler` with a service session and the key (a raise becomes 500
-  INTERNAL_ERROR), sets X-Request-Id and records one connector_usage_events row."""
-  raise PortStub("src/lib/connect/hosted/with-connector-auth.ts:withConnectorAuth")
-
-
-# --- src/lib/connect/hosted/upstream-budget.ts ---
-
-
-class BudgetResult(TypedDict, total=False):
-  ok: bool
-  scope: Literal["minute", "hour"]
-  retryAfterSec: int
-
-
-async def reserve_upstream(session: AsyncSession | None, service: Literal["bank", "skatteverket"]) -> BudgetResult:
-  """src/lib/connect/hosted/upstream-budget.ts reserveUpstream: `{ok: True}`, or `{ok: False, scope, retryAfterSec}`
-  once the global per-minute/per-hour upstream budget is spent."""
-  raise PortStub("src/lib/connect/hosted/upstream-budget.ts:reserveUpstream")
-
-
-# --- src/lib/connect/hosted/ledger.ts (connector_connections) ---
-
-type ConnectorService = Literal["bank", "skatteverket", "peppol"]
-
-
-async def count_held_connections(session: AsyncSession | None, key_id: str, service: ConnectorService, company_ref: str) -> int:
-  """ledger.ts countHeldConnections: active rows plus pending rows younger than the 15-minute consent window."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:countHeldConnections")
-
-
-async def delete_pending_connection_by_id(session: AsyncSession | None, connection_id: str) -> None:
-  raise PortStub("src/lib/connect/hosted/ledger.ts:deletePendingConnectionById")
-
-
-async def create_pending_connection(session: AsyncSession | None, params: dict[str, Any]) -> str:
-  """ledger.ts createPendingConnection: params `{keyId, service, companyRef, provider, pendingState}`; the new id."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:createPendingConnection")
-
-
-async def find_pending_by_state(session: AsyncSession | None, params: dict[str, Any]) -> dict[str, Any] | None:
-  """ledger.ts findPendingByState: params `{keyId, pendingState}`."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:findPendingByState")
-
-
-async def activate_by_pending_state(session: AsyncSession | None, params: dict[str, Any]) -> dict[str, Any] | None:
-  """ledger.ts activateByPendingState: params `{keyId, pendingState, handle, accountUids}`; None when the pending row
-  was already consumed."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:activateByPendingState")
-
-
-async def find_by_handle(session: AsyncSession | None, params: dict[str, Any]) -> dict[str, Any] | None:
-  """ledger.ts findByHandle: params `{keyId, service, handle}`."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:findByHandle")
-
-
-async def find_by_account_uid(session: AsyncSession | None, params: dict[str, Any]) -> dict[str, Any] | None:
-  """ledger.ts findByAccountUid: params `{keyId, accountUid}`."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:findByAccountUid")
-
-
-async def touch_connection(session: AsyncSession | None, connection_id: str) -> None:
-  raise PortStub("src/lib/connect/hosted/ledger.ts:touchConnection")
-
-
-async def revoke_by_handle(session: AsyncSession | None, params: dict[str, Any]) -> None:
-  """ledger.ts revokeByHandle: params `{keyId, service, handle}`."""
-  raise PortStub("src/lib/connect/hosted/ledger.ts:revokeByHandle")
 
 
 # --- src/lib/connect/hosted/state.ts (signed connector OAuth state) ---
@@ -288,23 +346,9 @@ __all__: Any = [
   "RefreshRotation",
   "rotate_mcp_refresh_token",
   "rotate_mcp_refresh_token_for_client",
-  "BudgetResult",
-  "ConnectorContext",
-  "ValidatedConnectorKey",
-  "activate_by_pending_state",
   "bank_connector_mode",
-  "count_held_connections",
-  "create_pending_connection",
-  "delete_pending_connection_by_id",
-  "find_by_account_uid",
-  "find_by_handle",
-  "find_pending_by_state",
   "get_authorization_header",
   "is_connector_state",
-  "reserve_upstream",
-  "revoke_by_handle",
   "sign_connector_state",
-  "touch_connection",
   "verify_connector_state",
-  "with_connector_auth",
 ]

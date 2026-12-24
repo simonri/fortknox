@@ -1,6 +1,4 @@
-// Stub of Accounted's src/lib/payments/orders/bank-held-codes.ts (banking.api.14): the whole file, copied verbatim by
-// purchasing.delta.01 for SupplierPaymentDialog (docs/port/manifest/stubs/purchasing.csv).
-
+// Web copy of Accounted's src/lib/payments/orders/bank-held-codes.ts (server port: services/api/src/api/transactions/payments/order_bank_held_codes.py), for the bank payment components (banking.web.09).
 /**
  * The warning codes checkBankHeldPayments answers (signed-payment.ts), apart
  * from the read so a dialog can tell them apart without bundling it: the

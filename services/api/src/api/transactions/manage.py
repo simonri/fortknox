@@ -7,7 +7,8 @@ cash accounts, and fill in a missing SEK rate. One implementation behind the das
 - Delete also refuses rows fetched from the bank or imported from a file, and rows whose payment_match_log history
   the immutability trigger protects (BFL 7 kap).
 - A move also refuses rows anchored through transaction_voucher_links (bulk-book N>1 sets no journal_entry_id), a
-  target outside the company and a target in another currency.
+  target outside the company, a target in another currency, and a bank-feed row onto another bank account of the
+  company (crm#1498).
 
 Every UPDATE re-asserts the gate in its WHERE clause, so a row booked or auto-matched between read and write is
 refused, never overwritten. A dry run reads, checks and answers a preview; it writes nothing, never calls Riksbanken
@@ -15,17 +16,21 @@ and never touches the exchange rate cache.
 """
 
 import re
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from api.cash_accounts.ledger_slots import normalize_iban, physical_account_key
 from api.cash_accounts.manage import CashAccountOperationContext as OperationContext
+from api.cash_accounts.selection_refusal import iban_last4
 from api.cash_accounts.service import reenable_if_unused
+from api.currency.currency_utils import sek_of_foreign
 from api.currency.riksbanken import fetch_exchange_rate
 from api.invoices.service import OperationOutcome
-from api.money import round_ore, to_double
+from api.transactions.external_id import bank_feed_iban_of
 from api.transactions.origin import is_imported_transaction
 
 __all__ = ["OperationContext", "delete_transaction", "refresh_transaction_exchange_rate", "update_transaction"]
@@ -108,18 +113,64 @@ async def delete_transaction(ctx: OperationContext, transaction_id: str, *, dry_
 # ---------------------------------------------------------------------------
 
 
+async def _refuse_move_onto_another_bank_account(ctx: OperationContext, transaction: Mapping[str, Any], target: Mapping[str, Any]) -> OperationOutcome | None:
+  """A bank-feed row belongs to the bank account it was fetched from, and that account's cash account decides its ledger
+  account. Moved onto another bank account's row it books on that account's ledger, and stays behind there when the user
+  later gives the real account the right ledger account (crm#1498). Changing an account's ledger account is a
+  whole-account act, so this refuses a move whose target carries another IBAN while the row's own account is one of the
+  company's cash accounts, and names that account. The origin comes from the row's stable external id; a row whose
+  origin is unknown (a bank file, a uid scope, an account the company no longer has) and a target without an IBAN move
+  as before."""
+  origin_iban = bank_feed_iban_of(transaction["external_id"])
+  target_iban = normalize_iban(target["iban"])
+  if not origin_iban or not target_iban or target_iban == origin_iban:
+    return None
+  try:
+    async with ctx.session.begin_nested():
+      accounts = (
+        (
+          await ctx.session.execute(
+            text("SELECT ledger_account, iban, currency FROM cash_accounts WHERE company_id = :c AND iban IS NOT NULL"), {"c": ctx.company_id}
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError as e:
+    return _failed(e)
+  origin_key = physical_account_key({"iban": origin_iban, "currency": transaction["currency"]})
+  origin = next((dict(row) for row in accounts if physical_account_key(dict(row)) == origin_key), None)
+  if origin is None:
+    return None
+  last4 = iban_last4(origin_iban)
+  return OperationOutcome(
+    ok=False,
+    code="TRANSACTION_MOVE_OTHER_BANK_ACCOUNT",
+    details={"origin_ledger_account": origin["ledger_account"], "origin_iban_last4": last4},
+    message_sv=(
+      f"Transaktionen hämtades från bankkontot som slutar på {last4} och bokförs på dess konto {origin['ledger_account']}. "
+      + "Flytta den dit, eller byt bokföringskonto för hela bankkontot under Inställningar → Kopplingar, så följer dess "
+      + "obokförda transaktioner med."
+    ),
+  )
+
+
 async def update_transaction(ctx: OperationContext, transaction_id: str, data: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
   """Edit the working title (`description`) and/or move the row to another cash account (`account_number`, the
   target's BAS 19xx ledger account). Both only on an unbooked, unmatched row; the move also refuses a row anchored
-  through transaction_voucher_links and a target in another currency, and turns a disabled unused target back on
-  first. Passing the bank original as description restores the "not edited" tag. Success data `{id, description,
-  title_edited_at, cash_account_id}`."""
+  through transaction_voucher_links, a target in another currency, a move between a bank account and a company card and
+  a bank-feed row onto another bank account, and turns a disabled unused target back on first.
+  Passing the bank original as description restores the "not edited" tag. Success data `{id, description, title_edited_at,
+  cash_account_id}`."""
   moving = "account_number" in data
   retitling = "description" in data
   locked_code = "TRANSACTION_MOVE_BOOKED" if moving else "TRANSACTION_TITLE_LOCKED"
 
   transaction = await _fetch(
-    ctx, "id, description, original_description, currency, cash_account_id, journal_entry_id, invoice_id, supplier_invoice_id", transaction_id
+    ctx,
+    "id, description, original_description, currency, cash_account_id, journal_entry_id, invoice_id, supplier_invoice_id, external_id, "
+    + "(SELECT ca.kind FROM cash_accounts ca WHERE ca.id = transactions.cash_account_id) AS cash_account_kind",
+    transaction_id,
   )
   if transaction is None:
     return _tx_not_found()
@@ -151,7 +202,7 @@ async def update_transaction(ctx: OperationContext, transaction_id: str, data: d
           (
             await ctx.session.execute(
               text(
-                """SELECT id, ledger_account, currency, enabled, bank_connection_id, invoice_payee
+                """SELECT id, ledger_account, currency, enabled, bank_connection_id, invoice_payee, kind, iban
                    FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"""
               ),
               {"c": ctx.company_id, "l": data["account_number"]},
@@ -168,9 +219,21 @@ async def update_transaction(ctx: OperationContext, transaction_id: str, data: d
       return OperationOutcome(ok=False, code="TRANSACTION_MOVE_UNKNOWN_ACCOUNT")
     target = dict(accounts[0])
 
+    # A company card stores a purchase as money out, the opposite of how the card's own statement prints it (the import
+    # flips it). A row moved between a bank account and a card would keep the sign of the account it was imported for, so
+    # a purchase would land as a refund. Undoing the import and importing the file to the right account is the way.
+    source_kind = transaction["cash_account_kind"] if transaction["cash_account_kind"] is not None else "bank"
+    target_kind = target["kind"] if target["kind"] is not None else "bank"
+    if transaction["cash_account_id"] and source_kind != target_kind:
+      return OperationOutcome(ok=False, code="TRANSACTION_MOVE_KIND_MISMATCH")
+
     # A cross-currency move would strand the row: every report scope pins the account currency.
     if (transaction["currency"] or "SEK").upper() != target["currency"].upper():
       return OperationOutcome(ok=False, code="TRANSACTION_MOVE_CURRENCY_MISMATCH")
+
+    other_account = await _refuse_move_onto_another_bank_account(ctx, transaction, target)
+    if other_account is not None:
+      return other_account
 
   description = data.get("description")
   is_restore = retitling and transaction["original_description"] is not None and description == transaction["original_description"].strip()
@@ -297,11 +360,11 @@ async def refresh_transaction_exchange_rate(ctx: OperationContext, transaction_i
         (
           await ctx.session.execute(
             text(
-              """UPDATE transactions SET amount_sek = :sek, exchange_rate = :rate, exchange_rate_date = CAST(:rd AS date)
+              """UPDATE transactions SET amount_sek = :sek, exchange_rate = :rate, exchange_rate_date = CAST(CAST(:rd AS text) AS date)
                  WHERE id = :id AND company_id = :c AND journal_entry_id IS NULL RETURNING *"""
             ),
             {
-              "sek": round_ore(to_double(transaction["amount"]) * to_double(rate["rate"])),
+              "sek": sek_of_foreign(transaction["amount"], rate["rate"]),
               "rate": rate["rate"],
               "rd": rate["date"],
               "id": transaction_id,

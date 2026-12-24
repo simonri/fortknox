@@ -6,12 +6,9 @@ propagate_underlag_for_booked_transaction.
 What the doors must not do, on the same fixtures: move a document that already sits on another verifikat, or anchor a
 superseded version.
 
-The expense payout takes the step. The batch match takes it itself at the pin, so its case is an expected failure
-(behind_pin) until its delta chunk closes; TestTheDoorsBookTheRow makes the same call and asks only for the booking, so
-that case fails on the underlag and nothing else. The other doors hand the booking to functions
-that are not ported (needs_stub): bookCustomerBankMatch and bookSupplierBankMatch behind the match routes, the latter also
-for the debit of a signed payment order, bookInboxItemDirectly behind book-direct, and commitPendingOperation behind the
-approval of a staged match.
+The two bank match routes, the batch match and the expense payout take the step. The other doors still marked hand the
+booking to functions that are not ported (needs_stub): the v1 match routes, bookInboxItemDirectly behind book-direct, and
+commitPendingOperation behind the approval of a staged match.
 
 The session doors run their real routes, signed in as the test user. The invoices come from the create and mark-sent
 routes, where the TS staged a create_invoice operation and approved it (agent's commitPendingOperation, a stub).
@@ -40,7 +37,6 @@ from api.supplier_invoices.create import create_supplier_invoice
 from api.tests.banking.conftest import install as install_banking_owner_fakes
 from api.tests.fixtures.pg import insert_cash_account, insert_company, insert_company_member, insert_fiscal_period, scalar, set_active_company
 from api.tests.invoicing.conftest import install as install_invoicing_owner_fakes
-from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.inbox_harness import body_of, make_ctx, make_request, route
 from api.tests.purchasing.purchasing_fakes import install as install_purchasing_owner_fakes
 from api.transactions.match_batch import match_transaction_batch
@@ -50,9 +46,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 THE_STEP = "the door propagates the row's underlag"
-CUSTOMER_DOOR = pytest.mark.needs_stub("api.invoices.service.book_customer_bank_match")
-SUPPLIER_DOOR = pytest.mark.needs_stub("api.invoices.service.book_supplier_bank_match")
-BATCH = behind_pin("files", "src/lib/transactions/match-batch.ts", THE_STEP)
 BOOK_DIRECT = pytest.mark.needs_stub("api.agent.service.book_inbox_item_directly")
 V1_CUSTOMER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-invoice")
 V1_SUPPLIER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-supplier-invoice")
@@ -360,7 +353,7 @@ class TestTheDoorsBookTheRow:
 
 
 class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
-  @pytest.mark.parametrize("door", [pytest.param("session", marks=CUSTOMER_DOOR), pytest.param("v1", marks=V1_CUSTOMER_DOOR)])
+  @pytest.mark.parametrize("door", ["session", pytest.param("v1", marks=V1_CUSTOMER_DOOR)])
   async def test_the_door(self, client: httpx.AsyncClient, session: AsyncSession, user: User, door: str) -> None:
     await expect_underlag_landed(session, await customer_match(client, session, await make_seed(session, user), door))
 
@@ -386,7 +379,6 @@ class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
     assert result["status"] == "committed", result
     await expect_underlag_landed(session, row)
 
-  @CUSTOMER_DOOR
   async def test_leaves_a_document_another_verifikat_holds_where_it_is_and_the_row_still_books(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:
@@ -403,17 +395,15 @@ class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
 
 
 class TestABatchMatchCarriesTheRowsUnderlagOntoItsSamlingsverifikat:
-  @BATCH
   async def test_one_row_two_invoices_one_verifikat(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await expect_underlag_landed(session, await batch_match(client, session, await make_seed(session, user)))
 
 
 class TestASupplierBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
-  @pytest.mark.parametrize("door", [pytest.param("session", marks=SUPPLIER_DOOR), pytest.param("v1", marks=V1_SUPPLIER_DOOR)])
+  @pytest.mark.parametrize("door", ["session", pytest.param("v1", marks=V1_SUPPLIER_DOOR)])
   async def test_the_door(self, client: httpx.AsyncClient, session: AsyncSession, user: User, door: str) -> None:
     await expect_underlag_landed(session, await supplier_match(client, session, await make_seed(session, user), door))
 
-  @SUPPLIER_DOOR
   async def test_the_debit_of_a_signed_payment_order(self, session: AsyncSession, user: User) -> None:
     s = await make_seed(session, user)
     invoice_id = await registered_invoice(session, s, "F-order")

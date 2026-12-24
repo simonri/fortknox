@@ -48,7 +48,7 @@ from api.supplier_invoices.credit_note import SUPPLIER_CREDIT_NOTE_STATUS, build
 from api.supplier_invoices.rows import insert_rows, update_rows
 from api.supplier_invoices.self_billing import archive as self_billing_archive
 from api.supplier_invoices.self_billing.snapshot import credit_note_self_billing_snapshot
-from api.transactions.payments import signed_payment
+from api.transactions.payments import order_signed_payment
 from api.vat import service as vat
 
 _ACCRUAL_CANCEL_PARTIAL_SV = " ".join(
@@ -279,9 +279,9 @@ async def credit_supplier_invoice(
 
   # A signed bank payment still executes: crediting beside it closes an invoice the bank is about to pay. The way out is
   # cancelling that payment first (crm#1243), on a dry run too.
-  signed = await signed_payment.find_signed_bank_payment(ctx.session, company, supplier_invoice_id)
+  signed = await order_signed_payment.find_signed_bank_payment(ctx.session, company, supplier_invoice_id)
   if signed is not None:
-    return OperationOutcome(ok=False, code="SI_BANK_PAYMENT_UNDER_WAY", details=signed_payment.signed_bank_payment_details(signed))
+    return OperationOutcome(ok=False, code="SI_BANK_PAYMENT_UNDER_WAY", details=order_signed_payment.signed_bank_payment_details(signed))
 
   supplier = original.get("supplier")
   original_items: list[dict[str, Any]] = original.get("items") or []

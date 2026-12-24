@@ -70,7 +70,6 @@ class TestTheAccountTheDocumentStates:
     await register(session, company, seams, {})
     assert await card_of(session) == {**EMPTY_CARD, "bankgiro": "9020-0007"}
 
-  @pytest.mark.needs_stub("api.transactions.payments.payee_registration.assess_registered_payee")
   async def test_leaves_an_empty_card_alone_for_a_supplier_paid_before(self, session: AsyncSession, company: UUID, seams: Seams) -> None:
     # That account waits for a person.
     invoice = await register(session, company, seams, {}, paid_before=True)
