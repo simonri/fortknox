@@ -1847,3 +1847,4 @@ tests,src/components/payments/__tests__/signing-method.test.ts,done,apps/web/src
 files,src/components/transactions/__tests__/booking-dialog-uploads.test.ts,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
 tests,src/components/transactions/__tests__/booking-dialog-uploads.test.ts,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
 chunks,banking.web.11,done,all 36 file rows closed in two parts
+chunks,banking.web.12,done,"all 3 file rows closed, each ported early (use-transaction-underlag by banking.delta.05, view-mode-storage and its test by banking.delta.01) and checked against the pin; cases 11/11"
