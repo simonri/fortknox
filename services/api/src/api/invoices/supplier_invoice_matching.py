@@ -2,7 +2,7 @@
 
 4-pass matching (ordered by confidence):
   1. payment reference/OCR exact match -> 0.98
-  2. exact amount + bankgiro/plusgiro in the description -> 0.92
+  2. exact amount + bankgiro/plusgiro (in the description, or the counterparty giro) -> 0.92
   3. exact amount + payment date within [invoice_date - 5, due_date + 5] -> 0.85
   4. fuzzy amount (within 5) + a supplier name word in the description -> 0.70
 
@@ -21,12 +21,15 @@ from datetime import UTC, date, datetime
 from typing import Any, Literal, NotRequired, TypedDict
 
 from api.common.dates import days_between_iso
+from api.common.invariants.reference_number import description_mentions_reference, normalize_ocr_reference
 from api.common.js_regex import js_re
+from api.currency.currency_utils import resolve_sek_amount_or_null
+from api.invoices.matchable_statuses import is_matchable_supplier_invoice_status
 from api.money import js_math_round, to_double
+from api.transactions.giro_counterparty import counterparty_giro_digits, giro_key
 
 _DAY_MS = 24 * 60 * 60 * 1000
 
-_NON_DIGITS = js_re(r"\D")
 _NAME_STRIP = js_re(r"[^\w\såäöé]")
 _WHITESPACE = js_re(r"\s+")
 
@@ -41,11 +44,6 @@ class SupplierInvoiceMatch(TypedDict):
   ambiguous: NotRequired[bool]
 
 
-def _normalize_reference(ref: str) -> str:
-  """Strip whitespace and non-digits."""
-  return _NON_DIGITS.sub("", ref)
-
-
 def _normalize_currency(code: str | None) -> str:
   """A missing code means SEK (transactions.currency is nullable); codes compare case-insensitively."""
   return (code or "SEK").upper()
@@ -58,18 +56,6 @@ def _num(value: Any) -> float:
 
 def _r2(x: float) -> float:
   return js_math_round(x * 100) / 100
-
-
-def _sek_value(amount: float, currency: str, amount_sek: Any, exchange_rate: Any) -> float | None:
-  """SEK value of an amount, or None when it cannot be established: resolveSekAmount without its "no conversion info
-  -> the amount as-is" branch, since a missing rate must mean "not comparable", never "assume SEK"."""
-  if currency == "SEK":
-    return amount
-  if amount_sek is not None:
-    return _r2(to_double(amount_sek))
-  if exchange_rate is not None and to_double(exchange_rate) > 0:
-    return _r2(amount * to_double(exchange_rate))
-  return None
 
 
 def _remaining_total_sek(invoice: Mapping[str, Any], remaining: float) -> float | None:
@@ -89,13 +75,14 @@ def _comparable_amounts(transaction: Mapping[str, Any], invoice: Mapping[str, An
   if tx_currency == invoice_currency:
     return abs(tx_amount), abs(remaining)
 
-  tx_sek = _sek_value(tx_amount, tx_currency, transaction.get("amount_sek"), transaction.get("exchange_rate"))
+  # Only from stored conversions: a missing rate must mean "not comparable", never "assume SEK".
+  tx_sek = resolve_sek_amount_or_null(tx_amount, transaction.get("amount_sek"), tx_currency, transaction.get("exchange_rate"))
   if tx_sek is None:
     return None
-  invoice_sek = _sek_value(remaining, invoice_currency, _remaining_total_sek(invoice, remaining), invoice.get("exchange_rate"))
+  invoice_sek = resolve_sek_amount_or_null(remaining, _remaining_total_sek(invoice, remaining), invoice_currency, invoice.get("exchange_rate"))
   if invoice_sek is None:
     return None
-  return abs(tx_sek), abs(invoice_sek)
+  return abs(to_double(tx_sek)), abs(to_double(invoice_sek))
 
 
 def _date_ms(value: Any) -> float | None:
@@ -123,7 +110,7 @@ def _supplier_field(invoice: Mapping[str, Any], key: str) -> Any:
 
 def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices: list[Mapping[str, Any]]) -> SupplierInvoiceMatch | None:
   """findSupplierInvoiceMatch: the best supplier invoice for an expense transaction, or None. Expects the `supplier`
-  relation on each invoice (name, bankgiro, plusgiro); only registered/approved invoices with a remainder qualify."""
+  relation on each invoice (name, bankgiro, plusgiro); only invoices in a status that takes a payment, with a remainder, qualify."""
   if not unpaid_invoices:
     return None
 
@@ -133,9 +120,10 @@ def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices:
   best_match: SupplierInvoiceMatch | None = None
   # More than one in-window exact-amount invoice makes a Pass-3 winner ambiguous.
   amount_date_match_count = 0
+  tx_giros = counterparty_giro_digits(transaction)
 
   for invoice in unpaid_invoices:
-    if invoice.get("status") not in ("registered", "approved"):
+    if not is_matchable_supplier_invoice_status(invoice.get("status")):
       continue
     remaining = _num(invoice["remaining_amount"] if invoice.get("remaining_amount") is not None else invoice.get("total"))
     if remaining <= 0:
@@ -145,8 +133,8 @@ def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices:
     tx_reference = transaction.get("reference")
     invoice_reference = invoice.get("payment_reference")
     if tx_reference and invoice_reference:
-      tx_ref = _normalize_reference(tx_reference)
-      inv_ref = _normalize_reference(invoice_reference)
+      tx_ref = normalize_ocr_reference(tx_reference)
+      inv_ref = normalize_ocr_reference(invoice_reference)
       if tx_ref and inv_ref and tx_ref == inv_ref:
         return {"supplierInvoice": invoice, "confidence": 0.98, "matchMethod": "payment_reference"}
 
@@ -156,15 +144,19 @@ def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices:
       continue
     tx_value, invoice_value = comparison
 
-    # Pass 2: exact amount + bankgiro/plusgiro in the description.
+    # Pass 2: exact amount + bankgiro/plusgiro.
     amount_match = abs(tx_value - invoice_value) < 0.005
     if amount_match:
-      tx_desc = (transaction.get("description") or "").lower()
+      description = transaction.get("description")
       supplier_bg = _supplier_field(invoice, "bankgiro")
       supplier_pg = _supplier_field(invoice, "plusgiro")
-      bg_match = bool(supplier_bg) and _normalize_reference(supplier_bg) in tx_desc
-      pg_match = bool(supplier_pg) and _normalize_reference(supplier_pg) in tx_desc
-      if bg_match or pg_match:
+      bg_match = description_mentions_reference(description, normalize_ocr_reference(supplier_bg))
+      pg_match = description_mentions_reference(description, normalize_ocr_reference(supplier_pg))
+      # The row's counterparty giro as the shared reading sees it (the bank's counterparty account, or a formatted or padded
+      # BG/PG number the digits above miss) against the card's and the invoice's stated giro. Never Bankgirot's own-giro
+      # settlement.
+      giros = (giro_key(giro) for giro in (supplier_bg, supplier_pg, invoice.get("payee_bankgiro"), invoice.get("payee_plusgiro")))
+      if bg_match or pg_match or any(giro and giro in tx_giros for giro in giros):
         return {"supplierInvoice": invoice, "confidence": 0.92, "matchMethod": "amount_bankgiro"}
 
     # Pass 3: exact amount + payment date within the credit period, [invoice_date - 5, due_date + 5]; with one date

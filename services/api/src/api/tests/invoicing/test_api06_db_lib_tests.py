@@ -604,11 +604,11 @@ class TestHasPreRegisterArInPeriod:
 
 class TestInvoiceEngineSourceTypes:
   def test_covers_every_source_type_the_invoice_engine_writes(self) -> None:
-    """Scans the Python writers (the ports of invoice-entries.ts, reminder-fee-entries.ts, rot-rut-entries.ts and
+    """Scans the Python writers (the ports of invoice-entries.ts, rot-rut-entries.ts and
     storno-service.ts) instead of trusting the list."""
     root = Path(__file__).resolve().parents[2] / "bookkeeping"
     written: set[str] = set()
-    for name in ("invoice_entries.py", "reminder_fee_entries.py", "rot_rut_entries.py", "storno_service.py"):
+    for name in ("invoice_entries.py", "rot_rut_entries.py", "storno_service.py"):
       written.update(re.findall(r"\"source_type\": \"([a-z_]+)\"", (root / name).read_text()))
     assert written
     assert sorted(t for t in written if t not in INVOICE_ENGINE_SOURCE_TYPES) == []

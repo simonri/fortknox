@@ -1,5 +1,4 @@
-"""Port of src/lib/invoices/__tests__/recurring-schedule-service.test.ts (at head by invoicing.delta.04 for the cases
-the previous pin had; the new ones are invoicing.delta.11): the pure date helpers, and
+"""Port of src/lib/invoices/__tests__/recurring-schedule-service.test.ts: the pure date helpers, and
 execute_recurring_schedule over real schedule, invoice and delivery rows.
 
 Accounted queued a Supabase answer per query and mocked the modules around the send (react-pdf, the payment link,
@@ -7,21 +6,29 @@ the email service, the sandbox guard, the capability check, ensureInvoiceNumber,
 rows are real and the same seams are faked: the template render (render_spy), the payment link, the email service
 (email_service), the capability check and, where a case scripts a refusal, the journal entry. What the TS read off
 the captured .insert/.update payloads is read back from the rows. Numbers are the company's real F-series ('F-001'
-where the TS mock answered 'F-1')."""
+where the TS mock answered 'F-1').
+
+The cases with an on_invoice_created hook run in `durable`, a session whose commits and rollbacks are savepoints of the
+test's transaction: a recording run is committed step by step. A scripted database error is a real one, raised by a
+trigger with that SQLSTATE."""
 
 import json
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
+import pytest_asyncio
 from api.dimensions.errors import DimensionValidationError, MandatoryDimensionMissingError
 from api.events.bus import event_bus
 from api.invoices import issue_and_book, recurring_schedule_service
+from api.invoices.numbering import InvoiceNumberSeriesBehindError
 from api.invoices.recurring_schedule_service import (
   MANUAL_SEND_WARNING,
+  RecurringInvoiceKeptError,
+  RecurringRecordNotLandedError,
   compute_initial_run_date,
   compute_next_run_date,
   execute_recurring_schedule,
@@ -32,10 +39,12 @@ from api.mailer.service import SendEmailResult
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.fixtures.pg import seed_company as seed_other_company
 from api.tests.invoicing.conftest import FakeEmailService, RenderSpy, insert_customer, upsert_settings
-from api.tests.invoicing.test_recurring_routes import insert_article, insert_schedule
+from api.tests.invoicing.test_recurring_routes import insert_schedule
 from api.tests.invoicing.test_recurring_run_and_cron import load_schedule
 from sqlalchemy import text
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 TODAY = datetime(2026, 7, 6, 6, 30, tzinfo=UTC)
@@ -155,6 +164,18 @@ class TestComputeInitialRunDate:
   def test_clamps_day_31_in_february_when_picking_this_month(self) -> None:
     assert compute_initial_run_date(datetime(2027, 2, 10, tzinfo=UTC), 31) == "2027-02-28"
 
+  def test_reads_today_on_stockholms_calendar_not_utcs(self) -> None:
+    # 2026-05-14 22:30 UTC is already 2026-05-15 00:30 in Stockholm (CEST): day 14 has passed there, so the first run is
+    # next month, not a date the start_date validation would call past.
+    now = datetime(2026, 5, 14, 22, 30, tzinfo=UTC)
+    assert compute_initial_run_date(now, 14) == "2026-06-14"
+    assert compute_initial_run_date(now, 15) == "2026-05-15"
+
+  @pytest.mark.parametrize("day_of_month", [0, 32])
+  def test_rejects_an_invalid_day_of_month(self, day_of_month: int) -> None:
+    with pytest.raises(ValueError, match="day_of_month"):
+      compute_initial_run_date(datetime(2026, 5, 5, tzinfo=UTC), day_of_month)
+
 
 # ── getStockholmDateHour ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -177,7 +198,7 @@ class TestGetStockholmDateHour:
 
 
 COMPANY: dict[str, Any] = {
-  "company_name": "Oppy Sverige",
+  "company_name": "Exempelbolaget Sverige",
   "accounting_method": "accrual",
   "entity_type": "aktiebolag",
   "org_number": "556016-0680",
@@ -227,6 +248,25 @@ async def items_of(session: AsyncSession, invoice_id: str) -> list[dict[str, Any
 
 async def company_invoices(session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
   return [dict(r) for r in (await session.execute(text("SELECT * FROM invoices WHERE company_id = :c"), {"c": company})).mappings().all()]
+
+
+def refuse_reads(monkeypatch: pytest.MonkeyPatch, fragment: str) -> None:
+  """The service's select_one fails in the database for a statement holding `fragment`."""
+  real = recurring_schedule_service.select_one
+
+  async def select_one(session: AsyncSession, sql: str, values: dict[str, Any]) -> Any:
+    return await real(session, "SELECT 1 / 0 AS boom" if fragment in sql else sql, {} if fragment in sql else values)
+
+  monkeypatch.setattr(recurring_schedule_service, "select_one", select_one)
+
+
+async def refuse_inserts(session: AsyncSession, table: str, message: str, code: str) -> None:
+  """Every INSERT into `table` is refused by a trigger with this message and SQLSTATE."""
+  name = f"refuse_{uuid4().hex[:8]}"
+  await session.execute(
+    text(f"CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '{message}' USING ERRCODE = '{code}'; END $$")
+  )
+  await session.execute(text(f"CREATE TRIGGER {name} BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION {name}()"))
 
 
 async def deliveries_of(session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
@@ -329,6 +369,49 @@ async def auto_send_schedule(session: AsyncSession, company: UUID, user: User, *
 
 @pytest.mark.asyncio
 class TestExecuteRecurringScheduleAutoSend:
+  async def test_refuses_to_spawn_when_the_vat_registration_cannot_be_read_instead_of_taking_the_company_for_registered(
+    self, session: AsyncSession, company: UUID, user: User, send: Send, email_service: FakeEmailService, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    schedule = await load_schedule(session, await auto_send_schedule(session, company, user))
+    refuse_reads(monkeypatch, "SELECT vat_registered")
+    with pytest.raises(RuntimeError, match="VAT registration read failed"):
+      await execute_recurring_schedule(session, schedule, TODAY)
+    assert await company_invoices(session, company) == []
+    assert email_service.sent == []
+
+  async def test_stores_ore_exact_line_and_header_amounts_for_a_three_decimal_unit_price(
+    self, session: AsyncSession, company: UUID, user: User, send: Send
+  ) -> None:
+    # The same rule as build_invoice_write_data: the line net is whole öre and the header sums are rounded.
+    schedule = await load_schedule(session, await auto_send_schedule(session, company, user))
+    schedule["items"][0].update(quantity=3, unit_price=33.333, vat_rate=25)
+    result = await execute_recurring_schedule(session, schedule, TODAY)
+    invoice = await invoice_of(session, result.invoice_id)
+    assert (invoice["subtotal"], invoice["vat_amount"], invoice["total"], invoice["remaining_amount"]) == (100, 25, 125, 125)
+    [item] = await items_of(session, result.invoice_id)
+    assert (item["line_total"], item["vat_amount"]) == (100, 25)
+
+  @pytest.mark.parametrize(
+    ("own", "expected"),
+    [
+      pytest.param(None, "KST 4410", id="from the customer card when the schedule states none (crm#1200)"),
+      pytest.param("Anna Andersson", "Anna Andersson", id="the schedule's own over the customer card"),
+    ],
+  )
+  async def test_takes_er_referens(self, session: AsyncSession, company: UUID, user: User, send: Send, own: str | None, expected: str) -> None:
+    # Read at each run, so a card change reaches the next invoice.
+    s = await auto_send_schedule(session, company, user)
+    await session.execute(text("UPDATE customers SET invoice_reference = 'KST 4410' WHERE company_id = :c"), {"c": company})
+    result = await execute_recurring_schedule(session, {**await load_schedule(session, s), "your_reference": own}, TODAY)
+    assert (await invoice_of(session, result.invoice_id))["your_reference"] == expected
+
+  async def test_takes_markning_from_the_customer_card(self, session: AsyncSession, company: UUID, user: User, send: Send) -> None:
+    # crm#1477: a schedule has no Märkning of its own; read at each run like Er referens.
+    s = await auto_send_schedule(session, company, user)
+    await session.execute(text("UPDATE customers SET invoice_marking = '4500012345' WHERE company_id = :c"), {"c": company})
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY)
+    assert (await invoice_of(session, result.invoice_id))["invoice_marking"] == "4500012345"
+
   async def test_creates_a_payment_link_before_rendering_and_passes_its_qr_to_the_pdf(
     self, session: AsyncSession, company: UUID, user: User, send: Send, render_spy: RenderSpy, email_service: FakeEmailService
   ) -> None:
@@ -347,7 +430,7 @@ class TestExecuteRecurringScheduleAutoSend:
     assert (props.invoice["payment_link_url"], props.invoice["status"]) == ("https://pay.example/x", "sent")
     assert props.payment_qr is not None and props.payment_qr.kind == "payment_link"
     assert (props.payment_qr.image_data_url or "").startswith("data:image/png;base64,")
-    assert [a.filename for a in mail.attachments] == [f"Oppy Sverige x Kund ÅÄÖ AB Faktura nr {result.invoice_number} 20260706.pdf"]
+    assert [a.filename for a in mail.attachments] == [f"Exempelbolaget Sverige x Kund ÅÄÖ AB Faktura nr {result.invoice_number} 20260706.pdf"]
 
   async def test_a_payment_link_failure_never_blocks_the_send(
     self, session: AsyncSession, company: UUID, user: User, send: Send, email_service: FakeEmailService
@@ -535,41 +618,144 @@ class TestExecuteRecurringScheduleAutoSend:
     assert send.book_calls == 0
 
 
-# ── executeRecurringSchedule VAT rate gate ───────────────────────────────────────────────────────────────────────
+# ── numbering follows issue, not spawn (crm#1285) ───────────────────────────────────────────────────────────────
+
+
+class Numbering:
+  """The numbers the run took and the invoice events it emitted, with the invoice number each event carried."""
+
+  def __init__(self) -> None:
+    self.refusal: Exception | None = None
+    self.taken = 0
+    self.created: list[str | None] = []
+    self.executed: list[str | None] = []
+
+
+@pytest.fixture
+def numbering(monkeypatch: pytest.MonkeyPatch, send: Send) -> Iterator[Numbering]:
+  spy = Numbering()
+  real_number = recurring_schedule_service.ensure_invoice_number
+  real_reserve = recurring_schedule_service.reserve_invoice_delivery
+
+  async def ensure(*args: Any) -> str:
+    send.order.append("number")
+    spy.taken += 1
+    if spy.refusal is not None:
+      raise spy.refusal
+    return await real_number(*args)
+
+  async def reserve(*args: Any, **kwargs: Any) -> str:
+    send.order.append("reserve")
+    return await real_reserve(*args, **kwargs)
+
+  async def on_created(payload: Any, _session: Any = None) -> None:
+    spy.created.append(payload.invoice["invoice_number"])
+
+  async def on_executed(payload: Any, _session: Any = None) -> None:
+    spy.executed.append(payload.invoice["invoice_number"])
+
+  monkeypatch.setattr(recurring_schedule_service, "ensure_invoice_number", ensure)
+  monkeypatch.setattr(recurring_schedule_service, "reserve_invoice_delivery", reserve)
+  offs = [event_bus.on("invoice.created", on_created), event_bus.on("recurring_invoice.executed", on_executed)]
+  yield spy
+  for off in offs:
+    off()
 
 
 @pytest.mark.asyncio
-class TestExecuteRecurringScheduleVatRateGate:
-  """A validated EU business: a stored domestic rate is a prefill, so the line follows the customer's own treatment
-  (huvudregeln, ML 6 kap. 33 §, crm#1285); a stored rate that is no Swedish rate still refuses the run."""
+class TestNumberingFollowsIssueNotSpawn:
+  async def test_a_draft_without_auto_send_is_created_unnumbered_no_number_taken_no_invoice_created(
+    self, session: AsyncSession, company: UUID, user: User, numbering: Numbering
+  ) -> None:
+    schedule = {**await load_schedule(session, await auto_send_schedule(session, company, user)), "auto_send": False}
+    result = await execute_recurring_schedule(session, schedule, TODAY)
+    assert (await invoice_of(session, result.invoice_id))["invoice_number"] is None
+    assert numbering.taken == 0
+    assert (result.invoice_number, result.auto_sent, result.warning) == (None, False, None)
+    # Removable with no gap: nothing was issued, so nothing announces it.
+    assert (numbering.created, numbering.executed) == ([], [None])
 
-  async def _schedule(self, session: AsyncSession, company: UUID, user: User, vat_rate: int) -> UUID:
+  async def test_auto_send_takes_the_number_after_the_delivery_reservation_before_the_payment_link_and_the_pdf(
+    self, session: AsyncSession, company: UUID, user: User, send: Send, numbering: Numbering
+  ) -> None:
+    s = await auto_send_schedule(session, company, user)
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY)
+    assert (result.auto_sent, result.invoice_number) == (True, "F-001")
+    assert numbering.taken == 1
+    assert [step for step in send.order if step in ("reserve", "number", "payment_link", "render")][:4] == ["reserve", "number", "payment_link", "render"]
+    assert numbering.created == ["F-001"]
+
+  async def test_an_auto_send_stopped_by_a_guard_before_numbering_leaves_an_unnumbered_draft(
+    self, session: AsyncSession, company: UUID, user: User, numbering: Numbering
+  ) -> None:
+    s = await auto_send_schedule(session, company, user, email="")
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY)
+    assert (result.auto_sent, result.invoice_number) == (False, None)
+    assert "Auto-utskick misslyckades" in (result.warning or "")
+    assert (numbering.taken, numbering.created) == (0, [])
+
+  async def test_a_series_refusal_stops_the_auto_send_with_its_own_sentence_before_anything_is_printed(
+    self, session: AsyncSession, company: UUID, user: User, send: Send, numbering: Numbering, render_spy: RenderSpy, email_service: FakeEmailService
+  ) -> None:
+    refusal = InvoiceNumberSeriesBehindError({"prefix": "", "highest_number": 21, "first_allowed": 22})
+    numbering.refusal = refusal
+    s = await auto_send_schedule(session, company, user)
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY)
+    assert (result.auto_sent, result.invoice_number) == (False, None)
+    assert "Auto-utskick misslyckades" in (result.warning or "")
+    assert refusal.message in (result.warning or "")
+    assert (send.link_calls, render_spy.calls, email_service.sent, numbering.created) == ([], [], [], [])
+
+
+# ── executeRecurringSchedule line VAT follows the customer (crm#1285) ────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+class TestExecuteRecurringScheduleLineVatFollowsTheCustomer:
+  """A foreign business customer's default set is a single 0 % (huvudregeln, ML 6 kap. 33 §: a B2B service is taxed where
+  the buyer is established). A stored line rate is adopted only inside that default set, the invoice editor's rule, so
+  the dialog's former hardcoded 25 no longer lands under an export or reverse-charge header."""
+
+  NON_EU: dict[str, Any] = {"customer_type": "non_eu_business", "country": "GB"}
+  EU: dict[str, Any] = {"customer_type": "eu_business", "vat_number": "DE123456789", "vat_number_validated": True, "country": "DE"}
+  DOMESTIC: dict[str, Any] = {"customer_type": "swedish_business", "country": "SE"}
+
+  async def _schedule(self, session: AsyncSession, company: UUID, user: User, customer: dict[str, Any], *vat_rates: int | None) -> dict[str, Any]:
     await seed_company(session, company, user)
-    customer = await insert_customer(
-      session, company, user.id, "EU Kund GmbH", customer_type="eu_business", vat_number="DE123456789", vat_number_validated=True, country="DE"
-    )
-    return await make_schedule(
-      session,
-      company,
-      user,
-      customer,
-      items=[{"description": "Hotellnatt Stockholm", "quantity": 10, "unit": "st", "unit_price": 1000, "vat_rate": vat_rate}],
-      name="Monthly hotel retainer",
-    )
+    items = [{"description": f"Rad {n}", "quantity": 10, "unit": "st", "unit_price": 1000, "vat_rate": rate} for n, rate in enumerate(vat_rates, 1)]
+    s = await make_schedule(session, company, user, await insert_customer(session, company, user.id, "Kund", **customer), items=items, name="Monthly retainer")
+    return await load_schedule(session, s)
+
+  async def test_bills_a_stored_25_percent_line_to_a_non_eu_business_at_0_under_the_export_header(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    result = await execute_recurring_schedule(session, await self._schedule(session, company, user, self.NON_EU, 25), TODAY)
+    invoice = await invoice_of(session, result.invoice_id)
+    assert (invoice["vat_treatment"], invoice["moms_ruta"], invoice["vat_rate"], invoice["vat_amount"]) == ("export", "40", 0, 0)
+    assert (invoice["subtotal"], invoice["total"]) == (10000, 10000)
+    assert [(i["vat_rate"], i["vat_amount"]) for i in await items_of(session, result.invoice_id)] == [(0, 0)]
 
   async def test_bills_a_stored_12_percent_line_to_a_validated_eu_business_at_0_under_reverse_charge(
     self, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    s = await self._schedule(session, company, user, 12)
-    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY, suppress_auto_send=True)
-    assert result.invoice_id
+    result = await execute_recurring_schedule(session, await self._schedule(session, company, user, self.EU, 12), TODAY)
     invoice = await invoice_of(session, result.invoice_id)
     assert (invoice["vat_rate"], invoice["vat_amount"], invoice["vat_treatment"], invoice["moms_ruta"]) == (0, 0, "reverse_charge", "39")
+    assert [(i["vat_rate"], i["vat_amount"]) for i in await items_of(session, result.invoice_id)] == [(0, 0)]
+
+  async def test_keeps_a_domestic_customers_stored_rates_and_gives_a_null_line_the_25_percent_default(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    result = await execute_recurring_schedule(session, await self._schedule(session, company, user, self.DOMESTIC, 25, 12, None), TODAY)
+    assert [i["vat_rate"] for i in await items_of(session, result.invoice_id)] == [25, 12, 25]
+    invoice = await invoice_of(session, result.invoice_id)
+    # Mixed rates: no header rate.
+    assert (invoice["vat_treatment"], invoice["moms_ruta"], invoice["vat_rate"], invoice["vat_amount"]) == ("standard_25", "05", None, 2500 + 1200 + 2500)
 
   async def test_still_throws_for_a_rate_that_is_not_a_swedish_vat_rate(self, session: AsyncSession, company: UUID, user: User) -> None:
-    s = await self._schedule(session, company, user, 10)
+    schedule = await self._schedule(session, company, user, self.EU, 10)
     with pytest.raises(RuntimeError, match=r"VAT rate 10% not allowed"):
-      await execute_recurring_schedule(session, await load_schedule(session, s), TODAY, suppress_auto_send=True)
+      await execute_recurring_schedule(session, schedule, TODAY, suppress_auto_send=True)
     assert await company_invoices(session, company) == []
 
 
@@ -666,6 +852,415 @@ class TestExecuteRecurringScheduleDimensions:
     result = await execute_recurring_schedule(session, schedule, TODAY, suppress_auto_send=True)
     assert (await invoice_of(session, result.invoice_id))["default_dimensions"] == {}
     assert [i["dimensions"] for i in await items_of(session, result.invoice_id)] == [{}, {}]
+
+
+# ── a recording caller: onInvoiceCreated, and what a failure leaves behind ───────────────────────────────────────
+
+
+@pytest_asyncio.fixture
+async def durable(session: AsyncSession) -> AsyncIterator[AsyncSession]:
+  """The run's own session: it shares the test's transaction, and commits and rolls back savepoints of it."""
+  own = AsyncSession(bind=await session.connection(), expire_on_commit=False, join_transaction_mode="create_savepoint")
+  yield own
+  await own.close()
+
+
+@pytest.fixture
+def executed_events() -> Iterator[list[Any]]:
+  seen: list[Any] = []
+
+  async def on_executed(payload: Any, _session: Any = None) -> None:
+    seen.append(payload)
+
+  off = event_bus.on("recurring_invoice.executed", on_executed)
+  yield seen
+  off()
+
+
+async def draft_schedule(session: AsyncSession, company: UUID, user: User) -> dict[str, Any]:
+  await seed_company(session, company, user)
+  customer = await insert_customer(session, company, user.id, email="kund@test.se", customer_type="swedish_business", country="SE")
+  return await load_schedule(session, await make_schedule(session, company, user, customer, auto_send=True, name="Monthly retainer"))
+
+
+async def recorded(_invoice_id: str) -> None:
+  """A hook whose record landed."""
+
+
+class ErrorLog:
+  """The service's log: errors are what reaches the error tracker; every other level stays silent."""
+
+  def __init__(self) -> None:
+    self.errors: list[tuple[str, dict[str, Any]]] = []
+
+  def bind(self, **_context: Any) -> "ErrorLog":
+    return self
+
+  def warning(self, *_args: Any, **_kwargs: Any) -> None: ...
+
+  def error(self, message: str, **context: Any) -> None:
+    self.errors.append((message, context))
+
+
+def failing_emit(monkeypatch: pytest.MonkeyPatch) -> None:
+  async def emit(*_args: Any, **_kwargs: Any) -> None:
+    raise RuntimeError("bus down")
+
+  monkeypatch.setattr(event_bus, "emit", emit)
+
+
+def failing_delete(monkeypatch: pytest.MonkeyPatch) -> None:
+  async def delete(*_args: Any) -> bool:
+    raise RuntimeError("connection reset")
+
+  monkeypatch.setattr(recurring_schedule_service, "_delete_unnumbered_draft", delete)
+
+
+@pytest.mark.asyncio
+class TestOnInvoiceCreated:
+  """The caller records the invoice before the send."""
+
+  async def test_is_called_once_the_invoice_and_its_lines_exist_with_the_invoice_id(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    calls: list[tuple[str, int, int]] = []
+
+    async def hook(invoice_id: str) -> None:
+      calls.append((invoice_id, len(await company_invoices(session, company)), len(await items_of(session, invoice_id))))
+
+    result = await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    assert calls == [(result.invoice_id, 1, 1)]
+
+  async def test_not_landed_removes_the_unnumbered_draft_and_rethrows(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, executed_events: list[Any]
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    raised: list[RecurringRecordNotLandedError] = []
+
+    async def hook(invoice_id: str) -> None:
+      raised.append(RecurringRecordNotLandedError(invoice_id, "the fence gave the claim back"))
+      raise raised[0]
+
+    with pytest.raises(RecurringRecordNotLandedError) as failure:
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    assert failure.value is raised[0]
+    assert await company_invoices(session, company) == []
+    # Nothing was sent or announced for an invoice that no longer exists.
+    assert executed_events == []
+
+  @pytest.mark.parametrize("change", ["invoice_number = 'F-77'", "status = 'cancelled'"])
+  async def test_the_removal_only_ever_takes_an_unnumbered_draft(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, change: str
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+
+    async def hook(invoice_id: str) -> None:
+      await session.execute(text(f"UPDATE invoices SET {change} WHERE id = :i"), {"i": UUID(invoice_id)})
+      raise RecurringRecordNotLandedError(invoice_id, "schedule update failed")
+
+    with pytest.raises(RecurringInvoiceKeptError):
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    assert len(await company_invoices(session, company)) == 1
+
+  async def test_not_landed_but_the_draft_not_confirmed_gone_is_thrown_as_kept(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Re-raising the hook's error would let the caller give the run back beside a draft that may still be there: the next
+    # run bills the period again.
+    schedule = await draft_schedule(session, company, user)
+    failing_delete(monkeypatch)
+    raised: list[RecurringRecordNotLandedError] = []
+
+    async def hook(invoice_id: str) -> None:
+      raised.append(RecurringRecordNotLandedError(invoice_id, "schedule update failed", datetime(2026, 7, 6, 6, 30, tzinfo=UTC)))
+      raise raised[0]
+
+    with pytest.raises(RecurringInvoiceKeptError) as failure:
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    [invoice] = await company_invoices(session, company)
+    assert (failure.value.invoice_id, failure.value.reason) == (str(invoice["id"]), raised[0])
+
+  async def test_any_other_error_keeps_the_draft_and_is_thrown_as_kept_the_record_may_have_landed(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, executed_events: list[Any]
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+
+    async def hook(invoice_id: str) -> None:
+      raise RuntimeError(f"the record of invoice {invoice_id} on the schedule is not confirmed: connection reset")
+
+    # Removing it could leave a schedule moved on with no invoice for the period.
+    with pytest.raises(RecurringInvoiceKeptError) as failure:
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    [invoice] = await company_invoices(session, company)
+    assert failure.value.invoice_id == str(invoice["id"])
+    assert executed_events == []
+
+  async def test_a_failure_after_the_record_is_thrown_as_kept_the_caller_must_not_retry_the_run(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    failing_emit(monkeypatch)
+    with pytest.raises(RecurringInvoiceKeptError) as failure:
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=recorded)
+    [invoice] = await company_invoices(session, company)
+    assert failure.value.invoice_id == str(invoice["id"])
+
+  async def test_without_the_hook_a_late_failure_is_thrown_as_it_is(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    failing_emit(monkeypatch)
+    with pytest.raises(RuntimeError, match="^bus down$"):
+      await execute_recurring_schedule(session, schedule, TODAY, suppress_auto_send=True)
+
+
+class Header:
+  """The header INSERT: the ids it was sent under, `lost` (an error answered instead of being sent), `answer_lost` (sent
+  and committed, its answer lost), `replayed` (sent twice), and the read-backs with `read_failure`."""
+
+  def __init__(self) -> None:
+    self.ids: list[str] = []
+    self.lost: Exception | None = None
+    self.answer_lost = False
+    self.replayed = False
+    self.read_backs: list[tuple[str, str]] = []
+    self.read_failure = False
+
+
+@pytest.fixture
+def header(monkeypatch: pytest.MonkeyPatch) -> Header:
+  spy = Header()
+  real_insert = recurring_schedule_service._insert_header
+  real_returning = recurring_schedule_service.insert_returning
+  real_read_back = recurring_schedule_service._read_back_header
+
+  async def insert_returning(session: AsyncSession, table: str, values: dict[str, Any]) -> Any:
+    spy.ids.append(values["id"])
+    if spy.lost is not None:
+      raise spy.lost
+    return await real_returning(session, table, values)
+
+  async def insert_header(session: AsyncSession, durable: bool, values: dict[str, Any]) -> None:
+    await real_insert(session, durable, values)
+    if spy.replayed:
+      await real_insert(session, durable, values)
+    if spy.answer_lost:
+      raise ConnectionResetError(LOST)
+
+  async def read_back(session: AsyncSession, invoice_id: str, company_id: str) -> bool:
+    spy.read_backs.append((invoice_id, company_id))
+    if spy.read_failure:
+      raise ConnectionRefusedError("connection refused")
+    return await real_read_back(session, invoice_id, company_id)
+
+  monkeypatch.setattr(recurring_schedule_service, "insert_returning", insert_returning)
+  monkeypatch.setattr(recurring_schedule_service, "_insert_header", insert_header)
+  monkeypatch.setattr(recurring_schedule_service, "_read_back_header", read_back)
+  return spy
+
+
+LOST = "upstream connect error or disconnect/reset before headers"
+
+
+@pytest.mark.asyncio
+class TestTheHeaderIsInsertedUnderAnIdTheRunGenerates:
+  """accounted#211: an INSERT that answers an error may have landed, and the run's own id settles it."""
+
+  async def _fail(self, session: AsyncSession, schedule: dict[str, Any], hook: Any = recorded) -> Exception:
+    with pytest.raises(Exception) as failure:
+      await execute_recurring_schedule(session, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    return failure.value
+
+  async def test_the_insert_carries_an_id_generated_for_this_run_a_fresh_one_each_run(
+    self, session: AsyncSession, company: UUID, user: User, header: Header
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    results = [await execute_recurring_schedule(session, schedule, TODAY, suppress_auto_send=True) for _ in range(2)]
+    assert [UUID(i).version for i in header.ids] == [4, 4]
+    assert header.ids == [result.invoice_id for result in results]
+    assert header.ids[0] != header.ids[1]
+
+  async def test_an_error_and_no_row_under_the_id_is_kept_for_a_caller_that_records(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header
+  ) -> None:
+    # The run holds the schedule instead of retrying beside it.
+    schedule = await draft_schedule(session, company, user)
+    header.lost = ConnectionResetError(LOST)
+    hooked: list[str] = []
+
+    async def hook(invoice_id: str) -> None:
+      hooked.append(invoice_id)
+
+    failure = await self._fail(durable, schedule, hook)
+    assert isinstance(failure, RecurringInvoiceKeptError)
+    assert failure.invoice_id == header.ids[0]
+    assert str(failure) == f"failed to insert invoice from schedule: {LOST}"
+    # Read back by the id the run gave it, in its company; nothing after the insert.
+    assert header.read_backs == [(header.ids[0], str(company))]
+    assert hooked == []
+    assert await items_of(session, header.ids[0]) == []
+
+  async def test_an_error_but_landed_the_read_back_finds_it_and_the_run_goes_on_with_it(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    header.answer_lost = True
+    hooked: list[str] = []
+
+    async def hook(invoice_id: str) -> None:
+      hooked.append(invoice_id)
+
+    result = await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    assert header.ids == [result.invoice_id] == hooked
+    assert [str(i["id"]) for i in await company_invoices(session, company)] == [result.invoice_id]
+    assert len(await items_of(session, result.invoice_id)) == 1
+
+  @pytest.mark.parametrize(
+    "refusal",
+    [
+      pytest.param("23514", id="a constraint"),
+      pytest.param("40001", id="a serialization failure rolled back"),
+      pytest.param("40002", id="a deferred constraint at commit"),
+      pytest.param("40P01", id="a deadlock rolled back"),
+      pytest.param("42501", id="an access refusal"),
+      pytest.param("P0001", id="a trigger"),
+      pytest.param(ConnectionRefusedError("refused"), id="could not connect"),
+      pytest.param(PoolTimeoutError("refused"), id="no pool connection in time"),
+    ],
+  )
+  async def test_a_refusal_by_the_database_itself_and_no_row_is_the_failure_as_it_is_even_for_a_caller_that_records(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header, refusal: str | Exception
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    if isinstance(refusal, str):
+      await refuse_inserts(session, "invoices", "refused", refusal)
+    else:
+      header.lost = refusal
+    failure = await self._fail(durable, schedule)
+    # Given back by the caller, so the next run retries.
+    assert not isinstance(failure, RecurringInvoiceKeptError)
+    assert str(failure) == "failed to insert invoice from schedule: refused"
+    # Read back first, whatever the code.
+    assert len(header.read_backs) == 1
+
+  @pytest.mark.parametrize(
+    "answer",
+    [
+      pytest.param(ConnectionResetError("unsure"), id="the connection lost mid-command, at COMMIT included"),
+      pytest.param("40003", id="statement completion unknown"),
+      pytest.param("57014", id="a statement timeout"),
+      pytest.param("08006", id="a connection failure"),
+    ],
+  )
+  async def test_an_answer_that_does_not_prove_nothing_landed_and_no_row_yet_is_kept(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header, answer: str | Exception
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    if isinstance(answer, str):
+      await refuse_inserts(session, "invoices", "unsure", answer)
+    else:
+      header.lost = answer
+    failure = await self._fail(durable, schedule)
+    assert isinstance(failure, RecurringInvoiceKeptError)
+    assert failure.invoice_id == header.ids[0]
+
+  async def test_a_replayed_insert_answered_23505_on_its_own_key_goes_on_with_the_row(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    header.replayed = True
+    hooked: list[str] = []
+
+    async def hook(invoice_id: str) -> None:
+      hooked.append(invoice_id)
+
+    result = await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    assert header.ids == [result.invoice_id, result.invoice_id]
+    assert len(header.read_backs) == 1
+    assert hooked == [result.invoice_id]
+    assert len(await items_of(session, result.invoice_id)) == 1
+
+  async def test_a_refusal_code_with_a_read_back_that_fails_is_kept(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header
+  ) -> None:
+    # The code alone does not prove the row absent.
+    schedule = await draft_schedule(session, company, user)
+    await refuse_inserts(session, "invoices", "duplicate key", "23505")
+    header.read_failure = True
+    assert isinstance(await self._fail(durable, schedule), RecurringInvoiceKeptError)
+
+  async def test_without_a_caller_that_records_the_failure_as_it_is(self, session: AsyncSession, company: UUID, user: User, header: Header) -> None:
+    schedule = await draft_schedule(session, company, user)
+    header.lost = ConnectionResetError(LOST)
+    failure = await self._fail(session, schedule, None)
+    assert not isinstance(failure, RecurringInvoiceKeptError)
+    assert str(failure) == f"failed to insert invoice from schedule: {LOST}"
+
+
+@pytest.mark.asyncio
+class TestADraftTheRunCannotUseIsRemovedNeverLeftBesideTheNextOne:
+  async def test_a_failed_reload_removes_the_draft_before_throwing(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, header: Header, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # The retry after the released claim creates the only one.
+    schedule = await draft_schedule(session, company, user)
+    refuse_reads(monkeypatch, "FROM invoices i")
+    hooked: list[str] = []
+
+    async def hook(invoice_id: str) -> None:
+      hooked.append(invoice_id)
+
+    with pytest.raises(RuntimeError, match="^failed to reload created invoice$"):
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=hook)
+    assert len(header.ids) == 1
+    assert await company_invoices(session, company) == []
+    assert hooked == []
+
+  async def test_with_a_caller_that_records_a_draft_whose_removal_is_not_confirmed_is_thrown_as_kept(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    refuse_reads(monkeypatch, "FROM invoices i")
+    failing_delete(monkeypatch)
+    with pytest.raises(RecurringInvoiceKeptError, match="^failed to reload created invoice$") as failure:
+      await execute_recurring_schedule(durable, schedule, TODAY, suppress_auto_send=True, on_invoice_created=recorded)
+    [invoice] = await company_invoices(session, company)
+    assert failure.value.invoice_id == str(invoice["id"])
+
+  @pytest.mark.parametrize("records", [True, False])
+  async def test_the_same_for_lines_that_could_not_be_inserted(
+    self, session: AsyncSession, durable: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch, records: bool
+  ) -> None:
+    # Kept for a caller that records, as it is for any other.
+    schedule = await draft_schedule(session, company, user)
+    await refuse_inserts(session, "invoice_items", "items down", "P0001")
+    failing_delete(monkeypatch)
+    with pytest.raises(Exception, match="^failed to insert invoice items: items down$") as failure:
+      await execute_recurring_schedule(
+        durable if records else session, schedule, TODAY, suppress_auto_send=True, on_invoice_created=recorded if records else None
+      )
+    assert isinstance(failure.value, RecurringInvoiceKeptError) is records
+
+  async def test_a_removal_that_deletes_nothing_is_reported_as_an_error_with_the_original_failure_still_thrown(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    schedule = await draft_schedule(session, company, user)
+    refuse_reads(monkeypatch, "FROM invoices i")
+    log = ErrorLog()
+    monkeypatch.setattr(recurring_schedule_service, "_log", log)
+
+    async def nothing(*_args: Any) -> bool:
+      return False
+
+    monkeypatch.setattr(recurring_schedule_service, "_delete_unnumbered_draft", nothing)
+    with pytest.raises(RuntimeError, match="^failed to reload created invoice$"):
+      await execute_recurring_schedule(session, schedule, TODAY, suppress_auto_send=True)
+    [invoice] = await company_invoices(session, company)
+    [(message, context)] = log.errors
+    assert "recurring draft could not be removed" in message
+    assert context["error"]
+    assert context["invoiceId"] == str(invoice["id"])
 
 
 # ── executeRecurringSchedule VAT registration gate (issue #1719) ─────────────────────────────────────────────────
@@ -794,29 +1389,126 @@ class TestExecuteRecurringScheduleTextRowsAndPlaceholders:
       await execute_recurring_schedule(session, await load_schedule(session, s), self.today)
     assert await company_invoices(session, company) == []
 
+  @pytest.mark.parametrize(
+    ("run_at", "invoice_date", "due_date", "notes", "line"),
+    [
+      # Winter time: 23:30Z on 31 October is 00:30 on 1 November in Stockholm (a "Skapa faktura nu" click, or a schedule
+      # sending at 00:00).
+      pytest.param(
+        datetime(2026, 10, 31, 23, 30, tzinfo=UTC),
+        date(2026, 11, 1),
+        date(2026, 12, 1),
+        "Fakturan avser november 2026. Period 2026-10-01 - 2026-10-31.",
+        "Konsulttimmar november",
+        id="the Stockholm day of the run, not the UTC day (#58)",
+      ),
+      # 22:30Z on 31 August is 00:30 on 1 September in Stockholm (CEST).
+      pytest.param(
+        datetime(2026, 8, 31, 22, 30, tzinfo=UTC),
+        date(2026, 9, 1),
+        date(2026, 10, 1),
+        "Fakturan avser september 2026.",
+        "Konsulttimmar september",
+        id="the Stockholm day in summer time too (#58)",
+      ),
+      # 21:30Z on 31 August is 23:30 the same day in Stockholm.
+      pytest.param(
+        datetime(2026, 8, 31, 21, 30, tzinfo=UTC),
+        date(2026, 8, 31),
+        date(2026, 9, 30),
+        "Fakturan avser augusti 2026.",
+        "Konsulttimmar augusti",
+        id="the same day for a run late in the Swedish evening",
+      ),
+    ],
+  )
+  async def test_dates_the_invoice_on(
+    self, session: AsyncSession, company: UUID, user: User, run_at: datetime, invoice_date: date, due_date: date, notes: str, line: str
+  ) -> None:
+    s = await self._schedule(session, company, user, [{**CONSULTING, "description": "Konsulttimmar {månad}"}])
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), run_at)
+    header = await invoice_of(session, result.invoice_id)
+    assert (header["invoice_date"], header["due_date"]) == (invoice_date, due_date)
+    assert header["notes"].startswith(notes)
+    assert [i["description"] for i in await items_of(session, result.invoice_id)] == [line]
+
 
 # ── executeRecurringSchedule article links (accounted#52) ────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
 class TestExecuteRecurringScheduleArticleLinks:
-  async def test_writes_the_article_its_number_and_revenue_account_and_its_rate_on_a_line_without_one(
-    self, session: AsyncSession, company: UUID, user: User
-  ) -> None:
-    await seed_company(session, company, user)
-    customer = await insert_customer(session, company, user.id, customer_type="swedish_business", country="SE")
-    article = await insert_article(session, company, user)
-    await session.execute(text("UPDATE articles SET revenue_account = '3041', vat_rate = 12 WHERE id = :a"), {"a": article})
+  LINE: dict[str, Any] = {"description": "Hosting", "quantity": 1, "unit": "st", "unit_price": 1000, "vat_rate": None}
+
+  async def _article(self, session: AsyncSession, company: UUID, user_id: UUID, **columns: Any) -> UUID:
+    values = {"id": uuid4(), "company_id": company, "user_id": user_id, "name": "Hosting", **columns}
+    await session.execute(text(f"INSERT INTO articles ({', '.join(values)}) VALUES ({', '.join(f':{k}' for k in values)})"), values)
+    return values["id"]
+
+  async def _account(self, session: AsyncSession, company: UUID, user: User, number: str, *, active: bool = True) -> None:
+    kind = {"2": ("liability", "credit"), "3": ("revenue", "credit")}[number[0]]
     await session.execute(
       text("""
         INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance, is_active)
-        VALUES (:u, :c, '3041', 'Tjänster', 3, '30', 'revenue', 'credit', true)
-        ON CONFLICT (company_id, account_number) DO UPDATE SET is_active = true
+        VALUES (:u, :c, :n, 'Konto', :class, :group, :type, :normal, :active)
+        ON CONFLICT (company_id, account_number) DO UPDATE SET is_active = EXCLUDED.is_active
       """),
-      {"u": user.id, "c": company},
+      {"u": user.id, "c": company, "n": number, "class": int(number[0]), "group": number[:2], "type": kind[0], "normal": kind[1], "active": active},
     )
-    line = {"description": "Hosting", "quantity": 1, "unit": "st", "unit_price": 100, "vat_rate": None, "article_id": article}
-    s = await make_schedule(session, company, user, customer, items=[line])
-    result = await execute_recurring_schedule(session, await load_schedule(session, s), TODAY)
-    [item] = await items_of(session, result.invoice_id)
-    assert (item["article_id"], item["article_number"], item["revenue_account"], item["vat_rate"], item["vat_amount"]) == (article, "A-1", "3041", 12, 12)
+
+  async def _schedule(
+    self, session: AsyncSession, company: UUID, user: User, items: list[dict[str, Any]], customer_type: str = "swedish_business", country: str = "SE"
+  ) -> dict[str, Any]:
+    await seed_company(session, company, user)
+    customer = await insert_customer(session, company, user.id, customer_type=customer_type, country=country)
+    return await load_schedule(session, await make_schedule(session, company, user, customer, items=items))
+
+  async def test_writes_the_article_its_number_and_revenue_account_and_its_rate_on_a_line_without_one(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    article = await self._article(session, company, user.id, article_number=" A-10 ", revenue_account="3041", vat_rate=12)
+    await self._account(session, company, user, "3041")
+    schedule = await self._schedule(session, company, user, [{**self.LINE, "article_id": article}, {**self.LINE, "description": "Fri rad"}])
+    result = await execute_recurring_schedule(session, schedule, TODAY)
+    linked, free = await items_of(session, result.invoice_id)
+    keys = ("article_id", "article_number", "revenue_account", "vat_rate", "vat_amount")
+    assert [linked[k] for k in keys] == [article, "A-10", "3041", 12, 120]
+    assert [free[k] for k in keys] == [None, None, None, 25, 250]
+
+  async def test_keeps_the_lines_own_rate_over_the_articles(self, session: AsyncSession, company: UUID, user: User) -> None:
+    article = await self._article(session, company, user.id, vat_rate=12)
+    schedule = await self._schedule(session, company, user, [{**self.LINE, "article_id": article, "vat_rate": 6}])
+    [item] = await items_of(session, (await execute_recurring_schedule(session, schedule, TODAY)).invoice_id)
+    assert (item["article_id"], item["vat_rate"], item["revenue_account"]) == (article, 6, None)
+
+  async def test_does_not_adopt_the_articles_domestic_rate_for_an_export_customer(self, session: AsyncSession, company: UUID, user: User) -> None:
+    article = await self._article(session, company, user.id, vat_rate=25)
+    schedule = await self._schedule(session, company, user, [{**self.LINE, "article_id": article}], "non_eu_business", "GB")
+    [item] = await items_of(session, (await execute_recurring_schedule(session, schedule, TODAY)).invoice_id)
+    assert (item["article_id"], item["vat_rate"], item["vat_amount"]) == (article, 0, 0)
+
+  async def test_books_by_vat_treatment_when_the_article_account_is_inactive_or_balance_sheet_on_a_vat_line(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    inactive = await self._article(session, company, user.id, revenue_account="3999", vat_rate=25)
+    balance = await self._article(session, company, user.id, revenue_account="2420", vat_rate=25)
+    await self._account(session, company, user, "3999", active=False)
+    await self._account(session, company, user, "2420")
+    schedule = await self._schedule(session, company, user, [{**self.LINE, "article_id": inactive}, {**self.LINE, "article_id": balance}])
+    items = await items_of(session, (await execute_recurring_schedule(session, schedule, TODAY)).invoice_id)
+    assert [(i["article_id"], i["revenue_account"], i["vat_rate"]) for i in items] == [(inactive, None, 25), (balance, None, 25)]
+
+  async def test_leaves_a_line_unlinked_when_the_article_is_not_this_companys(self, session: AsyncSession, company: UUID, user: User) -> None:
+    other = await seed_other_company(session)
+    foreign = await self._article(session, other.company_id, other.user_id, article_number="X-1", revenue_account="3041", vat_rate=12)
+    schedule = await self._schedule(session, company, user, [self.LINE])
+    schedule["items"][0]["article_id"] = str(foreign)
+    [item] = await items_of(session, (await execute_recurring_schedule(session, schedule, TODAY)).invoice_id)
+    assert (item["article_id"], item["article_number"], item["revenue_account"], item["vat_rate"]) == (None, None, None, 25)
+
+  async def test_creates_nothing_when_the_article_read_fails(self, session: AsyncSession, company: UUID, user: User) -> None:
+    schedule = await self._schedule(session, company, user, [self.LINE])
+    schedule["items"][0]["article_id"] = "not-a-uuid"
+    with pytest.raises(RuntimeError, match="article read failed"):
+      await execute_recurring_schedule(session, schedule, TODAY)
+    assert await company_invoices(session, company) == []

@@ -286,8 +286,8 @@ files,src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,done,service
 tests,src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,done,cases 4/4 (test_pg_invoice_schema.py)
 files,src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,done,delta b0b481b9d..f55bc8614: +81/-2; services/api/src/api/tests/invoicing/test_pg_invoice_schema.py; at head by invoicing.delta.08
 tests,src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,done,delta b0b481b9d..f55bc8614: +81/-2; cases 9/9 (test_pg_invoice_schema.py); at head by invoicing.delta.08
-files,src/lib/invoices/__tests__/reminder-days.pg.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-0; services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
-tests,src/lib/invoices/__tests__/reminder-days.pg.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-0; cases 3/3 (test_pg_invoice_schema.py; the it.each runs its 4 rows)
+files,src/lib/invoices/__tests__/reminder-days.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py at f55bc8614; invoicing.delta.11
+tests,src/lib/invoices/__tests__/reminder-days.pg.test.ts,done,cases 4/4 (test_pg_invoice_schema.py TestReminderDayConstraints; the it.each runs its 4 rows); invoicing.delta.11
 files,src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/invoicing/test_invoice_source_shapes.py
 tests,src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-1; cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)
 files,src/lib/invoices/__tests__/delivery-country-projections.test.ts,done,delta b0b481b9d..f55bc8614: +7/-2; services/api/src/api/tests/invoicing/test_invoice_source_shapes.py; at head by invoicing.delta.08
@@ -344,8 +344,8 @@ files,src/app/api/invoices/reminders/cron/route.ts,dropped,"deleted upstream (d1
 routes,src/app/api/invoices/reminders/cron/route.ts,dropped,deleted upstream (d1fdf1559); the actor invoices.reminders removed
 files,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,dropped,deleted upstream (d1fdf1559) with its subject; its cases removed from services/api/src/api/tests/invoicing/test_invoice_reminders.py
 tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,dropped,deleted upstream (d1fdf1559) with its subject; cases 0/5
-files,src/lib/invoices/__tests__/reminders-enabled.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-5; services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
-tests,src/lib/invoices/__tests__/reminders-enabled.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-5; cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
+files,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py at f55bc8614; invoicing.delta.11
+tests,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,"cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor, a missing value counts as off); invoicing.delta.11"
 files,src/app/api/rot-rut/payout-requests/route.ts,done,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
 routes,src/app/api/rot-rut/payout-requests/route.ts,done,delta b0b481b9d..f55bc8614: +3/-3; GET /rot-rut/payout-requests
 files,src/app/api/rot-rut/payout-requests/[id]/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (PATCH /rot-rut/payout-requests/{request_id})
@@ -704,31 +704,31 @@ files,src/lib/invoices/peppol-settings-service.ts,delta,delta b0b481b9d..f55bc86
 files,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_send_service.py
 files,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_libs.py (at head since invoicing.delta.04); also web: apps/web/src/lib/invoices/recurring-placeholders.test.ts
 files,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/invoicing/test_recurring_libs.py; also web: apps/web/src/lib/invoices/recurring-run-date.test.ts
-files,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,delta,"delta b0b481b9d..f55bc8614: +840/-44; services/api/src/api/tests/invoicing/test_recurring_schedule_service.py; the old pin's cases follow head since invoicing.delta.04, plus one article-link case; the new cases are left"
+files,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_schedule_service.py at f55bc8614; invoicing.delta.11
 files,src/app/api/invoices/[id]/peppol/send/route.ts,done,delta b0b481b9d..f55bc8614: +1/-6; services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 routes,src/app/api/invoices/[id]/peppol/send/route.ts,done,delta b0b481b9d..f55bc8614: +1/-6; POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 tests,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)
 tests,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,cases 10/10 (test_recurring_libs.py; the web copy's keys and period check as vitest)
 tests,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,delta b0b481b9d..f55bc8614: +53/-0; cases 19/19 (test_recurring_libs.py; also as vitest on the web copy)
-tests,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,delta,"delta b0b481b9d..f55bc8614: +840/-44; cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
+tests,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,"cases 94/94 at f55bc8614 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email and capability faked as the TS mocked them; the recording runs commit savepoints and database refusals are real SQLSTATEs from a trigger. The it.each row PGRST002, PostgREST's schema cache, has no counterpart); invoicing.delta.11"
 stubs,api.invoices.service.peppol_access_request_schema,done,ported: services/api/src/api/invoices/peppol_settings_service.py PeppolAccessRequestSchema (service delegate)
 stubs,api.invoices.service.request_peppol_access_for_company,done,ported: services/api/src/api/invoices/peppol_settings_service.py request_peppol_access_for_company (service delegate)
 stubs,api.invoices.service.get_peppol_registration_status,done,ported: services/api/src/api/invoices/peppol_settings_service.py get_peppol_registration_status (service delegate)
 stubs,api.invoices.service.register_peppol_participant,done,ported: services/api/src/api/invoices/peppol_settings_service.py register_peppol_participant (service delegate)
 chunks,invoicing.api.10,done,"16/16 file rows closed (10 source, 6 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.10); the api.01 send route ported with it (its test 38/39, the connector case waits for invoicing.api.13)"
-files,src/lib/invoices/reminder-processor.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/invoices/reminder_processor.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11); deleted upstream in d1fdf1559 (FOLLOWUPS)
+files,src/lib/invoices/reminder-processor.ts,dropped,"deleted upstream (d1fdf1559), no caller left; services/api/src/api/invoices/reminder_processor.py removed early by invoicing.delta.11, with api.bookkeeping.reminder_fee_entries and the bridge half of api.mailer.reminder_templates; the successor is lib/reminders (its own rows)"
 files,src/lib/invoices/rot-rut-match-transaction.ts,delta,delta b0b481b9d..f55bc8614: +12/-16; services/api/src/api/invoices/rot_rut_match_transaction.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11) (HEAD's bank-row rebooking gate is the re-pin's delta)
 files,src/lib/invoices/rot-rut-overview.ts,done,delta b0b481b9d..f55bc8614: +11/-23; services/api/src/api/invoices/rot_rut_overview.py; also web: apps/web/src/lib/invoices/rot-rut-overview.ts; brought to head early by invoicing.delta.02
 files,src/lib/invoices/rot-rut-payout-candidates.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/invoices/rot_rut_payout_candidates.py
 files,src/lib/invoices/rot-rut-payout-matching.ts,done,services/api/src/api/invoices/rot_rut_payout_matching.py
 files,src/lib/invoices/rot-rut-payout-set-matching.ts,done,services/api/src/api/invoices/rot_rut_payout_set_matching.py
 files,src/lib/invoices/rot-rut-reclaim-reversal.ts,done,services/api/src/api/invoices/rot_rut_reclaim_reversal.py (with the revert_rot_rut_reclaim_invoice RPC)
-files,src/lib/invoices/__tests__/reminder-processor.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_reminder_processor.py
-tests,src/lib/invoices/__tests__/reminder-processor.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 21/21 (test_reminder_processor.py; the five query-chain filter cases run over real invoice rows)
-files,src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_reminder_processor.py
-tests,src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_reminder_processor.py TestFeeChargedOnlyWhenBooked; the untagged fee booked for real)
-files,src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_reminder_processor.py
-tests,src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 2/2 (test_reminder_processor.py TestPaymentAccountGateBeforeWrites)
+files,src/lib/invoices/__tests__/reminder-processor.test.ts,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+tests,src/lib/invoices/__tests__/reminder-processor.test.ts,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+files,src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+tests,src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+files,src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+tests,src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
 files,src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,delta,delta b0b481b9d..f55bc8614: +10/-9; services/api/src/api/tests/invoicing/test_rot_rut_match_transaction.py
 tests,src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,delta,delta b0b481b9d..f55bc8614: +10/-9; cases 7/7 (test_rot_rut_match_transaction.py)
 files,src/lib/invoices/__tests__/rot-rut-overview.test.ts,done,delta b0b481b9d..f55bc8614: +17/-19; services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py; also web: apps/web/src/lib/invoices/rot-rut-overview.test.ts; brought to head early by invoicing.delta.02
@@ -747,8 +747,8 @@ stubs,api.invoices.service.match_transaction_to_rot_rut_payout,done,ported: serv
 stubs,api.invoices.service.find_rot_rut_payout_set_match,done,ported: services/api/src/api/invoices/rot_rut_payout_set_matching.py (service delegate); needs_stub marker removed in banking/test_ingest_pipeline.py
 stubs,api.invoices.service.OPEN_ROT_RUT_PAYOUT_STATUSES,done,"ported: services/api/src/api/invoices/rot_rut_payout_matching.py, re-exported from service"
 stubs,api.invoices.service.process_overdue_reminders,done,"ported by invoicing.api.11; the delegate was removed with its only caller, the reminder job, in invoicing.delta.04 (deleted upstream)"
-files,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
-tests,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,delta,"delta b0b481b9d..f55bc8614: +3/-1; cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint; the ported render sites, the TS's send, v1 and pending-operations sites land with their chunks)"
+files,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,done,services/api/src/api/tests/invoicing/test_render_invoice_pdf.py at f55bc8614; invoicing.delta.11
+tests,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,done,"cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint over the ported render sites; stored-invoice-pdf.ts, case-document.ts, the v1 send and pending-operations/commit.ts join RENDER_SITES with their chunks, FOLLOWUPS); invoicing.delta.11"
 files,src/lib/invoices/__tests__/render-invoice-pdf.test.ts,delta,delta b0b481b9d..f55bc8614: +75/-2; services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
 tests,src/lib/invoices/__tests__/render-invoice-pdf.test.ts,delta,"delta b0b481b9d..f55bc8614: +75/-2; cases 12/12 (test_render_invoice_pdf.py; the real prepare_invoice_pdf_render recorded, the template's props via render_spy)"
 files,src/lib/invoices/__tests__/replace-invoice-items.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-0; services/api/src/api/tests/invoicing/test_replace_invoice_items.py
@@ -766,14 +766,14 @@ tests,src/lib/invoices/__tests__/rot-rut-receivable.test.ts,done,cases 13/13 (te
 files,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-2; services/api/src/api/tests/invoicing/test_rot_rut_reclaim.py
 tests,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,delta,"delta b0b481b9d..f55bc8614: +3/-2; cases 23/23 (test_rot_rut_reclaim.py; apply_rot_rut_reclaim_invoice runs for real, the reclaim entry recorded as the TS mocked it)"
 chunks,invoicing.api.11,done,"35/35 file rows closed (16 source, 19 tests; cases 229/230); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"
-files,src/lib/invoices/supplier-invoice-matching.ts,delta,delta b0b481b9d..f55bc8614: +21/-48; services/api/src/api/invoices/supplier_invoice_matching.py (service delegate find_supplier_invoice_match); parity services/api/src/api/tests/parity/invoicing/test_parity_invoicing.py (supplier_invoice_match.expected.json.gz)
+files,src/lib/invoices/supplier-invoice-matching.ts,done,"delta b0b481b9d..f55bc8614: +21/-48; services/api/src/api/invoices/supplier_invoice_matching.py (service delegate find_supplier_invoice_match) at f55bc8614, ported early by invoicing.delta.11; parity supplier_invoice_match.expected.json.gz re-recorded at the pin with counterparty accounts and stated giros"
 files,src/lib/bookkeeping/__tests__/rot-rut-rules-gron-teknik.test.ts,done,"delta b0b481b9d..f55bc8614: +14/-2; renamed upstream from src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts (b0b481b9d..f55bc8614, similarity 96%); services/api/src/api/tests/invoicing/test_rot_rut_rules_gron_teknik.py"
 files,src/lib/bookkeeping/__tests__/rot-rut-rules.test.ts,done,"delta b0b481b9d..f55bc8614: +116/-5; renamed upstream from src/lib/invoices/__tests__/rot-rut-rules.test.ts (b0b481b9d..f55bc8614, similarity 79%); services/api/src/api/tests/invoicing/test_rot_rut_rules.py"
 files,src/lib/invoices/__tests__/rot-rut-service.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_service.py
 files,src/lib/invoices/__tests__/rot-rut-settle.test.ts,delta,delta b0b481b9d..f55bc8614: +141/-2; services/api/src/api/tests/invoicing/test_rot_rut_settle.py; 27/29 at head by invoicing.delta.05 part 1 (left: attachRotRutPayoutVoucher)
 files,src/lib/invoices/__tests__/seller-vat-number.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-0; services/api/src/api/tests/invoicing/test_seller_vat_number.py
 files,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,delta,delta b0b481b9d..f55bc8614: +660/-50; services/api/src/api/tests/invoicing/test_settle_invoice_payment.py
-files,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,delta,delta b0b481b9d..f55bc8614: +51/-2; services/api/src/api/tests/invoicing/test_supplier_invoice_matching.py
+files,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_invoice_matching.py at f55bc8614; ported early by invoicing.delta.11
 files,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/invoicing/test_supplier_settlement_side.py
 tests,src/lib/bookkeeping/__tests__/rot-rut-rules-gron-teknik.test.ts,done,"delta b0b481b9d..f55bc8614: +14/-2; renamed upstream from src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts (b0b481b9d..f55bc8614, similarity 96%); cases 33/33 (test_rot_rut_rules_gron_teknik.py)"
 tests,src/lib/bookkeeping/__tests__/rot-rut-rules.test.ts,done,"delta b0b481b9d..f55bc8614: +116/-5; renamed upstream from src/lib/invoices/__tests__/rot-rut-rules.test.ts (b0b481b9d..f55bc8614, similarity 79%); cases 72/72 (test_rot_rut_rules.py)"
@@ -781,7 +781,7 @@ tests,src/lib/invoices/__tests__/rot-rut-service.test.ts,done,"cases 15/15 (test
 tests,src/lib/invoices/__tests__/rot-rut-settle.test.ts,delta,"delta b0b481b9d..f55bc8614: +141/-2; cases 27/29 (test_rot_rut_settle.py; voucher writers, match log, hint sweep and öre rounding faked, request/item/bank rows real); left: attachRotRutPayoutVoucher"
 tests,src/lib/invoices/__tests__/seller-vat-number.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-0; cases 3/3 (test_seller_vat_number.py)
 tests,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,delta,"delta b0b481b9d..f55bc8614: +660/-50; cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
-tests,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,delta,delta b0b481b9d..f55bc8614: +51/-2; cases 27/27 (test_supplier_invoice_matching.py)
+tests,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,done,cases 31/31 (test_supplier_invoice_matching.py); ported early by invoicing.delta.11
 tests,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-1; cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
 stubs,api.invoices.service.find_supplier_invoice_match,done,ported: services/api/src/api/invoices/supplier_invoice_matching.py (service delegate); needs_stub markers removed in banking/test_ingest_pipeline.py and bookkeeping/test_supplier_invoice_handler.py
 chunks,invoicing.api.12,done,"18/18 file rows closed (9 source, 8 of them ported early; 9 tests; cases 184/184); ported at the pin b0b481b9d (DECISIONS invoicing.api.12)"
@@ -1341,3 +1341,5 @@ tests,src/lib/invoices/__tests__/posting-account.test.ts,done,cases 5/5 (test_po
 files,src/lib/invoices/__tests__/quote-invoicing-progress.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py; also web: apps/web/src/lib/invoices/quote-invoicing-progress.test.ts
 tests,src/lib/invoices/__tests__/quote-invoicing-progress.test.ts,done,cases 3/3 (test_invoicing_libs.py; also as vitest on the web copy)
 chunks,invoicing.delta.10,done,"22/22 delta rows closed: 12 by part 1, 10 by part 2 (peppol-inbound.ts, peppol-registration.ts, peppol-transport.ts, transports/qvalia.ts and transports/index.ts brought to head early with their tests)"
+files,src/lib/invoices/__tests__/reference-in-text.test.ts,done,services/api/src/api/tests/invoicing/test_reference_in_text.py at f55bc8614; invoicing.delta.11
+tests,src/lib/invoices/__tests__/reference-in-text.test.ts,done,cases 12/12 (test_reference_in_text.py); invoicing.delta.11

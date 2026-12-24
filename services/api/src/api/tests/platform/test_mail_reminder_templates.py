@@ -1,5 +1,4 @@
-"""Port of src/lib/email/__tests__/reminder-templates.test.ts (at the f55bc8614 pin: the amounts only; the previous pin's
-template cases are in test_mail_reminder_templates_bridge.py)."""
+"""Port of src/lib/email/__tests__/reminder-templates.test.ts."""
 
 from decimal import Decimal
 

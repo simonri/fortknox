@@ -10,7 +10,7 @@ REMINDERS_SENDING_ENABLED: bool = False
 
 
 def reminders_active_for(company_setting: bool | None, sending_enabled: bool | None = None) -> bool:
-  """Whether automatic reminders go out for a company: the kill switch AND the per-company toggle (a missing value
-  counts as on, like the processor)."""
+  """Whether automatic reminders go out for a company: the kill switch AND the per-company toggle (only
+  an explicit true counts as on, like the opt-in default of migration 20261025084600)."""
   enabled = REMINDERS_SENDING_ENABLED if sending_enabled is None else sending_enabled
-  return enabled and company_setting is not False
+  return enabled and company_setting is True

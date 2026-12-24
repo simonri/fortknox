@@ -204,6 +204,7 @@ TEMPLATE = API / "invoices" / "pdf_template.py"
 # commit land with their own chunks).
 RENDER_SITES = [
   "invoices/pdf_endpoints.py",  # [id]/pdf, preview-pdf, [id]/send-payment-confirmation
+  "invoices/send_endpoints.py",
   "invoices/issue_and_book.py",
   "invoices/recurring_schedule_service.py",
 ]

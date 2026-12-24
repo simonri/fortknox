@@ -3522,13 +3522,13 @@ src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,7,79,done,delta b
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,invoicing,10,94,done,cases 10/10 (test_recurring_libs.py; the web copy's keys and period check as vitest)
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,19,131,done,delta b0b481b9d..f55bc8614: +53/-0; cases 19/19 (test_recurring_libs.py; also as vitest on the web copy)
 src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,test,invoicing,11,153,todo,
-src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,invoicing,94,2090,delta,"delta b0b481b9d..f55bc8614: +840/-44; cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
-src/lib/invoices/__tests__/reference-in-text.test.ts,test,invoicing,12,98,todo,
+src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,invoicing,94,2090,done,"cases 94/94 at f55bc8614 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email and capability faked as the TS mocked them; the recording runs commit savepoints and database refusals are real SQLSTATEs from a trigger. The it.each row PGRST002, PostgREST's schema cache, has no counterpart); invoicing.delta.11"
+src/lib/invoices/__tests__/reference-in-text.test.ts,test,invoicing,12,98,done,cases 12/12 (test_reference_in_text.py); invoicing.delta.11
 src/lib/invoices/__tests__/refund-credit-note.test.ts,test,invoicing,27,598,todo,
 src/lib/invoices/__tests__/register-booked-invoice.test.ts,test,invoicing,48,1098,todo,
-src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,invoicing,4,80,delta,delta b0b481b9d..f55bc8614: +11/-0; cases 3/3 (test_pg_invoice_schema.py; the it.each runs its 4 rows)
-src/lib/invoices/__tests__/reminders-enabled.test.ts,test,invoicing,2,28,delta,delta b0b481b9d..f55bc8614: +7/-5; cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
-src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,invoicing,2,65,delta,"delta b0b481b9d..f55bc8614: +3/-1; cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint; the ported render sites, the TS's send, v1 and pending-operations sites land with their chunks)"
+src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,invoicing,4,80,done,cases 4/4 (test_pg_invoice_schema.py TestReminderDayConstraints; the it.each runs its 4 rows); invoicing.delta.11
+src/lib/invoices/__tests__/reminders-enabled.test.ts,test,invoicing,2,28,done,"cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor, a missing value counts as off); invoicing.delta.11"
+src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,invoicing,2,65,done,"cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint over the ported render sites; stored-invoice-pdf.ts, case-document.ts, the v1 send and pending-operations/commit.ts join RENDER_SITES with their chunks, FOLLOWUPS); invoicing.delta.11"
 src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,invoicing,17,326,delta,"delta b0b481b9d..f55bc8614: +75/-2; cases 12/12 (test_render_invoice_pdf.py; the real prepare_invoice_pdf_render recorded, the template's props via render_spy)"
 src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,invoicing,12,304,delta,"delta b0b481b9d..f55bc8614: +2/-0; cases 11/12 (test_replace_invoice_items.py; not ported: the null-snapshot-without-error case, which a SELECT cannot produce)"
 src/lib/invoices/__tests__/resend-eligibility.test.ts,test,invoicing,5,32,todo,
@@ -3565,7 +3565,7 @@ src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,43,1235
 src/lib/invoices/__tests__/settle-supplier-payment.test.ts,test,invoicing,28,425,todo,
 src/lib/invoices/__tests__/status-display.test.ts,test,invoicing,15,152,todo,
 src/lib/invoices/__tests__/supplier-invoice-handler.test.ts,test,bookkeeping,7,265,done,delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 3): services/api/src/api/tests/bookkeeping/test_supplier_invoice_handler.py; cases 10/10 (the three request modes as the emitting transaction's actor; +1 tie-break case with the scorer replaced)
-src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,31,473,delta,delta b0b481b9d..f55bc8614: +51/-2; cases 27/27 (test_supplier_invoice_matching.py)
+src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,31,473,done,cases 31/31 (test_supplier_invoice_matching.py); ported early by invoicing.delta.11
 src/lib/invoices/__tests__/supplier-invoice-payment-row.test.ts,test,invoicing,5,109,todo,
 src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,7,95,delta,delta b0b481b9d..f55bc8614: +60/-1; cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
 src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,8,382,delta,delta b0b481b9d..f55bc8614: +150/-2; cases 5/5 (test_supplier_voucher_link_parity.py; needs_stub on purchasing's RPC and settlement-side function)
@@ -5761,9 +5761,9 @@ src/lib/import/__tests__/sie-import-resync.test.ts,test,import_export,17,486,dro
 src/lib/import/__tests__/sie-import.account-names.test.ts,test,import_export,12,357,dropped,deleted upstream at f55bc8614
 src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,test,invoicing,10,210,dropped,"cases 0/0; deleted upstream with its subject by f55bc8614; the Python port, its tests and the parity fixtures invoice_payment_backfill and settlement_sek_from_lines are removed"
 src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,dropped,"deleted upstream: moved to src/lib/reports/__tests__/invoice-register-coverage.test.ts (reports.api.13, todo); the 9 cases in test_api06_db_lib_tests.py stay while GET /invoices and the list reads still use api.invoices.register_coverage, and go with it (FOLLOWUPS)"
-src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,invoicing,4,173,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_reminder_processor.py TestFeeChargedOnlyWhenBooked; the untagged fee booked for real)
-src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,invoicing,2,146,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 2/2 (test_reminder_processor.py TestPaymentAccountGateBeforeWrites)
-src/lib/invoices/__tests__/reminder-processor.test.ts,test,invoicing,21,320,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 21/21 (test_reminder_processor.py; the five query-chain filter cases run over real invoice rows)
+src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,invoicing,4,173,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,invoicing,2,146,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
+src/lib/invoices/__tests__/reminder-processor.test.ts,test,invoicing,21,320,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
 src/lib/onboarding-journey/__tests__/branch.test.ts,test,onboarding,5,37,dropped,deleted upstream at f55bc8614
 src/lib/pending-operations/__tests__/kontantmetod-cutoff-suspension.test.ts,test,agent,4,105,dropped,deleted upstream at f55bc8614
 src/lib/pending-operations/schemas/__tests__/article-gron-teknik.test.ts,test,agent,2,22,dropped,deleted upstream at f55bc8614

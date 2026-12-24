@@ -477,6 +477,11 @@ async def seed_company_settings(session: AsyncSession) -> UUID:
 
 
 class TestReminderDayConstraints:
+  async def test_starts_every_new_company_with_automatic_reminders_off_opt_in(self, session: AsyncSession) -> None:
+    company_id = await seed_company_settings(session)
+
+    assert await session.scalar(text("SELECT send_invoice_reminders FROM company_settings WHERE company_id = :c"), {"c": company_id}) is False
+
   async def test_uses_the_legacy_15_30_and_45_day_defaults(self, session: AsyncSession) -> None:
     company_id = await seed_company_settings(session)
 

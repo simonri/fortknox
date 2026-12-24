@@ -1,12 +1,16 @@
-"""Port of src/lib/invoices/__tests__/supplier-invoice-matching.test.ts (27): find_supplier_invoice_match over the
+"""Port of src/lib/invoices/__tests__/supplier-invoice-matching.test.ts (31): find_supplier_invoice_match over the
 tests/helpers row builders (api.tests.fixtures.accounted_rows)."""
 
 from typing import Any
 
+import pytest
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
 from api.tests.fixtures.accounted_rows import make_supplier, make_supplier_invoice, make_transaction
 
 SUPPLIER = make_supplier(name="Kontorsbolaget AB", bankgiro="123-4567", plusgiro="987654-3")
+# crm#1204: 999-0003 is a valid bankgiro; a digit substring never found it written with its hyphen, or only in the bank's
+# counterparty account.
+GIRO_SUPPLIER = make_supplier(name="Leverantör AB", bankgiro="999-0003", plusgiro=None)
 
 
 class TestFindSupplierInvoiceMatch:
@@ -28,6 +32,14 @@ class TestFindSupplierInvoiceMatch:
     inv = make_supplier_invoice(status="paid", remaining_amount=1000, payment_reference="12345")
     assert find_supplier_invoice_match(tx, [inv]) is None
 
+  @pytest.mark.parametrize("status", ["overdue", "partially_paid"])
+  def test_suggests_an_overdue_or_part_paid_invoice_like_a_registered_one(self, status: str) -> None:
+    tx = make_transaction(amount=-1000, reference="12345")
+    inv = make_supplier_invoice(status=status, remaining_amount=1000, payment_reference="12345")
+    result = find_supplier_invoice_match(tx, [inv])
+    assert result is not None
+    assert result["matchMethod"] == "payment_reference"
+
   def test_matches_by_payment_reference_with_confidence_0_98(self) -> None:
     tx = make_transaction(amount=-5000, reference="73100 12345 67890")
     inv = make_supplier_invoice(status="registered", remaining_amount=5000, payment_reference="731001234567890")
@@ -41,6 +53,35 @@ class TestFindSupplierInvoiceMatch:
     result = find_supplier_invoice_match(tx, [inv])
     assert result is not None
     assert (result["confidence"], result["matchMethod"]) == (0.92, "amount_bankgiro")
+
+  @pytest.mark.parametrize(
+    "fields",
+    [
+      pytest.param({"description": "BG 999-0003", "original_description": "BG 999-0003"}, id="a formatted bankgiro in the text"),
+      pytest.param({"counterparty_account": "999-0003"}, id="the bank counterparty account"),
+    ],
+  )
+  def test_matches_the_giro_of_the_shared_reading(self, fields: dict[str, Any]) -> None:
+    tx = make_transaction(amount=-10000, **fields)
+    inv = make_supplier_invoice(status="approved", remaining_amount=10000, supplier=GIRO_SUPPLIER)
+    result = find_supplier_invoice_match(tx, [inv])
+    assert result is not None
+    assert (result["confidence"], result["matchMethod"]) == (0.92, "amount_bankgiro")
+
+  def test_matches_the_giro_the_invoice_states_when_the_card_has_none(self) -> None:
+    tx = make_transaction(amount=-10000, counterparty_account="999-0003")
+    inv = make_supplier_invoice(status="approved", remaining_amount=10000, payee_bankgiro="9990003", supplier={**GIRO_SUPPLIER, "bankgiro": None})
+    result = find_supplier_invoice_match(tx, [inv])
+    assert result is not None
+    assert result["matchMethod"] == "amount_bankgiro"
+
+  def test_never_matches_on_bankgirot_settlement_through_the_company_own_giro(self) -> None:
+    """SEB prints the company's own bankgiro on a leverantörsbetalning; a supplier card that wrongly carries it must not
+    turn that into 0.92."""
+    tx = make_transaction(amount=-10000, description="LBE 999-0003", original_description="LBE 999-0003")
+    inv = make_supplier_invoice(status="approved", remaining_amount=10000, supplier=GIRO_SUPPLIER)
+    result = find_supplier_invoice_match(tx, [inv])
+    assert result is None or result["matchMethod"] != "amount_bankgiro"
 
   def test_matches_by_exact_amount_plus_due_date_within_5_days_with_confidence_0_85(self) -> None:
     tx = make_transaction(amount=-10000, date="2024-07-03")  # 2 days after due date
@@ -89,7 +130,7 @@ class TestFindSupplierInvoiceMatch:
 
   # Pass 3, widened window: early payments (the reported RosholmDell case).
   def test_auto_matches_an_early_exact_payment_near_the_invoice_date_weeks_before_due(self) -> None:
-    tx = make_transaction(amount=-29890, date="2026-06-08", description="RosholmDell Advo BG 0000007746514")
+    tx = make_transaction(amount=-29890, date="2026-06-08", description="Nordljus Advo BG 0000001234567")
     inv = make_supplier_invoice(status="registered", remaining_amount=29890, invoice_date="2026-06-05", due_date="2026-07-05")
     result = find_supplier_invoice_match(tx, [inv])
     assert result is not None

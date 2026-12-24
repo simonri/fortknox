@@ -306,7 +306,7 @@ class TestRemindersActiveFor:
     for setting in (True, False, None):
       assert reminders_active_for(setting) is False
 
-  def test_follows_the_company_toggle_once_sending_is_on(self) -> None:
+  def test_follows_the_company_toggle_once_sending_is_on_a_missing_value_counting_as_off(self) -> None:
     assert reminders_active_for(True, True) is True
-    assert reminders_active_for(None, True) is True
+    assert reminders_active_for(None, True) is False
     assert reminders_active_for(False, True) is False
