@@ -1459,3 +1459,14 @@ files,src/lib/invoices/__tests__/resend-invoice.test.ts,done,services/api/src/ap
 tests,src/lib/invoices/__tests__/resend-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 11/11; ported early by invoicing.api.15
 files,src/lib/invoices/__tests__/uncredit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15
 tests,src/lib/invoices/__tests__/uncredit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15
+files,src/lib/invoices/late-payment-interest-report.ts,done,services/api/src/api/invoices/late_payment_interest_report.py; ported early by invoicing.api.15
+files,src/lib/invoices/late-interest-chargeable.ts,done,services/api/src/api/invoices/late_payment_interest_report.py (is_late_interest_chargeable); ported early by invoicing.api.15
+files,src/lib/invoices/late-interest-invoices.ts,done,services/api/src/api/invoices/late_interest_invoices.py; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/late-payment-interest-report.test.ts,done,services/api/src/api/tests/invoicing/test_late_payment_interest_report.py; cases 16/16; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/late-payment-interest-report.test.ts,done,services/api/src/api/tests/invoicing/test_late_payment_interest_report.py; cases 16/16; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/late-interest-invoices.test.ts,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 11/11; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/late-interest-invoices.test.ts,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 11/11; ported early by invoicing.api.15
+files,src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 5/5
+tests,src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 5/5
+files,src/app/api/invoices/late-payment-interest/invoices/route.ts,done,POST /invoices/late-payment-interest/invoices in services/api/src/api/invoices/late_interest_endpoints.py
+routes,src/app/api/invoices/late-payment-interest/invoices/route.ts,done,POST /invoices/late-payment-interest/invoices

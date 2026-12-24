@@ -139,7 +139,7 @@ async def test_charges_only_the_part_that_was_paid_late_per_payment(books: Books
 
 async def test_skips_credit_notes_quotes_and_other_document_types(books: Books) -> None:
   original = await books.invoice("1041")
-  await books.pay(await books.invoice("K1", credited_invoice_id=original, total=Decimal(-500)))
+  await books.pay(await books.invoice("K1", status="sent", credited_invoice_id=original, total=Decimal(-500)))
   await books.pay(await books.invoice("K2", total=Decimal(-500), subtotal=Decimal(-400), vat_amount=Decimal(-100)))
   await books.pay(await books.invoice("Q1", document_type="quote"))
   assert (await books.report())["paid_late"] == []
