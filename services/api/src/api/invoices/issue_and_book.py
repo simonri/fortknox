@@ -128,7 +128,8 @@ def lacks_moms_ruta(invoice: Mapping[str, Any], settings: Mapping[str, Any]) -> 
   out. No other door reads the column, so it is not part of issuable."""
   if invoice.get("moms_ruta"):
     return False
-  no_vat = to_double(invoice.get("vat_amount") or 0) == 0
+  # Number(undefined) is NaN, Number(null) is 0: a row read without its VAT says nothing about having none.
+  no_vat = "vat_amount" in invoice and to_double(invoice["vat_amount"] or 0) == 0
   momsfri_sale = settings.get("vat_registered") is False and invoice.get("vat_treatment") == "exempt" and no_vat
   outside_scope = invoice.get("vat_treatment") == "outside_scope" and no_vat
   return not momsfri_sale and not outside_scope

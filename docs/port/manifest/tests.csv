@@ -3390,7 +3390,7 @@ src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,invoicing,18,18
 src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,8,273,done,delta b0b481b9d..f55bc8614: +53/-0; cases 8/8 (test_duplicate_guard_history.py)
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,invoicing,27,582,done,delta b0b481b9d..f55bc8614: +5/-5; cases 27/27 (test_duplicate_payment_candidates.py; the recorded builder calls read as the SQL and bound values the sweeps sent); at head by invoicing.delta.08
 src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,invoicing,5,267,done,cases 4/5 (test_duplicate_payment_candidates.py; the PostgREST grammar self-test (a malformed or= is PGRST100) has no counterpart: no PostgREST)
-src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,invoicing,46,1117,done,delta b0b481b9d..f55bc8614: +280/-19; cases 46/46 (test_duplicate_payment_detection.py); one more case pins that the own row's link answers no duplicate; at head by invoicing.delta.08
+src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,invoicing,46,1117,done,delta b0b481b9d..f55bc8614: +280/-19; cases 46/46 (test_duplicate_payment_detection.py); one more case pins that the own row's link answers no duplicate; a second pins the formatVoucher labels; at head by invoicing.delta.08
 src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,invoicing,14,112,done,"delta b0b481b9d..f55bc8614: +0/-39; cases 14/14 (test_payment_guard_libs.py) (the escapeLikePattern cases left with it, to auth's like_pattern); at head by invoicing.delta.08"
 src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,invoicing,3,128,done,cases 3/3 (test_duplicate_payment_candidates.py; the query string on the wire read as the SQL statement)
 src/lib/invoices/__tests__/editor-payload.test.ts,test,invoicing,25,614,done,delta b0b481b9d..f55bc8614: +113/-4; apps/web/src/lib/invoices/editor-payload.test.ts; cases 24/24; brought to head early by invoicing.delta.05
@@ -3438,12 +3438,12 @@ src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,inv
 src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,test,invoicing,9,89,todo,
 src/lib/invoices/__tests__/is-editable-draft.test.ts,test,invoicing,7,48,done,cases 7/7 (test_api06_lib_tests.py)
 src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,invoicing,10,91,done,cases 10/10 (test_api06_lib_tests.py)
-src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,invoicing,51,845,delta,delta b0b481b9d..f55bc8614: +519/-5; cases 13/13 (test_issue_lib_tests.py)
-src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,22,608,delta,delta b0b481b9d..f55bc8614: +390/-1; cases 6/6 (test_issue_lib_tests.py)
-src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,test,invoicing,8,194,todo,
+src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,invoicing,51,845,done,"delta b0b481b9d..f55bc8614: +519/-5; cases 52/52 (test_issue_lib_tests.py; one more pins that every VatTreatment is covered, which the TS Record did at compile time); at head by invoicing.delta.09"
+src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,22,608,done,delta b0b481b9d..f55bc8614: +390/-1; cases 22/22 (test_issue_lib_tests.py); at head by invoicing.delta.09
+src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,test,invoicing,8,194,done,cases 8/8 (test_kontantmetod_carried_routing.py and test_settle_invoice_payment.py); at head by invoicing.delta.09
 src/lib/invoices/__tests__/late-interest-invoices.test.ts,test,invoicing,11,281,todo,
 src/lib/invoices/__tests__/late-payment-interest-report.test.ts,test,invoicing,16,249,todo,
-src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,25,253,delta,delta b0b481b9d..f55bc8614: +144/-44; cases 18/18 (late_payment_interest)
+src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,25,253,done,delta b0b481b9d..f55bc8614: +144/-44; cases 25/25 (test_api07_libs.py; parity late_payment_interest); at head by invoicing.delta.09
 src/lib/invoices/__tests__/line-quantity.test.ts,test,invoicing,4,30,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
 src/lib/invoices/__tests__/link-credit-note.test.ts,test,invoicing,43,682,todo,
 src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,58,1214,delta,delta b0b481b9d..f55bc8614: +489/-6; cases 36/36 (test_link_migrated_registration_vouchers.py)

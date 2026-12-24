@@ -8189,12 +8189,12 @@ src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,api
 src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,test,api,89,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/is-editable-draft.test.ts,test,api,48,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
 src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,api,91,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
-src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,api,845,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +519/-5; services/api/src/api/tests/invoicing/test_issue_lib_tests.py
-src/lib/invoices/__tests__/issue-credit-note.test.ts,test,api,608,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +390/-1; services/api/src/api/tests/invoicing/test_issue_lib_tests.py
-src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,test,api,194,invoicing,invoicing.delta.09,todo,
+src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,api,845,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +519/-5; services/api/src/api/tests/invoicing/test_issue_lib_tests.py; at head by invoicing.delta.09
+src/lib/invoices/__tests__/issue-credit-note.test.ts,test,api,608,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +390/-1; services/api/src/api/tests/invoicing/test_issue_lib_tests.py; at head by invoicing.delta.09
+src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,test,api,194,invoicing,invoicing.delta.09,done,services/api/src/api/tests/invoicing/test_kontantmetod_carried_routing.py (6) and test_settle_invoice_payment.py TestCarriedInvoiceUnderKontantmetoden (2); at head by invoicing.delta.09
 src/lib/invoices/__tests__/late-interest-invoices.test.ts,test,api,281,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/late-payment-interest-report.test.ts,test,api,249,invoicing,invoicing.api.24,todo,
-src/lib/invoices/__tests__/late-payment-interest.test.ts,test,api,253,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +144/-44; services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest
+src/lib/invoices/__tests__/late-payment-interest.test.ts,test,api,253,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +144/-44; services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest re-recorded at head; at head by invoicing.delta.09
 src/lib/invoices/__tests__/line-quantity.test.ts,test,api,30,invoicing,invoicing.api.24,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
 src/lib/invoices/__tests__/link-credit-note.test.ts,test,api,682,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,api,1214,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +489/-6; services/api/src/api/tests/invoicing/test_link_migrated_registration_vouchers.py
@@ -8433,7 +8433,7 @@ src/lib/invoices/due-date.ts,lib,api,35,invoicing,invoicing.api.23,done,"service
 src/lib/invoices/duplicate-guard-currency.ts,lib,api,237,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01); brought to head early by invoicing.delta.08
 src/lib/invoices/duplicate-guard-history.ts,lib,api,278,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +143/-62; services/api/src/api/invoices/duplicate_guard_history.py; ported early by invoicing.delta.03
 src/lib/invoices/duplicate-payment-candidates.ts,lib,api,588,invoicing,invoicing.api.05,done,delta b0b481b9d..f55bc8614: +8/-14; services/api/src/api/invoices/duplicate_payment_candidates.py (ported early by invoicing.api.01; customer and supplier sides); brought to head early by invoicing.delta.08
-src/lib/invoices/duplicate-payment-detection.ts,lib,api,833,invoicing,invoicing.api.05,done,delta b0b481b9d..f55bc8614: +222/-212; services/api/src/api/invoices/duplicate_payment_detection.py (the three service stubs delegate to it); brought to head early by invoicing.delta.08
+src/lib/invoices/duplicate-payment-detection.ts,lib,api,833,invoicing,invoicing.api.05,done,delta b0b481b9d..f55bc8614: +222/-212; services/api/src/api/invoices/duplicate_payment_detection.py (the three service stubs delegate to it); brought to head early by invoicing.delta.08; voucher_label via format_voucher
 src/lib/invoices/duplicate-payment-guard.ts,lib,api,114,invoicing,invoicing.api.05,done,delta b0b481b9d..f55bc8614: +1/-28; services/api/src/api/invoices/duplicate_payment_guard.py (ported early by invoicing.api.01); brought to head early by invoicing.delta.08
 src/lib/invoices/editor/__tests__/channel-customer-send-way.test.ts,test,api,111,invoicing,invoicing.delta.14,done,apps/web/src/lib/invoices/editor/channel-customer-send-way.test.ts; cases 9/9 (ported early by invoicing.delta.05)
 src/lib/invoices/editor/__tests__/channel-send-order.test.ts,test,api,85,invoicing,invoicing.delta.14,done,apps/web/src/lib/invoices/editor/channel-send-order.test.ts; cases 7/7 (ported early by invoicing.delta.05)
@@ -8493,7 +8493,7 @@ src/lib/invoices/invoice-payment-row.ts,lib,api,186,invoicing,invoicing.api.06,d
 src/lib/invoices/invoice-pdf-source.ts,lib,api,255,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +50/-7; apps/web/src/lib/invoices/invoice-pdf-source.ts (web: only the invoice detail page imports it; URLs without /api); brought to head early by invoicing.delta.08
 src/lib/invoices/invoice-search.ts,lib,api,48,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +2/-13; apps/web/src/lib/invoices/invoice-search.ts (web: the invoice list page and reconciliation's voucher-search.ts import it); brought to head early by invoicing.delta.08
 src/lib/invoices/invoice-sent-event.ts,lib,api,42,invoicing,invoicing.api.24,done,services/api/src/api/invoices/invoice_sent_event.py (ported early by invoicing.delta.03)
-src/lib/invoices/invoice-settlement-side.ts,lib,api,333,invoicing,invoicing.api.24,todo,
+src/lib/invoices/invoice-settlement-side.ts,lib,api,333,invoicing,invoicing.api.24,todo,"in part: invoiceSettlementSideFor and the two sides ported early by invoicing.delta.09 in services/api/src/api/invoices/invoice_settlement_side.py; the rest (settlesOnAccount, voucherBooksSale, voucherReversesSale, resolveInvoiceSettlementSide and the reads) stays with this row"
 src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,done,"apps/web/src/lib/invoices/invoice-type-toggles.ts (web: the invoice list, InvoiceEditor and InvoiceTypesSettings import it)"
 src/lib/invoices/invoice-underlag-limits.ts,lib,api,9,invoicing,invoicing.api.24,todo,
 src/lib/invoices/invoice-underlag.ts,lib,api,275,invoicing,invoicing.api.24,todo,
@@ -8506,7 +8506,7 @@ src/lib/invoices/issue-credit-note.ts,lib,api,534,invoicing,invoicing.api.06,don
 src/lib/invoices/late-interest-chargeable.ts,lib,api,28,invoicing,invoicing.api.24,todo,
 src/lib/invoices/late-interest-invoices.ts,lib,api,361,invoicing,invoicing.api.24,todo,
 src/lib/invoices/late-payment-interest-report.ts,lib,api,303,invoicing,invoicing.api.24,todo,
-src/lib/invoices/late-payment-interest.ts,lib,api,223,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +139/-71; services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest)
+src/lib/invoices/late-payment-interest.ts,lib,api,223,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +139/-71; services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest); brought to head early by invoicing.delta.09
 src/lib/invoices/line-quantity.ts,lib,api,39,invoicing,invoicing.api.24,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.ts, the browser copy (left: the Python half)"
 src/lib/invoices/link-credit-note.ts,lib,api,589,invoicing,invoicing.api.24,todo,
 src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,951,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +424/-29; services/api/src/api/invoices/link_migrated_registration_vouchers.py

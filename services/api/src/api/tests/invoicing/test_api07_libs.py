@@ -1,4 +1,5 @@
-"""Ports of four src/lib/invoices/__tests__ files of invoicing.api.07: late-payment-interest.test.ts (18 cases),
+"""Ports of four src/lib/invoices/__tests__ files of invoicing.api.07: late-payment-interest.test.ts (25 cases; its
+it.each of 9 dates counts as one),
 matchable-statuses.test.ts (18, at head in src/lib/bookkeeping), match-payment-plan.test.ts (29) and payment-history-gap.test.ts (10).
 
 The TS mocked fetchExchangeRate (here riksbanken.fetch_exchange_rate, monkeypatched the same way) and the Supabase
@@ -13,7 +14,13 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.currency import riksbanken
-from api.invoices.late_payment_interest import calculate_late_payment_interest, get_annual_interest_rate, get_referensranta_at
+from api.invoices.late_payment_interest import (
+  LatePaymentInterestPeriod,
+  calculate_late_payment_interest,
+  get_annual_interest_rate,
+  get_referensranta_at,
+  has_referensranta_for,
+)
 from api.invoices.match_payment_plan import fx_paid_in_invoice_currency, plan_match_payment, plan_transaction_invoice_match
 from api.invoices.matchable_statuses import (
   MATCHABLE_INVOICE_STATUSES,
@@ -39,69 +46,118 @@ class TestGetReferensrantaAt:
   def test_returns_0_005_for_late_2022(self) -> None:
     assert get_referensranta_at("2022-12-31") == Decimal("0.005")
 
-  def test_returns_the_boundary_value_exactly_on_switch_date(self) -> None:
-    assert get_referensranta_at("2024-07-01") == Decimal("0.0425")
-
-  def test_returns_the_most_recent_rate_for_dates_in_2026(self) -> None:
-    assert get_referensranta_at("2026-05-15") == Decimal("0.025")
+  # Riksbanken's published table (riksbank.se, read 2026-10-26).
+  @pytest.mark.parametrize(
+    ("day", "rate"),
+    [
+      ("2023-03-01", "0.025"),
+      ("2023-09-01", "0.035"),
+      ("2024-03-01", "0.04"),
+      ("2024-07-01", "0.04"),
+      ("2025-01-01", "0.03"),
+      ("2025-06-30", "0.03"),
+      ("2025-07-01", "0.02"),
+      ("2026-05-15", "0.02"),
+      ("2026-10-26", "0.02"),
+    ],
+  )
+  def test_returns_the_published_rate_on(self, day: str, rate: str) -> None:
+    assert get_referensranta_at(day) == Decimal(rate)
 
   def test_falls_back_to_earliest_entry_for_pre_2022_dates(self) -> None:
     assert get_referensranta_at("2021-01-01") == 0
 
 
+class TestHasReferensrantaFor:
+  def test_finds_the_row_of_the_half_year_a_date_falls_in(self) -> None:
+    for day in ("2026-01-01", "2026-06-30", "2026-07-01", "2026-12-31"):
+      assert has_referensranta_for(day) is True
+
+  def test_is_false_for_a_half_year_the_table_does_not_hold_even_though_the_lookup_still_answers(self) -> None:
+    assert has_referensranta_for("2099-01-01") is False
+    assert has_referensranta_for("2099-07-01") is False
+    assert get_referensranta_at("2099-07-01").is_finite()
+    assert has_referensranta_for("2021-06-01") is False
+
+
 class TestGetAnnualInterestRate:
   def test_adds_8_percentage_points_to_referensranta_by_default(self) -> None:
-    # 2026 referensränta 0.025 + 0.08: the double 0.10500000000000001, toBeCloseTo(0.105, 4).
-    rate = get_annual_interest_rate("2026-05-01")
-    assert rate == Decimal("0.10500000000000001")
-    assert abs(rate - Decimal("0.105")) < Decimal("0.00005")
+    assert get_annual_interest_rate("2026-05-01") == Decimal("0.1")
 
   def test_uses_the_override_rate_when_supplied(self) -> None:
     assert get_annual_interest_rate("2026-05-01", Decimal("0.115")) == Decimal("0.115")
 
-  def test_respects_override_of_0_interest_free_reminder(self) -> None:
+  def test_respects_override_of_0_interest_free(self) -> None:
     assert get_annual_interest_rate("2026-05-01", 0) == 0
 
-  def test_ignores_undefined_override_but_respects_0(self) -> None:
+  def test_ignores_undefined_and_null_overrides(self) -> None:
     # JS undefined and null are both None here.
-    assert abs(get_annual_interest_rate("2026-05-01", None) - Decimal("0.105")) < Decimal("0.00005")
+    assert get_annual_interest_rate("2026-05-01", None) == Decimal("0.1")
+
+
+def interest_period(from_date: str, to_date: str, days: int, rate: str) -> LatePaymentInterestPeriod:
+  return LatePaymentInterestPeriod(from_date, to_date, days, Decimal(rate))
 
 
 class TestCalculateLatePaymentInterest:
   def test_returns_0_when_invoice_is_not_yet_overdue(self) -> None:
     result = calculate_late_payment_interest(10_000, "2026-06-01", "2026-05-15")
-    assert result.amount == 0
-    assert result.days == 0
-    assert result.from_date == "2026-06-01"
+    assert (result.amount, result.days, result.periods, result.from_date) == (0, 0, [], "2026-06-01")
 
-  def test_returns_0_when_as_of_date_equals_due_date(self) -> None:
+  def test_returns_0_when_paid_on_the_due_date(self) -> None:
     result = calculate_late_payment_interest(10_000, "2026-05-15", "2026-05-15")
-    assert result.amount == 0
-    assert result.days == 0
+    assert (result.amount, result.days) == (0, 0)
 
-  def test_computes_rantelagen_6_default_for_30_days_on_10_000_kr(self) -> None:
-    # 10 000 × 0.105 × 30 / 365 ≈ 86.30
+  def test_counts_one_day_when_paid_the_day_after_the_due_date(self) -> None:
+    # 36 500 × 0.10 × 1 / 365 = 10.00
+    result = calculate_late_payment_interest(36_500, "2026-05-15", "2026-05-16")
+    assert (result.days, result.amount) == (1, 10)
+
+  def test_computes_the_statutory_rate_for_30_days_on_10_000_kr(self) -> None:
+    # 2026: 2% + 8 pp. 10 000 × 0.10 × 30 / 365 = 82.1917...
     result = calculate_late_payment_interest(10_000, "2026-04-15", "2026-05-15")
-    assert result.days == 30
-    assert abs(result.rate - Decimal("0.105")) < Decimal("0.00005")
-    assert result.amount == Decimal("86.3")
+    assert (result.days, result.rate, result.amount) == (30, Decimal("0.1"), Decimal("82.19"))
+    assert result.periods == [interest_period("2026-04-16", "2026-05-15", 30, "0.1")]
+
+  def test_charges_each_half_year_at_its_own_referensranta(self) -> None:
+    # Räntelagen 6 §, "vid varje tid": 16 days at 4% + 8 = 12%, then 46 days at 3% + 8 = 11%.
+    # 10 000 × (0.12 × 16 + 0.11 × 46) / 365 = 52.6027 + 138.6301 = 191.2329
+    result = calculate_late_payment_interest(10_000, "2024-12-15", "2025-02-15")
+    assert result.days == 62
+    assert result.periods == [interest_period("2024-12-16", "2024-12-31", 16, "0.12"), interest_period("2025-01-01", "2025-02-15", 46, "0.11")]
+    assert (result.rate, result.amount) == (Decimal("0.11"), Decimal("191.23"))
+
+  def test_starts_a_period_on_the_change_date_when_the_first_interest_day_is_1_july(self) -> None:
+    result = calculate_late_payment_interest(10_000, "2025-06-30", "2025-07-10")
+    assert result.periods == [interest_period("2025-07-01", "2025-07-10", 10, "0.1")]
+
+  def test_applies_an_override_flat_across_half_year_changes(self) -> None:
+    # 10 000 × 0.115 × 62 / 365 = 195.3424...
+    result = calculate_late_payment_interest(10_000, "2024-12-15", "2025-02-15", Decimal("0.115"))
+    assert (len(result.periods), result.rate, result.amount) == (1, Decimal("0.115"), Decimal("195.34"))
 
   def test_computes_with_explicit_override_5_percent(self) -> None:
-    # 10 000 × 0.05 × 30 / 365 ≈ 41.0959
+    # 10 000 × 0.05 × 30 / 365 = 41.0958...
     result = calculate_late_payment_interest(10_000, "2026-04-15", "2026-05-15", Decimal("0.05"))
-    assert result.amount == Decimal("41.1")
-    assert result.rate == Decimal("0.05")
+    assert (result.amount, result.rate) == (Decimal("41.1"), Decimal("0.05"))
 
-  def test_computes_with_explicit_override_11_5_percent(self) -> None:
-    # 10 000 × 0.115 × 30 / 365 ≈ 94.5205
-    result = calculate_late_payment_interest(10_000, "2026-04-15", "2026-05-15", Decimal("0.115"))
-    assert result.amount == Decimal("94.52")
-    assert result.rate == Decimal("0.115")
+  def test_holds_an_override_at_referensranta_plus_20_points_for_a_consumer(self) -> None:
+    # Konsumentkreditlagen 4 kap. 4 §. 2026 referensränta 2%: ceiling 22%. 10 000 × 0.22 × 30 / 365 = 180.82
+    capped = calculate_late_payment_interest(10_000, "2026-09-01", "2026-10-01", Decimal("0.25"), consumer=True)
+    assert (capped.amount, capped.rate) == (Decimal("180.82"), Decimal("0.22"))
+    # A company debtor pays the agreed rate: 10 000 × 0.25 × 30 / 365 = 205.48
+    assert calculate_late_payment_interest(10_000, "2026-09-01", "2026-10-01", Decimal("0.25")).amount == Decimal("205.48")
 
-  def test_uses_the_rate_at_the_due_date_even_when_as_of_date_is_in_a_later_rate_period(self) -> None:
-    # Due 2025-12-15 (0.0325 + 0.08 = 0.1125), checked in 2026 (0.105): the due-date rate applies.
-    result = calculate_late_payment_interest(10_000, "2025-12-15", "2026-02-15")
-    assert abs(result.rate - Decimal("0.1125")) < Decimal("0.00005")
+  def test_leaves_a_consumer_rate_under_the_ceiling_alone(self) -> None:
+    # 10 000 × 0.12 × 30 / 365 = 98.63
+    result = calculate_late_payment_interest(10_000, "2026-09-01", "2026-10-01", Decimal("0.12"), consumer=True)
+    assert (result.amount, len(result.periods)) == (Decimal("98.63"), 1)
+
+  def test_moves_the_consumer_ceiling_with_the_referensranta_across_a_half_year(self) -> None:
+    # 15 days at 3% + 20 = 23%, 15 days at 2% + 20 = 22%: 10 000 × (0.23 × 15 + 0.22 × 15) / 365 = 184.93
+    result = calculate_late_payment_interest(10_000, "2025-06-15", "2025-07-15", Decimal("0.25"), consumer=True)
+    assert [(p.days, p.rate) for p in result.periods] == [(15, Decimal("0.23")), (15, Decimal("0.22"))]
+    assert result.amount == Decimal("184.93")
 
   def test_throws_on_a_negative_overdue_amount(self) -> None:
     with pytest.raises(ValueError, match="overdueAmount must be non-negative"):
@@ -109,13 +165,16 @@ class TestCalculateLatePaymentInterest:
 
   def test_returns_0_amount_when_overdue_amount_is_0_even_if_days_gt_0(self) -> None:
     result = calculate_late_payment_interest(0, "2026-04-15", "2026-05-15")
-    assert result.amount == 0
-    assert result.days == 0
+    assert (result.amount, result.days) == (0, 0)
 
-  def test_rounds_to_2_decimals_no_to_fixed_drift(self) -> None:
-    # 12 345 × 0.115 × 17 / 365 = 66.1150... → 66.12
-    result = calculate_late_payment_interest(12_345, "2026-04-15", "2026-05-02", Decimal("0.115"))
-    assert result.amount == Decimal("66.12")
+  def test_rounds_to_ore(self) -> None:
+    # 12 345 × 0.115 × 17 / 365 = 66.1218... → 66.12
+    assert calculate_late_payment_interest(12_345, "2026-04-15", "2026-05-02", Decimal("0.115")).amount == Decimal("66.12")
+
+  def test_rounds_an_exact_half_ore_up(self) -> None:
+    # 2.01 × 0.5 × 365 / 365 = 1.005, stored as 1.00499999... in binary: Math.round(x * 100) / 100 gives 1.00.
+    result = calculate_late_payment_interest(Decimal("2.01"), "2025-01-01", "2026-01-01", Decimal("0.5"))
+    assert (result.days, result.amount) == (365, Decimal("1.01"))
 
 
 # ── matchable-statuses.test.ts ────────────────────────────────────────────────────────────────────────────────────

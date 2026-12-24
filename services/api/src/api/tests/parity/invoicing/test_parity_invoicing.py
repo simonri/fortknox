@@ -379,12 +379,18 @@ def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pyte
 
 
 def test_late_payment_interest(parity_fixture, assert_parity) -> None:
-  """calculateLatePaymentInterest over 3,264 seeded amounts, due and as-of dates and overrides (the doubles of a JSON
+  """calculateLatePaymentInterest over 3,266 seeded amounts, due and as-of dates, overrides and private persons (the doubles of a JSON
   number arrive as Decimal, as a numeric column would); a negative amount is the throw."""
 
   def run(case: dict[str, Any]) -> dict[str, Any]:
-    result = calculate_late_payment_interest(case["overdueAmount"], case["dueDate"], case["asOfDate"], case.get("overrideRate"))
-    return {"rate": result.rate, "amount": result.amount, "fromDate": result.from_date, "days": result.days}
+    result = calculate_late_payment_interest(case["overdueAmount"], case["dueDate"], case["asOfDate"], case.get("overrideRate"), case.get("consumer", False))
+    return {
+      "rate": result.rate,
+      "amount": result.amount,
+      "fromDate": result.from_date,
+      "days": result.days,
+      "periods": [{"from": p.from_date, "to": p.to_date, "days": p.days, "rate": p.rate} for p in result.periods],
+    }
 
   assert_parity(run, parity_fixture("invoicing/late_payment_interest.expected.json.gz"))
 

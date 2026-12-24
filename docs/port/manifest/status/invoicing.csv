@@ -583,10 +583,10 @@ files,src/lib/invoices/__tests__/is-editable-draft.test.ts,done,services/api/src
 tests,src/lib/invoices/__tests__/is-editable-draft.test.ts,done,cases 7/7 (test_api06_lib_tests.py)
 files,src/lib/invoices/__tests__/issuance-custom-lines.test.ts,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
 tests,src/lib/invoices/__tests__/issuance-custom-lines.test.ts,done,cases 10/10 (test_api06_lib_tests.py)
-files,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,delta,delta b0b481b9d..f55bc8614: +519/-5; services/api/src/api/tests/invoicing/test_issue_lib_tests.py
-tests,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,delta,delta b0b481b9d..f55bc8614: +519/-5; cases 13/13 (test_issue_lib_tests.py)
-files,src/lib/invoices/__tests__/issue-credit-note.test.ts,delta,delta b0b481b9d..f55bc8614: +390/-1; services/api/src/api/tests/invoicing/test_issue_lib_tests.py
-tests,src/lib/invoices/__tests__/issue-credit-note.test.ts,delta,delta b0b481b9d..f55bc8614: +390/-1; cases 6/6 (test_issue_lib_tests.py)
+files,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,done,delta b0b481b9d..f55bc8614: +519/-5; services/api/src/api/tests/invoicing/test_issue_lib_tests.py; at head by invoicing.delta.09
+tests,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,done,"delta b0b481b9d..f55bc8614: +519/-5; cases 52/52 (test_issue_lib_tests.py; one more pins that every VatTreatment is covered, which the TS Record did at compile time); at head by invoicing.delta.09"
+files,src/lib/invoices/__tests__/issue-credit-note.test.ts,done,delta b0b481b9d..f55bc8614: +390/-1; services/api/src/api/tests/invoicing/test_issue_lib_tests.py; at head by invoicing.delta.09
+tests,src/lib/invoices/__tests__/issue-credit-note.test.ts,done,delta b0b481b9d..f55bc8614: +390/-1; cases 22/22 (test_issue_lib_tests.py); at head by invoicing.delta.09
 stubs,api.invoices.service.get_best_invoice_match,done,ported: services/api/src/api/invoices/invoice_matching.py (service delegates)
 stubs,api.invoices.service.INVOICE_VAT_TREATMENT_OVERRIDES,done,"ported: services/api/src/api/invoices/service.py (invoice-vat-override.ts, invoicing.api.06; the value stays spelled once there)"
 stubs,web:apps/web/src/lib/invoices/invoice-search.ts parseAmountTerm,done,ported: apps/web/src/lib/invoices/invoice-search.ts (the real module replaces the stub; voucher-search.test.ts drops its stand-in)
@@ -598,12 +598,12 @@ db_objects,function:redact_expired_invoice_delivery_pii,done,"services/api/src/a
 crons,SELECT public.redact_expired_invoice_delivery_pii(),replaced,"actor invoices.redact_expired_delivery_pii, CronTrigger 15 3 * * * UTC (services/api/src/api/invoices/jobs.py)"
 stubs,api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,done,invoicing.api.06: the real actor invoices.redact_expired_delivery_pii in services/api/src/api/invoices/jobs.py
 chunks,invoicing.api.06,done,all 43 file rows closed; the deliveries pg suite's provider-outcome cases are needs_stub on import_export (RULINGS 14)
-files,src/lib/invoices/late-payment-interest.ts,delta,delta b0b481b9d..f55bc8614: +139/-71; services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest)
+files,src/lib/invoices/late-payment-interest.ts,done,delta b0b481b9d..f55bc8614: +139/-71; services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest); brought to head early by invoicing.delta.09
 files,src/lib/invoices/link-migrated-registration-vouchers.ts,delta,delta b0b481b9d..f55bc8614: +424/-29; services/api/src/api/invoices/link_migrated_registration_vouchers.py
 files,src/lib/invoices/match-payment-plan.ts,done,delta b0b481b9d..f55bc8614: +215/-51; services/api/src/api/invoices/match_payment_plan.py; brought to head early by invoicing.delta.08
 files,src/lib/bookkeeping/matchable-statuses.ts,done,"delta b0b481b9d..f55bc8614: +31/-29; renamed upstream from src/lib/invoices/matchable-statuses.ts (b0b481b9d..f55bc8614, similarity 57%); services/api/src/api/invoices/matchable_statuses.py (service re-exports MATCHABLE_*/NON_ISSUED_* for banking and bookkeeping); at head by invoicing.delta.07; also web: apps/web/src/lib/bookkeeping/matchable-statuses.ts (whole copy; apps/web/src/lib/invoices/matchable-statuses.ts deleted)"
-files,src/lib/invoices/__tests__/late-payment-interest.test.ts,delta,delta b0b481b9d..f55bc8614: +144/-44; services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest
-tests,src/lib/invoices/__tests__/late-payment-interest.test.ts,delta,delta b0b481b9d..f55bc8614: +144/-44; cases 18/18 (late_payment_interest)
+files,src/lib/invoices/__tests__/late-payment-interest.test.ts,done,delta b0b481b9d..f55bc8614: +144/-44; services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest re-recorded at head; at head by invoicing.delta.09
+tests,src/lib/invoices/__tests__/late-payment-interest.test.ts,done,delta b0b481b9d..f55bc8614: +144/-44; cases 25/25 (test_api07_libs.py; parity late_payment_interest); at head by invoicing.delta.09
 files,src/lib/bookkeeping/__tests__/invoice-line-amounts.test.ts,done,"delta b0b481b9d..f55bc8614: +52/-9; renamed upstream from src/lib/invoices/__tests__/line-amounts.test.ts (b0b481b9d..f55bc8614, similarity 72%); services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py"
 tests,src/lib/bookkeeping/__tests__/invoice-line-amounts.test.ts,done,"delta b0b481b9d..f55bc8614: +52/-9; renamed upstream from src/lib/invoices/__tests__/line-amounts.test.ts (b0b481b9d..f55bc8614, similarity 72%); cases 12/12 (test_api07_early_lib_tests.py)"
 files,src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,delta,delta b0b481b9d..f55bc8614: +489/-6; services/api/src/api/tests/invoicing/test_link_migrated_registration_vouchers.py
@@ -1309,3 +1309,6 @@ tests,src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,done,"cases
 files,src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_matching_swish_phone.py; at head by invoicing.delta.08
 tests,src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,done,cases 40/40 (test_invoice_matching_swish_phone.py); at head by invoicing.delta.08
 chunks,invoicing.delta.08,done,"31/31 delta rows closed, 20 by part 1 and 11 by part 2 (invoice-matching.ts, ocr-keys.ts, invoice-search.ts and invoice-pdf-source.ts brought to head early with their tests); invoice-register-coverage.test.ts dropped, moved upstream to reports"
+files,src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,done,services/api/src/api/tests/invoicing/test_kontantmetod_carried_routing.py (6) and test_settle_invoice_payment.py TestCarriedInvoiceUnderKontantmetoden (2); at head by invoicing.delta.09
+tests,src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,done,cases 8/8 (test_kontantmetod_carried_routing.py and test_settle_invoice_payment.py); at head by invoicing.delta.09
+files,src/lib/invoices/invoice-settlement-side.ts,todo,"in part: invoiceSettlementSideFor and the two sides ported early by invoicing.delta.09 in services/api/src/api/invoices/invoice_settlement_side.py; the rest (settlesOnAccount, voucherBooksSale, voucherReversesSale, resolveInvoiceSettlementSide and the reads) stays with this row"

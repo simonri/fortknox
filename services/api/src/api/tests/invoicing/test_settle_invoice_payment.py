@@ -19,8 +19,11 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.bookkeeping import engine, invoice_entries
+from api.bookkeeping.booking_mode import cash_partial_block_reason
+from api.bookkeeping.propose_payment_lines import resolve_invoice_payment_source_type
 from api.bookkeeping.rows import pg_row
 from api.events.bus import event_bus
+from api.invoices import invoice_payable
 from api.invoices import settle_invoice_payment as settle_module
 from api.invoices.settle_invoice_payment import settle_invoice_payment
 from api.models.user import User
@@ -352,3 +355,29 @@ class TestInvoicePaymentsRow:
     assert (result["ok"], result["journalEntryId"]) == (True, None)
     assert await w.payment_rows(invoice) == []
     assert no_voucher_helper_called(w)
+
+
+class TestCarriedInvoiceUnderKontantmetoden:
+  """kontantmetod-carried-routing.test.ts, settleInvoicePayment (2): an invoice carried over a kontantmetod year end is
+  linked to its year_end verifikat, so its payment clears 1510."""
+
+  @pytest.fixture(autouse=True)
+  def _dated_ahead(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # These books are dated ahead of the suite's clock; the date rule has its own tests.
+    monkeypatch.setattr(invoice_payable, "future_payment_date_refusal", lambda *_args, **_kwargs: None)
+
+  async def test_clears_1510_through_the_payment_entry_never_the_revenue_and_moms_cash_entry(self, w: World) -> None:
+    invoice = await w.invoice(journal_entry_id=UUID(await w.voucher()))
+    result = await settle(w, invoice, accounting_method="cash", payment_date="2027-02-10")
+    assert (result["ok"], result["newStatus"], result["journalEntryId"]) == (True, "paid", w.posted_ids[0])
+    assert len(w.payment_calls) == 1
+    assert w.cash_calls == []
+    # The clearing's source type: invoice_paid, never invoice_cash_payment (the database refuses that one for a carried invoice).
+    assert resolve_invoice_payment_source_type(invoice_already_booked=True, accounting_method="cash") == "invoice_paid"
+
+  async def test_allows_a_partial_payment_the_carry_holds_the_receivable_to_clear_in_parts(self, w: World) -> None:
+    invoice = await w.invoice(journal_entry_id=UUID(await w.voucher()))
+    result = await settle(w, invoice, accounting_method="cash", payment_date="2027-01-20", payment_amount_in_invoice_currency=500)
+    assert (result["ok"], result["newStatus"]) == (True, "partially_paid")
+    assert w.cash_calls == []
+    assert cash_partial_block_reason(invoice_already_booked=True, accounting_method="cash", prior_paid_amount=500, pays_remaining_in_full=False) is None
