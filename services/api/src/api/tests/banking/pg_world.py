@@ -29,13 +29,14 @@ from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.primary import CashAccountPrimaryError
 from api.common.db import DBContext, set_session_context
 from api.common.db.postgres import create_async_engine
+from api.transactions.bank_booking_state import RpcError as BankingRpcError
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 # The ports' RAISE ... USING ERRCODE (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, journal_rpc's
-# RpcError) and the database's own errors.
-REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, RpcError, DBAPIError)
+# and bank_booking_state's RpcError) and the database's own errors.
+REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, RpcError, BankingRpcError, DBAPIError)
 
 
 @dataclass(frozen=True, slots=True)
