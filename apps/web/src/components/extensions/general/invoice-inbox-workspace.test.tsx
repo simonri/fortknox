@@ -240,7 +240,7 @@ const api = vi.hoisted(() => ({
 }));
 
 function route(path: string): Response {
-  if (path.startsWith("/extensions/ext/invoice-inbox/items?")) {
+  if (path === "/extensions/ext/invoice-inbox/items") {
     api.listReads += 1;
     return json({ data: { items: api.items, arkiv_section: false } });
   }
@@ -562,7 +562,7 @@ describe("InvoiceInboxWorkspace", () => {
 
   it("renders the list-failure state instead of an empty inbox when the list read fails", async () => {
     apiFetchMock.mockImplementation(async (path: string) => {
-      if (!path.startsWith("/extensions/ext/invoice-inbox/items?"))
+      if (path !== "/extensions/ext/invoice-inbox/items")
         return route(path);
       api.listReads += 1;
       return json({ error: "boom" }, 500);
