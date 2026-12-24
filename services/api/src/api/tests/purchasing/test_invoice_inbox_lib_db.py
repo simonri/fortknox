@@ -54,7 +54,7 @@ async def agreement_item(session: AsyncSession, company: UUID, user: User) -> UU
   """A queue row whose document Arkiv typed as an agreement: the catch-up routes it."""
   document = await insert_document(session, company, user.id)
   await session.execute(text("UPDATE document_attachments SET doc_type = 'agreement.loan', admission_state = 'admitted' WHERE id = :id"), {"id": document})
-  return await insert_inbox_item(session, company, user.id, document_id=document)
+  return await insert_inbox_item(session, company, user.id, document_id=document, source="email")
 
 
 # ── sweep.test.ts ─────────────────────────────────────────────────────────────────────────────────────────────────

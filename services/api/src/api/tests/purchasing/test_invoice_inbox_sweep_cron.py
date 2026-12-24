@@ -126,9 +126,9 @@ async def test_the_sweep_routes_a_queue_row_whose_document_arkiv_typed_as_an_agr
   monkeypatch.setenv("ARKIV_COMPANY_IDS", "*")
   document = await insert_document(session, company, user.id)
   await session.execute(text("UPDATE document_attachments SET doc_type = 'agreement', admission_state = 'admitted' WHERE id = :id"), {"id": document})
-  item = await insert_inbox_item(session, company, user.id, document_id=document)
+  item = await insert_inbox_item(session, company, user.id, document_id=document, source="email")
   # The inbox reader saw a bill in this one: it stays.
-  billed = await insert_inbox_item(session, company, user.id, document_id=document, extracted_data='{"documentKind": "supplier_invoice"}')
+  billed = await insert_inbox_item(session, company, user.id, document_id=document, source="email", extracted_data='{"documentKind": "supplier_invoice"}')
   summary = await inbox_sweep.run_inbox_sweep(session)
   assert summary["requeued"] == 0
   assert summary["routed"] >= 1
