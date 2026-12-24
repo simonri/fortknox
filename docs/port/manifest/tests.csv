@@ -4293,11 +4293,11 @@ src/lib/reports/ink3/__tests__/account-mapping.test.ts,test,reports,7,116,todo,
 src/lib/reports/ink3/__tests__/field-table.test.ts,test,reports,16,182,todo,
 src/lib/reports/ink3/__tests__/generate.test.ts,test,reports,9,200,todo,
 src/lib/reports/ink3/__tests__/ink3-engine.test.ts,test,reports,23,290,todo,
-src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,tax,5,140,todo,
+src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,tax,5,140,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
 src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,tax,18,495,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
 src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,tax,12,208,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,tax,27,301,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
-src/lib/reports/sru/__tests__/envelope.test.ts,test,tax,7,73,todo,
+src/lib/reports/sru/__tests__/envelope.test.ts,test,tax,7,73,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
 src/lib/rules/__tests__/model.test.ts,test,bookkeeping,13,119,done,"delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 13/13 (the 5 ruleOneClick cases in apps/web/src/lib/rules/model.test.ts, its only consumer; bookkeeping.delta.29)"
 src/lib/rules/__tests__/service.test.ts,test,bookkeeping,4,75,done,"services/api/src/api/tests/bookkeeping/test_rules_service.py; cases 2/4 (the two pre-ladder/always_review 42703 fallback cases have nothing to cover: the baseline has the columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/rules/__tests__/track-record.test.ts,test,bookkeeping,6,90,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05
@@ -4639,7 +4639,7 @@ src/lib/tax/__tests__/deadline-config.test.ts,test,tax,65,720,done,services/api/
 src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,tax,42,651,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
 src/lib/tax/__tests__/deadline-generator.test.ts,test,tax,106,2123,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,tax,12,184,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
-src/lib/tax/__tests__/ku-signal.test.ts,test,tax,8,67,todo,
+src/lib/tax/__tests__/ku-signal.test.ts,test,tax,8,67,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
 src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 src/lib/tic-budget/__tests__/budget.test.ts,test,company_lookup,13,160,todo,
 src/lib/tic-budget/__tests__/cache.test.ts,test,company_lookup,5,71,todo,

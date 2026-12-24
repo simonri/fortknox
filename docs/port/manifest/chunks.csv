@@ -467,7 +467,7 @@ reports.web.06,reports,web,4,17,3418,src/app/(dashboard)/budget/loading.tsx,src/
 reports.web.07,reports,web,4,16,3013,src/components/dashboard/SuggestionCards.tsx,src/components/reports/Ink2FilingHelp.tsx,todo,
 reports.web.08,reports,web,4,11,2209,src/components/reports/LikviditetsprognosView.tsx,src/components/reports/report-view-shared.tsx,todo,
 skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,
-tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,todo,
+tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,done,"35 of 35 file rows closed, the 19 lib files among them"
 tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,src/components/skattekonto/use-skattekonto-account.ts,todo,
 vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
 vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02

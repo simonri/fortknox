@@ -217,3 +217,17 @@ stubs,api.tax.agi_period_runs.read_other_runs_paid_in_period,done,services/api/s
 stubs,api.tax.agi_period_runs.agi_period_conflict_details,done,services/api/src/api/tax/agi_period_runs.py
 stubs,api.tax.service.read_agi_payment_period_conflict,done,ported by tax.api.04: api.tax.agi_payable_declaration.read_agi_payment_period_conflict (re-exported by api.tax.service)
 stubs,api.tax.service.AGI_RECEIPT_STATUSES,done,ported by tax.api.04: api.tax.agi_filed.AGI_RECEIPT_STATUSES (re-exported by api.tax.service)
+files,src/lib/tax/ku-signal.ts,done,services/api/src/api/tax/ku_signal.py (re-exported by api.tax.service); parity fixture tax/ku_signal; also web (type only): apps/web/src/lib/tax/ku-signal.ts
+files,src/lib/tax/__tests__/ku-signal.test.ts,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
+tests,src/lib/tax/__tests__/ku-signal.test.ts,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
+files,src/lib/reports/ne-bilaga/official-ne-fields.json,done,services/api/src/api/tax/ne_bilaga/official_ne_fields.json (same data)
+files,src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
+tests,src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
+files,src/lib/reports/sru/__tests__/envelope.test.ts,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
+tests,src/lib/reports/sru/__tests__/envelope.test.ts,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
+stubs,api.tax.service.ku_signal_triggers,done,ported by tax.api.04: api.tax.ku_signal.ku_signal_triggers (re-exported by api.tax.service)
+stubs,api.tax.service.is_owner_loan_interest_account,done,ported by tax.api.04: api.tax.ku_signal.is_owner_loan_interest_account (re-exported by api.tax.service)
+stubs,"api.tax.service.OWNER_LOAN_ACCOUNTS,DIVIDEND_ACCOUNT",done,ported by tax.api.04: api.tax.ku_signal (re-exported by api.tax.service)
+stubs,web:apps/web/src/lib/tax/ku-signal.ts KuSignalTrigger,done,the web copy is the type the settings page reads; the rule runs in api.tax.ku_signal
+stubs,api.deadlines.service.create_linked_report_period,done,api.tax.deadline_generator.create_linked_report_period over the period string (re-exported by api.deadlines.service)
+chunks,tax.api.04,done,"35 of 35 file rows closed, the 19 lib files among them"

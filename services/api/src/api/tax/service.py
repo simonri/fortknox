@@ -1,7 +1,5 @@
 """Tax services. Stubs for the parts other modules need before tax is ported (PLAN 4.10)."""
 
-from collections.abc import Set
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,26 +9,11 @@ from api.tax.agi_filed import AGI_RECEIPT_STATUSES as AGI_RECEIPT_STATUSES
 from api.tax.agi_payable_declaration import read_agi_payment_period_conflict as read_agi_payment_period_conflict
 from api.tax.deadline_config import get_agi_payment_due_date as get_agi_payment_due_date
 from api.tax.expense_warnings import suggest_category as suggest_category
+from api.tax.ku_signal import DIVIDEND_ACCOUNT as DIVIDEND_ACCOUNT
+from api.tax.ku_signal import OWNER_LOAN_ACCOUNTS as OWNER_LOAN_ACCOUNTS
+from api.tax.ku_signal import is_owner_loan_interest_account as is_owner_loan_interest_account
+from api.tax.ku_signal import ku_signal_triggers as ku_signal_triggers
 from api.tax.swedish_holidays import is_swedish_holiday_iso as is_swedish_holiday_iso
-
-# src/lib/tax/ku-signal.ts OWNER_LOAN_ACCOUNTS and DIVIDEND_ACCOUNT (owner-value stubs, RULINGS 1; pinned by
-# tests/tenancy/test_owner_value_stubs.py): lån från närstående personer, and outtagen vinstutdelning.
-OWNER_LOAN_ACCOUNTS: tuple[str, ...] = ("2393", "2893")
-DIVIDEND_ACCOUNT = "2898"
-
-
-def is_owner_loan_interest_account(account_number: str) -> bool:
-  """src/lib/tax/ku-signal.ts isOwnerLoanInterestAccount: räntekostnader 8400-8429 without 8422 and 8423. Stub (PLAN
-  4.10) for tenancy.delta.02 (GET /settings/ku-signal)."""
-  raise PortStub("src/lib/tax/ku-signal.ts:isOwnerLoanInterestAccount")
-
-
-def ku_signal_triggers(lines: list[dict[str, Any]], excluded_entry_ids: Set[str] = frozenset()) -> list[dict[str, Any]]:
-  """src/lib/tax/ku-signal.ts kuSignalTriggers: what in these posted, non-storno lines owes kontrolluppgifter
-  (interest on an ägarlån per year from the 100 kr floor, most recent year first; utdelning), the verifikat in
-  `excluded_entry_ids` (the bokslutsverifikat) left out. Line debit_amount/credit_amount and the trigger amounts are
-  Decimal (numeric money columns, RULINGS 2). Stub (PLAN 4.10) for tenancy.delta.02."""
-  raise PortStub("src/lib/tax/ku-signal.ts:kuSignalTriggers")
 
 
 async def skattekonto_shape_accounts(session: AsyncSession, company_id: UUID) -> list[str]:

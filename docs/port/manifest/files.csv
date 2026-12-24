@@ -9921,12 +9921,12 @@ src/lib/reports/ledger-as-of-refusal.ts,lib,api,17,reports,reports.api.14,todo,
 src/lib/reports/ledger-as-of.ts,lib,api,44,reports,reports.api.14,todo,
 src/lib/reports/missing-underlag-errands.ts,lib,api,40,reports,reports.api.14,todo,
 src/lib/reports/monthly-breakdown.ts,lib,api,257,reports,reports.api.06,todo,
-src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,api,140,tax,tax.api.04,todo,
+src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,api,140,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
 src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,api,495,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
 src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,api,208,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,api,301,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
 src/lib/reports/ne-bilaga/ne-engine.ts,lib,api,528,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/engine.py and tax/declaration_repository.py; parity fixtures tax/ne_tables and ne_declaration
-src/lib/reports/ne-bilaga/official-ne-fields.json,lib,api,969,tax,tax.api.04,todo,
+src/lib/reports/ne-bilaga/official-ne-fields.json,lib,api,969,tax,tax.api.04,done,services/api/src/api/tax/ne_bilaga/official_ne_fields.json (same data)
 src/lib/reports/ne-bilaga/sru-generator.ts,lib,api,185,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/sru_generator.py; parity fixtures tax/ne_tables and ne_declaration
 src/lib/reports/ne-bilaga/types.ts,lib,api,168,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/types.py; parity fixture tax/ne_tables
 src/lib/reports/opening-balances.ts,lib,api,184,reports,reports.api.06,todo,
@@ -9950,7 +9950,7 @@ src/lib/reports/semesterskuld-pdf-template.tsx,lib,api,175,reports,reports.api.0
 src/lib/reports/sie-export.ts,lib,api,824,reports,reports.api.07,todo,
 src/lib/reports/sign-reclassification.ts,lib,api,121,reports,reports.api.07,todo,
 src/lib/reports/source-lines.ts,lib,api,95,reports,reports.api.07,todo,
-src/lib/reports/sru/__tests__/envelope.test.ts,test,api,73,tax,tax.api.04,todo,
+src/lib/reports/sru/__tests__/envelope.test.ts,test,api,73,tax,tax.api.04,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
 src/lib/reports/sru/envelope.ts,lib,api,90,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/sru/envelope.py; parity fixture tax/ink2_declaration
 src/lib/reports/sru/format.ts,lib,api,25,tax,tax.api.02,done,ported early by tax.api.01: services/api/src/api/tax/sru/format.py; parity fixture tax/ink2_sru_stamps
 src/lib/reports/sru-encoding.ts,lib,api,21,tax,tax.api.02,done,services/api/src/api/tax/sru/encoding.py; parity fixture tax/ne_sru_encoding
@@ -10664,13 +10664,13 @@ src/lib/tax/__tests__/deadline-config.test.ts,test,api,720,tax,tax.api.02,done,s
 src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,api,651,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
 src/lib/tax/__tests__/deadline-generator.test.ts,test,api,2123,tax,tax.api.03,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,api,184,tax,tax.api.04,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
-src/lib/tax/__tests__/ku-signal.test.ts,test,api,67,tax,tax.api.04,todo,
+src/lib/tax/__tests__/ku-signal.test.ts,test,api,67,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
 src/lib/tax/annual-report-deadlines.ts,lib,api,36,tax,tax.api.04,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/annual-report-deadlines.ts with its suite (tax.web.01)
 src/lib/tax/deadline-config.ts,lib,api,1358,tax,tax.api.02,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
 src/lib/tax/deadline-generator.ts,lib,api,1481,tax,tax.api.03,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
 src/lib/tax/expense-warnings.ts,lib,api,57,tax,tax.api.03,done,services/api/src/api/tax/expense_warnings.py (parity fixtures tax/expense_*); also web: apps/web/src/lib/tax/expense-warnings.ts (brought to the pin)
 src/lib/tax/fiscal-year-eu-trade.ts,lib,api,183,tax,tax.api.04,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
-src/lib/tax/ku-signal.ts,lib,api,119,tax,tax.api.04,todo,
+src/lib/tax/ku-signal.ts,lib,api,119,tax,tax.api.04,done,services/api/src/api/tax/ku_signal.py (re-exported by api.tax.service); parity fixture tax/ku_signal; also web (type only): apps/web/src/lib/tax/ku-signal.ts
 src/lib/tax/swedish-holidays.ts,lib,api,181,tax,tax.api.03,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/swedish-holidays.ts
 src/lib/theme/__tests__/palettes.test.ts,test,api,25,web_shell,web_shell.api.01,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 src/lib/theme/palettes.ts,lib,api,10,web_shell,web_shell.api.01,done,apps/web/src/lib/theme/palettes.ts
