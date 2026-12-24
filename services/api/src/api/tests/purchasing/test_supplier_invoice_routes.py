@@ -475,7 +475,6 @@ async def test_a_live_invoice_on_the_same_document_still_refuses_it_as_used(
   assert await count(session, company) == before
 
 
-@AWAITS_CREATE
 async def test_post_rejects_a_document_that_is_missing_or_outside_the_active_company(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -868,7 +867,6 @@ async def test_records_the_representation_vat_cap_on_an_inbox_registration_as_a_
   assert {"id": "representation_vat_cap", "result": "warn", "detail": "REPRESENTATION_VAT_CAP"} in decisions[0][3]
 
 
-@AWAITS_CREATE
 async def test_refuses_an_utlagg_of_an_inbox_item_whose_document_a_live_verifikat_holds_stamp_or_not(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -884,21 +882,19 @@ async def test_refuses_an_utlagg_of_an_inbox_item_whose_document_a_live_verifika
   assert seams.claim_calls == []
 
 
-@AWAITS_CREATE
 async def test_refuses_an_utlagg_of_an_inbox_item_whose_other_half_is_booked_already_before_anything_is_written(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, monkeypatch: pytest.MonkeyPatch
 ) -> None:
   """The pair guard is agent.api.20's (lib/operations/inbox-pair-guard.ts); here only that the door asks and obeys."""
   from api.agent import service as agent
-  from api.bookkeeping.fiscal_year_service import OperationOutcome
 
   await stub_registration(session, company, user)
   await received_item(session, company, user)
   message = "Kvittot från samma köp är redan bokfört på verifikat A66. Lägg till det här underlaget där i stället, så bokförs köpet inte två gånger."
   details = {"inbox_item_id": INBOX_UUID, "sibling_item_id": "receipt", "sibling_kind": "receipt", "journal_entry_id": "je-66", "voucher": "A66"}
 
-  async def refuse(*args: Any, **kwargs: Any) -> OperationOutcome:
-    return OperationOutcome(ok=False, code="INBOX_ITEM_PAIR_ALREADY_BOOKED", details=details, message_sv=message, message_en="x")
+  async def refuse(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    return {"ok": False, "code": "INBOX_ITEM_PAIR_ALREADY_BOOKED", "details": details, "message_sv": message, "message_en": "x"}
 
   monkeypatch.setattr(agent, "refuse_when_pair_booked", refuse, raising=False)
   res = await client.post(BASE, json=privately_paid_body(inbox_item_id=INBOX_UUID))
@@ -907,14 +903,12 @@ async def test_refuses_an_utlagg_of_an_inbox_item_whose_other_half_is_booked_alr
   assert seams.claim_calls == []
 
 
-@AWAITS_CREATE
 async def test_refuses_inbox_item_id_unless_a_person_paid(client: httpx.AsyncClient, company: UUID, seams: Seams) -> None:
   res = await client.post(BASE, json=privately_paid_body(paid_with_private_funds=False, inbox_item_id=INBOX_UUID))
   assert_refused(res, "inbox_item_requires_private_payment", "utlägg")
   assert seams.claim_calls == []
 
 
-@AWAITS_CREATE
 async def test_refuses_an_inbox_item_that_is_already_booked(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
   from api.tests.banking.conftest import replica
 
@@ -982,7 +976,6 @@ SF_CE_ITEMS = [
 ]
 
 
-@AWAITS_CREATE
 async def test_books_the_vat_on_the_summed_base_per_rate_and_stores_it_on_the_items(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -997,7 +990,6 @@ async def test_books_the_vat_on_the_summed_base_per_rate_and_stores_it_on_the_it
   assert [i["vat_amount"] for i in await inserted_items(session, invoice["id"])] == [Decimal("4391.04"), Decimal("-526.93")]
 
 
-@AWAITS_CREATE
 async def test_returns_400_vat_breakdown_mismatch_for_a_stated_vat_the_lines_cannot_carry(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -1085,7 +1077,6 @@ def reverse_charge_utlagg_body(**overrides: Any) -> dict[str, Any]:
   )
 
 
-@AWAITS_CREATE
 async def test_a_reverse_charge_invoice_paid_privately_books_the_utlagg_with_fiktiv_moms_instead_of_refusing(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -1119,7 +1110,6 @@ async def test_a_reverse_charge_invoice_paid_privately_books_the_utlagg_with_fik
   assert seams.entry_calls == []
 
 
-@AWAITS_CREATE
 async def test_a_non_eu_service_paid_privately_on_an_ordinary_cost_account_takes_the_ruta_22_basis_pair(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -1141,7 +1131,6 @@ async def test_a_non_eu_service_paid_privately_on_an_ordinary_cost_account_takes
   assert by_account["2893"]["credit_amount"] == 1000
 
 
-@AWAITS_CREATE
 async def test_a_reverse_charge_utlagg_line_still_carrying_a_vat_rate_is_refused_as_before(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -1175,7 +1164,6 @@ async def test_an_eu_supplier_with_reverse_charge_omitted_registers_as_reverse_c
   assert (await inserted_items(session, invoice["id"]))[0]["vat_rate"] == 0
 
 
-@AWAITS_CREATE
 async def test_stores_an_eu_suppliers_goods_purchase_as_eu_goods(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -1199,7 +1187,6 @@ async def test_stores_no_kind_when_the_caller_says_nothing_services_as_before(
   assert invoice["reverse_charge_kind"] is None
 
 
-@AWAITS_CREATE
 @pytest.mark.parametrize(
   ("supplier_type", "extra", "reason"),
   [
@@ -1482,7 +1469,6 @@ def vr_body(items: list[dict[str, Any]], **overrides: Any) -> dict[str, Any]:
   return body(supplier_invoice_number="LF-VR", items=items, **overrides)
 
 
-@AWAITS_CREATE
 async def test_not_vat_registered_rejects_a_line_carrying_moms(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:

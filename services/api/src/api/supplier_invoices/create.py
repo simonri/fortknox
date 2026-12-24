@@ -4,56 +4,85 @@ purchasing.api.01 for POST /supplier-invoices).
 The one implementation behind every door that creates one from a request body (the dashboard route and the v1 REST
 route). Returns a result instead of an HTTP response so the doors keep their own error envelopes while sharing the
 codes. Owner functions are called through their modules so a test can stand in for them, as the TS tests mocked them.
+
+At f55bc8614 (purchasing.delta.10) but for what purchasing.delta.11 brings: issuing a self-billing invoice, an underlag
+released by a credit, the payee check at registration, the superseded staged conversions and the inbox decision log.
 """
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts import service as accounts
 from api.accounts.ops import attempt, db_message, sqlstate
-from api.bookkeeping import accruals_accounts, accruals_from_invoices, booking_mode, document_service, posting_port, slp_lines, vat_registration
+from api.agent import service as agent
+from api.bookkeeping import (
+  accruals_accounts,
+  accruals_from_invoices,
+  accrued_cost_guard,
+  booking_mode,
+  chart_vat_treatments,
+  document_service,
+  posting_port,
+  slp_lines,
+  vat_registration,
+)
 from api.bookkeeping import supplier_invoice_entries as entries
+from api.bookkeeping.gross_split import net_vat
 from api.bookkeeping.rows import pg_row
-from api.bookkeeping.service import is_bookkeeping_error, link_basis_columns
+from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error, link_basis_columns
 from api.bookkeeping.supplier_invoice_business_events import supplier_invoice_storno_business_event
 from api.bookkeeping.supplier_invoice_description import build_supplier_description
+from api.bookkeeping.supplier_invoice_registration_lines import rate_for_stored_row_vat, supplier_invoice_reverse_charge_account_conflict
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
+from api.companies.accounting_method import SettingsRead, check_accounting_method
 from api.companies.entity_type import parse_entity_type
 from api.currency import supplier_invoice_rate
+from api.currency.currency_utils import is_ledger_currency
+from api.documents.inbox_item_state import INBOX_ITEM_DOCUMENT_HOLD, item_stage, with_document_hold
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoicePaid, SupplierInvoiceRegistered, event
 from api.expenses import claims_service
 from api.expenses.payer import owner_fallback_name, resolve_expense_liability_account
 from api.logging import Logger
-from api.money import round_ore, to_double
+from api.money import round_ore, sum_ore, to_double
 from api.public_v1 import service as public_v1
 from api.supplier_invoices import service as purchasing
+from api.supplier_invoices.due_date import resolve_supplier_invoice_due_date
 from api.supplier_invoices.duplicate_lookup import read_duplicate_number_holder
 from api.supplier_invoices.rows import insert_rows, update_rows
+from api.suppliers.default_dimensions import invoice_default_dimensions
 from api.vat import service as vat
+from api.vat.document_vat import allocate_document_vat
 
 _REPRESENTATION_ACCOUNT = re.compile(r"^607\d$")
 _NO_INPUT_VAT = "the supplier charges no Swedish VAT, so there is no input VAT to deduct."
 _REPRESENTATION_SV = " ".join(
   (
-    "Representation (konto 6070-6079): ingående moms är endast avdragsgill",
-    "upp till 300 kr/person (ML 8 kap. 1 §) och kostnaden är inte",
-    "inkomstskattemässigt avdragsgill (IL 16 kap. 2 §). Justera bokföringen",
-    "manuellt om beloppet överstiger gränsen.",
+    "Representation (konto 6070-6079): ingående moms är avdragsgill på ett",
+    "underlag om högst 300 kr exkl. moms per person och tillfälle",
+    "(ML 13 kap. 24-25 §§), och en måltid är inte avdragsgill vid",
+    "inkomstbeskattningen (IL 16 kap. 2 §). Justera momsraden manuellt om",
+    "underlaget överstiger gränsen.",
   )
 )
 _REPRESENTATION_EN = " ".join(
   (
-    "Representation (accounts 6070-6079): input VAT is only deductible up to",
-    "SEK 300 per person (ML 8 kap. 1 §) and the cost is not deductible for",
-    "income tax (IL 16 kap. 2 §). Adjust the booking by hand if the amount",
-    "exceeds the cap.",
+    "Representation (accounts 6070-6079): input VAT is deductible on a base",
+    "of at most SEK 300 excl. VAT per person and occasion (ML 13 kap.",
+    "24-25 §§), and a meal is not deductible for income tax (IL 16 kap. 2 §).",
+    "Adjust the VAT line by hand if the base exceeds the cap.",
   )
 )
+_REGISTER_ONLY_MESSAGES = {
+  "self_billed": "A self-billing invoice is issued with its SF number at registration: it needs suppliers:write.",
+  "verifikat": ("This registration posts a verifikat (faktureringsmetoden without deferred booking, or paid with private funds): it needs suppliers:write."),
+}
 
 
 @dataclass(slots=True)
@@ -79,8 +108,100 @@ def _fail(code: str, details: Any = None, error: BaseException | None = None) ->
   return CreateSupplierInvoiceResult(ok=False, code=code, details=details, error=error)
 
 
-def _invalid(reason: str) -> CreateSupplierInvoiceResult:
-  return _fail("SI_CREATE_INVALID_INPUT", {"reason": reason})
+def _invalid(reason: str, **extra: Any) -> CreateSupplierInvoiceResult:
+  """A refusal with its stable reason; common.structured_errors.SI_CREATE_INVALID_INPUT_REASONS holds the sentence of each."""
+  return _fail("SI_CREATE_INVALID_INPUT", {"reason": reason, **extra})
+
+
+def resolve_supplier_invoice_reverse_charge(supplier_type: str | None, body: Mapping[str, Any]) -> tuple[bool, str]:
+  """resolveSupplierInvoiceReverseCharge: the invoice's reverse-charge flag and its vat_treatment, for every door that
+  registers one. Without a stated flag an EU or non-EU supplier defaults to reverse charge (ML 16 kap 6 §), and so does a
+  stated treatment of reverse_charge; the treatment then follows the flag, so the two never disagree."""
+  foreign_supplier = supplier_type in ("eu_business", "non_eu_business")
+  stated = body.get("reverse_charge")
+  reverse_charge = bool(stated) if stated is not None else foreign_supplier or body.get("vat_treatment") == "reverse_charge"
+  if reverse_charge:
+    return True, "reverse_charge"
+  treatment = body.get("vat_treatment")
+  return False, treatment if treatment is not None else "standard_25"
+
+
+def reverse_charge_kind_refusal(supplier_type: str | None, reverse_charge: bool, kind: str | None) -> CreateSupplierInvoiceResult | None:
+  """resolveSupplierInvoiceReverseChargeKind's refusal: goods or services (crm#1323) is only a choice on an EU supplier's
+  reverse-charge invoice, so a kind anywhere else is refused rather than ignored. None passes `kind` on as stated."""
+  if kind is None:
+    return None
+  if not reverse_charge:
+    return _invalid("reverse_charge_kind_without_reverse_charge")
+  if supplier_type != "eu_business":
+    return _invalid("reverse_charge_kind_not_eu_supplier")
+  return None
+
+
+def reverse_charge_line_rate_refusal(reverse_charge: bool, items: Sequence[Mapping[str, Any]]) -> CreateSupplierInvoiceResult | None:
+  """Reverse charge: the supplier charges no Swedish VAT, the buyer self-assesses; a line rate other than 0 would book a
+  phantom ingående moms in rutor 30 / 48."""
+  if not reverse_charge:
+    return None
+  offending = next((i for i, it in enumerate(items) if to_double(it["vat_rate"]) != 0), -1)
+  if offending == -1:
+    return None
+  return _fail(
+    "VALIDATION_ERROR",
+    {
+      "field": f"items[{offending}].vat_rate",
+      "message": "reverse_charge invoices must have vat_rate=0 on every line item: the buyer self-assesses VAT.",
+      "attempted_rate": items[offending]["vat_rate"],
+      "reverse_charge": True,
+    },
+  )
+
+
+def reverse_charge_account_refusal(
+  reverse_charge: bool, items: Sequence[Mapping[str, Any]], chart: chart_vat_treatments.ChartVatTreatments | None
+) -> CreateSupplierInvoiceResult | None:
+  """The refusal of a reverse-charge invoice with a line on a cost account that cannot take the reverse charge (the basis
+  pair beside it would declare the purchase in two boxes), by the company's momskoder. Every door that stores lines asks
+  it before anything is written, also where the verifikat is booked later: the builders never refuse."""
+  if not reverse_charge or chart is None:
+    return None
+  refused = supplier_invoice_reverse_charge_account_conflict(items, chart)
+  if refused is None:
+    return None
+  conflict = refused["conflict"]
+  details: dict[str, Any] = {
+    "field": f"items[{refused['index']}].account_number",
+    "account_number": refused["account"],
+    "reason": conflict["reason"],
+  }
+  if conflict["reason"] == "other_box":
+    details["account_box"] = conflict["box"]
+  return _fail("SI_REVERSE_CHARGE_ACCOUNT", details)
+
+
+def supplier_invoice_payable_total(subtotal: Any, vat_amount: Any, reverse_charge: bool) -> Any:
+  """What the company owes the supplier. Reverse charge: the supplier never invoices VAT, so the payable is the net; the
+  VAT is still tracked (vat_amount) for the declaration."""
+  return round_ore(to_double(subtotal) + (0 if reverse_charge else to_double(vat_amount)))
+
+
+def self_billing_unsupported_reason(body: Mapping[str, Any], reverse_charge: bool, vat_treatment: str) -> str | None:
+  """Why a self-billing invoice cannot be issued from this body, or None: what the document cannot lawfully carry yet
+  (reverse charge, another currency, a treatment without Swedish VAT: ML 17 kap 24 and 29 §§), and an underlag or a private
+  payment (a self-billing invoice is our document and a payable)."""
+  if reverse_charge:
+    return "reverse_charge"
+  if body.get("currency") and not is_ledger_currency(body["currency"]):
+    return "currency"
+  if not vat.treatment_deducts_input_vat(vat_treatment):
+    return "vat_treatment"
+  return next((key for key in ("document_id", "inbox_item_id", "paid_with_private_funds") if body.get(key)), None)
+
+
+def _register_only_refusal(reason: Literal["posts_verifikat", "paid_privately", "self_billed"]) -> CreateSupplierInvoiceResult:
+  """The refusal a register-only caller (suppliers:register) gets for a registration that posts or issues something."""
+  message = _REGISTER_ONLY_MESSAGES["self_billed" if reason == "self_billed" else "verifikat"]
+  return _fail("INSUFFICIENT_SCOPE", {"required_scope": "suppliers:write", "reason": reason, "message": message})
 
 
 def _num(value: Any) -> float:
@@ -94,13 +215,20 @@ async def _one(session: AsyncSession, sql: str, **params: Any) -> tuple[dict[str
 
 
 async def create_supplier_invoice(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Logger, body: dict[str, Any], *, dry_run: bool = False
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Logger, body: dict[str, Any], *, dry_run: bool = False, register_only: bool = False
 ) -> CreateSupplierInvoiceResult:
   """Register a supplier invoice. With `dry_run` every check runs and the result is the row that would be written, but
-  no ankomstnummer is drawn and nothing is written."""
+  no ankomstnummer is drawn and nothing is written. `register_only`: the caller may only register what posts nothing
+  (suppliers:register, crm#1548); a registration that would post a verifikat, a private payment or a självfaktura is
+  refused before any write, sequence number or document link."""
   company = str(company_id)
   paid_privately = body.get("paid_with_private_funds") is True
   body_items: list[dict[str, Any]] = body["items"]
+  if register_only:
+    if body.get("is_self_billed"):
+      return _register_only_refusal("self_billed")
+    if paid_privately:
+      return _register_only_refusal("paid_privately")
 
   # Särskild löneskatt (SLP): only lawful on pension premiums (741x), and never together with periodisering.
   if any(item.get("apply_slp") and not slp_lines.is_slp_pension_account(item["account_number"]) for item in body_items):
@@ -110,22 +238,32 @@ async def create_supplier_invoice(
   ):
     return _fail("SI_CREATE_SLP_ACCRUAL")
 
+  # A självfaktura is our own document and a payable: refused with an underlag, an inbox item or a private payment before
+  # any of them is read (the treatment rules follow once the supplier is known).
+  if body.get("is_self_billed") and (early := self_billing_unsupported_reason(body, False, "standard_25")):
+    return _fail("SI_SELF_BILL_UNSUPPORTED", {"reason": early})
+
   # A privately paid inbox document: the item's document is the underlag and the item is settled here.
   inbox_item: dict[str, Any] | None = None
   if body.get("inbox_item_id"):
     if not paid_privately:
-      return _invalid("inbox_item_id is only accepted with paid_with_private_funds")
+      return _invalid("inbox_item_requires_private_payment")
     item, item_error = await _one(
       session,
-      """SELECT id, document_id, created_supplier_invoice_id, created_journal_entry_id, extracted_data FROM invoice_inbox_items
+      f"""SELECT id, document_id, created_supplier_invoice_id, created_journal_entry_id, extracted_data, {INBOX_ITEM_DOCUMENT_HOLD}
+           FROM invoice_inbox_items
           WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)""",
       id=str(body["inbox_item_id"]),
       c=company,
     )
     if item_error is not None or item is None:
-      return _invalid("inbox_item_id is missing or belongs to another company")
-    if item.get("created_supplier_invoice_id") or item.get("created_journal_entry_id"):
-      return _invalid("inbox item is already booked")
+      return _invalid("inbox_item_not_found")
+    if item_stage(with_document_hold(item)) == "booked":
+      return _invalid("inbox_item_already_booked")
+    # The other half of this purchase is booked already: an utlägg of this one books it twice.
+    pair_booked = await agent.refuse_when_pair_booked(session, company_id, item["id"])
+    if pair_booked is not None:
+      return _fail(pair_booked["code"], {**(pair_booked.get("details") or {}), "reason": pair_booked["message_sv"]})
     inbox_item = {"id": item["id"], "document_id": item.get("document_id"), "extracted_data": item.get("extracted_data")}
   document_id = inbox_item["document_id"] if inbox_item is not None else (str(body["document_id"]) if body.get("document_id") else None)
 
@@ -137,7 +275,7 @@ async def create_supplier_invoice(
       c=company,
     )
     if document_error is not None or document is None or document.get("journal_entry_id"):
-      return _invalid("document_id is missing, belongs to another company, or is already linked")
+      return _invalid("document_unavailable")
     existing_use = await attempt(
       session,
       "SELECT id FROM supplier_invoices WHERE company_id = CAST(:c AS uuid) AND document_id = CAST(CAST(:d AS text) AS uuid) LIMIT 1",
@@ -147,7 +285,7 @@ async def create_supplier_invoice(
       log.error("supplier invoice document usage lookup failed", error=str(existing_use.error))
       return _fail("SI_CREATE_FAILED", {"step": "document_lookup"})
     if existing_use.first is not None:
-      return _invalid("document_id is already used by a supplier invoice")
+      return _invalid("document_already_used")
 
   # Supplier, scoped to the company; an archived supplier takes no new invoices.
   supplier, supplier_error = await _one(
@@ -159,47 +297,57 @@ async def create_supplier_invoice(
   if supplier_error is not None or supplier is None or supplier.get("archived_at"):
     return _fail("SUPPLIER_NOT_FOUND")
 
-  # Bridge to lib/api/schemas.ts at the f55bc8614 pin (platform.delta.03) until purchasing brings this file there: a
-  # self-billing invoice (numbered from the company series) is not registered by this port yet, and an omitted
-  # due_date is invoice_date + the supplier's default_payment_terms (30 days when unset), the rule the schema states.
+  # The bag the request sent ({} included), else the supplier's default (accounted#144).
+  default_dimensions = invoice_default_dimensions(body.get("default_dimensions"), supplier)
+
+  supplier_type = supplier.get("supplier_type") or ""
+  reverse_charge, vat_treatment = resolve_supplier_invoice_reverse_charge(supplier_type, body)
+  reverse_charge_kind: str | None = body.get("reverse_charge_kind")
+  kind_refusal = reverse_charge_kind_refusal(supplier_type, reverse_charge, reverse_charge_kind)
+  if kind_refusal is not None:
+    return kind_refusal
+
+  # Självfaktura (crm#1367): only one we can make lawfully, under an agreement from the body or the supplier card (ML
+  # 2023:200 17 kap 15 § p.1). Issuing it (the snapshot, the number and the document) comes with purchasing.delta.11.
   if body.get("is_self_billed"):
+    unsupported = self_billing_unsupported_reason(body, reverse_charge, vat_treatment)
+    if unsupported:
+      return _fail("SI_SELF_BILL_UNSUPPORTED", {"reason": unsupported})
+    if not ((body.get("self_billing_agreement_ref") or "").strip() or (supplier.get("self_billing_agreement_ref") or "").strip()):
+      return _fail("SI_SELF_BILL_AGREEMENT_MISSING", {"supplier_id": str(body["supplier_id"])})
     return _invalid("is_self_billed is not supported yet")
-  if body.get("due_date") is None:
-    from api.common.dates import add_days_iso
 
-    terms = supplier.get("default_payment_terms")
-    body = {**body, "due_date": add_days_iso(str(body["invoice_date"]), 30 if terms is None else int(terms))}
-
-  # The treatment is a booking contract: an EU or non-EU supplier defaults to reverse charge, and vat_treatment follows
-  # the resolved flag so the two never disagree.
-  foreign_supplier = supplier.get("supplier_type") in ("eu_business", "non_eu_business")
-  reverse_charge = body["reverse_charge"] if body.get("reverse_charge") is not None else foreign_supplier
-  vat_treatment = "reverse_charge" if reverse_charge else (body.get("vat_treatment") or "standard_25")
-
-  if paid_privately and reverse_charge:
-    return _invalid("paid_with_private_funds is not supported with reverse_charge")
+  invoice_date = str(body["invoice_date"])
+  due_date = resolve_supplier_invoice_due_date(body.get("due_date"), invoice_date, supplier.get("default_payment_terms"))
+  delivery_date = str(body["delivery_date"]) if body.get("delivery_date") else None
 
   has_accrual_items = any(item.get("accrual_period_start") and item.get("accrual_period_end") for item in body_items)
   if has_accrual_items and reverse_charge:
     return _fail("SI_CREATE_ACCRUAL_REVERSE_CHARGE")
   if has_accrual_items and paid_privately:
-    return _invalid("periodisering is not supported with paid_with_private_funds")
+    return _invalid("accrual_with_private_payment")
 
-  settings, _ = await _one(
+  settings, settings_error = await _one(
     session,
     "SELECT accounting_method, defer_invoice_booking, vat_registered FROM company_settings WHERE company_id = CAST(:c AS uuid)",
     c=company,
   )
+  # Fail closed (accounted#58): the method decides whether the registration books now, and vat_registered whether 2641 may
+  # be booked.
+  method = check_accounting_method(SettingsRead(settings, settings_error))
+  if not method.ok or method.code is not None:
+    log.error("supplier invoice create refused: accounting method unavailable", error=str(method.error))
+    return _fail(method.code or "SETTINGS_ACCOUNTING_METHOD_MISSING", method.details)
 
-  if has_accrual_items and ((settings or {}).get("accounting_method") or "accrual") != "accrual":
-    return _invalid("periodisering requires faktureringsmetoden (accrual)")
+  if has_accrual_items and method.accounting_method != "accrual":
+    return _invalid("accrual_requires_accrual_method")
 
   # Icke momsregistrerad verksamhet has no deduction right for input VAT (13 kap. ML 2023:200).
   vat_registered = (settings or {}).get("vat_registered") is not False
   if vat_registration.seller_vat_is_cost((settings or {}).get("vat_registered"), reverse_charge) and any(
     _num(item.get("vat_rate")) > 0 or _num(item.get("vat_amount")) > 0 for item in body_items
   ):
-    return _invalid("company is not VAT-registered; supplier invoice lines cannot carry moms")
+    return _invalid("vat_on_non_vat_registered")
 
   items: list[dict[str, Any]] = []
   for index, item in enumerate(body_items):
@@ -214,8 +362,8 @@ async def create_supplier_invoice(
       quantity = item["quantity"] if item.get("quantity") is not None else 1
       unit_price = item["unit_price"] if item.get("unit_price") is not None else 0
       line_total = round_ore(to_double(quantity) * to_double(unit_price))
-    # A manual VAT override wins over line_total x rate.
-    vat_amount_line = round_ore(item["vat_amount"]) if item.get("vat_amount") is not None else round_ore(to_double(line_total) * to_double(vat_rate))
+    # A manual VAT override wins; the other lines get their share of the document's VAT per rate below.
+    vat_amount_line = round_ore(item["vat_amount"] if item.get("vat_amount") is not None else net_vat(to_double(line_total), to_double(vat_rate)))
     has_accrual = bool(item.get("accrual_period_start") and item.get("accrual_period_end"))
     items.append(
       {
@@ -233,27 +381,26 @@ async def create_supplier_invoice(
         "accrual_period_start": item.get("accrual_period_start") if has_accrual else None,
         "accrual_period_end": item.get("accrual_period_end") if has_accrual else None,
         "accrual_balance_account": (
-          (item.get("accrual_balance_account") or accruals_accounts.suggest_balance_account("expense", item["account_number"])) if has_accrual else None
+          (
+            item.get("accrual_balance_account")
+            or accruals_accounts.suggest_expense_balance_account(item["account_number"], str(item["accrual_period_end"]), invoice_date)
+          )
+          if has_accrual
+          else None
         ),
         "dimensions": item.get("dimensions") or {},
         "apply_slp": item.get("apply_slp") is True,
       }
     )
 
-  # Reverse charge: the supplier charges no VAT, the buyer self-assesses; a line rate other than 0 would book phantom
-  # ingående moms.
-  if reverse_charge:
-    offending = next((i for i, it in enumerate(items) if to_double(it["vat_rate"]) != 0), -1)
-    if offending != -1:
-      return _fail(
-        "VALIDATION_ERROR",
-        {
-          "field": f"items[{offending}].vat_rate",
-          "message": "reverse_charge invoices must have vat_rate=0 on every line item: the buyer self-assesses VAT.",
-          "attempted_rate": items[offending]["vat_rate"],
-          "reverse_charge": True,
-        },
-      )
+  rate_refusal = reverse_charge_line_rate_refusal(reverse_charge, items)
+  if rate_refusal is not None:
+    return rate_refusal
+  account_refusal = reverse_charge_account_refusal(
+    reverse_charge, items, await chart_vat_treatments.fetch_chart_vat_treatments(session, company_id) if reverse_charge else None
+  )
+  if account_refusal is not None:
+    return account_refusal
 
   # Exempt (ML 10 kap) and export purchases carry no Swedish moms.
   if not vat.treatment_deducts_input_vat(vat_treatment):
@@ -269,6 +416,22 @@ async def create_supplier_invoice(
         },
       )
 
+  # VAT per rate as the document has it: the VAT on the summed base, or the figure the caller read off the document
+  # (vat_breakdown), spread back onto the lines so they sum to it (crm#1367).
+  document_vat = allocate_document_vat(
+    [
+      {"lineTotal": it["line_total"], "rate": it["vat_rate"], "overrideVat": it["vat_amount"] if source.get("vat_amount") is not None else None}
+      for it, source in zip(items, body_items, strict=True)
+    ],
+    [{"rate": entry["vat_rate"], "vatAmount": entry["vat_amount"]} for entry in body["vat_breakdown"]] if body.get("vat_breakdown") is not None else None,
+  )
+  if not document_vat.ok:
+    return _fail(document_vat.code or "VAT_BREAKDOWN_MISMATCH", document_vat.details)
+  for it, line_vat in zip(items, document_vat.line_vat, strict=True):
+    it["vat_amount"] = round_ore(line_vat)
+    if rate_for_stored_row_vat(to_double(it["line_total"]), to_double(it["vat_rate"]), line_vat) == 0:
+      it["vat_rate"] = 0
+
   subtotal_acc = 0.0
   for it in items:
     subtotal_acc += to_double(it["line_total"])
@@ -277,15 +440,29 @@ async def create_supplier_invoice(
     vat_acc += to_double(it["vat_amount"])
   subtotal = round_ore(subtotal_acc)
   vat_amount = round_ore(vat_acc)
-  # Reverse charge: the payable total equals the net; VAT is still tracked for the declaration.
-  total = round_ore(to_double(subtotal) + (0 if reverse_charge else to_double(vat_amount)))
+  total = supplier_invoice_payable_total(subtotal, vat_amount, reverse_charge)
 
-  # A verifikat dated invoice_date is posted now when the company books at registration or a person paid.
-  books_on_registration = booking_mode.books_invoices_on_issue(settings)
+  # A verifikat is posted now when the invoice books at registration (faktureringsmetoden, or an EU goods acquisition
+  # under kontantmetoden), dated by supplier_invoice_registration_date, or a person paid (the utlägg verifikat, dated
+  # invoice_date). Answer a locked date with a structured PERIOD_LOCKED; the triggers stay authoritative.
+  dated = {"invoice_date": invoice_date, "delivery_date": delivery_date, "reverse_charge": reverse_charge, "reverse_charge_kind": reverse_charge_kind}
+  books_on_registration = booking_mode.supplier_invoice_books_on_registration(settings, dated, supplier_type)
+  registration_date = booking_mode.supplier_invoice_registration_date(dated, supplier_type)
+  if register_only and books_on_registration:
+    return _register_only_refusal("posts_verifikat")
   if books_on_registration or paid_privately:
-    lock_verdict = await public_v1.check_period_lock(session, company_id, str(body["invoice_date"]))
+    lock_verdict = await public_v1.check_period_lock(session, company_id, invoice_date if paid_privately else registration_date)
     if lock_verdict.get("locked"):
       return _fail("PERIOD_LOCKED", {"reason": lock_verdict.get("reason"), "fiscal_period_id": lock_verdict.get("fiscal_period_id")})
+  # An upplupen kostnad (29xx line) books its months right after the registration: its month-ends are checked before an
+  # ankomstnummer is drawn (the registration builder checks them again for every door).
+  if books_on_registration and has_accrual_items:
+    try:
+      await accrued_cost_guard.assert_accrued_cost_lines_bookable(session, company_id, invoice_date, items)
+    except Exception as err:
+      if is_bookkeeping_error(err):
+        return _fail("SI_CREATE_FAILED", error=err)
+      raise
 
   # Entity type drives the credit account for privately paid invoices.
   entity_type: str | None = None
@@ -314,21 +491,58 @@ async def create_supplier_invoice(
   sek = supplier_invoice_rate.supplier_invoice_sek_amounts(fx.rate, subtotal=subtotal, vat_amount=vat_amount, total=total)
 
   if dry_run:
+    # The verifikat the commit would post, from the commit's own builders, its accounts judged as the engine judges them
+    # when it posts (crm#1536).
+    planned = await preview_registration_verifikat(
+      session,
+      company_id,
+      log,
+      header={
+        "id": "",
+        # Drawn at registration; the builders read it only for line text.
+        "arrival_number": None,
+        "supplier_invoice_number": body.get("supplier_invoice_number"),
+        "is_self_billed": False,
+        **dated,
+        "currency": fx.rate["currency"],
+        "exchange_rate": fx.rate["exchangeRate"],
+        "vat_treatment": vat_treatment,
+        "default_dimensions": default_dimensions,
+        "total": total,
+      },
+      items=items,
+      supplier_type=supplier_type,
+      supplier_name=supplier.get("name"),
+      entity_type=entity_type,
+      body=body,
+      books_on_registration=books_on_registration,
+      paid_privately=paid_privately,
+      total=total,
+      vat_amount=vat_amount,
+      document_id=document_id,
+      inbox_item_id=inbox_item["id"] if inbox_item is not None else None,
+    )
+    if isinstance(planned, CreateSupplierInvoiceResult):
+      return planned
     return CreateSupplierInvoiceResult(
       ok=True,
       dry_run=True,
       preview={
         "supplier_id": str(body["supplier_id"]),
-        "supplier_invoice_number": body["supplier_invoice_number"],
-        "invoice_date": str(body["invoice_date"]),
-        "due_date": str(body["due_date"]),
-        "delivery_date": str(body["delivery_date"]) if body.get("delivery_date") else None,
+        "supplier_invoice_number": body.get("supplier_invoice_number"),
+        "is_self_billed": False,
+        "self_billing_number": None,
+        "self_billing_agreement_ref": None,
+        "invoice_date": invoice_date,
+        "due_date": due_date,
+        "delivery_date": delivery_date,
         "status": "paid" if paid_privately else "registered",
         "currency": fx.rate["currency"],
         "exchange_rate": fx.rate["exchangeRate"],
         "exchange_rate_date": fx.rate["exchangeRateDate"],
         "vat_treatment": vat_treatment,
         "reverse_charge": reverse_charge,
+        "reverse_charge_kind": reverse_charge_kind,
         "subtotal": subtotal,
         "subtotal_sek": sek["subtotal_sek"],
         "vat_amount": vat_amount,
@@ -340,9 +554,11 @@ async def create_supplier_invoice(
         "paid_with_private_funds": paid_privately,
         "document_id": document_id,
         "notes": body.get("notes"),
-        "default_dimensions": body.get("default_dimensions") or {},
+        "default_dimensions": default_dimensions,
         "items": items,
+        "vat_by_rate": document_vat.by_rate,
         "would_create_registration_journal_entry": books_on_registration or paid_privately,
+        "verifikat": planned["verifikat"],
       },
     )
 
@@ -365,7 +581,8 @@ async def create_supplier_invoice(
       {"reason": get_error_message(arrival_error) if arrival_error is not None else "no arrival number", "step": "arrival_number"},
     )
 
-  # Representation (BAS 6070-6079): ingående moms is only deductible up to 300 SEK/person (ML 8 kap. 1 §).
+  # Representation (BAS 6070-6079): ingående moms is deductible on a base of at most 300 SEK excl. moms per person and
+  # occasion (ML 2023:200 13 kap. 24-25 §§), and a meal lost its income-tax deduction in 2017 (IL 16 kap. 2 §).
   warnings: list[dict[str, str]] = []
   if not reverse_charge and any(_REPRESENTATION_ACCOUNT.match(i["account_number"]) and to_double(i["vat_amount"]) > 0 for i in items):
     warnings.append(
@@ -385,16 +602,17 @@ async def create_supplier_invoice(
       "supplier_id": str(body["supplier_id"]),
       "document_id": document_id,
       "arrival_number": arrival_num,
-      "supplier_invoice_number": body["supplier_invoice_number"],
-      "invoice_date": str(body["invoice_date"]),
-      "due_date": str(body["due_date"]),
-      "delivery_date": str(body["delivery_date"]) if body.get("delivery_date") else None,
+      "supplier_invoice_number": body.get("supplier_invoice_number"),
+      "invoice_date": invoice_date,
+      "due_date": due_date,
+      "delivery_date": delivery_date,
       "status": "paid" if paid_privately else "registered",
       "currency": fx.rate["currency"],
       "exchange_rate": fx.rate["exchangeRate"],
       "exchange_rate_date": fx.rate["exchangeRateDate"],
       "vat_treatment": vat_treatment,
       "reverse_charge": reverse_charge,
+      "reverse_charge_kind": reverse_charge_kind,
       "payment_reference": body.get("payment_reference") or None,
       "paid_with_private_funds": paid_privately,
       "subtotal": subtotal,
@@ -409,7 +627,7 @@ async def create_supplier_invoice(
       "paid_at": f"{body.get('payment_date') or body['invoice_date']}T12:00:00.000Z" if paid_privately else None,
       "notes": body.get("notes") or None,
       "ore_rounding": body.get("ore_rounding"),
-      "default_dimensions": body.get("default_dimensions") or {},
+      "default_dimensions": default_dimensions,
     },
   )
   if inserted.error is not None or inserted.first is None:
@@ -431,31 +649,21 @@ async def create_supplier_invoice(
   if paid_privately and entity_type:
     # The invoice IS an utlägg registration with the supplier invoice as its underlag: the claims writer posts the
     # verifikat and the expense_claims row with the invoice's full kontering as the lines.
-    payer = "employee" if body.get("employee_id") else "owner"
-    liability_account = resolve_expense_liability_account(entity_type, payer)  # type: ignore[arg-type]
-    claim_description = build_supplier_description(
-      "Faktura", invoice["supplier_invoice_number"], supplier.get("name"), f"(ankomstnr {invoice['arrival_number']})"
-    )
-    claim_input: dict[str, Any] = {
-      "description": claim_description,
-      "expense_date": invoice["invoice_date"],
-      "amount": total,
-      "vat_amount": vat_amount,
-      "currency": fx.rate["currency"],
-      "expense_account": entries.largest_expense_account(items),
-      "lines": entries.build_supplier_invoice_privately_paid_lines(invoice, items, liability_account, claim_description),
-    }
-    if fx.rate["exchangeRate"] is not None:
-      claim_input["exchange_rate"] = fx.rate["exchangeRate"]
-    if body.get("employee_id"):
-      claim_input["employee_id"] = str(body["employee_id"])
-    if payer == "owner":
-      claim_input["claimant_name"] = (body.get("claimant_name") or "").strip() or owner_fallback_name(entity_type)
-    if document_id:
-      claim_input["document_id"] = document_id
-    if inbox_item is not None:
-      claim_input["inbox_item_id"] = inbox_item["id"]
     try:
+      claim_input = await _privately_paid_claim_input(
+        session,
+        company_id,
+        header=invoice,
+        items=items,
+        supplier_type=supplier_type,
+        entity_type=entity_type,
+        body=body,
+        description=build_supplier_description("Faktura", invoice["supplier_invoice_number"], supplier.get("name"), f"(ankomstnr {invoice['arrival_number']})"),
+        total=total,
+        vat_amount=vat_amount,
+        document_id=document_id,
+        inbox_item_id=inbox_item["id"] if inbox_item is not None else None,
+      )
       claim_result = await claims_service.register_expense_claim(session, company, user_id, claim_input)
     except Exception as err:
       # The claims service removes its own claim row before rethrowing; the invoice row is ours to remove.
@@ -471,14 +679,10 @@ async def create_supplier_invoice(
         log.error("expense claim posted but could not be linked", error=claim_result.detail or claim_result.code, invoiceId=invoice_id)
         return _fail("SI_CREATE_FAILED", {"reason": claim_result.detail or claim_result.code, "step": "expense_claim_link"})
       await hard_delete_supplier_invoice(session, company, invoice_id, log, "expense_claim")
-      if claim_result.code == "FISCAL_PERIOD_NOT_FOUND":
-        return _fail("SI_CREATE_NO_FISCAL_PERIOD", {"invoice_date": str(body["invoice_date"])})
-      if claim_result.code == "EMPLOYEE_NOT_FOUND":
-        return _fail("EMPLOYEE_NOT_FOUND")
-      if claim_result.code == "INVALID_LINES":
-        return _invalid(f"expense claim lines: {claim_result.detail or 'invalid'}")
-      log.error("expense claim registration failed", error=claim_result.detail or claim_result.code, invoiceId=invoice_id)
-      return _fail("SI_CREATE_FAILED", {"reason": claim_result.code, "step": "expense_claim"})
+      failure = _privately_paid_claim_failure(claim_result, invoice_date)
+      if failure.code == "SI_CREATE_FAILED":
+        log.error("expense claim registration failed", error=claim_result.detail or claim_result.code, invoiceId=invoice_id)
+      return failure
 
     claim = claim_result
     expense_claim = {"id": str(claim["id"]), "claimant_name": claim["claimant_name"], "liability_account": claim["liability_account"]}
@@ -524,7 +728,7 @@ async def create_supplier_invoice(
         user_id,
         invoice,
         item_inserts,
-        supplier.get("supplier_type") or "",
+        supplier_type,
         supplier.get("name"),
         # The posting port's event, while POSTING_EVENTS is on: the person (or the approved operation) registered it.
         lambda: {"link_basis": link_basis_columns("user_created")},
@@ -535,7 +739,7 @@ async def create_supplier_invoice(
         return _fail("SI_CREATE_NO_FISCAL_PERIOD", {"invoice_date": str(body["invoice_date"])})
       entry_id = str(journal_entry["id"])
     except Exception as err:
-      await _undo_failed_registration(session, company, user_id, log, invoice_id, str(body["invoice_date"]), "registration_journal_entry")
+      await _undo_failed_registration(session, company, user_id, log, invoice_id, registration_date, "registration_journal_entry")
       if is_bookkeeping_error(err):
         return _fail("SI_CREATE_FAILED", error=err)
       log.error("failed to create registration journal entry", error=str(err), invoiceId=invoice_id)  # noqa: TRY400 -- the TS logged the error object
@@ -550,7 +754,7 @@ async def create_supplier_invoice(
     )
     if linked.error is not None:
       log.error("registration entry posted but the invoice could not be linked", error=db_message(linked.error), invoiceId=invoice_id, journalEntryId=entry_id)
-      await _undo_failed_registration(session, company, user_id, log, invoice_id, str(body["invoice_date"]), "registration_journal_entry_link", entry_id)
+      await _undo_failed_registration(session, company, user_id, log, invoice_id, registration_date, "registration_journal_entry_link", entry_id)
       return _fail("SI_CREATE_FAILED", {"step": "registration_journal_entry_link"})
     registration_journal_entry_id = entry_id
 
@@ -567,6 +771,8 @@ async def create_supplier_invoice(
             "message_en": "The invoice was booked, but one or more accrual schedules could not be created. Check Bookkeeping → Accruals.",
           }
         )
+      if schedule_result.releases_failed > 0:
+        warnings.append({**accruals_from_invoices.ACCRUAL_RELEASE_FAILED_WARNING})
 
   # The utlägg path links the document inside the claims writer.
   primary_journal_entry_id = payment_journal_entry_id or registration_journal_entry_id
@@ -611,12 +817,159 @@ async def create_supplier_invoice(
   )
 
 
+async def _privately_paid_claim_input(
+  session: AsyncSession,
+  company_id: UUID | str,
+  *,
+  header: Mapping[str, Any],
+  items: list[dict[str, Any]],
+  supplier_type: str,
+  entity_type: str,
+  body: Mapping[str, Any],
+  description: str,
+  total: Any,
+  vat_amount: Any,
+  document_id: str | None,
+  inbox_item_id: Any,
+) -> dict[str, Any]:
+  """What the utlägg writer gets for an invoice a person paid: the commit hands it to register_expense_claim and the dry
+  run to plan_expense_claim, so the preview is the kontering the commit posts. `header` is the inserted row on the commit
+  and the would-be row in a dry run."""
+  payer: Literal["employee", "owner"] = "employee" if body.get("employee_id") else "owner"
+  liability_account = resolve_expense_liability_account(entity_type, payer)  # type: ignore[arg-type]
+  # A reverse-charge invoice paid by a person books the same fiktiv moms and basis pair as its registration verifikat
+  # would (crm#1377): who paid does not change who reports the moms.
+  options: dict[str, Any] = {"supplierType": supplier_type}
+  if header.get("reverse_charge") is True:
+    options["chartVatTreatments"] = await chart_vat_treatments.fetch_chart_vat_treatments(session, company_id)
+  claim_input: dict[str, Any] = {
+    "description": description,
+    "expense_date": header["invoice_date"],
+    "amount": total,
+    "vat_amount": vat_amount,
+    "currency": header["currency"],
+    "expense_account": entries.largest_expense_account(items),
+    "lines": entries.build_supplier_invoice_privately_paid_lines(header, items, liability_account, description, options),
+  }
+  if header.get("exchange_rate") is not None:
+    claim_input["exchange_rate"] = header["exchange_rate"]
+  if body.get("employee_id"):
+    claim_input["employee_id"] = str(body["employee_id"])
+  if payer == "owner":
+    claim_input["claimant_name"] = (body.get("claimant_name") or "").strip() or owner_fallback_name(entity_type)
+  if document_id:
+    claim_input["document_id"] = document_id
+  if inbox_item_id is not None:
+    claim_input["inbox_item_id"] = inbox_item_id
+  return claim_input
+
+
+def _privately_paid_claim_failure(failure: claims_service.Failure, invoice_date: str) -> CreateSupplierInvoiceResult:
+  """The claims writer's refusal as this service answers it, on the commit and in a dry run."""
+  match failure.code:
+    case "FISCAL_PERIOD_NOT_FOUND":
+      return _fail("SI_CREATE_NO_FISCAL_PERIOD", {"invoice_date": invoice_date})
+    case "EMPLOYEE_NOT_FOUND":
+      return _fail("EMPLOYEE_NOT_FOUND")
+    case "INBOX_ITEM_PAIR_BOOKED":
+      # The pair guard in the claims writer: the other half of this purchase is booked already.
+      return _fail("INBOX_ITEM_PAIR_ALREADY_BOOKED", {"reason": failure.detail or failure.code})
+    case "INVALID_LINES":
+      return _invalid("expense_claim_lines_invalid", detail=failure.detail)
+    case _:
+      return _fail("SI_CREATE_FAILED", {"reason": failure.code, "step": "expense_claim"})
+
+
+async def preview_registration_verifikat(
+  session: AsyncSession,
+  company_id: UUID | str,
+  log: Logger,
+  *,
+  header: Mapping[str, Any],
+  items: list[dict[str, Any]],
+  supplier_type: str,
+  supplier_name: str | None,
+  entity_type: str | None,
+  body: Mapping[str, Any],
+  books_on_registration: bool,
+  paid_privately: bool,
+  total: Any,
+  vat_amount: Any,
+  document_id: str | None,
+  inbox_item_id: Any,
+) -> dict[str, Any] | CreateSupplierInvoiceResult:
+  """The verifikat a registration would post, without posting it (crm#1536), `{"verifikat"}`, or the commit's own
+  refusal. Built by what the commit posts through: the utlägg plan when a person paid, else the registration builder when
+  the invoice books now. Its accounts are then judged as the engine judges them: a BAS account merely absent from the
+  chart passes, because the engine adds it; a deactivated account or a number outside BAS refuses with the
+  AccountsNotInChartError the commit answers. `verifikat` is None when the registration posts none (kontantmetoden,
+  defer_invoice_booking): the accounts are judged when the invoice is booked."""
+  invoice_date = str(body["invoice_date"])
+  try:
+    async with session.begin_nested():
+      if paid_privately and entity_type:
+        claim_input = await _privately_paid_claim_input(
+          session,
+          company_id,
+          header=header,
+          items=items,
+          supplier_type=supplier_type,
+          entity_type=entity_type,
+          body=body,
+          description=build_supplier_description("Faktura", header["supplier_invoice_number"], supplier_name),
+          total=total,
+          vat_amount=vat_amount,
+          document_id=document_id,
+          inbox_item_id=inbox_item_id,
+        )
+        planned = await claims_service.plan_expense_claim(session, company_id, claim_input, dry_run=True)
+        if isinstance(planned, claims_service.Failure):
+          return _privately_paid_claim_failure(planned, invoice_date)
+        entry_date, lines = str(claim_input["expense_date"]), planned.lines
+      elif books_on_registration:
+        entry_input = await entries.build_supplier_invoice_registration_entry_input(session, company_id, header, items, supplier_type, supplier_name)
+        if entry_input is None:
+          return _fail("SI_CREATE_NO_FISCAL_PERIOD", {"invoice_date": invoice_date})
+        entry_date, lines = str(entry_input["entry_date"]), entry_input["lines"]
+      else:
+        return {"verifikat": None}
+  except Exception as err:
+    if is_bookkeeping_error(err):
+      return _fail("SI_CREATE_FAILED", error=err)
+    log.error("supplier invoice dry run could not build the verifikat", error=str(err))  # noqa: TRY400 -- the TS logged the error object
+    step = "expense_claim" if paid_privately else "registration_journal_entry"
+    return _fail("SI_CREATE_FAILED", {"reason": get_error_message(err), "step": step})
+
+  unresolvable = await accounts.find_unresolvable_accounts(session, company_id, [line["account_number"] for line in lines])
+  if unresolvable:
+    return _fail("SI_CREATE_FAILED", error=AccountsNotInChartError(unresolvable))
+
+  return {
+    "verifikat": {
+      "entry_date": entry_date,
+      "lines": [
+        {
+          "account_number": line["account_number"],
+          "debit_amount": line["debit_amount"],
+          "credit_amount": line["credit_amount"],
+          # The approver sees the tags the verifikat will carry.
+          **({"dimensions": line["dimensions"]} if line.get("dimensions") else {}),
+        }
+        for line in lines
+      ],
+      "total_debit": sum_ore(line["debit_amount"] for line in lines),
+      "total_credit": sum_ore(line["credit_amount"] for line in lines),
+    }
+  }
+
+
 async def _duplicate_or_insert_failure(session: AsyncSession, company: str, log: Logger, body: dict[str, Any], error: Any) -> CreateSupplierInvoiceResult:
   """The insert failed. The unique index on (company_id, supplier_id, supplier_invoice_number) gets its own code with
   the invoice that holds the number: its credit note when it was credited, whether it is paid, and its verifikat."""
   code = sqlstate(error)
   message = db_message(error) if error is not None else ""
-  if not (code == "23505" and "idx_supplier_invoices_company_supplier_number" in (message or "")):
+  # A self-billing invoice brings no number of its own: a clash on the series-assigned one is a failure.
+  if not (code == "23505" and "idx_supplier_invoices_company_supplier_number" in (message or "")) or not body.get("supplier_invoice_number"):
     log.error("supplier invoice insert failed", error=message, pgCode=code)
     return _fail("SI_CREATE_FAILED", {"reason": get_error_message(error) or "unknown", "pg_code": code})
 
@@ -643,10 +996,11 @@ async def hard_delete_supplier_invoice(session: AsyncSession, company: str, invo
 
 
 async def _undo_failed_registration(
-  session: AsyncSession, company: str, user_id: Any, log: Logger, invoice_id: str, invoice_date: str, reason: str, known_entry_id: str | None = None
+  session: AsyncSession, company: str, user_id: Any, log: Logger, invoice_id: str, registration_date: str, reason: str, known_entry_id: str | None = None
 ) -> None:
   """Undo a registration whose booking step failed: a posted registration entry is stornoed and the invoice kept as
-  `reversed` (BFL 5 kap 5 §), otherwise nothing was booked and the row is removed."""
+  `reversed` (BFL 5 kap 5 §), otherwise nothing was booked and the row is removed. `registration_date`: the registration
+  verifikat's own date, on which the storno is dated."""
   entry_id = known_entry_id
   if not entry_id:
     posted, _ = await _one(
@@ -669,7 +1023,7 @@ async def _undo_failed_registration(
       company,
       user_id,
       entry_id=entry_id,
-      reversal_date=invoice_date,
+      reversal_date=registration_date,
       event=lambda: supplier_invoice_storno_business_event(invoice_id, today_iso_stockholm(), link_basis_columns("system_derived")),
     )
   except Exception as err:

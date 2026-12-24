@@ -163,6 +163,19 @@ async def stub_registration(
   return await insert_supplier(session, company, user.id, **(supplier or {}))
 
 
+async def momskod(session: AsyncSession, company: UUID, user_id: UUID, number: str, treatment: str, rate: Any) -> None:
+  """The momskod of a chart account, the account added when the chart lacks it."""
+  await session.execute(
+    text(
+      """INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_type, normal_balance,
+           default_vat_treatment, default_vat_rate)
+         VALUES (:u, :c, :n, :n, CAST(left(:n, 1) AS int), 'expense', 'debit', :t, :r)
+         ON CONFLICT (company_id, account_number) DO UPDATE SET default_vat_treatment = :t, default_vat_rate = :r"""
+    ),
+    {"u": user_id, "c": company, "n": number, "t": treatment, "r": Decimal(str(rate))},
+  )
+
+
 async def insert_si(session: AsyncSession, company: UUID, user_id: UUID, *, supplier_id: str | None = None, **columns: Any) -> str:
   """makeSupplierInvoice: a registered SEK invoice of 12 500 (10 000 + 2 500 moms) due 2024-07-01."""
   supplier_id = supplier_id or await insert_supplier(session, company, user_id, supplier_id=str(uuid4()))

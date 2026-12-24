@@ -277,7 +277,6 @@ class TestACreditedInvoiceReleasesItsUnderlag:
     assert third.ok is False
     assert third.details["reason"] == "document_already_used"
 
-  @AWAITS_THE_RELEASE
   async def test_a_kreditfaktura_whose_verifikat_was_reversed_by_hand_releases_nothing_the_registration_books_the_purchase_again(
     self, session: AsyncSession
   ) -> None:
