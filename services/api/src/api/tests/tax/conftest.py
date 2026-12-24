@@ -14,6 +14,7 @@ import pytest_asyncio
 from api.common import dates
 from api.models.user import User
 from api.tax import deadline_generator
+from api.tests.tax.deadline_generator_world import Books, World
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -118,6 +119,16 @@ def open_session(session: AsyncSession) -> deadline_generator.SessionOpener:
       yield session
 
   return opener
+
+
+@pytest.fixture
+def world(session: AsyncSession, db: Database, user: User, clock: Clock, monkeypatch: pytest.MonkeyPatch) -> World:
+  return World(session, db, user, clock, monkeypatch)
+
+
+@pytest.fixture
+def books(monkeypatch: pytest.MonkeyPatch) -> Books:
+  return Books(monkeypatch)
 
 
 @pytest.fixture
