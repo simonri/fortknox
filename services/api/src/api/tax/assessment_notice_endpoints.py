@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
@@ -19,8 +19,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
 from api.tax import deadline_generator
-
-router = APIRouter(tags=["tax"])
+from api.tax.router import router
 
 _NO_ROWS = {"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}
 """PostgREST's answer to `.single()` with zero rows."""

@@ -44,10 +44,10 @@ class Clock:
 
   def at(self, instant: str) -> None:
     self.now = _instant(instant)
-    original, now = self.original, self.now
+    original = self.original
 
     def today_iso_stockholm(at: datetime | None = None) -> str:
-      return original(at or now)
+      return original(at or self.now)
 
     for module in list(sys.modules.values()):
       if getattr(module, "__name__", "").startswith("api.") and getattr(module, "today_iso_stockholm", None) is original:

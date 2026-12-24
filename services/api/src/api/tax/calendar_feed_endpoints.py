@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import ConfigDict
 from starlette.responses import Response
@@ -28,10 +28,9 @@ from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.postgres import AsyncSession, DBSession
 from api.settings import settings
 from api.tax.ics_generator import generate_calendar_feed
+from api.tax.router import router
 
 log = create_logger("api/calendar/feed-token")
-
-router = APIRouter(tags=["calendar"])
 
 _NO_ROWS = {"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}
 """PostgREST's answer to `.single()` with zero rows."""

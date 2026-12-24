@@ -184,8 +184,8 @@ class TestPutSettings:
     entry = (
       await session.execute(
         text("""
-          INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, entry_date, description, status, source_type)
-          VALUES (:u, :c, :p, '2026-03-01', 'Projekt', 'draft', 'manual') RETURNING id
+          INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, entry_date, description, status, source_type, voucher_number)
+          VALUES (:u, :c, :p, '2026-03-01', 'Projekt', 'draft', 'manual', 0) RETURNING id
         """),
         {"u": user.id, "c": company, "p": period},
       )
@@ -765,6 +765,7 @@ class TestInvoiceNumberSeries:
     assert "669 eller högre" in res.json()["error"]
     assert await column(session, company, "next_invoice_number") == 669
 
+  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_accepts_a_next_invoice_number_past_the_highest_one_in_the_series(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -773,6 +774,7 @@ class TestInvoiceNumberSeries:
     await system_deadlines(session, user, company, 5)
     assert (await put(client, {"next_invoice_number": 669})).status_code == 200
 
+  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_judges_a_new_prefix_as_its_own_series(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag", invoice_prefix=None, next_invoice_number=1)
     await issued_invoice(session, user, company, "668")

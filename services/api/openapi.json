@@ -23011,7 +23011,7 @@
     "/calendar/feed": {
       "get": {
         "tags": [
-          "calendar"
+          "tax"
         ],
         "summary": "The company's calendar feed",
         "operationId": "get_feed",
@@ -23033,7 +23033,7 @@
       },
       "put": {
         "tags": [
-          "calendar"
+          "tax"
         ],
         "summary": "Update the calendar feed's content",
         "operationId": "update_feed",
@@ -23055,7 +23055,7 @@
       },
       "post": {
         "tags": [
-          "calendar"
+          "tax"
         ],
         "summary": "Create the company's calendar feed",
         "operationId": "create_feed",
@@ -23077,7 +23077,7 @@
       },
       "delete": {
         "tags": [
-          "calendar"
+          "tax"
         ],
         "summary": "Replace the calendar feed's link",
         "description": "A new token: the old link stops working.",
@@ -23102,7 +23102,7 @@
     "/calendar/feed/{token}": {
       "get": {
         "tags": [
-          "calendar"
+          "tax"
         ],
         "summary": "A calendar feed as iCalendar",
         "description": "No sign-in: the token IS the authentication.",
