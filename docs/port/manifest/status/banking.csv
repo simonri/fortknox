@@ -1309,7 +1309,7 @@ files,src/lib/payments/orders/pilot.ts,done,ported early by banking.api.10: serv
 files,src/lib/payments/orders/second-signature.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_second_signature.py
 files,src/lib/payments/orders/switched-on.ts,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
 files,src/lib/payments/allowance.ts,done,banking.api.13: services/api/src/api/transactions/payments/allowance.py (requestMoreBankPayments ported early by banking.api.10)
-files,src/lib/payments/orders/skattekonto-sources.ts,done,ported early by banking.api.10 and banking.api.15 part 2: services/api/src/api/transactions/payments/order_skattekonto_sources.py; re-checked against the pin by banking.api.16 part 3
+files,src/lib/payments/orders/skattekonto-sources.ts,done,ported early by banking.api.10 and banking.api.15 part 2: services/api/src/api/transactions/payments/order_skattekonto_sources.py; re-checked against the pin by banking.api.16 part 3; a database error is refused with its own message only
 tests,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py; cases 20/20
 files,src/app/api/betala/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_betala_routes.py
 tests,src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,done,services/api/src/api/tests/banking/test_payments_routes.py TestCreditorLookup; cases 8/8
@@ -1580,7 +1580,7 @@ stubs,api.transactions.payments.order_lifecycle.resolve_order,done,banking.api.1
 stubs,api.transactions.payments.order_lifecycle.resolve_payment_order,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
 files,src/lib/payments/orders/prepare.ts,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_prepare.py (the create_payment_orders RPC in create_orders.py)
 files,src/lib/payments/orders/prepare-skattekonto.ts,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_prepare_skattekonto.py (the create_skattekonto_payment_order RPC in create_orders.py)
-files,src/lib/payments/orders/release.ts,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_release.py (with the release_payment_order RPC); a confirmed bank cancel is committed as Accounted autocommitted it
+files,src/lib/payments/orders/release.ts,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_release.py (with the release_payment_order RPC); a confirmed bank cancel is committed as Accounted autocommitted it; banking.api.16 fix: cancel_and_release commits before it asks the bank and after an unconfirmed cancel
 files,src/lib/payments/orders/signed-payment.ts,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_signed_payment.py (the codes in order_bank_held_codes.py)
 files,src/lib/payments/orders/return-url.ts,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_return_url.py (the URL builder); also web: apps/web/src/lib/payments/orders/return-url.ts
 files,src/lib/payments/orders/__tests__/prepare-skattekonto.test.ts,done,banking.api.15 part 2: services/api/src/api/tests/banking/test_payments_order_prepare_skattekonto.py; cases 15/15

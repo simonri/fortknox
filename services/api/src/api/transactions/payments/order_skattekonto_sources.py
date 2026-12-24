@@ -28,8 +28,10 @@ from uuid import UUID
 
 from pydantic import Field
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.rows import pg_error_message
 from api.common.api_schemas._shared import SaneIsoDate, Uuid
 from api.common.dates import has_ended
 from api.common.zod import OMIT, RefineCtx, ZInt, ZodModel, gte, lte, zod_refine
@@ -141,7 +143,8 @@ async def _resolve_vat_declaration(
         session, company_id, source["periodType"], source["year"], source["period"], fiscal_period_id=source.get("fiscalPeriodId")
       )
   except Exception as e:
-    return {"ok": False, "code": "VAT_REPORT_GENERATION_FAILED", "details": {"reason": str(e)}}
+    reason = pg_error_message(e) if isinstance(e, DBAPIError) else str(e)
+    return {"ok": False, "code": "VAT_REPORT_GENERATION_FAILED", "details": {"reason": reason}}
   deadline = placed or await vat_service.vat_period_deadline(session, company_id, _period(source))
   declaration = computed["declaration"]
   declared = reports_service.build_filed_amounts(declaration["rutor"])["net"]

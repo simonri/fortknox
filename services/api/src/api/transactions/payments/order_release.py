@@ -293,6 +293,8 @@ async def cancel_and_release(
       "UPDATE payment_orders SET status = 'submitted' WHERE id = :id AND company_id = :c AND batch_id = :batch AND status = 'awaiting_signature'",
       scope,
     )
+  # No row lock is held while the bank answers: neither this order's nor one of an order let go before it.
+  await keep_written(session)
 
   answer, _ = await _ask_bank_to_cancel(provider, party, order, actor.log)
   if answer is None or answer["outcome"] != "cancelled":
@@ -317,6 +319,7 @@ async def cancel_and_release(
       ],
       actor.log,
     )
+    await keep_written(session)
     return "kept"
   released = await release_order(
     session,

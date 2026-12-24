@@ -1,6 +1,7 @@
 """Port of src/lib/payments/orders/__tests__/unpayable.test.ts (4), and what letting go of an order writes, over real orders: only a
 confirmed cancel releases it, a closed invoice cancels it, and one that moved on is left alone."""
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -118,6 +119,30 @@ class TestCancelAndRelease:
 
 
 class TestStopping:
+  async def test_holds_no_lock_while_the_bank_answers_nor_after_a_cancel_it_did_not_confirm(self, world: World) -> None:
+    # One open skattekonto payment per day: each order has its own.
+    unsent = await world.waiting("submitted", provider_payment_id=None, requested_execution_date=date(2026, 10, 1))
+    kept = await world.waiting("awaiting_signature", requested_execution_date=date(2026, 10, 2))
+    gone = await world.waiting("awaiting_signature", provider_payment_id="pay-2", requested_execution_date=date(2026, 10, 5))
+    batch = (await world.row(unsent))["batch_id"]
+    for id_ in (kept, gone):
+      await world.change("payment_orders", id_, {"batch_id": batch})
+    orders = [await world.row(id_) for id_ in (unsent, kept, gone)]
+    open_transactions: list[bool] = []
+
+    async def answer(_party: Any, payment_id: str, _product: Any) -> dict[str, str]:
+      open_transactions.append(world.session.in_transaction())
+      return CONFIRMED if payment_id == "pay-2" else {"outcome": "refused", "providerStatus": "ACTC"}
+
+    stopped = await stop_signing_orders(world.session, world.actor, world.company, world.bank(cancel_payment=answer), PARTY, batch, orders, "STOPPED")
+    assert (stopped.kept, [r["order"]["id"] for r in stopped.released], open_transactions) == ([kept], [gone], [False, False])
+
+  async def test_a_cancel_the_bank_did_not_confirm_is_kept_written_with_its_event(self, world: World) -> None:
+    id_ = await world.waiting("awaiting_signature")
+    row, bank = await world.row(id_), world.bank(cancel_payment=provider_error("timeout", "TIMEOUT", True))
+    assert await cancel_and_release(world.session, world.actor, world.company, bank, PARTY, row["batch_id"], row, "SIGNING_FAILED") == "kept"
+    assert not world.session.in_transaction()
+
   async def test_a_stopped_signing_fails_and_releases_what_was_never_sent(self, world: World) -> None:
     id_ = await world.waiting("submitted", provider_payment_id=None)
     row = await world.row(id_)

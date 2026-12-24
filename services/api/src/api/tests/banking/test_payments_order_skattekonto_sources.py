@@ -137,6 +137,14 @@ class TestResolveAMomsdeklaration:
     world.declaration = RuntimeError("no fiscal period")
     assert await world.resolve(VAT_Q3) == {"ok": False, "code": "VAT_REPORT_GENERATION_FAILED", "details": {"reason": "no fiscal period"}}
 
+  async def test_answers_a_database_error_with_its_own_message_never_the_statement_or_its_parameters(self, world: World) -> None:
+    async def failing(session: AsyncSession, *_: Any, **__: Any) -> None:
+      await session.execute(text("SELECT nope FROM companies WHERE id::text = :secret"), {"secret": "HEMLIGT"})
+
+    world.monkeypatch.setattr(reports_service, "compute_vat_declaration", failing)
+    reason = 'column "nope" does not exist'
+    assert await world.resolve(VAT_Q3) == {"ok": False, "code": "VAT_REPORT_GENERATION_FAILED", "details": {"reason": reason}}
+
 
 @pytest.mark.asyncio
 class TestResolveAnArbetsgivardeklaration:
