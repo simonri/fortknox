@@ -1421,7 +1421,7 @@ src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,9,2
 src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,test,purchasing,3,121,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
 src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,6,359,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 6/6; the it.each rows parametrized
 src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,15,419,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 15/15 (the two removed 401 cases kept)
-src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,57,679,delta,delta b0b481b9d..f55bc8614: +277/-2; cases 33/33 services/api/src/api/tests/purchasing/test_route_from_arkiv.py
+src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,57,679,done,cases 57/57 services/api/src/api/tests/purchasing/test_route_from_arkiv.py at f55bc8614 (purchasing.delta.07 part 2)
 src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,127,todo,
 src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,24,490,todo,
 src/extensions/general/mail/__tests__/routes.test.ts,test,channels,21,339,todo,

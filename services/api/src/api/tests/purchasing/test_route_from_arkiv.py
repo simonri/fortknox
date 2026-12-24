@@ -1,4 +1,5 @@
-"""Port of src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts (33 cases), purchasing.api.03.
+"""Port of src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts (57 cases), purchasing.api.03 and
+purchasing.delta.07.
 
 The TS queued Supabase answers and asserted the update payloads and filters it saw. Here the document and its inbox
 items are rows, and each case asserts what the rows hold afterwards (and what Underlag shows for them, through
@@ -14,16 +15,25 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.agent import service as agent_service
+from api.documents import repository as document_repository
 from api.documents.inbox_kind import resolve_inbox_kind
 from api.models.user import User
 from api.supplier_invoices import route_from_arkiv
-from api.supplier_invoices.route_from_arkiv import inbox_saw_a_bill, requeue_hidden_routed_items, route_classified_document, route_stale_queue_items
+from api.supplier_invoices.route_from_arkiv import (
+  inbox_saw_a_bill,
+  put_in_underlag_by_a_person,
+  requeue_hidden_routed_items,
+  route_classified_document,
+  route_stale_queue_items,
+)
 from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, refuse, replica
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 READ_AS_INVOICE = {"documentKind": "supplier_invoice", "totals": {"subtotal": 80, "vatAmount": 20, "total": 100}}
+HASH = "b" * 64
 ROUTED_AT = datetime(2026, 9, 16, 5, 0, tzinfo=UTC)
 
 
@@ -49,24 +59,39 @@ async def doc(
   created_at: datetime | None = None,
   doc_type: str | None = None,
   admission: str | None = None,
+  extraction_model: str | None = None,
+  upload_source: str | None = None,
+  sha256_hash: str | None = None,
 ) -> str:
-  """A document_attachments row with Accounted's test document's reading (`{ lineItems: [] }` unless given)."""
+  """A document_attachments row with the given reading. Its content is its own unless `sha256_hash` says whose copy it
+  is."""
   async with replica(session):
     document_id = await insert_document(session, company, user.id, journal_entry_id=journal_entry_id)
     await session.execute(
       text("""
         UPDATE document_attachments
-           SET extracted_data = CAST(:x AS jsonb), created_at = COALESCE(:at, created_at), doc_type = :t, admission_state = COALESCE(:a, admission_state)
+           SET extracted_data = CAST(:x AS jsonb), created_at = COALESCE(:at, created_at), doc_type = :t, admission_state = COALESCE(:a, admission_state),
+               extraction_model = :m, upload_source = :u, sha256_hash = :h
          WHERE id = :id
       """),
-      {"x": json.dumps(extracted) if extracted is not None else None, "at": created_at, "t": doc_type, "a": admission, "id": document_id},
+      {
+        "x": json.dumps(extracted) if extracted is not None else None,
+        "at": created_at,
+        "t": doc_type,
+        "a": admission,
+        "m": extraction_model,
+        "u": upload_source,
+        "h": sha256_hash or document_id.hex * 2,
+        "id": document_id,
+      },
     )
   return str(document_id)
 
 
 async def item(session: AsyncSession, company: UUID, user: User, document_id: str, **columns: Any) -> str:
-  if "extracted_data" in columns and columns["extracted_data"] is not None:
-    columns["extracted_data"] = json.dumps(columns["extracted_data"])
+  for column in ("extracted_data", "channel_context"):
+    if columns.get(column) is not None:
+      columns[column] = json.dumps(columns[column])
   async with replica(session):
     # The TS's row names no source; the column's default ('upload') would make it a person's own upload.
     return str(await insert_inbox_item(session, company, user.id, document_id=UUID(document_id), **{"source": "email", **columns}))
@@ -94,6 +119,31 @@ async def classified(
   )  # type: ignore[arg-type]
 
 
+def reading_lands_at_the_insert(monkeypatch: pytest.MonkeyPatch, document_id: str, reading: dict[str, Any]) -> None:
+  """The document-extraction reader finishes between the routing's read of the document and its insert of the item."""
+  insert = route_from_arkiv.insert_rows
+
+  async def landed(session: AsyncSession, table: str, values: Any, *, returning: str = "*") -> Any:
+    await session.execute(
+      text("UPDATE document_attachments SET extracted_data = CAST(:x AS jsonb) WHERE id = CAST(:id AS uuid)"), {"x": json.dumps(reading), "id": document_id}
+    )
+    return await insert(session, table, values, returning=returning)
+
+  monkeypatch.setattr(route_from_arkiv, "insert_rows", landed)
+
+
+@pytest.fixture
+def bank_checks(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+  """The (company, item) pairs the bank was asked about, in place of the look itself."""
+  asked: list[tuple[str, str]] = []
+
+  async def look(_session: AsyncSession, company_id: Any, inbox_item_id: Any, _log: Any = None) -> None:
+    asked.append((str(company_id), str(inbox_item_id)))
+
+  monkeypatch.setattr(agent_service, "propose_bank_match_for_inbox_item", look)
+  return asked
+
+
 def in_underlag(row: dict[str, Any]) -> bool:
   return row["routed_to_arkiv_at"] is None and row["routed_doc_type"] is None
 
@@ -109,19 +159,58 @@ class TestRouteClassifiedDocument:
     d = await doc(session, company, user, extracted={"lineItems": []}, created_at=datetime.now(UTC) - timedelta(hours=1))
     assert await classified(session, company, user, d, "supplier_invoice") == "queued"
 
+  async def test_files_nothing_for_an_archive_only_upload_the_model_typed_as_a_receipt(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d = await doc(session, company, user, extraction_model="skipped:archive_only")
+    assert await classified(session, company, user, d, "receipt", decided_by="model") == "left"
+    assert await items_of(session, d) == []
+
+  async def test_queues_an_archive_only_upload_when_a_person_types_it_in_dokument(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d = await doc(session, company, user, extraction_model="skipped:archive_only")
+    assert await classified(session, company, user, d, "receipt", decided_by="human") == "queued"
+    assert len(await items_of(session, d)) == 1
+
+  async def test_queues_a_loose_upload_whose_reading_was_skipped_for_any_other_reason(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d = await doc(session, company, user, extraction_model="skipped:opted_out")
+    assert await classified(session, company, user, d, "receipt", decided_by="model") == "queued"
+
   async def test_queues_a_receipt_that_arrived_any_other_way_with_the_underlag_readers_read(self, session: AsyncSession, company: UUID, user: User) -> None:
     d = await doc(session, company, user, extracted={"lineItems": []})
     assert await classified(session, company, user, d, "receipt") == "queued"
     [row] = await items_of(session, d)
-    assert {k: row[k] for k in ("company_id", "user_id", "status", "source", "kind_hint", "extracted_data", "extraction_skipped")} == {
+    assert {k: row[k] for k in ("company_id", "user_id", "status", "source", "channel_context", "kind_hint", "extracted_data", "extraction_skipped")} == {
       "company_id": company,
       "user_id": user.id,
       "status": "received",
       "source": "upload",
+      "channel_context": {"intake_source": "upload"},
       "kind_hint": "receipt",
       "extracted_data": {"lineItems": []},
       "extraction_skipped": False,
     }
+
+  @pytest.mark.parametrize(
+    ("upload_source", "source", "intake_source"),
+    [
+      ("file_upload", "upload", "upload"),
+      ("camera", "upload", "upload"),
+      ("scan", "upload", "upload"),
+      ("api", "upload", "partner_api"),
+      ("email", "email", "intake_email"),
+      ("mail_hunt", "mail_hunt", "mailbox"),
+      ("whatsapp", "whatsapp", "whatsapp"),
+      ("e_invoice", "peppol", "peppol"),
+      ("system", "upload", "system"),
+      (None, "upload", "upload"),
+    ],
+  )
+  async def test_keeps_the_door_a_document_came_through(
+    self, session: AsyncSession, company: UUID, user: User, upload_source: str | None, source: str, intake_source: str
+  ) -> None:
+    # The upload door is read from the document row (the TS's "reads the upload door from the document row it fetched").
+    d = await doc(session, company, user, extracted={"lineItems": []}, upload_source=upload_source)
+    assert await classified(session, company, user, d, "receipt") == "queued"
+    [row] = await items_of(session, d)
+    assert (row["source"], row["channel_context"]) == (source, {"intake_source": intake_source})
 
   async def test_queues_a_credit_note_as_a_supplier_document_whose_reading_says_credit_note(self, session: AsyncSession, company: UUID, user: User) -> None:
     d = await doc(session, company, user, extracted={"documentKind": "supplier_invoice", "lineItems": []})
@@ -134,6 +223,51 @@ class TestRouteClassifiedDocument:
     assert await classified(session, company, user, d, "credit_note") == "queued"
     [row] = await items_of(session, d)
     assert (row["extracted_data"], row["extraction_skipped"]) == (None, True)
+
+  async def test_fills_an_item_it_queued_unread_when_the_reading_landed_meanwhile_with_the_supplier_match_and_a_bank_check(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch, bank_checks: list[tuple[str, str]]
+  ) -> None:
+    supplier = uuid4()
+    await session.execute(
+      text("INSERT INTO suppliers (id, user_id, company_id, name) VALUES (:id, :u, :c, 'Elgiganten')"), {"id": supplier, "u": user.id, "c": company}
+    )
+    d = await doc(session, company, user)
+    reading_lands_at_the_insert(monkeypatch, d, {"supplier": {"name": "Elgiganten"}})
+    assert await classified(session, company, user, d, "receipt") == "queued"
+    [row] = await items_of(session, d)
+    assert (row["extracted_data"], row["extraction_skipped"]) == ({"supplier": {"name": "Elgiganten"}}, False)
+    assert row["matched_supplier_id"] == supplier
+    assert bank_checks == [(str(company), str(row["id"]))]
+
+  async def test_leaves_an_item_it_queued_unread_for_the_reader_when_the_document_is_still_being_read(
+    self, session: AsyncSession, company: UUID, user: User, bank_checks: list[tuple[str, str]]
+  ) -> None:
+    d = await doc(session, company, user)
+    assert await classified(session, company, user, d, "receipt") == "queued"
+    [row] = await items_of(session, d)
+    assert (row["extracted_data"], row["extraction_skipped"]) == (None, True)
+    assert bank_checks == []
+
+  async def test_queues_even_when_the_look_after_filing_fails(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch, bank_checks: list[tuple[str, str]]
+  ) -> None:
+    d = await doc(session, company, user)
+    reading_lands_at_the_insert(monkeypatch, d, {"supplier": {"name": "Elgiganten"}})
+    async with refuse(session, "invoice_inbox_items", "UPDATE"):
+      assert await classified(session, company, user, d, "receipt") == "queued"
+    [row] = await items_of(session, d)
+    assert (row["extracted_data"], row["extraction_skipped"]) == (None, True)
+    assert bank_checks == []
+
+  async def test_does_not_look_again_for_an_item_queued_with_its_reading(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch, bank_checks: list[tuple[str, str]]
+  ) -> None:
+    d = await doc(session, company, user, extracted={"lineItems": []})
+    reading_lands_at_the_insert(monkeypatch, d, {"supplier": {"name": "Elgiganten"}})
+    assert await classified(session, company, user, d, "receipt") == "queued"
+    [row] = await items_of(session, d)
+    assert row["extracted_data"] == {"lineItems": []}
+    assert bank_checks == []
 
   async def test_leaves_a_receipt_alone_when_it_is_already_queued_booked_or_attached_to_a_voucher(
     self, session: AsyncSession, company: UUID, user: User
@@ -178,6 +312,50 @@ class TestRouteClassifiedDocument:
     foreign = await doc(session, other, user, extracted={"lineItems": []})
     assert await classified(session, company, user, foreign, "receipt") == "not_found"
     assert await classified(session, company, user, str(uuid4()), "receipt") == "not_found"
+
+
+@pytest.mark.asyncio
+class TestAByteIdenticalCopy:
+  """A copy of a document already booked or queued gets no second item: queueing it is a double-booking risk."""
+
+  async def test_does_not_queue_a_copy_of_a_document_booked_on_a_verifikat(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await doc(session, company, user, sha256_hash=HASH, journal_entry_id=uuid4())
+    copy = await doc(session, company, user, extracted={"lineItems": []}, sha256_hash=HASH)
+    assert await classified(session, company, user, copy, "receipt") == "duplicate_of_queued_or_booked"
+    assert await items_of(session, copy) == []
+
+  async def test_does_not_queue_a_copy_of_a_document_that_already_has_an_inbox_item(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await item(session, company, user, await doc(session, company, user, sha256_hash=HASH))
+    copy = await doc(session, company, user, extracted={"lineItems": []}, sha256_hash=HASH)
+    assert await classified(session, company, user, copy, "receipt") == "duplicate_of_queued_or_booked"
+    assert await items_of(session, copy) == []
+
+  async def test_queues_it_when_the_copy_is_neither_booked_nor_queued(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await doc(session, company, user, sha256_hash=HASH)
+    copy = await doc(session, company, user, extracted={"lineItems": []}, sha256_hash=HASH)
+    assert await classified(session, company, user, copy, "receipt") == "queued"
+    assert len(await items_of(session, copy)) == 1
+
+  async def test_queues_it_when_no_other_document_of_the_company_has_the_same_content(
+    self, session: AsyncSession, company: UUID, user: User, other: UUID
+  ) -> None:
+    await doc(session, other, user, sha256_hash=HASH, journal_entry_id=uuid4())
+    only = await doc(session, company, user, extracted={"lineItems": []}, sha256_hash=HASH)
+    assert await classified(session, company, user, only, "receipt") == "queued"
+
+  async def test_throws_when_the_lookup_fails_so_the_handler_logs_it_instead_of_queueing_blind(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    d = await doc(session, company, user, extracted={"lineItems": []})
+
+    async def boom(*_: Any) -> document_repository.Fetched:
+      return document_repository.Fetched(rows=[], error={"message": "boom"})
+
+    with monkeypatch.context() as patched:
+      patched.setattr(document_repository, "fetch", boom)
+      with pytest.raises(RuntimeError, match="duplicate lookup failed: boom"):
+        await classified(session, company, user, d, "receipt")
+    assert await items_of(session, d) == []
 
 
 @pytest.mark.asyncio
@@ -403,6 +581,11 @@ class TestRequeueHiddenRoutedItems:
 
 
 class TestInboxSawABill:
+  def test_keeps_the_companys_own_invoice_in_underlag_whatever_arkiv_typed_it(self) -> None:
+    own = {"documentKind": "other", "sellerIsOwnCompany": True, "supplier": {"name": None}, "totals": {"total": None}}
+    assert inbox_saw_a_bill(own, "customer_invoice") is True
+    assert inbox_saw_a_bill({k: v for k, v in own.items() if k != "sellerIsOwnCompany"}, "customer_invoice") is False
+
   def test_keeps_what_the_inbox_read_as_a_receipt_or_supplier_invoice_whatever_arkiv_typed_it(self) -> None:
     assert inbox_saw_a_bill({"documentKind": "supplier_invoice"}, "customer_invoice") is True
     assert inbox_saw_a_bill({"documentKind": "receipt"}, "other") is True
@@ -411,6 +594,14 @@ class TestInboxSawABill:
   def test_keeps_an_amount_on_a_government_letter_or_on_a_document_arkiv_could_only_call_other(self) -> None:
     assert inbox_saw_a_bill({"documentKind": "government_letter", "totals": {"total": 86}}, "decision.skatteverket") is True
     assert inbox_saw_a_bill({"documentKind": "other", "totals": {"total": 16.4}}, "other") is True
+
+  def test_keeps_an_amount_paid_out_a_negative_total_is_an_amount_too(self) -> None:
+    assert inbox_saw_a_bill({"documentKind": "other", "totals": {"total": -1500}}, "other") is True
+    assert inbox_saw_a_bill({"documentKind": "other", "totals": {"total": "-1500"}}, "other") is True
+    assert inbox_saw_a_bill({"documentKind": "government_letter", "totals": {"total": -86}}, "decision.skatteverket") is True
+    # Still only where the readers leave it open: a typed document goes to its page.
+    assert inbox_saw_a_bill({"documentKind": "other", "totals": {"total": -1500}}, "minutes.board") is False
+    assert inbox_saw_a_bill({"documentKind": "other", "totals": {"total": 0}}, "other") is False
 
   def test_lets_go_of_a_letter_with_nothing_to_pay_an_agreement_with_an_amount_and_anything_never_read(self) -> None:
     assert inbox_saw_a_bill({"documentKind": "government_letter", "totals": {"total": None}}, "registration.bolagsverket") is False
@@ -426,6 +617,20 @@ class TestRoutingABillTheInboxSaw:
     assert await classified(session, company, user, d, "decision.skatteverket") == "left"
     assert in_underlag(await item_row(session, bill))
 
+  async def test_leaves_a_payout_advice_arkiv_could_only_call_other_in_the_queue(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d = await doc(session, company, user, extracted={"lineItems": []})
+    advice = await item(session, company, user, d, extracted_data={"documentKind": "other", "totals": {"total": -1500}})
+    assert await classified(session, company, user, d, "other") == "left"
+    assert in_underlag(await item_row(session, advice))
+
+  async def test_still_routes_an_other_document_with_no_amount_on_it(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d = await doc(session, company, user, extracted={"lineItems": []})
+    letter = await item(session, company, user, d, extracted_data={"documentKind": "other", "totals": {"total": None}})
+    assert await classified(session, company, user, d, "other") == "routed_to_arkiv"
+    row = await item_row(session, letter)
+    assert row["routed_to_arkiv_at"] is not None
+    assert row["routed_doc_type"] == "other"
+
   async def test_is_left_in_the_queue_by_the_nightly_catch_up_too(self, session: AsyncSession, company: UUID, user: User) -> None:
     bill = await item(
       session, company, user, await doc(session, company, user, doc_type="other", admission="admitted"), extracted_data={"documentKind": "receipt"}
@@ -433,9 +638,114 @@ class TestRoutingABillTheInboxSaw:
     deal = await item(
       session, company, user, await doc(session, company, user, doc_type="agreement.loan", admission="admitted"), extracted_data={"documentKind": "other"}
     )
+    payout = await item(
+      session,
+      company,
+      user,
+      await doc(session, company, user, doc_type="other", admission="admitted"),
+      extracted_data={"documentKind": "other", "totals": {"total": -1500}},
+    )
     assert await route_stale_queue_items(session) == 1
     assert in_underlag(await item_row(session, bill))
+    assert in_underlag(await item_row(session, payout))
     assert (await item_row(session, deal))["routed_doc_type"] == "agreement.loan"
+
+
+PAYROLL_LIST = {"documentKind": "other", "totals": {"total": None}, "prominentAmounts": [38300, 26885, 11415]}
+
+
+class TestPutInUnderlagByAPerson:
+  @pytest.mark.parametrize(
+    ("columns", "upload_source", "expected"),
+    [
+      ({"source": "upload", "channel_context": None}, "file_upload", True),
+      ({"source": "upload"}, "camera", True),
+      ({"source": "upload", "channel_context": {}}, "scan", True),
+      # The person's door filing an item for bytes the company already had from another door is still their upload.
+      ({"source": "upload", "channel_context": None}, "email", True),
+      # Arkiv's queueing, MCP (stamped, and from before the stamp), a partner delivery, a digital mailbox.
+      ({"source": "upload", "channel_context": {"intake_source": "upload"}}, "file_upload", False),
+      ({"source": "upload", "channel_context": {"intake_source": "mcp"}}, "api", False),
+      ({"source": "upload", "channel_context": None}, "api", False),
+      ({"source": "upload", "channel_context": {"channel": "partner_api", "intake_source": "partner_api"}}, "file_upload", False),
+      ({"source": "upload", "channel_context": {"intake_source": "kivra"}}, "file_upload", False),
+      ({"source": "email", "channel_context": None}, "file_upload", False),
+      ({"source": "whatsapp", "channel_context": None}, "file_upload", False),
+      ({"source": "mail_hunt", "channel_context": None}, "file_upload", False),
+      ({"source": "peppol", "channel_context": None}, "file_upload", False),
+    ],
+  )
+  def test_is_told_apart_from_every_other_door_that_files_source_upload_by_the_missing_door_stamp(
+    self, columns: dict[str, Any], upload_source: str, expected: bool
+  ) -> None:
+    assert put_in_underlag_by_a_person(columns, upload_source) is expected
+
+
+@pytest.mark.asyncio
+class TestADocumentAPersonUploadedIntoUnderlag:
+  """crm#1954: a payroll list a person uploaded in Underlag to match against the salary payout."""
+
+  async def uploaded(self, session: AsyncSession, company: UUID, user: User) -> tuple[str, str]:
+    d = await doc(session, company, user, extracted={"lineItems": []}, upload_source="file_upload")
+    return d, await item(session, company, user, d, source="upload", channel_context=None, extracted_data=PAYROLL_LIST)
+
+  @pytest.mark.parametrize("doc_type", ["other", "agreement.loan", "minutes.board"])
+  async def test_stays_in_underlag_when_the_model_types_it(self, session: AsyncSession, company: UUID, user: User, doc_type: str) -> None:
+    d, mine = await self.uploaded(session, company, user)
+    assert await classified(session, company, user, d, doc_type, decided_by="model") == "left"
+    assert in_underlag(await item_row(session, mine))
+
+  async def test_stays_when_the_type_is_replayed_without_saying_who_decided_it(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d, mine = await self.uploaded(session, company, user)
+    assert await classified(session, company, user, d, "other") == "left"
+    assert in_underlag(await item_row(session, mine))
+
+  async def test_still_leaves_underlag_when_a_person_retypes_it_in_dokument(self, session: AsyncSession, company: UUID, user: User) -> None:
+    d, mine = await self.uploaded(session, company, user)
+    assert await classified(session, company, user, d, "agreement.loan", decided_by="human") == "routed_to_arkiv"
+    row = await item_row(session, mine)
+    assert row["routed_to_arkiv_at"] is not None
+    assert row["routed_doc_type"] == "agreement.loan"
+
+  @pytest.mark.parametrize(
+    ("doc_type", "upload_source", "columns"),
+    [
+      pytest.param("agreement.loan", "email", {"source": "email", "channel_context": None}, id="an e-mailed agreement"),
+      pytest.param("other", "email", {"source": "email", "channel_context": None}, id="an e-mailed document Arkiv could only call other"),
+      pytest.param("minutes.board", "whatsapp", {"source": "whatsapp", "channel_context": {"channel": "whatsapp"}}, id="a WhatsApp photo of minutes"),
+      pytest.param("other", "api", {"source": "upload", "channel_context": {"intake_source": "mcp"}}, id="an MCP upload"),
+      pytest.param("other", "api", {"source": "upload", "channel_context": None}, id="an MCP upload from before the stamp"),
+      pytest.param(
+        "agreement.lease",
+        "file_upload",
+        {"source": "upload", "channel_context": {"channel": "partner_api", "intake_source": "partner_api"}},
+        id="a partner delivery",
+      ),
+      pytest.param("other", "e_invoice", {"source": "peppol", "channel_context": {"channel": "peppol"}}, id="a Peppol delivery"),
+    ],
+  )
+  async def test_still_routes_what_came_through_another_door_with_no_bill_in_it(
+    self, session: AsyncSession, company: UUID, user: User, doc_type: str, upload_source: str, columns: dict[str, Any]
+  ) -> None:
+    d = await doc(session, company, user, extracted={"lineItems": []}, upload_source=upload_source)
+    delivered = await item(session, company, user, d, extracted_data=PAYROLL_LIST, **columns)
+    assert await classified(session, company, user, d, doc_type, decided_by="model") == "routed_to_arkiv"
+    row = await item_row(session, delivered)
+    assert row["routed_to_arkiv_at"] is not None
+    assert row["routed_doc_type"] == doc_type
+
+  async def test_is_skipped_by_the_catch_up_which_still_routes_what_came_through_another_door(self, session: AsyncSession, company: UUID, user: User) -> None:
+    async def filed(doc_type: str, upload_source: str, **columns: Any) -> str:
+      d = await doc(session, company, user, doc_type=doc_type, admission="admitted", upload_source=upload_source)
+      return await item(session, company, user, d, extracted_data=PAYROLL_LIST, **columns)
+
+    mine = await filed("other", "file_upload", source="upload", channel_context=None)
+    mail = await filed("agreement.loan", "email", source="email", channel_context=None)
+    mcp = await filed("other", "api", source="upload", channel_context={"intake_source": "mcp"})
+    assert await route_stale_queue_items(session) == 2
+    assert in_underlag(await item_row(session, mine))
+    assert (await item_row(session, mail))["routed_doc_type"] == "agreement.loan"
+    assert (await item_row(session, mcp))["routed_doc_type"] == "other"
 
 
 class TestPersonsAnswerReadsAnEmptyReadingAsPresent:
