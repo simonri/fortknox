@@ -13261,6 +13261,31 @@
         ]
       }
     },
+    "/transactions/salary-run-payouts": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Which open bank rows pay out a booked salary run",
+        "description": "Att bokf\u00f6ra's read of findSalaryRunPayouts for its open rows: `{data: {transaction_id: SalaryRunPayout}}`.",
+        "operationId": "transactions_salary_run_payouts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/transactions/open-rot-rut-payout-requests": {
       "get": {
         "tags": [

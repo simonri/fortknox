@@ -25,7 +25,6 @@ import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import { resolveInboxKind } from "@/lib/documents/inbox-kind";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { type InkorgItem, itemHeadline, queueFor } from "@/lib/inkorg/items";
-import { markPortStub } from "@/lib/port-stub";
 import {
   isSkattekontoLedgerAccount,
   SKATTEKONTO_ACCOUNT_DEFAULT,
@@ -116,18 +115,17 @@ async function advisory<T>(what: string, read: Promise<T>): Promise<T | null> {
   }
 }
 
-/**
- * Stub of findSalaryRunPayouts (src/lib/transactions/salary-run-payouts.ts, banking.api.19): Accounted read the booked
- * salary runs with the browser's client. No API route answers them for a set of rows, so no row carries the
- * suggestion until banking serves one. Row: docs/port/manifest/stubs/bookkeeping.csv.
- */
-async function findSalaryRunPayouts(): Promise<{
-  links: Map<string, SalaryRunPayout>;
-}> {
-  markPortStub(
-    "src/lib/transactions/salary-run-payouts.ts:findSalaryRunPayouts",
-  );
-  return { links: new Map() };
+/** findSalaryRunPayouts for a set of open rows: the booked salary run each one pays out, by row id. */
+async function findSalaryRunPayouts(
+  rows: readonly { id: string }[],
+): Promise<Record<string, SalaryRunPayout>> {
+  const res = await apiFetch("/transactions/salary-run-payouts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ transaction_ids: rows.map((r) => r.id) }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return ((await res.json()) as { data: Record<string, SalaryRunPayout> }).data;
 }
 
 /**
@@ -167,7 +165,7 @@ async function readSuggestions(
   const [matches, expenses, salary] = await Promise.all([
     advisory("potential matches", fetchPotentialMatches(companyId, asked)),
     advisory("expense payouts", fetchExpensePayoutMatches(companyId, asked)),
-    advisory("salary run payouts", findSalaryRunPayouts()),
+    advisory("salary run payouts", findSalaryRunPayouts(asked)),
   ]);
 
   const invoices = new Map<string, { number: string | null }>();
@@ -210,7 +208,7 @@ async function readSuggestions(
     { journalEntryId: string; period: string }
   >();
   for (const row of asked) {
-    const payout = salary?.links.get(row.id);
+    const payout = salary?.[row.id];
     // Only a row with a cash account: the match names the bank account (as on Bankrader).
     if (payout && row.cash_account_id)
       salaryRuns.set(row.id, {

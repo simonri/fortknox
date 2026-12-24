@@ -10780,13 +10780,13 @@ src/lib/transactions/__tests__/row-title.test.ts,test,api,60,banking,banking.api
 src/lib/transactions/__tests__/salary-run-payouts.test.ts,test,api,152,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_salary_run_payouts_lib.py
 src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,api,275,banking,banking.api.19,done,ported early by banking.delta.11: services/api/src/api/tests/banking/test_skattekonto_tax_double.py
 src/lib/transactions/__tests__/split-match.test.ts,test,api,112,banking,banking.api.09,done,"apps/web/src/lib/transactions/split-match.test.ts (vitest); cases 13/13; at the new pin, ported early by banking.delta.04"
-src/lib/transactions/__tests__/stale-bank-anchor.test.ts,test,api,152,banking,banking.api.19,todo,
+src/lib/transactions/__tests__/stale-bank-anchor.test.ts,test,api,152,banking,banking.api.19,done,banking.api.19: services/api/src/api/tests/banking/test_stale_bank_anchor.py
 src/lib/transactions/__tests__/text-search.test.ts,test,api,25,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_text_search_lib.py
 src/lib/transactions/__tests__/transaction-method.test.ts,test,api,228,banking,banking.api.09,done,ported early by banking.api.08: services/api/src/api/tests/banking/test_transaction_method_lib.py
 src/lib/transactions/__tests__/unbooked.test.ts,test,api,99,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported by banking.delta.15: services/api/src/api/tests/banking/test_unbooked_lib.py
 src/lib/transactions/__tests__/underlag-read.test.ts,test,api,179,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_underlag_read_lib.py
 src/lib/transactions/__tests__/underlag-status.test.ts,test,api,78,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.test.ts (vitest)
-src/lib/transactions/__tests__/voucher-bank-leg.test.ts,test,api,238,banking,banking.api.19,todo,
+src/lib/transactions/__tests__/voucher-bank-leg.test.ts,test,api,238,banking,banking.api.19,done,banking.api.19: services/api/src/api/tests/banking/test_voucher_bank_leg.py
 src/lib/transactions/announce-synced.ts,lib,api,45,banking,banking.api.17,done,ported early by banking.api.11: services/api/src/api/transactions/announce_synced.py
 src/lib/transactions/assistant-reads.ts,lib,api,27,banking,banking.api.17,done,banking.api.17: services/api/src/api/transactions/assistant_reads.py
 src/lib/transactions/bank-link.ts,lib,api,539,banking,banking.api.18,done,banking.api.18: services/api/src/api/transactions/bank_link.py (ported ahead by reconciliation.delta.04; hasLiveJournalEntryLink in services/api/src/api/transactions/is_booked.py); checked against the pin; tests/banking/test_bank_link_parity.py and both doors' suites
@@ -10855,14 +10855,14 @@ src/lib/transactions/salary-run-payouts.ts,lib,api,229,banking,banking.api.19,do
 src/lib/transactions/skattekonto-tax-accounts.ts,lib,api,57,banking,banking.api.19,done,ported early by banking.delta.11: services/api/src/api/transactions/skattekonto_tax_accounts.py
 src/lib/transactions/skattekonto-tax-double.ts,lib,api,335,banking,banking.api.19,done,"ported early by banking.delta.11: services/api/src/api/transactions/skattekonto_tax_double.py; also web: apps/web/src/lib/transactions/skattekonto-tax-double.ts (the candidate types, banking.delta.04)"
 src/lib/transactions/split-match.ts,lib,api,117,banking,banking.api.09,done,"apps/web/src/lib/transactions/split-match.ts (verbatim, browser-only); at the new pin, ported early by banking.delta.04"
-src/lib/transactions/stale-bank-anchor.ts,lib,api,138,banking,banking.api.19,todo,
+src/lib/transactions/stale-bank-anchor.ts,lib,api,138,banking,banking.api.19,done,banking.api.19: services/api/src/api/transactions/stale_bank_anchor.py (ported ahead by reconciliation.delta.05)
 src/lib/transactions/text-search.ts,lib,api,25,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/transactions/text_search.py
 src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,done,ported early by banking.api.08: services/api/src/api/transactions/transaction_method.py; parity tests/parity/banking/test_parity_banking_api08.py
 src/lib/transactions/unbooked.ts,lib,api,80,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.15: services/api/src/api/transactions/unbooked.py (two counts on open_bank_rows; applyBookedFilter is booked_filter; fetchAnchoredTransactionIds is gone upstream); api.transactions.service.count_unbooked_bank_transactions delegates
-src/lib/transactions/underlag-key.ts,lib,api,12,banking,banking.api.19,todo,
+src/lib/transactions/underlag-key.ts,lib,api,12,banking,banking.api.19,done,banking.api.19: services/api/src/api/transactions/underlag_key.py; also web: apps/web/src/lib/transactions/underlag-key.ts
 src/lib/transactions/underlag-read.ts,lib,api,177,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: apps/web/src/lib/transactions/underlag-read.ts (TransactionUnderlag.row) and services/api/src/api/transactions/underlag_read.py (already carried the row; getVatTreatmentForRate only moved files)
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types
-src/lib/transactions/voucher-bank-leg.ts,lib,api,332,banking,banking.api.19,todo,"in part by banking.delta.11: services/api/src/api/transactions/voucher_bank_leg.py (BANK_LEG_ROOM_TOLERANCE, readBankLegHolders, holdersOnAccount); bankLegRoom, booksDirection, fitsBankLeg and the refusal texts are open"
+src/lib/transactions/voucher-bank-leg.ts,lib,api,332,banking,banking.api.19,done,"banking.api.19: services/api/src/api/transactions/voucher_bank_leg.py (whole file, ported ahead by reconciliation.delta.04)"
 src/lib/ui-state/__tests__/client.test.ts,test,api,80,auth,auth.web.02,done,delta b0b481b9d..f55bc8614: +20/-1; apps/web/src/lib/ui-state/client.test.ts; cases 8/8 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
 src/lib/ui-state/__tests__/fab-preference.test.ts,test,api,51,auth,auth.web.03,done,apps/web/src/lib/ui-state/fab-preference.test.ts; cases 4/4
 src/lib/ui-state/__tests__/ordered-save.test.ts,test,api,193,auth,auth.api.05,done,apps/web/src/lib/ui-state/ordered-save.test.ts; cases 10/10

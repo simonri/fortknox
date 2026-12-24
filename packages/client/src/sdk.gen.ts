@@ -1572,6 +1572,8 @@ import type {
   TransactionsResponses,
   TransactionsRowCountData,
   TransactionsRowCountResponses,
+  TransactionsSalaryRunPayoutsData,
+  TransactionsSalaryRunPayoutsResponses,
   TransactionUnderlagData,
   TransactionUnderlagErrors,
   TransactionUnderlagResponses,
@@ -9015,6 +9017,30 @@ export const transactionsPotentialMatches = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/potential-matches",
+    ...options,
+  });
+
+/**
+ * Which open bank rows pay out a booked salary run
+ *
+ * Att bokföra's read of findSalaryRunPayouts for its open rows: `{data: {transaction_id: SalaryRunPayout}}`.
+ */
+export const transactionsSalaryRunPayouts = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<TransactionsSalaryRunPayoutsData, ThrowOnError>,
+): RequestResult<
+  TransactionsSalaryRunPayoutsResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    TransactionsSalaryRunPayoutsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/salary-run-payouts",
     ...options,
   });
 

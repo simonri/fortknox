@@ -29,6 +29,7 @@ from api.common.zod import js_trim
 from api.invoices.service import MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES, OPEN_ROT_RUT_PAYOUT_STATUSES
 from api.transactions.endpoints import router as transactions_router
 from api.transactions.giro_register import load_giro_register_source
+from api.transactions.salary_run_payouts import find_salary_run_payouts
 
 router = transactions_router  # registers on the module's one router
 
@@ -291,6 +292,27 @@ async def transactions_potential_matches(request: Request, ctx: RouteContext) ->
     else {"data": None, "error": None}
   )
   return _json({"invoices": invoices, "supplier_invoices": supplier_invoices, "journal_entries": journal_entries, "rot_rut_payout_requests": rot_rut})
+
+
+@router.post("/transactions/salary-run-payouts", summary="Which open bank rows pay out a booked salary run", response_model=None)
+@with_route_context("transaction.salary_run_payouts")
+async def transactions_salary_run_payouts(request: Request, ctx: RouteContext) -> Response:
+  """Att bokföra's read of findSalaryRunPayouts for its open rows: `{data: {transaction_id: SalaryRunPayout}}`."""
+  ids = (await _ids(request, "transaction_ids"))["transaction_ids"]
+  try:
+    rows = await _rows(
+      ctx,
+      """SELECT id, date, amount, currency, journal_entry_id, is_ignored, cash_account_id FROM transactions
+         WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[]))""",
+      {"c": ctx.company_id, "ids": ids},
+    )
+    async with ctx.session.begin_nested():
+      found = await find_salary_run_payouts(ctx.session, ctx.company_id, rows)
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  except DBAPIError as e:
+    return _json({"error": get_error_message(e)}, 500)
+  return _json({"data": found.links})
 
 
 @router.get("/transactions/open-rot-rut-payout-requests", summary="The company's open ROT/RUT begäran", response_model=None)

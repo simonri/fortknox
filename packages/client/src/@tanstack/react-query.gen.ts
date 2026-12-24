@@ -631,6 +631,7 @@ import {
   transactionsPendingRows,
   transactionsPotentialMatches,
   transactionsRowCount,
+  transactionsSalaryRunPayouts,
   transactionUnderlag,
   transitionOrder,
   unapproveOrders,
@@ -1644,6 +1645,7 @@ import type {
   TransactionsPendingRowsData,
   TransactionsPotentialMatchesData,
   TransactionsRowCountData,
+  TransactionsSalaryRunPayoutsData,
   TransactionUnderlagData,
   TransactionUnderlagError,
   TransitionOrderData,
@@ -12841,6 +12843,35 @@ export const transactionsPotentialMatchesMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await transactionsPotentialMatches({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Which open bank rows pay out a booked salary run
+ *
+ * Att bokföra's read of findSalaryRunPayouts for its open rows: `{data: {transaction_id: SalaryRunPayout}}`.
+ */
+export const transactionsSalaryRunPayoutsMutation = (
+  options?: Partial<Options<TransactionsSalaryRunPayoutsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<TransactionsSalaryRunPayoutsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<TransactionsSalaryRunPayoutsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await transactionsSalaryRunPayouts({
         ...options,
         ...fnOptions,
         throwOnError: true,

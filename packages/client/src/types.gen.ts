@@ -8465,6 +8465,20 @@ export type TransactionsPotentialMatchesResponses = {
   200: unknown;
 };
 
+export type TransactionsSalaryRunPayoutsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/salary-run-payouts";
+};
+
+export type TransactionsSalaryRunPayoutsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type OpenRotRutPayoutRequestsData = {
   body?: never;
   path?: never;

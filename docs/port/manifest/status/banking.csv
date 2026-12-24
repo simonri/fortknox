@@ -930,7 +930,7 @@ tests,src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,done,ported 
 files,src/lib/transactions/__tests__/bulk-book-staging-checks.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_bulk_book_staging_checks.py
 tests,src/lib/transactions/__tests__/bulk-book-staging-checks.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 22/22 (services/api/src/api/tests/banking/test_bulk_book_staging_checks.py)
 files,src/lib/transactions/skattekonto-tax-accounts.ts,done,ported early by banking.delta.11: services/api/src/api/transactions/skattekonto_tax_accounts.py
-files,src/lib/transactions/voucher-bank-leg.ts,todo,"in part by banking.delta.11: services/api/src/api/transactions/voucher_bank_leg.py (BANK_LEG_ROOM_TOLERANCE, readBankLegHolders, holdersOnAccount); bankLegRoom, booksDirection, fitsBankLeg and the refusal texts are open"
+files,src/lib/transactions/voucher-bank-leg.ts,done,"banking.api.19: services/api/src/api/transactions/voucher_bank_leg.py (whole file, ported ahead by reconciliation.delta.04)"
 files,src/lib/transactions/__tests__/categorize-core.reverse-charge-account.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_categorize_core_reverse_charge_account.py; nine cases on templates are strict behind_pin on booking-templates.ts and counterparty-templates.ts (bookkeeping.delta.18, .19)"
 tests,src/lib/transactions/__tests__/categorize-core.reverse-charge-account.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 22/22 (services/api/src/api/tests/banking/test_categorize_core_reverse_charge_account.py; 23 pytest items; nine cases on templates are strict behind_pin on booking-templates.ts and counterparty-templates.ts (bookkeeping.delta.18, .19))"
 chunks,banking.delta.11,done,14 of 14 file rows closed in three parts
@@ -1670,16 +1670,16 @@ stubs,api.transactions.bank_link.is_bank_movement_entry,done,banking.api.18: por
 stubs,api.transactions.bank_link.prepare_bank_link,done,banking.api.18: ported
 stubs,api.transactions.bank_link.write_bank_link,done,banking.api.18: ported
 files,src/lib/transactions/giro-counterparty.ts,done,"banking.api.18: services/api/src/api/transactions/giro_counterparty.py; also web: apps/web/src/lib/transactions/giro-counterparty.ts (the page reading, giroSentence and giroShortLabel live there only)"
-files,src/lib/transactions/giro-register.ts,done,"banking.api.18: services/api/src/api/transactions/giro_register.py (GET /transactions/giro-register serves its reads); also web: apps/web/src/lib/transactions/giro-register.ts"
+files,src/lib/transactions/giro-register.ts,done,banking.api.18: services/api/src/api/transactions/giro_register.py (GET /transactions/giro-register serves its reads); also web: apps/web/src/lib/transactions/giro-register.ts
 files,src/lib/transactions/invoice-combination.ts,done,"banking.api.18: services/api/src/api/transactions/invoice_combination.py (its caller, lib/worklist/categories.ts, is agent.api.13)"
-files,src/lib/transactions/__tests__/giro-counterparty.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only)"
-tests,src/lib/transactions/__tests__/giro-counterparty.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only); cases 22/22"
-files,src/lib/transactions/__tests__/giro-register.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py"
-tests,src/lib/transactions/__tests__/giro-register.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py; cases 2/2"
-files,src/lib/transactions/__tests__/invoice-combination.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py"
-tests,src/lib/transactions/__tests__/invoice-combination.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py; cases 20/20"
-files,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py"
-tests,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py; cases 6/6"
+files,src/lib/transactions/__tests__/giro-counterparty.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only)
+tests,src/lib/transactions/__tests__/giro-counterparty.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only); cases 22/22
+files,src/lib/transactions/__tests__/giro-register.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py
+tests,src/lib/transactions/__tests__/giro-register.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py; cases 2/2
+files,src/lib/transactions/__tests__/invoice-combination.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py
+tests,src/lib/transactions/__tests__/invoice-combination.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py; cases 20/20
+files,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py
+tests,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py; cases 6/6
 stubs,api.transactions.giro_counterparty.giro_key,done,banking.api.18: ported
 stubs,api.transactions.giro_counterparty.counterparty_giro_digits,done,banking.api.18: ported
 chunks,banking.api.18,done,all file rows closed in two parts
@@ -1689,3 +1689,14 @@ tests,src/lib/transactions/__tests__/link-learning.test.ts,done,banking.api.19: 
 files,src/lib/transactions/read-with-vouchers.ts,done,"banking.api.19: services/api/src/api/transactions/read_with_vouchers.py; its cases sit in the MCP tool's suite (get-transaction.test.ts, mcp.api.04), the ones this read answers are in tests/banking/test_read_with_vouchers.py"
 stubs,api.transactions.link_learning.learn_from_bank_links,done,banking.api.19: ported
 stubs,api.transactions.link_learning.learn_from_bank_link,done,banking.api.19: ported
+files,src/lib/transactions/__tests__/voucher-bank-leg.test.ts,done,banking.api.19: services/api/src/api/tests/banking/test_voucher_bank_leg.py
+tests,src/lib/transactions/__tests__/voucher-bank-leg.test.ts,done,cases 23/23 (services/api/src/api/tests/banking/test_voucher_bank_leg.py)
+files,src/lib/transactions/stale-bank-anchor.ts,done,banking.api.19: services/api/src/api/transactions/stale_bank_anchor.py (ported ahead by reconciliation.delta.05)
+files,src/lib/transactions/__tests__/stale-bank-anchor.test.ts,done,banking.api.19: services/api/src/api/tests/banking/test_stale_bank_anchor.py
+tests,src/lib/transactions/__tests__/stale-bank-anchor.test.ts,done,cases 8/8 (services/api/src/api/tests/banking/test_stale_bank_anchor.py)
+files,src/lib/transactions/underlag-key.ts,done,banking.api.19: services/api/src/api/transactions/underlag_key.py; also web: apps/web/src/lib/transactions/underlag-key.ts
+stubs,api.transactions.voucher_bank_leg,done,banking.api.19: ported whole
+stubs,api.transactions.stale_bank_anchor,done,banking.api.19: ported whole
+stubs,web:apps/web/src/components/bookkeeping/use-to-book-rows.ts findSalaryRunPayouts,done,banking.api.19: reads POST /transactions/salary-run-payouts (api.transactions.page_reads)
+stubs,web:apps/web/src/lib/transactions/text-search.ts,done,banking.api.19: the web copy is the pin's body and stays; the API's half is api.transactions.text_search
+chunks,banking.api.19,done,all file rows closed in two parts

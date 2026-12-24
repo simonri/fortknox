@@ -7,12 +7,16 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from api.models.user import User
 from api.tests.banking.categorize_fakes import insert_row
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
-from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
+from api.tests.reconciliation.rows import failing_statements
+from api.tests.tenancy.conftest import make_company
 from api.transactions.salary_run_payouts import SALARY_RUN_MISSING_HINT, find_salary_run_payouts, salary_payout_link_proposal
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -161,3 +165,37 @@ class TestSalaryPayoutLinkProposal:
   async def test_the_missing_run_hint_names_the_tool_that_creates_the_run(self) -> None:
     assert "bruttolön, skatt och arbetsgivaravgifter" in SALARY_RUN_MISSING_HINT
     assert "gnubok_create_salary_run" in SALARY_RUN_MISSING_HINT
+
+
+class TestSalaryRunPayoutsRoute:
+  """POST /transactions/salary-run-payouts, Att bokföra's browser read of the matcher (Fortknox-only route)."""
+
+  async def test_answers_the_links_of_the_companys_open_rows(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    run, entry, cash = await booked_run(session, company, user)
+    row = {"amount": -NET, "tx_date": date(2026, 10, 24)}
+    # Closer to the run, but another company's.
+    other = await make_company(session, user.id, name="Annat AB", active=False)
+    foreign = await insert_transaction(session, other, user.id, amount=-NET, tx_date=date(2026, 10, 25))
+    tx = await insert_transaction(session, company, user.id, cash_account_id=cash, **row)
+
+    res = await client.post("/transactions/salary-run-payouts", json={"transaction_ids": [str(foreign), str(tx), "not-an-id"]})
+
+    assert res.status_code == 200
+    assert res.json() == {
+      "data": {
+        str(tx): {"journal_entry_id": str(entry), "salary_run_id": str(run), "voucher": "L12", "entry_date": "2026-10-25", "period": "2026-10"}
+      }
+    }
+
+  async def test_answers_no_links_without_rows(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.post("/transactions/salary-run-payouts", json={})
+    assert (res.status_code, res.json()) == (200, {"data": {}})
+
+  async def test_answers_500_when_the_read_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    tx = await insert_transaction(session, company, user.id, amount=-NET, tx_date=date(2026, 10, 24))
+    async with failing_statements(session, "FROM salary_runs", "db down", "57014"):
+      res = await client.post("/transactions/salary-run-payouts", json={"transaction_ids": [str(tx)]})
+    assert res.status_code == 500
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID) -> None:
+    assert (await anonymous(app, "POST", "/transactions/salary-run-payouts", json={"transaction_ids": []})).status_code == 401
