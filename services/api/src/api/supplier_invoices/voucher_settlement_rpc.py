@@ -1,4 +1,4 @@
-"""Ports of three purchasing RPCs (db_objects: purchasing, python_service) that settle a supplier invoice against an
+"""Ports of four purchasing RPCs (db_objects: purchasing, python_service) that settle a supplier invoice against an
 existing posted verifikat, from their latest bodies in accounted_public_schema.sql:
 
 - `supplier_invoice_settlement_side(p_supplier_invoice_id, p_company_id)` (20260921190300, 20260922090239): which
@@ -12,6 +12,8 @@ existing posted verifikat, from their latest bodies in accounted_public_schema.s
   `amount` states this invoice's share.
 - `attach_supplier_invoice_settlement_voucher(...)` (SECURITY INVOKER; 20260921084700): attach the verifikat that
   paid an already settled (migrated) invoice as the missing supplier_invoice_payments row, touching nothing else.
+- `unlink_supplier_invoice_from_voucher(...)` (SECURITY DEFINER; 20261112100000): the undo of a plain link. Deletes the
+  payment row and gives the invoice its amount back; the verifikat is never touched.
 
 Each call runs in one savepoint, as the plpgsql function ran in one statement. Refusals are returned as
 `{ok: False, code, details?}` in the SQL's order. Aggregates over journal lines and payment rows are the SQL's own
@@ -47,6 +49,9 @@ _HALF_ORE = Decimal("0.005")
 _FX_BAND = Decimal("0.10")
 _FX_RATE_CEILING = Decimal(100000)
 _NOTES_MAX = 2000
+
+# The verifikat a payment has of its own: undone by its storno, never by taking the link back.
+_PAYMENT_VOUCHER_SOURCES = ("invoice_paid", "invoice_cash_payment", "supplier_invoice_paid", "supplier_invoice_cash_payment", "expense_claim")
 
 _LINKABLE = ("registered", "approved", "overdue", "partially_paid")
 
@@ -734,4 +739,188 @@ async def _attach(
     "explained_before": explained,
     "voucher_settlement_side": matched,
     "voucher_capacity_after": _round2(capacity - unexplained),
+  }
+
+
+async def unlink_supplier_invoice_from_voucher(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str | None,
+  supplier_invoice_id: UUID | str | None,
+  payment_id: UUID | str | None,
+) -> dict[str, Any]:
+  async with session.begin_nested():
+    return await _unlink(session, str(company_id), _str(user_id), _str(supplier_invoice_id), _str(payment_id))
+
+
+_PAYMENT_ROW = "p.id = CAST(:p AS uuid) AND p.company_id = CAST(:c AS uuid) AND p.supplier_invoice_id = CAST(:si AS uuid)"
+
+
+async def _unlink_refusal(
+  session: AsyncSession, company: str, invoice: dict[str, Any], payment: dict[str, Any], voucher: dict[str, Any] | None
+) -> dict[str, Any] | None:
+  """Everything that is not a plain link, in the SQL's order."""
+  if payment["transaction_id"] is not None:
+    return _refusal("UNLINK_SI_VOUCHER_NOT_A_LINK", {"reason": "bank_transaction"})
+  if voucher is None:
+    return _refusal("UNLINK_SI_VOUCHER_NOT_A_LINK", {"reason": "no_voucher"})
+
+  # A kvittning: its storno (reverse_counterparty_setoff) is what gives both invoices back.
+  if voucher["source_type"] == "counterparty_setoff" or await _one(
+    session,
+    "SELECT 1 FROM counterparty_setoffs WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_payment_id = :p",
+    {"c": company, "p": payment["id"]},
+  ):
+    return _refusal("UNLINK_SI_VOUCHER_SETOFF")
+
+  # A row attach_supplier_invoice_settlement_voucher wrote never moved paid_amount.
+  if (payment["notes"] or "").startswith("settlement-evidence"):
+    return _refusal("UNLINK_SI_VOUCHER_SETTLEMENT_EVIDENCE")
+
+  if voucher["source_type"] in _PAYMENT_VOUCHER_SOURCES or invoice["payment_journal_entry_id"] == payment["journal_entry_id"]:
+    return _refusal(
+      "UNLINK_SI_VOUCHER_PAYMENT_VOUCHER",
+      {"source_type": voucher["source_type"], "voucher_series": voucher["voucher_series"], "voucher_number": voucher["voucher_number"]},
+    )
+
+  # A foreign link may have booked a kursdifferens verifikat (3960/7960) beside the row, which is not undone here.
+  if (invoice["currency"] or "SEK") != "SEK" or (payment["currency"] or "SEK") != "SEK" or payment["payment_exchange_rate"] is not None:
+    return _refusal("UNLINK_SI_VOUCHER_FOREIGN_CURRENCY", {"invoice_currency": invoice["currency"], "payment_currency": payment["currency"]})
+
+  if invoice["status"] not in ("paid", "partially_paid"):
+    return _refusal("UNLINK_SI_VOUCHER_INVOICE_NOT_SETTLED", {"status": invoice["status"]})
+
+  # A posted payable cut-off counted the invoice as paid; it is corrected first.
+  if await _cutoff_posted(session, company, payment["payment_date"], invoice["invoice_date"]):
+    return _refusal("UNLINK_SI_VOUCHER_CUTOFF_ALREADY_POSTED", {"payment_date": _str(payment["payment_date"]), "invoice_date": _str(invoice["invoice_date"])})
+  return None
+
+
+async def _unlink(session: AsyncSession, company: str, user_id: str | None, invoice_id: str | None, payment_id: str | None) -> dict[str, Any]:
+  acting_user = user_id
+  caller = session_user_id(session)
+  if caller is not None:
+    if not await caller_is_company_member(session, company):
+      return _refusal("UNLINK_SI_VOUCHER_NOT_FOUND")
+    acting_user = str(caller)
+
+  if payment_id is None or invoice_id is None:
+    return _refusal("UNLINK_SI_VOUCHER_NOT_FOUND")
+
+  await session.execute(text("SELECT public.lock_cash_account_company(CAST(:c AS uuid))"), {"c": company})
+
+  # The verifikat the row points at names the advisory lock, so it is read once before the locks and checked under them.
+  ids = {"p": payment_id, "c": company, "si": invoice_id}
+  before = await _one(session, f"SELECT p.journal_entry_id FROM supplier_invoice_payments p WHERE {_PAYMENT_ROW}", ids)
+  if before is None:
+    return _refusal("UNLINK_SI_VOUCHER_NOT_FOUND")
+  await _lock_voucher(session, _str(before["journal_entry_id"]))
+
+  invoice = await _one(
+    session,
+    """
+      SELECT si.*, si.due_date < public.stockholm_today() AS past_due
+        FROM supplier_invoices si WHERE si.id = CAST(:si AS uuid) AND si.company_id = CAST(:c AS uuid) FOR UPDATE
+    """,
+    {"si": invoice_id, "c": company},
+  )
+  if invoice is None:
+    return _refusal("UNLINK_SI_VOUCHER_NOT_FOUND")
+  payment = await _one(session, f"SELECT p.*, to_jsonb(p)::text AS old_state FROM supplier_invoice_payments p WHERE {_PAYMENT_ROW} FOR UPDATE", ids)
+  if payment is None or payment["journal_entry_id"] != before["journal_entry_id"]:
+    return _refusal("UNLINK_SI_VOUCHER_NOT_FOUND")
+
+  voucher = await _one(
+    session,
+    "SELECT source_type, voucher_series, voucher_number FROM journal_entries WHERE id = CAST(:je AS uuid) AND company_id = CAST(:c AS uuid)",
+    {"je": _str(payment["journal_entry_id"]), "c": company},
+  )
+  refusal = await _unlink_refusal(session, company, invoice, payment, voucher)
+  if refusal is not None:
+    return refusal
+  assert voucher is not None
+
+  # The link added the row's amount to paid_amount and took it off remaining_amount; this takes it back the same way,
+  # never below zero paid and never more left than the invoice's total.
+  amount = _round2(_dec(payment["amount"] or 0))
+  total = _dec(invoice["total"] or 0)
+  paid = _dec(invoice["paid_amount"] or 0)
+  remaining = _dec(invoice["remaining_amount"]) if invoice["remaining_amount"] is not None else total - paid
+  new_paid = max(_ZERO, _round2(paid - amount))
+  new_remaining = min(_round2(total), _round2(remaining + amount))
+  if new_paid > 0:
+    new_status = "partially_paid"
+  elif invoice["past_due"] and not invoice["is_credit_note"]:
+    new_status = "overdue"
+  else:
+    new_status = "approved" if invoice["approved_at"] is not None else "registered"
+
+  # Fires unsettle_payment_order_on_supplier_payment_delete for a bank payment order this row had settled.
+  await session.execute(text(f"DELETE FROM supplier_invoice_payments p WHERE {_PAYMENT_ROW}"), ids)
+  await session.execute(
+    text("""
+      UPDATE supplier_invoices
+         SET status = :status, paid_at = NULL, paid_amount = :paid, remaining_amount = :remaining, updated_at = now()
+       WHERE id = CAST(:si AS uuid) AND company_id = CAST(:c AS uuid)
+    """),
+    {"status": new_status, "paid": new_paid, "remaining": new_remaining, "si": invoice_id, "c": company},
+  )
+
+  # The bank row stays reconciled to the verifikat but no longer says it paid this invoice. One that another of the
+  # invoice's payment rows was booked from keeps its tag.
+  cleared = await session.execute(
+    text("""
+      UPDATE transactions t
+         SET supplier_invoice_id = NULL
+       WHERE t.company_id = CAST(:c AS uuid)
+         AND t.supplier_invoice_id = CAST(:si AS uuid)
+         AND t.journal_entry_id = :je
+         AND NOT EXISTS (
+           SELECT 1 FROM supplier_invoice_payments o
+            WHERE o.company_id = CAST(:c AS uuid) AND o.supplier_invoice_id = CAST(:si AS uuid) AND o.transaction_id = t.id)
+      RETURNING t.id
+    """),
+    {"c": company, "si": invoice_id, "je": payment["journal_entry_id"]},
+  )
+  cleared_tags = len(cleared.all())
+
+  # A document the link anchored on the posted verifikat is never moved (BFL 5 kap 6 §); the caller is told.
+  document_on_voucher = (
+    await _one(
+      session,
+      "SELECT 1 FROM document_attachments WHERE id = :d AND company_id = CAST(:c AS uuid) AND journal_entry_id = :je",
+      {"d": invoice["document_id"], "c": company, "je": payment["journal_entry_id"]},
+    )
+    is not None
+  )
+
+  number = f"{voucher['voucher_series'] or ''}{_str(voucher['voucher_number']) or ''}"
+  await session.execute(
+    text("""
+      INSERT INTO audit_log
+        (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description, actor_type, actor_label)
+      VALUES (CAST(:owner AS uuid), CAST(:c AS uuid), 'DELETE', 'supplier_invoice_payments', CAST(:p AS uuid), CAST(:actor AS uuid),
+              CAST(:old_state AS jsonb), NULL, :description,
+              COALESCE(nullif(current_setting('app.actor_type', true), ''), 'user'), nullif(current_setting('app.actor_label', true), ''))
+    """),
+    {
+      "owner": acting_user or _str(payment["user_id"]),
+      "c": company,
+      "p": payment_id,
+      "actor": acting_user,
+      "old_state": payment["old_state"],
+      "description": f"Unlinked verifikat {number} from supplier invoice (unlink_supplier_invoice_from_voucher)",
+    },
+  )
+
+  return {
+    "ok": True,
+    "payment_id": str(payment["id"]),
+    "journal_entry_id": _str(payment["journal_entry_id"]),
+    "unlinked_amount": amount,
+    "invoice_status": new_status,
+    "paid_amount": new_paid,
+    "remaining_amount": new_remaining,
+    "cleared_transaction_tags": cleared_tags,
+    "document_on_voucher": document_on_voucher,
   }

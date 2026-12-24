@@ -1,12 +1,15 @@
-"""A provider migration with its suppliers and supplier invoices fetched, for the two suites that commit supplier
+"""A provider migration with its suppliers and supplier invoices fetched, for the suites that commit supplier
 invoices through commit_provider_migration_records (import_export's stubs)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
 from api.migration_providers.service import (
+  advance_provider_migration_job,
   claim_provider_migration_job,
+  commit_provider_migration_followup,
   commit_provider_migration_records,
   create_provider_migration_job,
   save_provider_migration_page,
@@ -35,11 +38,22 @@ class ProviderImport:
     )
     return found.one()
 
-  async def commit(self, source_id: str, row: dict[str, Any]) -> Any:
+  async def commit(self, source_id: str, row: dict[str, Any], *, items: Sequence[dict[str, Any]] = (), link: dict[str, Any] | None = None) -> Any:
     """Commit one mapped supplier invoice; answers its chunk."""
-    record = {"id": str((await self.chunk(source_id)).id), "party_source_id": SUPPLIER_SOURCE_ID, "party": self.party, "row": row, "items": []}
+    record = {"id": str((await self.chunk(source_id)).id), "party_source_id": SUPPLIER_SOURCE_ID, "party": self.party, "row": row, "items": list(items)}
+    if link is not None:
+      record["link"] = link
     await commit_provider_migration_records(self.session, self.job_id, self.worker_id, self.attempt, [record])
     return await self.chunk(source_id)
+
+  async def advance(self) -> None:
+    """On to the job's next phase: import, link, reconcile, settle."""
+    await advance_provider_migration_job(self.session, self.job_id, self.worker_id, self.attempt)
+
+  async def follow_up(self, source_id: str, **record: Any) -> None:
+    """The current phase's work on one supplier invoice."""
+    records = [{"id": str((await self.chunk(source_id)).id), **record}]
+    await commit_provider_migration_followup(self.session, self.job_id, self.worker_id, self.attempt, records)
 
   async def forget(self, source_id: str) -> None:
     """The chunk is pending again and its source map gone."""

@@ -1,4 +1,5 @@
-"""DB-level parity for link_supplier_invoice_to_voucher and attach_supplier_invoice_settlement_voucher (PLAN §6.2: a
+"""DB-level parity for link_supplier_invoice_to_voucher, attach_supplier_invoice_settlement_voucher and
+unlink_supplier_invoice_from_voucher (PLAN §6.2: a
 function that needs a database is compared against Accounted's own). The oracle is Accounted's plpgsql, run live:
 accounted_supplier_voucher_settlement.sql holds their latest bodies and the SQL they call (supplier_invoice_settlement_
 side and settlement_line, supplier_invoice_voucher_books_purchase, resolve_link_basis, link_business_events_to_draft,
@@ -28,8 +29,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher, link_supplier_invoice_to_voucher
-from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_posted_journal_entry, post, seed_company
+from api.supplier_invoices.voucher_settlement_rpc import (
+  attach_supplier_invoice_settlement_voucher,
+  link_supplier_invoice_to_voucher,
+  unlink_supplier_invoice_from_voucher,
+)
+from api.tests.fixtures.pg import Line, Seeded, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, insert_transaction, post, seed_company
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -390,3 +395,142 @@ async def test_supplier_voucher_settlement_matches_accounted_sql_on_seeded_cases
     "link:LINK_SI_VOUCHER_AMOUNT_EXCEEDS_VOUCHER",
   ):
     assert seen.get(path, 0) > 0, (path, seen)
+
+
+UNLINK_CASES = 150
+
+UNLINK_CODES = (
+  "NOT_A_LINK",
+  "SETOFF",
+  "SETTLEMENT_EVIDENCE",
+  "PAYMENT_VOUCHER",
+  "FOREIGN_CURRENCY",
+  "INVOICE_NOT_SETTLED",
+  "CUTOFF_ALREADY_POSTED",
+  "NOT_FOUND",
+)
+
+
+async def seed_unlink(session: AsyncSession, rng: random.Random, index: int) -> tuple[Seeded, UUID, UUID, UUID]:
+  """An invoice holding a payment row on a posted verifikat, sometimes with one twist that makes it no plain link."""
+  s = await seed_company(session)
+  twist = rng.choice([None] * 6 + ["bank", "no_voucher", "setoff", "evidence", "payment", "own_payment", "fx", "rate", "status", "cutoff", "other_invoice"])
+  supplier_id, invoice_id, payment_id = uuid4(), uuid4(), uuid4()
+  total = money(rng.uniform(100, 5000))
+  amount = money(float(total) * rng.choice([1, 1, 0.5, 0.3, 1.1]))
+  # The stored figures may disagree with the row: the undo clamps at zero paid and at the invoice's total.
+  paid = money(float(amount) + rng.choice([0, 0, 0, float(total) * 0.2, -10]))
+  source_type = {"setoff": "counterparty_setoff", "payment": rng.choice(["supplier_invoice_paid", "supplier_invoice_cash_payment"])}.get(twist or "", "manual")
+  voucher_id = await insert_posted_journal_entry(
+    session,
+    s,
+    voucher_number=index + 1,
+    entry_date=date(2026, 5, 5),
+    source_type=source_type,
+    source_id=uuid4() if source_type != "manual" else None,
+    lines=(Line("2440", debit_amount=amount), Line("1930", credit_amount=amount)),
+  )
+  document_id = await insert_document(session, s, voucher_id if rng.random() < 0.5 else None) if rng.random() < 0.4 else None
+  currency = "EUR" if twist == "fx" else "SEK"
+  await session.execute(
+    text("INSERT INTO suppliers (id, user_id, company_id, name) VALUES (:id, :u, :c, 'Leverantör AB')"), {"id": supplier_id, "u": s.user_id, "c": s.company_id}
+  )
+  await session.execute(
+    text("""
+      INSERT INTO supplier_invoices
+        (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, subtotal, vat_amount,
+         total, paid_amount, remaining_amount, approved_at, paid_at, document_id, payment_journal_entry_id)
+      VALUES (:id, :u, :c, :s, :n, :number, DATE '2026-04-01', :due, :status, :cur, :total, 0, :total, :paid, :remaining,
+              CASE WHEN :approved THEN now() END, now(), :document, :own_payment)
+    """),
+    {
+      "id": invoice_id,
+      "u": s.user_id,
+      "c": s.company_id,
+      "s": supplier_id,
+      "n": index + 1,
+      "number": f"LF-{index}",
+      "due": rng.choice([date(2026, 5, 1), date(2099, 1, 1)]),
+      "status": "credited" if twist == "status" else rng.choice(["paid", "partially_paid"]),
+      "cur": currency,
+      "total": total,
+      "paid": max(paid, Decimal(0)),
+      "remaining": max(total - paid, Decimal(0)),
+      "approved": rng.random() < 0.5,
+      "document": document_id,
+      "own_payment": voucher_id if twist == "own_payment" else None,
+    },
+  )
+  transaction_id = await insert_transaction(session, s.company_id, s.user_id, amount=-amount, journal_entry_id=voucher_id)
+  if rng.random() < 0.5:
+    await session.execute(text("UPDATE transactions SET supplier_invoice_id = :si WHERE id = :id"), {"si": invoice_id, "id": transaction_id})
+  await session.execute(
+    text("""
+      INSERT INTO supplier_invoice_payments
+        (id, user_id, company_id, supplier_invoice_id, payment_date, amount, currency, payment_exchange_rate, journal_entry_id, transaction_id, notes)
+      VALUES (:id, :u, :c, :si, DATE '2026-05-05', :a, :cur, :rate, :je, :tx, :notes)
+    """),
+    {
+      "id": payment_id,
+      "u": s.user_id,
+      "c": s.company_id,
+      "si": invoice_id,
+      "a": amount,
+      "cur": currency,
+      "rate": Decimal(11) if twist == "rate" else None,
+      "je": None if twist == "no_voucher" else voucher_id,
+      "tx": transaction_id if twist == "bank" else None,
+      "notes": "settlement-evidence: import" if twist == "evidence" else rng.choice([None, "En anteckning"]),
+    },
+  )
+  if twist == "cutoff":
+    cutoff_id = await insert_posted_journal_entry(session, s, voucher_number=900_000 + index, entry_date=date(2026, 12, 31), source_type="year_end")
+    await session.execute(
+      text("INSERT INTO kontantmetod_cutoff_entries (company_id, fiscal_period_id, kind, journal_entry_id) VALUES (:c, :fp, 'payable', :je)"),
+      {"c": s.company_id, "fp": s.fiscal_period_id, "je": cutoff_id},
+    )
+  return s, uuid4() if twist == "other_invoice" else invoice_id, voucher_id, payment_id
+
+
+async def unlink_snapshot(session: AsyncSession, s: Seeded, result: Any) -> dict[str, Any]:
+  wrote = {
+    "invoices": "SELECT id, status, paid_amount, remaining_amount, paid_at::text FROM supplier_invoices WHERE company_id = :c",
+    "payments": "SELECT id FROM supplier_invoice_payments WHERE company_id = :c",
+    "tags": "SELECT id, supplier_invoice_id, journal_entry_id FROM transactions WHERE company_id = :c",
+    "audit": """
+      SELECT user_id, action, table_name, record_id, actor_id, old_state, new_state, description, actor_type, actor_label
+        FROM audit_log WHERE company_id = :c AND table_name = 'supplier_invoice_payments'
+    """,
+  }
+  rows = {name: [dict(r) for r in (await session.execute(text(sql), {"c": s.company_id})).mappings()] for name, sql in wrote.items()}
+  return normalize({"result": result, **rows})
+
+
+async def test_unlink_matches_accounted_sql_on_seeded_cases(session: AsyncSession) -> None:
+  for statement in SQL.split("-- @@statement"):
+    await (await session.connection()).exec_driver_sql(statement)
+
+  rng = random.Random(SEED)
+  seen: set[str] = set()
+  for index in range(UNLINK_CASES):
+    s, invoice_id, _, payment_id = await seed_unlink(session, rng, index)
+
+    savepoint = await session.begin_nested()
+    answered = await session.execute(
+      text("SELECT pg_temp.unlink_supplier_invoice_from_voucher(:c, :u, :si, :p)"), {"c": s.company_id, "u": s.user_id, "si": invoice_id, "p": payment_id}
+    )
+    expected = await unlink_snapshot(session, s, answered.scalar_one())
+    await savepoint.rollback()
+
+    savepoint = await session.begin_nested()
+    result = await unlink_supplier_invoice_from_voucher(session, s.company_id, s.user_id, invoice_id, payment_id)
+    assert await unlink_snapshot(session, s, result) == expected, f"case {index}"
+    await savepoint.rollback()
+
+    answer = expected["result"]
+    seen.add(f"ok:{answer['invoice_status']}" if answer["ok"] else answer["code"].removeprefix("UNLINK_SI_VOUCHER_"))
+    if answer["ok"]:
+      seen |= {name for name in ("document_on_voucher", "cleared_transaction_tags") if answer[name]}
+
+  statuses = {f"ok:{status}" for status in ("registered", "approved", "overdue", "partially_paid")}
+  assert {*UNLINK_CODES, *statuses, "document_on_voucher", "cleared_transaction_tags"} <= seen

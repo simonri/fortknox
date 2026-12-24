@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Extract Accounted's link_supplier_invoice_to_voucher, attach_supplier_invoice_settlement_voucher,
-supplier_invoice_settlement_side and the SQL they call from docs/port/schema/accounted_public_schema.sql into pg_temp
+unlink_supplier_invoice_from_voucher, supplier_invoice_settlement_side and the SQL they call from docs/port/schema/accounted_public_schema.sql into pg_temp
 twins, for the DB-level parity test (PLAN §6.2, the extract_match_batch_allocate_sql.py precedent). Writes
 services/api/src/api/tests/purchasing/accounted_supplier_voucher_settlement.sql.
 
@@ -33,6 +33,7 @@ FUNCTIONS = (
   "link_business_events_to_draft",
   "link_supplier_invoice_to_voucher",
   "attach_supplier_invoice_settlement_voucher",
+  "unlink_supplier_invoice_from_voucher",
 )
 SEPARATOR = "-- @@statement"
 

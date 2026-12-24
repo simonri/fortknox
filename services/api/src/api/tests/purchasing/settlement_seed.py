@@ -4,7 +4,7 @@ payment verifikat and a posted kontantmetoden cut-off, all through the test's ow
 
 import random
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -47,6 +47,7 @@ async def seed_supplier_invoice(
   registration_entry_id: UUID | None = None,
   invoice_date: date = date(2026, 4, 1),
   due_date: date = date(2026, 5, 1),
+  approved_at: datetime | None = None,
 ) -> UUID:
   supplier_id = uuid4()
   await session.execute(
@@ -65,9 +66,9 @@ async def seed_supplier_invoice(
       INSERT INTO supplier_invoices
         (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, received_date,
          status, currency, exchange_rate, subtotal, vat_amount, total, paid_amount, remaining_amount, vat_treatment, reverse_charge,
-         is_credit_note, registration_journal_entry_id)
+         is_credit_note, registration_journal_entry_id, approved_at)
       VALUES (:id, :u, :c, :supplier, :arrival, :number, :invoice_date, :due_date, :invoice_date, :status, :currency, :rate,
-              :total, 0, :total, :paid, :remaining, 'standard_25', false, :credit, :registration)
+              :total, 0, :total, :paid, :remaining, 'standard_25', false, :credit, :registration, :approved_at)
     """),
     {
       "id": invoice_id,
@@ -86,6 +87,7 @@ async def seed_supplier_invoice(
       "remaining": js_round2(total - paid),
       "credit": is_credit_note,
       "registration": registration_entry_id,
+      "approved_at": approved_at,
     },
   )
   return invoice_id

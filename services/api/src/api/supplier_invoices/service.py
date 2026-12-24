@@ -246,6 +246,17 @@ async def attach_supplier_invoice_settlement_voucher(
   return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run, link_basis)
 
 
+async def unlink_supplier_invoice_from_voucher(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str | None, supplier_invoice_id: UUID | str, payment_id: UUID | str
+) -> dict[str, Any]:
+  """The `unlink_supplier_invoice_from_voucher(...)` RPC: take back the payment row a link to an existing verifikat wrote.
+  `{ok: True, payment_id, journal_entry_id, unlinked_amount, invoice_status, paid_amount, remaining_amount,
+  cleared_transaction_tags, document_on_voucher}` or `{ok: False, code, details?}` (purchasing.tests.05)."""
+  from api.supplier_invoices.voucher_settlement_rpc import unlink_supplier_invoice_from_voucher as unlink
+
+  return await unlink(session, company_id, user_id, supplier_invoice_id, payment_id)
+
+
 async def complete_bokio_supplier_invoice(
   session: AsyncSession,
   company_id: UUID | None,
