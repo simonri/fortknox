@@ -140,6 +140,16 @@ async def generate_trial_balance(
   raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
 
 
+async def load_booked_tax_adjustments(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, form: str, trial_balance_rows: Sequence[Mapping[str, Any]] | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/tax-adjustments.ts loadBookedTaxAdjustments: the adjustments a form without an underskottsregister files,
+  detected from the exclude-final trial balance (its own when no rows are passed) and the year's saved choices.
+  {items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward, financialWriteDowns, dividends}, amounts as Decimal;
+  each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
+  raise PortStub("src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments")
+
+
 async def generate_ar_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """src/lib/reports/ar-reconciliation.ts generateARReconciliation: the customer ledger against 1510; the result
   carries `ar_ledger_total` (open invoices in SEK) and `unconverted_fx_count`. Stub (PLAN 4.10) for

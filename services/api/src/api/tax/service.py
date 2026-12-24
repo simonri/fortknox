@@ -18,12 +18,6 @@ def suggest_category(description: str) -> str | None:
   raise PortStub("src/lib/tax/expense-warnings.ts:suggestCategory")
 
 
-def generate_ne_sru_submission(declaration: Any) -> Any:
-  """src/lib/reports/ne-bilaga/sru-generator.ts generateNESRUSubmission: the NE-bilaga SRU files, the owner's
-  personnummer through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission")
-
-
 # src/lib/tax/ku-signal.ts OWNER_LOAN_ACCOUNTS and DIVIDEND_ACCOUNT (owner-value stubs, RULINGS 1; pinned by
 # tests/tenancy/test_owner_value_stubs.py): lån från närstående personer, and outtagen vinstutdelning.
 OWNER_LOAN_ACCOUNTS: tuple[str, ...] = ("2393", "2893")

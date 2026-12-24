@@ -9922,13 +9922,13 @@ src/lib/reports/ledger-as-of.ts,lib,api,44,reports,reports.api.14,todo,
 src/lib/reports/missing-underlag-errands.ts,lib,api,40,reports,reports.api.14,todo,
 src/lib/reports/monthly-breakdown.ts,lib,api,257,reports,reports.api.06,todo,
 src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,api,140,tax,tax.api.04,todo,
-src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,api,495,tax,tax.api.02,todo,
-src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,api,208,tax,tax.api.02,todo,
-src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,api,301,tax,tax.api.02,todo,
-src/lib/reports/ne-bilaga/ne-engine.ts,lib,api,528,tax,tax.api.02,todo,
+src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,api,495,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,api,208,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
+src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,api,301,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
+src/lib/reports/ne-bilaga/ne-engine.ts,lib,api,528,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/engine.py and tax/declaration_repository.py; parity fixtures tax/ne_tables and ne_declaration
 src/lib/reports/ne-bilaga/official-ne-fields.json,lib,api,969,tax,tax.api.04,todo,
-src/lib/reports/ne-bilaga/sru-generator.ts,lib,api,185,tax,tax.api.02,todo,
-src/lib/reports/ne-bilaga/types.ts,lib,api,168,tax,tax.api.02,todo,
+src/lib/reports/ne-bilaga/sru-generator.ts,lib,api,185,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/sru_generator.py; parity fixtures tax/ne_tables and ne_declaration
+src/lib/reports/ne-bilaga/types.ts,lib,api,168,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/types.py; parity fixture tax/ne_tables
 src/lib/reports/opening-balances.ts,lib,api,184,reports,reports.api.06,todo,
 src/lib/reports/operational-report-pdf-template.tsx,lib,api,707,reports,reports.api.06,todo,
 src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,todo,
@@ -9953,7 +9953,7 @@ src/lib/reports/source-lines.ts,lib,api,95,reports,reports.api.07,todo,
 src/lib/reports/sru/__tests__/envelope.test.ts,test,api,73,tax,tax.api.04,todo,
 src/lib/reports/sru/envelope.ts,lib,api,90,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/sru/envelope.py; parity fixture tax/ink2_declaration
 src/lib/reports/sru/format.ts,lib,api,25,tax,tax.api.02,done,ported early by tax.api.01: services/api/src/api/tax/sru/format.py; parity fixture tax/ink2_sru_stamps
-src/lib/reports/sru-encoding.ts,lib,api,21,tax,tax.api.02,todo,
+src/lib/reports/sru-encoding.ts,lib,api,21,tax,tax.api.02,done,services/api/src/api/tax/sru/encoding.py; parity fixture tax/ne_sru_encoding
 src/lib/reports/statement-reconciliation.ts,lib,api,228,reports,reports.api.07,todo,
 src/lib/reports/supplier-ledger-invoices.ts,lib,api,72,reports,reports.api.14,todo,
 src/lib/reports/supplier-ledger.ts,lib,api,201,reports,reports.api.07,todo,

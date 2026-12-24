@@ -135,3 +135,14 @@ files,src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,done,services
 files,src/lib/reports/ink2/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
 tests,src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
 tests,src/lib/reports/ink2/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
+files,src/lib/reports/ne-bilaga/ne-engine.ts,done,services/api/src/api/tax/ne_bilaga/engine.py and tax/declaration_repository.py; parity fixtures tax/ne_tables and ne_declaration
+files,src/lib/reports/ne-bilaga/sru-generator.ts,done,services/api/src/api/tax/ne_bilaga/sru_generator.py; parity fixtures tax/ne_tables and ne_declaration
+files,src/lib/reports/ne-bilaga/types.ts,done,services/api/src/api/tax/ne_bilaga/types.py; parity fixture tax/ne_tables
+files,src/lib/reports/sru-encoding.ts,done,services/api/src/api/tax/sru/encoding.py; parity fixture tax/ne_sru_encoding
+files,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+files,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
+files,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
+tests,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+tests,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
+tests,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
+stubs,api.tax.service.generate_ne_sru_submission,done,api.tax.ne_bilaga.sru_generator.generate_ne_sru_submission (the service stub is gone)
