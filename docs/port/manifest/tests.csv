@@ -5579,7 +5579,7 @@ tests/pg/supplier-auto-debit.pg.test.ts,pg_test,parties,5,108,done,cases 5/5; se
 tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,done,cases 4/4 (services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py)
 tests/pg/supplier-default-dimensions.pg.test.ts,pg_test,ledger,2,78,done,services/api/src/api/tests/ledger/test_pg_supplier_default_dimensions.py; cases 3/3
 tests/pg/supplier-invoice-attest-batched-mail.pg.test.ts,pg_test,purchasing,2,142,done,"services/api/src/api/tests/purchasing/test_pg_supplier_invoice_attest_batched_mail.py; cases 2/2; the session and anon permission denials (Supabase grants, PLAN 4.1 step 4) read as company scope: the own company's rows and none of another's"
-tests/pg/supplier-invoice-attest-levels.pg.test.ts,pg_test,purchasing,13,861,todo,
+tests/pg/supplier-invoice-attest-levels.pg.test.ts,pg_test,purchasing,13,861,done,"services/api/src/api/tests/purchasing/test_pg_supplier_invoice_attest_levels.py; cases 13/13; the SQL rules run as a pg_temp twin (accounted_attest_ruling.sql, docs/port/tools/parity/extract_attest_ruling_sql.py); the v1 door stood in by the call its route makes (public_api.api.08) and commitPendingOperation by a stand-in while a stub (FOLLOWUPS); the session's direct RPC calls read as the routes; dropped: the EXECUTE grant checks (Supabase roles, PLAN 4.1 step 4)"
 tests/pg/supplier-invoice-attest-marker.pg.test.ts,pg_test,purchasing,10,462,todo,
 tests/pg/supplier-invoice-attest-policy.pg.test.ts,pg_test,purchasing,7,207,todo,
 tests/pg/supplier-invoice-attest-steps.pg.test.ts,pg_test,purchasing,8,745,todo,

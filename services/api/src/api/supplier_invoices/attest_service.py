@@ -234,7 +234,7 @@ async def attest_supplier_invoice(session: AsyncSession, company_id: UUID | str,
         INSERT INTO supplier_invoice_attestations
           (company_id, supplier_invoice_id, user_id, decision, source, step, limit_sek, amount_sek, stage, on_behalf_of, decided_at)
         VALUES (CAST(:c AS uuid), CAST(:id AS uuid), CAST(:u AS uuid), 'approved', :source, :step, round(CAST(:limit AS numeric), 2),
-                CAST(:amount AS numeric), :stage, CAST(CAST(:on_behalf_of AS text) AS uuid), clock_timestamp())
+                round(CAST(:amount AS numeric), 2), :stage, CAST(CAST(:on_behalf_of AS text) AS uuid), clock_timestamp())
         RETURNING id
       """),
       {
