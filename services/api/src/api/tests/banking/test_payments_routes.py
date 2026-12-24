@@ -509,7 +509,7 @@ class TestSigningLinks:
 
 
 class TestSigningLinksRoundTrip:
-  """The routes over the ported service itself (its own suite, signing-links.test.ts, comes with banking.api.16)."""
+  """The routes over the ported service itself (its own suite is test_payments_order_signing_links.py)."""
 
   async def test_a_link_is_made_listed_opened_once_per_payment_and_cancelled(
     self, app: FastAPI, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch

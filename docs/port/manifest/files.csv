@@ -9106,7 +9106,7 @@ src/lib/payments/orders/__tests__/psu-continuity.test.ts,test,api,95,banking,ban
 src/lib/payments/orders/__tests__/readiness.test.ts,test,api,111,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 12/12
 src/lib/payments/orders/__tests__/return-url.test.ts,test,api,49,banking,banking.api.15,done,banking.api.15 part 2: apps/web/src/lib/payments/orders/return-url.test.ts (cases 6/6); the Python builder: services/api/src/api/tests/banking/test_payments_order_return_url.py
 src/lib/payments/orders/__tests__/signed-payment.test.ts,test,api,309,banking,banking.api.15,done,banking.api.15 part 2: services/api/src/api/tests/banking/test_payments_order_signed_payment.py; cases 21/22: 'reads in slices of ID_READ_CHUNK ids' dropped (the ids are one bound array)
-src/lib/payments/orders/__tests__/signing-links.test.ts,test,api,415,banking,banking.api.16,todo,
+src/lib/payments/orders/__tests__/signing-links.test.ts,test,api,415,banking,banking.api.16,done,banking.api.16 part 1: services/api/src/api/tests/banking/test_payments_order_signing_links.py; cases 30/30
 src/lib/payments/orders/__tests__/signing.test.ts,test,api,1983,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,api,167,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,api,94,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py TestAnExecutedSkattekontoPaymentAndItsBankDebit; cases 3/3

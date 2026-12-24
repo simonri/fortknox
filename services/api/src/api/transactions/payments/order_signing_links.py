@@ -136,7 +136,7 @@ async def _check_basket(ctx: OperationContext, input_: Mapping[str, Any]) -> dic
     return refused("PAYMENT_ORDERS_EMPTY_SELECTION")
   if len(ids) > 100:
     return refused("VALIDATION_ERROR", {"field": "payment_order_ids", "max": 100})
-  if len(js_trim(input_.get("note") or "")) > SIGNING_LINK_NOTE_MAX:
+  if len(js_trim(input_.get("note") or "").encode("utf-16-le", "surrogatepass")) // 2 > SIGNING_LINK_NOTE_MAX:
     return refused("VALIDATION_ERROR", {"field": "note", "max": SIGNING_LINK_NOTE_MAX})
   door = await order_switched_on.open_payments_door(ctx)
   if not door["ok"]:

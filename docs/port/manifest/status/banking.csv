@@ -1599,3 +1599,5 @@ stubs,api.transactions.payments.create_orders.create_payment_orders,done,banking
 stubs,api.transactions.payments.order_prepare.prepare_payment_orders,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_prepare.py
 stubs,api.transactions.payments.order_prepare_skattekonto.prepare_skattekonto_payment_order,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_prepare_skattekonto.py
 stubs,api.transactions.payments.order_release.release_payment_order,done,banking.api.15 part 2: services/api/src/api/transactions/payments/order_release.py
+files,src/lib/payments/orders/__tests__/signing-links.test.ts,done,banking.api.16 part 1: services/api/src/api/tests/banking/test_payments_order_signing_links.py; cases 30/30
+tests,src/lib/payments/orders/__tests__/signing-links.test.ts,done,banking.api.16 part 1: services/api/src/api/tests/banking/test_payments_order_signing_links.py; cases 30/30
