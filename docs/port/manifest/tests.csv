@@ -3358,20 +3358,20 @@ src/lib/invoices/__tests__/build-invoice-write-deduction-document-type.test.ts,t
 src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,invoicing,9,309,done,delta b0b481b9d..f55bc8614: +61/-0; cases 9/9 (test_build_invoice_write.py)
 src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,invoicing,8,156,done,delta b0b481b9d..f55bc8614: +3/-6; cases 8/8 (test_build_invoice_write.py)
 src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,invoicing,22,393,done,delta b0b481b9d..f55bc8614: +174/-2; cases 22/22 (test_build_invoice_write.py)
-src/lib/invoices/__tests__/build-invoice-write.test.ts,test,invoicing,43,1032,delta,delta b0b481b9d..f55bc8614: +247/-1; cases 32/32 (test_build_invoice_write.py)
-src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,invoicing,23,457,delta,delta b0b481b9d..f55bc8614: +208/-5; cases 11/11 (test_bulk_reconcile_supplier_vouchers.py)
+src/lib/invoices/__tests__/build-invoice-write.test.ts,test,invoicing,43,1032,done,delta b0b481b9d..f55bc8614: +247/-1; cases 43/43 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,invoicing,23,457,done,delta b0b481b9d..f55bc8614: +208/-5; cases 24/24 (test_bulk_reconcile_supplier_vouchers.py)
 src/lib/invoices/__tests__/choose-foreign-payee.test.ts,test,invoicing,3,60,done,apps/web/src/lib/invoices/choose-foreign-payee.test.ts; cases 3/3 (ported early by invoicing.delta.05)
 src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,invoicing,5,125,done,cases 5/5 (test_clear_settled.py)
 src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,invoicing,6,203,done,cases 6/6 (test_complete_invoice_rows.py)
 src/lib/invoices/__tests__/consumer-credit.test.ts,test,invoicing,9,88,done,cases 9/9 (test_consumer_credit.py); ported early by invoicing.delta.03
-src/lib/invoices/__tests__/contrast-check.test.ts,test,invoicing,15,88,delta,delta b0b481b9d..f55bc8614: +12/-9; cases 15/15 (test_api04_pure_libs.py)
+src/lib/invoices/__tests__/contrast-check.test.ts,test,invoicing,15,88,done,delta b0b481b9d..f55bc8614: +12/-9; cases 15/15 (test_api04_pure_libs.py)
 src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,invoicing,2,62,done,cases 2/2 (apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts)
 src/lib/invoices/__tests__/copy-invoice.test.ts,test,invoicing,5,131,done,delta b0b481b9d..f55bc8614: +23/-0; cases 5/5 (apps/web/src/lib/invoices/copy-invoice.test.ts)
 src/lib/invoices/__tests__/credit-invoice.test.ts,test,invoicing,24,710,todo,
-src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,invoicing,3,77,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 2/2 (test_pg_invoice_schema.py; the it.each runs its 2 rows)
+src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,invoicing,3,77,done,delta b0b481b9d..f55bc8614: +16/-0; cases 3/3 (test_pg_invoice_schema.py; the it.each runs its 2 rows)
 src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,invoicing,19,170,done,cases 18/18 (test_credit_note_refund_libs.py)
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,invoicing,2,20,done,cases 2/2 (test_api04_pure_libs.py)
-src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,invoicing,6,42,delta,delta b0b481b9d..f55bc8614: +4/-4; cases 6/6 (test_document_helper_libs.py)
+src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,invoicing,6,42,done,delta b0b481b9d..f55bc8614: +4/-4; cases 6/6 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,test,invoicing,6,142,todo,
 src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,invoicing,9,251,todo,
 src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,test,invoicing,18,288,todo,
