@@ -1379,3 +1379,6 @@ stubs,api.invoices.voucher_matching.link_invoice_to_voucher#amount,done,implemen
 stubs,api.invoices.voucher_matching.find_matching_vouchers_for_invoice#voucher/include_shared,done,implemented by invoicing.delta.13
 stubs,files:src/lib/invoices/voucher-matching.ts,done,implemented by invoicing.delta.13
 chunks,invoicing.delta.13,done,"24/24 delta rows closed: 7 by part 1, 14 by part 2, 3 by part 3 (bulk-reconcile and contrast-check were at head by invoicing.delta.07)"
+stubs,api.invoices.pdf_parts.INVOICE_COLOR_PATTERN,done,"implemented by invoicing.delta.13: api.invoices.pdf_parts has INVOICE_COLOR_PATTERN, INVOICE_HEADER_TEXT_MAX_LENGTH, INVOICE_FOOTER_TEXT_MAX_LENGTH and normalize_invoice_color"
+stubs,web:apps/web/src/lib/invoices/branding-constants.ts invoice colours,done,apps/web/src/lib/invoices/branding-constants.ts is at f55bc8614 (invoicing.delta.13)
+stubs,web:apps/web/src/lib/invoices/contrast-check.ts,done,apps/web/src/lib/invoices/contrast-check.ts is the owner's verbatim copy at f55bc8614 (invoicing.delta.13)
