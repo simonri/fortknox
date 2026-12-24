@@ -92,7 +92,7 @@ tests,tests/pg/committed-at-preservation.pg.test.ts,done,cases 11/11 (test_pg_co
 files,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
 tests,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,"cases 12/12 (test_pg_declaration_totals.py; +7; every answer compared with Accounted's SQL as pg_temp twins, day summaries built and not built)"
 db_objects,function:get_vat_declaration_totals,done,services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service); reads tax's skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares, both still PortStub
-db_objects,function:vat_declaration_special_entries,done,services/api/src/api/vat/declaration_totals_rpc.py _SPECIAL_ENTRIES: the CTEs get_vat_declaration_totals reads and get_vat_ruta_source_lines will share
+db_objects,function:vat_declaration_special_entries,done,services/api/src/api/vat/declaration_totals_rpc.py _SPECIAL_ENTRIES: the CTEs get_vat_declaration_totals reads and get_vat_ruta_source_lines share
 stubs,api.vat.service.get_vat_declaration_totals,done,ported: services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service)
 chunks,vat.tests.01,done,both files closed; get_vat_declaration_totals ported with them
 files,src/lib/vat/check-review-service.ts,done,services/api/src/api/vat/check_review_service.py
@@ -178,3 +178,30 @@ stubs,api.vat.seller_country,done,ported whole: services/api/src/api/vat/seller_
 stubs,web:apps/web/src/lib/vat/seller-country.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.03)
 stubs,web:apps/web/src/lib/vat/seller-country.ts SellerRegion SupplierTypeForRegion,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.03)
 chunks,vat.api.03,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02
+files,tests/pg/account-default-vat-rate.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_account_default_vat_rate.py
+tests,tests/pg/account-default-vat-rate.pg.test.ts,done,cases 9/9 (test_pg_account_default_vat_rate.py)
+files,tests/pg/account-default-vat-treatment.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_account_default_vat_treatment.py
+tests,tests/pg/account-default-vat-treatment.pg.test.ts,done,cases 6/6 (test_pg_account_default_vat_treatment.py; the replay of the one-time normalizing migrations 20260815150000-150300 is its outcome: every legacy combination is refused; the column starts with the final CHECK)
+files,tests/pg/vat-check-reviews.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_check_reviews.py
+tests,tests/pg/vat-check-reviews.pg.test.ts,done,"cases 5/5 (test_pg_vat_check_reviews.py; RLS reads on company_scope; the INSERT policy ported into insert_vat_check_review_row; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
+files,tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_eu_trade_fiscal_years.py
+tests,tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,done,cases 4/4 (test_pg_vat_eu_trade_fiscal_years.py; RLS reads on company_scope; the refused member writes as a stranger's writes reaching no row; the writes through tax's record_eu_trade_checks)
+files,tests/pg/vat-filing-record-unique.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_filing_record_unique.py
+tests,tests/pg/vat-filing-record-unique.pg.test.ts,done,cases 4/4 (test_pg_vat_filing_record_unique.py; the race on a scratch database; the migration's one-time duplicate cleanup is its outcome: a dismissed record does not block the live one)
+files,tests/pg/vat-momsredovisning-marks.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_momsredovisning_marks.py
+tests,tests/pg/vat-momsredovisning-marks.pg.test.ts,done,"cases 5/5 (test_pg_vat_momsredovisning_marks.py; RLS reads on company_scope; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
+files,tests/pg/vat-net-shape-sales-base.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_net_shape_sales_base.py
+tests,tests/pg/vat-net-shape-sales-base.pg.test.ts,done,cases 17/17 (test_pg_vat_net_shape_sales_base.py; every answer compared with Accounted's SQL as pg_temp twins)
+files,tests/pg/vat-settlement-live-unique.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_settlement_live_unique.py
+tests,tests/pg/vat-settlement-live-unique.pg.test.ts,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
+files,tests/pg/vat-totals-carried-entries.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_carried_entries.py
+tests,tests/pg/vat-totals-carried-entries.pg.test.ts,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
+files,tests/pg/vat-totals-shape-pass.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_shape_pass.py
+tests,tests/pg/vat-totals-shape-pass.pg.test.ts,done,cases 2/2 (test_pg_vat_totals_shape_pass.py; +1 keyset paging and membership of get_vat_ruta_source_lines; the 20261015030000 bodies as pg_temp functions)
+db_objects,function:get_vat_ruta_source_lines,done,"services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service); reads tax's skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares, both still PortStub"
+db_objects,policy:vat_check_reviews.vat_check_reviews_insert,done,services/api/src/api/tests/vat/test_pg_vat_check_reviews.py test_refuses_a_viewer_a_review_in_someone_elses_name_and_a_company_that_is_not_the_active_one (VatCheckReviewRepository.caller_may_insert)
+db_objects,policy:vat_check_reviews.vat_check_reviews_select,done,services/api/src/api/tests/vat/test_pg_vat_check_reviews.py test_hides_a_companys_reviews_from_other_companies_and_lets_the_server_write_an_approved_proposal
+db_objects,policy:vat_eu_trade_fiscal_years.view own-company vat_eu_trade_fiscal_years,done,services/api/src/api/tests/vat/test_pg_vat_eu_trade_fiscal_years.py test_lets_a_member_read_the_companys_periods_and_a_stranger_none
+db_objects,policy:vat_momsredovisning_marks.vat_momsredovisning_marks_select,done,services/api/src/api/tests/vat/test_pg_vat_momsredovisning_marks.py test_is_hidden_from_other_companies_and_checks_its_action
+stubs,api.vat.service.get_vat_ruta_source_lines,done,ported: services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service)
+chunks,vat.tests.02,done,all 10 files closed; get_vat_ruta_source_lines ported with them

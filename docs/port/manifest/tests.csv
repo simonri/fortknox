@@ -4970,8 +4970,8 @@ scripts/lib/__tests__/register-init-loader.test.ts,test,tooling,9,145,replaced,
 scripts/local/__tests__/lib.test.ts,test,tooling,17,185,replaced,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,tooling,14,273,replaced,
 tests/pg/__tests__/parallel.test.ts,test,platform,9,90,replaced,"cases 0/9: tests of tests/pg/parallel.ts, whose subject is replaced by services/api/src/api/tests/fixtures/database.py: workerCount is xdist -n, withDatabase/databaseOf are _url, claimSlot is unneeded (xdist worker_id is fixed per process), runInBaseDatabase is unneeded (no pg_cron in the pgvector image, every worker database is a full copy)"
-tests/pg/account-default-vat-rate.pg.test.ts,pg_test,vat,9,176,todo,
-tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,todo,
+tests/pg/account-default-vat-rate.pg.test.ts,pg_test,vat,9,176,done,cases 9/9 (test_pg_account_default_vat_rate.py)
+tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,done,cases 6/6 (test_pg_account_default_vat_treatment.py; the replay of the one-time normalizing migrations 20260815150000-150300 is its outcome: every legacy combination is refused; the column starts with the final CHECK)
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure); ledger.delta.02: comment dashes only"
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,6,804,done,"delta b0b481b9d..f55bc8614: +213/-8; services/api/src/api/tests/integrity/test_pg_account_erasure.py at the pin; cases 5/6 (5 run: the FK ratchet over FKs to public.users with Accounted's ERASED/RETAINED/DELETED_FOR_USER lists as at the pin (brought there with the schema chunks: company_formations, payment_signers, the retained K3/attest/collections/payment-order columns, extension_toggles/cost_centers/projects gone), the erase_user_personal_data reach check, both behavioural cases through api.common.account_erasure.anonymize_user_account (extension_toggles no longer seeded), and the new PSU-ID erasure case (bank_connection_psus, payment_batch_psus); auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
@@ -5624,20 +5624,20 @@ tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,done,"services/api/s
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
 tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,done,cases 4/4 (test_pg_vacation_liability_remeasure.py); the DELETE grant half of the member case dropped under PLAN 4.1 step 4
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,done,cases 3/3 (test_pg_vacation_year_basis_default.py); the replay runs the baseline's own statement
-tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,todo,
+tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,done,"cases 5/5 (test_pg_vat_check_reviews.py; RLS reads on company_scope; the INSERT policy ported into insert_vat_check_review_row; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,reports,6,475,todo,
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,done,"cases 12/12 (test_pg_declaration_totals.py; +7; every answer compared with Accounted's SQL as pg_temp twins, day summaries built and not built)"
-tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,vat,4,115,todo,
-tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,vat,4,124,todo,
+tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,vat,4,115,done,cases 4/4 (test_pg_vat_eu_trade_fiscal_years.py; RLS reads on company_scope; the refused member writes as a stranger's writes reaching no row; the writes through tax's record_eu_trade_checks)
+tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,vat,4,124,done,cases 4/4 (test_pg_vat_filing_record_unique.py; the race on a scratch database; the migration's one-time duplicate cleanup is its outcome: a dismissed record does not block the live one)
 tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,invoicing,28,1220,todo,
-tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,vat,5,215,todo,
-tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,vat,5,167,todo,
+tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,vat,5,215,done,"cases 5/5 (test_pg_vat_momsredovisning_marks.py; RLS reads on company_scope; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
+tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,vat,5,167,done,cases 17/17 (test_pg_vat_net_shape_sales_base.py; every answer compared with Accounted's SQL as pg_temp twins)
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,7,391,done,delta b0b481b9d..f55bc8614: +47/-14; services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 7/7 (6 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals and bookkeeping's record_kontantmetod_cutoff_link; the grants case keeps its one-signature half)
-tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,vat,4,95,todo,
+tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,vat,4,95,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,337,todo,
-tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,todo,
+tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
-tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,todo,
+tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,done,cases 2/2 (test_pg_vat_totals_shape_pass.py; +1 keyset paging and membership of get_vat_ruta_source_lines; the 20261015030000 bodies as pg_temp functions)
 tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
 tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,bookkeeping,12,428,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_list_amount_sort.py; cases 10/12 (dropped: 2 EXECUTE grants cases)
