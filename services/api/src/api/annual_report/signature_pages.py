@@ -53,16 +53,16 @@ def signature_date(signed_at: str | None) -> str | None:
 
 
 DRAFT_SIGNATURES_NOTE = (
-  "Utkast. Årsredovisningen skrivs under av samtliga styrelseledamöter och eventuell VD, "
-  "och var och en anger datum för sin underskrift (ÅRL 2 kap. 7 §). "
+  "Utkast. Årsredovisningen skrivs under av samtliga styrelseledamöter och eventuell VD, " +
+  "och var och en anger datum för sin underskrift (ÅRL 2 kap. 7 §). " +
   "Raderna för underskrift och datum kommer med i den version som låses för underskrift."
 )
 
 DRAFT_NO_SIGNERS = "Inga undertecknare är registrerade ännu."
 
 E_SIGNING_SIGNATURES_NOTE = (
-  "Årsredovisningen undertecknas elektroniskt med BankID av samtliga styrelseledamöter och eventuell VD "
-  "(ÅRL 2 kap. 7 §). Datering och datum för varje underskrift framgår av de elektroniska underskrifterna "
+  "Årsredovisningen undertecknas elektroniskt med BankID av samtliga styrelseledamöter och eventuell VD " +
+  "(ÅRL 2 kap. 7 §). Datering och datum för varje underskrift framgår av de elektroniska underskrifterna " +
   "och av signeringsbeviset."
 )
 
@@ -85,8 +85,8 @@ CERTIFICATE_SIGNER_LINE = "Styrelseledamot eller verkställande direktör (närv
 def draft_certificate_note(meeting: str) -> str:
   """`meeting`: "årsstämman" or, for an ekonomisk förening, "föreningsstämman"."""
   return (
-    f"Utkast. Fastställelseintyget fylls i efter {meeting}: det intygar att resultaträkningen "
-    "och balansräkningen har fastställts, med datum för stämman och stämmans beslut om "
-    f"resultatdisposition, skrivs under av en {CERTIFICATE_SIGNER} och lämnas till "
+    f"Utkast. Fastställelseintyget fylls i efter {meeting}: det intygar att resultaträkningen " +
+    "och balansräkningen har fastställts, med datum för stämman och stämmans beslut om " +
+    f"resultatdisposition, skrivs under av en {CERTIFICATE_SIGNER} och lämnas till " +
     "Bolagsverket tillsammans med årsredovisningen (ÅRL 8 kap. 3 §)."
   )

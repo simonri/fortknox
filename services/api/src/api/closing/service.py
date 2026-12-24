@@ -87,10 +87,29 @@ async def calculate_bolagsskatt(session: Any, company_id: str, fiscal_period_id:
 _AR = "src/lib/bokslut/arsredovisning/"
 
 
-async def build_canonical_annual_report(session: Any, company_id: Any, fiscal_period_id: str, *, stage: str, include_ixbrl: bool) -> Any:
-  """model.ts buildCanonicalAnnualReport: {report, profile, disclosures, eligibility, validation, entity_type}. Raises
-  'Fiscal period not found' for a missing or foreign period."""
+async def build_canonical_annual_report(
+  session: Any,
+  company_id: Any,
+  fiscal_period_id: str,
+  *,
+  stage: str = "draft",
+  include_ixbrl: bool = True,
+  generated_at: str | None = None,
+  today_iso: str | None = None,
+) -> Any:
+  """model.ts buildCanonicalAnnualReport: {report, profile, disclosures, eligibility, validation, entity_type, ixbrl}.
+  Raises 'Fiscal period not found' for a missing or foreign period."""
   raise PortStub(_AR + "model.ts:buildCanonicalAnnualReport")
+
+
+def annual_report_content_hash(model: Any) -> str:
+  """version-service.ts annualReportContentHash: the sha256 of what a version locks, the signing dates left out."""
+  raise PortStub(_AR + "version-service.ts:annualReportContentHash")
+
+
+def generate_ixbrl_document(ixbrl: Any) -> Any:
+  """ixbrl/document/generate.ts generateIxbrlDocument: {xhtml, ...} of a model's iXBRL input, K2 or K3 by its entry point."""
+  raise PortStub("src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument")
 
 
 def get_annual_report_capabilities(entity_type: Any, accounting_framework: Any, eligibility: Any) -> Any:

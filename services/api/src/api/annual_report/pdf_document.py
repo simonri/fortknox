@@ -191,8 +191,8 @@ def certificate_section(data: Mapping[str, Any], mode: ArsredovisningPdfMode, wo
   if mode == "signing" or report["agm_date"]:
     blocks.append(
       Text(
-        f"Undertecknad {CERTIFICATE_SIGNER}, närvarande vid {meeting}, intygar härmed att resultaträkningen och balansräkningen "
-        f"har fastställts på {words.meeting_noun} den {agm_date} och att {meeting} beslutade om disposition av {words.entity} "
+        f"Undertecknad {CERTIFICATE_SIGNER}, närvarande vid {meeting}, intygar härmed att resultaträkningen och balansräkningen " +
+        f"har fastställts på {words.meeting_noun} den {agm_date} och att {meeting} beslutade om disposition av {words.entity} " +
         "resultat i enlighet med vad som anges nedan."
       )
     )
@@ -200,7 +200,7 @@ def certificate_section(data: Mapping[str, Any], mode: ArsredovisningPdfMode, wo
       blocks.append(Text(PAPER_COPY_CERTIFICATION))
     blocks += [
       Text(
-        "Jag intygar också att årsredovisningen ger en rättvisande bild av företagets ställning och resultat samt att "
+        "Jag intygar också att årsredovisningen ger en rättvisande bild av företagets ställning och resultat samt att " +
         "förvaltningsberättelsen ger en rättvisande översikt över utvecklingen av företagets verksamhet, ställning och resultat."
       ),
       heading("Stämmans beslut om resultatdisposition"),

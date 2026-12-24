@@ -17,13 +17,7 @@ from typing import Any
 from api.annual_report.datering import arsredovisning_datering
 from api.annual_report.ixbrl.revisorspateckning import pateckning_datum, pateckning_lead, pateckning_mening
 from api.annual_report.pdf_document import BLANK_DATE, Block, Cell, Group, Row, Text, heading, place_prefix
-from api.annual_report.signature_pages import (
-  DRAFT_NO_SIGNERS,
-  DRAFT_SIGNATURES_NOTE,
-  E_SIGNING_SIGNATURES_NOTE,
-  ArsredovisningPdfMode,
-  signature_date,
-)
+from api.annual_report.signature_pages import DRAFT_NO_SIGNERS, DRAFT_SIGNATURES_NOTE, E_SIGNING_SIGNATURES_NOTE, ArsredovisningPdfMode, signature_date
 from api.annual_report.workflow_schemas import is_auditor_role
 from api.companies.entity_type import is_entity_type, revisorspateckning_lagrum
 
@@ -45,7 +39,7 @@ def _cite(lagrum: str | None) -> str:
 def draft_pateckning_note(lagrum: str | None) -> str:
   """The draft's note on the påteckning, citing the form's own provision, none when it has none."""
   return (
-    f"Utkast. Revisorn gör en hänvisning till revisionsberättelsen på årsredovisningen när revisionsberättelsen har lämnats{_cite(lagrum)}. "
+    f"Utkast. Revisorn gör en hänvisning till revisionsberättelsen på årsredovisningen när revisionsberättelsen har lämnats{_cite(lagrum)}. " +
     "Påteckningen med datum kommer med i den version som låses för underskrift."
   )
 
@@ -53,7 +47,7 @@ def draft_pateckning_note(lagrum: str | None) -> str:
 def e_signing_pateckning_note(lagrum: str | None) -> str:
   """The e-signing copy's note on the påteckning, citing the form's own provision, none when it has none."""
   return (
-    f"Revisorn gör sin hänvisning till revisionsberättelsen{_cite(lagrum)} när revisionsberättelsen har lämnats. "
+    f"Revisorn gör sin hänvisning till revisionsberättelsen{_cite(lagrum)} när revisionsberättelsen har lämnats. " +
     "Datum för påteckningen framgår av revisorns underskrift."
   )
 

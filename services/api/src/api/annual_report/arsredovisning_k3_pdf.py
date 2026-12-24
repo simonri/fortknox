@@ -9,14 +9,7 @@ Extends the K2 document with:
 from collections.abc import Mapping
 from typing import Any
 
-from api.annual_report.arsredovisning_pdf import (
-  KONTROLLBALANS_BLOCKS,
-  business_blocks,
-  cover_section,
-  fiscal_year_line,
-  flerarsoversikt_blocks,
-  header_left,
-)
+from api.annual_report.arsredovisning_pdf import KONTROLLBALANS_BLOCKS, business_blocks, cover_section, fiscal_year_line, flerarsoversikt_blocks, header_left
 from api.annual_report.equity_specification_pdf import equity_specification_block
 from api.annual_report.pdf_document import (
   ArsredovisningDocument,
