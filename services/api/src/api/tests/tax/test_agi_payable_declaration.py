@@ -103,9 +103,7 @@ class TestReadAgiPaymentPeriodConflict:
     conflict = await refusal(runs, own)
 
     assert [r["salary_run_id"] for r in conflict["details"]["other_runs"]] == [third, other]
-    assert conflict["messageSv"].startswith(
-      "Lönekörningarna för 2026-09 med utbetalning 2026-11-02 och 2026-10 med utbetalning 2026-11-05 hör också till"
-    )
+    assert conflict["messageSv"].startswith("Lönekörningarna för 2026-09 med utbetalning 2026-11-02 och 2026-10 med utbetalning 2026-11-05 hör också till")
     assert conflict["messageEn"].startswith("The salary runs for 2026-09 paid out 2026-11-02 and 2026-10 paid out 2026-11-05 also belong to")
 
   async def test_leaves_a_filed_declaration_alone_without_reading_a_run(self, runs: Runs, broken_statement: Callable[[str], None]) -> None:
