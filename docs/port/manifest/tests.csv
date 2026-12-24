@@ -5030,15 +5030,15 @@ tests/pg/audit-actor-from-session.pg.test.ts,pg_test,auth,3,141,done,"services/a
 tests/pg/audit-trace-and-rule-versions.pg.test.ts,pg_test,platform,12,228,done,services/api/src/api/tests/integrity/test_pg_audit_trace_and_rule_versions.py; cases 12/12
 tests/pg/autogiro.pg.test.ts,pg_test,platform,8,230,done,"services/api/src/api/tests/integrity/test_pg_autogiro.py; cases 7/8 (grants case dropped, PLAN 4.1 step 4)"
 tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,pg_test,tax,5,195,todo,
-tests/pg/bank-account-identity.pg.test.ts,pg_test,banking,5,136,todo,
+tests/pg/bank-account-identity.pg.test.ts,pg_test,banking,5,136,done,services/api/src/api/tests/banking/test_pg_bank_account_identity.py; cases 5/5
 tests/pg/bank-account-selection.pg.test.ts,pg_test,banking,41,772,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 42/42 (test_pg_bank_account_selection.py; the move onto a held ledger (crm#1021), the payee details that move with the account (crm#1445) and the first-sync window; the RPC grants case asserts no SQL function is left; the anon row is not ported (DECISIONS banking.tests.01))"
-tests/pg/bank-aggregator.pg.test.ts,pg_test,banking,27,433,todo,
-tests/pg/bank-anchor-audit.pg.test.ts,pg_test,banking,4,212,todo,
-tests/pg/bank-anchor-slice-direction.pg.test.ts,pg_test,banking,13,314,todo,
+tests/pg/bank-aggregator.pg.test.ts,pg_test,banking,27,433,done,services/api/src/api/tests/banking/test_pg_bank_aggregator.py; cases 27/27
+tests/pg/bank-anchor-audit.pg.test.ts,pg_test,banking,4,212,done,"services/api/src/api/tests/banking/test_pg_bank_anchor_audit.py; cases 4/4 (behandlingshistorik_sources needs_stub, reports.api.03)"
+tests/pg/bank-anchor-slice-direction.pg.test.ts,pg_test,banking,13,314,done,services/api/src/api/tests/banking/test_pg_bank_anchor_slice_direction.py; cases 13/13
 tests/pg/bank-balance-facts.pg.test.ts,pg_test,bookkeeping,5,275,done,services/api/src/api/tests/reconciliation/test_pg_bank_balance_facts.py; cases 5/5 (the check over the real books is needs_stub: api.reports.service.generate_trial_balance)
 tests/pg/bank-booking-context.pg.test.ts,pg_test,banking,18,279,done,"cases 18/18 (services/api/src/api/tests/banking/test_pg_bank_booking_context.py, 39 rows; the anon row of 'denies %s company locking and posting' is not ported, DECISIONS banking.tests.01; races on a scratch database)"
-tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,banking,2,162,todo,
-tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,banking,2,145,todo,
+tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,banking,2,162,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_ib_label_off_year_start.py; cases 2/2
+tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,banking,2,145,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py; cases 2/2
 tests/pg/bank-callback-finalization.pg.test.ts,pg_test,banking,20,254,done,"cases 20/20 (services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py, 36 rows; 'denies read and write access to %s' asserts no SQL function is left (the service-only grant); the 'disconnect' row of 'rejects a changed %s' is needs_stub(api.mcp.service.disconnect_bank_connection); DECISIONS banking.tests.01)"
 tests/pg/bank-callback-renewal-drops-account.pg.test.ts,pg_test,banking,5,148,done,ported early by banking.delta.19: cases 5/5 (services/api/src/api/tests/banking/test_pg_bank_callback_renewal_drops_account.py)
 tests/pg/bank-candidate-lines-read.pg.test.ts,pg_test,banking,3,355,todo,

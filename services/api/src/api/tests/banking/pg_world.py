@@ -22,6 +22,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
+from api.auth.bank_session_revocation import BankSessionRevocationError
 from api.bookkeeping.journal_rpc import RpcError
 from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.primary import CashAccountPrimaryError
@@ -31,9 +32,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-# The ports' RAISE ... USING ERRCODE (CashAccountRpcError, CashAccountPrimaryError, journal_rpc's RpcError) and the
-# database's own errors.
-REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, RpcError, DBAPIError)
+# The ports' RAISE ... USING ERRCODE (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, journal_rpc's
+# RpcError) and the database's own errors.
+REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, BankSessionRevocationError, RpcError, DBAPIError)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +49,7 @@ def refused_from(error: BaseException) -> Refused:
     return Refused(error.code, str(error), error.detail)
   if isinstance(error, RpcError):
     return Refused(error.code, str(error))
-  if isinstance(error, CashAccountPrimaryError):
+  if isinstance(error, CashAccountPrimaryError | BankSessionRevocationError):
     return Refused(error.sqlstate, str(error))
   if isinstance(error, DBAPIError):
     cause = error.orig.__cause__ if error.orig is not None else None

@@ -11622,15 +11622,15 @@ tests/pg/audit-actor-from-session.pg.test.ts,pg_test,api,141,auth,auth.tests.02,
 tests/pg/audit-trace-and-rule-versions.pg.test.ts,pg_test,api,228,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_audit_trace_and_rule_versions.py; cases 12/12 (against the kept request_trace_id, audit_log.trace_id default and categorization_templates_bump_version; request.headers set as PostgREST set it, cleared after the request's block since the test is one transaction; a service-role request is the user-less server path, withUserContext is as_user)"
 tests/pg/autogiro.pg.test.ts,pg_test,api,230,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_autogiro.py; cases 7/8 (the constraint, report-once and payer-number trigger cases as written; RLS reads through company_scope, +a row of each table so every SELECT policy names a test; the member/viewer settings writes needs_stub api.invoices.autogiro_service.save_autogiro_settings, which carries the INSERT/UPDATE policy; dropped under PLAN 4.1 step 4: the grants case and the 'members never delete a file' half)"
 tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,pg_test,api,195,tax,tax.tests.02,todo,
-tests/pg/bank-account-identity.pg.test.ts,pg_test,api,136,banking,banking.tests.04,todo,
+tests/pg/bank-account-identity.pg.test.ts,pg_test,api,136,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_account_identity.py
 tests/pg/bank-account-selection.pg.test.ts,pg_test,api,772,banking,banking.tests.01,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_pg_bank_account_selection.py
-tests/pg/bank-aggregator.pg.test.ts,pg_test,api,433,banking,banking.tests.04,todo,
-tests/pg/bank-anchor-audit.pg.test.ts,pg_test,api,212,banking,banking.tests.04,todo,
-tests/pg/bank-anchor-slice-direction.pg.test.ts,pg_test,api,314,banking,banking.tests.04,todo,
+tests/pg/bank-aggregator.pg.test.ts,pg_test,api,433,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_aggregator.py
+tests/pg/bank-anchor-audit.pg.test.ts,pg_test,api,212,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_anchor_audit.py
+tests/pg/bank-anchor-slice-direction.pg.test.ts,pg_test,api,314,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_anchor_slice_direction.py
 tests/pg/bank-balance-facts.pg.test.ts,pg_test,api,275,bookkeeping,bookkeeping.tests.04,done,services/api/src/api/tests/reconciliation/test_pg_bank_balance_facts.py; cases 5/5 (the check over the real books is needs_stub: api.reports.service.generate_trial_balance)
 tests/pg/bank-booking-context.pg.test.ts,pg_test,api,279,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_booking_context.py
-tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,api,162,banking,banking.tests.04,todo,
-tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,api,145,banking,banking.tests.04,todo,
+tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,api,162,banking,banking.tests.04,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_ib_label_off_year_start.py
+tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,api,145,banking,banking.tests.04,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py
 tests/pg/bank-callback-finalization.pg.test.ts,pg_test,api,254,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py
 tests/pg/bank-callback-renewal-drops-account.pg.test.ts,pg_test,api,148,banking,banking.tests.04,done,ported early by banking.delta.19: services/api/src/api/tests/banking/test_pg_bank_callback_renewal_drops_account.py
 tests/pg/bank-candidate-lines-read.pg.test.ts,pg_test,api,355,banking,banking.tests.04,todo,

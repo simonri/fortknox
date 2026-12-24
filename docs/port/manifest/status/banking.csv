@@ -1848,3 +1848,15 @@ files,src/components/transactions/__tests__/booking-dialog-uploads.test.ts,done,
 tests,src/components/transactions/__tests__/booking-dialog-uploads.test.ts,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
 chunks,banking.web.11,done,all 36 file rows closed in two parts
 chunks,banking.web.12,done,"all 3 file rows closed, each ported early (use-transaction-underlag by banking.delta.05, view-mode-storage and its test by banking.delta.01) and checked against the pin; cases 11/11"
+files,tests/pg/bank-account-identity.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_account_identity.py
+tests,tests/pg/bank-account-identity.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_account_identity.py; cases 5/5
+files,tests/pg/bank-aggregator.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_aggregator.py
+tests,tests/pg/bank-aggregator.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_aggregator.py; cases 27/27
+files,tests/pg/bank-anchor-audit.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_anchor_audit.py
+tests,tests/pg/bank-anchor-audit.pg.test.ts,done,"services/api/src/api/tests/banking/test_pg_bank_anchor_audit.py; cases 4/4 (behandlingshistorik_sources needs_stub, reports.api.03)"
+files,tests/pg/bank-anchor-slice-direction.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_anchor_slice_direction.py
+tests,tests/pg/bank-anchor-slice-direction.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_anchor_slice_direction.py; cases 13/13
+files,tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_ib_label_off_year_start.py
+tests,tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_ib_label_off_year_start.py; cases 2/2
+files,tests/pg/bank-bridge-moved-correction.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py
+tests,tests/pg/bank-bridge-moved-correction.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py; cases 2/2
