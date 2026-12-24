@@ -4384,14 +4384,14 @@ src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,salary,2,126,d
 src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,salary,4,181,done,cases 4/4 (test_run_calculation_hourly_total.py; real rows through payroll_fixtures.py)
 src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,salary,18,548,done,cases 18/18 (test_run_calculation_late_days.py; real rows through payroll_fixtures.py)
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,salary,2,64,done,cases 2/2 (test_run_calculate_route.py TestRunCalculationWithoutThePaymentYearsRates)
-src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,test,salary,2,175,todo,
-src/lib/salary/__tests__/run-calculation-procentregel-absence.test.ts,test,salary,3,155,todo,
-src/lib/salary/__tests__/run-calculation-query-count.test.ts,test,salary,8,301,todo,
-src/lib/salary/__tests__/run-calculation-text-rows.test.ts,test,salary,4,219,todo,
-src/lib/salary/__tests__/run-calculation-vacation-days.test.ts,test,salary,13,398,todo,
-src/lib/salary/__tests__/run-employees.test.ts,test,salary,40,805,delta,"delta b0b481b9d..f55bc8614: +255/-6; cases 29/29 (test_run_employees.py; real rows; fixed a date bind in set_run_employee_salary's calendar-day read); salary.delta.02 updated the cases its early port changed and added some of the new ones, the rest is open"
+src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,test,salary,2,175,done,cases 2/2 (test_run_calculation_premium_rules.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-procentregel-absence.test.ts,test,salary,3,155,done,cases 3/3 (test_run_calculation_procentregel_absence.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-query-count.test.ts,test,salary,8,301,done,"cases 8/8 (test_run_calculation_query_count.py; real rows through payroll_fixtures.py; the statements the driver sends are counted, 22 + one per employee as in the TS; the 1000-row paging case pins the rows past the thousandth)"
+src/lib/salary/__tests__/run-calculation-text-rows.test.ts,test,salary,4,219,done,cases 4/4 (test_run_calculation_text_rows.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-vacation-days.test.ts,test,salary,13,398,done,cases 13/13 (test_run_calculation_vacation_days.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-employees.test.ts,test,salary,40,805,done,cases 40/40 (test_run_employees.py; real rows; statement filters are pinned by the rows they must leave alone); at f55bc8614 by salary.delta.09
 src/lib/salary/__tests__/run-row-vacation.test.ts,test,salary,5,53,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
-src/lib/salary/__tests__/run-underlag.test.ts,test,salary,8,209,delta,delta b0b481b9d..f55bc8614: +27/-3; cases 7/7 (test_run_underlag.py; the 4-status it.each is parametrized)
+src/lib/salary/__tests__/run-underlag.test.ts,test,salary,8,209,done,cases 8/8 (test_run_underlag.py; the 4-status it.each is parametrized); at f55bc8614 by salary.delta.09
 src/lib/salary/__tests__/run-verifikat-reversal.test.ts,test,salary,11,126,todo,
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,salary,3,89,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
 src/lib/salary/__tests__/salary-entries.engine-input.test.ts,test,salary,6,447,todo,
@@ -4415,7 +4415,7 @@ src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,salary,19,516,t
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,423,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py); at f55bc8614 by salary.delta.08"
 src/lib/salary/__tests__/shift-premium-rules.test.ts,test,salary,22,354,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,done,cases 10/10 (test_tax_column.py)
-src/lib/salary/__tests__/tax-tables.test.ts,test,salary,34,474,delta,delta b0b481b9d..f55bc8614: +54/-0; cases 31/31 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch)
+src/lib/salary/__tests__/tax-tables.test.ts,test,salary,34,474,done,cases 34/34 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch); at f55bc8614 by salary.delta.09
 src/lib/salary/__tests__/text-rows.test.ts,test,salary,16,169,todo,
 src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,done,"cases 8/8 (test_update_run.py, with the cases Fortknox had before the TS test existed)"
 src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,todo,

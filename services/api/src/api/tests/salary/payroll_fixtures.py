@@ -139,6 +139,51 @@ def worked(employee_id: str, rows: Sequence[tuple[Any, ...]]) -> list[Row]:
   ]
 
 
+def benefit(benefit_id: str, employee_id: str, benefit_type: str, description: str, monthly_value: float, **fields: Any) -> Row:
+  return {
+    "id": benefit_id,
+    "employee_id": employee_id,
+    "benefit_type": benefit_type,
+    "description": description,
+    "monthly_value": monthly_value,
+    "is_active": True,
+    "valid_from": "2026-01-01",
+    "created_at": "2026-01-02T08:00:00Z",
+    **fields,
+  }
+
+
+def recurring(line_id: str, employee_id: str, item_type: str, description: str, amount: float, **fields: Any) -> Row:
+  return {
+    "id": line_id,
+    "employee_id": employee_id,
+    "item_type": item_type,
+    "description": description,
+    "amount": amount,
+    "is_active": True,
+    "valid_from": "2026-01-01",
+    "created_at": "2026-01-02T08:00:00Z",
+    **fields,
+  }
+
+
+def premium_rule(rule_id: str, name: str, days: list[int], start: str, end: str, percent: float | None, item_type: str, priority: int, **fields: Any) -> Row:
+  return {
+    "id": rule_id,
+    "name": name,
+    "applies_to_all_employees": True,
+    "applies_to_employee_ids": [],
+    "day_of_week": days,
+    "start_time": start,
+    "end_time": end,
+    "premium_percent": percent,
+    "item_type": item_type,
+    "priority": priority,
+    "is_active": True,
+    **fields,
+  }
+
+
 # Parents before children.
 _TABLES = (
   "employees",

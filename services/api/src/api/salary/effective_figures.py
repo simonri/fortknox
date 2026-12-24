@@ -1,18 +1,19 @@
 """Effective per-employee payroll figures: what the booking, the AGI and the bank file use once the review-step
-overrides are applied (port of src/lib/salary/effective-figures.ts, ported early by salary.delta.02).
+overrides are applied (port of src/lib/salary/effective-figures.ts, ported early by salary.delta.02;
+declaredAvgifterNote by salary.delta.09).
 
 The stored salary_run_employees columns keep the engine's raw values; every surface that shows a figure reads it here.
 The rules mirror salary_run_data_from_rows (salary_entries), which feeds the booking: an override replaces its figure,
 the net moves by the amount the tax override moves the tax, and an F-skatt payee's avgifter override is ignored (no
-underlag for arbetsgivaravgifter). declaredAvgifterNote is the run page's and comes with its chunk.
+underlag for arbetsgivaravgifter).
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from api.money import round_ore_double, to_double
-from api.salary.declared_avgifter import is_f_skatt_status
+from api.salary.declared_avgifter import declared_avgifter_for_run, is_f_skatt_status
 from api.salary.payment.effective_net import effective_net_payout_double
 
 
@@ -81,3 +82,24 @@ def effective_run_totals(rows: Iterable[Mapping[str, Any]]) -> EffectiveRunTotal
     totals.total_vacation_accrual = round_ore_double(totals.total_vacation_accrual + eff.vacation_accrual)
     totals.total_employer_cost = round_ore_double(totals.total_employer_cost + eff.employer_cost)
   return totals
+
+
+@dataclass(frozen=True, slots=True)
+class DeclaredAvgifterNote:
+  # The öre-exact sum of the per-employee avgifter.
+  computed: float
+  # Whole kronor: what the AGI declares and Skatteverket draws, and the underlag it is computed on.
+  declared: float
+  declared_underlag: float
+
+
+def declared_avgifter_note(rows: Sequence[Mapping[str, Any]], calculation_params: dict[str, Any] | None) -> DeclaredAvgifterNote | None:
+  """The run's öre-exact avgifter next to the whole-krona amount its AGI declares, for the "Deklarerad avgift (hela
+  kronor)" line (crm#1149): Skatteverket computes the avgift on whole-krona underlag with öretal dropped, so the
+  declared amount is usually a krona or so below the sum of the per-employee avgifter. The declared side is the call the
+  AGI generator files FK487 with, so the two cannot disagree. None when the two agree: nothing to explain."""
+  computed = effective_run_totals(rows).total_avgifter
+  declared = declared_avgifter_for_run(rows, calculation_params)
+  if declared.total_amount == computed:
+    return None
+  return DeclaredAvgifterNote(computed=computed, declared=declared.total_amount, declared_underlag=declared.total_underlag)
