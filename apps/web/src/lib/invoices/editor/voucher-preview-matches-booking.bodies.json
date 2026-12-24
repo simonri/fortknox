@@ -1,0 +1,288 @@
+{
+  "reported_f005": {
+    "write": {
+      "customer_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "invoice_date": "2026-10-26",
+      "due_date": "2026-11-25",
+      "currency": "SEK",
+      "document_type": "invoice",
+      "items": [
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 100000,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "accrual_period_start": "2026-09-01",
+          "accrual_period_end": "2026-09-30",
+          "accrual_balance_account": "1790"
+        }
+      ],
+      "ore_rounding": false,
+      "default_dimensions": {}
+    },
+    "preview": {
+      "invoiceNumber": "1043",
+      "invoiceDate": "2026-10-26",
+      "currency": "SEK",
+      "vatTreatment": "standard_25",
+      "vatRegistered": true,
+      "defaultVatRate": 25,
+      "items": [
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 100000,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "deduction_type": null,
+          "labor_hours": null,
+          "work_type": null,
+          "housing_designation": null,
+          "apartment_number": null,
+          "brf_org_number": null,
+          "accrual_period_start": "2026-09-01",
+          "accrual_period_end": "2026-09-30",
+          "accrual_balance_account": "1790",
+          "dimensions": null
+        }
+      ],
+      "defaultDimensions": {},
+      "entityType": "aktiebolag"
+    }
+  },
+  "mixed": {
+    "write": {
+      "customer_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "invoice_date": "2026-10-26",
+      "due_date": "2026-11-25",
+      "currency": "SEK",
+      "document_type": "invoice",
+      "items": [
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 100000,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "accrual_period_start": "2026-11-01",
+          "accrual_period_end": "2027-01-31",
+          "accrual_balance_account": "2970"
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 30000,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "accrual_period_start": "2026-08-01",
+          "accrual_period_end": "2026-09-30",
+          "accrual_balance_account": "1790",
+          "dimensions": {
+            "1": "KS1"
+          }
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 1200,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": "3041",
+          "accrual_period_start": null,
+          "accrual_period_end": null,
+          "accrual_balance_account": null
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 499.5,
+          "discount_percent": null,
+          "vat_rate": 12,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "accrual_period_start": null,
+          "accrual_period_end": null,
+          "accrual_balance_account": null,
+          "dimensions": {
+            "6": "P2"
+          }
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 800,
+          "discount_percent": 12.5,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "accrual_period_start": null,
+          "accrual_period_end": null,
+          "accrual_balance_account": null
+        }
+      ],
+      "ore_rounding": false,
+      "default_dimensions": {
+        "6": "P1"
+      }
+    },
+    "preview": {
+      "invoiceNumber": "1043",
+      "invoiceDate": "2026-10-26",
+      "currency": "SEK",
+      "vatTreatment": "standard_25",
+      "vatRegistered": true,
+      "defaultVatRate": 25,
+      "items": [
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 100000,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "deduction_type": null,
+          "labor_hours": null,
+          "work_type": null,
+          "housing_designation": null,
+          "apartment_number": null,
+          "brf_org_number": null,
+          "accrual_period_start": "2026-11-01",
+          "accrual_period_end": "2027-01-31",
+          "accrual_balance_account": "2970",
+          "dimensions": null
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 30000,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "deduction_type": null,
+          "labor_hours": null,
+          "work_type": null,
+          "housing_designation": null,
+          "apartment_number": null,
+          "brf_org_number": null,
+          "accrual_period_start": "2026-08-01",
+          "accrual_period_end": "2026-09-30",
+          "accrual_balance_account": "1790",
+          "dimensions": {
+            "1": "KS1"
+          }
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 1200,
+          "discount_percent": null,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": "3041",
+          "deduction_type": null,
+          "labor_hours": null,
+          "work_type": null,
+          "housing_designation": null,
+          "apartment_number": null,
+          "brf_org_number": null,
+          "accrual_period_start": null,
+          "accrual_period_end": null,
+          "accrual_balance_account": null,
+          "dimensions": null
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 499.5,
+          "discount_percent": null,
+          "vat_rate": 12,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "deduction_type": null,
+          "labor_hours": null,
+          "work_type": null,
+          "housing_designation": null,
+          "apartment_number": null,
+          "brf_org_number": null,
+          "accrual_period_start": null,
+          "accrual_period_end": null,
+          "accrual_balance_account": null,
+          "dimensions": {
+            "6": "P2"
+          }
+        },
+        {
+          "line_type": "product",
+          "description": "Konsulttid",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 800,
+          "discount_percent": 12.5,
+          "vat_rate": 25,
+          "article_id": null,
+          "sales_order_item_id": null,
+          "revenue_account": null,
+          "deduction_type": null,
+          "labor_hours": null,
+          "work_type": null,
+          "housing_designation": null,
+          "apartment_number": null,
+          "brf_org_number": null,
+          "accrual_period_start": null,
+          "accrual_period_end": null,
+          "accrual_balance_account": null,
+          "dimensions": null
+        }
+      ],
+      "defaultDimensions": {
+        "6": "P1"
+      },
+      "entityType": "aktiebolag"
+    }
+  }
+}

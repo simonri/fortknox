@@ -211,3 +211,22 @@ class TestPaymentTermsTexts:
       "Betalning inom 30 dagar."
     ]
     assert payment_terms_texts(None) == []
+
+  def test_names_the_texts_an_english_invoice_prints_the_english_ones_where_set(self) -> None:
+    texts = {
+      "invoice_credit_terms_text": "Betalning inom 30 dagar.",
+      "invoice_late_fee_text": "Dröjsmålsränta enligt räntelagen.",
+      "invoice_credit_terms_text_en": "Payment within 30 days.",
+      "invoice_late_fee_text_en": None,
+    }
+    assert payment_terms_texts(texts, "en") == ["Payment within 30 days.", "Dröjsmålsränta enligt räntelagen."]
+    assert payment_terms_texts(texts, "sv") == ["Betalning inom 30 dagar.", "Dröjsmålsränta enligt räntelagen."]
+
+  def test_leaves_the_late_payment_terms_out_on_a_rantefaktura_as_its_pdf_does(self) -> None:
+    texts = {
+      "invoice_credit_terms_text": "Betalning inom 30 dagar.",
+      "invoice_late_fee_text": "Dröjsmålsränta enligt räntelagen.",
+      "invoice_late_fee_text_en": "Interest on late payment.",
+    }
+    assert payment_terms_texts(texts, "sv", late_interest_invoice=True) == ["Betalning inom 30 dagar."]
+    assert payment_terms_texts(texts, "en", late_interest_invoice=True) == ["Betalning inom 30 dagar."]

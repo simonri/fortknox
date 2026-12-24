@@ -5,7 +5,9 @@ ONE line that says what the customer is asked to pay to and which QR code prints
 Built from the functions the PDF uses (build_invoice_payment_rows, resolve_invoice_payment_qr), so the line never
 promises what the page does not print. Pure.
 
-The browser renders these in Accounted (PaymentSummary); the web copy is the web chunk's (EXECUTOR web-copy rule).
+The browser renders these in Accounted (PaymentSummary): its copy is apps/web/src/lib/invoices/editor/payment-summary.ts,
+which also holds foreignPayeeChoice and foreignPayeeChoiceForDraft (what the editor and the send dialog offer; no
+server caller).
 """
 
 from collections.abc import Mapping
@@ -13,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from api.common.zod import js_trim
+from api.invoices.fine_print import invoice_fine_print
 from api.invoices.payment_accounts import company_with_invoice_payment_account, has_usable_invoice_payment_account, resolve_invoice_payment_account
 from api.invoices.payment_qr import ResolvedInvoicePaymentQr, resolve_invoice_payment_qr
 from api.invoices.payment_rows import InvoicePaymentRow, build_invoice_payment_rows, prints_payable_row
@@ -139,6 +142,8 @@ _REASONS: dict[str, tuple[str, str | None] | None] = {
   "mode_none": None,
   "not_payable": None,
   "partly_paid": None,
+  # Bankgirot debits an Autogiro invoice: no code is the point, not a gap.
+  "autogiro": None,
   "nothing_due": ("reason_nothing_due", None),
   "currency_not_sek": ("reason_currency", None),
   "no_org_number": ("reason_no_org_number", None),
@@ -178,8 +183,10 @@ def payment_reason(summary: EditorPaymentSummary, ctx: Mapping[str, Any]) -> dic
   return None if found is None else {"key": found[0], "action": found[1]}
 
 
-def payment_terms_texts(settings: Mapping[str, Any] | None) -> list[str]:
-  """paymentTermsTexts: Betalningsvillkor, then Dröjsmålsränta, each its first line; empty when neither is set."""
-  texts = [(settings or {}).get("invoice_credit_terms_text"), (settings or {}).get("invoice_late_fee_text")]
-  cleaned = [_clean(text.split("\n")[0] if text is not None else None) for text in texts]
+def payment_terms_texts(settings: Mapping[str, Any] | None, lang: str = "sv", *, late_interest_invoice: bool = False) -> list[str]:
+  """paymentTermsTexts: Betalningsvillkor, then Dröjsmålsränta, each its first line, in the document's language as the
+  PDF prints them (invoice_fine_print: the English text on an English invoice, else the Swedish one). Empty when the
+  company has set neither."""
+  fine_print = invoice_fine_print(settings, lang, late_interest_invoice=late_interest_invoice)
+  cleaned = [_clean(text.split("\n")[0] if text is not None else None) for text in (fine_print.credit_terms, fine_print.late_fee)]
   return [text for text in cleaned if text is not None]

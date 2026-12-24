@@ -33,7 +33,6 @@ from api.tests.parity.conftest import UNDEFINED
 # The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
 # pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
 # amounts on a half öre. invoicing re-records it at its delta (FOLLOWUPS).
-STALE_PIN = "invoicing fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until invoicing re-records it"
 
 
 def _int(n: Any) -> int:
@@ -323,8 +322,6 @@ def _js_args(value: Any) -> Any:
   return value
 
 
-# At f55bc8614 an unsaved preview books each ROT / RUT claim in whole kronor (computeLineDeductions, bookkeeping.delta.21).
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_editor_draft_send_lines(parity_fixture, assert_parity) -> None:
   """proposeDraftSendLines over 1,500 seeded editor forms: cleared, absent and string numbers, text rows, sub-öre
   quantities, prices and discounts, rates falling back to the customer's, every treatment, momsregistrerad or not,
@@ -332,7 +329,6 @@ def test_editor_draft_send_lines(parity_fixture, assert_parity) -> None:
   assert_parity(propose_draft_send_lines, parity_fixture("invoicing/editor_draft_send_lines.expected.json.gz"), args=lambda a: [_js_args(a[0])])
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_editor_credit_note_send_lines(parity_fixture, assert_parity) -> None:
   """proposeCreditNoteSendLines over 800 seeded originals: SEK and foreign with and without SEK twins or a rate,
   unnumbered and imported originals, deductions, dimension bags."""
@@ -354,7 +350,7 @@ _EDITOR_REASON_CONTEXTS = [
 def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
   """buildEditorPaymentSummary over 1,500 seeded editors (invoicing_editor_oracle.ts#paymentSummary): the projected
   summary, the line describeEditorPaymentSummary makes of it, paymentReason under every {lang, showOcr} and
-  paymentTermsTexts. purchasing's luhn helpers are owner stubs, run as their TS behavior while they are."""
+  paymentTermsTexts in both languages, on a räntefaktura or not. purchasing's luhn helpers are owner stubs, run as their TS behavior while they are."""
   install_owner_fakes(monkeypatch)
 
   def run(input_: dict[str, Any]) -> dict[str, Any]:
@@ -372,7 +368,7 @@ def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pyte
       },
       "parts": describe_editor_payment_summary(summary),
       "reasons": [payment_reason(summary, ctx) for ctx in _EDITOR_REASON_CONTEXTS],
-      "terms": payment_terms_texts(input_["settings"]),
+      "terms": [payment_terms_texts(input_["settings"], lang, late_interest_invoice=late) for lang in ("sv", "en") for late in (False, True)],
     }
 
   assert_parity(run, parity_fixture("invoicing/editor_payment_summary.expected.json.gz"), args=lambda a: [_js_args(a[0])])

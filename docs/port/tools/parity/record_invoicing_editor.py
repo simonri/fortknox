@@ -184,6 +184,8 @@ def settings(rng: random.Random) -> dict[str, object]:
     "ore_rounding": rng.choice([True, False, None]),
     "invoice_credit_terms_text": rng.choice([None, "Betalning inom 30 dagar.\nAndra raden.", "  ", "Netto 10"]),
     "invoice_late_fee_text": rng.choice([None, "Dröjsmålsränta enligt räntelagen.", " "]),
+    "invoice_credit_terms_text_en": rng.choice([None, "Payment within 30 days.\nSecond line.", " "]),
+    "invoice_late_fee_text_en": rng.choice([None, "Interest on late payment.", ""]),
   }
   if rng.random() < 0.35:
     s["invoice_payment_accounts"] = {rng.choice(["EUR", "USD", "SEK"]): account(rng)}

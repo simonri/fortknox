@@ -47,6 +47,10 @@ export function paymentSummary(input: EditorPaymentSummaryInput): unknown {
     },
     parts: describeEditorPaymentSummary(summary),
     reasons: CONTEXTS.map((ctx) => paymentReason(summary, ctx)),
-    terms: paymentTermsTexts(input.settings),
+    terms: (["sv", "en"] as const).flatMap((lang) =>
+      [false, true].map((lateInterestInvoice) =>
+        paymentTermsTexts(input.settings, lang, { lateInterestInvoice }),
+      ),
+    ),
   };
 }
