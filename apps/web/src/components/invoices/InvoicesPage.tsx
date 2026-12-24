@@ -131,11 +131,6 @@ import {
   segmentViewActive,
   statusPickerTabs,
 } from "@/lib/invoices/invoice-list-tabs";
-import {
-  fetchInvoiceRegisterCoverage,
-  type InvoiceRegisterCoverage,
-  NO_INVOICE_REGISTER_COVERAGE,
-} from "@/lib/reports/invoice-register-coverage";
 import { matchesInvoiceSearch } from "@/lib/invoices/invoice-search";
 import {
   isInvoiceTypeEnabled,
@@ -167,6 +162,11 @@ import {
 } from "@/lib/navigation/list-context";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import { useCompanySettings } from "@/lib/reference-data/hooks";
+import {
+  fetchInvoiceRegisterCoverage,
+  type InvoiceRegisterCoverage,
+  NO_INVOICE_REGISTER_COVERAGE,
+} from "@/lib/reports/invoice-register-coverage";
 import { resolveInitialMode } from "@/lib/ui-state/client";
 import { cn, formatDate, formatRowAmount } from "@/lib/utils";
 
