@@ -1901,3 +1901,12 @@ stubs,web:apps/web/src/components/payments/BankPaymentsAllowance.tsx BankPayment
 stubs,web:apps/web/src/components/payments/PaymentAccountPicker.tsx rememberPaymentAccount,done,banking's own port replaced salary's copy at the merge of origin/master (banking.tests.05): apps/web/src/components/payments/PaymentAccountPicker.tsx
 stubs,web:apps/web/src/components/payments/payments-client.ts previewSalaryBankPayment,done,banking's own port replaced salary's copy at the merge of origin/master (banking.tests.05): apps/web/src/components/payments/payments-client.ts
 stubs,web:apps/web/src/lib/payments/bank-days.ts,done,banking's own port replaced salary's copy at the merge of origin/master (banking.tests.05): apps/web/src/lib/payments/bank-days.ts
+files,tests/pg/bulk-book-link-bank-leg-room.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bulk_book_link_bank_leg_room.py
+tests,tests/pg/bulk-book-link-bank-leg-room.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bulk_book_link_bank_leg_room.py; cases 10/10
+files,tests/pg/cash-account-ledger-evidence.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_account_ledger_evidence.py
+tests,tests/pg/cash-account-ledger-evidence.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_account_ledger_evidence.py; cases 22/23: the anon EXECUTE grant case is dropped (no roles or grants in Fortknox); the route's 401 is in test_ledger_suggestions_route.py
+files,tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py
+tests,tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py; cases 7/8: the repair of stale copies replays the migration's one-time cleanup; Fortknox starts fresh
+files,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py
+tests,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
+chunks,banking.tests.05,done,

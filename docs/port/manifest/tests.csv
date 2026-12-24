@@ -5088,7 +5088,7 @@ tests/pg/building-tax-plan.pg.test.ts,pg_test,billing,5,138,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,done,services/api/src/api/tests/banking/test_pg_bulk_book_cash_account_ledger.py; cases 15/15
 tests/pg/bulk-book-commit-attribution.pg.test.ts,pg_test,bookkeeping,4,175,done,services/api/src/api/tests/banking/test_pg_bulk_book_commit_attribution.py; cases 4/4
 tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,ledger,4,219,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_dimensions.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
-tests/pg/bulk-book-link-bank-leg-room.pg.test.ts,pg_test,banking,10,330,todo,
+tests/pg/bulk-book-link-bank-leg-room.pg.test.ts,pg_test,banking,10,330,done,services/api/src/api/tests/banking/test_pg_bulk_book_link_bank_leg_room.py; cases 10/10
 tests/pg/bulk-book-link-several-dates.pg.test.ts,pg_test,platform,5,225,done,services/api/src/api/tests/integrity/test_pg_bulk_book_link_several_dates.py; cases 5/5 (3 behind_pin: banking.delta.19)
 tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,ledger,4,240,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_mixed_currency.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,banking,6,200,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 6/6 (test_pg_bulk_book_transactions.py; only the SQL signature of the grants case changed: no SQL function here; TestBulkBookTransactionsServiceActor; the no JWT context case is a strict xfail (DECISIONS banking.api.02))
@@ -5102,11 +5102,11 @@ tests/pg/capability-collections-seed.pg.test.ts,pg_test,platform,5,281,done,serv
 tests/pg/capability-signing-seed.pg.test.ts,pg_test,corporate,4,180,todo,
 tests/pg/capital-events.pg.test.ts,pg_test,platform,12,241,done,services/api/src/api/tests/integrity/test_pg_capital_events.py; cases 12/12
 tests/pg/card-account-kind.pg.test.ts,pg_test,platform,16,301,done,"services/api/src/api/tests/integrity/test_pg_card_account_kind.py; cases 16/16, 2 needs_stub (agent.api.02)"
-tests/pg/cash-account-ledger-evidence.pg.test.ts,pg_test,banking,23,638,todo,
+tests/pg/cash-account-ledger-evidence.pg.test.ts,pg_test,banking,23,638,done,services/api/src/api/tests/banking/test_pg_cash_account_ledger_evidence.py; cases 22/23: the anon EXECUTE grant case is dropped (no roles or grants in Fortknox); the route's 401 is in test_ledger_suggestions_route.py
 tests/pg/cash-account-promotion.pg.test.ts,pg_test,banking,19,317,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_cash_account_promotion.py, 27 rows; the anon and missing-subject movability probes and the anonymous half of 'denies anonymous and unrelated-company callers' are not ported, the hidden-anchor case runs without its RLS policy; DECISIONS banking.tests.01)"
 tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,banking,28,439,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 28/28 (test_pg_cash_account_twin_heal.py; the service account actor and the balance_reference observations)
 tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,banking,9,298,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 9/9 (test_pg_cash_accounts_invoice_payee.py; upstream only moved setActiveCompany into fixtures: no change)
-tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,pg_test,banking,8,266,todo,
+tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,pg_test,banking,8,266,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py; cases 7/8: the repair of stale copies replays the migration's one-time cleanup; Fortknox starts fresh
 tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,banking,13,338,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 13/13 (test_pg_cash_accounts_routing_audit.py; upstream only moved setActiveCompany into fixtures: no change)
 tests/pg/cash-forecast-rows.pg.test.ts,pg_test,platform,10,253,done,"services/api/src/api/tests/integrity/test_pg_cash_forecast_rows.py; cases 10/10, 3 needs_stub (reports.api.11)"
 tests/pg/cash-history-observers.pg.test.ts,pg_test,platform,7,151,done,"services/api/src/api/tests/integrity/test_pg_cash_history_observers.py; cases 9/9 (manifest counts 7: its counter misses it.each<Writer>(...)); 17 runnable instances, the coordination cases on two raw connections to a module-scoped scratch database copied from the template; the anon EXECUTE half of the nonexistent-company case dropped under PLAN 4.1 step 4"
@@ -5120,7 +5120,7 @@ tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,servi
 tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
-tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,todo,
+tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 2 needs_stub (invoicing, agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
 tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,done,"services/api/src/api/tests/integrity/test_pg_collection_daily_batch.py; cases 13/13, 5 needs_stub (agent.api.15), the grants half of one case dropped"
