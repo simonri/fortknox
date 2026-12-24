@@ -13,45 +13,52 @@ per person and two attesters from an amount, applied under the invoice's lock wh
      the key's ceiling; a session cannot attest as someone else;
   6. the policy and its limits are saved together, by an owner or admin only, and every limit change is in audit_log.
 
-The dashboard and the link run through their routes. The v1 door is stood in for by the call its route makes
-(public_api.api.08), and while commit_pending_operation is agent's stub a stand-in approves the operation the MCP tool
-stages. The TS called two of the SQL functions as a session; they are Python services here, so those cases go through the
-routes a session has, and the EXECUTE grants of Supabase's roles are gone (PLAN 4.1 step 4).
+The doors are attest_world's: the v1 door and, while it is agent's stub, commit_pending_operation are stood in for. The
+TS called two of the SQL functions as a session; they are Python services here, so those cases go through the routes a
+session has, and the EXECUTE grants of Supabase's roles are gone (PLAN 4.1 step 4).
 """
 
 import asyncio
 import json
 import random
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import httpx
 import pytest
 import pytest_asyncio
-import structlog
 from api.agent import service as agent
-from api.auth.schemas import UserInfo
-from api.bookkeeping.actor_context import CommitActor, run_with_actor
-from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
-from api.common.db import DBContext, set_session_context
 from api.common.db.postgres import create_async_engine
-from api.common.route_context import request_user
-from api.common.token_rate_limit import create_token_rate_limiter
-from api.supplier_invoices import attest_link_route, attest_service
-from api.supplier_invoices.attest_links import mint_attest_link
-from api.supplier_invoices.attest_policy_read import load_attest_blocked_invoice_ids
-from api.supplier_invoices.attest_service import approve_supplier_invoice, personal_attest_cap
+from api.supplier_invoices import attest_service
 from api.tests.assets.test_pg_asset_depreciation_atomic import backend_pid, committed, guarded, wait_until_blocked_on_lock
-from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, scalar, seed_company, set_active_company
+from api.tests.fixtures.pg import as_user, insert_user, refused, scalar
 from api.tests.fixtures.scratch import scratch_database
 from api.tests.ledger.conftest import anonymous
 from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.tests.purchasing.attest_fakes import recorded_decisions
+from api.tests.purchasing.attest_world import (
+  ATTESTED,
+  Doors,
+  World,
+  add_limit,
+  add_policy,
+  answers,
+  approve_by_v1,
+  blocked,
+  commit_pending_operation,
+  has,
+  load_twins,
+  marker,
+  python_ruling,
+  registered_invoice,
+  seed_world,
+  set_policy,
+  shape,
+  sql_ruling,
+  trail,
+)
 from api.tests.purchasing.si_fakes import rows
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -59,207 +66,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-RULING_SQL = (Path(__file__).parent / "accounted_attest_ruling.sql").read_text()
 CASES = 220
 SEED = 135
-log = structlog.get_logger("test")
-
-
-@dataclass(frozen=True)
-class World:
-  """A company under faktureringsmetoden with the people of the issue: the owner (an admin of the books), Anna the
-  controller, Bo the CEO, Cilla who registers the invoices, and Vera, a viewer (the external bookkeeper who only
-  reads)."""
-
-  owner: str
-  anna: str
-  bo: str
-  cilla: str
-  vera: str
-  company_id: UUID
-  supplier_id: str
-
-
-async def seed_world(session: AsyncSession) -> World:
-  s = await seed_company(session)
-  anna, bo, cilla, vera = [await insert_user(session) for _ in range(4)]
-  for user_id in (anna, bo, cilla):
-    await insert_company_member(session, s.company_id, user_id, "member")
-  await insert_company_member(session, s.company_id, vera, "viewer")
-  for user_id in (s.user_id, anna, bo, cilla, vera):
-    await set_active_company(session, user_id, s.company_id)
-  await session.execute(
-    text("""
-      INSERT INTO company_settings (company_id, entity_type, vat_registered, accounting_method) VALUES (:c, 'aktiebolag', true, 'accrual')
-      ON CONFLICT (company_id) DO UPDATE SET accounting_method = EXCLUDED.accounting_method
-    """),
-    {"c": s.company_id},
-  )
-  supplier_id = await scalar(
-    session, "INSERT INTO suppliers (user_id, company_id, name) VALUES (:u, :c, 'Kontorsvaror AB') RETURNING id", u=s.user_id, c=s.company_id
-  )
-  return World(str(s.user_id), str(anna), str(bo), str(cilla), str(vera), s.company_id, str(supplier_id))
-
-
-async def registered_invoice(session: AsyncSession, w: World, total: Decimal | int, *, registrant: str | None = None, **columns: Any) -> str:
-  """An unattested invoice Cilla registered, due well ahead."""
-  invoice_id, amount = str(uuid4()), Decimal(total)
-  await session.execute(
-    text("""
-      INSERT INTO supplier_invoices
-        (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date,
-         subtotal, vat_amount, total, remaining_amount, currency, total_sek, exchange_rate)
-      VALUES (:id, :u, :c, :s, floor(random() * 1000000)::int, :number, '2026-10-01', '2099-12-31',
-              :subtotal, :vat, :total, :total, :currency, :total_sek, :exchange_rate)
-    """),
-    {
-      "id": invoice_id,
-      "u": registrant or w.cilla,
-      "c": w.company_id,
-      "s": w.supplier_id,
-      "number": f"F-{invoice_id[:8]}",
-      "subtotal": amount * Decimal("0.8"),
-      "vat": amount * Decimal("0.2"),
-      "total": amount,
-      "currency": "SEK",
-      "total_sek": None,
-      "exchange_rate": None,
-      **columns,
-    },
-  )
-  return invoice_id
-
-
-async def add_limit(session: AsyncSession, w: World, user_id: str, amount: int | None, scope: str = "supplier_invoice") -> None:
-  await session.execute(
-    text("INSERT INTO company_attest_limits (company_id, user_id, scope, max_amount_sek, updated_by) VALUES (:c, :u, :scope, :amount, :owner)"),
-    {"c": w.company_id, "u": user_id, "scope": scope, "amount": amount, "owner": w.owner},
-  )
-
-
-async def add_policy(
-  session: AsyncSession, w: World, *, anna_limit: int | None = None, two_step: int | None = None, mode: str = "any", attesters: list[str] | None = None
-) -> None:
-  """The policy of the issue, as an owner saves it: Anna and Bo attest, Anna up to `anna_limit` kr, Bo without a limit,
-  and two attesters from `two_step` kr."""
-  await session.execute(
-    text("""
-      INSERT INTO company_attest_policies (company_id, enabled, threshold_amount, mode, attesters, preparer_may_attest, two_step_from_sek, updated_by)
-      VALUES (:c, true, NULL, :mode, CAST(:attesters AS uuid[]), false, :two_step, :owner)
-    """),
-    {"c": w.company_id, "mode": mode, "attesters": attesters or [w.anna, w.bo], "two_step": two_step, "owner": w.owner},
-  )
-  if anna_limit is not None:
-    await add_limit(session, w, w.anna, anna_limit)
-
-
-async def set_policy(session: AsyncSession, w: World, column: str, value: Any) -> None:
-  value_sql = "CAST(:v AS uuid[])" if column == "attesters" else ":v"
-  await session.execute(text(f"UPDATE company_attest_policies SET {column} = {value_sql} WHERE company_id = :c"), {"c": w.company_id, "v": value})
-
-
-async def marker(session: AsyncSession, invoice_id: str) -> tuple[str, bool, str | None]:
-  """The invoice's status, whether approved_at is set, and approved_by."""
-  [row] = await rows(session, "SELECT status, approved_at, approved_by FROM supplier_invoices WHERE id = :id", id=invoice_id)
-  return row["status"], row["approved_at"] is not None, str(row["approved_by"]) if row["approved_by"] else None
-
-
-type TrailRow = tuple[str, str, str, int | None, str | None, str | None]
-
-
-async def trail(session: AsyncSession, invoice_id: str) -> list[TrailRow]:
-  """(user, decision, source, step, limit in SEK, amount in SEK) of every decision, oldest first."""
-  found = await rows(
-    session,
-    """SELECT user_id::text, decision, source, step, limit_sek::text, amount_sek::text
-         FROM supplier_invoice_attestations WHERE supplier_invoice_id = :id ORDER BY decided_at, step NULLS LAST""",
-    id=invoice_id,
-  )
-  return [(r["user_id"], r["decision"], r["source"], r["step"], r["limit_sek"], r["amount_sek"]) for r in found]
-
-
-async def blocked(session: AsyncSession, w: World, invoice_id: str) -> bool:
-  return invoice_id in await load_attest_blocked_invoice_ids(session, w.company_id, [invoice_id])
-
-
-def has(actual: Any, expected: Any) -> bool:
-  """toMatchObject."""
-  if isinstance(expected, dict):
-    return isinstance(actual, dict) and all(key in actual and has(actual[key], value) for key, value in expected.items())
-  return bool(actual == expected)
-
-
-def answers(response: httpx.Response, status: int, body: dict[str, Any]) -> bool:
-  assert response.status_code == status, response.text
-  assert has(response.json(), body), response.text
-  return True
-
-
-@dataclass(frozen=True)
-class Doors:
-  """The signed-in doors, as any member, and the mail's link."""
-
-  app: FastAPI
-  client: httpx.AsyncClient
-  session: AsyncSession
-
-  async def request(self, user_id: str, method: str, url: str, **kwargs: Any) -> httpx.Response:
-    override = self.app.dependency_overrides[request_user]
-    signed_in = UserInfo(sub=f"auth0|{user_id}", email=f"pg-real-{user_id}@test.invalid", name=None, picture=None)
-    self.app.dependency_overrides[request_user] = lambda: signed_in
-    try:
-      return await self.client.request(method, url, **kwargs)
-    finally:
-      self.app.dependency_overrides[request_user] = override
-      # The request's session is the test's: what the test writes next is not the signed-in member's.
-      await set_session_context(self.session, DBContext())
-
-  async def approve(self, user_id: str, invoice_id: str, **kwargs: Any) -> httpx.Response:
-    """The dashboard's Attestera."""
-    return await self.request(user_id, "POST", f"/supplier-invoices/{invoice_id}/approve", **kwargs)
-
-  async def reject(self, user_id: str, invoice_id: str) -> httpx.Response:
-    """The dashboard's Neka."""
-    return await self.request(user_id, "POST", f"/supplier-invoices/{invoice_id}/reject", json={"comment": "Fel belopp"})
-
-  async def approve_by_link(self, w: World, user_id: str, invoice_id: str) -> httpx.Response:
-    """The attester's Godkänn from the mail."""
-    link = await mint_attest_link(self.session, w.company_id, invoice_id, user_id)
-    return await anonymous(self.app, "POST", f"/attest/{link.token}/decision", json={"decision": "approve"})
-
-
-@pytest.fixture
-def doors(app: FastAPI, client: httpx.AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Iterator[Doors]:
-  monkeypatch.setattr(attest_link_route, "limiter", create_token_rate_limiter(max=30, window_ms=600_000))
-  with recorded_decisions(monkeypatch):
-    yield Doors(app, client, session)
-
-
-ATTESTED = {"data": {"status": "approved", "attest": {"approved": True, "required": True, "satisfied": True}}}
-
-
-def shape(ruling: Mapping[str, Any]) -> tuple[Any, ...]:
-  """What both sides say of an approval: the kind, code and reason, whether it completes the policy, its step, the limit
-  that applied and, over it, the invoice's amount."""
-
-  def number(value: Any) -> Decimal | None:
-    return None if value is None else Decimal(str(value))
-
-  return (
-    ruling["kind"],
-    ruling.get("code"),
-    ruling.get("reason"),
-    ruling.get("satisfies"),
-    ruling.get("step"),
-    number(ruling.get("limit_sek")),
-    number(ruling.get("amount_sek")) if ruling.get("code") == "ATTEST_LIMIT_EXCEEDED" else None,
-  )
 
 
 class TestTheSqlRulesAndThePythonRulesAgree:
   async def test_rules_alike_on_generated_cases_policy_limits_two_steps_rounds_registrant_members_and_keys(self, session: AsyncSession) -> None:
-    for statement in RULING_SQL.split("-- @@statement"):
-      await (await session.connection()).exec_driver_sql(statement)
+    await load_twins(session, "accounted_attest_ruling.sql")
     w = await seed_world(session)
     departed = str(await insert_user(session))
     people = [w.owner, w.anna, w.bo, w.cilla, w.vera, departed]
@@ -276,25 +89,8 @@ class TestTheSqlRulesAndThePythonRulesAgree:
       for actor in people:
         for via_key in (False, True):
           ceiling = rng.choice([None, 30000, 70000]) if via_key else None
-          theirs = shape(
-            await scalar(
-              session,
-              "SELECT pg_temp.supplier_invoice_attest_ruling(CAST(:c AS uuid), CAST(:id AS uuid), CAST(:u AS uuid), :via_key, CAST(:ceiling AS numeric))",
-              c=str(w.company_id),
-              id=invoice_id,
-              u=actor,
-              via_key=via_key,
-              ceiling=ceiling,
-            )
-          )
-
-          async def rule(actor: str = actor, facts: Any = facts) -> dict[str, Any]:
-            return attest_service._rule(facts, actor)
-
-          credential = (
-            CommitActor(type="api_key", unattended_commit_limit=None if ceiling is None else Decimal(ceiling)) if via_key else CommitActor(type="user")
-          )
-          ours = shape(await run_with_actor(credential, rule))
+          theirs = shape(await sql_ruling(session, "supplier_invoice_attest_ruling", w, invoice_id, actor, via_key=via_key, ceiling=ceiling))
+          ours = shape(await python_ruling(facts, actor, via_key=via_key, ceiling=ceiling))
           outcomes.add("/".join(part for part in theirs[:3] if part))
           if ours != theirs:
             mismatches.append({"case": case, "actor": people.index(actor), "via_key": via_key, "ceiling": ceiling, "sql": theirs, "python": ours})
@@ -556,34 +352,7 @@ class TestConcurrentAttestsTakeTurnsOnTheInvoice:
       assert [row[0] for row in await trail(s, invoice_id)] == [w.anna]
 
 
-async def commit_pending_operation(
-  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
-) -> dict[str, Any]:
-  """commit.ts commitPendingOperation in brief, for an approve_supplier_invoice: a key's approval over the lower of the
-  key's ceiling and the person's attest limit leaves the operation pending; any other attests as the approver."""
-  assert operation["operation_type"] == "approve_supplier_invoice"
-  invoice_id, by_key = operation["params"]["supplier_invoice_id"], actor["type"] in ("api_key", "mcp_oauth", "service_account")
-  if by_key:
-    caps = [actor["unattendedCommitLimit"], await personal_attest_cap(session, company_id, str(user_id), invoice_id)]
-    limit = min((cap for cap in caps if cap), default=None)
-    attempted = operation["preview_data"]["total_sek"]
-    if limit is not None and attempted > limit:
-      refusal = {"code": "UNATTENDED_COMMIT_LIMIT_EXCEEDED", "operation_status": "pending"}
-      return {"status": "failed", **refusal, "unattended_limit": {"attempted": attempted, "limit": limit}}
-  ctx = OperationContext(session, UUID(str(company_id)), UUID(str(user_id)), log)
-  outcome = await run_with_actor(CommitActor(type=actor["type"]), lambda: approve_supplier_invoice(ctx, invoice_id, source="mcp"))
-  assert outcome.ok, outcome
-  await session.execute(text("UPDATE pending_operations SET status = 'committed' WHERE id = :id"), {"id": operation["id"]})
-  return {"status": "committed", "data": {"supplier_invoice_id": invoice_id, "status": outcome.data["invoice"]["status"]}}
-
-
 class TestEveryDoorAndTheKeyCappedByTheLowerOfTheLimitAndItsCeiling:
-  async def _approve_by_v1(self, session: AsyncSession, w: World, user_id: str, ceiling: int, invoice_id: str) -> OperationOutcome:
-    """POST /api/v1/companies/{companyId}/supplier-invoices/{id}/approve with a key of `user_id`."""
-    key = CommitActor(type="api_key", label="Attestnyckel", unattended_commit_limit=Decimal(ceiling), user_id=UUID(user_id))
-    ctx = OperationContext(session, w.company_id, UUID(user_id), log)
-    return await run_with_actor(key, lambda: approve_supplier_invoice(ctx, invoice_id, source="api"))
-
   async def test_v1_a_key_attests_nothing_above_the_lower_of_the_persons_limit_and_its_ceiling_within_both_it_attests(
     self, doors: Doors, session: AsyncSession
   ) -> None:
@@ -594,7 +363,7 @@ class TestEveryDoorAndTheKeyCappedByTheLowerOfTheLimitAndItsCeiling:
 
     # The key's ceiling is the lower: refused before the rules, as every v1 door that attests (#125).
     over_ceiling = await registered_invoice(session, w, 15000)
-    by_low_key = await self._approve_by_v1(session, w, w.anna, low_key, over_ceiling)
+    by_low_key = await approve_by_v1(session, w, w.anna, low_key, over_ceiling)
     assert (by_low_key.ok, by_low_key.code, by_low_key.details) == (False, "UNATTENDED_COMMIT_LIMIT_EXCEEDED", {"attempted": 15000, "limit": 10000})
     assert await trail(session, over_ceiling) == []
     # In the app the same person attests it: 15 000 kr is within her own limit.
@@ -602,14 +371,14 @@ class TestEveryDoorAndTheKeyCappedByTheLowerOfTheLimitAndItsCeiling:
 
     # The person's limit is the lower: through the key she gives no step above it, not even the first of two.
     over_limit = await registered_invoice(session, w, 30000)
-    by_high_key = await self._approve_by_v1(session, w, w.anna, high_key, over_limit)
+    by_high_key = await approve_by_v1(session, w, w.anna, high_key, over_limit)
     assert (by_high_key.ok, by_high_key.code) == (False, "ATTEST_LIMIT_EXCEEDED")
     assert by_high_key.details == {"reason": "key_limit", "limit_sek": 20000, "amount_sek": 30000}
     assert await trail(session, over_limit) == []
     assert answers(await doors.approve(w.anna, over_limit), 200, {"data": {"attest": {"approved": False, "steps": 2}}})
 
     within = await registered_invoice(session, w, 8000)
-    assert (await self._approve_by_v1(session, w, w.anna, low_key, within)).ok
+    assert (await approve_by_v1(session, w, w.anna, low_key, within)).ok
     assert await trail(session, within) == [(w.anna, "approved", "api", 1, "10000.00", "8000.00")]
 
   async def test_mcp_the_agents_attest_over_the_persons_limit_waits_for_a_person_who_attests_it(
