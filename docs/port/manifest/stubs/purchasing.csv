@@ -69,3 +69,6 @@ api.agent.service.warned,agent,purchasing.delta.11,"src/lib/suggestion-log/check
 api.agent.service.result_accounts,agent,purchasing.delta.11,"src/lib/suggestion-log/inbox-classify.ts:resultAccounts (value stub, the TS body; agent.api.26)"
 api.agent.service.recover_stuck_committing_operations,agent,purchasing.api.07,src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations (agent.api.13; the attest mail cron catches it)
 api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher,invoicing,purchasing.api.07,src/lib/invoices/supplier-voucher-unlink.ts:unlinkSupplierInvoiceFromVoucher (invoicing.api.27)
+api.invoices.register_booked_rules,invoicing,purchasing.api.10,"src/lib/invoices/register-booked-rules.ts: everything but rateGivingBack (behaving stub, the TS body; port/invoicing holds rate_giving_back in the same file: keep both at the merge; invoicing.api.26)"
+api.invoices.register_booked_invoice_mode.REGISTER_BOOKED_INVOICE_MODE,invoicing,purchasing.api.10,src/lib/invoices/register-booked-invoice-mode.ts:REGISTER_BOOKED_INVOICE_MODE (value stub; invoicing.api.26)
+api.invoices.supplier_invoice_payment_row.record_supplier_invoice_payment_row,invoicing,purchasing.api.10,"src/lib/invoices/supplier-invoice-payment-row.ts:recordSupplierInvoicePaymentRow (behaving stub, the TS body; invoicing.api.27)"

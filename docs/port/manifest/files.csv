@@ -10544,8 +10544,8 @@ src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,api,67
 src/lib/supplier-invoices/__tests__/pending-registration.test.ts,test,api,82,purchasing,purchasing.api.10,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/pending-registration.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 7/7"
 src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,api,107,purchasing,purchasing.api.06,done,"apps/web/src/lib/supplier-invoices/planted-rows.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 12/12"
 src/lib/supplier-invoices/__tests__/reading-rows.test.ts,test,api,1006,purchasing,purchasing.api.10,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/reading-rows.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 81/81"
-src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,test,api,110,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/__tests__/register-booked.test.ts,test,api,899,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,test,api,110,purchasing,purchasing.api.10,done,ported: services/api/src/api/tests/purchasing/test_reference_reuse_notice.py; cases 5/5
+src/lib/supplier-invoices/__tests__/register-booked.test.ts,test,api,899,purchasing,purchasing.api.10,done,ported: services/api/src/api/tests/purchasing/test_register_booked.py; cases 34/34
 src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,api,434,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,api,160,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/__tests__/released-underlag.test.ts,test,api,396,purchasing,purchasing.api.10,done,ported early by purchasing.delta.11: services/api/src/api/tests/purchasing/test_released_underlag.py; cases 32/32 (against real rows)
@@ -10606,8 +10606,8 @@ src/lib/supplier-invoices/payment-details-backfill.ts,lib,api,83,purchasing,purc
 src/lib/supplier-invoices/pending-registration.ts,lib,api,47,purchasing,purchasing.api.10,done,ported early by purchasing.delta.04: web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/pending-registration.ts
 src/lib/supplier-invoices/planted-rows.ts,lib,api,59,purchasing,purchasing.api.06,done,"apps/web/src/lib/supplier-invoices/planted-rows.ts (web only; at f55bc8614, purchasing.delta.04)"
 src/lib/supplier-invoices/reading-rows.ts,lib,api,358,purchasing,purchasing.api.10,done,ported early by purchasing.delta.04: web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/reading-rows.ts
-src/lib/supplier-invoices/reference-reuse-notice.ts,lib,api,95,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/register-booked.ts,lib,api,838,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/reference-reuse-notice.ts,lib,api,95,purchasing,purchasing.api.10,done,services/api/src/api/supplier_invoices/reference_reuse_notice.py
+src/lib/supplier-invoices/register-booked.ts,lib,api,838,purchasing,purchasing.api.10,done,services/api/src/api/supplier_invoices/register_booked.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api10.py
 src/lib/supplier-invoices/registration-first.ts,lib,api,445,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/registration-reversal.ts,lib,api,103,purchasing,purchasing.api.10,todo,
 src/lib/supplier-invoices/released-underlag.ts,lib,api,434,purchasing,purchasing.api.10,done,"ported early by purchasing.delta.02, purchasing.delta.10 and purchasing.delta.11: services/api/src/api/supplier_invoices/released_underlag.py at f55bc8614, whole file"
