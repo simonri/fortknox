@@ -114,7 +114,6 @@ class TestTheVatInsideAGrossAmountVatFirstNetAsWhatIsLeft:
     )
     assert dto["lines"][0]["lineExtensionAmount"]["value"] == 1.12
 
-  @pytest.mark.needs_stub("api.supplier_invoices.total_first.row_net_from_invoice_totals")
   def test_the_total_first_row_of_a_supplier_invoice(self) -> None:
     assert total_first.row_net_from_invoice_totals(total=1.26, vat=None, rate=0.12, reverse_charge=False) == 1.12
     assert total_first.row_net_from_invoice_totals(total=0.14, vat=None, rate=0.12, reverse_charge=False) == 0.12

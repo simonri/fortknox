@@ -570,7 +570,7 @@ files,src/lib/supplier-invoices/reading-rows.ts,done,ported early by purchasing.
 files,src/lib/supplier-invoices/pending-registration.ts,done,ported early by purchasing.delta.04: web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/pending-registration.ts
 files,src/lib/supplier-invoices/duplicate-lookup-query.ts,done,ported early by purchasing.delta.04: web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/duplicate-lookup-query.ts
 files,src/lib/supplier-invoices/limited-deduction.ts,done,"services/api/src/api/supplier_invoices/limited_deduction.py (what the MCP inbox door reads; tests/parity/purchasing/test_parity_purchasing_api09.py); also web, whole: apps/web/src/lib/supplier-invoices/limited-deduction.ts (ported early by purchasing.delta.04)"
-files,src/lib/supplier-invoices/total-first.ts,todo,"ported early by purchasing.delta.04: also web: apps/web/src/lib/supplier-invoices/total-first.ts; left: the Python half, read by the MCP server's supplier invoice tool"
+files,src/lib/supplier-invoices/total-first.ts,done,"services/api/src/api/supplier_invoices/total_first.py (rowNetFromInvoiceTotals and isWholeKronaRoundingOf, the two the server reads; the rest is the editor's); also web: apps/web/src/lib/supplier-invoices/total-first.ts (whole)"
 files,src/lib/supplier-invoices/duplicate-sentences.ts,done,services/api/src/api/supplier_invoices/duplicate_sentences.py (reads the sv and en texts itself; tests/parity/purchasing/test_parity_purchasing_api09.py); also web: apps/web/src/lib/supplier-invoices/duplicate-sentences.ts (ported early by purchasing.delta.04)
 files,src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/remembered-kind.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 5/5"
 tests,src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/remembered-kind.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 5/5"
@@ -883,3 +883,8 @@ stubs,web:apps/web/src/lib/supplier-invoices/reverse-charge-rate.ts,done,"the co
 files,src/lib/supplier-invoices/__tests__/standing-registration.test.ts,done,ported: services/api/src/api/tests/purchasing/test_standing_registration.py; cases 7/7
 tests,src/lib/supplier-invoices/__tests__/standing-registration.test.ts,done,ported: services/api/src/api/tests/purchasing/test_standing_registration.py; cases 7/7
 chunks,purchasing.api.10,done,
+files,src/lib/supplier-invoices/status-display.ts,done,"web only (its importers are pages and components): apps/web/src/lib/supplier-invoices/status-display.ts, read against f55bc8614"
+files,src/lib/supplier-invoices/__tests__/update-header.test.ts,done,services/api/src/api/tests/purchasing/test_update_header_lib.py; cases 17/17
+tests,src/lib/supplier-invoices/__tests__/update-header.test.ts,done,services/api/src/api/tests/purchasing/test_update_header_lib.py; cases 17/17
+stubs,api.supplier_invoices.total_first.row_net_from_invoice_totals,done,ported: services/api/src/api/supplier_invoices/total_first.py
+chunks,purchasing.api.11,done,
