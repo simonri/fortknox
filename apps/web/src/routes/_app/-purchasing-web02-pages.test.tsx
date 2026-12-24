@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FiscalScopeProvider } from "@/components/providers/FiscalScopeProvider";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
 import { Route as DetailRoute } from "@/routes/_app/supplier-invoices/$id";
@@ -206,9 +207,11 @@ function mount(Page: React.ComponentType) {
         timeZone="Europe/Stockholm"
       >
         <TooltipProvider>
-          <Suspense>
-            <Page />
-          </Suspense>
+          <FiscalScopeProvider>
+            <Suspense>
+              <Page />
+            </Suspense>
+          </FiscalScopeProvider>
         </TooltipProvider>
       </IntlProvider>
     </QueryClientProvider>,
