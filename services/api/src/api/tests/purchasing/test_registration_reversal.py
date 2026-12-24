@@ -12,10 +12,7 @@ import structlog
 from api.bookkeeping.service import SupplierInvoiceRegistrationCreditedError, SupplierInvoiceRegistrationHasPaymentsError
 from api.common.error_messages import get_error_message
 from api.models.user import User
-from api.supplier_invoices.registration_reversal import (
-  assert_supplier_invoice_registration_reversible,
-  release_supplier_invoice_registration_after_reversal,
-)
+from api.supplier_invoices.registration_reversal import assert_supplier_invoice_registration_reversible, release_supplier_invoice_registration_after_reversal
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.purchasing.conftest import fetch_row
