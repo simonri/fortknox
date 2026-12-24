@@ -1,7 +1,16 @@
 """Owner values banking copied into later modules' packages (stubs/banking.csv), pinned to the TS (RULINGS
 ruling 1)."""
 
-from api.mcp.service import AIS_OPERATIONS, CONNECTOR_COMPANY_HEADER, CONNECTOR_UNREACHABLE_CODE, CONTRACT_VERSION, ConnectorCallError, connector_headers
+from api.mcp.service import (
+  AIS_OPERATIONS,
+  CONNECTOR_COMPANY_HEADER,
+  CONNECTOR_UNREACHABLE_CODE,
+  CONTRACT_VERSION,
+  PAYMENTS_OPERATIONS,
+  PAYMENTS_WRITE_OPERATIONS,
+  ConnectorCallError,
+  connector_headers,
+)
 from api.reconciliation.service import DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD
 
 
@@ -45,6 +54,26 @@ def test_ais_operations_match_the_connect_contract() -> None:
     "revokeConsent": "POST /consents/revoke",
   }
   assert all(op["company"] for op in AIS_OPERATIONS.values())
+
+
+def test_payments_operations_match_the_connect_contract() -> None:
+  # packages/connect-contract/src/index.ts PAYMENTS_OPERATIONS and PAYMENTS_WRITE_OPERATIONS, every one a company operation
+  assert {name: f"{op['method']} {op['path']}" for name, op in PAYMENTS_OPERATIONS.items()} == {
+    "bank": "POST /bank",
+    "verification": "POST /verification",
+    "startVerification": "POST /verification/start",
+    "createPayment": "POST /payments",
+    "paymentStatus": "POST /payments/status",
+    "cancelPayment": "POST /payments/cancel",
+    "createBasket": "POST /baskets",
+    "basketStatus": "POST /baskets/status",
+    "startSigning": "POST /signings",
+    "pollSigning": "POST /signings/poll",
+    "lookupCreditor": "POST /creditor-lookup",
+    "lookupGiroNumbers": "POST /giro-numbers",
+  }
+  assert all(op["company"] for op in PAYMENTS_OPERATIONS.values())
+  assert PAYMENTS_WRITE_OPERATIONS == {"createPayment", "cancelPayment", "createBasket", "startSigning"}
 
 
 def test_connector_call_error_matches_connector_error_ts() -> None:

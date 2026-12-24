@@ -117,6 +117,50 @@ def ais_connector_mode() -> dict[str, str] | None:
   raise PortStub("src/lib/connect/instance/upstreams.ts:aisConnectorMode")
 
 
+type PaymentsOperation = Literal[
+  "bank",
+  "verification",
+  "startVerification",
+  "createPayment",
+  "paymentStatus",
+  "cancelPayment",
+  "createBasket",
+  "basketStatus",
+  "startSigning",
+  "pollSigning",
+  "lookupCreditor",
+  "lookupGiroNumbers",
+]
+
+PAYMENTS_OPERATIONS: dict[PaymentsOperation, ConnectorOperationDef] = {
+  "bank": {"method": "POST", "path": "/bank", "company": True},
+  "verification": {"method": "POST", "path": "/verification", "company": True},
+  "startVerification": {"method": "POST", "path": "/verification/start", "company": True},
+  "createPayment": {"method": "POST", "path": "/payments", "company": True},
+  "paymentStatus": {"method": "POST", "path": "/payments/status", "company": True},
+  "cancelPayment": {"method": "POST", "path": "/payments/cancel", "company": True},
+  "createBasket": {"method": "POST", "path": "/baskets", "company": True},
+  "basketStatus": {"method": "POST", "path": "/baskets/status", "company": True},
+  "startSigning": {"method": "POST", "path": "/signings", "company": True},
+  "pollSigning": {"method": "POST", "path": "/signings/poll", "company": True},
+  "lookupCreditor": {"method": "POST", "path": "/creditor-lookup", "company": True},
+  "lookupGiroNumbers": {"method": "POST", "path": "/giro-numbers", "company": True},
+}
+"""packages/connect-contract/src/index.ts PAYMENTS_OPERATIONS without its zod schemas: method, path under
+`/api/connect/payments` and whether the company header is required. Owner value (RULINGS 1) for banking.api.14's payments
+adapter; the owner adds the request and response schemas."""
+
+PAYMENTS_WRITE_OPERATIONS: frozenset[PaymentsOperation] = frozenset({"createPayment", "cancelPayment", "createBasket", "startSigning"})
+"""packages/connect-contract/src/index.ts PAYMENTS_WRITE_OPERATIONS: the operations that carry an idempotency key and are never
+sent to the provider twice. Owner value (RULINGS 1)."""
+
+
+def payments_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts paymentsConnectorMode: `{baseUrl, key}` of the service's payments family
+  (`<connect url>/api/connect/payments`) when this installation has a connector key, else None. Stub for banking.api.14."""
+  raise PortStub("src/lib/connect/instance/upstreams.ts:paymentsConnectorMode")
+
+
 async def call_connector_operation(
   *,
   upstream: dict[str, str],

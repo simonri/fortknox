@@ -4,7 +4,7 @@ verification and the refusals of a dark installation (availability.ts and prepar
 banking.api.16) and the month's usage (usage.ts).
 
 All but the usage are stubs, so their cases wait for their owners (needs_stub). The orders are real rows and the bank is
-`Provider`, put where the registry answers it: adapt its method names and PaymentProviderError to provider.ts's port."""
+`Provider`, put where the registry (initiation_provider) answers it."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -46,7 +46,7 @@ def code(res: httpx.Response) -> tuple[int, str]:
 
 
 def provider_error(message: str, error_code: str, retryable: bool, status: int | None = None) -> Exception:
-  return initiation_provider.PaymentProviderError(message, error_code, retryable, status)  # type: ignore[attr-defined]
+  return initiation_provider.PaymentProviderError(message, error_code, retryable, status)
 
 
 class Provider:

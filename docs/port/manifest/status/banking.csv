@@ -1494,3 +1494,23 @@ files,src/lib/payments/__tests__/usage-packs.test.ts,done,ported early by bankin
 tests,src/lib/payments/__tests__/allowance.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
 tests,src/lib/payments/__tests__/usage.test.ts,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py; cases 13/14 (the table missing before its migration dropped: it cannot happen here)
 tests,src/lib/payments/__tests__/usage-packs.test.ts,done,ported early by banking.api.13: services/api/src/api/tests/banking/test_payments_usage.py TestPacks; cases 5/5
+files,src/lib/payments/bankgiro-lookup.ts,done,services/api/src/api/transactions/payments/bankgiro_lookup.py
+files,src/lib/payments/creditor-name-match.ts,done,"apps/web/src/lib/payments/creditor-name-match.ts, no Python port: only components import it (PayViaBankDialog, PayeeChangeDialog, SupplierForm); copied by parties.delta.03"
+files,src/lib/payments/initiation/provider.ts,done,services/api/src/api/transactions/payments/initiation_provider.py
+files,src/lib/payments/initiation/connect.ts,done,services/api/src/api/transactions/payments/initiation_connect.py; registered in api/common/init.py
+files,src/lib/payments/orders/apply-state.ts,done,services/api/src/api/transactions/payments/order_apply_state.py
+files,src/lib/payments/__tests__/bankgiro-lookup.test.ts,done,services/api/src/api/tests/banking/test_payments_bankgiro_lookup.py; cases 18/18
+tests,src/lib/payments/__tests__/bankgiro-lookup.test.ts,done,services/api/src/api/tests/banking/test_payments_bankgiro_lookup.py; cases 18/18
+files,src/lib/payments/__tests__/creditor-name-match.test.ts,done,apps/web/src/lib/payments/creditor-name-match.test.ts; cases 4/4
+tests,src/lib/payments/__tests__/creditor-name-match.test.ts,done,apps/web/src/lib/payments/creditor-name-match.test.ts; cases 4/4
+files,src/lib/payments/initiation/__tests__/connect.test.ts,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py; cases 45/45
+tests,src/lib/payments/initiation/__tests__/connect.test.ts,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py; cases 45/45
+files,src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py TestPaymentProviderErrorAcrossModuleCopies; cases 3/3 (one module copy per process)
+tests,src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py TestPaymentProviderErrorAcrossModuleCopies; cases 3/3 (one module copy per process)
+files,src/lib/payments/orders/__tests__/apply-state.test.ts,done,services/api/src/api/tests/banking/test_payments_order_apply_state.py; cases 4/4
+tests,src/lib/payments/orders/__tests__/apply-state.test.ts,done,services/api/src/api/tests/banking/test_payments_order_apply_state.py; cases 4/4
+stubs,api.transactions.payments.initiation_provider.get_payment_initiation_provider,done,ported by banking.api.14: services/api/src/api/transactions/payments/initiation_provider.py
+stubs,api.transactions.payments.bankgiro_lookup.bankgiro_lookup_open,done,ported by banking.api.14: services/api/src/api/transactions/payments/bankgiro_lookup.py
+stubs,api.transactions.payments.bankgiro_lookup.lookup_creditor_name,done,ported by banking.api.14: services/api/src/api/transactions/payments/bankgiro_lookup.py
+stubs,api.transactions.payments.bankgiro_lookup.lookup_company_giro_numbers,done,ported by banking.api.14: services/api/src/api/transactions/payments/bankgiro_lookup.py
+stubs,web:apps/web/src/lib/payments/creditor-name-match.ts,done,ported: apps/web/src/lib/payments/creditor-name-match.ts (banking.api.14 closes it: the web copy is the port)

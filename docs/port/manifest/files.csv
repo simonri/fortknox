@@ -9042,13 +9042,13 @@ src/lib/parties/suggest.ts,lib,api,573,parties,parties.api.03,done,"delta b0b481
 src/lib/payments/__tests__/allowance.test.ts,test,api,269,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
 src/lib/payments/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); services/api/src/api/tests/salary/test_bank_account.py"
 src/lib/payments/__tests__/bank-days.test.ts,test,api,73,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_payments_bank_days.py
-src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,api,245,banking,banking.api.14,todo,
+src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,api,245,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_bankgiro_lookup.py; cases 18/18
 src/lib/payments/__tests__/batch-attest.test.ts,test,api,168,banking,banking.delta.09,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_attest.py
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,260,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_eligibility.py
 src/lib/payments/__tests__/batch-service.test.ts,test,api,1720,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/tests/banking/test_payments_batch_service.py
 src/lib/payments/__tests__/bg-lb-supplier.test.ts,test,api,71,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_bg_lb_supplier.py
 src/lib/payments/__tests__/creditor-account.test.ts,test,api,131,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_creditor_account.py
-src/lib/payments/__tests__/creditor-name-match.test.ts,test,api,26,banking,banking.api.14,todo,
+src/lib/payments/__tests__/creditor-name-match.test.ts,test,api,26,banking,banking.api.14,done,apps/web/src/lib/payments/creditor-name-match.test.ts; cases 4/4
 src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,api,198,banking,banking.delta.10,done,ported by banking.delta.10: services/api/src/api/tests/purchasing/test_inbox_payee_parity.py (beside its doors; imports nothing of banking)
 src/lib/payments/__tests__/initiating-party.test.ts,test,api,147,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_initiating_party.py
 src/lib/payments/__tests__/pain001-format.test.ts,test,api,29,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_pain001_format.py
@@ -9067,22 +9067,22 @@ src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,done,banking.ap
 src/lib/payments/attest-gate.ts,lib,api,37,banking,banking.api.13,done,banking.api.13: services/api/src/api/transactions/payments/attest_gate.py; wired in api/common/composition/payment_attest_gate.py
 src/lib/payments/bank-account.ts,lib,api,361,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +52/-72; renamed upstream from src/lib/salary/payment/bank-account.ts (b0b481b9d..f55bc8614, similarity 80%); ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts)"
 src/lib/payments/bank-days.ts,lib,api,68,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
-src/lib/payments/bankgiro-lookup.ts,lib,api,262,banking,banking.api.14,todo,
+src/lib/payments/bankgiro-lookup.ts,lib,api,262,banking,banking.api.14,done,services/api/src/api/transactions/payments/bankgiro_lookup.py
 src/lib/payments/batch-eligibility.ts,lib,api,174,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/batch_eligibility.py
 src/lib/payments/batch-operations.ts,lib,api,439,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/batch_operations.py (no TS test file; tests/banking/test_payments_batch_operations.py pins the statements)
 src/lib/payments/batch-service.ts,lib,api,919,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/batch_service.py
 src/lib/payments/bg-lb.ts,lib,api,198,banking,banking.api.14,done,"ported early by banking.delta.10: services/api/src/api/transactions/payments/bg_lb.py (salary keeps its LB generator until its own delta, FOLLOWUPS)"
 src/lib/payments/creditor-account.ts,lib,api,99,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/creditor_account.py
-src/lib/payments/creditor-name-match.ts,lib,api,25,banking,banking.api.14,todo,
+src/lib/payments/creditor-name-match.ts,lib,api,25,banking,banking.api.14,done,"apps/web/src/lib/payments/creditor-name-match.ts, no Python port: only components import it (PayViaBankDialog, PayeeChangeDialog, SupplierForm); copied by parties.delta.03"
 src/lib/payments/initiating-party.ts,lib,api,103,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/initiating_party.py
-src/lib/payments/initiation/__tests__/connect.test.ts,test,api,602,banking,banking.api.14,todo,
-src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,test,api,95,banking,banking.api.14,todo,
-src/lib/payments/initiation/connect.ts,lib,api,396,banking,banking.api.14,todo,
-src/lib/payments/initiation/provider.ts,lib,api,344,banking,banking.api.14,todo,
+src/lib/payments/initiation/__tests__/connect.test.ts,test,api,602,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py; cases 45/45
+src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,test,api,95,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py TestPaymentProviderErrorAcrossModuleCopies; cases 3/3 (one module copy per process)
+src/lib/payments/initiation/connect.ts,lib,api,396,banking,banking.api.14,done,services/api/src/api/transactions/payments/initiation_connect.py; registered in api/common/init.py
+src/lib/payments/initiation/provider.ts,lib,api,344,banking,banking.api.14,done,services/api/src/api/transactions/payments/initiation_provider.py
 src/lib/payments/mig-text.ts,lib,api,44,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/mig_text.py
 src/lib/payments/nordea-agreement-read.ts,lib,api,30,banking,banking.api.14,dropped,"banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
 src/lib/payments/nordea.ts,lib,api,103,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/nordea.py
-src/lib/payments/orders/__tests__/apply-state.test.ts,test,api,71,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/apply-state.test.ts,test,api,71,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_apply_state.py; cases 4/4
 src/lib/payments/orders/__tests__/auto-settle.test.ts,test,api,570,banking,banking.api.14,todo,
 src/lib/payments/orders/__tests__/availability.test.ts,test,api,191,banking,banking.api.14,todo,
 src/lib/payments/orders/__tests__/cancel-answer.test.ts,test,api,526,banking,banking.api.15,todo,
@@ -9120,7 +9120,7 @@ src/lib/payments/orders/__tests__/unsigned-payments.test.ts,test,api,117,banking
 src/lib/payments/orders/__tests__/verification-record.test.ts,test,api,96,banking,banking.api.17,todo,
 src/lib/payments/orders/__tests__/verification-state.test.ts,test,api,122,banking,banking.api.17,todo,
 src/lib/payments/orders/__tests__/verification-sweep.test.ts,test,api,136,banking,banking.api.17,todo,
-src/lib/payments/orders/apply-state.ts,lib,api,72,banking,banking.api.14,todo,
+src/lib/payments/orders/apply-state.ts,lib,api,72,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_apply_state.py
 src/lib/payments/orders/auto-settle.ts,lib,api,552,banking,banking.api.14,done,"ported early by banking.delta.18: services/api/src/api/transactions/payments/order_auto_settle.py (no orderWriter: one session); its suites auto-settle.test.ts and link-by-debit.test.ts stay banking.api.14's, focused cases in tests/banking/test_payments_order_auto_settle.py"
 src/lib/payments/orders/availability.ts,lib,api,303,banking,banking.api.14,todo,
 src/lib/payments/orders/bank-held-codes.ts,lib,api,12,banking,banking.api.14,todo,
