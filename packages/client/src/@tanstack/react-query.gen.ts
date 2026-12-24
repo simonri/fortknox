@@ -525,6 +525,7 @@ import {
   rattelseFlags,
   rattelseLog,
   readPage,
+  readSkattekontoPaymentOrders,
   receiptHuntAgentHandoff,
   receiptHuntRun,
   reclaimRefusedShare,
@@ -1500,6 +1501,7 @@ import type {
   RattelseLogData,
   RattelseLogError,
   ReadPageData,
+  ReadSkattekontoPaymentOrdersData,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntRunData,
   ReclaimRefusedShareData,
@@ -22102,4 +22104,36 @@ export const getPublicFeedOptions = (options: Options<GetPublicFeedData>) =>
       return data;
     },
     queryKey: getPublicFeedQueryKey(options),
+  });
+
+export const readSkattekontoPaymentOrdersQueryKey = (
+  options?: Options<ReadSkattekontoPaymentOrdersData>,
+) => createQueryKey("readSkattekontoPaymentOrders", options);
+
+/**
+ * The bank payments to the skattekonto the saldo may not show yet
+ *
+ * Fortknox-only: the page's supabase-js read. `{data: [{amount, status, executed_at, signing: {status,
+ * signing_started_at} | null}]}`, the orders skattekontoPaymentsCovering (apps/web/src/lib/payments/orders/
+ * skattekonto-underway.ts) sums.
+ */
+export const readSkattekontoPaymentOrdersOptions = (
+  options?: Options<ReadSkattekontoPaymentOrdersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readSkattekontoPaymentOrdersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readSkattekontoPaymentOrders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readSkattekontoPaymentOrdersQueryKey(options),
   });

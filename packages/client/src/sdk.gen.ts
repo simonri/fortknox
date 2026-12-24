@@ -1295,6 +1295,8 @@ import type {
   RattelseLogResponses,
   ReadPageData,
   ReadPageResponses,
+  ReadSkattekontoPaymentOrdersData,
+  ReadSkattekontoPaymentOrdersResponses,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntAgentHandoffResponses,
   ReceiptHuntRunData,
@@ -15287,3 +15289,29 @@ export const getPublicFeed = <ThrowOnError extends boolean = false>(
     GetPublicFeedErrors,
     ThrowOnError
   >({ url: "/calendar/feed/{token}", ...options });
+
+/**
+ * The bank payments to the skattekonto the saldo may not show yet
+ *
+ * Fortknox-only: the page's supabase-js read. `{data: [{amount, status, executed_at, signing: {status,
+ * signing_started_at} | null}]}`, the orders skattekontoPaymentsCovering (apps/web/src/lib/payments/orders/
+ * skattekonto-underway.ts) sums.
+ */
+export const readSkattekontoPaymentOrders = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ReadSkattekontoPaymentOrdersData, ThrowOnError>,
+): RequestResult<
+  ReadSkattekontoPaymentOrdersResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ReadSkattekontoPaymentOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skattekonto/payment-orders",
+    ...options,
+  });

@@ -15915,3 +15915,17 @@ export type GetPublicFeedResponses = {
    */
   200: unknown;
 };
+
+export type ReadSkattekontoPaymentOrdersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/skattekonto/payment-orders";
+};
+
+export type ReadSkattekontoPaymentOrdersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

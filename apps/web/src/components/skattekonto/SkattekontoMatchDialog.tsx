@@ -10,6 +10,8 @@ import type { StoredSkattekontoTransaction } from "@/types/skatteverket";
  */
 export function SkattekontoMatchDialog(_props: {
   row: StoredSkattekontoTransaction | null;
+  /** Several rows ticked together on the Skattekonto page, matched to one verifikat. */
+  rows?: StoredSkattekontoTransaction[] | null;
   open: boolean;
   onClose: () => void;
   onMatched: () => void;

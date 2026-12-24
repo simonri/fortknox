@@ -27,11 +27,11 @@ files,src/app/api/tax-deadlines/generate/route.ts,done,services/api/src/api/dead
 files,src/extensions/general/calendar/index.ts,done,services/api/src/api/integrations/catalog.py (the calendar entry; its UI-only extension registers nothing else)
 files,src/extensions/general/calendar/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS calendar and integrations/i18n.py
 files,src/lib/calendar/ics-generator.ts,done,services/api/src/api/tax/ics_generator.py; parity fixture tax/calendar_feed
-files,src/lib/calendar/utils.ts,done,services/api/src/api/tax/calendar.py
+files,src/lib/calendar/utils.ts,done,services/api/src/api/tax/calendar.py; also web: apps/web/src/lib/calendar/utils.ts (tax.web.01; without isInvoiceOverdue which no web code reads)
 files,src/lib/deadlines/complete-tax-deadline.ts,done,services/api/src/api/deadlines/complete_tax_deadline.py
 files,src/lib/deadlines/status-engine.ts,done,services/api/src/api/deadlines/status_engine.py
 files,src/lib/deadlines/completion.ts,done,services/api/src/api/deadlines/completion.py; ported early by tax.api.01
-files,src/lib/deadlines/open.ts,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01
+files,src/lib/deadlines/open.ts,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01; also web: apps/web/src/lib/deadlines/open.ts (tax.web.01)
 files,src/lib/deadlines/removal.ts,done,services/api/src/api/deadlines/removal.py; ported early by tax.api.01
 files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; the web copy is tax.web.01 (stub row web:apps/web/src/lib/tax/annual-report-deadlines.ts)
 files,src/lib/tax/deadline-config.ts,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
@@ -168,3 +168,9 @@ files,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/dead
 files,src/app/(dashboard)/skattekonto/loading.tsx,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 files,src/lib/worklist/overdue-summary.ts,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
 pages,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx); its list and form come with parts 2 and 3 of tax.web.01"
+files,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
+pages,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx); its book and match dialogs come with part 3 of tax.web.01"
+files,src/components/deadlines/DeadlineForm.tsx,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
+stubs,web:apps/web/src/components/deadlines/DeadlineForm.tsx DeadlineForm,done,apps/web/src/components/deadlines/DeadlineForm.tsx
+files,src/lib/skatteverket/interest-period.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
+files,src/lib/skatteverket/__tests__/interest-period.test.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"

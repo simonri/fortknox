@@ -133,7 +133,7 @@ url,file,module,lines,status,notes
 /settings/templates,src/app/(dashboard)/settings/templates/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
 /settings/whatsapp,src/app/(dashboard)/settings/whatsapp/page.tsx,channels,5,todo,
 /signering/[signerId],src/app/(dashboard)/signering/[signerId]/page.tsx,corporate,80,todo,
-/skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,todo,
+/skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,done,apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx); its book and match dialogs come with part 3 of tax.web.01
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,
 /skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,todo,
 /skills,src/app/(dashboard)/skills/page.tsx,agent,21,todo,

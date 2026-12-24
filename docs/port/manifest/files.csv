@@ -226,7 +226,7 @@ src/app/(dashboard)/settings/templates/page.tsx,page,web,5,tenancy,tenancy.web.0
 src/app/(dashboard)/settings/whatsapp/page.tsx,page,web,5,channels,channels.web.01,todo,
 src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,todo,
 src/app/(dashboard)/skattekonto/loading.tsx,layout,web,5,tax,tax.web.01,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
-src/app/(dashboard)/skattekonto/page.tsx,page,web,1415,tax,tax.web.01,todo,
+src/app/(dashboard)/skattekonto/page.tsx,page,web,1415,tax,tax.web.01,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
 src/app/(dashboard)/skills/[id]/page.tsx,page,web,29,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/__tests__/pages.test.ts,test,api,201,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/granskning/page.tsx,page,web,18,agent,agent.web.01,todo,
@@ -3049,7 +3049,7 @@ src/components/dashboard/startkort-assets.ts,component,web,70,reports,reports.we
 src/components/dashboard/system-notice.ts,component,web,58,reports,reports.web.02,todo,
 src/components/dashboard/use-company-row-details.ts,component,web,39,reports,reports.web.07,todo,
 src/components/dashboard/use-nav-favorites.ts,component,web,58,reports,reports.web.07,todo,
-src/components/deadlines/DeadlineForm.tsx,component,web,311,tax,tax.web.01,todo,
+src/components/deadlines/DeadlineForm.tsx,component,web,311,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
 src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineList.tsx,component,web,220,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineRow.tsx,component,web,214,tax,tax.web.01,todo,
@@ -6599,7 +6599,7 @@ src/lib/byra/tasks/wire.ts,lib,api,61,tenancy,tenancy.api.05,done,services/api/s
 src/lib/byra/tasks/write.ts,lib,api,361,tenancy,tenancy.api.05,done,services/api/src/api/teams/tasks/write.py (policies as predicates under TaskWriteScope.as_user; reschedule_byra_task_rule ported into it)
 src/lib/calendar/__tests__/ics-generator.test.ts,test,api,136,tax,tax.api.01,done,services/api/src/api/tests/tax/test_ics_generator.py
 src/lib/calendar/ics-generator.ts,lib,api,255,tax,tax.api.01,done,services/api/src/api/tax/ics_generator.py; parity fixture tax/calendar_feed
-src/lib/calendar/utils.ts,lib,api,53,tax,tax.api.01,done,services/api/src/api/tax/calendar.py
+src/lib/calendar/utils.ts,lib,api,53,tax,tax.api.01,done,services/api/src/api/tax/calendar.py; also web: apps/web/src/lib/calendar/utils.ts (tax.web.01; without isInvoiceOverdue which no web code reads)
 src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,api,29,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_pg_archive_cash_account.py
 src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,api,46,reconciliation,reconciliation.api.01,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); services/api/src/api/tests/reconciliation/test_bank_logos.py"
 src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,api,83,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_card_ledger_lib.py
@@ -7167,7 +7167,7 @@ src/lib/deadlines/agi-period-runs.ts,lib,api,119,tax,tax.api.04,todo,
 src/lib/deadlines/agi-reporting-period.ts,lib,api,65,tax,tax.api.04,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)
 src/lib/deadlines/complete-tax-deadline.ts,lib,api,60,tax,tax.api.01,done,services/api/src/api/deadlines/complete_tax_deadline.py
 src/lib/deadlines/completion.ts,lib,api,223,tax,tax.api.04,done,services/api/src/api/deadlines/completion.py; ported early by tax.api.01
-src/lib/deadlines/open.ts,lib,api,37,tax,tax.api.04,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01
+src/lib/deadlines/open.ts,lib,api,37,tax,tax.api.04,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01; also web: apps/web/src/lib/deadlines/open.ts (tax.web.01)
 src/lib/deadlines/removal.ts,lib,api,102,tax,tax.api.04,done,services/api/src/api/deadlines/removal.py; ported early by tax.api.01
 src/lib/deadlines/status-engine.ts,lib,api,135,tax,tax.api.01,done,services/api/src/api/deadlines/status_engine.py
 src/lib/digital-mailboxes/__tests__/billo.test.ts,test,api,264,channels,channels.api.05,todo,
@@ -9152,7 +9152,7 @@ src/lib/payments/orders/signing-links.ts,lib,api,643,banking,banking.api.16,done
 src/lib/payments/orders/signing.ts,lib,api,1558,banking,banking.api.16,done,"banking.api.16 part 2: services/api/src/api/transactions/payments/order_signing.py (the two RPCs in order_claim.py); a marker, a payment id and a release are committed before the next bank call, as Accounted autocommitted them"
 src/lib/payments/orders/skattekonto-day.ts,lib,api,206,banking,banking.api.16,done,banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_day.py (the refusal and preparation halves by banking.api.15)
 src/lib/payments/orders/skattekonto-sources.ts,lib,api,541,banking,banking.api.16,done,ported early by banking.api.10 and banking.api.15 part 2: services/api/src/api/transactions/payments/order_skattekonto_sources.py; re-checked against the pin by banking.api.16 part 3; a database error is refused with its own message only
-src/lib/payments/orders/skattekonto-underway.ts,lib,api,83,banking,banking.api.16,done,ported early by banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_underway.py
+src/lib/payments/orders/skattekonto-underway.ts,lib,api,83,banking,banking.api.16,done,ported early by banking.api.16 part 2: services/api/src/api/transactions/payments/order_skattekonto_underway.py; also web: apps/web/src/lib/payments/orders/skattekonto-underway.ts (tax.web.01)
 src/lib/payments/orders/status.ts,lib,api,226,banking,banking.api.16,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/order_status.py
 src/lib/payments/orders/switched-on.ts,lib,api,52,banking,banking.api.16,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_switched_on.py
 src/lib/payments/orders/sync.ts,lib,api,1035,banking,banking.api.17,done,"banking.api.17: services/api/src/api/transactions/payments/order_sync.py (with the sweep_stale_payment_order_claims RPC), order_sync_banks.py (the banks taking turns) and order_debit_sweeps.py"
@@ -10369,7 +10369,7 @@ src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,todo,
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
 src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/ombud-access.test.ts,test,api,74,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,todo,
@@ -10395,7 +10395,7 @@ src/lib/skatteverket/extension-actions.ts,lib,api,164,skatteverket,skatteverket.
 src/lib/skatteverket/format.ts,lib,api,61,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,api,89,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
 src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/ombud-access.ts,lib,api,81,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/ombud-appointment.ts,lib,api,89,skatteverket,skatteverket.api.07,todo,

@@ -26,6 +26,7 @@ import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSkattekontoRouteImport } from './routes/_app/skattekonto'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
@@ -205,6 +206,11 @@ const AppReconciliationRoute = AppReconciliationRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSkattekontoRoute = AppSkattekontoRouteImport.update({
+  id: '/skattekonto',
+  path: '/skattekonto',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
@@ -719,6 +725,7 @@ export interface FileRoutesByFullPath {
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/skattekonto': typeof AppSkattekontoRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -831,6 +838,7 @@ export interface FileRoutesByTo {
   '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
+  '/skattekonto': typeof AppSkattekontoRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -947,6 +955,7 @@ export interface FileRoutesById {
   '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/skattekonto': typeof AppSkattekontoRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -1064,6 +1073,7 @@ export interface FileRouteTypes {
     | '/purchases'
     | '/reconciliation'
     | '/settings'
+    | '/skattekonto'
     | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
@@ -1176,6 +1186,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/purchases'
     | '/reconciliation'
+    | '/skattekonto'
     | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
@@ -1291,6 +1302,7 @@ export interface FileRouteTypes {
     | '/_app/purchases'
     | '/_app/reconciliation'
     | '/_app/settings'
+    | '/_app/skattekonto'
     | '/_app/transactions'
     | '/account/set-password'
     | '/auth/callback'
@@ -1531,6 +1543,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/skattekonto': {
+      id: '/_app/skattekonto'
+      path: '/skattekonto'
+      fullPath: '/skattekonto'
+      preLoaderRoute: typeof AppSkattekontoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/transactions': {
@@ -2280,6 +2299,7 @@ interface AppRouteChildren {
   AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppSkattekontoRoute: typeof AppSkattekontoRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
@@ -2352,6 +2372,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppSkattekontoRoute: AppSkattekontoRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,

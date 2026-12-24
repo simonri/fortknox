@@ -25290,6 +25290,31 @@
           }
         }
       }
+    },
+    "/skattekonto/payment-orders": {
+      "get": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "The bank payments to the skattekonto the saldo may not show yet",
+        "description": "Fortknox-only: the page's supabase-js read. `{data: [{amount, status, executed_at, signing: {status,\nsigning_started_at} | null}]}`, the orders skattekontoPaymentsCovering (apps/web/src/lib/payments/orders/\nskattekonto-underway.ts) sums.",
+        "operationId": "read_skattekonto_payment_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
