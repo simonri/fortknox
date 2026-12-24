@@ -35,7 +35,6 @@ REGISTRATION = pytest.mark.needs_stub("api.supplier_invoices.registration_revers
 INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
 CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal.assert_customer_loss_reversible")
 SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
-EXPENSE_CLAIM = pytest.mark.needs_stub("api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible")
 
 
 class Register:
@@ -310,7 +309,6 @@ class TestASalaryRunVerifikat:
 
 
 class TestAnExpenseClaimVerifikat:
-  @EXPENSE_CLAIM
   @BOTH
   @pytest.mark.parametrize(
     ("status", "error", "code"),
@@ -331,7 +329,6 @@ class TestAnExpenseClaimVerifikat:
     await reg.assert_passes_untouched(expense_claim_removal=True)
     assert reg.read("expense_claims", "salary_line_items") == []
 
-  @EXPENSE_CLAIM
   async def test_a_verifikat_no_claim_points_at_passes(self, reg: Register, record_id: str) -> None:
     """Its claim points at a correction."""
     await reg.booked("expense_claim", record_id)

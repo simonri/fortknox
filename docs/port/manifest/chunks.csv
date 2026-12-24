@@ -435,7 +435,7 @@ invoicing.web.08,invoicing,web,3,13,3344,src/app/(dashboard)/invoices/autogiro/p
 invoicing.web.09,invoicing,web,3,19,3451,src/components/collections/SendToCollectionDialog.tsx,src/components/invoices/QuotePartDialog.tsx,todo,
 invoicing.web.10,invoicing,web,3,21,3312,src/components/invoices/RefundCreditNoteDialog.tsx,src/components/reminders/InvoiceListReminders.tsx,todo,
 invoicing.web.11,invoicing,web,3,9,1609,src/components/reminders/ReminderBatchDialog.tsx,src/lib/collections/payment-record.tsx,todo,
-purchasing.api.07,purchasing,api,3,34,3486,src/app/api/attest/[token]/decision/route.ts,src/lib/expenses/expense-claim-vat.ts,todo,
+purchasing.api.07,purchasing,api,3,34,3486,src/app/api/attest/[token]/decision/route.ts,src/lib/expenses/expense-claim-vat.ts,done,
 purchasing.api.08,purchasing,api,3,15,3328,src/lib/expenses/learned-account.ts,src/lib/supplier-invoices/attest-notify.ts,todo,
 purchasing.api.09,purchasing,api,3,11,3431,src/lib/supplier-invoices/attest-policy-read.ts,src/lib/supplier-invoices/list-search.ts,todo,
 purchasing.api.10,purchasing,api,3,19,3495,src/lib/supplier-invoices/list-tabs.ts,src/lib/supplier-invoices/standing-registration.ts,todo,

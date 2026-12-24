@@ -10,6 +10,12 @@ resolveDomesticBankAccount over seeded clearing/account pairs: 3 to 6 digit clea
 lib/operations/supplier-invoice-attest.ts (through purchasing_api07_oracle.ts): AttestPolicyInput and
 AttestSubstituteInput over good bodies with up to three fields replaced or dropped.
 
+lib/expenses/expense-claim-vat.ts: expenseClaimReverseChargeLines over cost accounts, momskoder and amounts, and
+vatCaseFromReceipt over currencies, VAT amounts and VAT numbers (no address: lib/vat/seller-country.ts is vat's).
+
+lib/categories/purchase-category-search.ts: foldSearchText, and searchPurchaseCategories over the sv and en messages (through
+the oracle), over words and word parts of the names, noise and pairs of them.
+
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -25,6 +31,8 @@ RUN = HERE / "run.mjs"
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/purchasing"
 MODULE = "src/lib/bankgiro/domestic-account.ts"
 ORACLE = "parity:purchasing_api07_oracle.ts"
+EXPENSE_VAT = "src/lib/expenses/expense-claim-vat.ts"
+CATEGORY_SEARCH = "src/lib/categories/purchase-category-search.ts"
 SEED = 20261224
 
 _NOISE = ["-", " ", "\t", "\n", "\u00a0", "\ufeff", "\u2009", "\u0085", "\u001f", "a", "\u0663", "\uff11", "."]
@@ -105,6 +113,68 @@ def bodies(rng: random.Random, good: dict[str, Any], values: dict[str, list[Any]
   return out
 
 
+_ACCOUNTS = ["6540", "5420", "7610", "8410", "4010", "4425", "4512", "4515", "4516", "4531", "4532", "4533", "4535", "4536", "4537", "4545", "4598", "6541"]
+_TREATMENTS = [
+  None,
+  "standard_25",
+  "reduced_12",
+  "exempt",
+  "reverse_charge",
+  "reverse_charge_domestic",
+  "reverse_charge_eu_goods",
+  "reverse_charge_eu_services",
+  "reverse_charge_non_eu_services",
+  "import_goods",
+  "triangulation_eu_goods",
+]
+
+
+def reverse_charge_cases(rng: random.Random) -> list[list[Any]]:
+  out: list[list[Any]] = []
+  for account in _ACCOUNTS:
+    for kind in ("eu_services", "non_eu_services"):
+      out.append([rng.choice([1000, 262.5, 0.01, 0.02]), kind, account, None])
+      for treatment in _TREATMENTS:
+        row = {"default_vat_treatment": treatment, "default_vat_rate": rng.choice([None, 0, 0.06, 0.12, 0.25])}
+        out.append([rng.randint(1, 5_000_000) / 100, kind, account, row])
+  return out
+
+
+_VAT_NUMBERS = [None, "", "SE556677889901", "se 5566778899 01", "DE123456789", "ie 638 8047 v", "EU372000041", "12-3456789", "S-E1", "S", "ÅÄ123", "s\u00a0e1"]
+
+
+def receipts() -> list[list[Any]]:
+  return [
+    [{"currency": currency, "vatAmount": amount, "sellerVatNumber": number}]
+    for currency in ("SEK", "sek", "EUR", "usd", "")
+    for amount in (None, 0, -5, 0.01, 125)
+    for number in _VAT_NUMBERS
+  ]
+
+
+def queries(rng: random.Random) -> list[str]:
+  messages = Path.home() / ".cache/fortknox/accounted-parity/src/messages"
+  words: list[str] = ["server", "stol", "chair", "tåg", "TAG", "café", "it-support", "zzzz", "ord", "tax"]
+
+  def collect(node: Any) -> None:
+    if isinstance(node, dict):
+      for value in node.values():
+        collect(value)
+    elif isinstance(node, str):
+      words.extend(node.split())
+
+  for locale in ("sv", "en"):
+    collect(json.loads((messages / f"{locale}.json").read_text())["purchaseCategories"])
+  words = sorted(set(words))
+  out = ["", "   ", " , ", "\u0130stanbul", "e\u0301l", "\ufb01lm", "x\u200by", "\u00bd", "\u2167", "\u1e9e\u00df", "\u039f\u03a3 a"]
+  for _ in range(500):
+    word = rng.choice(words)
+    start = rng.randint(0, max(0, len(word) - 2))
+    part = word[start : start + rng.randint(1, 6)] if rng.random() < 0.5 else word
+    out.append(part if rng.random() < 0.7 else part + rng.choice([" ", ",", " & ", "-"]) + rng.choice(words)[: rng.randint(1, 8)])
+  return out
+
+
 def record(export: str, cases: list[list[Any]], name: str, module: str = MODULE) -> None:
   with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump({"cases": [{"args": args} for args in cases]}, f)
@@ -126,6 +196,11 @@ def main() -> None:
   cases = [["policy", body] for body in bodies(rng, policy, _POLICY, 400)]
   cases += [["substitute", body] for body in bodies(rng, substitute, _SUBSTITUTE, 300)]
   record("parseAttestBody", cases, "parse_attest_body", ORACLE)
+  record("expenseClaimReverseChargeLines", reverse_charge_cases(random.Random(SEED)), "expense_claim_reverse_charge_lines", EXPENSE_VAT)
+  record("vatCaseFromReceipt", receipts(), "vat_case_from_receipt", EXPENSE_VAT)
+  asked = queries(random.Random(SEED))
+  record("foldSearchText", [[query] for query in asked], "fold_search_text", CATEGORY_SEARCH)
+  record("searchCategories", [[locale, query] for locale in ("sv", "en") for query in asked], "search_purchase_categories", ORACLE)
 
 
 if __name__ == "__main__":
