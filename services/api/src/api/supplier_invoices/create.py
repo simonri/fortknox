@@ -984,8 +984,7 @@ async def _duplicate_or_insert_failure(session: AsyncSession, company: str, log:
 
 
 async def hard_delete_supplier_invoice(session: AsyncSession, company: str, invoice_id: str, log: Logger, reason: str) -> None:
-  """Remove an invoice that never reached the books (no verifikat exists)."""
-  await attempt(session, "DELETE FROM supplier_invoice_items WHERE supplier_invoice_id = CAST(:id AS uuid)", {"id": invoice_id})
+  """Remove an invoice that never reached the books (no verifikat exists); its rows go with it (ON DELETE CASCADE)."""
   result = await attempt(
     session, "DELETE FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": invoice_id, "c": company}
   )

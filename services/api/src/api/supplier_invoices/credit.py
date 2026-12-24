@@ -3,38 +3,50 @@
 reads (credit_amount, compare_credit_to_invoice, credit_note_from_reading).
 
 What a credit does: a credit note row mirrors the WHOLE original and rests at 'credited'; the reversing verifikat
-(Dr 2440, Cr cost and 2641) is posted on the credit note's date whenever the original reached the ledger; the original
+(Dr 2440, Cr cost and 2641) is posted on the credit note's date whenever the original reached the ledger, and a
+deferring company's original without a verifikat is booked first by the Bokför step, on its own date (accounted#58); an
+original whose rows do not add up to its payable is refused before anything is written; the original
 moves to 'credited' with nothing left to pay; periodisering schedules on the original stop (best effort). From the
 inbox, the item's reading gives the date, number and document, the credit must be for the whole invoice, and the item
 is marked converted.
+
+At f55bc8614 (purchasing.delta.10) but for what purchasing.delta.11 brings: the credit note of a self-billing invoice as
+our own document, and the staged conversions the credit supersedes.
 """
 
 import datetime as dt
 import math
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Annotated, Any
 
 from pydantic import ConfigDict
 
 from api.accounts.ops import attempt, db_message, sqlstate
-from api.bookkeeping import accruals_service, booking_mode, engine
+from api.bookkeeping import accruals_service, booking_mode, posting_port
 from api.bookkeeping import supplier_invoice_entries as entries
-from api.bookkeeping.engine import get_swedish_local_date
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import is_bookkeeping_error
+from api.bookkeeping.supplier_invoice_business_events import supplier_invoice_storno_business_event
 from api.common.api_schemas._shared import IsoDate, Uuid
+from api.common.dates import today_iso_stockholm
+from api.common.error_messages import get_error_message
 from api.common.invariants.iso_date import is_iso_date_shaped
+from api.common.structured_errors import get_error_entry
 from api.common.zod import OMIT, ZodModel, ZString, max_len, min_len, trim
+from api.companies.accounting_method import SettingsRead, check_accounting_method
 from api.currency.currency_utils import sek_of_foreign
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceCredited, event
 from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
+from api.supplier_invoices import book_service
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.credit_note import SUPPLIER_CREDIT_NOTE_STATUS, build_supplier_credit_note_row, supplier_credit_note_number
 from api.supplier_invoices.rows import insert_rows, update_rows
+from api.transactions.payments import signed_payment
 from api.vat import service as vat
 
 _ACCRUAL_CANCEL_PARTIAL_SV = " ".join(
@@ -143,6 +155,30 @@ def _rows_mismatch(err: entries.SupplierCreditNoteRowsMismatchError) -> Operatio
   return OperationOutcome(ok=False, code="SI_CREDIT_ROWS_MISMATCH", details=details)
 
 
+def _original_booking_refusal(original_id: str, failure: OperationOutcome) -> OperationOutcome:
+  """The credit refusal for an original the Bokför step would not book (accounted#58): a lock on the original's date gets
+  its own code, every other refusal carries the Bokför step's own code in details.original_booking_code."""
+  if failure.code == "PERIOD_LOCKED":
+    return OperationOutcome(ok=False, code="SI_CREDIT_ORIGINAL_PERIOD_LOCKED", details={"original_id": original_id, **(failure.details or {})})
+  error_code = getattr(failure.error, "code", None)
+  code = "SI_CREDIT_ORIGINAL_BOOK_FAILED"
+  message_sv: str | None = None
+  if failure.error is not None:
+    # A typed bookkeeping error names the concrete cause; the registered message names the next step.
+    entry = get_error_entry(code)
+    message_sv = f"{entry.message_sv if entry else code} {get_error_message(failure.error, context='supplier_invoice')}"
+  return OperationOutcome(
+    ok=False,
+    code=code,
+    details={
+      "original_id": original_id,
+      "original_booking_code": error_code if isinstance(error_code, str) else failure.code,
+      **(failure.details or {}),
+    },
+    message_sv=message_sv,
+  )
+
+
 def _failed(error: BaseException | None) -> OperationOutcome:
   return OperationOutcome(ok=False, code="UNKNOWN_ERROR", error=error)
 
@@ -178,7 +214,7 @@ async def _rollback_credit_note(ctx: OperationContext, credit_note_id: str, reas
   """Before a verifikat exists the row is deleted; after one may have been committed it is kept as 'reversed'."""
   company = str(ctx.company_id)
   if not journal_entry_posted:
-    await attempt(ctx.session, "DELETE FROM supplier_invoice_items WHERE supplier_invoice_id = CAST(:id AS uuid)", {"id": credit_note_id})
+    # Its rows go with it (ON DELETE CASCADE): a refused delete keeps them.
     deleted = await attempt(
       ctx.session, "DELETE FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": credit_note_id, "c": company}
     )
@@ -196,6 +232,19 @@ async def _rollback_credit_note(ctx: OperationContext, credit_note_id: str, reas
     ctx.log.error(
       "credit note soft rollback failed: manual reconciliation required", error=db_message(marked.error), creditNoteId=credit_note_id, reason=reason
     )
+
+
+async def _reverse_own_credit_entry(ctx: OperationContext, journal_entry_id: str, credit_date: str, credit_note_id: str) -> None:
+  """Take back the credit verifikat this credit just posted, on the credit date, when the credit note cannot point at it
+  or a concurrent credit won the race. While POSTING_EVENTS is on, the storno records ledger.storno of the credit note."""
+  await posting_port.reverse_journal_entry(
+    ctx.session,
+    str(ctx.company_id),
+    ctx.user_id,
+    entry_id=journal_entry_id,
+    reversal_date=credit_date,
+    event=lambda: supplier_invoice_storno_business_event(credit_note_id, today_iso_stockholm(), link_basis_columns("system_derived")),
+  )
 
 
 async def credit_supplier_invoice(
@@ -224,6 +273,12 @@ async def credit_supplier_invoice(
     )
   if original["status"] == "credited":
     return OperationOutcome(ok=False, code="SI_CREDIT_ALREADY_CREDITED")
+
+  # A signed bank payment still executes: crediting beside it closes an invoice the bank is about to pay. The way out is
+  # cancelling that payment first (crm#1243), on a dry run too.
+  signed = await signed_payment.find_signed_bank_payment(ctx.session, company, supplier_invoice_id)
+  if signed is not None:
+    return OperationOutcome(ok=False, code="SI_BANK_PAYMENT_UNDER_WAY", details=signed_payment.signed_bank_payment_details(signed))
 
   supplier = original.get("supplier")
   original_items: list[dict[str, Any]] = original.get("items") or []
@@ -272,7 +327,7 @@ async def credit_supplier_invoice(
 
   # Date: given, else the credit note's own, else today (Stockholm).
   document_date = (reading or {}).get("creditNoteDate")
-  credit_date = input_.get("credit_date") or document_date or get_swedish_local_date()
+  credit_date = input_.get("credit_date") or document_date or today_iso_stockholm()
   date_source = "input" if input_.get("credit_date") else ("document" if document_date else "today")
   if not is_iso_date_shaped(credit_date):
     return OperationOutcome(ok=False, code="VALIDATION_ERROR", details={"field": "credit_date", "message": "Expected YYYY-MM-DD."})
@@ -322,10 +377,18 @@ async def credit_supplier_invoice(
       details["fiscal_period_id"] = lock["fiscal_period_id"]
     return OperationOutcome(ok=False, code="SI_CREDIT_PERIOD_LOCKED", details=details)
 
-  settings = await attempt(ctx.session, "SELECT accounting_method FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company})
-  accounting_method = (settings.first or {}).get("accounting_method") or "accrual"
+  # Fail closed (accounted#58): read as faktureringsmetoden, an unpaid kontantmetod original would get a reversal of a cost
+  # never booked.
+  settings = await attempt(
+    ctx.session, "SELECT accounting_method, defer_invoice_booking FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company}
+  )
+  method = check_accounting_method(SettingsRead(settings.first, settings.error))
+  if not method.ok:
+    return OperationOutcome(ok=False, code=method.code, details=method.details)
   # Kontantmetoden skips only while the original is still unpaid: nothing reached the ledger.
-  posts_entry = booking_mode.supplier_credit_note_needs_journal_entry(accounting_method, original)
+  posts_entry = booking_mode.supplier_credit_note_needs_journal_entry(method.accounting_method, original)
+  # accounted#58: a deferring company's original that was never booked is booked first, on its own date.
+  books_original_first = booking_mode.supplier_credit_books_original_first(settings.first, original)
   supplier_type = (supplier or {}).get("supplier_type") or "swedish_business"
 
   # The credit's verifikat reverses the rows: they must add up to what the invoice owes, or 2440 would be left off by
@@ -338,6 +401,20 @@ async def credit_supplier_invoice(
       return _rows_mismatch(err)
     except Exception as err:
       return _failed(err)
+
+  # The Bokför step's dry run is every check that booking the original runs and writes nothing: a refusal there refuses
+  # the credit before anything is written.
+  original_id = str(original["id"])
+  original_entry_preview: Any = None
+  if books_original_first:
+    planned = await book_service.book_supplier_invoice(ctx, original_id, dry_run=True)
+    if not planned.ok:
+      # Booked since it was read: the credit reverses that verifikat.
+      if planned.code != "SI_BOOK_ALREADY_BOOKED":
+        return _original_booking_refusal(original_id, planned)
+      books_original_first = False
+    elif planned.dry_run:
+      original_entry_preview = (planned.preview or {}).get("journal_entry")
 
   if dry_run:
     return OperationOutcome(
@@ -358,18 +435,44 @@ async def credit_supplier_invoice(
           "is_credit_note": True,
           "credited_invoice_id": original["id"],
           "document_id": document_id,
+          "is_self_billed": False,
           "items": [{k: v for k, v in row.items() if k != "supplier_invoice_id"} for row in _credit_items_for("(new)", original_items)],
         },
         "original_id": original["id"],
         "original_supplier_invoice_number": original["supplier_invoice_number"],
+        # Names the original when it has no supplier number.
+        "original_arrival_number": original.get("arrival_number"),
         "supplier_name": (supplier or {}).get("name"),
         "credit_date": credit_date,
         "date_source": date_source,
         "inbox_item_id": (item or {}).get("id"),
         "original_will_become": "credited",
         "would_create_reversal_journal_entry": posts_entry,
+        # accounted#58: the original's own verifikat posts first, on its date.
+        **({"would_book_original_first": True, "original_journal_entry": original_entry_preview} if books_original_first else {}),
       },
     )
+
+  # accounted#58: the registration first, through the Bokför step, once every check above has passed. If a later step
+  # fails the registration stays: the failure names it (partial_posted_ids), and a retry credits it like any booked one.
+  original_journal_entry_id: str | None = None
+  warnings: list[dict[str, str]] = []
+  if books_original_first:
+    booked = await book_service.book_supplier_invoice(ctx, original_id)
+    if not booked.ok:
+      # A concurrent Bokför got there first: the credit reverses that verifikat.
+      if booked.code != "SI_BOOK_ALREADY_BOOKED":
+        return _original_booking_refusal(original_id, booked)
+    elif not booked.dry_run:
+      original_journal_entry_id = str(booked.data["journal_entry_id"])
+      warnings.extend(booked.warnings)
+      ctx.log.info("credit: booked the deferred original first", supplierInvoiceId=supplier_invoice_id, originalJournalEntryId=original_journal_entry_id)
+
+  def after_original(failure: OperationOutcome) -> OperationOutcome:
+    if original_journal_entry_id is None:
+      return failure
+    posted = {"original_journal_entry_id": original_journal_entry_id}
+    return replace(failure, details={**(failure.details or {}), **posted}, partial_posted_ids={**(failure.partial_posted_ids or {}), **posted})
 
   try:
     arrival_number: int | None = await purchasing.get_next_arrival_number(ctx.session, ctx.company_id)
@@ -378,7 +481,7 @@ async def credit_supplier_invoice(
     arrival_number, arrival_error = None, err
   if arrival_error is not None or arrival_number is None:
     ctx.log.error("credit: arrival number allocation failed", error=str(arrival_error) if arrival_error else "null")
-    return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "arrival_number"})
+    return after_original(OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "arrival_number"}))
 
   inserted = await insert_rows(
     ctx.session,
@@ -395,7 +498,7 @@ async def credit_supplier_invoice(
   )
   if inserted.error is not None or inserted.first is None:
     ctx.log.error("credit: credit note insert failed", error=db_message(inserted.error) if inserted.error else None, supplierInvoiceId=supplier_invoice_id)
-    return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_note_insert", "pg_code": sqlstate(inserted.error)})
+    return after_original(OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_note_insert", "pg_code": sqlstate(inserted.error)}))
   credit_note = pg_row(inserted.first)
   credit_note_id = str(credit_note["id"])
 
@@ -403,7 +506,9 @@ async def credit_supplier_invoice(
     items_result = await insert_rows(ctx.session, "supplier_invoice_items", _credit_items_for(credit_note_id, original_items))
     if items_result.error is not None:
       await _rollback_credit_note(ctx, credit_note_id, "items_insert", False)
-      return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_items_insert", "pg_code": sqlstate(items_result.error)})
+      return after_original(
+        OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_items_insert", "pg_code": sqlstate(items_result.error)})
+      )
 
   journal_entry_id: str | None = None
   if posts_entry:
@@ -423,21 +528,23 @@ async def credit_supplier_invoice(
       if entry is None:
         # No fiscal year covers the date: a credit without its verifikat would leave reskontra and ledger apart.
         await _rollback_credit_note(ctx, credit_note_id, "no_fiscal_period", False)
-        return OperationOutcome(
-          ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry", "reason": "no_fiscal_period", "credit_date": credit_date}
+        return after_original(
+          OperationOutcome(
+            ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry", "reason": "no_fiscal_period", "credit_date": credit_date}
+          )
         )
       journal_entry_id = str(entry["id"])
     except entries.SupplierCreditNoteRowsMismatchError as err:
       # The backstop: raised before the engine was called, so nothing was posted.
       await _rollback_credit_note(ctx, credit_note_id, "rows_mismatch", False)
-      return _rows_mismatch(err)
+      return after_original(_rows_mismatch(err))
     except Exception as err:
       # The engine threw: assume the entry may have committed.
       await _rollback_credit_note(ctx, credit_note_id, "credit_journal_entry", True)
       if is_bookkeeping_error(err):
-        return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", error=err)
+        return after_original(OperationOutcome(ok=False, code="SI_CREDIT_FAILED", error=err))
       ctx.log.error("credit: journal entry failed", error=str(err), supplierInvoiceId=supplier_invoice_id, creditNoteId=credit_note_id)  # noqa: TRY400 -- the TS logged the error object
-      return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry"})
+      return after_original(OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry"}))
 
     link = await update_rows(
       ctx.session,
@@ -452,11 +559,11 @@ async def credit_supplier_invoice(
         "credit: linking the verifikat failed, stornoing it", error=db_message(link.error), creditNoteId=credit_note_id, journalEntryId=journal_entry_id
       )
       try:
-        await engine.reverse_entry(ctx.session, company, ctx.user_id, journal_entry_id, credit_date)
+        await _reverse_own_credit_entry(ctx, journal_entry_id, credit_date, credit_note_id)
       except Exception as rev_err:
         ctx.log.error("credit: storno after link failure failed, manual reconciliation required", error=str(rev_err), journalEntryId=journal_entry_id)  # noqa: TRY400
       await _rollback_credit_note(ctx, credit_note_id, "je_link_failed", True)
-      return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry_link"})
+      return after_original(OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "credit_journal_entry_link"}))
     credit_note["registration_journal_entry_id"] = journal_entry_id
 
   # Flip the original; the status guard keeps two concurrent credits from both landing.
@@ -472,29 +579,32 @@ async def credit_supplier_invoice(
     ctx.log.error(
       "credit: flipping the original to credited failed", error=db_message(flipped.error), supplierInvoiceId=supplier_invoice_id, creditNoteId=credit_note_id
     )
-    return OperationOutcome(
-      ok=False,
-      code="SI_CREDIT_FAILED",
-      details={"step": "original_status_flip", "credit_note_id": credit_note_id, "journal_entry_id": journal_entry_id},
+    return after_original(
+      OperationOutcome(
+        ok=False,
+        code="SI_CREDIT_FAILED",
+        details={"step": "original_status_flip", "credit_note_id": credit_note_id, "journal_entry_id": journal_entry_id},
+      )
     )
   if flipped.first is None:
     ctx.log.warning("credit: race, the original was credited meanwhile; rolling back", supplierInvoiceId=supplier_invoice_id, creditNoteId=credit_note_id)
     if journal_entry_id:
       try:
-        await engine.reverse_entry(ctx.session, company, ctx.user_id, journal_entry_id, credit_date)
+        await _reverse_own_credit_entry(ctx, journal_entry_id, credit_date, credit_note_id)
       except Exception as rev_err:
         ctx.log.error("credit: storno of the losing credit failed", error=str(rev_err), journalEntryId=journal_entry_id)  # noqa: TRY400
     await _rollback_credit_note(ctx, credit_note_id, "credit_race", journal_entry_id is not None)
-    return OperationOutcome(ok=False, code="SI_CREDIT_ALREADY_CREDITED", details={"reason": "race"})
+    return after_original(OperationOutcome(ok=False, code="SI_CREDIT_ALREADY_CREDITED", details={"reason": "race"}))
 
-  warnings: list[dict[str, str]] = []
   # The document is the credit verifikat's underlag; a failed link is a warning, never a failure.
   if document_id and journal_entry_id:
-    doc_link = await attempt(
+    doc_link = await update_rows(
       ctx.session,
-      """UPDATE document_attachments SET journal_entry_id = CAST(:je AS uuid)
-          WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL""",
-      {"je": journal_entry_id, "id": document_id, "c": company},
+      "document_attachments",
+      # The credit verifikat was booked from this document.
+      {"journal_entry_id": journal_entry_id, **link_basis_columns("user_created")},
+      "id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL",
+      {"id": document_id, "c": company},
     )
     if doc_link.error is not None:
       ctx.log.warning(
@@ -563,6 +673,7 @@ async def credit_supplier_invoice(
       "credit_note": credit_note,
       "original_id": original["id"],
       "journal_entry_id": journal_entry_id,
+      "original_journal_entry_id": original_journal_entry_id,
       "document_id": document_id,
       "inbox_item_id": (item or {}).get("id"),
     },
