@@ -213,6 +213,14 @@ _NOT_WRITE_GATED = {
   # A viewer the attest policy names may attest (crm#1569): the service refuses the others
   # (test_supplier_invoice_approve_route.py), after the check that answers this already attested invoice.
   ("POST", "/supplier-invoices/{invoice_id}/approve"),
+  ("POST", "/supplier-invoices/{invoice_id}/reject"),
+  # The user's own mail switch, and a substitute for oneself (an admin for anyone): test_supplier_invoice_attest_routes.py.
+  ("PUT", "/supplier-invoices/attest-policy/mail"),
+  ("POST", "/supplier-invoices/attest-policy/substitutes"),
+  ("DELETE", "/supplier-invoices/attest-policy/substitutes/{substitute_id}"),
+  # Public: the mail link's token is the only credential (test_attest_link_routes.py, test_attest_batch_routes.py).
+  ("POST", "/attest/{token}/decision"),
+  ("POST", "/attest/lista/{token}/decisions"),
   # company_inboxes' owner/admin policies: the address routes' admin gate (test_invoice_inbox_address_routes.py).
   ("POST", f"{_INBOX}/inbox/rotate"),
 }
