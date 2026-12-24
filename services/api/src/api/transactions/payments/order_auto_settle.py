@@ -16,10 +16,13 @@ is outside the trigger's rule: it is linked here, with a 'matched' event that sa
 An order without a supplier invoice (skattekonto, salary) has no payment row and no trigger: its debit is booked the way it always
 is, and link_order_to_debit only links the order to it and moves it to executed. Nothing is booked there.
 
-Only a bank feed's debit (is_bank_feed_debit, the debits the status sync's sweep also trusts) moves an order here. Accounted linked
-from a feed debit with the service role and from any other, such as a bank file a person uploaded, with the person's own session,
-which may only read payment orders: the booking stood and the link was refused (42501). Fortknox has one session, so the rule is a
-check, with the same refusal logged. Every write is filtered to the order and the company the caller read it from.
+Who may link depends on the caller, as orderWriter decided it in Accounted. A bank feed's debit (is_bank_feed_debit, the debits the
+status sync's sweep also trusts) links for every caller: Accounted wrote it with the service role. Any other debit was written with
+the caller's own client. The service role links it (an API key, MCP, a cron or the system); a signed-in person's session, which may
+only read payment orders, books the debit but is refused the link (42501), such as for a bank file a person uploaded. Fortknox has
+one session, so the rule is a check on its context (_may_link, authenticated_user), with the same refusal logged. A door that acts
+for a credential must therefore name it in the DBContext's actor_type. Every write is filtered to the order and the company the
+caller read it from.
 """
 
 from collections.abc import Mapping, Sequence
@@ -38,6 +41,7 @@ from api.common.port_stub import PortStub
 from api.invoices.book_supplier_bank_match import book_supplier_bank_match
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.money import round_ore_double, to_double
+from api.transactions.ingest_route import authenticated_user
 from api.transactions.payments.order_debit_match import (
   DEBIT_LINKABLE_ORDER_STATUSES,
   debit_of_transaction,
@@ -56,8 +60,8 @@ PAYMENT_ORDER_MATCH_METHOD = "payment_order"
 
 _LINK_BASIS = {"end_to_end_id": "rule_ocr_reference", "payee": "rule_counterparty", "amount_account_date": "rule_amount_date"}
 
-_NOT_A_FEED_DEBIT = ("42501", "permission denied for table payment_orders")
-"""The refusal a person's session met when the debit came from anything but a bank feed."""
+_LINK_DENIED = ("42501", "permission denied for table payment_orders")
+"""The refusal a signed-in person's session met when the debit came from anything but a bank feed."""
 
 type SettleRefusal = Literal[
   "order_not_open",
@@ -68,6 +72,11 @@ type SettleRefusal = Literal[
   "booking_failed",
 ]
 type LinkRefusal = Literal["order_not_linkable", "transaction_not_open", "debit_does_not_match", "transaction_linked_elsewhere", "link_failed"]
+
+
+def _may_link(session: AsyncSession, debit: Mapping[str, Any]) -> bool:
+  """orderWriter: a feed debit links for every caller, any other only where the caller was the service role."""
+  return is_bank_feed_debit(debit) or authenticated_user(session) is None
 
 
 async def _read_one(session: AsyncSession, sql: str, params: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -305,8 +314,8 @@ async def _link_order_to_payment(
       error=error,
     )
 
-  if not is_bank_feed_debit(transaction):
-    return unlinked(*_NOT_A_FEED_DEBIT)
+  if not _may_link(session, transaction):
+    return unlinked(*_LINK_DENIED)
   linked, error = 0, None
   try:
     async with session.begin_nested():
@@ -402,8 +411,8 @@ async def _link(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any
   if elsewhere is not None:
     return _not_linked("transaction_linked_elsewhere")
 
-  if not is_bank_feed_debit(transaction):
-    code, error = _NOT_A_FEED_DEBIT
+  if not _may_link(session, transaction):
+    code, error = _LINK_DENIED
     args["log"].error("payment order could not be linked to its debit", orderId=order["id"], transactionId=transaction["id"], code=code, error=error)
     return _not_linked("link_failed")
   linked = (

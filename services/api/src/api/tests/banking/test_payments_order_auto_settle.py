@@ -18,6 +18,7 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping import engine
 from api.bookkeeping.rows import pg_row
+from api.common.db import ActorType, DBContext, set_session_context
 from api.bookkeeping.service import TargetPeriodLockedError
 from api.invoices import service as invoices_service
 from api.models.user import User
@@ -39,6 +40,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 AMOUNT = "737.5"
+# Accounted's service client: the v1 API, the MCP server and a cron. A key's session carries its owner.
+SERVICE_CALLERS: list[ActorType] = ["api_key", "mcp_oauth", "cron"]
 DAY, NEXT_DAY = date(2026, 3, 16), date(2026, 3, 17)
 
 
@@ -63,6 +66,9 @@ class World:
     self.booked: list[dict[str, Any]] = []
     self.period: UUID | None = None
     self.pays: Any = AMOUNT  # what the replaced booking writes on its payment row
+
+  async def act_as(self, actor_type: ActorType) -> None:
+    await set_session_context(self.session, DBContext(user_id=self.user.id, company_id=self.company, actor_type=actor_type))
 
   async def order(self, status: Any = "accepted") -> CreatedOrder:
     order = await create_order(self.session, self.invoice, AMOUNT)
@@ -500,11 +506,42 @@ class TestTheDebitOfAnOrderInABankIngest:
 
   async def test_never_links_from_a_bank_file_the_person_uploaded_the_booking_is_as_before(self, booking: World) -> None:
     order, debit = await booking.order(), await self.debit(booking, import_source="camt053")
+    await booking.act_as("user")
     outcome, _ = await booking.ingest(debit)
     assert (outcome, len(booking.booked)) == ("explained", 1)
     assert (await read_order(booking.session, order.id))["status"] == "accepted"
     assert await booking.matched(order.id) == []
     assert self.errors(booking) == [(self.UNLINKED, str(order.id), "42501")]
+
+  async def test_links_from_a_poll_a_person_starts(self, booking: World) -> None:
+    order, debit = await booking.order(), await self.debit(booking)
+    await booking.act_as("user")
+    await booking.ingest(debit)
+    assert (await read_order(booking.session, order.id))["status"] == "executed"
+    assert len(await booking.matched(order.id)) == 1
+
+  @pytest.mark.parametrize("import_source", ["camt053", None])
+  @pytest.mark.parametrize("caller", SERVICE_CALLERS)
+  async def test_links_a_debit_outside_the_feeds_when_a_service_caller_ingests_it(self, booking: World, caller: ActorType, import_source: str | None) -> None:
+    order, debit = await booking.order(), await self.debit(booking, import_source=import_source)
+    await booking.act_as(caller)
+    outcome, _ = await booking.ingest(debit)
+    assert (outcome, len(booking.booked)) == ("explained", 1)
+    row = await read_order(booking.session, order.id)
+    assert (row["status"], row["matched_transaction_id"]) == ("executed", debit)
+    assert row["supplier_invoice_payment_id"] is not None
+    [event] = await booking.matched(order.id)
+    assert (event["from_status"], event["to_status"], event["detail"]["by"]) == ("accepted", "executed", "debit")
+    assert self.errors(booking) == []
+
+  async def test_settles_an_order_awaiting_its_second_signer_with_an_api_keys_debit(self, booking: World) -> None:
+    order, debit = await booking.order("awaiting_second_signer"), await self.debit(booking, import_source="mcp")
+    await booking.act_as("api_key")
+    settled = await booking.settle(order, debit, "amount_account_date")
+    assert (settled["ok"], settled["orderLinked"], settled["linkedBy"]) == (True, True, "debit")
+    assert (await read_order(booking.session, order.id))["status"] == "executed"
+    [event] = await booking.matched(order.id)
+    assert event["from_status"] == "awaiting_second_signer"
 
 
 class TestLoadOpenPaymentOrders:
@@ -612,12 +649,27 @@ class TestTheIngestPassAndADebitOfAnOrderWithoutAnInvoice:
     ]
 
   async def test_never_links_from_a_bank_file_the_person_uploaded(self, booking: World) -> None:
-    order_id = await booking.tax_order()
-    outcome, _ = await booking.ingest(await booking.debit("12345", description=self.TEXT, import_source="csv_generic"))
+    order_id, debit = await booking.tax_order(), await booking.debit("12345", description=self.TEXT, import_source="csv_generic")
+    await booking.act_as("user")
+    outcome, _ = await booking.ingest(debit)
     assert outcome == "none"
     assert (await read_order(booking.session, order_id))["status"] == "awaiting_signature"
     assert await booking.matched(order_id) == []
     assert self.logged(booking)[0] == ("error", self.UNLINKED, str(order_id), "42501")
+
+  @pytest.mark.parametrize("import_source", ["csv_generic", None])
+  @pytest.mark.parametrize("caller", SERVICE_CALLERS)
+  async def test_links_a_debit_outside_the_feeds_when_a_service_caller_ingests_it(self, booking: World, caller: ActorType, import_source: str | None) -> None:
+    order_id, debit = await booking.tax_order(), await booking.debit("12345", description=self.TEXT, import_source=import_source)
+    await booking.act_as(caller)
+    outcome, _ = await booking.ingest(debit)
+    assert outcome == "none"
+    row = await read_order(booking.session, order_id)
+    assert (row["status"], row["matched_transaction_id"]) == ("executed", debit)
+    [event] = await booking.matched(order_id)
+    assert (event["from_status"], event["to_status"]) == ("awaiting_signature", "executed")
+    assert [line[0] for line in self.logged(booking)] == ["info"]
+    await booking.nothing_booked()
 
   async def test_does_nothing_for_an_order_whose_signing_did_not_finish(self, booking: World) -> None:
     order_id = await booking.tax_order(signed=False)

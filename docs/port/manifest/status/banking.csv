@@ -1035,7 +1035,7 @@ files,src/lib/transactions/part-suggestions.ts,done,ported early by banking.delt
 files,src/lib/transactions/open-invoices.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/open_invoices.py (contract)
 files,src/lib/transactions/deposit-split-booking.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/deposit_split_booking.py (contract)
 files,src/lib/payments/orders/debit-match.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_debit_match.py
-files,src/lib/payments/orders/auto-settle.ts,done,"ported early by banking.delta.18: services/api/src/api/transactions/payments/order_auto_settle.py (no orderWriter: one session); its suites auto-settle.test.ts and link-by-debit.test.ts stay banking.api.14's, focused cases in tests/banking/test_payments_order_auto_settle.py"
+files,src/lib/payments/orders/auto-settle.ts,done,"ported early by banking.delta.18: services/api/src/api/transactions/payments/order_auto_settle.py (orderWriter is a check on the session's caller, _may_link); its suites auto-settle.test.ts and link-by-debit.test.ts stay banking.api.14's, focused cases in tests/banking/test_payments_order_auto_settle.py"
 files,src/lib/payments/orders/ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_ingest_matcher.py
 files,src/lib/invoices/bank-open-invoices.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/bank_open_invoices.py
 files,src/lib/invoices/customer-invoice-ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_invoice_ingest_matcher.py

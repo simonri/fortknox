@@ -171,7 +171,7 @@ async def resolve_bank_ingest_route(
   return cast(BankIngestRoute, route)
 
 
-def _authenticated_user(session: AsyncSession) -> str | None:
+def authenticated_user(session: AsyncSession) -> str | None:
   """The RPCs' `auth.role() = 'authenticated'` caller: a signed-in session (a user actor), as in bulk_book's port.
   Every other door (api key, MCP, agent, cron, system, no context) was the service role there."""
   db_ctx = current_db_context(session)
@@ -226,7 +226,7 @@ async def insert_bank_transaction_rpc(
   route = await resolve_bank_ingest_route_rpc(session, company_id, connection_id, account_uid, currency, lock=True)
   if route_token is None or route_token != route.get("token"):
     raise CashAccountRpcError("BANK_INGEST_ROUTE_CHANGED", "PT409")
-  caller = _authenticated_user(session)
+  caller = authenticated_user(session)
   if caller is not None and (user_id is None or str(user_id) != caller):
     raise CashAccountRpcError("BANK_INGEST_ACTOR_MISMATCH", "42501")
   params = {
