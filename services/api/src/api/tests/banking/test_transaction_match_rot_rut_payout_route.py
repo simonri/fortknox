@@ -1,9 +1,9 @@
-"""Port of src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts (13): POST
+"""Port of src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts (14): POST
 /transactions/{id}/match-rot-rut-payout.
 
 The route delegates to invoicing's matchTransactionToRotRutPayout (api.invoices.rot_rut_match_transaction), which runs
-for real over the seams the TS test mocked (settleRotRutPayoutRequest/Set, resolveSettlementAccount,
-hasLiveJournalEntryLink), recorded by `Seams`. The fetched transaction is an inserted row.
+for real over the seams the TS test mocked (settleRotRutPayoutRequest/Set, resolveSettlementAccount),
+recorded by `Seams`. The fetched transaction and the verifikat that book it are inserted rows.
 """
 
 from dataclasses import dataclass, field
@@ -16,9 +16,9 @@ import pytest
 from api.bookkeeping import settlement_account
 from api.invoices import rot_rut_settle
 from api.models.user import User
+from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
-from api.transactions import link_journal_entry
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +37,6 @@ REQUEST_ID_2 = "33333333-3333-4333-8333-333333333333"
 @dataclass
 class Seams:
   settlement_account: str = "1930"
-  live_link: bool = False
   settle_answer: Any = None
   settle_set_answer: Any = None
   settle_calls: list[Any] = field(default_factory=list)
@@ -70,13 +69,9 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
     s.resolve_calls.append((str(company_id), str(cash_account_id) if cash_account_id else None))
     return s.settlement_account
 
-  async def live(session: AsyncSession, company_id: Any, journal_entry_id: Any) -> bool:
-    return bool(journal_entry_id) and s.live_link
-
   monkeypatch.setattr(rot_rut_settle, "settle_rot_rut_payout_request", settle)
   monkeypatch.setattr(rot_rut_settle, "settle_rot_rut_payout_request_set", settle_set)
   monkeypatch.setattr(settlement_account, "resolve_settlement_account", resolve)
-  monkeypatch.setattr(link_journal_entry, "has_live_journal_entry_link", live)
   return s
 
 
@@ -117,20 +112,25 @@ class TestMatchRotRutPayout:
     assert (await post(client, t)).json()["error"]["code"] == "ROT_RUT_MATCH_CURRENCY"
 
   async def test_refuses_a_row_that_is_already_booked(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
-    t = await tx(session, company, user, journal_entry_id=uuid4())
-    seams.live_link = True
+    t = await tx(session, company, user, journal_entry_id=await posted_entry(session, company, user))
     res = await post(client, t)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "ROT_RUT_MATCH_TX_ALREADY_LINKED"
 
-    seams.live_link = False
     bulk = await tx(session, company, user)
     async with replica(session):
       await session.execute(
         text(TVL_SQL.replace(":amount", "3000")),
-        {"u": user.id, "c": company, "t": bulk, "je": uuid4()},
+        {"u": user.id, "c": company, "t": bulk, "je": await posted_entry(session, company, user)},
       )
     assert (await post(client, bulk)).json()["error"]["code"] == "ROT_RUT_MATCH_TX_ALREADY_LINKED"
+    assert seams.settle_calls == []
+
+  async def test_refuses_an_ignored_row_before_anything_posts(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    t = await tx(session, company, user, is_ignored=True)
+    assert (await post(client, t)).json()["error"]["code"] == "BANK_ROW_IGNORED"
     assert seams.settle_calls == []
 
   async def test_settles_the_request_with_the_transaction_amount_date_and_cash_account_linking_the_row(
@@ -155,7 +155,9 @@ class TestMatchRotRutPayout:
   async def test_forwards_a_stale_non_live_pointer_so_the_link_cas_locks_on_it(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
-    stale = uuid4()
+    stale = await posted_entry(session, company, user)
+    async with replica(session):
+      await session.execute(text("UPDATE journal_entries SET status = 'reversed' WHERE id = :id"), {"id": stale})
     t = await tx(session, company, user, journal_entry_id=stale)
     res = await post(client, t)
     assert res.status_code == 200
