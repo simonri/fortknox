@@ -10088,12 +10088,12 @@ src/lib/salary/__tests__/salary-entries.test.ts,test,api,2057,salary,salary.api.
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,api,163,salary,salary.api.02,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
 src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,test,api,233,salary,salary.delta.10,done,services/api/src/api/tests/salary/test_sammaloneregeln_kollektivavtal.py
 src/lib/salary/__tests__/scenarios/PROCESS.md,test,api,188,salary,salary.delta.10,done,"services/api/src/api/tests/salary/scenarios/PROCESS.md (references mapped to the Fortknox files, or to the chunk that brings them)"
-src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,api,802,salary,salary.delta.10,todo,
-src/lib/salary/__tests__/scenarios/agreements.test.ts,test,api,159,salary,salary.delta.10,todo,
-src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,api,82,salary,salary.delta.10,todo,
-src/lib/salary/__tests__/scenarios/catalogue.ts,test,api,147,salary,salary.delta.10,todo,
-src/lib/salary/__tests__/scenarios/formulas.ts,test,api,209,salary,salary.delta.10,todo,
-src/lib/salary/__tests__/scenarios/harness.ts,test,api,353,salary,salary.delta.10,todo,
+src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,api,802,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/agreements_scenarios.py
+src/lib/salary/__tests__/scenarios/agreements.test.ts,test,api,159,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/test_agreements.py
+src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,api,82,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/test_catalogue.py
+src/lib/salary/__tests__/scenarios/catalogue.ts,test,api,147,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/catalogue.py (scenario_params added: one definition of skip todo / strict xfail engine-bug for the area tests)
+src/lib/salary/__tests__/scenarios/formulas.ts,test,api,209,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/formulas.py
+src/lib/salary/__tests__/scenarios/harness.ts,test,api,353,salary,salary.delta.10,todo,"services/api/src/api/tests/salary/scenarios/harness.py holds the inputs, tax_rates_2026, sick_day and run_payslip (ported early by part 2 for AG-13/AG-14); part 3 adds PayslipExpected, absence_days, wage_line, benefit_line, net_deduction_line, sum_by and actual_for"
 src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,api,816,salary,salary.delta.11,todo,
 src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,api,58,salary,salary.delta.11,todo,
 src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,api,508,salary,salary.delta.11,todo,

@@ -4398,11 +4398,11 @@ src/lib/salary/__tests__/salary-entries.engine-input.test.ts,test,salary,6,447,d
 src/lib/salary/__tests__/salary-entries.test.ts,test,salary,74,2057,done,"cases 82/82 (test_salary_entries.py; the 75 it-blocks with both it.each expanded, booked through the real engine and ledger; the reversed-voucher case is needs_stub on run_verifikat_reversal; 2 cases of its own on the stored remeasurement underlag)"
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,salary,8,163,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
 src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,test,salary,10,233,done,cases 10/10 (test_sammaloneregeln_kollektivavtal.py on real rows; 1 of its own on the variable vacation pay record)
-src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,salary,0,802,todo,
-src/lib/salary/__tests__/scenarios/agreements.test.ts,test,salary,0,159,todo,
-src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,todo,
-src/lib/salary/__tests__/scenarios/catalogue.ts,test,salary,0,147,todo,
-src/lib/salary/__tests__/scenarios/formulas.ts,test,salary,0,209,todo,
+src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,salary,0,802,done,"cases 0/0 (data: 17 scenarios, compared with the TS export field by field)"
+src/lib/salary/__tests__/scenarios/agreements.test.ts,test,salary,0,159,done,cases 12/12 runnable scenarios (test_agreements.py; the 5 todo scenarios are skipped as in the TS; tax holiday stub faked with the TS calendar)
+src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,done,"cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area: the law-baseline and vacation-liability runs and the true-up case are behind_pin, strict xfail, until salary.delta.11 brings law_baseline_scenarios.py and vacation_liability_scenarios.py)"
+src/lib/salary/__tests__/scenarios/catalogue.ts,test,salary,0,147,done,"cases 0/0 (types and the source registry, compared with the TS export)"
+src/lib/salary/__tests__/scenarios/formulas.ts,test,salary,0,209,done,cases 0/0 (every function compared with the TS over sample inputs)
 src/lib/salary/__tests__/scenarios/harness.ts,test,salary,0,353,todo,
 src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,todo,
 src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,todo,

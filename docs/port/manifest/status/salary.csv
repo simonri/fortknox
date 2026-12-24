@@ -713,3 +713,14 @@ chunks,salary.delta.09,done,"all 9 rows closed (part 1: 7, part 2: 2); salary-en
 files,src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,done,services/api/src/api/tests/salary/test_sammaloneregeln_kollektivavtal.py
 tests,src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,done,cases 10/10 (test_sammaloneregeln_kollektivavtal.py on real rows; 1 of its own on the variable vacation pay record)
 files,src/lib/salary/__tests__/scenarios/PROCESS.md,done,"services/api/src/api/tests/salary/scenarios/PROCESS.md (references mapped to the Fortknox files, or to the chunk that brings them)"
+files,src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,done,services/api/src/api/tests/salary/scenarios/agreements_scenarios.py
+tests,src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,done,"cases 0/0 (data: 17 scenarios, compared with the TS export field by field)"
+files,src/lib/salary/__tests__/scenarios/agreements.test.ts,done,services/api/src/api/tests/salary/scenarios/test_agreements.py
+tests,src/lib/salary/__tests__/scenarios/agreements.test.ts,done,"cases 12/12 runnable scenarios (test_agreements.py; the 5 todo scenarios are skipped as in the TS; tax holiday stub faked with the TS calendar)"
+files,src/lib/salary/__tests__/scenarios/catalogue.test.ts,done,services/api/src/api/tests/salary/scenarios/test_catalogue.py
+tests,src/lib/salary/__tests__/scenarios/catalogue.test.ts,done,"cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area: the law-baseline and vacation-liability runs and the true-up case are behind_pin, strict xfail, until salary.delta.11 brings law_baseline_scenarios.py and vacation_liability_scenarios.py)"
+files,src/lib/salary/__tests__/scenarios/catalogue.ts,done,"services/api/src/api/tests/salary/scenarios/catalogue.py (scenario_params added: one definition of skip todo / strict xfail engine-bug for the area tests)"
+tests,src/lib/salary/__tests__/scenarios/catalogue.ts,done,"cases 0/0 (types and the source registry, compared with the TS export)"
+files,src/lib/salary/__tests__/scenarios/formulas.ts,done,services/api/src/api/tests/salary/scenarios/formulas.py
+tests,src/lib/salary/__tests__/scenarios/formulas.ts,done,"cases 0/0 (every function compared with the TS over sample inputs)"
+files,src/lib/salary/__tests__/scenarios/harness.ts,todo,"services/api/src/api/tests/salary/scenarios/harness.py holds the inputs, tax_rates_2026, sick_day and run_payslip (ported early by part 2 for AG-13/AG-14); part 3 adds PayslipExpected, absence_days, wage_line, benefit_line, net_deduction_line, sum_by and actual_for"
