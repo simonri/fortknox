@@ -9,6 +9,9 @@
  * - notDomesticSale: NOT_DOMESTIC_SALE.test(label).
  * - endMonthOf / endingIn / vatDeadline / endKey: the parts of lib/tax/deadline-config.ts vat.api.01 ported ahead, in the
  *   port's names (a 1-12 month).
+ * - momsBoxes: VAT_ACCOUNT_TABLE with what is derived from it (moms-box-mapping.ts).
+ * - endedPeriod / lastEnded / currentPeriod / initialSelection: period-defaults.ts and period-selection.ts on a UTC instant;
+ *   the filed periods as "type:year:period" keys, "*" for every one.
  * - linkedPeriod: createLinkedReportPeriod of an instance's period.
  */
 
@@ -31,7 +34,21 @@ import {
   isAssignedCountryCode,
 } from "@/lib/vat/country-codes";
 import { EU_COUNTRIES } from "@/lib/vat/eu-countries";
-import { BOX_LABELS } from "@/lib/vat/moms-box-mapping";
+import {
+  ACCOUNT_TO_BOX,
+  BOX_LABELS,
+  importBasisAccounts,
+  reverseChargeBasisAccounts,
+  VAT_ACCOUNT_TABLE,
+  VILANDE_VAT_ACCOUNTS,
+} from "@/lib/vat/moms-box-mapping";
+import {
+  currentVatPeriod,
+  lastEndedCalendarPeriod,
+  mostRecentEndedVatPeriod,
+} from "@/lib/vat/period-defaults";
+import { resolveInitialVatPeriodSelection } from "@/lib/vat/period-selection";
+import { LEGAL_VAT_RATES } from "@/lib/vat/supplier-invoice-line-checks";
 
 function assignedCodes(): string[] {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -182,4 +199,67 @@ export function euTradeRule(
   books: boolean,
 ): boolean {
   return helarsmomsHasEuTrade(setting, books);
+}
+
+export function momsBoxes(): unknown {
+  return {
+    VAT_ACCOUNT_TABLE: Object.entries(VAT_ACCOUNT_TABLE),
+    ACCOUNT_TO_BOX: Object.entries(ACCOUNT_TO_BOX),
+    VILANDE_VAT_ACCOUNTS: [...VILANDE_VAT_ACCOUNTS],
+    LEGAL_VAT_RATES,
+    reverse_charge: reverseChargeBasisAccounts(),
+    reverse_charge_by_rate: ([0.25, 0.12, 0.06] as const).map((rate) =>
+      reverseChargeBasisAccounts(rate),
+    ),
+    import: importBasisAccounts(),
+  };
+}
+
+type PeriodType = "monthly" | "quarterly" | "yearly";
+
+export function endedPeriod(
+  periodType: PeriodType,
+  at: string,
+  over40m: boolean,
+  fiscalYearEndMonth: number | undefined,
+): unknown {
+  return mostRecentEndedVatPeriod(periodType, new Date(at), {
+    over40m,
+    fiscalYearEndMonth,
+  });
+}
+
+export function lastEnded(
+  periodType: "monthly" | "quarterly",
+  at: string,
+): unknown {
+  return lastEndedCalendarPeriod(periodType, new Date(at));
+}
+
+export function currentPeriod(
+  periodType: PeriodType,
+  at: string,
+  fiscalYearEndMonth: number | undefined,
+): unknown {
+  return currentVatPeriod(periodType, new Date(at), { fiscalYearEndMonth });
+}
+
+export function initialSelection(
+  momsPeriod: PeriodType | null,
+  at: string,
+  over40m: boolean,
+  fiscalYearEndMonth: number | undefined,
+  filed: string[] | null,
+): unknown {
+  const { periodType, year, period } = resolveInitialVatPeriodSelection({
+    momsPeriod,
+    over40m,
+    fiscalYearEndMonth,
+    today: new Date(at),
+    isFiled: filed
+      ? (type, y, p) =>
+          filed.includes("*") || filed.includes(`${type}:${y}:${p}`)
+      : undefined,
+  });
+  return { period_type: periodType, year, period };
 }

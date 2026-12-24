@@ -11,6 +11,7 @@ import itertools
 import json
 import subprocess
 import tempfile
+from datetime import date, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +23,10 @@ TREATMENT = "src/lib/vat/account-vat-treatment.ts"
 BOX = "src/lib/vat/account-vat-box.ts"
 COUNTRY = "src/lib/vat/country-codes.ts"
 FILING = "src/lib/vat/filing-record.ts"
+BOXES = "src/lib/vat/moms-box-mapping.ts"
+LINE_CHECKS = "src/lib/vat/supplier-invoice-line-checks.ts"
+VAT_NUMBER = "src/lib/vat/vat-number.ts"
+VIES = "src/lib/vat/vies-client.ts"
 UNDEFINED = {"$undefined": True}
 NAN = {"$num": "NaN"}
 
@@ -76,6 +81,26 @@ FISCAL_YEARS: list[list[dict[str, object]]] = [
   [{"start": "2025-12-31", "end": "2025-01-01"}, {"start": "bad", "end": "2025-12-31"}],
 ]  # fmt: skip
 FORMS = ["aktiebolag", "enskild_firma", "ideell_forening", "ekonomisk_forening", "handelsbolag", None, "okänd"]
+
+
+# Every day of 14 months at noon, and the two instants around each Swedish midnight of the month and deadline days.
+DAYS = [date(2025, 12, 1) + timedelta(days=n) for n in range(430)]
+INSTANTS = [f"{d}T12:00:00Z" for d in DAYS] + [
+  f"{d}T{at}:00Z" for d in DAYS if d.day in (1, 12, 13, 17, 18, 19) or d + timedelta(days=1) in DAYS and (d + timedelta(days=1)).day == 1 for at in ("21:59", "22:00", "22:59", "23:00")
+]  # fmt: skip
+RATES: list[object] = [
+  None, UNDEFINED, NAN, {"$num": "Infinity"}, {"$num": "-Infinity"}, 0, 0.06, 0.12, 0.19, 0.2, 0.24995, 0.245, 0.255, 0.25, 0.124, 0.115, 0.055, 0.5, 1, 1.5,
+  6, 12, 19, 20, 24.5, 25, 25.4, 99.9, 100, 100.5, 101, -0.25, -25, "25", " 12 ", "0.06", "", "6 %", "0x19", "1e1", "abc", True, False,
+]  # fmt: skip
+ORG_NUMBERS: list[object] = [
+  None, UNDEFINED, "", "  ", "5561234567", "556123-4567", "16556123-4567", "198501010006", "19850101-0006", "850101-0006", "850101+0006", "1234567890",
+  "18850101-0006", "17850101-0006", "55612345", "SE556123456701", "55 61 23 45 67", "\u00a0556123-4567", "５５６１２３４５６７",
+]  # fmt: skip
+RAW_VAT_NUMBERS = [
+  "DE123456789", "SE123456789012", "GR123456789", "EL123456789", "DE 123 456 789", "de123456789", "US123456789", "DE", "D", "", "   ", "FRXX999999999", "SE556123456701",
+  "SE19900101123401", "se556123456701", "SE 556123 4567 01", "se 556123-4567 01", "SE556123456701\n", "XI123456789", "GB123456789", "AT U12345678", "\ufeffDE\u00a0123456789",
+  "DE-123456789", "ß12", "EL", "GR1",
+]  # fmt: skip
 
 
 def ts_calendar(form: object, month: object, years: list[dict[str, object]]) -> dict[str, object]:
@@ -148,6 +173,30 @@ def main() -> None:
     boxes = [[b] for b in ("10", "11", "12", "30", "31", "32", "60", "61", "62", "48")]
     save("vat_box_label", BOX, "vatBoxLabel", boxes)
     save("vat_box_ruta_mapping", BOX, "vatBoxRutaMapping", boxes)
+
+    save("moms_boxes", ORACLE, "momsBoxes", [[]])
+    chart = [str(n) for n in range(2600, 2700)] + [a for a, _ in ask("momsBoxes", tmp)["VAT_ACCOUNT_TABLE"]] + ["1930", "2611\n", "261", "26100", "２６１１", "4518", ""]  # type: ignore[index]
+    save("booking_vat_role", BOXES, "bookingVatRole", [[a] for a in chart])
+    save("is_declaration_vat_account", BOXES, "isDeclarationVatAccount", [[a] for a in chart])
+    kinds = ["eu_goods", "eu_services", "non_eu_services", "domestic_goods", "domestic_services", "import"]
+    save("vat_basis_account", BOXES, "vatBasisAccount", [[k, r] for k in kinds for r in (0.25, 0.12, 0.06, 0, 0.2, 25)])
+    save("normalize_vat_rate_to_fraction", LINE_CHECKS, "normalizeVatRateToFraction", [[r] for r in RATES])
+    save("normalize_vat_rate_to_decimal", LINE_CHECKS, "normalizeVatRateToDecimal", [[r] for r in RATES])
+    save("derive_swedish_vat_number", VAT_NUMBER, "deriveSwedishVatNumber", [[o] for o in ORG_NUMBERS])
+    save("vat_registered_without_org_number", VAT_NUMBER, "vatRegisteredWithoutOrgNumber", [[r, o] for r in (None, True, False) for o in ORG_NUMBERS])
+    save("normalize_vat_number", VAT_NUMBER, "normalizeVatNumber", [[v] for v in RAW_VAT_NUMBERS])
+    save("is_valid_swedish_vat_number", VAT_NUMBER, "isValidSwedishVatNumber", [[v] for v in RAW_VAT_NUMBERS])
+    save("parse_vat_number", VIES, "parseVatNumber", [[v] for v in RAW_VAT_NUMBERS])
+
+    end_months: list[object] = [UNDEFINED, 1, 4, 6, 8, 12]
+    save("last_ended_calendar_period", ORACLE, "lastEnded", [[t, at] for t in ("monthly", "quarterly") for at in INSTANTS])
+    dated: list[tuple[str, bool, object]] = [("monthly", big, UNDEFINED) for big in (False, True)]
+    dated += [("quarterly", False, UNDEFINED), *(("yearly", False, m) for m in end_months)]
+    save("most_recent_ended_vat_period", ORACLE, "endedPeriod", [[t, at, big, m] for t, big, m in dated for at in INSTANTS])
+    save("current_vat_period", ORACLE, "currentPeriod", [[t, at, m] for t, big, m in dated if not big for at in INSTANTS])
+    filings: list[object] = [None, [], ["*"], ["quarterly:2026:1", "quarterly:2026:2"], ["monthly:2026:3", "monthly:2026:4", "monthly:2026:5"], ["yearly:2025:1", "yearly:2026:1"]]
+    noons = [at for at in INSTANTS if at.endswith("T12:00:00Z")][::7]
+    save("initial_vat_period_selection", ORACLE, "initialSelection", [[t, at, big, m, f] for t, big, m in [*dated, (None, False, UNDEFINED)] for f in filings for at in noons])
 
     periods = [("monthly", p) for p in range(1, 13)] + [("quarterly", p) for p in range(1, 5)] + [("yearly", 1)]
     placed: list[list[object]] = [[t, y, p, m] for t, p in periods for y in (2024, 2026) for m in (range(1, 13) if t == "yearly" else (6, 12))]

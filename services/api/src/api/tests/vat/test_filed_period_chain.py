@@ -42,7 +42,7 @@ def q3_filer(make_filer: MakeFiler) -> Callable[..., Awaitable[Filer]]:
   """A calendar-year company on kvartalsmoms with Q3 2026 filed on 11 November."""
 
   async def make(**settings: Any) -> Filer:
-    filer = await make_filer(**{"vat_filing_method": None, "vat_registered": True, "moms_period": "quarterly", **settings})
+    filer = await make_filer(**{"vat_registered": True, "moms_period": "quarterly", **settings})
     await filer.years(("2026-01-01", "2026-12-31"))
     await filer.deadline(
       tax_period="2026-Q3", is_completed=True, completed_at="2026-11-11T12:00:00+00:00", status="submitted", notes=None, due_date="2026-11-12"
@@ -101,7 +101,7 @@ class TestANewVerifikatDatedInAFiledMomsperiod:
     assert await guard(await q3_filer(vat_registered=False), "2026-09-27") == SILENT
 
   async def test_judges_helarsmoms_by_the_rakenskapsar_it_declares_a_broken_year_included(self, make_filer: MakeFiler) -> None:
-    filer = await make_filer(vat_filing_method=None, vat_registered=True, moms_period="yearly", fiscal_year_start_month=7)
+    filer = await make_filer(vat_registered=True, moms_period="yearly", fiscal_year_start_month=7)
     await filer.years(("2024-07-01", "2025-06-30"), ("2025-07-01", "2026-06-30"), ("2026-07-01", "2027-06-30"))
     await filer.deadline(
       tax_deadline_type="moms_yearly",

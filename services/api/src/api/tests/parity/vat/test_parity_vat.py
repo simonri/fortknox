@@ -1,10 +1,13 @@
 """The VAT module's pure rules (vat.api.01) against Accounted: lib/vat/account-vat-treatment.ts, account-vat-box.ts,
-country-codes.ts, eu-countries.ts and filing-record.ts, and the parts of lib/tax/deadline-config.ts, deadline-generator.ts and
+country-codes.ts, eu-countries.ts, filing-record.ts, moms-box-mapping.ts,
+period-defaults.ts, period-selection.ts, supplier-invoice-line-checks.ts, vat-number.ts, vat-rate-unit.ts and vies-client.ts'
+parsing, and the parts of lib/tax/deadline-config.ts, deadline-generator.ts and
 lib/reports/eu-trade.ts the filing record reads, ported ahead of their owners. Recorded by
 docs/port/tools/parity/record_vat.py."""
 
 import dataclasses
 from collections.abc import Callable
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -12,8 +15,21 @@ import pytest
 from api.deadlines.service import create_linked_report_period
 from api.reports.service import helarsmoms_has_eu_trade
 from api.tax import deadline_config
-from api.vat import account_vat_box, account_vat_treatment, country_codes, eu_countries, filing_record
+from api.vat import (
+  account_vat_box,
+  account_vat_treatment,
+  country_codes,
+  eu_countries,
+  filing_record,
+  period_defaults,
+  supplier_invoice_line_checks,
+  vat_number,
+  vat_rate_unit,
+  vies_client,
+)
+from api.vat import moms_box_mapping as moms
 from api.vat.moms_box_mapping import BOX_LABELS
+from api.vat.period_selection import resolve_initial_vat_period_selection
 
 
 def _is_undefined(value: Any) -> bool:
@@ -31,7 +47,9 @@ def _exact(value: Any) -> Any:
   """The port's double sats at the parity boundary."""
   if isinstance(value, float):
     return Decimal(str(value))
-  return {k: _exact(v) for k, v in value.items()} if isinstance(value, dict) else value
+  if isinstance(value, dict):
+    return {k: _exact(v) for k, v in value.items()}
+  return [_exact(v) for v in value] if isinstance(value, list | tuple) else value
 
 
 def _calendar(settings: dict[str, Any]) -> dict[str, Any]:
@@ -67,6 +85,36 @@ def _vat_deadline(*args: Any) -> Any:
   return {**day, "period": deadline.period, "period_label": deadline.period_label}
 
 
+def _moms_boxes() -> dict[str, Any]:
+  return {
+    "VAT_ACCOUNT_TABLE": list(moms.VAT_ACCOUNT_TABLE.items()),
+    "ACCOUNT_TO_BOX": list(moms.ACCOUNT_TO_BOX.items()),
+    "VILANDE_VAT_ACCOUNTS": sorted(moms.VILANDE_VAT_ACCOUNTS),
+    "LEGAL_VAT_RATES": supplier_invoice_line_checks.LEGAL_VAT_RATES,
+    "reverse_charge": moms.reverse_charge_basis_accounts(),
+    "reverse_charge_by_rate": [moms.reverse_charge_basis_accounts(rate) for rate in (0.25, 0.12, 0.06)],
+    "import": moms.import_basis_accounts(),
+  }
+
+
+def _parsed(raw: str) -> Any:
+  parsed = vies_client.parse_vat_number(raw)
+  return None if parsed is None else {"viesPrefix": parsed["vies_prefix"], "vatNumber": parsed["vat_number"]}
+
+
+def _initial_selection(moms_period: Any, at: str, over_40m: bool, end_month: Any, filed: list[str] | None) -> Any:
+  def is_filed(period_type: str, year: int, period: int) -> bool:
+    return filed is not None and ("*" in filed or f"{period_type}:{year}:{period}" in filed)
+
+  return resolve_initial_vat_period_selection(
+    moms_period=moms_period,
+    over_40m=over_40m,
+    fiscal_year_end_month=end_month,
+    today=datetime.fromisoformat(at),
+    is_filed=None if filed is None else is_filed,
+  )
+
+
 CASES: dict[str, Callable[..., Any]] = {
   "constants": _constants,
   "country_code_of_printed_name": country_codes.country_code_of_printed_name,
@@ -95,6 +143,23 @@ CASES: dict[str, Callable[..., Any]] = {
   "vat_box_deviation_from_name": account_vat_box.vat_box_deviation_from_name,
   "vat_box_label": account_vat_box.vat_box_label,
   "vat_box_ruta_mapping": account_vat_box.vat_box_ruta_mapping,
+  "moms_boxes": _moms_boxes,
+  "booking_vat_role": moms.booking_vat_role,
+  "is_declaration_vat_account": moms.is_declaration_vat_account,
+  "vat_basis_account": moms.vat_basis_account,
+  "normalize_vat_rate_to_fraction": vat_rate_unit.normalize_vat_rate_to_fraction,
+  "normalize_vat_rate_to_decimal": supplier_invoice_line_checks.normalize_vat_rate_to_decimal,
+  "derive_swedish_vat_number": vat_number.derive_swedish_vat_number,
+  "vat_registered_without_org_number": vat_number.vat_registered_without_org_number,
+  "normalize_vat_number": vat_number.normalize_vat_number,
+  "is_valid_swedish_vat_number": vat_number.is_valid_swedish_vat_number,
+  "parse_vat_number": _parsed,
+  "last_ended_calendar_period": lambda kind, at: period_defaults.last_ended_calendar_period(kind, datetime.fromisoformat(at)),
+  "most_recent_ended_vat_period": lambda kind, at, over_40m, end_month: period_defaults.most_recent_ended_vat_period(
+    kind, datetime.fromisoformat(at), over_40m=over_40m, fiscal_year_end_month=end_month
+  ),
+  "current_vat_period": lambda kind, at, end_month: period_defaults.current_vat_period(kind, datetime.fromisoformat(at), fiscal_year_end_month=end_month),
+  "initial_vat_period_selection": _initial_selection,
   "vat_filing_tax_period": filing_record.vat_filing_tax_period,
   "vat_filing_period_range": filing_record.vat_filing_period_range,
   "vat_filing_period_from_tax_period": filing_record.vat_filing_period_from_tax_period,

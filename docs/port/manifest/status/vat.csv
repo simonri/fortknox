@@ -54,3 +54,45 @@ stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts momskod,done,ported: the
 stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts AccountVatTreatment,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 stubs,web:apps/web/src/lib/vat/country-codes.ts countryCodeOfPrintedName,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+files,src/lib/vat/moms-box-mapping.ts,done,services/api/src/api/vat/moms_box_mapping.py; also web: apps/web/src/lib/vat/moms-box-mapping.ts (the f55bc8614 text)
+files,src/lib/vat/period-defaults.ts,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); its web readers copy the TS with reports' web chunks
+files,src/lib/vat/period-selection.ts,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
+files,src/lib/vat/supplier-invoice-line-checks.ts,done,"services/api/src/api/vat/supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.ts (isForeignSupplierType comes with port/purchasing's purchasing.delta.04, which holds the f55bc8614 text)"
+files,src/lib/vat/vat-number.ts,done,services/api/src/api/vat/vat_number.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/vat-number.ts (whole file)
+files,src/lib/vat/vat-rate-unit.ts,done,services/api/src/api/vat/vat_rate_unit.py; also web: apps/web/src/lib/vat/vat-rate-unit.ts
+files,src/lib/vat/vies-client.ts,done,services/api/src/api/vat/vies_client.py (re-exported by api.vat.service)
+files,src/lib/vat/__tests__/moms-box-mapping.test.ts,done,services/api/src/api/tests/vat/test_moms_box_mapping.py
+tests,src/lib/vat/__tests__/moms-box-mapping.test.ts,done,cases 18/18 (test_moms_box_mapping.py)
+files,src/lib/vat/__tests__/period-defaults.test.ts,done,services/api/src/api/tests/vat/test_period_defaults.py
+tests,src/lib/vat/__tests__/period-defaults.test.ts,done,cases 13/13 (test_period_defaults.py)
+files,src/lib/vat/__tests__/period-stepping.test.ts,done,services/api/src/api/tests/vat/test_period_defaults.py
+tests,src/lib/vat/__tests__/period-stepping.test.ts,done,cases 5/5 (test_period_defaults.py)
+files,src/lib/vat/__tests__/period-selection.test.ts,done,services/api/src/api/tests/vat/test_period_selection.py
+tests,src/lib/vat/__tests__/period-selection.test.ts,done,cases 6/6 (test_period_selection.py)
+files,src/lib/vat/__tests__/period-selection-filed.test.ts,done,services/api/src/api/tests/vat/test_period_selection.py
+tests,src/lib/vat/__tests__/period-selection-filed.test.ts,done,cases 16/16 (test_period_selection.py; the 5 fiscalPeriodForVatYear cases wait for reports.api.06 and reports.api.08 as needs_stub)
+files,src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,done,services/api/src/api/tests/vat/test_supplier_invoice_line_checks.py
+tests,src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,done,cases 38/38 (test_supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.test.ts)
+files,src/lib/vat/__tests__/vat-number.test.ts,done,services/api/src/api/tests/vat/test_vat_number.py
+tests,src/lib/vat/__tests__/vat-number.test.ts,done,cases 15/15 (test_vat_number.py; also web: apps/web/src/lib/vat/vat-number.test.ts)
+files,src/lib/vat/__tests__/vies-client.test.ts,done,services/api/src/api/tests/vat/test_vies_client.py
+tests,src/lib/vat/__tests__/vies-client.test.ts,done,cases 34/34 (test_vies_client.py; +1 the 10 s timeout)
+files,src/lib/vat/__tests__/filed-period-chain.test.ts,done,services/api/src/api/tests/vat/test_filed_period_chain.py
+tests,src/lib/vat/__tests__/filed-period-chain.test.ts,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; needs_stub until vat.api.03 ports voucher-filed-period-warning.ts, the 6 staged-note cases until agent.api.24 ports filed-vat-note.ts too)"
+stubs,api.vat.service.normalize_vat_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_valid_swedish_vat_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
+stubs,api.vat.service.derive_swedish_vat_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
+stubs,api.vat.service.vat_registered_without_org_number,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
+stubs,api.vat.service.default_vat_rate_for_treatment,done,ported: services/api/src/api/vat/supplier_invoice_line_checks.py (re-exported by api.vat.service)
+stubs,api.vat.service.treatment_deducts_input_vat,done,ported: services/api/src/api/vat/supplier_invoice_line_checks.py (re-exported by api.vat.service)
+stubs,api.vat.service.normalize_vat_rate_to_fraction,done,ported: services/api/src/api/vat/vat_rate_unit.py (re-exported by api.vat.service)
+stubs,api.vat.service.validate_vat_number,done,ported: services/api/src/api/vat/vies_client.py (re-exported by api.vat.service)
+stubs,api.vat.service.vat_validation_columns,done,ported: services/api/src/api/vat/vies_client.py (re-exported by api.vat.service)
+stubs,api.vat.service.current_vat_period,done,ported: services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service)
+stubs,api.vat.service.most_recent_ended_vat_period,done,ported: services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service)
+stubs,api.vat.moms_box_mapping.get_box_for_account,done,ported: services/api/src/api/vat/moms_box_mapping.py
+stubs,api.vat.moms_box_mapping.booking_vat_role,done,ported: services/api/src/api/vat/moms_box_mapping.py
+stubs,api.vat.moms_box_mapping.vat_basis_account,done,ported: services/api/src/api/vat/moms_box_mapping.py
+stubs,web:apps/web/src/lib/vat/moms-box-mapping.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+stubs,web:apps/web/src/lib/vat/vat-number.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+chunks,vat.api.01,done,"all rows closed in 2 parts; filed-period-chain.test.ts waits for vat.api.03 and agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"

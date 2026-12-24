@@ -104,7 +104,6 @@ class TestIntegrationWithTestHelpers:
     }
     assert ok(CreateInvoiceSchema, raw)
 
-  @pytest.mark.needs_stub("api.vat.service.treatment_deducts_input_vat")
   def test_create_supplier_invoice_schema_matches_make_supplier_invoice_shape(self) -> None:
     raw = {
       "supplier_id": VALID_UUID,
