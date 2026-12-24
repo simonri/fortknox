@@ -1,7 +1,6 @@
 /**
  * Port of Accounted's src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts, every case. Fortknox: the source
- * pins read biome's quotes and line breaks through `flat`, and TransactionHistoryList, still at the previous pin, is
- * it.fails until banking.delta.01 lands.
+ * pins read biome's quotes and line breaks through `flat`.
  *
  * The verifikat side panel's wiring, which a render test in the node
  * environment cannot click through.
@@ -48,7 +47,7 @@ const peek = read("components/bookkeeping/VoucherPeek.tsx");
 const peekReads = read("lib/bookkeeping/voucher-peek.ts");
 
 describe("verifikat links in the Pengar lists", () => {
-  it.fails("Bankrader renders both of its verifikat links through the peek link (behind_pin banking.delta.01)", () => {
+  it("Bankrader renders both of its verifikat links through the peek link", () => {
     expect(history).toContain(
       'import { VoucherPeekLink } from "@/components/bookkeeping/VoucherPeekLink"',
     );
@@ -81,7 +80,7 @@ describe("verifikat links in the Pengar lists", () => {
     ).toBe(1);
   });
 
-  it.fails("Bankrader does not link to the verifikat page by hand (behind_pin banking.delta.01)", () => {
+  it("Bankrader does not link to the verifikat page by hand", () => {
     expect(history).not.toContain("`/bookkeeping/${");
   });
 

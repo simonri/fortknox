@@ -177,9 +177,26 @@ async def many_business_unbooked(session: AsyncSession, s: Seeded, count: int) -
   return sorted(r[0] for r in rows)
 
 
+async def posted_entry(session: AsyncSession, s: Seeded, company_id: UUID | None = None) -> UUID:
+  """A posted verifikat: only a live one books a bank row (bank_row_anchors)."""
+  entry = uuid4()
+  await replica(
+    session,
+    """
+      INSERT INTO journal_entries (id, company_id, user_id, fiscal_period_id, voucher_series, voucher_number, entry_date, description, source_type, status)
+      SELECT :id, :c, :u, :fp, 'A', coalesce(max(voucher_number), 0) + 1, DATE '2026-03-15', 'Bank', 'manual', 'posted'
+      FROM journal_entries WHERE company_id = :c
+    """,
+    {"id": entry, "c": company_id or s.company_id, "u": s.user_id, "fp": s.fiscal_period_id},
+  )
+  return entry
+
+
 async def anchor(session: AsyncSession, s: Seeded, table: str, transaction_id: UUID, company_id: UUID | None = None) -> None:
   """A voucher link or a payment allocation: the anchors that keep transactions.journal_entry_id NULL."""
-  params = {"u": s.user_id, "c": company_id or s.company_id, "t": transaction_id, "je": uuid4(), "x": uuid4()}
+  owner = company_id or s.company_id
+  entry = await posted_entry(session, s, owner)
+  params = {"u": s.user_id, "c": owner, "t": transaction_id, "je": entry, "x": uuid4()}
   if table == "transaction_voucher_links":
     sql = "INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount) VALUES (:u, :c, :t, :je, 100)"
   elif table == "invoice_payments":
@@ -284,7 +301,7 @@ class TestLockPeriodUnbookedTransactionGuard:
   async def test_locks_a_clean_period_booked_private_and_ignored_rows_do_not_block(self, session: AsyncSession) -> None:
     s = await company(session)
     # Booked the 1:1 way.
-    await tx(session, s, is_business=True, journal_entry_id=uuid4())
+    await tx(session, s, is_business=True, journal_entry_id=await posted_entry(session, s))
     # Bulk-booked through a voucher link, and multi-allocated across customer and supplier invoices: journal_entry_id
     # stays NULL on all three.
     for table in ("transaction_voucher_links", "invoice_payments", "supplier_invoice_payments"):
@@ -347,14 +364,14 @@ class TestLockPeriodUnbookedTransactionGuard:
   async def test_refuses_to_lock_when_the_untriaged_count_query_errors(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     # Rather than waving the lock through.
     s = await company(session)
-    refuse(monkeypatch, session, "FROM transactions")
+    refuse(monkeypatch, session, "FROM open_bank_rows")
     assert "Kunde inte kontrollera obokförda banktransaktioner" in str(await refused(lambda: self.lock(session, s)))
 
-  async def test_refuses_to_lock_when_an_anchor_lookup_errors(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_refuses_to_lock_when_the_business_count_query_errors(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     # A half-run guard is no guard.
     s = await company(session)
     await tx(session, s, is_business=True)
-    refuse(monkeypatch, session, "FROM transaction_voucher_links", "statement timeout")
+    refuse(monkeypatch, session, "FROM open_bank_rows", "statement timeout", skip=1)
     assert "Kunde inte kontrollera obokförda banktransaktioner" in str(await refused(lambda: self.lock(session, s)))
 
   async def test_the_infra_failure_message_is_not_mapped_to_the_unbooked_transactions_code(
@@ -362,7 +379,7 @@ class TestLockPeriodUnbookedTransactionGuard:
   ) -> None:
     # An unreachable DB must not send an agent off remediating transactions.
     s = await company(session)
-    refuse(monkeypatch, session, "FROM transactions")
+    refuse(monkeypatch, session, "FROM open_bank_rows")
     err = await refused(lambda: self.lock(session, s))
     assert "saknar bokföring" not in str(err)
     assert get_structured_error(err).code != "PERIOD_HAS_UNBOOKED_TRANSACTIONS"

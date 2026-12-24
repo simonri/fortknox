@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts (5): GET
+"""Port of src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts (6): GET
 /transactions/{id}/duplicate-payment-check.
 
 The TS mocked both detectors (lib/invoices/duplicate-payment-detection.ts); they are replaced the same way here
@@ -27,6 +27,7 @@ class Detectors:
   one: Any = None
   set_: Any = None
   one_calls: list[Any] = field(default_factory=list)
+  one_opts: list[Any] = field(default_factory=list)
   set_calls: list[Any] = field(default_factory=list)
 
 
@@ -34,8 +35,9 @@ class Detectors:
 def detectors(monkeypatch: pytest.MonkeyPatch) -> Detectors:
   d = Detectors()
 
-  async def detect_one(session: Any, args: Any) -> Any:
+  async def detect_one(session: Any, args: Any, opts: Any = None) -> Any:
     d.one_calls.append(args)
+    d.one_opts.append(opts)
     if isinstance(d.one, Exception):
       raise d.one
     return d.one
@@ -51,8 +53,8 @@ def detectors(monkeypatch: pytest.MonkeyPatch) -> Detectors:
   return d
 
 
-def check(client: httpx.AsyncClient, tx_id: Any) -> Any:
-  return client.get(f"/transactions/{tx_id}/duplicate-payment-check")
+def check(client: httpx.AsyncClient, tx_id: Any, query: str = "") -> Any:
+  return client.get(f"/transactions/{tx_id}/duplicate-payment-check{query}")
 
 
 class TestDuplicatePaymentCheck:
@@ -103,6 +105,18 @@ class TestDuplicatePaymentCheck:
     company_arg, row = detectors.set_calls[0]
     assert company_arg == str(company)
     assert (row["id"], row["amount"], row["cash_account_id"], row["journal_entry_id"]) == (str(t), 88250, str(ca), None)
+
+    # The 1:1 detector is scoped to the account the money landed on too.
+    assert detectors.one_calls[0]["cashAccountId"] == str(ca)
+
+  async def test_asks_for_the_supplier_match_reading_with_side_supplier_and_the_customer_one_without(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, detectors: Detectors
+  ) -> None:
+    t = await insert_transaction(session, company, user.id, amount=-1500, tx_date=date(2026, 4, 21))
+    assert (await check(client, t, "?side=supplier")).status_code == 200
+    assert (await check(client, t)).status_code == 200
+    assert [args["transactionAmount"] for args in detectors.one_calls] == [-1500, -1500]
+    assert detectors.one_opts == [{"skipClaimed": True}, {"skipClaimed": False}]
 
   async def test_fails_open_per_detector_a_throwing_set_detector_still_returns_the_1_1_candidate(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, detectors: Detectors

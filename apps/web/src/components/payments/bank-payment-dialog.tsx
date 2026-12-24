@@ -1,55 +1,264 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
-import type { SigningFlowStage } from "@/components/payments/BankIdSigningFlow";
-import type {
-  BankPaymentsUsage,
-  PayableAccount,
-  PaymentsAvailability,
-} from "@/components/payments/payments-client";
-import { markPortStub } from "@/lib/port-stub";
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@fortknox/ui/components/dialog";
+import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+// Port of Accounted's src/components/payments/bank-payment-dialog.tsx (banking.web.11, ported early by banking.web.10).
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { AttnLine } from "@/components/ui/attn-line";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
+import type { SigningFlowStage } from "./BankIdSigningFlow";
+import {
+  defaultPaymentAccount,
+  PaymentAccountPicker,
+} from "./PaymentAccountPicker";
+import { PaymentsVerificationLine } from "./PaymentsVerificationLine";
+import { primaryPaymentAccount } from "./payment-account-choice";
+import {
+  type BankPaymentsUsage,
+  fetchBankPaymentsUsage,
+  fetchPaymentsAvailability,
+  type PayableAccount,
+  type PaymentsAvailability,
+  PaymentsClientError,
+  paymentReadinessFor,
+  withIncludedPayments,
+} from "./payments-client";
 
 /**
- * Non-throwing stubs of src/components/payments/bank-payment-dialog.tsx (banking.web.11, row in
- * docs/port/manifest/stubs/salary.csv) with the parts PaySalaryViaBankDialog reads: useBankPaymentDialog answers no
- * availability and no account, so the dialog asks for no preview, and BankPaymentDialogFrame renders nothing. The
- * dialog opens only where GET /payments/availability says bank payments are on, which no company's is until banking
- * serves it.
+ * What every Betala via banken dialog reads when it opens (supplier invoices,
+ * the skattekonto, a salary run): whether bank payments are on, the payable
+ * accounts with one picked (defaultPaymentAccount), this month's payments
+ * against the cap, the company's verification where the picked account needs
+ * it, and a toast for a failure in the person's language. One place, so the
+ * dialogs cannot drift apart on any of it.
+ *
+ * preferredAccountId is the account the dialog should open on while it can
+ * pay: a salary run passes the account its verifikat credits, so the
+ * salaries leave from the account the books say they leave from (PH 220).
+ * It may arrive after the accounts; until the person picks one in the
+ * picker, the default follows it. preferPrimary prefers the company's primary
+ * bank account (primaryAccount) instead: the skattekonto payment, whose
+ * inbetalning is booked against it.
  */
-
-export interface BankPaymentDialogSetup {
-  availability: PaymentsAvailability | null;
-  /** This month's bank payments against the cap; null until read. */
-  usage: BankPaymentsUsage | null;
-  raiseIncluded: (included: number) => void;
-  accountId: string;
-  account: PayableAccount | null;
-  fail: (title: string, error: unknown) => void;
-}
-
-const NO_SETUP: BankPaymentDialogSetup = {
-  availability: null,
-  usage: null,
-  raiseIncluded: () => {},
-  accountId: "",
-  account: null,
-  fail: () => {},
-};
-
 export function useBankPaymentDialog(
-  _open: boolean,
-  _options: {
-    preferredAccountId?: string | null;
-    preferPrimary?: boolean;
-  } = {},
-): BankPaymentDialogSetup {
-  markPortStub(
-    "src/components/payments/bank-payment-dialog.tsx:useBankPaymentDialog",
+  open: boolean,
+  {
+    preferredAccountId = null,
+    preferPrimary = false,
+  }: { preferredAccountId?: string | null; preferPrimary?: boolean } = {},
+) {
+  const locale = useLocale() as ErrorLocale;
+  const { toast } = useToast();
+  const [availability, setAvailability] = useState<PaymentsAvailability | null>(
+    null,
   );
-  return NO_SETUP;
+  /** This month's bank payments against the cap; null until read (informational, the server decides). */
+  const [usage, setUsage] = useState<BankPaymentsUsage | null>(null);
+  /** The account the person picked in the picker; null while the dialog's default stands. */
+  const [picked, setPicked] = useState<string | null>(null);
+
+  const fail = useCallback(
+    (title: string, error: unknown) => {
+      const body = error instanceof PaymentsClientError ? error.body : null;
+      toast({
+        title,
+        description: getErrorMessage(body, { locale }),
+        variant: "destructive",
+      });
+    },
+    [locale, toast],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetchPaymentsAvailability()
+      .then((data) => {
+        if (cancelled) return;
+        setAvailability(data);
+        // Each opening starts from the default again, as when it was picked here.
+        setPicked(null);
+        if (data.available) {
+          fetchBankPaymentsUsage().then(
+            (u) => {
+              if (!cancelled) setUsage(u);
+            },
+            () => {
+              // Without the counter the dialog stands; a signing past the cap is refused with the numbers.
+            },
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled)
+          setAvailability({
+            available: false,
+            reason: null,
+            provider: null,
+            accounts: [],
+            signer_known: false,
+          });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const payableAccounts = useMemo(
+    () => availability?.accounts.filter((a) => a.payable) ?? [],
+    [availability],
+  );
+  /** The company's primary bank account, payable or not; null when none is marked. */
+  const primaryAccount = useMemo(
+    () => primaryPaymentAccount(availability?.accounts ?? []),
+    [availability],
+  );
+  const preferred =
+    preferredAccountId ?? (preferPrimary ? (primaryAccount?.id ?? null) : null);
+  const defaultAccountId = useMemo(
+    () => defaultPaymentAccount(payableAccounts, preferred)?.id ?? "",
+    [payableAccounts, preferred],
+  );
+  const accountId =
+    picked && payableAccounts.some((a) => a.id === picked)
+      ? picked
+      : defaultAccountId;
+  const setAccountId = useCallback((id: string) => setPicked(id), []);
+  const account = payableAccounts.find((a) => a.id === accountId) ?? null;
+  // With no payable account, a bank the provider does not pay from is named
+  // instead of the IBAN requirement it already meets (crm#1424).
+  const unsupportedBank =
+    availability?.accounts.find(
+      (a) => a.reason === "bank_not_supported" && a.bank_name,
+    )?.bank_name ?? null;
+  // The company's verification, where a payment from this account needs it:
+  // said on the first screen, with the step that starts it.
+  const readiness =
+    availability && account ? paymentReadinessFor(availability, account) : null;
+  const verificationLine =
+    availability?.verification &&
+    (readiness === "verification_needed" ||
+      readiness === "verification_pending") ? (
+      <PaymentsVerificationLine verification={availability.verification} />
+    ) : null;
+
+  // Packs bought from the allowance line raise the cap now: the counter and
+  // the over-the-cap gate follow without a second read.
+  const raiseIncluded = useCallback(
+    (included: number) =>
+      setUsage((current) => withIncludedPayments(current, included)),
+    [],
+  );
+  return {
+    availability,
+    usage,
+    raiseIncluded,
+    accountId,
+    setAccountId,
+    payableAccounts,
+    account,
+    primaryAccount,
+    unsupportedBank,
+    readiness,
+    verificationLine,
+    fail,
+  };
 }
 
-export function BankPaymentDialogFrame(_: {
+/**
+ * The first screen of a Betala via banken dialog until an account can pay:
+ * loading, bank payments switched off, or no payable account (naming a bank
+ * the provider does not pay from). The dialog's own content once one can.
+ */
+export function BankPaymentAccountGate({
+  availability,
+  payableAccounts,
+  unsupportedBank,
+  children,
+}: {
+  availability: PaymentsAvailability | null;
+  payableAccounts: PayableAccount[];
+  unsupportedBank: string | null;
+  children: ReactNode;
+}) {
+  const t = useTranslations("bank_payments");
+  if (!availability) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    );
+  }
+  if (!availability.available) return <AttnLine>{t("unavailable")}</AttnLine>;
+  if (payableAccounts.length === 0) {
+    // An account whose bank cannot be told meets the IBAN requirement already: the
+    // line says the bank is the obstacle, not the account (crm#2071).
+    // A bank that is not supported wins over one that cannot be told, named when
+    // a connection gives the name and unnamed for an account typed in by hand.
+    const bankNotSupported = availability.accounts.some(
+      (a) => a.reason === "bank_not_supported",
+    );
+    const bankUnknown = availability.accounts.some(
+      (a) => a.reason === "bank_unknown",
+    );
+    const line = unsupportedBank
+      ? t("account_none_bank_not_supported", { bank: unsupportedBank })
+      : bankNotSupported
+        ? t("account_none_bank_not_supported_unnamed")
+        : bankUnknown
+          ? t("account_none_bank_unknown")
+          : t("account_none");
+    return <AttnLine>{line}</AttnLine>;
+  }
+  return <>{children}</>;
+}
+
+/** What useBankPaymentDialog answers: the dialog's account, availability and allowance. */
+export type BankPaymentDialogSetup = ReturnType<typeof useBankPaymentDialog>;
+
+/**
+ * A one-screen Betala via banken dialog (the skattekonto, a salary run): the
+ * title by where it stands (title, title_sign, title_done in the dialog's own
+ * messages); the preview, behind the account gate, opening with the
+ * company's verification and the account to pay from, its footer the close
+ * button and the dialog's action; then the BankID signing. Closing tells the
+ * page when anything changed (drafts made, approved or sent to the bank) so
+ * it reloads.
+ */
+export function BankPaymentDialogFrame({
+  messages,
+  open,
+  onOpenChange,
+  onDone,
+  changed,
+  phase,
+  signingStage,
+  setup,
+  action,
+  signing,
+  children,
+}: {
   messages: "skattekonto_bank_payment" | "salary_bank_payment";
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -65,8 +274,63 @@ export function BankPaymentDialogFrame(_: {
   /** The preview, below the account picker. */
   children: ReactNode;
 }) {
-  markPortStub(
-    "src/components/payments/bank-payment-dialog.tsx:BankPaymentDialogFrame",
+  const t = useTranslations(messages);
+  const tb = useTranslations("bank_payments");
+  const done = phase === "sign" && signingStage === "done";
+
+  function close(nextOpen: boolean) {
+    if (!nextOpen && changed.current) onDone?.();
+    onOpenChange(nextOpen);
+  }
+
+  const closeButton = (
+    <Button variant="outline" onClick={() => close(false)}>
+      {done ? tb("close") : tb("cancel")}
+    </Button>
   );
-  return null;
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent size="form">
+        <DialogHeader>
+          <DialogTitle>
+            {phase === "sign"
+              ? done
+                ? t("title_done")
+                : t("title_sign")
+              : t("title")}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {t("title")}
+          </DialogDescription>
+        </DialogHeader>
+
+        {phase === "preview" && (
+          <div className="space-y-4">
+            <BankPaymentAccountGate
+              availability={setup.availability}
+              payableAccounts={setup.payableAccounts}
+              unsupportedBank={setup.unsupportedBank}
+            >
+              {setup.verificationLine}
+              <div className="text-[13px]">
+                <PaymentAccountPicker
+                  accounts={setup.payableAccounts}
+                  accountId={setup.accountId}
+                  onChange={setup.setAccountId}
+                />
+              </div>
+              {children}
+            </BankPaymentAccountGate>
+            <DialogFooter>
+              {closeButton}
+              {action}
+            </DialogFooter>
+          </div>
+        )}
+
+        {phase === "sign" && signing(closeButton)}
+      </DialogContent>
+    </Dialog>
+  );
 }

@@ -69,6 +69,12 @@ class TestUserCompanyConnections:
     await _set(session, live, session_id="s-sib")
     await insert_bank_connection(session, sibling, user.id, bank_name="SEB", status="revoked")
     await insert_bank_connection(session, sibling, user.id, bank_name="SEB", status="error")
+    # An Open Payments connection is no session of this provider: it competes for no login.
+    await session.execute(
+      text("""INSERT INTO bank_connections (company_id, user_id, provider, bank_name, status, session_id, aggregator, bic)
+              VALUES (:c, :u, 'open_payments', 'SEB', 'active', 's-op', 'open_payments', 'ESSESESS')"""),
+      {"c": sibling, "u": user.id},
+    )
 
     res = await client.get("/bank-connections/user-companies")
 
@@ -148,6 +154,17 @@ class TestBookedCoverage:
 
     assert res.status_code == 200
     assert res.json() == {"last_booked_date": "2026-04-15", "sie_coverage_start": "2024-01-01"}
+
+  @pytest.mark.parametrize(("job_state", "job_kind"), [("undoing", "import"), ("completed", "duplicate_repair")])
+  async def test_a_sie_import_that_is_not_in_place_covers_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, job_state: str, job_kind: str
+  ) -> None:
+    await session.execute(
+      text("""INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, status, fiscal_year_start, job_state, job_kind, job_phase)
+              VALUES (:c, :u, 'x.se', md5(gen_random_uuid()::text), 4, 'completed', '2024-01-01', :s, :k, :p)"""),
+      {"c": company, "u": user.id, "s": job_state, "k": job_kind, "p": "undo" if job_state == "undoing" else "finalize"},
+    )
+    assert (await client.get("/bank-connections/booked-coverage")).json()["sie_coverage_start"] is None
 
   async def test_nulls_on_empty_books(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get("/bank-connections/booked-coverage")).json() == {"last_booked_date": None, "sie_coverage_start": None}

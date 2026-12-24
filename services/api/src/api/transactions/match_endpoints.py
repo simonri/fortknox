@@ -66,17 +66,19 @@ async def link_journal_entry(request: Request, ctx: RouteContext, transaction_id
     return error_response_from_code(outcome["code"], tx_log, request_id=ctx.request_id, details=details)
 
   result = outcome["result"]
-  return _json(
-    {
-      "success": True,
-      "journal_entry_id": result["journalEntryId"],
-      "voucher_label": result["voucherLabel"],
-      "invoice_id": result["invoiceId"],
-      "invoice_status": result["invoiceStatus"],
-      "paid_amount": result["paidAmount"],
-      "remaining_amount": result["remainingAmount"],
-    }
-  )
+  response: dict[str, Any] = {
+    "success": True,
+    "journal_entry_id": result["journalEntryId"],
+    "voucher_label": result["voucherLabel"],
+    "invoice_id": result["invoiceId"],
+    "invoice_status": result["invoiceStatus"],
+    "paid_amount": result["paidAmount"],
+    "remaining_amount": result["remainingAmount"],
+  }
+  # The sale verifikat this link booked first (defer_invoice_booking).
+  if result.get("saleJournalEntryId"):
+    response["sale_journal_entry_id"] = result["saleJournalEntryId"]
+  return _json(response)
 
 
 @router.post("/transactions/{transaction_id}/match-expense-payout", summary="Match a bank row to an expense payout", response_model=None)

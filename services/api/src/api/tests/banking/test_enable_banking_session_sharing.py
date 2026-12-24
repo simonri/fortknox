@@ -1,5 +1,5 @@
-"""Port of src/extensions/general/enable-banking/__tests__/session-sharing.test.ts (19 cases): unclaimedAccountsFor,
-findReusableSessions, countLiveSiblings and fanOutSessionRenewal (api.open_banking.session_sharing).
+"""Port of src/extensions/general/enable-banking/__tests__/session-sharing.test.ts (21 cases, 26 rows): unclaimedAccountsFor,
+findReusableSessions and fanOutSessionRenewal (api.open_banking.session_sharing).
 
 The TS queued one result per `from(table)` and asserted the filters each chain applied; here the results are real
 rows of the test user's companies, and each filter is shown by a row it must leave out. A failed lookup is a read of
@@ -18,7 +18,7 @@ import pytest_asyncio
 from api.cash_accounts.manage import CashAccountRpcError
 from api.models.user import User
 from api.open_banking import session_sharing
-from api.open_banking.session_sharing import count_live_siblings, fan_out_session_renewal, find_reusable_sessions, unclaimed_accounts_for
+from api.open_banking.session_sharing import fan_out_session_renewal, find_reusable_sessions, unclaimed_accounts_for
 from api.tests.banking.session_sharing_world import FUTURE, World, account, failing_reads
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -131,18 +131,59 @@ class TestFindReusableSessions:
 
 
 @pytest.mark.asyncio
-class TestCountLiveSiblings:
-  async def test_counts_the_other_non_revoked_connections_on_the_session(self, w: World) -> None:
-    await w.connection("conn-a", "company-a", session_id="sess-1")
-    await w.connection("conn-b", "company-b", session_id="sess-1")
-    await w.connection("conn-c", "company-b", status="expired", session_id="sess-1")
-    await w.connection("conn-d", "company-b", status="revoked", session_id="sess-1")
-    await w.connection("conn-e", "company-b", session_id="sess-2")
-    assert await count_live_siblings(w.session, "sess-1", w.ids["conn-a"]) == 2
+class TestTheAttachingCompanysOwnAccount:
+  """One-session bank: company A's new login ended company B's session, and A's session now lists B's account (stored
+  disabled, claimed by B). B still books that account on its own enabled cash account."""
 
-  async def test_reports_a_sibling_when_the_count_fails_so_the_session_is_never_revoked(self, w: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    with failing_reads(w.session, monkeypatch, "bank_connections"):
-      assert await count_live_siblings(w.session, "sess-1", w.id("conn-a")) == 1
+  OWN_IBAN = "SE3333333333333333333333"
+
+  async def _world(self, w: World, *, status: str | None) -> None:
+    await live_session(
+      w,
+      [
+        account(uid="a-own", iban="SE1111111111111111111111"),
+        account(uid="b-own", iban=self.OWN_IBAN, enabled=False, claimed_by_company_id=w.ids["company-b"], claimed_by_company_name="Bolag B"),
+      ],
+      session_id="sess-a",
+    )
+    await w.cash("company-a", "SE1111111111111111111111", connection="conn-a")
+    if status is None:
+      await w.cash("company-b", self.OWN_IBAN)
+    else:
+      await w.connection("conn-b", "company-b", status=status, session_id=None if status == "revoked" else "sess-b")
+      await w.cash("company-b", self.OWN_IBAN, connection="conn-b")
+
+  @pytest.mark.parametrize("status", ["expired", "revoked", None])
+  async def test_is_offered_back_when_no_live_connection_holds_it(self, w: World, status: str | None) -> None:
+    await self._world(w, status=status)
+    [offer] = await reusable(w)
+    assert [a["uid"] for a in offer["availableAccounts"]] == ["b-own"]
+    assert "claimed_by_company_id" not in offer["availableAccounts"][0]
+
+  @pytest.mark.parametrize("status", ["active", "error", "pending_selection", "pending"])
+  async def test_stays_claimed_while_a_connection_may_still_feed_it(self, w: World, status: str) -> None:
+    await self._world(w, status=status)
+    assert await reusable(w) == []
+
+  async def test_stays_claimed_when_its_connection_cannot_be_read(self, w: World) -> None:
+    await self._world(w, status="expired")
+    # A binding whose connection row does not answer: the foreign key is what normally rules it out.
+    await w.session.execute(text("SET LOCAL session_replication_role = replica"))
+    await w.session.execute(text("UPDATE cash_accounts SET bank_connection_id = gen_random_uuid() WHERE iban = :i"), {"i": self.OWN_IBAN})
+    await w.session.execute(text("SET LOCAL session_replication_role = origin"))
+    assert await reusable(w) == []
+
+  async def test_is_never_offered_to_a_third_company_while_the_owners_row_is_enabled(self, w: World) -> None:
+    await self._world(w, status="expired")
+    await w.company("company-c", "Bolag C")
+    assert await reusable(w, "company-c") == []
+
+
+@pytest.mark.asyncio
+class TestOnlyEnableBankingSessionsAreShared:
+  async def test_offers_no_open_payments_consent(self, w: World) -> None:
+    await live_session(w, [account(uid="free", iban="SE2222222222222222222222")], aggregator="open_payments", bic="ESSESESS")
+    assert await reusable(w) == []
 
 
 class Renewals:

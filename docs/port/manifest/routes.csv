@@ -78,25 +78,25 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/auth/session-token,GET,src/app/api/auth/session-token/route.ts,auth,,route_context,,59,replaced,replaced: the SPA holds its own Auth0 access token (DECISIONS 2026-12-06 auth.api.04)
 /api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,144,done,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/auth/signup.py POST /auth/signup
 /api/auth/sso,POST,src/app/api/auth/sso/route.ts,auth,,custom,,88,replaced,replaced by Universal Login's enterprise (SAML) connections (auth.web.01; DECISIONS 2026-12-06 auth.api.04)
-/api/bank/connections/[id]/ledgers,PATCH,src/app/api/bank/connections/[id]/ledgers/route.ts,banking,,route_context,,43,todo,
-/api/bank/open-payments/banks/[bic],GET,src/app/api/bank/open-payments/banks/[bic]/route.ts,banking,,route_context,,27,todo,
-/api/bank/open-payments/banks,GET,src/app/api/bank/open-payments/banks/route.ts,banking,,route_context,,25,todo,
-/api/bank/open-payments/connections/[id]/poll,POST,src/app/api/bank/open-payments/connections/[id]/poll/route.ts,banking,,route_context,,49,todo,
-/api/bank/open-payments/connections/[id]/restart,POST,src/app/api/bank/open-payments/connections/[id]/restart/route.ts,banking,,route_context,,58,todo,
-/api/bank/open-payments/connections/[id],DELETE GET,src/app/api/bank/open-payments/connections/[id]/route.ts,banking,,route_context,,33,todo,
-/api/bank/open-payments/connections/[id]/select,POST,src/app/api/bank/open-payments/connections/[id]/select/route.ts,banking,,route_context,,71,todo,
-/api/bank/open-payments/connections/[id]/sync,POST,src/app/api/bank/open-payments/connections/[id]/sync/route.ts,banking,,route_context,,35,todo,
-/api/bank/open-payments/connections,GET POST,src/app/api/bank/open-payments/connections/route.ts,banking,,route_context,,71,todo,
-/api/bank/open-payments/invites,POST,src/app/api/bank/open-payments/invites/route.ts,banking,,route_context,,54,todo,
-/api/bank/open-payments/switch-progress,GET,src/app/api/bank/open-payments/switch-progress/route.ts,banking,,route_context,,22,todo,
-/api/bank/open-payments/switch-reminders/cron,GET,src/app/api/bank/open-payments/switch-reminders/cron/route.ts,banking,,custom,,21,todo,
-/api/bank/open-payments/sync/cron,GET,src/app/api/bank/open-payments/sync/cron/route.ts,banking,,custom,,18,todo,
-/api/bank/open-payments/unended-consents/cron,GET,src/app/api/bank/open-payments/unended-consents/cron/route.ts,banking,,custom,,21,todo,
-/api/bank/return,GET,src/app/api/bank/return/route.ts,banking,,custom,,31,todo,
-/api/betala/[token],GET,src/app/api/betala/[token]/route.ts,banking,,custom,,15,todo,
-/api/betala/[token]/signing/[id]/poll,POST,src/app/api/betala/[token]/signing/[id]/poll/route.ts,banking,,custom,,45,todo,
-/api/betala/[token]/signing/[id]/restart,POST,src/app/api/betala/[token]/signing/[id]/restart/route.ts,banking,,custom,,50,todo,
-/api/betala/[token]/signing,POST,src/app/api/betala/[token]/signing/route.ts,banking,,custom,,74,todo,
+/api/bank/connections/[id]/ledgers,PATCH,src/app/api/bank/connections/[id]/ledgers/route.ts,banking,,route_context,,43,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py change_ledgers
+/api/bank/open-payments/banks/[bic],GET,src/app/api/bank/open-payments/banks/[bic]/route.ts,banking,,route_context,,27,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_bank
+/api/bank/open-payments/banks,GET,src/app/api/bank/open-payments/banks/route.ts,banking,,route_context,,25,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_banks
+/api/bank/open-payments/connections/[id]/poll,POST,src/app/api/bank/open-payments/connections/[id]/poll/route.ts,banking,,route_context,,49,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py poll_connection
+/api/bank/open-payments/connections/[id]/restart,POST,src/app/api/bank/open-payments/connections/[id]/restart/route.ts,banking,,route_context,,58,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py restart_connection
+/api/bank/open-payments/connections/[id],DELETE GET,src/app/api/bank/open-payments/connections/[id]/route.ts,banking,,route_context,,33,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_connection, disconnect_connection"
+/api/bank/open-payments/connections/[id]/select,POST,src/app/api/bank/open-payments/connections/[id]/select/route.ts,banking,,route_context,,71,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py select_accounts (after() is KeepAlive, background tasks of the response)"
+/api/bank/open-payments/connections/[id]/sync,POST,src/app/api/bank/open-payments/connections/[id]/sync/route.ts,banking,,route_context,,35,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py sync_connection
+/api/bank/open-payments/connections,GET POST,src/app/api/bank/open-payments/connections/route.ts,banking,,route_context,,71,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_connections, start_connection"
+/api/bank/open-payments/invites,POST,src/app/api/bank/open-payments/invites/route.ts,banking,,route_context,,54,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py create_invite
+/api/bank/open-payments/switch-progress,GET,src/app/api/bank/open-payments/switch-progress/route.ts,banking,,route_context,,22,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py switch_progress
+/api/bank/open-payments/switch-reminders/cron,GET,src/app/api/bank/open-payments/switch-reminders/cron/route.ts,banking,,custom,,21,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_switch_reminders (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+/api/bank/open-payments/sync/cron,GET,src/app/api/bank/open-payments/sync/cron/route.ts,banking,,custom,,18,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_sync (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+/api/bank/open-payments/unended-consents/cron,GET,src/app/api/bank/open-payments/unended-consents/cron/route.ts,banking,,custom,,21,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_unended_consents (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+/api/bank/return,GET,src/app/api/bank/return/route.ts,banking,,custom,,31,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py bank_return (GET /bank/return; the app origin must forward it, FOLLOWUPS)"
+/api/betala/[token],GET,src/app/api/betala/[token]/route.ts,banking,,custom,,15,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py get_basket
+/api/betala/[token]/signing/[id]/poll,POST,src/app/api/betala/[token]/signing/[id]/poll/route.ts,banking,,custom,,45,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py poll_link_signing
+/api/betala/[token]/signing/[id]/restart,POST,src/app/api/betala/[token]/signing/[id]/restart/route.ts,banking,,custom,,50,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py restart_link_signing
+/api/betala/[token]/signing,POST,src/app/api/betala/[token]/signing/route.ts,banking,,custom,,74,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
 /api/billing/checkout,POST,src/app/api/billing/checkout/route.ts,billing,,route_context,,218,todo,
 /api/billing/invoices,GET,src/app/api/billing/invoices/route.ts,billing,,route_context,,85,todo,
 /api/billing/payment-packs,GET POST,src/app/api/billing/payment-packs/route.ts,billing,,route_context,,88,todo,
@@ -258,12 +258,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/byra/tasks/rules,POST,src/app/api/byra/tasks/rules/route.ts,tenancy,,custom,,18,done,services/api/src/api/teams/task_endpoints.py POST /byra/tasks/rules
 /api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,173,done,GET /calendar/feed/{token}
 /api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,done,GET POST PUT DELETE /calendar/feed
-/api/cash-accounts/[id]/archive,POST,src/app/api/cash-accounts/[id]/archive/route.ts,banking,,route_context,,38,todo,
+/api/cash-accounts/[id]/archive,POST,src/app/api/cash-accounts/[id]/archive/route.ts,banking,,route_context,,38,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py archive_cash_account
 /api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,done,POST /cash-accounts/{cash_account_id}/primary
 /api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,done,PATCH/DELETE /cash-accounts/{cash_account_id}
-/api/cash-accounts/ledger-suggestions,GET,src/app/api/cash-accounts/ledger-suggestions/route.ts,banking,,route_context,,37,todo,
+/api/cash-accounts/ledger-suggestions,GET,src/app/api/cash-accounts/ledger-suggestions/route.ts,banking,,route_context,,37,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py list_ledger_suggestions
 /api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,done,GET/PUT /cash-accounts/payee-defaults
-/api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,61,delta,delta b0b481b9d..f55bc8614: +13/-5; GET/POST /cash-accounts
+/api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,61,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: GET/POST /cash-accounts
 /api/clients/[companyId]/client-number,PUT,src/app/api/clients/[companyId]/client-number/route.ts,tenancy,,route_context,,85,done,"services/api/src/api/teams/endpoints.py (PUT /clients/{company_id}/client-number), ported early by tenancy.delta.01"
 /api/clients/bank-switch/remind,POST,src/app/api/clients/bank-switch/remind/route.ts,tenancy,,route_context,,140,done,"services/api/src/api/teams/endpoints.py (POST /clients/bank-switch/remind), ported early by tenancy.delta.01"
 /api/clients/landing,GET,src/app/api/clients/landing/route.ts,tenancy,,route_context,,32,done,services/api/src/api/teams/endpoints.py (GET /clients/landing) at f55bc8614 by tenancy.delta.01: comment only
@@ -378,9 +378,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/arcim-migration/register-repair/cron,GET,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,import_export,,custom,,29,todo,
 /api/extensions/arcim-migration/worker/cron,GET,src/app/api/extensions/arcim-migration/worker/cron/route.ts,import_export,,custom,,11,todo,
 /api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,632,todo,
-/api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,826,delta,delta b0b481b9d..f55bc8614: +44/-32; GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
-/api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,,151,delta,"delta b0b481b9d..f55bc8614: +15/-25; actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
-/api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,501,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp, wave 6: every Enable Banking call of the sync goes through them) and api.invoices.service.load_open_rot_rut_payout_requests / api.invoices.service.get_best_invoice_match (invoicing, not on master: the ingest pipeline of every non-raw batch). run_bank_sync is ported (services/api/src/api/open_banking/jobs.py, cases 25/25) with its whole banking chain (sync.ts, ingest.ts, transaction-method.ts, the ingest RPCs); scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when those owners land (RULINGS 14; DECISIONS banking gate)"
+/api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,826,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
+/api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,,151,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,501,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp: every Enable Banking call of the sync goes through them). run_bank_sync is ported at the f55bc8614 pin (services/api/src/api/open_banking/jobs.py, cases 37/37) with its whole banking chain; scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when mcp lands them (RULINGS 14)"
 /api/extensions/ext/[...path],DELETE GET PATCH POST PUT,src/app/api/extensions/ext/[...path]/route.ts,integrations_core,,route_context,,459,done,"delta b0b481b9d..f55bc8614 ported: services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}), registered before the [sector]/[slug] routes"
 /api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,32,delta,delta b0b481b9d..f55bc8614: +11/-27; actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5)
 /api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,37,delta,delta b0b481b9d..f55bc8614: +1/-19; actor supplier_invoices.underlag_reconcile
@@ -518,16 +518,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,delta,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,delta,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
 /api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,delta,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
-/api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,todo,
-/api/koppla/[token]/banks,GET,src/app/api/koppla/[token]/banks/route.ts,banking,,custom,,16,todo,
-/api/koppla/[token]/connections/[id]/poll,POST,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,banking,,custom,,43,todo,
-/api/koppla/[token]/connections/[id]/restart,POST,src/app/api/koppla/[token]/connections/[id]/restart/route.ts,banking,,custom,,52,todo,
-/api/koppla/[token]/connections/[id],DELETE GET,src/app/api/koppla/[token]/connections/[id]/route.ts,banking,,custom,,35,todo,
-/api/koppla/[token]/connections/[id]/select,POST,src/app/api/koppla/[token]/connections/[id]/select/route.ts,banking,,custom,,66,todo,
-/api/koppla/[token]/connections/[id]/sync,POST,src/app/api/koppla/[token]/connections/[id]/sync/route.ts,banking,,custom,,46,todo,
-/api/koppla/[token]/connections,POST,src/app/api/koppla/[token]/connections/route.ts,banking,,custom,,60,todo,
-/api/koppla/[token]/verification,GET,src/app/api/koppla/[token]/verification/route.ts,banking,,custom,,20,todo,
-/api/koppla/[token]/verification/start,POST,src/app/api/koppla/[token]/verification/start/route.ts,banking,,custom,,17,todo,
+/api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_bank
+/api/koppla/[token]/banks,GET,src/app/api/koppla/[token]/banks/route.ts,banking,,custom,,16,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py list_link_banks
+/api/koppla/[token]/connections/[id]/poll,POST,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,banking,,custom,,43,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py poll_link_connection
+/api/koppla/[token]/connections/[id]/restart,POST,src/app/api/koppla/[token]/connections/[id]/restart/route.ts,banking,,custom,,52,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py restart_link_connection
+/api/koppla/[token]/connections/[id],DELETE GET,src/app/api/koppla/[token]/connections/[id]/route.ts,banking,,custom,,35,done,"banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_connection, abandon_link_connection"
+/api/koppla/[token]/connections/[id]/select,POST,src/app/api/koppla/[token]/connections/[id]/select/route.ts,banking,,custom,,66,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py select_link_accounts
+/api/koppla/[token]/connections/[id]/sync,POST,src/app/api/koppla/[token]/connections/[id]/sync/route.ts,banking,,custom,,46,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py sync_link_connection
+/api/koppla/[token]/connections,POST,src/app/api/koppla/[token]/connections/route.ts,banking,,custom,,60,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_connection
+/api/koppla/[token]/verification,GET,src/app/api/koppla/[token]/verification/route.ts,banking,,custom,,20,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
+/api/koppla/[token]/verification/start,POST,src/app/api/koppla/[token]/verification/start/route.ts,banking,,custom,,17,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,
 /api/legal/accept,POST,src/app/api/legal/accept/route.ts,workspace,,route_context,,141,todo,
 /api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,done,POST /log (services/api/src/api/common/endpoints.py); comment-only change upstream
@@ -564,25 +564,25 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,done,POST /parties/resolver/run
 /api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,done,GET /parties
 /api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,done,POST /parties/suggest
-/api/payments/allowance-requests,POST,src/app/api/payments/allowance-requests/route.ts,banking,,route_context,,40,todo,
-/api/payments/availability,GET,src/app/api/payments/availability/route.ts,banking,,route_context,,13,todo,
-/api/payments/creditor-lookup,GET,src/app/api/payments/creditor-lookup/route.ts,banking,,route_context,,32,todo,
-/api/payments/giro-numbers,GET,src/app/api/payments/giro-numbers/route.ts,banking,,route_context,,15,todo,
-/api/payments/orders/[id]/cancel,POST,src/app/api/payments/orders/[id]/cancel/route.ts,banking,,route_context,,42,todo,
-/api/payments/orders/[id]/resolve,POST,src/app/api/payments/orders/[id]/resolve/route.ts,banking,,route_context,,42,todo,
-/api/payments/orders/approve,POST,src/app/api/payments/orders/approve/route.ts,banking,,route_context,,32,todo,
-/api/payments/orders,GET POST,src/app/api/payments/orders/route.ts,banking,,route_context,,130,todo,
-/api/payments/orders/skattekonto,POST,src/app/api/payments/orders/skattekonto/route.ts,banking,,route_context,,61,todo,
-/api/payments/orders/status/cron,GET POST,src/app/api/payments/orders/status/cron/route.ts,banking,,custom,,65,todo,
-/api/payments/orders/unapprove,POST,src/app/api/payments/orders/unapprove/route.ts,banking,,route_context,,22,todo,
-/api/payments/signing/[id]/poll,POST,src/app/api/payments/signing/[id]/poll/route.ts,banking,,route_context,,40,todo,
-/api/payments/signing/[id]/restart,POST,src/app/api/payments/signing/[id]/restart/route.ts,banking,,route_context,,44,todo,
-/api/payments/signing/[id]/second-signature,POST,src/app/api/payments/signing/[id]/second-signature/route.ts,banking,,route_context,,48,todo,
-/api/payments/signing,POST,src/app/api/payments/signing/route.ts,banking,,route_context,,53,todo,
-/api/payments/signing-links/[id],DELETE,src/app/api/payments/signing-links/[id]/route.ts,banking,,route_context,,23,todo,
-/api/payments/signing-links,GET POST,src/app/api/payments/signing-links/route.ts,banking,,route_context,,46,todo,
-/api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,todo,
-/api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,todo,
+/api/payments/allowance-requests,POST,src/app/api/payments/allowance-requests/route.ts,banking,,route_context,,40,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py request_allowance
+/api/payments/availability,GET,src/app/api/payments/availability/route.ts,banking,,route_context,,13,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_availability
+/api/payments/creditor-lookup,GET,src/app/api/payments/creditor-lookup/route.ts,banking,,route_context,,32,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py lookup_creditor
+/api/payments/giro-numbers,GET,src/app/api/payments/giro-numbers/route.ts,banking,,route_context,,15,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_giro_numbers
+/api/payments/orders/[id]/cancel,POST,src/app/api/payments/orders/[id]/cancel/route.ts,banking,,route_context,,42,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_order
+/api/payments/orders/[id]/resolve,POST,src/app/api/payments/orders/[id]/resolve/route.ts,banking,,route_context,,42,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py resolve_order
+/api/payments/orders/approve,POST,src/app/api/payments/orders/approve/route.ts,banking,,route_context,,32,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py approve_orders
+/api/payments/orders,GET POST,src/app/api/payments/orders/route.ts,banking,,route_context,,130,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_orders (order_list.list_payment_orders), prepare_orders"
+/api/payments/orders/skattekonto,POST,src/app/api/payments/orders/skattekonto/route.ts,banking,,route_context,,61,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py prepare_skattekonto
+/api/payments/orders/status/cron,GET POST,src/app/api/payments/orders/status/cron/route.ts,banking,,custom,,65,done,banking.api.10: services/api/src/api/transactions/jobs.py run_payment_orders_status (PLAN 4.5: no HTTP route; the actor transactions.payment_orders_status)
+/api/payments/orders/unapprove,POST,src/app/api/payments/orders/unapprove/route.ts,banking,,route_context,,22,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py unapprove_orders
+/api/payments/signing/[id]/poll,POST,src/app/api/payments/signing/[id]/poll/route.ts,banking,,route_context,,40,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py poll_signing
+/api/payments/signing/[id]/restart,POST,src/app/api/payments/signing/[id]/restart/route.ts,banking,,route_context,,44,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py restart_signing
+/api/payments/signing/[id]/second-signature,POST,src/app/api/payments/signing/[id]/second-signature/route.ts,banking,,route_context,,48,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_second_signature
+/api/payments/signing,POST,src/app/api/payments/signing/route.ts,banking,,route_context,,53,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py start_signing
+/api/payments/signing-links/[id],DELETE,src/app/api/payments/signing-links/[id]/route.ts,banking,,route_context,,23,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py cancel_signing_link
+/api/payments/signing-links,GET POST,src/app/api/payments/signing-links/route.ts,banking,,route_context,,46,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py list_signing_links, issue_signing_link"
+/api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
+/api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
 /api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,82,done,GET /payslip/{token}/pdf
 /api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,todo,
 /api/pending-operations/[id]/items,GET PATCH,src/app/api/pending-operations/[id]/items/route.ts,agent,,route_context,,139,todo,
@@ -869,30 +869,30 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/team/invite,POST,src/app/api/team/invite/route.ts,tenancy,,route_context,,234,done,delta b0b481b9d..f55bc8614: +26/-8; services/api/src/api/teams/team_endpoints.py (POST /team/invite) at the pin by tenancy.delta.02: companyIds (member invitations only) checked against the team's clients and stored as team_invitations.company_ids
 /api/team/members/[id],DELETE PATCH,src/app/api/team/members/[id]/route.ts,tenancy,,route_context,,284,done,"delta b0b481b9d..f55bc8614: +64/-3; services/api/src/api/teams/team_endpoints.py (PATCH/DELETE /team/members/{id}) at the pin, ported early by tenancy.delta.02"
 /api/team/members,GET,src/app/api/team/members/route.ts,tenancy,,route_context,,221,done,delta b0b481b9d..f55bc8614: +50/-2; services/api/src/api/teams/team_endpoints.py (GET /team/members) at the pin by tenancy.delta.03
-/api/transactions/[id]/attach-document,DELETE POST,src/app/api/transactions/[id]/attach-document/route.ts,banking,,route_context,,68,delta,delta b0b481b9d..f55bc8614: +2/-4; POST/DELETE /transactions/{transaction_id}/attach-document
-/api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,446,delta,delta b0b481b9d..f55bc8614: +168/-34; POST /transactions/{transaction_id}/book
+/api/transactions/[id]/attach-document,DELETE POST,src/app/api/transactions/[id]/attach-document/route.ts,banking,,route_context,,68,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: POST/DELETE /transactions/{transaction_id}/attach-document
+/api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,446,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: POST /transactions/{transaction_id}/book
 /api/transactions/[id]/cash-account,PATCH,src/app/api/transactions/[id]/cash-account/route.ts,banking,,route_context,,56,done,PATCH /transactions/{transaction_id}/cash-account
-/api/transactions/[id]/categorize,POST,src/app/api/transactions/[id]/categorize/route.ts,banking,,route_context,,99,delta,delta b0b481b9d..f55bc8614: +66/-749; POST /transactions/{transaction_id}/categorize
-/api/transactions/[id]/duplicate-payment-check,GET,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,banking,,route_context,,100,delta,delta b0b481b9d..f55bc8614: +9/-3; GET /transactions/{transaction_id}/duplicate-payment-check
-/api/transactions/[id]/ignore,DELETE POST,src/app/api/transactions/[id]/ignore/route.ts,banking,,route_context,,71,delta,delta b0b481b9d..f55bc8614: +4/-4; POST/DELETE /transactions/{transaction_id}/ignore
-/api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,,84,delta,delta b0b481b9d..f55bc8614: +2/-3; POST /transactions/{transaction_id}/link-journal-entry
-/api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,,54,delta,delta b0b481b9d..f55bc8614: +10/-3; POST /transactions/{transaction_id}/match-batch
-/api/transactions/[id]/match-expense-payout,POST,src/app/api/transactions/[id]/match-expense-payout/route.ts,banking,,route_context,,46,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /transactions/{transaction_id}/match-expense-payout
-/api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,,451,delta,delta b0b481b9d..f55bc8614: +169/-43; GET /transactions/{transaction_id}/match-invoice/preview
-/api/transactions/[id]/match-invoice,POST,src/app/api/transactions/[id]/match-invoice/route.ts,banking,,route_context,,81,delta,delta b0b481b9d..f55bc8614: +49/-862; POST /transactions/{transaction_id}/match-invoice
-/api/transactions/[id]/match-rot-rut-payout,POST,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,banking,,route_context,,85,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /transactions/{transaction_id}/match-rot-rut-payout
-/api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,,185,delta,delta b0b481b9d..f55bc8614: +43/-14; GET /transactions/{transaction_id}/match-supplier-invoice/preview
-/api/transactions/[id]/match-supplier-invoice,POST,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,banking,,route_context,,118,delta,delta b0b481b9d..f55bc8614: +42/-308; POST /transactions/{transaction_id}/match-supplier-invoice
-/api/transactions/[id]/parts,GET,src/app/api/transactions/[id]/parts/route.ts,banking,,route_context,,44,todo,
+/api/transactions/[id]/categorize,POST,src/app/api/transactions/[id]/categorize/route.ts,banking,,route_context,,99,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: POST /transactions/{transaction_id}/categorize
+/api/transactions/[id]/duplicate-payment-check,GET,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,banking,,route_context,,100,done,GET /transactions/{transaction_id}/duplicate-payment-check
+/api/transactions/[id]/ignore,DELETE POST,src/app/api/transactions/[id]/ignore/route.ts,banking,,route_context,,71,done,POST/DELETE /transactions/{transaction_id}/ignore
+/api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,,84,done,POST /transactions/{transaction_id}/link-journal-entry
+/api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,,54,done,POST /transactions/{transaction_id}/match-batch
+/api/transactions/[id]/match-expense-payout,POST,src/app/api/transactions/[id]/match-expense-payout/route.ts,banking,,route_context,,46,done,POST /transactions/{transaction_id}/match-expense-payout
+/api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,,451,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: GET /transactions/{transaction_id}/match-invoice/preview
+/api/transactions/[id]/match-invoice,POST,src/app/api/transactions/[id]/match-invoice/route.ts,banking,,route_context,,81,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: POST /transactions/{transaction_id}/match-invoice
+/api/transactions/[id]/match-rot-rut-payout,POST,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,banking,,route_context,,85,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: POST /transactions/{transaction_id}/match-rot-rut-payout
+/api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,,185,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: GET /transactions/{transaction_id}/match-supplier-invoice/preview
+/api/transactions/[id]/match-supplier-invoice,POST,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,banking,,route_context,,118,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/{transaction_id}/match-supplier-invoice
+/api/transactions/[id]/parts,GET,src/app/api/transactions/[id]/parts/route.ts,banking,,route_context,,44,done,GET /transactions/{transaction_id}/parts; ported early by banking.delta.06
 /api/transactions/[id]/refresh-exchange-rate,POST,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,banking,,route_context,,30,done,POST /transactions/{transaction_id}/refresh-exchange-rate
 /api/transactions/[id],DELETE PATCH,src/app/api/transactions/[id]/route.ts,banking,,route_context,,67,done,DELETE/PATCH /transactions/{transaction_id}
-/api/transactions/[id]/uncategorize,POST,src/app/api/transactions/[id]/uncategorize/route.ts,banking,,route_context,,86,delta,delta b0b481b9d..f55bc8614: +15/-6; POST /transactions/{transaction_id}/uncategorize
-/api/transactions/[id]/underlag,GET,src/app/api/transactions/[id]/underlag/route.ts,banking,,route_context,,83,delta,delta b0b481b9d..f55bc8614: +18/-3; GET /transactions/{transaction_id}/underlag
-/api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,,67,delta,delta b0b481b9d..f55bc8614: +33/-10; POST /transactions/bulk-book
-/api/transactions/migration-coverage,GET,src/app/api/transactions/migration-coverage/route.ts,banking,,route_context,,45,todo,
-/api/transactions/previous-system,GET POST,src/app/api/transactions/previous-system/route.ts,banking,,route_context,,73,todo,
-/api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,,183,delta,delta b0b481b9d..f55bc8614: +51/-40; GET/POST /transactions
-/api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +28/-5; POST /transactions/suggest-categories
+/api/transactions/[id]/uncategorize,POST,src/app/api/transactions/[id]/uncategorize/route.ts,banking,,route_context,,86,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/{transaction_id}/uncategorize
+/api/transactions/[id]/underlag,GET,src/app/api/transactions/[id]/underlag/route.ts,banking,,route_context,,83,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: GET /transactions/{transaction_id}/underlag
+/api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,,67,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/bulk-book
+/api/transactions/migration-coverage,GET,src/app/api/transactions/migration-coverage/route.ts,banking,,route_context,,45,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET /transactions/migration-coverage)
+/api/transactions/previous-system,GET POST,src/app/api/transactions/previous-system/route.ts,banking,,route_context,,73,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET and POST /transactions/previous-system)
+/api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,,183,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: GET/POST /transactions
+/api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,59,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/suggest-categories
 /api/user/analytics-consent,GET PUT,src/app/api/user/analytics-consent/route.ts,auth,,custom,,57,done,services/api/src/api/users/endpoints.py GET and PUT /user/analytics-consent (workspace stub store_analytics_consent)
 /api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,45,done,"delta b0b481b9d..f55bc8614: +7/-6; services/api/src/api/users/endpoints.py POST /user/locale (the HttpOnly helper's attributes, secure from x-forwarded-proto; script-readable since the SPA reads it, DECISIONS 2026-12-05)"
 /api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,116,done,"delta b0b481b9d..f55bc8614: +9/-1; services/api/src/api/users/endpoints.py GET/PATCH /user/preferences (support_fab_hidden, start_page through api.companies.start_page.stored_start_pages)"
@@ -1335,7 +1335,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/bookkeeping/fix-cash-mismatch,GET POST,src/app/api/bookkeeping/fix-cash-mismatch/route.ts,bookkeeping,,route_context,yes,264,dropped,"deleted upstream (d1fdf1559), no successor at the pin: removed services/api/src/api/bookkeeping/fix_cash_mismatch_endpoints.py and its route"
 /api/bookkeeping/no-doc-required,GET,src/app/api/bookkeeping/no-doc-required/route.ts,bookkeeping,,route_context,,27,dropped,deleted upstream; GET /bookkeeping/no-doc-required removed from journal_entry_endpoints.py
 /api/clients,GET,src/app/api/clients/route.ts,tenancy,,route_context,,35,dropped,deleted upstream (tenancy.delta.01): GET /clients removed from services/api/src/api/teams/endpoints.py; fetch_client_overview stays for GET /byra/overview
-/api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET/POST/DELETE /connect/bank/{path:path} (services/api/src/api/open_banking/connect_proxy.py)
+/api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,dropped,"deleted upstream at f55bc8614 (the hosted proxy left the repo with its tables and lib/connect/hosted/{keys,ledger,upstream-budget,with-connector-auth}); GET/POST/DELETE /connect/bank/{path} removed"
 /api/connect/entitlements,GET POST,src/app/api/connect/entitlements/route.ts,billing,,custom,,99,dropped,deleted upstream at f55bc8614
 /api/connect/skv/api/[...path],DELETE GET PATCH POST PUT,src/app/api/connect/skv/api/[...path]/route.ts,skatteverket,,custom,,132,dropped,deleted upstream at f55bc8614
 /api/connect/skv/oauth/authorize-url,POST,src/app/api/connect/skv/oauth/authorize-url/route.ts,skatteverket,,custom,,88,dropped,deleted upstream at f55bc8614
@@ -1358,4 +1358,4 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,dropped,deleted upstream without a successor: GET /salary/ku/{year} removed by salary.delta.02
 /api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,dropped,deleted upstream without a successor: GET /salary/payroll-config/{year} removed by salary.delta.02
 /api/salary/tax-tables/lookup,GET,src/app/api/salary/tax-tables/lookup/route.ts,salary,,route_context,,35,dropped,deleted upstream without a successor (no caller); GET /salary/tax-tables/lookup and its cases removed by salary.delta.03
-/api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); POST /transactions/batch-match-invoices
+/api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"

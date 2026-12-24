@@ -1,8 +1,5 @@
 """Ingest's plug-in point for booking a Bankgirot deposit split without a person
-(src/lib/transactions/deposit-split-booking.ts).
-
-Typed stub (RULINGS 1), copied by platform.api.09 because api.common.composition.deposit_split_booking answers it before
-banking.api.18 ports the contract file; that chunk fills this module and closes the stubs row.
+(port of the contract src/lib/transactions/deposit-split-booking.ts; api.common.composition.deposit_split_booking answers it).
 """
 
 from collections.abc import Awaitable, Callable

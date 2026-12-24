@@ -11,8 +11,11 @@ details}), as the bank-match callers ported against the stub read them.
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from api.bookkeeping.ore_rounding import ore_settlement_residual
-from api.money import ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, from_double, round_ore, to_double
+from api.bookkeeping.customer_receivable_lines import is_customer_receivable_account
+from api.bookkeeping.line_balance import stored_line_amount
+from api.bookkeeping.ore_rounding import booked_ore_rounding, ore_settlement_residual
+from api.currency.currency_utils import is_kronor_currency
+from api.money import ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, from_double, round_ore, sum_ore, to_double
 
 PAYMENT_OVERSHOOT_TOLERANCE = ORE_TOLERANCE
 """Half an öre: anything over the remaining by more than this is a real overpayment."""
@@ -120,3 +123,27 @@ def plan_invoice_payment_for_lines(
   if round_ore(net) == residual:
     return payment
   return plan_invoice_payment(invoice, payment_amount_in_invoice_currency)
+
+
+def paid_lines_ore_left(
+  invoice: Mapping[str, Any], lines: Sequence[Mapping[str, Any]], invoice_currency: str | None, carried_sek: Any
+) -> dict[str, Any] | None:
+  """paidLinesOreLeft (at f55bc8614, ported early by banking.delta.02): what lines that settle a SEK customer invoice in
+  full would leave on 1510, for an invoice whose own verifikat booked the öresavrundning (booked_ore_rounding non-zero):
+  the INVOICE_PAID_ORE_LEFT details {carried, cleared, left}, for a door that plans the payment from the bank row. None
+  when the lines clear what 1510 carries, or when 1510 carries the remainder.
+
+  The lines clear their net 151x credit, each side as journal_entry_lines stores it. 1513 is Skatteverket's ROT/RUT
+  share, never what 1510 carries for the customer."""
+  if not is_kronor_currency(invoice_currency):
+    return None
+  if booked_ore_rounding(round_ore(_current_remaining(invoice)), carried_sek) == 0:
+    return None
+  cleared = sum_ore(
+    to_double(stored_line_amount(line.get("credit_amount"))) - to_double(stored_line_amount(line.get("debit_amount")))
+    for line in lines
+    if is_customer_receivable_account(line["account_number"]) and line["account_number"] != ROT_RUT_RECEIVABLE_ACCOUNT
+  )
+  carried = round_ore(carried_sek)
+  left = ore_settlement_residual(carried, cleared)
+  return None if left == 0 else {"carried": carried, "cleared": cleared, "left": left}

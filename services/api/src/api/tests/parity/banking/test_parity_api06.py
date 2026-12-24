@@ -11,6 +11,7 @@ from api.money import from_double
 from api.tests.banking import payments_fakes
 from api.transactions.feed_sync import CursorWindowConnection, parse_backfill_from, resolve_window_start_ms
 from api.transactions.payments.batch_service import payee_fingerprint
+from api.transactions.payments.bg_lb import generate_supplier_bg_lb
 from api.transactions.payments.pain001_supplier import generate_supplier_pain001
 from api.transactions.payments.supplier_payee import format_payee_label
 from api.transactions.payments.swish import build_swish_qr_payload
@@ -27,6 +28,11 @@ def _pain001_args(args: list[Any]) -> list[Any]:
   for key in ("bankgiro", "city"):
     if key in debtor:
       py_debtor[key] = debtor[key]
+  for key, ts_key in (("nordea_signer_id", "nordeaSignerId"), ("nordea_agreement_id", "nordeaAgreementId")):
+    if ts_key in debtor:
+      py_debtor[key] = debtor[ts_key]
+  if debtor.get("swedbank"):
+    py_debtor["swedbank"] = {"signer_id": debtor["swedbank"]["signerId"], "corporate_pay_id": debtor["swedbank"]["corporatePayId"]}
   py_payments = [
     {
       "payee": p["payee"],
@@ -47,6 +53,22 @@ def test_supplier_pain001_matches_ts(parity_fixture, assert_parity) -> None:
 
 def test_supplier_pain001_bank_account_payees_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(generate_supplier_pain001, parity_fixture("banking/supplier_pain001_bank_account.expected.json.gz"), args=_pain001_args)
+
+
+def test_supplier_pain001_bank_forms_match_ts(parity_fixture, assert_parity) -> None:
+  """Danske Bank, Nordea and Swedbank ISO 2.0 at the f55bc8614 pin (record_banking_delta10.py)."""
+  assert_parity(generate_supplier_pain001, parity_fixture("banking/supplier_pain001_banks.expected.json.gz"), args=_pain001_args)
+
+
+def _bg_lb(sender: str, payments: list[dict[str, Any]], options: dict[str, str]) -> str:
+  rows = [
+    {"payee": p["payee"], "reference": p["reference"], "amount": p["amount"], "payment_date": p["paymentDate"], "payee_name": p["payeeName"]} for p in payments
+  ]
+  return generate_supplier_bg_lb(sender, rows, write_date=options["writeDate"])
+
+
+def test_supplier_bg_lb_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_bg_lb, parity_fixture("banking/supplier_bg_lb.expected.json.gz"))
 
 
 def test_payee_fingerprint_matches_ts(parity_fixture, assert_parity) -> None:

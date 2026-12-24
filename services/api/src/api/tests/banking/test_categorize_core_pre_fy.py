@@ -6,10 +6,7 @@ it through the real create_transaction_journal_entry clamp: the entry lands in t
 the real bank date in the verifikationstext. Only the engine's find_fiscal_period (no covering period) and
 create_journal_entry (a posted verifikat built from the input lines) are faked, as the TS did.
 
-The two "still creates" cases: Accounted's upsert names the conflict target (user_id, period_start, period_end), which
-no unique constraint matches since the multi-tenant refactor, so Postgres refuses the statement (42P10) and
-ensureFiscalPeriod answers false with no period written. The TS's mocked upsert answered success; the ports keep the
-scenario (the upsert is reached) and pin the real outcome (DECISIONS).
+The two "still creates" cases insert the year through bookkeeping's insert_fiscal_year_after.
 """
 
 from datetime import date
@@ -62,17 +59,16 @@ async def test_performs_no_insert_when_the_date_predates_the_first_period_non_ov
   assert await periods(world) == [("2026-05-12", "2026-12-31")]
 
 
-async def test_still_reaches_the_upsert_for_a_date_after_the_latest_period(world: Core) -> None:
+async def test_still_creates_the_next_period_for_a_date_after_the_latest_period(world: Core) -> None:
   ok = await ensure_fiscal_period(world.session, world.user.id, world.company, "2027-03-10", 1)
-  # The upsert ran and Postgres refused its conflict target (42P10), as in Accounted.
-  assert ok is False
-  assert await periods(world) == [("2026-05-12", "2026-12-31")]
+  assert ok is True
+  assert await periods(world) == [("2026-05-12", "2026-12-31"), ("2027-01-01", "2027-12-31")]
 
 
-async def test_still_reaches_the_upsert_when_the_company_has_none_at_all(core: Core) -> None:
+async def test_still_creates_the_first_period_when_the_company_has_none_at_all(core: Core) -> None:
   ok = await ensure_fiscal_period(core.session, core.user.id, core.company, "2026-03-10", 1)
-  assert ok is False
-  assert await periods(core) == []
+  assert ok is True
+  assert await periods(core) == [("2026-01-01", "2026-12-31")]
 
 
 async def test_books_via_the_clamp_journal_entry_id_set_entry_on_the_first_day_of_the_first_period(world: Core, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,4 +1,4 @@
-"""The typed stubs platform.api.09 added for other modules' files (RULINGS 1), pinned to the TS they stand in for.
+"""The typed stubs platform.api.09 added for other modules' files (RULINGS 1; move_twins is ported since banking.api.13), pinned to the TS they stand in for.
 
 - api.signing.logo.SigningLogo / MailLogo: src/lib/signing/logo.ts's interfaces (corporate.api.07 ports the file).
 - api.signing.brand.SigningSenderBrand: src/lib/signing/brand.ts's interface (corporate.api.07).
@@ -21,7 +21,6 @@ import pytest
 from api.cash_accounts.move_twins import LedgerMoveTwins
 from api.common.composition.deposit_split_booking import DEPOSIT_SPLIT_BOOKING
 from api.common.composition.ledger_move_twins import LEDGER_MOVE_TWINS
-from api.common.port_stub import PortStub
 from api.invoices import customer_payment_auto_book
 from api.signing.brand import SigningSenderBrand
 from api.signing.logo import MailLogo, SigningLogo
@@ -108,15 +107,3 @@ class TestDepositSplitBooking:
     assert api_imports("api.common.composition.deposit_split_booking") - {"api.transactions.deposit_split_booking"} == {
       "api.invoices.customer_payment_auto_book"
     }
-
-  def test_until_invoicing_ports_it_every_member_names_the_ts_source(self) -> None:
-    source = "src/lib/invoices/customer-payment-auto-book.ts:depositSplitBooking"
-    calls = [
-      lambda: DEPOSIT_SPLIT_BOOKING.is_on(SESSION, "company-1"),
-      lambda: DEPOSIT_SPLIT_BOOKING.allocations([], [], []),
-      lambda: DEPOSIT_SPLIT_BOOKING.book(SESSION, "transaction-1", []),
-    ]
-    for call in calls:
-      with pytest.raises(PortStub) as caught:
-        call()
-      assert caught.value.source == source

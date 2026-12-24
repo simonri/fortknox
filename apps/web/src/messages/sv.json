@@ -6246,14 +6246,11 @@
     "reverse_charge_box_placeholder": "Välj ruta",
     "reverse_charge_box_hint": "Rutan gäller alla valda kostnader. Markera bara köp från säljare i samma område: blanda inte EU och länder utanför EU, eller varor och tjänster. Svenska säljare och varor från länder utanför EU bokförs ett och ett.",
     "expenses_label": "Kostnader",
-    "income_label": "Intäkter",
-    "underlag_reminder": "Underlag behöver bifogas separat för varje transaktion efter bokföring."
+    "income_label": "Intäkter"
   },
   "tx_inbox_zero": {
     "done_title": "Alla transaktioner bokförda!",
-    "done_description": "Bra jobbat! Alla dina transaktioner är bokförda. Importera fler eller växla till historik.",
-    "import_more_btn": "Importera fler",
-    "new_btn": "Ny transaktion"
+    "done_description": "Bra jobbat! Alla dina transaktioner är bokförda. Importera fler eller växla till historik."
   },
   "tx_template_picker": {
     "group_goods": "Varor & material",
@@ -6473,9 +6470,7 @@
     "invoices_picked_partial": "{amount} mer än bankraden: {number} blir delbetald",
     "invoices_picked_over": "{amount} mer än bankraden: avmarkera en faktura",
     "invoices_picked_short": "{amount} av bankraden saknar faktura: välj fler fakturor",
-    "invoices_match_picked": "Matcha {count, plural, one {vald} other {# valda}}",
-    "status_overdue": "Förfallen",
-    "status_partially_paid": "Delbetald"
+    "invoices_match_picked": "Matcha {count, plural, one {vald} other {# valda}}"
   },
   "tx_bulk_book": {
     "consequence": "Skapar en samlingsverifikation på {amount} för {count, plural, one {# transaktion} other {# transaktioner}}.",
@@ -6518,10 +6513,7 @@
     "mixed_currency_blocked": "En samlingsverifikation måste redovisas i en och samma valuta (BFL 4 kap 6 §). Beloppen går inte att summera ihop, så markeringen kan inte bokföras. Välj transaktioner i en valuta i taget.",
     "close": "Stäng",
     "cancel": "Avbryt",
-    "confirm": "Bekräfta bokföring",
-    "summary_count": "{count, plural, one {# transaktion} other {# transaktioner}}",
-    "preview_truncated": "+ {remaining} fler rader visas vid bokföring",
-    "total_label": "Totalt"
+    "confirm": "Bekräfta bokföring"
   },
   "settings_whatsapp": {
     "group_label": "WhatsApp-dokument",
@@ -11832,18 +11824,12 @@
     "bank_sync_auto_nightly": "Synkas automatiskt varje natt",
     "bank_sync_last_separator": " · senast ",
     "bank_sync_latency_hint": "Banker rapporterar transaktioner med upp till 48 timmars fördröjning. Dagens transaktioner syns ofta först nästa morgon.",
-    "bank_sync_requires_connector_key": "Bankkoppling kräver en connector-nyckel eller egna Enable Banking-uppgifter",
-    "bank_sync_requires_subscription": "Bankkoppling kräver ett abonnemang",
-    "bank_sync_upsell_connector_key": "Kräver connector-nyckel (FORTKNOX_CONNECTOR_KEY).",
-    "bank_sync_upsell_subscription": "Kräver abonnemang.",
-    "bank_sync_upsell_upgrade": "Uppgradera",
     "bank_sync_new_since_last_visit_dismiss": "Stäng",
     "bank_choose_accounts": "Välj konton",
     "import_duplicate_rows_title": "{count} rader finns redan",
     "import_duplicate_rows_body": "Raderna finns redan i bokföringen och hoppas över automatiskt vid importen. Inget importeras dubbelt.",
     "create_manual_desc": "Kontanter, egna utlägg",
     "batch_ignore_open_reconciliation": "Avstämning",
-    "batch_ignore_open_reconciliation_alt": "Öppna Bankavstämning",
     "footer_to_handle": "{count, plural, =0 {Inget att hantera} =1 {1 att hantera} other {# att hantera}}",
     "recon_attn": "{count, plural, one {1 obokförd banktransaktion: bankavstämningen kan hitta automatiska träffar mot befintliga verifikationer.} other {# obokförda banktransaktioner: bankavstämningen kan hitta automatiska träffar mot befintliga verifikationer.}}",
     "recon_attn_action": "Förhandsgranska träffar"

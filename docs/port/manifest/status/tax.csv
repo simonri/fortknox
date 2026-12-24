@@ -12,6 +12,7 @@ tests,src/lib/calendar/__tests__/utils.test.ts,dropped,deleted upstream at f55bc
 files,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 chunks,tax.web.02,dropped,every file deleted upstream at f55bc8614
+db_objects,function:create_skattekonto_payment_order,done,"ported by banking.api.15 part 2 as a Python service: services/api/src/api/transactions/payments/create_orders.py (create_skattekonto_payment_order), called by order_prepare_skattekonto.py"
 files,src/lib/deadlines/agi-reporting-period.ts,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)
 files,src/app/api/calendar/feed/[token]/route.ts,done,services/api/src/api/tax/calendar_feed_endpoints.py get_public_feed
 files,src/app/api/calendar/feed/route.ts,done,services/api/src/api/tax/calendar_feed_endpoints.py
@@ -93,7 +94,6 @@ stubs,api.deadlines.service.to_deadline_settings,done,services/api/src/api/tax/d
 stubs,api.deadlines.service.regenerate_tax_deadlines_for_user,done,services/api/src/api/tax/deadline_generator.py
 stubs,api.deadlines.service.generate_tax_deadlines_for_user,done,services/api/src/api/tax/deadline_generator.py
 stubs,api.tax.calendar.is_deadline_overdue,done,services/api/src/api/tax/calendar.py
-stubs,api.tax.service.is_swedish_holiday_iso,done,services/api/src/api/tax/swedish_holidays.py
 db_objects,function:replace_system_tax_deadlines,done,services/api/src/api/tax/deadline_generator.py replace_system_tax_deadlines; replace-system-tax-deadlines.pg.test.ts is tax.tests.02
 db_objects,policy:calendar_feeds.calendar_feeds_select,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_there_is_none_until_it_is_created / test_serves_the_companys_calendar_while_the_creator_is_a_member
 db_objects,policy:calendar_feeds.calendar_feeds_insert,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write
@@ -146,6 +146,7 @@ tests,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/a
 tests,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 tests,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
 stubs,api.tax.service.generate_ne_sru_submission,done,api.tax.ne_bilaga.sru_generator.generate_ne_sru_submission (the service stub is gone)
+stubs,api.tax.service.get_agi_payment_due_date,done,ported by tax.api.02: api.tax.deadline_config.get_agi_payment_due_date (re-exported by api.tax.service)
 files,src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
 tests,src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
 files,src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1

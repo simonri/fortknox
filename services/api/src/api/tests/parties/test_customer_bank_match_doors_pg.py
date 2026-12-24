@@ -461,7 +461,6 @@ class TestMatchBatchAllocateReadsTheSameAnchors:
 
     assert (await unlink_reconciliation(session, s.company_id, str(row.tx), s.user_id))["success"] is False
 
-  @pytest.mark.needs_stub("api.transactions.categorize_core.categorize_transaction")
   async def test_a_categorization_after_it_is_refused_and_books_nothing(self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID) -> None:
     """The end of the TS's stale-pointer case."""
     row = await bank_row(client, session, s, "stale_pointer")

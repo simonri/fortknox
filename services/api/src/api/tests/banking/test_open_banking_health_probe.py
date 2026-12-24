@@ -1,9 +1,9 @@
-"""Port of src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts (9): the daily session health
+"""Port of src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts (10): the daily session health
 probe, now the `open_banking.health_probe` actor (run_health_probe).
 
 The TS mocked the service-role client (candidates in, updates recorded) and probeSessionHealth. Here the candidates
-are bank_connections rows, an update is the stored row, and probe_session_health is faked. The 503 of a disabled
-extension is ExtensionDisabled (a cron has no response).
+are bank_connections rows, an update is the stored row, and probe_session_health is faked. A disabled
+extension is skipped by the cron context (require_extension) instead of answering a response.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -15,6 +15,7 @@ from api.common.cron_context import CronContext
 from api.integrations.registry import extension_registry
 from api.models.user import User
 from api.open_banking import api_client, jobs
+from api.settings import settings
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,11 +63,28 @@ async def run(session: AsyncSession) -> dict[str, Any]:
 
 
 class TestHealthProbe:
-  async def test_refuses_to_run_when_the_extension_is_not_enabled(self, session: AsyncSession, probes: list[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_answers_skipped_when_the_extension_is_not_enabled(self, probes: list[Any], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(extension_registry, "get", lambda _ext_id: None)
-    with pytest.raises(jobs.ExtensionDisabled):
-      await run(session)
+    assert await jobs.run_health_probe_cron() == {"skipped": True, "reason": "extension_disabled", "processed": 0}
     assert probes[1:] == []
+
+  async def test_stays_home_once_the_enable_banking_feed_has_ended(
+    self, session: AsyncSession, company: UUID, user: User, probes: list[Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "OPENPAYMENTS_SWITCH_DEADLINE", "2026-01-01")
+    conn = await connection(session, company, user)
+    answer(probes, "dead")
+    assert await run(session) == {"sunset": True, "candidates": 0, "sessions": 0, "probed": 0, "probedDead": 0, "probeResults": []}
+    assert probes[1:] == []
+    assert (await row(session, conn))["status"] == "active"
+
+  async def test_leaves_an_open_payments_connection_alone(self, session: AsyncSession, company: UUID, user: User, probes: list[Any]) -> None:
+    """Not a TS case: its client mock had no aggregator filter to check. An Open Payments consent id is not a session."""
+    conn = await connection(session, company, user, aggregator="open_payments", bic="ESSESESS")
+    answer(probes, "dead")
+    assert (await run(session))["candidates"] == 0
+    assert probes[1:] == []
+    assert (await row(session, conn))["status"] == "active"
 
   async def test_expires_a_connection_whose_session_the_bank_has_killed(self, session: AsyncSession, company: UUID, user: User, probes: list[Any]) -> None:
     conn = await connection(session, company, user)
@@ -135,7 +153,7 @@ class TestHealthProbeCommitsPerGroup:
   async def test_a_failed_notification_read_does_not_undo_later_groups_expiries(
     self, session: AsyncSession, company: UUID, user: User, probes: list[Any], monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    from api.open_banking import consent_expiry_notification as notification
+    from api.transactions import bank_consent_expiry_notification as notification
 
     class _Mail:
       def is_configured(self) -> bool:

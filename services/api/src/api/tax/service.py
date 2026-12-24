@@ -1,12 +1,13 @@
 """Tax services. Stubs for the parts other modules need before tax is ported (PLAN 4.10)."""
 
-from collections.abc import Set
+from collections.abc import Mapping, Set
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.tax.deadline_config import get_agi_payment_due_date as get_agi_payment_due_date
 from api.tax.swedish_holidays import is_swedish_holiday_iso as is_swedish_holiday_iso
 
 
@@ -43,3 +44,16 @@ async def skattekonto_shape_accounts(session: AsyncSession, company_id: UUID) ->
   treat as the skattekonto when they recognise a pure 26xx movement against it: 1630, plus 2012 for an enskild firma.
   Stub (PLAN 4.10) for bookkeeping.tests.07 (tests/pg/voucher-vat-impact-shapes)."""
   raise PortStub("function:skattekonto_shape_accounts")
+
+
+AGI_RECEIPT_STATUSES: tuple[str, ...] = ("submitted", "accepted")
+"""src/lib/deadlines/agi-filed.ts AGI_RECEIPT_STATUSES: the agi_declarations statuses that carry Skatteverket's filing receipt.
+Owner-value stub (RULINGS 2026-11-15 ruling 1) for banking.api.15, pinned by tests/banking/test_payments_order_prepare_skattekonto.py."""
+
+
+async def read_agi_payment_period_conflict(session: AsyncSession, company_id: UUID | str, declaration: Mapping[str, Any]) -> dict[str, Any] | None:
+  """src/lib/deadlines/agi-payable-declaration.ts readAgiPaymentPeriodConflict over {salary_run_id, status, period_year, period_month}:
+  the refusal to pay a declaration that holds one run's totals while another live run is paid out in its month (crm#1768), {code:
+  "AGI_PAYMENT_PERIOD_CONFLICT", details, messageSv, messageEn}, or None when it may be paid. Raises where the TS answered ok false (a
+  failed read): the caller refuses rather than pays. Stub (PLAN 4.10) for banking.api.15."""
+  raise PortStub("src/lib/deadlines/agi-payable-declaration.ts:readAgiPaymentPeriodConflict")

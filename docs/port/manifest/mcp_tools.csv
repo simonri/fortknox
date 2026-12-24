@@ -10,8 +10,8 @@ gnubok_propose_fact,src/extensions/general/mcp-server/arkiv-tools.ts,arkiv,,todo
 gnubok_read_document,src/extensions/general/mcp-server/arkiv-tools.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry (mcp, wave 6): defined in arkiv-tools.ts (mcp.api.02) over documents' read layer"
 gnubok_resolve_missing,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_search_records,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
-gnubok_backfill_feed,src/extensions/general/mcp-server/feed-tools.ts,banking,,todo,
-gnubok_list_feed_connections,src/extensions/general/mcp-server/feed-tools.ts,banking,,todo,
+gnubok_backfill_feed,src/extensions/general/mcp-server/feed-tools.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/feed-tools.ts tools (mcp, wave 6): defined in feed-tools.ts (mcp.api.07) over the shared feed services (RULINGS 14)"
+gnubok_list_feed_connections,src/extensions/general/mcp-server/feed-tools.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/feed-tools.ts tools (mcp, wave 6): defined in feed-tools.ts (mcp.api.07) over the shared feed services (RULINGS 14)"
 gnubok_list_purchase_categories,src/extensions/general/mcp-server/purchase-category-tools.ts,mcp,,todo,
 gnubok_ask_question,src/extensions/general/mcp-server/question-tools.ts,mcp,,todo,
 gnubok_close_question,src/extensions/general/mcp-server/question-tools.ts,mcp,,todo,
@@ -28,7 +28,7 @@ gnubok_book_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_book_skattekonto_row,src/extensions/general/mcp-server/server.ts,tax,,todo,
 gnubok_book_skattekonto_rows,src/extensions/general/mcp-server/server.ts,tax,,todo,
 gnubok_bulk_book_inbox_items,src/extensions/general/mcp-server/server.ts,mcp,,todo,
-gnubok_bulk_ignore_transactions,src/extensions/general/mcp-server/server.ts,banking,,todo,
+gnubok_bulk_ignore_transactions,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_calculate_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_call_tool,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_categorize_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
@@ -100,7 +100,7 @@ gnubok_get_supplier,src/extensions/general/mcp-server/server.ts,parties,,todo,"b
 gnubok_get_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,
 gnubok_get_supplier_ledger,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties) and reports' generateSupplierLedger"
 gnubok_get_task,src/extensions/general/mcp-server/server.ts,mcp,,todo,
-gnubok_get_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,
+gnubok_get_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_get_trial_balance,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_get_vacation_balance,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_get_vat_report,src/extensions/general/mcp-server/server.ts,reports,,todo,
@@ -227,10 +227,10 @@ gnubok_update_arsredovisning_compliance,src/lib/operations/arsredovisning.ts,clo
 gnubok_update_arsredovisning_narrative,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_validate_arsredovisning_ixbrl,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_bank_feed_connect_link,src/lib/operations/bank-feed.ts,mcp,,todo,
-gnubok_bank_feed_overview,src/lib/operations/bank-feed.ts,banking,,todo,
-gnubok_bank_feed_switch_progress,src/lib/operations/bank-feed.ts,banking,,todo,
-gnubok_get_bank_feed_bank,src/lib/operations/bank-feed.ts,banking,,todo,
-gnubok_list_bank_feed_banks,src/lib/operations/bank-feed.ts,banking,,todo,
+gnubok_bank_feed_overview,src/lib/operations/bank-feed.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+gnubok_bank_feed_switch_progress,src/lib/operations/bank-feed.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+gnubok_get_bank_feed_bank,src/lib/operations/bank-feed.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+gnubok_list_bank_feed_banks,src/lib/operations/bank-feed.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
 gnubok_list_company_giro_numbers,src/lib/operations/bankgiro-lookup.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/bankgiro-lookup.ts operations (agent, later wave)"
 gnubok_lookup_bankgiro_creditor,src/lib/operations/bankgiro-lookup.ts,purchasing,,todo,
 gnubok_book_capital_change,src/lib/operations/bolaget-capital.ts,agent,,todo,

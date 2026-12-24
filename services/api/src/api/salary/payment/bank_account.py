@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from api.common.zod import js_trim
 from api.payment_files import service as payment_files
 
 type BankIssueCode = Literal["clearing_format", "account_format", "account_required", "clearing_required"]
@@ -236,7 +237,7 @@ def settings_bank_bic(settings: Mapping[str, Any]) -> str | None:
   """The BIC of the bank company settings name, by the chain the payment files use: the saved BIC, else the clearing
   number, else the bank name. None when none of them names a bank."""
   return (
-    (settings.get("bic") or "").strip()
+    js_trim(settings.get("bic") or "")
     or lookup_bic_by_clearing(normalize_bank_number(settings.get("clearing_number")))
     or lookup_bic_by_bank_name(settings.get("bank_name"))
   )

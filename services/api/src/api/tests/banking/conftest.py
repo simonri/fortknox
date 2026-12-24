@@ -9,7 +9,7 @@ they are stubs (fake_if_stubbed), so the cases run the real port once the owner 
 """
 
 import re
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
@@ -30,6 +30,7 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.reconciliation import service as reconciliation_service
 from api.sie import service as sie_service
+from api.tests.invoicing.owner_fakes import is_sandbox_company as _is_sandbox_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.ledger.owner_fakes import guard_sandbox as _guard_sandbox
 from api.tests.ledger.owner_fakes import session_failure_response as _session_failure_response
@@ -203,6 +204,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, invoices_service, "is_invoice_payment_account_currency", is_invoice_payment_account_currency)
   fake_if_stubbed(monkeypatch, sie_service, "sync_mapped_accounts", sync_mapped_accounts)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", _guard_sandbox)
+  fake_if_stubbed(monkeypatch, onboarding_service, "is_sandbox_company", _is_sandbox_company)
 
 
 @pytest.fixture(autouse=True)
@@ -244,11 +246,20 @@ async def cash_account(session: AsyncSession, cash_account_id: UUID) -> dict[str
   return dict(row) if row else None
 
 
-async def insert_bank_connection(session: AsyncSession, company_id: UUID, user_id: UUID, *, status: str = "active", bank_name: str = "Testbanken") -> UUID:
+async def insert_bank_connection(
+  session: AsyncSession,
+  company_id: UUID,
+  user_id: UUID,
+  *,
+  status: str = "active",
+  bank_name: str = "Testbanken",
+  aggregator: str = "enable_banking",
+  bic: str | None = None,
+) -> UUID:
   connection_id = uuid4()
   await session.execute(
-    text("INSERT INTO bank_connections (id, user_id, company_id, bank_name, status) VALUES (:id, :u, :c, :b, :s)"),
-    {"id": connection_id, "u": user_id, "c": company_id, "b": bank_name, "s": status},
+    text("INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, aggregator, bic) VALUES (:id, :u, :c, :b, :s, :a, :bic)"),
+    {"id": connection_id, "u": user_id, "c": company_id, "b": bank_name, "s": status, "a": aggregator, "bic": bic},
   )
   return connection_id
 
@@ -296,6 +307,32 @@ async def refuse(session: AsyncSession, table: str, operation: str = "UPDATE", m
   finally:
     await session.execute(text(f"DROP TRIGGER IF EXISTS {fn} ON {table}"))
     await session.execute(text(f"DROP FUNCTION IF EXISTS {fn}()"))
+
+
+@asynccontextmanager
+async def busy_link(session: AsyncSession, times: int) -> AsyncIterator[Callable[[], Awaitable[int]]]:
+  """The bank-account lock refusing the first `times` updates of transactions (CASH_ACCOUNT_OPERATION_BUSY). Yields how
+  many updates were attempted: a sequence counts them, since it survives the refused statement's rollback."""
+  fn = f"busy_{uuid4().hex[:12]}"
+  await session.execute(text(f"CREATE SEQUENCE {fn}_n"))
+  await session.execute(
+    text(f"""
+      CREATE FUNCTION {fn}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF nextval('{fn}_n') <= {times} THEN RAISE EXCEPTION 'CASH_ACCOUNT_OPERATION_BUSY' USING ERRCODE = 'PT409'; END IF;
+        RETURN NEW;
+      END $$""")
+  )
+  await session.execute(text(f"CREATE TRIGGER {fn} BEFORE UPDATE ON transactions FOR EACH ROW EXECUTE FUNCTION {fn}()"))
+
+  async def attempts() -> int:
+    return (await session.execute(text(f"SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM {fn}_n"))).scalar_one()
+
+  try:
+    yield attempts
+  finally:
+    await session.execute(text(f"DROP TRIGGER IF EXISTS {fn} ON transactions"))
+    await session.execute(text(f"DROP FUNCTION IF EXISTS {fn}()"))
+    await session.execute(text(f"DROP SEQUENCE IF EXISTS {fn}_n"))
 
 
 @asynccontextmanager

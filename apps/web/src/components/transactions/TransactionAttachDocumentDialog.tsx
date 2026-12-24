@@ -12,13 +12,19 @@ import {
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { ArrowDownRight, ArrowUpRight, FileText, Inbox, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import type { UploadedFile } from "@/components/bookkeeping/DocumentUploadZone";
 import DocumentUploadZone from "@/components/bookkeeping/DocumentUploadZone";
 import type { AvailableInboxDoc } from "@/components/bookkeeping/InboxDocumentPicker";
 import InboxDocumentPicker from "@/components/bookkeeping/InboxDocumentPicker";
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  DocumentTextIcon,
+  InboxIcon,
+  XMarkIcon,
+} from "@/components/icons";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -130,8 +136,8 @@ export default function TransactionAttachDocumentDialog({
       }}
     >
       <DialogContent
+        size="form"
         ref={dropSurfaceRef}
-        className="sm:max-w-lg"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => e.preventDefault()}
       >
@@ -141,16 +147,16 @@ export default function TransactionAttachDocumentDialog({
         </DialogHeader>
 
         {/* Transaction summary: same block as TransactionBookingDialog */}
-        <div className="flex items-center gap-3 rounded-lg border p-3">
+        <div className="flex items-center gap-3 rounded-lg p-3 bg-control shadow-raised">
           <div
             className={`h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 ${
               isIncome ? "text-success" : "text-destructive"
             }`}
           >
             {isIncome ? (
-              <ArrowUpRight className="h-4 w-4" />
+              <ArrowUpRightIcon className="h-4 w-4" />
             ) : (
-              <ArrowDownRight className="h-4 w-4" />
+              <ArrowDownRightIcon className="h-4 w-4" />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -178,7 +184,6 @@ export default function TransactionAttachDocumentDialog({
                 <Button
                   type="button"
                   variant="link"
-                  size="sm"
                   className="h-auto p-0 text-xs"
                   disabled={isAttaching}
                   onClick={() => onDetach(transaction)}
@@ -207,7 +212,7 @@ export default function TransactionAttachDocumentDialog({
           />
           {pickedDoc && (
             <div className="flex items-center gap-2 text-sm py-1.5 px-2 rounded-sm bg-muted/50">
-              <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+              <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
               <span className="truncate flex-1">
                 {pickedDoc.supplier_name ?? pickedDoc.file_name}
               </span>
@@ -221,24 +226,23 @@ export default function TransactionAttachDocumentDialog({
               )}
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 className="shrink-0"
                 aria-label={t("selected_remove")}
                 onClick={() => setPickedDoc(null)}
               >
-                <X className="h-3 w-3" />
+                <XMarkIcon className="h-3 w-3" />
               </Button>
             </div>
           )}
           <Button
             type="button"
             variant="outline"
-            size="sm"
             className="w-full"
             disabled={isAttaching}
             onClick={() => setInboxPickerOpen(true)}
           >
-            <Inbox className="h-4 w-4 mr-2" />
+            <InboxIcon className="h-4 w-4" />
             {t("pick_existing")}
           </Button>
         </div>

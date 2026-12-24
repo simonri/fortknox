@@ -50,13 +50,18 @@ from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - reg
 from api.teams import task_endpoints as teams_task_endpoints  # noqa: F401 - registers the /byra/tasks routes on the teams router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
+from api.transactions import bank_feed_endpoints as transaction_bank_feed_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import bank_feed_invite_endpoints as transaction_bank_feed_invite_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import batch_endpoints as transaction_batch_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import invoice_match_endpoints as transaction_invoice_match_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import match_endpoints as transaction_match_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import migration_endpoints as transaction_migration_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import page_reads as transaction_page_reads  # noqa: F401 - registers on the transactions router
 from api.transactions import records_endpoints as transaction_records_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import supplier_match_endpoints as transaction_supplier_match_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions.endpoints import router as transactions_router
+from api.transactions.payments import endpoints as payment_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions.payments import signing_link_endpoints as payment_signing_link_endpoints  # noqa: F401 - registers on the transactions router
 from api.users.endpoints import router as users_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias

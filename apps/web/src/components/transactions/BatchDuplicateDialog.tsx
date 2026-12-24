@@ -20,7 +20,7 @@ import {
 } from "@fortknox/ui/components/table";
 import { useTranslations } from "use-intl";
 import type { BookedDuplicateCandidate } from "@/lib/transactions/booking-duplicate-detection";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatDate, formatRowAmount } from "@/lib/utils";
 
 /** One flagged row, as the list needs to show it. */
 export interface BatchDuplicateRow {
@@ -67,7 +67,7 @@ export default function BatchDuplicateDialog({
         if (!open) onCancel();
       }}
     >
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>{t("dialog_batch_duplicate_title")}</DialogTitle>
         </DialogHeader>
@@ -75,7 +75,7 @@ export default function BatchDuplicateDialog({
           <p className="text-sm text-muted-foreground">
             {t("dialog_batch_duplicate_body", { count: rows?.length ?? 0 })}
           </p>
-          <div className="max-h-[45vh] overflow-y-auto rounded-lg border">
+          <div className="max-h-[45vh] overflow-y-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -94,7 +94,7 @@ export default function BatchDuplicateDialog({
               <TableBody>
                 {(rows ?? []).map((row) => (
                   <TableRow key={row.transactionId}>
-                    <TableCell className="tabular-nums text-muted-foreground">
+                    <TableCell className="date-figures text-muted-foreground">
                       {row.date ? formatDate(row.date) : ""}
                     </TableCell>
                     <TableCell className="max-w-[16rem] truncate">
@@ -102,7 +102,7 @@ export default function BatchDuplicateDialog({
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {row.amount != null
-                        ? formatCurrency(row.amount, row.currency ?? "SEK")
+                        ? formatRowAmount(row.amount, row.currency ?? "SEK")
                         : t("dialog_duplicate_amount_unknown")}
                     </TableCell>
                     <TableCell>

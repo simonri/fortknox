@@ -7,8 +7,7 @@ cash_accounts lookup, the dry run's batched row and verifikat reads, the bank ro
 rows in the database. "Never sends a malformed id" is asserted on the reads' parameters; the read-error cases raise the
 TS's PostgREST error from the read.
 
-The dry run's skattekonto amounts need skatteverket's evaluate_skattekonto_link and its siblings (needs_stub), and who
-decided an ignore needs banking.delta.18's set_transaction_ignored (behind_pin).
+The dry run's skattekonto amounts need skatteverket's evaluate_skattekonto_link and its siblings (needs_stub).
 """
 
 from decimal import Decimal
@@ -26,7 +25,6 @@ from api.skatteverket import service as skatteverket
 from api.skatteverket.service import SkattekontoLinkError
 from api.tests.banking.conftest import replica
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_posted_journal_entry, scalar
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import install_fakes
 from api.transactions.ignore import IgnoreDone
@@ -43,7 +41,6 @@ R3 = "77777777-7777-4777-8777-777777777777"
 SETTLEMENT_ID = "66666666-6666-4666-8666-666666666666"
 TYPO = "ecb5d7ef-e0d1-4da6-ab18-5651c2c8ec9b"
 
-WHO_DECIDED = behind_pin("files", "src/lib/transactions/ignore.ts", "set_transaction_ignored does not take user_id")
 DRY_RUN_AMOUNTS = pytest.mark.needs_stub("api.skatteverket.service.evaluate_skattekonto_link")
 
 
@@ -1251,10 +1248,10 @@ class TestIgnoreBankRow:
       async with replica(session):
         await session.execute(
           text("""
-            INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount, currency, transaction_id)
-            VALUES (:u, :c, :si, '2026-03-01', 100, 'SEK', :t)
+            INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount, currency, transaction_id, journal_entry_id)
+            VALUES (:u, :c, :si, '2026-03-01', 100, 'SEK', :t, :je)
           """),
-          {"u": tenant.user_id, "c": tenant.company_id, "si": uuid4(), "t": UUID(r1)},
+          {"u": tenant.user_id, "c": tenant.company_id, "si": uuid4(), "t": UUID(r1), "je": UUID(await posted(session, tenant, 1))},
         )
     with pytest.raises(SkattekontoLinkError) as raised:
       await actions.set_item_ignored(session, tenant.company_id, f"bank:{cash}", r1, True, tenant.user_id)
@@ -1290,10 +1287,9 @@ class TestIgnoreBankRow:
     assert result == {"external_id": r1, "is_ignored": True}
     assert await is_ignored(session, r1) is True
 
-  @WHO_DECIDED
   async def test_passes_on_who_decided(self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch) -> None:
     """The other half of the TS's "ignores an unbooked row and records the dismissed suggestions with who decided": the
-    recording is set_transaction_ignored's own (src/lib/transactions/ignore.ts, banking.delta.18)."""
+    recording is set_transaction_ignored's own (test_ignore_lib.py)."""
     ignore = Recorder(IgnoreDone(transaction_id=R1, is_ignored=True, changed=True, dry_run=False))
     monkeypatch.setattr(actions, "set_transaction_ignored", ignore)
     await actions.set_item_ignored(session, tenant.company_id, f"bank:{uuid4()}", R1, True, tenant.user_id)

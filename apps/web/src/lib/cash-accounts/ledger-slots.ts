@@ -1,7 +1,7 @@
 /**
  * Web copy of Accounted's src/lib/cash-accounts/ledger-slots.ts (banking.api.05; the server port is
  * services/api/src/api/cash_accounts/ledger_slots.py). Which 19xx account a bank account books on, which existing row
- * it may take over, and what a new chart row for it is called. Pure, so the client bundle can import it: a separate
+ * it may take over, which account payment details point at, and what a new chart row for it is called. Pure, so the client bundle can import it: a separate
  * client copy drifted once and put SEK accounts on 1932 named "Bankkonto EUR".
  */
 
@@ -27,6 +27,56 @@ export function normalizeIban(iban: string | null | undefined): string | null {
   if (!iban) return null;
   const normalized = iban.replace(/\s+/g, "").toUpperCase();
   return normalized || null;
+}
+
+function digitsOf(value: string | null | undefined): string {
+  return (value ?? "").replace(/\D/g, "");
+}
+
+/**
+ * The digit runs payment details name: clearing plus account number, and the
+ * account number alone (Handelsbanken's IBAN carries no clearing number). A
+ * clearing number typed into the account field as well is taken out once.
+ * Short runs are dropped: they would match some other account by chance.
+ */
+function paymentDetailRuns(details: {
+  clearing_number?: string | null;
+  account_number?: string | null;
+}): string[] {
+  const clearing = digitsOf(details.clearing_number);
+  let account = digitsOf(details.account_number);
+  if (
+    clearing &&
+    account.length > clearing.length &&
+    account.startsWith(clearing)
+  ) {
+    account = account.slice(clearing.length);
+  }
+  const runs: string[] = [];
+  if (clearing && account && clearing.length + account.length >= 8)
+    runs.push(clearing + account);
+  if (account.length >= 7) runs.push(account);
+  return runs;
+}
+
+/**
+ * Whether payment details point at this bank account: one of their digit runs
+ * appears in the account's IBAN (after country and check digits) or BBAN.
+ * Matched anywhere, so details typed with a digit or two missing still find
+ * their account; the caller only acts on a match that is unique.
+ */
+export function paymentDetailsPointAt(
+  details: { clearing_number?: string | null; account_number?: string | null },
+  account: { iban?: string | null; bban?: string | null },
+): boolean {
+  const runs = paymentDetailRuns(details);
+  if (runs.length === 0) return false;
+  const iban = normalizeIban(account.iban);
+  const haystacks = [
+    iban ? digitsOf(iban.slice(4)) : "",
+    digitsOf(account.bban),
+  ].filter(Boolean);
+  return runs.some((run) => haystacks.some((digits) => digits.includes(run)));
 }
 
 /** A cash_accounts row that already holds a 19xx slot. */

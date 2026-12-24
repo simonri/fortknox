@@ -58,12 +58,21 @@ class World:
     await self.session.execute(text(f"INSERT INTO bank_connections ({cols}) VALUES ({binds})"), values)
     return values["id"]
 
-  async def cash(self, company: str, iban: str, *, enabled: bool = True, ledger_account: str | None = None) -> None:
+  async def cash(self, company: str, iban: str, *, enabled: bool = True, ledger_account: str | None = None, connection: str | None = None) -> None:
     count = (await self.session.execute(text("SELECT count(*) FROM cash_accounts WHERE company_id = :c"), {"c": self.ids[company]})).scalar_one()
     await self.session.execute(
-      text("""INSERT INTO cash_accounts (id, company_id, ledger_account, currency, source, enabled, is_primary, iban)
-              VALUES (:id, :c, :l, 'SEK', 'manual', :e, false, :iban)"""),
-      {"id": uuid4(), "c": self.ids[company], "l": ledger_account or str(1940 + count), "e": enabled, "iban": iban},
+      text("""INSERT INTO cash_accounts (id, company_id, ledger_account, currency, source, enabled, is_primary, iban, bank_connection_id, external_uid)
+              VALUES (:id, :c, :l, 'SEK', :s, :e, false, :iban, :b, :x)"""),
+      {
+        "id": uuid4(),
+        "c": self.ids[company],
+        "l": ledger_account or str(1940 + count),
+        "s": "enable_banking" if connection else "manual",
+        "e": enabled,
+        "iban": iban,
+        "b": self.ids[connection] if connection else None,
+        "x": f"uid-{iban}" if connection else None,
+      },
     )
 
 

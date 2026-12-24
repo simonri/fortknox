@@ -1,7 +1,12 @@
+// Port of Accounted's src/lib/feed-sync/sync-outcome.ts (banking.api.13).
 /**
- * Stub of the types of Accounted's src/lib/feed-sync/sync-outcome.ts (banking.api.13), copied for FeedConnectorPanel
- * (integrations_core.web.06), which takes the connector's `summarize` as a prop and imports only these. banking ports
- * the file (feedSyncOutcome with them) and drops this note.
+ * Turn a connector sync route's success body into the single sentence the
+ * settings panel shows, for every cursor-based feed (Shopify, WooCommerce,
+ * Zettle, Stripe). Each panel carried its own copy of this ladder; the
+ * connectors differ only in which field counts the new rows and which extra
+ * counts their sentences name.
+ *
+ * Browser-safe: no server imports.
  */
 
 /** The sync summary over the wire; connectors add their own counts. */
@@ -50,3 +55,45 @@ export type FeedSyncOutcome =
   | { reason: "feed"; values: FeedSyncCounts }
   /** 2xx whose body could not be read: the sync ran, the counts are unknown. */
   | { reason: "unknown" };
+
+export interface FeedSyncOutcomeOptions {
+  /** The summary field that counts new rows ("imported" in the sentence). */
+  importedField: "inserted" | "imported";
+  /** Further counts the connector's sentences name, zero when absent. */
+  extraCounts?: readonly string[];
+}
+
+function count(value: unknown): number {
+  return typeof value === "number" ? value : 0;
+}
+
+export function feedSyncOutcome(
+  payload: FeedSyncPayload | null,
+  options: FeedSyncOutcomeOptions,
+): FeedSyncOutcome {
+  const summary = payload?.transactions;
+  if (!summary) return { reason: "unknown" };
+  if (summary.revoked === true) return { reason: "revoked" };
+  if (typeof summary.fetched !== "number") return { reason: "unknown" };
+
+  const fetched = summary.fetched;
+  const imported = count(summary[options.importedField]);
+  const errors = count(summary.errors);
+  const extra: Record<string, number> = {};
+  for (const field of options.extraCounts ?? [])
+    extra[field] = count(summary[field]);
+
+  if (summary.deadlineReached === true) {
+    return {
+      reason: "partial",
+      values: { fetched, imported, ...extra, errors },
+    };
+  }
+  if (fetched === 0) return { reason: "empty" };
+  if (errors > 0)
+    return {
+      reason: "errors",
+      values: { fetched, imported, ...extra, errors },
+    };
+  return { reason: "feed", values: { fetched, imported, ...extra } };
+}

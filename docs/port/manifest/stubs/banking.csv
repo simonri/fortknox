@@ -95,3 +95,191 @@ api.invoices.service.MATCHABLE_SUPPLIER_INVOICE_STATUSES,invoicing,banking.web.0
 api.invoices.service.OPEN_ROT_RUT_PAYOUT_STATUSES,invoicing,banking.web.02,"src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (value stub, RULINGS ruling 1; transactions page read open_rot_rut_payout_requests; pinned by tests/parity/banking/test_parity_banking_owner_values.py)"
 agent:src/lib/operations/cash-accounts.ts operations,agent,banking (mcp_tools rows),"the operation registry (agent.api.07) that defines gnubok_create_cash_account, gnubok_set_primary_cash_account and gnubok_update_cash_account over banking's cash-account services"
 agent:src/lib/operations/inbox-items.ts operations,agent,banking (mcp_tools rows),the operation registry (agent.api.08) that defines gnubok_unmatch_inbox_item_transaction
+web:apps/web/src/components/bookkeeping/VoucherPeekLink.tsx,bookkeeping,banking.delta.01,"src/components/bookkeeping/VoucherPeekLink.tsx:VoucherPeekLink (a plain link to the verifikat, markPortStub; the side panel is bookkeeping.web.09)"
+web:apps/web/src/components/bookkeeping/WithCorrection.tsx,bookkeeping,banking.delta.01,src/components/bookkeeping/WithCorrection.tsx (ported ahead whole; bookkeeping.web.10 owns it)
+web:apps/web/src/components/dashboard/SidebarFiscalYear.tsx,reports,banking.delta.01,src/components/dashboard/SidebarFiscalYear.tsx (ported ahead whole; reports.web.06 mounts it in DashboardNav and takes it off the transactions toolbar)
+web:apps/web/src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,tax,banking.delta.01,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx (ported ahead whole; tax.web.03 owns it)
+web:apps/web/src/components/skattekonto/use-ledger-proposal-count.ts,tax,banking.delta.01,src/components/skattekonto/use-ledger-proposal-count.ts (ported ahead whole; tax.web.03 owns it)
+web:apps/web/src/lib/reconciliation/proposal-pairs.ts,reconciliation,banking.delta.01,src/lib/reconciliation/proposal-pairs.ts (web copy ahead with its test; reconciliation.api.05 owns it)
+web:apps/web/src/lib/bookkeeping/booking-screen.ts,bookkeeping,banking.delta.01,src/lib/bookkeeping/booking-screen.ts (web copy ahead with its test; bookkeeping.api.14 owns it)
+web:apps/web/src/lib/bookkeeping/booking-screen-pick.ts,bookkeeping,banking.delta.01,src/lib/bookkeeping/booking-screen-pick.ts (web copy ahead with its test; bookkeeping.api.14 owns it)
+web:apps/web/src/lib/skatteverket/skattekonto-account.ts,skatteverket,banking.delta.01,src/lib/skatteverket/skattekonto-account.ts (browser half; skatteverket.api.07 owns the file)
+web:apps/web/src/lib/skatteverket/skattekonto-open-rows.ts,skatteverket,banking.delta.01,src/lib/skatteverket/skattekonto-open-rows.ts (browser half; skatteverket.api.07 owns the file)
+web:apps/web/src/lib/bookkeeping/proposal.ts,bookkeeping,banking.delta.01,"src/lib/bookkeeping/proposal.ts:withAccount,carriedCategory,categorizeBodyFor and the BookingProposal evidence fields are at f55bc8614; bookkeeping.delta.22 brings the rest"
+api.bookkeeping.fx_settlement,bookkeeping,banking.delta.02,src/lib/bookkeeping/fx-settlement.ts (ported ahead whole with its test; bookkeeping.api.14 owns it)
+api.bookkeeping.ledger_carried_sek.carried_sek_of,bookkeeping,banking.delta.02,src/lib/bookkeeping/ledger-carried-sek.ts:carriedSekOf (ported ahead; bookkeeping.api.15 owns the file)
+api.bookkeeping.overpayment,bookkeeping,banking.delta.02,src/lib/bookkeeping/overpayment.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.payment_fee,bookkeeping,banking.delta.02,"src/lib/bookkeeping/payment-fee.ts (port/bookkeeping's file verbatim, with its test)"
+api.bookkeeping.invoice_payment_lines,bookkeeping,banking.delta.02,"src/lib/bookkeeping/invoice-payment-lines.ts (port/bookkeeping's file, test and parity fixtures verbatim; with gross_split.py, line_side.py and ore_rounding.py)"
+api.bookkeeping.invoice_lines.build_invoice_cash_lines,bookkeeping,banking.delta.02,"src/lib/bookkeeping/invoice-lines.ts:buildInvoiceCashLines (overpayment and fee accounts, deferDeductionShare, header rounding; the rest of the file waits for bookkeeping.delta.21)"
+api.invoices.match_payment_plan.plan_match_payment,invoicing,banking.delta.02,src/lib/invoices/match-payment-plan.ts:planMatchPayment (invoicing.delta.15 brings planTransactionInvoiceMatch)
+api.invoices.match_payment_plan.fx_paid_in_invoice_currency,invoicing,banking.delta.02,src/lib/invoices/match-payment-plan.ts:fxPaidInInvoiceCurrency
+api.invoices.sale_first,invoicing,banking.delta.02,"src/lib/invoices/sale-first.ts:planSaleBeforeSettlement,bookSaleBeforeSettlement,settlementBooksSaleFirst,clearsReceivable; banking.delta.14: planSaleBeforeSettlementById,planSalesBeforeBatchSettlement,bookSalesBeforeBatchSettlement,saleFirstRefusalCode (invoicing.api.26 brings saleFirstPreview)"
+api.invoices.book_customer_bank_match,invoicing,banking.delta.02,src/lib/invoices/book-customer-bank-match.ts (ported ahead whole; invoicing.api.22 owns the file and its test)
+api.invoices.match_payment_plan.plan_transaction_invoice_match,invoicing,banking.delta.02,src/lib/invoices/match-payment-plan.ts:planTransactionInvoiceMatch (ported ahead with its parity fixture; invoicing.delta.15 owns the row)
+api.invoices.apply_invoice_payment.paid_lines_ore_left,invoicing,banking.delta.02,src/lib/invoices/apply-invoice-payment.ts:paidLinesOreLeft (ported ahead)
+api.invoices.customer_loss_doubtful.release_doubtful_reserve,invoicing,banking.delta.02,src/lib/customer-loss/doubtful.ts:releaseDoubtfulReserve (PortStub; the releaseDoubtfulReserveAfterChange hook around it is ported)
+api.bookkeeping.unattended_ceiling,bookkeeping,banking.delta.02,src/lib/bookkeeping/unattended-ceiling.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.line_balance,bookkeeping,banking.delta.02,src/lib/bookkeeping/line-balance.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.service.link_basis_columns_for,bookkeeping,banking.delta.02,src/lib/links/stamp.ts:linkBasisColumnsFor (behaving stub: no pending-operation scope and no evidence shape check)
+api.vat.voucher_filed_period_warning.filed_period_voucher_warning,vat,banking.delta.02,src/lib/vat/voucher-filed-period-warning.ts:filedPeriodVoucherWarning (an unattended customer bank match)
+api.supplier_invoices.registration_first,purchasing,banking.delta.02,"src/lib/supplier-invoices/registration-first.ts:planRegistrationBeforeSettlement,bookRegistrationBeforeSettlement,settlementBooksRegistrationFirst,registrationPayableSek; banking.delta.14: planRegistrationsBeforeBatchSettlement,bookRegistrationsBeforeBatchSettlement (purchasing.api.10 brings planRegistrationBeforeSettlementById)"
+api.invoices.book_supplier_bank_match.supplier_bank_match_fx,invoicing,banking.delta.02,src/lib/invoices/book-supplier-bank-match.ts:supplierBankMatchFx (ported ahead; invoicing.api.22 owns the file)
+api.invoices.apply_supplier_payment.plan_supplier_bank_match,invoicing,banking.delta.02,src/lib/invoices/apply-supplier-payment.ts (at f55bc8614 whole with its test and parity fixture; invoicing.delta.13 owns the row)
+api.vat.service.filed_vat_periods_of_dates,vat,banking.delta.03,src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates (same stub as port/bookkeeping's; the bulk-book question logs its PortStub and asks nothing)
+api.bookkeeping.voucher_plausibility.check_voucher_plausibility,bookkeeping,banking.delta.03,src/lib/bookkeeping/voucher-plausibility.ts:checkVoucherPlausibility (port/bookkeeping's file as it stands there; read only by voucher_warnings_guard.py)
+api.bookkeeping.voucher_duplicate_check.detect_voucher_duplicates,bookkeeping,banking.delta.03,src/lib/bookkeeping/voucher-duplicate-check.ts:detectVoucherDuplicates (port/bookkeeping's file as it stands there; read only by voucher_warnings_guard.py)
+web:apps/web/src/lib/bookkeeping/bank-leg.ts:bankNetAccountTest,bookkeeping,banking.delta.04,"src/lib/bookkeeping/bank-leg.ts:bankNetAccountTest (owner value copied verbatim, RULINGS 1, pinned by bulk-book-delta04.test.tsx; BulkBookDialog's bank-side check)"
+web:apps/web/src/components/bookkeeping/PaymentPreviewLinesCard.tsx,bookkeeping,banking.delta.04,"src/components/bookkeeping/PaymentPreviewLinesCard.tsx (the head file whole and working; bookkeeping.web.09 owns the row)"
+web:apps/web/src/components/bookkeeping/payment-preview-lines.ts,bookkeeping,banking.delta.04,"src/components/bookkeeping/payment-preview-lines.ts (the head file whole with 14 of its 15 cases; the last reads SupplierPaymentDialog.tsx of purchasing.web.05; bookkeeping.web.10 owns the rows)"
+web:apps/web/src/lib/bookkeeping/payment-fee.ts:PAYMENT_FEE_ACCOUNT,bookkeeping,banking.delta.04,"src/lib/bookkeeping/payment-fee.ts:PAYMENT_FEE_ACCOUNT (web copy of the owner value, RULINGS 1, resolved from the web account roles)"
+web:apps/web/src/components/supplier-invoices/RegistrationFirstCard.tsx,purchasing,banking.delta.04,"src/components/supplier-invoices/RegistrationFirstCard.tsx (the head file whole and working; purchasing.web.05 owns the row)"
+"web:apps/web/src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition",invoicing,banking.delta.05,"src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition (invoicing.api.26; answers no recognition instead of throwing, since a throw would drop the oresavrundning previewed beside it)"
+web:apps/web/src/lib/bookkeeping/bank-leg.ts:templateBankLeg,bookkeeping,banking.delta.06,"src/lib/bookkeeping/bank-leg.ts:BankSide,isMoneyLedger,bankSideOf,templateBankLeg (owner values copied verbatim, RULINGS 1, pinned by template-bank-leg.test.ts; TransactionBookingDialog moves only a mall's bank line)"
+api.transactions.bank_feed_sync.build_bank_feed_party,banking,banking.delta.07,src/lib/bank-feed/party.ts:buildBankFeedParty (the Open Payments branch of POST /sync; banking.api.11)
+api.transactions.bank_feed_sync.sync_open_payments_account,banking,banking.delta.07,src/lib/bank-feed/sync.ts:syncOpenPaymentsAccount (the Open Payments branch of POST /sync; banking.api.12)
+api.mcp.service.connector_headers,mcp,banking.delta.07,"src/lib/connect/instance/connector-fetch.ts:connectorHeaders (ported ahead with its owner values CONTRACT_VERSION, CONTRACT_VERSION_HEADER and CONNECTOR_CONNECTION_HEADER of packages/connect-contract/src/index.ts, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py; sync.ts fetchBookedViaConnector)"
+api.mcp.service.has_signing_credentials,mcp,banking.delta.08,src/lib/connect/upstreams/enable-banking-jwt.ts:hasSigningCredentials (implemented ahead: reads settings; close it with enable-banking-jwt.ts)
+api.billing.service.bank_accounts_selection_refusal,billing,banking.delta.09,src/lib/usage/gate.ts:bankAccountsSelectionRefusal (save_bank_account_selection asks it only while bank_account is billed)
+api.billing.service.billed_usage_kinds,billing,banking.delta.09,"src/lib/usage/kinds.ts:billedUsageKinds (implemented ahead with USAGE_KINDS and the priced kinds, RULINGS ruling 1; pinned by tests/banking/test_cash_account_configuration_lib.py)"
+api.invoices.service.invoices_named_by_reference,invoicing,banking.delta.09,"src/lib/invoices/ocr-keys.ts:invoicesNamedByReference (first tier only: the length-digit OCR reading is invoicing.delta.15)"
+api.bookkeeping.bank_leg.bank_net_account_test,bookkeeping,banking.delta.11,src/lib/bookkeeping/bank-leg.ts:bankNetAccountTest (implemented ahead with bookkeeping's own text; its delta port replaces the file)
+api.bookkeeping.ledger_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/ledger-coverage.ts (verbatim from port/bookkeeping, whole file: the bulk door's BULK_BOOK_LEDGER_DAY_COVERED)"
+api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/feed-row-coverage.ts (verbatim from port/bookkeeping, whole file)"
+api.bookkeeping.migration_coverage_end,bookkeeping,banking.delta.11,"src/lib/bookkeeping/migration-coverage-end.ts (verbatim from port/bookkeeping, whole file)"
+api.bookkeeping.sie_import_in_place,bookkeeping,banking.delta.11,"src/lib/bookkeeping/sie-import-in-place.ts (verbatim from port/bookkeeping, whole file)"
+api.agent.service.candidate_from_proposal,agent,banking.delta.12,src/lib/agent/categorize/candidates.ts:candidateFromProposal
+api.agent.suggestion_log.record.snapshot_suggestions,agent,banking.delta.13,src/lib/suggestion-log/record.ts:snapshotSuggestions (behaving stub)
+api.agent.suggestion_log.record.record_decisions,agent,banking.delta.13,src/lib/suggestion-log/record.ts:recordDecisions (behaving stub)
+api.invoices.invoice_settlement_side,invoicing,banking.delta.14,src/lib/invoices/invoice-settlement-side.ts:resolveInvoiceSettlementSide (early port with the SQL function; invoicing.api.24 brings the rest)
+api.invoices.voucher_matching.voucher_capacity,invoicing,banking.delta.14,src/lib/invoices/voucher-matching-shared.ts:voucherCapacity (early port)
+api.invoices.voucher_matching.stored_remaining,invoicing,banking.delta.14,src/lib/invoices/voucher-matching-shared.ts:storedRemaining (early port)
+api.invoices.batch_cash_single_supplier,invoicing,banking.delta.15,src/lib/invoices/batch-cash-single-supplier.ts (early port)
+api.bookkeeping.skatteverket_payment.is_skatteverket_payment,bookkeeping,banking.delta.15,src/lib/bookkeeping/skatteverket-payment.ts:isSkatteverketPayment (early port)
+api.bookkeeping.proposal.slate_account,bookkeeping,banking.delta.15,src/lib/bookkeeping/proposal.ts:slateAccount (early port)
+api.agent.suggestion_log.classify.offered_suggestions,agent,banking.delta.15,src/lib/suggestion-log/classify.ts:offeredSuggestions (tests only)
+api.bookkeeping.booking_review_check.match_booking_of_rows,bookkeeping,banking.delta.16,"src/lib/booking-review/check.ts:matchBookingOfRows (nothing without rules, raises when the company has one)"
+api.bookkeeping.booking_review_check.is_person_review,bookkeeping,banking.delta.16,src/lib/booking-review/check.ts:isPersonReview (without withoutReview)
+api.bookkeeping.booking_review_rules.load_active_booking_review_rules,bookkeeping,banking.delta.16,src/lib/booking-review/rules.ts:loadActiveBookingReviewRules (early port)
+api.bookkeeping.import_vat_base,bookkeeping,banking.delta.16,"src/lib/bookkeeping/import-vat-base.ts (verbatim from port/bookkeeping, whole file)"
+api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,banking.delta.16,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts (same stub as port/bookkeeping)
+api.bookkeeping.sql_posting_business_events.bulk_booked_bank_line_business_event,bookkeeping,banking.delta.16,src/lib/bookkeeping/sql-posting-business-events.ts:bulkBookedBankLineBusinessEvent (built only while POSTING_EVENTS is on)
+api.bookkeeping.posting_port.record_events_for_sql,bookkeeping,banking.delta.16,src/lib/posting/port.ts:recordEventsForSql (behaving stub: off)
+api.bookkeeping.posting_port.commit_sql_posting,bookkeeping,banking.delta.16,src/lib/posting/port.ts:commitSqlPosting (behaving stub: bulk_book_transactions only)
+api.bookkeeping.template_library.library_lines_for_company_skattekonto,bookkeeping,banking.delta.16,src/lib/bookkeeping/template-library.ts:libraryLinesForCompanySkattekonto and the business line bag of applyTemplate (early port)
+api.agent.service.duplicate_check,agent,banking.delta.16,src/lib/suggestion-log/checks.ts:duplicateCheck (TS body)
+api.agent.suggestion_log.record.final_from_lines,agent,banking.delta.16,"src/lib/suggestion-log/record.ts:finalFromLines (TS body, with businessAccountOfLines)"
+api.vat.eu_countries,vat,banking.delta.17,src/lib/vat/eu-countries.ts (ported ahead whole)
+api.vat.country_codes,vat,banking.delta.17,"src/lib/vat/country-codes.ts (ported ahead: the assigned codes, names in both languages, normalizeCountryCode, countryCodeOfPrintedName, vatNumberCountryPrefix; printed_country_names.json is Intl.DisplayNames of Node 22)"
+api.vat.seller_country,vat,banking.delta.17,"src/lib/vat/seller-country.ts (ported ahead whole; tests/vat/test_seller_country.py covers the readings categorize asks, vat ports the TS test file)"
+api.vat.reverse_charge_box,vat,banking.delta.17,"src/lib/vat/reverse-charge-box.ts (ported ahead whole; tests/vat/test_reverse_charge_box.py covers the box rule, vat ports the TS test file)"
+api.vat.moms_box_mapping,vat,banking.delta.17,src/lib/vat/moms-box-mapping.ts (port/bookkeeping's file verbatim)
+api.reports.vat_filing_gate,reports,banking.delta.17,src/lib/reports/vat-filing-gate.ts (port/bookkeeping's file verbatim)
+api.cash_accounts.load_card_ledgers,banking,banking.delta.17,"src/lib/cash-accounts/load-card-ledgers.ts (port/bookkeeping's file verbatim, with its test; findCardCashAccount is banking.api.13's)"
+api.bookkeeping.rc_basis_reconcile,bookkeeping,banking.delta.17,src/lib/bookkeeping/rc-basis-reconcile.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.chart_vat_treatments,bookkeeping,banking.delta.17,src/lib/bookkeeping/chart-vat-treatments.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.cash_account_busy,bookkeeping,banking.delta.17,src/lib/bookkeeping/cash-account-busy.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.voucher_line_vat_code,bookkeeping,banking.delta.17,src/lib/bookkeeping/voucher-line-vat-code.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.bank_leg,bookkeeping,banking.delta.17,src/lib/bookkeeping/bank-leg.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.suggest_fiscal_period,bookkeeping,banking.delta.17,src/lib/bookkeeping/suggest-fiscal-period.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.vat_registration,bookkeeping,banking.delta.17,src/lib/bookkeeping/vat-registration.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.period_status,bookkeeping,banking.delta.17,"src/lib/core/bookkeeping/period-status.ts (port/bookkeeping's file verbatim, for resolve_period_lock_for_date)"
+api.bookkeeping.period_service.insert_fiscal_year_after,bookkeeping,banking.delta.17,"src/lib/core/bookkeeping/period-service.ts:insertFiscalYearAfter, fiscalYearInTheWay (port/bookkeeping's text; bookkeeping.delta.28 owns the file)"
+api.bookkeeping.transaction_entries.create_transaction_journal_entry,bookkeeping,banking.delta.17,"src/lib/bookkeeping/transaction-entries.ts at the pin: the strict SEK ladder, the balance refusal, refund moms and options.rubricVersion (port/bookkeeping's text; options.businessEvent waits for the posting port, bookkeeping.api.18)"
+api.bookkeeping.vat_entries.reverse_charge_on_account,bookkeeping,banking.delta.17,src/lib/bookkeeping/vat-entries.ts at the pin: reverseChargeOnAccount and the basis readings rc-basis-reconcile asks (port/bookkeeping's text; bookkeeping.delta.23 owns the file)
+api.bookkeeping.service.TransactionLinesNotBalancedError,bookkeeping,banking.delta.17,"src/lib/bookkeeping/errors.ts: TransactionLinesNotBalancedError, TransactionMissingSekValueError, BookingReviewRequiredError, BookingReviewLimitError with their TS bodies (bookkeeping.delta.20 owns the file)"
+api.bookkeeping.counterparty_templates.reviews_unknown_vat,bookkeeping,banking.delta.17,"src/lib/bookkeeping/counterparty-templates.ts at the pin: reviewsUnknownVat, momsKindOfTemplate, momsKindOfTreatment (port/bookkeeping's text); upsert_counterparty_template takes booked_on_template_id and vat_registered and ignores them until bookkeeping.delta.19"
+api.bookkeeping.booking_templates.template_skattekonto_account_for,bookkeeping,banking.delta.17,src/lib/bookkeeping/booking-templates.ts:templateSkattekontoAccountFor and buildMappingResultFromTemplate's skattekontoAccount (bookkeeping.delta.18 owns the file)
+api.bookkeeping.mapping_engine.apply_settlement_account,bookkeeping,banking.delta.17,"src/lib/bookkeeping/mapping-engine.ts:applySettlementAccount at the pin, over settleBankLeg when the amount is given (the callers at the old pin keep the old rule; bookkeeping.delta.21 owns the file)"
+api.bookkeeping.actor_context.CommitActor.without_review,bookkeeping,banking.delta.17,src/lib/bookkeeping/actor-context.ts:CommitActor.withoutReview (with isPersonReview reading it; the commit door's stamp is bookkeeping's)
+api.agent.service.warned,agent,banking.delta.17,src/lib/suggestion-log/checks.ts:warned (TS body)
+api.agent.service.load_entry_lines,agent,banking.delta.17,src/lib/suggestion-log/inbox.ts:loadEntryLines (TS body)
+api.agent.service.booked_totals,agent,banking.delta.17,src/lib/suggestion-log/inbox-classify.ts:bookedTotals (TS body)
+api.agent.service.refuse_when_pair_booked,agent,banking.delta.17,src/lib/operations/inbox-pair-guard.ts:refuseWhenPairBooked (behaving stub: refuses nothing)
+api.agent.suggestion_log.record.final_from_categorize,agent,banking.delta.17,src/lib/suggestion-log/record.ts:finalFromCategorize (TS body)
+api.invoices.bank_open_invoices.find_categorize_interception,invoicing,banking.delta.17,src/lib/invoices/bank-open-invoices.ts:findCategorizeInterception (TS body; the other two members stay stubs)
+api.bookkeeping.counterparty_templates.mapping_pattern_names_counterparty,bookkeeping,banking.delta.17,"src/lib/bookkeeping/counterparty-templates.ts at the pin: mappingPatternNamesCounterparty, mappingPatternText and namesCounterparty's fallback title (port/bookkeeping's text; bookkeeping.delta.19 owns the file)"
+api.bookkeeping.proposal.with_unknown_vat,bookkeeping,banking.delta.17,src/lib/bookkeeping/proposal.ts:withUnknownVat and UNKNOWN_VAT_REVIEW_TREATMENT (port/bookkeeping's text; bookkeeping.delta.22 owns the file)
+api.bookkeeping.booking_review_check.unattended_settlement_may_match,bookkeeping,banking.delta.18,src/lib/booking-review/check.ts:unattendedSettlementMayMatch (answers False without active rules; raises PortStub with one)
+api.invoices.collections_sweep_hook.schedule_collection_sweep,invoicing,banking.delta.18,src/lib/collections/sweep-hook.ts:scheduleCollectionSweep (behaving no-op: the sweep itself is not ported)
+api.bookkeeping.sql_posting_business_events.batch_allocation_business_event,bookkeeping,banking.delta.19,src/lib/bookkeeping/sql-posting-business-events.ts:batchAllocationBusinessEvent
+api.invoices.service.plan_batch_cash_lines,invoicing,banking.delta.19,src/lib/invoices/batch-cash-method-guard.ts:planBatchCashLines (answers the refusals read off its arguments; raises PortStub for the plan itself)
+api.invoices.collection_forwarding.schedule_collection_forward_drain,invoicing,banking.delta.19,src/lib/collections/forward-hook.ts:scheduleCollectionForwardDrain (behaving no-op: invoicing.api.18)
+api.bookkeeping.payout_fee_lines,bookkeeping,banking.delta.19,"src/lib/bookkeeping/payout-fee-lines.ts at the pin (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.supplier_debt_lines,bookkeeping,banking.delta.19,"src/lib/bookkeeping/supplier-debt-lines.ts at the pin (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.customer_receivable_lines,bookkeeping,banking.delta.19,"src/lib/bookkeeping/customer-receivable-lines.ts at the pin (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.booking_review_proposals.mark_blocked_proposals,bookkeeping,banking.delta.19,src/lib/booking-review/proposals.ts:markBlockedProposals (answers the list unchanged without rules; raises PortStub with one)
+api.bookkeeping.counterparty_templates.bind_template_to_settlement_account,bookkeeping,banking.delta.19,"src/lib/bookkeeping/counterparty-templates.ts at the pin: bindTemplateToSettlementAccount, contradictsLearnedDirection, findSwitchedOffCounterpartyRules and readSwitchedOffRulesByName (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.verifikat_template_shape,bookkeeping,banking.delta.19,"src/lib/bookkeeping/counterparty-templates.ts:verifikatTemplateShape and its extractor, in a file of its own: at the merge delete it and import from counterparty_templates"
+api.bookkeeping.mapping_engine.mapping_rules_beside_switched_off,bookkeeping,banking.delta.19,"src/lib/bookkeeping/mapping-engine.ts at the pin: isAutoLearnedMappingRule, readsAutoLearnedMappingRules, mappingRulesRead and mappingRulesBesideSwitchedOff (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.proposal.reverse_charge_boxes_of,bookkeeping,banking.delta.19,"src/lib/bookkeeping/proposal.ts:reverseChargeBoxesOf and booksSwedishInputVat (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.vat_entries.vat_account_nature,bookkeeping,banking.delta.19,"src/lib/bookkeeping/vat-entries.ts:vatAccountNature and outputVatTreatmentOfAccount (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.bookkeeping.invoice_clearing.clears_an_invoice,bookkeeping,banking.delta.19,"src/lib/bookkeeping/invoice-clearing.ts (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.agent.suggestion_log.business_account.business_account_of_lines,agent,banking.delta.19,"src/lib/suggestion-log/business-account.ts (the TS body, two pure functions: agent.api.25 closes the row on it)"
+api.bookkeeping.invoice_entries.books_foreign_amount_as_kronor,bookkeeping,banking.api.01,"src/lib/bookkeeping/bank-booking-context.ts:booksForeignAmountAsKronor (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.transactions.bank_feed_service.list_bank_feed_banks,banking,banking.api.10,src/lib/bank-feed/service.ts:listBankFeedBanks
+api.transactions.bank_feed_service.get_bank_feed_bank_details,banking,banking.api.10,src/lib/bank-feed/service.ts:getBankFeedBankDetails
+api.transactions.bank_feed_service.get_bank_feed_overview,banking,banking.api.10,src/lib/bank-feed/service.ts:getBankFeedOverview
+api.transactions.bank_feed_service.get_bank_feed_connection,banking,banking.api.10,src/lib/bank-feed/service.ts:getBankFeedConnection
+api.transactions.bank_feed_service.start_bank_feed_consent,banking,banking.api.10,src/lib/bank-feed/service.ts:startBankFeedConsent
+api.transactions.bank_feed_service.poll_bank_feed_consent,banking,banking.api.10,src/lib/bank-feed/service.ts:pollBankFeedConsent
+api.transactions.bank_feed_service.restart_bank_feed_consent,banking,banking.api.10,src/lib/bank-feed/service.ts:restartBankFeedConsent
+api.transactions.bank_feed_service.select_bank_feed_accounts,banking,banking.api.10,src/lib/bank-feed/service.ts:selectBankFeedAccounts
+api.transactions.bank_feed_service.sync_bank_feed_connection,banking,banking.api.10,src/lib/bank-feed/service.ts:syncBankFeedConnection
+api.transactions.bank_feed_service.disconnect_bank_feed_connection,banking,banking.api.10,src/lib/bank-feed/service.ts:disconnectBankFeedConnection
+api.transactions.bank_feed_door.open_bank_feed_door,banking,banking.api.10,src/lib/bank-feed/door.ts:openBankFeedDoor
+api.transactions.bank_feed_cron.run_open_payments_cron,banking,banking.api.10,src/lib/bank-feed/cron.ts:runOpenPaymentsCron (part 2 of banking.api.10)
+api.transactions.bank_feed_cron.run_unended_consent_cron,banking,banking.api.10,src/lib/bank-feed/unended-consents.ts:runUnendedConsentCron
+api.transactions.bank_feed_switch_campaign.get_bank_switch_progress,banking,banking.api.10,src/lib/bank-feed/switch-campaign.ts:getBankSwitchProgress
+api.transactions.bank_feed_switch_notifications.run_bank_switch_reminder_cron,banking,banking.api.10,src/lib/bank-feed/switch-notifications.ts:runBankSwitchReminderCron
+api.cash_accounts.ledger_change.change_bank_account_ledgers,banking,banking.api.10,src/lib/cash-accounts/ledger-change.ts:changeBankAccountLedgers
+api.transactions.payments.order_availability.get_payments_readiness,banking,banking.api.10,src/lib/payments/orders/availability.ts:getPaymentsReadiness
+api.transactions.payments.order_availability.get_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:getCompanyPaymentVerification
+api.transactions.payments.order_availability.start_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:startCompanyPaymentVerification
+api.transactions.payments.order_sync.sync_payment_order_statuses,banking,banking.api.10,src/lib/payments/orders/sync.ts:syncPaymentOrderStatuses
+api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments
+api.transactions.payments.order_verification_sweep.sweep_payment_verifications,banking,banking.api.10,src/lib/payments/orders/verification-sweep.ts:sweepPaymentVerifications
+api.transactions.bank_return_bounce.is_return_bounce_target,mcp,banking.api.10,src/lib/connect/return-bounce.ts (the whole file as a value copy; core may not import api.mcp: mcp.api.08 closes the row on it)
+api.transactions.payments.initiation_provider.get_payment_initiation_provider,banking,banking.api.10,src/lib/payments/initiation/provider.ts:getPaymentInitiationProvider
+api.transactions.payments.bankgiro_lookup.bankgiro_lookup_open,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:bankgiroLookupOpen
+api.transactions.payments.bankgiro_lookup.lookup_creditor_name,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCreditorName
+api.transactions.payments.bankgiro_lookup.lookup_company_giro_numbers,banking,banking.api.10,src/lib/payments/bankgiro-lookup.ts:lookupCompanyGiroNumbers
+api.transactions.payments.usage.get_bank_payments_usage,banking,banking.api.10,src/lib/payments/usage.ts:getBankPaymentsUsage
+api.transactions.payments.order_prepare.prepare_payment_orders,banking,banking.api.10,src/lib/payments/orders/prepare.ts:preparePaymentOrders
+api.transactions.payments.order_prepare_skattekonto.prepare_skattekonto_payment_order,banking,banking.api.10,src/lib/payments/orders/prepare-skattekonto.ts:prepareSkattekontoPaymentOrder
+api.transactions.payments.order_lifecycle.approve_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:approvePaymentOrders
+api.transactions.payments.order_lifecycle.unapprove_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:unapprovePaymentOrders
+api.transactions.payments.order_lifecycle.cancel_payment_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:cancelPaymentOrder
+api.transactions.payments.order_lifecycle.resolve_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:resolvePaymentOrder
+api.transactions.payments.order_signing.start_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:startPaymentSigning
+api.transactions.payments.order_signing.start_second_signature,banking,banking.api.10,src/lib/payments/orders/signing.ts:startSecondSignature
+api.transactions.payments.order_signing.poll_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:pollPaymentSigning
+api.transactions.payments.order_signing.restart_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:restartPaymentSigning
+api.mcp.service.ais_connector_mode,mcp,banking.api.10,src/lib/connect/instance/upstreams.ts:aisConnectorMode (bank_feed_connect.get_bank_feed_connect)
+api.mcp.service.call_connector_operation,mcp,banking.api.10,src/lib/connect/instance/connector-fetch.ts:callConnectorOperation (every bank feed call; faked by tests/banking/connect_fakes.py)
+api.mcp.service.ConnectorCallError,mcp,banking.api.10,"src/lib/connect/instance/connector-error.ts:ConnectorCallError (value stub with CONNECTOR_UNREACHABLE_CODE, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.mcp.service.AIS_OPERATIONS,mcp,banking.api.10,"packages/connect-contract/src/index.ts:AIS_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.transactions.bank_feed_feed.run_open_payments_sync,banking,banking.api.10,"src/lib/bank-feed/feed.ts:runOpenPaymentsSync (the sync cron, faked in tests/banking/test_bank_feed_cron.py)"
+api.notifications.service.resolve_company_admin_emails,channels,banking.api.12,src/lib/notifications/member-email.ts:resolveCompanyAdminEmails (the bank switch campaign's mails)
+api.billing.service.read_company_payer_state,billing,banking.api.13,src/lib/usage/paying.ts:readCompanyPayerState (read_bank_payments_month asks it only while bank_payment is billed)
+api.billing.service.read_open_consents,billing,banking.api.13,src/lib/usage/consent.ts:readOpenConsents (asked only while bank_payment is billed and the company has a payer)
+api.billing.service.USAGE_PRICES,billing,banking.api.13,"src/lib/usage/kinds.ts:USAGE_PRICES, isPricedKind and formatOre, and src/lib/usage/consent.ts:consentCovers (values and two pure functions, RULINGS ruling 1; pinned by tests/banking/test_payments_usage.py and test_payments_allowance.py)"
+api.mcp.service.payments_connector_mode,mcp,banking.api.14,src/lib/connect/instance/upstreams.ts:paymentsConnectorMode (initiation_connect.register_connect_payments_provider reads the stub as no key; bankgiro_lookup)
+api.mcp.service.PAYMENTS_OPERATIONS,mcp,banking.api.14,"packages/connect-contract/src/index.ts:PAYMENTS_OPERATIONS and PAYMENTS_WRITE_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.notifications.service.resolve_member_emails,channels,banking.api.15,src/lib/notifications/member-email.ts:resolveMemberEmails (the mail about a payment the bank did not carry out)
+api.skatteverket.service.resolve_skattekonto_ocr,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:resolveSkattekontoOcr
+api.skatteverket.service.read_reported_skattekonto_saldo,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:readReportedSkattekontoSaldo
+api.skatteverket.service.SKATTEKONTO_BANKGIRO,skatteverket,banking.api.15,"src/lib/skatteverket/skattekonto-ocr.ts:SKATTEKONTO_BANKGIRO (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)"
+api.agent.service.list_skattekonto_payment_due,agent,banking.api.15,src/lib/worklist/categories.ts:listSkattekontoPaymentDue
+api.reports.service.compute_vat_declaration,reports,banking.api.15,src/lib/reports/vat-declaration.ts:computeVatDeclaration
+api.vat.service.vat_period_deadline,vat,banking.api.15,src/lib/vat/filing-record-store.ts:vatPeriodDeadline
+api.tax.service.get_agi_payment_due_date,tax,banking.api.15,src/lib/tax/deadline-config.ts:getAgiPaymentDueDate
+api.tax.service.read_agi_payment_period_conflict,tax,banking.api.15,src/lib/deadlines/agi-payable-declaration.ts:readAgiPaymentPeriodConflict
+api.tax.service.AGI_RECEIPT_STATUSES,tax,banking.api.15,"src/lib/deadlines/agi-filed.ts:AGI_RECEIPT_STATUSES (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)"
+web:apps/web/src/components/payments/PaymentOrdersPage.tsx,banking,banking.web.08,src/components/payments/PaymentOrdersPage.tsx:PaymentOrdersPage (throws; the /payments route; banking.web.10)
+web:apps/web/src/components/payments/PaymentSigningLinkPage.tsx,banking,banking.web.08,src/components/payments/PaymentSigningLinkPage.tsx:PaymentSigningLinkPage with SigningLinkPageData of signing-links-client.ts (throws; the /betala/$token route; banking.web.10)
+web:apps/web/src/lib/onboarding-books/ledger.ts,import_export,banking.web.08,"src/lib/onboarding-books/ledger.ts (web copy, whole, for the ledger account names and choices of the bank account rows and the account step)"
+api.invoices.collections_bank_check.load_unexplained_inbound_rows,invoicing,banking.tests.04,src/lib/collections/bank-check.ts:loadUnexplainedInboundRows (invoicing.api.16; the bank row shapes of tests/banking/test_pg_bank_row_open_read.py wait for it)
+api.agent.service.JOURNAL_ENTRIES_REDATE,agent,banking.tests.06,src/lib/operations/journal-entries.ts:journalEntriesRedate (agent.api.08; an OperationStub; tests/pg/correction-meets-open-bank-row)
+mcp:src/extensions/general/mcp-server/feed-tools.ts tools,mcp,banking (mcp_tools rows),"the feed tools (mcp.api.07) gnubok_list_feed_connections and gnubok_backfill_feed over api.transactions' shared feed services"
+agent:src/lib/operations/bank-feed.ts operations,agent,banking (mcp_tools rows),"the operation registry (agent.api.17) that defines gnubok_bank_feed_overview, gnubok_bank_feed_switch_progress, gnubok_get_bank_feed_bank and gnubok_list_bank_feed_banks over banking's bank feed services"

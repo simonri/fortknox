@@ -1,6 +1,6 @@
 """Port of tests/pg/payment-match-log-actions.pg.test.ts (2): the payment_match_log action CHECK
-(20260323120000_payment_match_log.sql + 20260813210000_payment_match_log_linked_to_existing_voucher.sql), kept in
-the baseline schema.
+(20260323120000_payment_match_log.sql + 20260813210000_payment_match_log_linked_to_existing_voucher.sql +
+20261013160000_payment_match_log_auto_matched.sql).
 
 Locks in Gap F: the code has emitted action = 'linked_to_existing_voucher' since the existing-voucher link paths
 shipped, and logMatchEvent is fire-and-forget, so a CHECK that forgot the value would silently drop every
@@ -18,7 +18,16 @@ pytestmark = pytest.mark.asyncio
 
 # The full MatchAction union from lib/invoices/match-log.ts. If a new action is added there, this list (and the CHECK)
 # must grow with it.
-ACTIONS = ["matched", "unmatched", "auto_suggested", "suggestion_cleared", "storno_conflict_resolved", "linked_to_existing_voucher"]
+ACTIONS = [
+  "matched",
+  "unmatched",
+  "auto_suggested",
+  "suggestion_cleared",
+  "storno_conflict_resolved",
+  "linked_to_existing_voucher",
+  # The debit of a bank payment order booked its invoice without a person.
+  "auto_matched",
+]
 
 
 async def insert_log_row(session: AsyncSession, user_id: UUID, transaction_id: UUID, action: str) -> None:
@@ -28,7 +37,7 @@ async def insert_log_row(session: AsyncSession, user_id: UUID, transaction_id: U
 
 
 class TestPaymentMatchLogActionCheck:
-  async def test_accepts_every_action_the_code_emits_including_linked_to_existing_voucher(self, session: AsyncSession) -> None:
+  async def test_accepts_every_action_the_code_emits_including_linked_to_existing_voucher_and_auto_matched(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     tx = await insert_transaction(session, s.company_id, s.user_id)
     for action in ACTIONS:

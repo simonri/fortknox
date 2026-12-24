@@ -1,8 +1,5 @@
-"""The ledgers of the company's cards (src/lib/cash-accounts/load-card-ledgers.ts, banking.api.13).
-
-Ported ahead at the owner's target by bookkeeping.delta.21 (stubs/bookkeeping.csv): evaluate_mapping_rules settles a
-bank leg that sits on a card's ledger. banking.api.13 brings findCardCashAccount and closes the file.
-"""
+"""The ledgers of the company's cards (port of src/lib/cash-accounts/load-card-ledgers.ts, banking.api.13; the first two
+functions ported ahead by bookkeeping.delta.21)."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -13,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.rows import pg_error_message
+from api.bookkeeping.rows import pg_error_message, pg_row
 from api.cash_accounts.card_ledger import is_card_ledger_account
 
 log = structlog.get_logger("cash-accounts/card-ledgers")
@@ -46,3 +43,25 @@ def needs_card_ledgers(pair: Mapping[str, Any], transaction_amount: Any, settlem
   card-shaped and not already the row's own ledger."""
   bank_leg = pair["credit_account"] if transaction_amount < 0 else pair["debit_account"]
   return is_card_ledger_account(bank_leg) and bank_leg != settlement_account
+
+
+async def find_card_cash_account(session: AsyncSession, company_id: UUID | str, ledger_account: str) -> dict[str, Any] | None:
+  """findCardCashAccount: one of the company's cards (`{id, currency, enabled, name}`), addressed by its ledger; None when
+  no card books there. A failed read raises."""
+  if not is_card_ledger_account(ledger_account):
+    return None
+  try:
+    async with session.begin_nested():
+      row = (
+        (
+          await session.execute(
+            text("SELECT id, currency, enabled, name FROM cash_accounts WHERE company_id = CAST(:c AS uuid) AND kind = 'card' AND ledger_account = :l"),
+            {"c": str(company_id), "l": ledger_account},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError as error:
+    raise RuntimeError(f"card cash account lookup failed: {pg_error_message(error)}") from error
+  return pg_row(row) if row is not None else None

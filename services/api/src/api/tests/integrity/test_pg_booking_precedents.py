@@ -8,8 +8,7 @@ text that names no one, posted and non-storno verifikat only, the date window, n
 cap, the settlement ledger, the company filter on its own and for a session, and that the planner reads the rows off
 the index.
 
-booking_precedents is python_service; its port is api.transactions.booking_precedent.booking_precedents, a stub until
-banking.api.18 ports booking-precedent.ts, so every case that calls it is needs_stub. The index (kept SQL with
+booking_precedents is python_service; its port is api.transactions.booking_precedent.booking_precedents. The index (kept SQL with
 normalize_counterparty_key, 0007_platform_schema_02) is checked as written. RLS on transactions for a session
 (withUserContext) is the CompanyScoped hook, the call under `company_scope` (PLAN 4.2); the index case reads the
 plans of the statements the port runs through auto_explain, the method of api.tests.fixtures.nested_plans. The TS's
@@ -44,8 +43,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-NEEDS_PORT = pytest.mark.needs_stub("api.transactions.booking_precedent.booking_precedents")
 
 FROM = date(2026, 4, 1)
 DEFAULT_ROW_LINES = (Line("5420", debit_amount=500), Line("1930", credit_amount=500))
@@ -224,7 +221,6 @@ def lines_of(booking: dict[str, Any]) -> list[dict[str, Any]]:
   return [{"account": line["account"], "debit": line["debit"], "credit": line["credit"]} for line in booking["lines"]]
 
 
-@NEEDS_PORT
 class TestBookingPrecedents:
   async def test_answers_the_booked_rows_of_the_counterparty_key_newest_first_with_the_lines_of_each_verifikat(
     self, session: AsyncSession, world: World
@@ -374,7 +370,6 @@ class TestIdxTransactionsBookedCounterpartyKey:
     assert "normalize_counterparty_key(" in rows[0].definition
     assert "journal_entry_id IS NOT NULL" in rows[0].definition
 
-  @NEEDS_PORT
   async def test_serves_the_functions_read_of_the_booked_rows(self, session: AsyncSession) -> None:
     indexes = await function_indexes(
       session, lambda: booking_precedents(session, UUID("00000000-0000-4000-8000-000000000001"), ["Nordverk AB", "Sydkraft"], FROM)

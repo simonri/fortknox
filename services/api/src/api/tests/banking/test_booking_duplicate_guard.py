@@ -1,5 +1,5 @@
 """Port of src/lib/transactions/__tests__/booking-duplicate-guard.test.ts (11, one it.each of 2):
-run_booking_duplicate_guard (api.transactions.booking_duplicate, ported early by banking.api.01).
+run_booking_duplicate_guard (api.transactions.booking_duplicate_guard), at the f55bc8614 pin.
 
 The detector and the behandlingshistorik append are faked, as the TS stubbed them (the detector's queries are covered
 by test_booking_duplicate_detection.py); this pins the verdicts, the force binding and the dismissal record.
@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.audit.processing_history import AppendEventInput
 from api.transactions import booking_duplicate
-from api.transactions.booking_duplicate import run_booking_duplicate_guard
+from api.transactions.booking_duplicate_guard import run_booking_duplicate_guard
 
 pytestmark = pytest.mark.asyncio
 
@@ -20,6 +20,7 @@ SESSION: Any = object()
 TX_ID = "tx-target"
 SIBLING_TX = "11111111-1111-4111-8111-111111111111"
 SIBLING_JE = "22222222-2222-4222-8222-222222222222"
+FORCED = {"ok": True, "verdict": {"kind": "forced", "journal_entry_id": SIBLING_JE, "transaction_id": SIBLING_TX}}
 TARGET = {"id": TX_ID, "date": "2026-05-12", "amount": -349.5, "currency": "SEK", "amount_sek": None, "exchange_rate": None, "cash_account_id": "ca-1"}
 CANDIDATE = {
   "transaction_id": SIBLING_TX,
@@ -88,7 +89,7 @@ async def guard(w: World, override: dict[str, Any], **opts: Any) -> dict[str, An
 
 
 async def test_passes_when_nothing_in_the_ledger_books_this_bank_line(world: World) -> None:
-  assert await guard(world, {}) == {"ok": True}
+  assert await guard(world, {}) == {"ok": True, "verdict": {"kind": "clear"}}
   assert world.detect_calls == [(SESSION, "company-1", TARGET, None)]
 
 
@@ -113,7 +114,7 @@ async def test_honours_force_bound_by_the_id_and_records_the_dismissal(world: Wo
 
   verdict = await guard(world, {"force": True, **binding}, via="api_force")
 
-  assert verdict == {"ok": True}, label
+  assert verdict == FORCED, label
   (evt,) = world.history
   assert (evt.company_id, evt.correlation_id, evt.aggregate_type, evt.aggregate_id, evt.event_type) == (
     "company-1",
@@ -147,7 +148,7 @@ async def test_omits_via_from_the_record_when_the_door_names_none(world: World) 
 async def test_verifies_the_binding_but_writes_no_record_when_record_dismissal_is_false(world: World) -> None:
   world.detected = CANDIDATE
   verdict = await guard(world, {"force": True, "expected_duplicate_journal_entry_id": SIBLING_JE}, record_dismissal=False)
-  assert verdict == {"ok": True}
+  assert verdict == FORCED
   assert world.history == []
 
 
@@ -175,7 +176,7 @@ async def test_refuses_a_force_when_the_candidate_is_gone_at_request_time(world:
 
 async def test_fails_open_on_a_detection_error_without_force(world: World) -> None:
   world.detected = RuntimeError("statement timeout")
-  assert await guard(world, {}) == {"ok": True}
+  assert await guard(world, {}) == {"ok": True, "verdict": {"kind": "detection_failed"}}
   assert [(level, message) for level, message, _ in world.log.calls] == [("warning", "booking-time duplicate detection failed (continuing)")]
 
 
@@ -190,5 +191,5 @@ async def test_still_honours_the_force_when_the_behandlingshistorik_write_fails(
   world.detected = CANDIDATE
   world.history_error = RuntimeError("service role down")
   verdict = await guard(world, {"force": True, "expected_duplicate_journal_entry_id": SIBLING_JE})
-  assert verdict == {"ok": True}
+  assert verdict == FORCED
   assert any(level == "error" for level, _, _ in world.log.calls)

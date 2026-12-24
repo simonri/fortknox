@@ -104,18 +104,34 @@ describe("transactions page booking feedback", () => {
     );
   });
 
-  it("decrements the unbooked count on every path that removes a row", () => {
-    // finishBooking, handleTransactionBooked (manual booking dialog / voucher
-    // match), the three other single-row exits already on the page, the
-    // duplicate-dialog "Ignorera transaktionen" tail, handleDeleteTransaction
-    // (deleting a pending row must not leave the inbox badge stale: the
-    // realtime echo is not guaranteed for DELETE), and applyExpensePayoutBooked
-    // (a transfer booked as the repayment of utlägg leaves the inbox too).
-    expect(
-      PAGE_SRC.match(
-        /setTotalUncategorizedCount\(\(prev\) => Math\.max\(0, \(prev \?\? 1\) - 1\)\)/g,
-      ) ?? [],
-    ).toHaveLength(8);
+  it("derives the unbooked count from the rows the inbox shows", () => {
+    // The badge used to be a DB head count kept in step by hand: one
+    // decrement per exit path (eight of them, one once forgotten), bank rows
+    // only, blind to the source picker (crm#1056, crm#1043). It is now derived
+    // from the same pending rows and source predicate as the list
+    // (lib/transactions/inbox-scope), and a row on its way out leaves the
+    // count through exitingIds, so no exit path has a counter to forget.
+    expect(PAGE_SRC).not.toContain("setTotalUncategorizedCount");
+    expect(PAGE_SRC).toMatch(/count: inboxScope\.inScope/);
+    expect(PAGE_SRC).toMatch(/leaving: exitingIds/);
+    expect(PAGE_SRC).toMatch(
+      /bankRowInSource\(tx\.cash_account_id, effectiveSourceFilter\)/,
+    );
+    expect(PAGE_SRC).toMatch(/skattekontoInSource\(effectiveSourceFilter\)/);
+  });
+
+  it("ships the hidden-by-filter strings it renders in both locales", () => {
+    for (const locale of ["sv", "en"] as const) {
+      const messages = readMessages(locale, "transactions");
+      for (const key of [
+        "source_pending_hidden",
+        "source_show_all",
+        "period_pending_outside",
+        "period_show_all",
+      ]) {
+        expect(messages[key], `${locale}.transactions.${key}`).toBeTruthy();
+      }
+    }
   });
 
   it("ships the undo strings it renders in both locales", () => {
@@ -129,7 +145,7 @@ describe("transactions page booking feedback", () => {
         "partially_booked_title",
         "partially_booked_description",
       ]) {
-        expect(messages?.[key], `${locale}.transactions.${key}`).toBeTruthy();
+        expect(messages[key], `${locale}.transactions.${key}`).toBeTruthy();
       }
     }
   });
@@ -175,7 +191,7 @@ describe("duplicate-guard 409 routing parity", () => {
     // opens. One writer of the single-row slot, and it is the branch the
     // silent rows never reach.
     expect(PAGE_SRC).toMatch(
-      /TRANSACTION_BOOK_POSSIBLE_DUPLICATE"[\s\S]{0,1600}if \(silent\) \{[\s\S]{0,600}batchDuplicatesRef\.current\.push\(\{\s*transactionId: id,\s*candidate,\s*retry,?\s*\}\)/,
+      /TRANSACTION_BOOK_POSSIBLE_DUPLICATE"[\s\S]{0,1600}if \(silent\) \{[\s\S]{0,600}batchDuplicatesRef\.current\.push\(\{\s*transactionId: id,\s*candidate,\s*retry,\s*\}\)/,
     );
     expect(PAGE_SRC.match(/setDuplicateWarning\(\{/g) ?? []).toHaveLength(1);
   });
@@ -220,8 +236,30 @@ describe("duplicate-guard 409 routing parity", () => {
         "dialog_batch_duplicate_book_all",
         "batch_categorize_duplicates_held_back",
       ]) {
-        expect(messages?.[key], `${locale}.transactions.${key}`).toBeTruthy();
+        expect(messages[key], `${locale}.transactions.${key}`).toBeTruthy();
       }
+    }
+  });
+
+  it("names why the failed rows of a batch were refused (for #206)", () => {
+    // A silent row hands its reason to the batch instead of a toast of its own,
+    // and the batch toast renders the grouped reasons from the shared reducer.
+    expect(PAGE_SRC).toMatch(
+      /failureReason: getErrorMessage\(result, \{\s*context: "transaction",\s*statusCode: response\.status,\s*locale: errorLocale,\s*\}\)/,
+    );
+    expect(PAGE_SRC).toMatch(
+      /tally\.failureReasons\.map\(\(group\) =>\s+t\("batch_categorize_failed_reason", \{\s*count: group\.count,\s*reason: group\.reason,\s*\}\)/,
+    );
+    for (const locale of ["sv", "en"] as const) {
+      const message = readMessages(
+        locale,
+        "transactions",
+      ).batch_categorize_failed_reason;
+      expect(
+        message,
+        `${locale}.transactions.batch_categorize_failed_reason`,
+      ).toContain("{reason}");
+      expect(message).toContain("{count, plural,");
     }
   });
 });

@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts (7 cases): planBankSyncRun
+"""Port of src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts (9 cases): planBankSyncRun
 (api.open_banking.cron_plan.plan_bank_sync_run, ported early by banking.api.01)."""
 
 from datetime import UTC, datetime
@@ -31,6 +31,26 @@ def ids(plan: dict[str, Any]) -> list[str]:
 
 
 class TestPlanBankSyncRun:
+  def test_puts_every_connection_in_the_sunset_bucket_and_selects_nothing_once_the_enable_banking_feed_has_ended(self) -> None:
+    rows = [row("due", last_synced_at=ago(30 * HOUR_MS)), row("never"), row("free", company_id="free")]
+    plan = plan_bank_sync_run(rows, ENTITLED, NOW, 300, sunset=True)
+    assert plan["selected"] == []
+    assert plan["stats"] == {
+      "sunset": 3,
+      "eligible": 0,
+      "notEntitled": 0,
+      "noAccounts": 0,
+      "fresh": 0,
+      "coolingDown": 0,
+      "due": 0,
+      "selected": 0,
+      "deferredByBatchLimit": 0,
+      "oldestOverdueHours": 0,
+    }
+    # Without the flag the same rows plan as before, with an empty sunset bucket.
+    stats = plan_bank_sync_run(rows, ENTITLED, NOW, 300)["stats"]
+    assert (stats["sunset"], stats["due"], stats["notEntitled"]) == (0, 2, 1)
+
   def test_takes_never_synced_connections_first_then_the_oldest_sync(self) -> None:
     plan = plan_bank_sync_run(
       [row("old", last_synced_at=ago(30 * HOUR_MS)), row("never-b"), row("oldest", last_synced_at=ago(80 * HOUR_MS)), row("never-a")],
@@ -75,6 +95,20 @@ class TestPlanBankSyncRun:
     plan = plan_bank_sync_run([row("cooling", last_synced_at=ago(47 * HOUR_MS), sync_lease_until=ago(-2 * HOUR_MS))], ENTITLED, NOW, 300)
     assert plan["selected"] == []
     assert {k: plan["stats"][k] for k in ("coolingDown", "due", "oldestOverdueHours")} == {"coolingDown": 1, "due": 0, "oldestOverdueHours": 24}
+
+  def test_counts_a_connection_whose_only_switched_on_account_is_a_mirror_card_account_as_nothing_to_fetch(self) -> None:
+    card = {"uid": "card", "name": "SVEA_MQ_Debit_B2B", "enabled": True}
+    plan = plan_bank_sync_run(
+      [
+        row("card-only", accounts_data=[{"uid": "main", "iban": "SE1", "enabled": False}, card]),
+        row("main-and-card", accounts_data=[{"uid": "main", "iban": "SE2", "enabled": True}, card]),
+      ],
+      ENTITLED,
+      NOW,
+      300,
+    )
+    assert ids(plan) == ["main-and-card"]
+    assert (plan["stats"]["noAccounts"], plan["stats"]["due"]) == (1, 1)
 
   def test_puts_every_connection_in_exactly_one_bucket(self) -> None:
     rows = [

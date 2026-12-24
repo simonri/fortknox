@@ -3,7 +3,7 @@ OperationOutcome services behind lib/operations/supplier-payment-batches.ts and 
 /supplier-invoices/payment-batches, so the UI, v1 and MCP run the same rules.
 
 The rules themselves (eligibility, debtor resolution, the transactional create RPC, the deterministic pain.001
-render) stay in batch_service and batch_eligibility; this module adds the doors' needs: dry runs that write nothing,
+or LB render) stay in batch_service and batch_eligibility; this module adds the doors' needs: dry runs that write nothing,
 the not-found / already-cancelled answers as registry codes, and the reads shared by the list and detail views.
 
 Authorization mirrors the dashboard: creating, cancelling and downloading a batch is open to every non-viewer member
@@ -29,11 +29,15 @@ from api.invoices.service import OperationOutcome
 from api.money import to_double
 from api.public_v1 import service as v1
 from api.transactions.payments.batch_service import (
+  LB_BANK_ACCOUNT_PAYEE,
+  SWEDBANK_ISO2_GIRO_PAYEE,
+  batch_file_bytes,
   create_supplier_payment_batch,
   payee_fingerprint,
   plan_supplier_payment_batch,
   render_supplier_payment_batch_file,
 )
+from api.transactions.payments.paying_account import paying_account_missing_sv
 from api.transactions.payments.supplier_payee import format_payee_label
 
 _ORE_TOLERANCE = 0.005
@@ -50,12 +54,38 @@ class PaymentBatchOperationContext:
   log: Any = None
 
 
+_FILE_FORM_REFUSALS_SV = {
+  SWEDBANK_ISO2_GIRO_PAYEE: (
+    "Swedbanks ISO 2.0-avtal betalar bara till bankkonton, inte till bankgiro eller plusgiro. "
+    + "Betalningar dit kräver Swedbanks ISO 1.0-avtal för leverantörsbetalningar, och betalfiler för det avtalet kan inte skapas här ännu. "
+    + "Ta bort de fakturorna ur betalfilen och betala dem med Betala via banken eller i internetbanken."
+  ),
+  LB_BANK_ACCOUNT_PAYEE: (
+    "Företagets bank tar bara emot Bankgirots LB-fil, och LB-filen härifrån betalar bara till bankgiro och plusgiro. "
+    + "Ta bort fakturorna till bankkonton ur betalfilen och betala dem i internetbanken."
+  ),
+}
+
+
 def _create_failure(result: Mapping[str, Any]) -> OperationOutcome:
   """A create/plan refusal as the registry code and details the dashboard has always answered."""
   match result["code"]:
     case "debtor_incomplete":
+      # An IBAN or BIC refusal names the paying account and where to fill it in.
+      if result.get("account") and result["missing"] in ("iban", "bic"):
+        return OperationOutcome(
+          ok=False,
+          code="SI_BATCH_DEBTOR_INCOMPLETE",
+          message_sv=paying_account_missing_sv(result["missing"], result["account"]),
+          details={"missing": result["missing"], "account": result["account"]},
+        )
       return OperationOutcome(ok=False, code="SI_BATCH_DEBTOR_INCOMPLETE", details={"missing": result["missing"]})
     case "ineligible":
+      # Only a refusal of the bank's file form says what to do instead; any other reason keeps the registry sentence that points
+      # at the details.
+      for reason, message_sv in _FILE_FORM_REFUSALS_SV.items():
+        if all(line["reason"] == reason for line in result["details"]):
+          return OperationOutcome(ok=False, code="SI_BATCH_INELIGIBLE_INVOICE", message_sv=message_sv, details={"invoices": result["details"]})
       return OperationOutcome(ok=False, code="SI_BATCH_INELIGIBLE_INVOICE", details={"invoices": result["details"]})
     case "invalid_amount":
       return OperationOutcome(ok=False, code="SI_BATCH_INVALID_AMOUNT", details={"invoices": result["details"]})
@@ -95,11 +125,12 @@ def staged_payee_label(payee: Mapping[str, str]) -> str:
   return f"{payee['clearing']} ****{payee['account'][-4:]}"
 
 
-def plan_preview(plan: Mapping[str, Any], format_: str) -> dict[str, Any]:
+def plan_preview(plan: Mapping[str, Any]) -> dict[str, Any]:
   """The dry-run answer for a create: the batch the commit would write, without id or MsgId."""
   warnings = plan["warnings"]
+  file_form = "a Bankgirot LB file, the only form the company's bank takes" if plan["format"] == "bg_lb" else "pain.001"
   return {
-    "format": format_,
+    "format": plan["format"],
     "currency": "SEK",
     "item_count": len(plan["items"]),
     "total_amount": plan["total_amount"],
@@ -117,8 +148,8 @@ def plan_preview(plan: Mapping[str, Any], format_: str) -> dict[str, Any]:
       for index, item in enumerate(plan["items"])
     ],
     "note": (
-      "Nothing is created yet. The live call re-checks every invoice, creates the batch and mints its pain.001 MsgId; "
-      + "the file is then downloaded and uploaded to the bank, where the payment is signed. No verifikat is posted."
+      "Nothing is created yet. The live call re-checks every invoice, creates the batch and mints its MsgId; "
+      + f"the file ({file_form}) is then downloaded and uploaded to the bank, where the payment is signed. No verifikat is posted."
     ),
   }
 
@@ -130,7 +161,7 @@ async def create_payment_batch(ctx: PaymentBatchOperationContext, input_: Mappin
     planned = await plan_supplier_payment_batch(ctx.session, ctx.company_id, input_)
     if not planned["ok"]:
       return _create_failure(planned)
-    return OperationOutcome(ok=True, dry_run=True, preview=plan_preview(planned["plan"], input_.get("format", "pain001")))
+    return OperationOutcome(ok=True, dry_run=True, preview=plan_preview(planned["plan"]))
   result = await create_supplier_payment_batch(ctx.session, ctx.company_id, ctx.user_id, input_)
   if not result["ok"]:
     return _create_failure(result)
@@ -322,7 +353,7 @@ async def download_payment_batch_file(ctx: PaymentBatchOperationContext, batch_i
   file regenerates deterministically from the stored rows: msg_id and created_at were fixed at creation, so every
   download is byte-identical and the bank's duplicate detection (keyed on MsgId) stays meaningful. The stamp is
   bookkeeping about the batch, so a failed stamp never withholds the file. Answers `{"batch", "content",
-  "content_type", "filename", "sha256", "download_count"}`."""
+  "content_type", "filename", "charset", "sha256", "download_count"}`, the sha256 over the bytes as encoded for the bank."""
   session, company_id = ctx.session, ctx.company_id
   params = {"id": batch_id, "c": company_id}
   batch = await _row(session, "SELECT * FROM supplier_payment_batches WHERE id = CAST(:id AS uuid) AND company_id = :c", params)
@@ -361,7 +392,8 @@ async def download_payment_batch_file(ctx: PaymentBatchOperationContext, batch_i
       "content": rendered["content"],
       "content_type": rendered["content_type"],
       "filename": rendered["filename"],
-      "sha256": hashlib.sha256(rendered["content"].encode("utf-8")).hexdigest(),
+      "charset": rendered["charset"],
+      "sha256": hashlib.sha256(batch_file_bytes(rendered)).hexdigest(),
       "download_count": download_count,
     },
   )

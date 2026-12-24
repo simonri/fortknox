@@ -35,10 +35,3 @@ Tax codes and rates, INK2, NE-bilaga, SRU export, tax deadlines and deadline sta
 - tenancy_scope_test: 27
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == tax`.
-
-## For tax.web.01: the web half of src/lib/calendar/utils.ts
-
-tax.api.01 ported only `isDeadlineOverdue` (`api/tax/calendar.py`) and closed the row. The deadline components of
-tax.web.01 also read `DEADLINE_TYPE_LABELS`, `PRIORITY_LABELS`, `parseDate`, `startOfDay`, `formatDateISO` and
-`isDeadlineOverdue`: port them to `apps/web/src/lib/calendar/utils.ts` with that chunk, use its `formatDateISO` in
-`apps/web/src/lib/tax/swedish-holidays.ts` instead of the private copy, and delete this section.

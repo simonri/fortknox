@@ -34,7 +34,7 @@ from api.salary.payment.bank_account import describe_payee_account_problems, mas
 from api.salary.payment.payable import CORRECTION_NOTHING_TO_PAY_SV, load_correction_paid_before, overpaid_employees, payable_amount
 from api.salary.payment.salary_payment_orders import IN_PAYMENT_STATUSES, create_salary_payment_orders
 from api.salary.rows import attempt, json_rows, select_rows
-from api.transactions.payments import payments_door
+from api.transactions.payments import order_switched_on
 from api.transactions.payments.bank_days import earliest_execution_date_iso, execution_date_for, previous_bank_day_iso
 from api.transactions.payments.order_debtor import load_debtor
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,7 +89,7 @@ async def prepare_salary_bank_payment(
   Warnings: after_payday (`payday`), the money leaves after payday, so the employees get it late; date_moved (`from`,
   `to`), the day asked for is no banking day the bank takes, so it moved to the next one."""
   session, company_id = ctx.session, ctx.company_id
-  door = await payments_door.open_payments_door(session, company_id)
+  door = await order_switched_on.open_payments_door(ctx)
   if not door["ok"]:
     return failure("PAYMENTS_UNAVAILABLE", details={"reason": door["reason"]})
   # Never from the sandbox: a demo visitor must not reach a real bank.

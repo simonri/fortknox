@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts (7): GET
+"""Port of src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts (22): GET
 /transactions/{id}/match-invoice/preview.
 
 The TS mocked fetchExchangeRate (replaced the same way here) and kept the line builders real. The transaction,
@@ -42,15 +42,20 @@ async def tx(session: AsyncSession, company: UUID, user: User, amount: Any, **co
     return await insert_transaction(session, company, user.id, amount=amount, tx_date=columns.pop("tx_date", date(2026, 5, 30)), **columns)
 
 
-async def booked_original(session: AsyncSession, company: UUID, user: User) -> UUID:
-  """The invoice's send verifikat (journal_entry_id set: the clearing path)."""
+async def booked_original(session: AsyncSession, company: UUID, user: User, receivable: Any = 1250) -> UUID:
+  """The invoice's send verifikat (journal_entry_id set: the clearing path), `receivable` SEK on 1510."""
   period = await insert_period(session, company, user.id)
-  entry, _ = await insert_entry(session, company, user.id, period, [("1510", 1250, 0), ("3001", 0, 1000), ("2611", 0, 250)])
+  net = round(receivable * 0.8, 2)
+  entry, _ = await insert_entry(session, company, user.id, period, [("1510", receivable, 0), ("3001", 0, net), ("2611", 0, round(receivable - net, 2))])
   return entry
 
 
-def preview(client: httpx.AsyncClient, tx_id: Any, invoice_id: Any) -> Any:
-  return client.get(f"/transactions/{tx_id}/match-invoice/preview", params={"invoice_id": str(invoice_id)})
+def preview(client: httpx.AsyncClient, tx_id: Any, invoice_id: Any, **params: str) -> Any:
+  return client.get(f"/transactions/{tx_id}/match-invoice/preview", params={"invoice_id": str(invoice_id), **params})
+
+
+def rows(body: dict[str, Any]) -> list[tuple[str, float, float]]:
+  return [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in body["lines"]]
 
 
 class TestMatchInvoicePreview:
@@ -188,3 +193,184 @@ class TestMatchInvoicePreview:
     res = await preview(client, t, inv)
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "BOOKKEEPING_DATABASE_ERROR"
+
+
+class TestCustomerOverpayment:
+  """crm#1045: a booked invoice with 812,40 left."""
+
+  async def sek(self, session: AsyncSession, company: UUID, user: User, amount: Any) -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, amount)
+    send = await booked_original(session, company, user, 812.4)
+    inv = await insert_invoice(session, company, user.id, status="sent", total=812.4, remaining_amount=812.4, paid_amount=0, journal_entry_id=send)
+    await set_settings(session, company, accounting_method="accrual", entity_type="aktiebolag")
+    return t, inv
+
+  async def foreign(
+    self, session: AsyncSession, company: UUID, user: User, *, amount: Any, currency: str, rate: Any, total: Any, receivable: Any, day: date
+  ) -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, amount, tx_date=day)
+    send = await booked_original(session, company, user, receivable)
+    inv = await insert_invoice(
+      session,
+      company,
+      user.id,
+      status="sent",
+      currency=currency,
+      exchange_rate=rate,
+      total=total,
+      remaining_amount=total,
+      paid_amount=0,
+      journal_entry_id=send,
+    )
+    await set_settings(session, company, accounting_method="accrual", entity_type="aktiebolag")
+    return t, inv
+
+  async def test_an_excess_of_10_kr_or_more_offers_only_2420_and_previews_no_rows_until_it_is_named(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.sek(session, company, user, 1312.4)
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert res.json()["lines"] == []
+    assert res.json()["is_fully_paid"] is True
+    assert res.json()["overpayment"] == {"excess": 500, "accounts": ["2420"], "account": None}
+
+  async def test_an_exact_payment_carries_no_overpayment(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.sek(session, company, user, 812.4)
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert res.json()["overpayment"] is None
+    assert res.json()["lines"] != []
+
+  async def test_refuses_3740_for_an_excess_at_its_cap_as_the_post_does(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.sek(session, company, user, 1312.4)
+    res = await preview(client, t, inv, overpayment_account="3740")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_OVERPAYMENT_ROUNDING_CAP"
+
+  async def test_returns_400_for_an_account_that_may_not_take_an_overpayment(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.sek(session, company, user, 1312.4)
+    res = await preview(client, t, inv, overpayment_account="1510")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert res.json()["error"]["details"]["field"] == "overpayment_account"
+
+  async def test_a_cross_currency_overshoot_is_refused_like_the_post_refuses_it_not_previewed_as_paid(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.foreign(session, company, user, amount=2000, currency="USD", rate=10, total=140, receivable=1400, day=date(2026, 5, 30))
+    rates[0] = {"currency": "USD", "rate": 10, "date": "2026-05-30"}
+    res = await preview(client, t, inv)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_AMOUNT_EXCEEDS_REMAINING"
+
+  async def test_a_cross_currency_payment_within_the_band_previews_the_invoice_paid_with_the_kursdifferens(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    # PH 227: a EUR invoice paid in full arrives converted at the bank's rate, 0.6 % under Riksbanken's.
+    t, inv = await self.foreign(session, company, user, amount=97419.96, currency="EUR", rate=11.1145, total=8800, receivable=97807.6, day=date(2026, 10, 26))
+    rates[0] = {"currency": "EUR", "rate": 11.1385, "date": "2026-10-26"}
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert res.json()["is_fully_paid"] is True
+    assert {("1930", 97419.96, 0), ("1510", 0, 97807.6), ("7960", 387.64, 0)} <= set(rows(res.json()))
+    assert not any(account == "3960" for account, _, _ in rows(res.json()))
+
+  async def test_previews_the_clearing_of_what_the_registration_left_the_ore_on_the_kursdifferens(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    # 176.70 EUR at 11.123 is 1965.43; the registration left 1965.44 on 1510.
+    t, inv = await self.foreign(session, company, user, amount=1965.43, currency="EUR", rate=11.123, total=176.7, receivable=1965.44, day=date(2026, 10, 26))
+    rates[0] = {"currency": "EUR", "rate": 11.123, "date": "2026-10-26"}
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert {("1930", 1965.43, 0), ("1510", 0, 1965.44), ("7960", 0.01, 0)} <= set(rows(res.json()))
+
+
+class TestPaymentProviderFee:
+  """crm#1364: 10 000 + 2 500 moms = 12 500, paid out as 12 262,50 (a 237,50 fee)."""
+
+  async def payout(self, session: AsyncSession, company: UUID, user: User, amount: Any, method: str) -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, amount, tx_date=date(2026, 10, 21))
+    send = await booked_original(session, company, user, 12500) if method == "accrual" else None
+    inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500, paid_amount=0, journal_entry_id=send)
+    await set_settings(session, company, accounting_method=method, entity_type="aktiebolag")
+    return t, inv
+
+  async def test_faktureringsmetoden_previews_the_partial_and_offers_the_fee_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 12262.5, "accrual")
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert rows(res.json()) == [("1930", 12262.5, 0), ("1510", 0, 12262.5)]
+    assert res.json()["is_fully_paid"] is False
+    assert res.json()["payment_fee"] == {"fee": 237.5, "account": None, "required": False}
+
+  async def test_with_fee_account_6570_1510_cleared_in_full_the_fee_on_6570_invoice_paid(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 12262.5, "accrual")
+    res = await preview(client, t, inv, fee_account="6570")
+    assert res.status_code == 200, res.text
+    assert rows(res.json()) == [("1930", 12262.5, 0), ("1510", 0, 12500), ("6570", 237.5, 0)]
+    assert res.json()["is_fully_paid"] is True
+    assert res.json()["payment_fee"] == {"fee": 237.5, "account": "6570", "required": False}
+
+  async def test_kontantmetoden_no_rows_until_the_fee_is_named_instead_of_refusing_the_partial(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 12262.5, "cash")
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert res.json()["lines"] == []
+    assert res.json()["payment_fee"] == {"fee": 237.5, "account": None, "required": True}
+
+  async def test_kontantmetoden_with_fee_account_revenue_and_moms_on_the_invoice_1930_the_payout_6570_the_fee(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 12262.5, "cash")
+    res = await preview(client, t, inv, fee_account="6570")
+    assert res.status_code == 200, res.text
+    assert res.json()["entry_type"] == "cash"
+    assert rows(res.json()) == [("1930", 12262.5, 0), ("3001", 0, 10000), ("2611", 0, 2500), ("6570", 237.5, 0)]
+    assert res.json()["is_fully_paid"] is True
+    # Still required: the dialog offers no partial to switch back to.
+    assert res.json()["payment_fee"] == {"fee": 237.5, "account": "6570", "required": True}
+
+  async def test_kontantmetoden_a_gap_too_large_for_a_fee_is_refused_as_the_partial_it_is(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 10000, "cash")
+    res = await preview(client, t, inv)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED"
+
+  async def test_refuses_fee_account_for_a_gap_of_a_tenth_or_more_as_the_post_does(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 10000, "accrual")
+    res = await preview(client, t, inv, fee_account="6570")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_PAYMENT_FEE_NOT_ALLOWED"
+
+  async def test_returns_400_for_any_other_fee_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
+  ) -> None:
+    t, inv = await self.payout(session, company, user, 12262.5, "accrual")
+    res = await preview(client, t, inv, fee_account="6064")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert res.json()["error"]["details"]["field"] == "fee_account"
+
+  async def test_an_exact_payment_carries_no_fee(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]) -> None:
+    t, inv = await self.payout(session, company, user, 12500, "accrual")
+    res = await preview(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert res.json()["payment_fee"] is None
