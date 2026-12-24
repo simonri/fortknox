@@ -4377,8 +4377,8 @@ src/lib/salary/__tests__/preview-line-texts.test.ts,test,salary,3,33,todo,
 src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,5,69,done,cases 5/5 (test_rates_calendar.py; the tripwire runs on the real clock; the referensränta case is needs_stub on invoicing's has_referensranta_for); at f55bc8614 by salary.delta.07
 src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,9,107,done,cases 9/9 (test_recurring_lines.py); at f55bc8614 by salary.delta.07
 src/lib/salary/__tests__/regional-support.test.ts,test,salary,8,98,todo,
-src/lib/salary/__tests__/register-locks.test.ts,test,salary,69,1265,delta,"delta b0b481b9d..f55bc8614: +1189/-152; cases 17/17 (test_register_locks.py; real rows; the query's filters asserted by rows that must not lock, a failed read a temp view raising 'boom')"
-src/lib/salary/__tests__/run-calculation-effective.test.ts,test,salary,11,386,todo,
+src/lib/salary/__tests__/register-locks.test.ts,test,salary,69,1265,done,"cases 69/69 (test_register_locks.py; real rows per scenario; the TS's call assertions are the tables read, a failed read a temp view raising 'boom')"
+src/lib/salary/__tests__/run-calculation-effective.test.ts,test,salary,11,386,done,"cases 11/11 (test_run_calculation_effective.py; the engine mocked as in the TS, real rows)"
 src/lib/salary/__tests__/run-calculation-golden.test.ts,test,salary,4,846,todo,
 src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,salary,2,126,todo,
 src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,salary,4,181,todo,

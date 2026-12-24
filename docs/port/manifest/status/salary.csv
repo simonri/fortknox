@@ -75,7 +75,7 @@ files,src/lib/salary/employee-update-rules.ts,done,"ported early by salary.api.0
 files,src/lib/salary/jamkning-rules.ts,delta,delta b0b481b9d..f55bc8614: +0/-2; ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
 files,src/lib/salary/payroll-config.ts,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
 files,src/lib/salary/absence.ts,done,ported early by salary.api.01: services/api/src/api/salary/absence.py; at f55bc8614 by salary.delta.01
-files,src/lib/salary/register-locks.ts,delta,delta b0b481b9d..f55bc8614: +911/-130; ported early by salary.api.01: services/api/src/api/salary/register_locks.py; the head port is in place (salary.delta.01); open: the previous pin's assert_register_*/find_run_locking_* stay for worked_days.py and the worked-hours routes until their deltas
+files,src/lib/salary/register-locks.ts,delta,delta b0b481b9d..f55bc8614: +911/-130; ported early by salary.api.01: services/api/src/api/salary/register_locks.py; the head port is in place (salary.delta.01); the previous pin's lock removed by salary.delta.08; nothing known open
 files,src/lib/salary/deviation-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/deviation_period.py
 files,src/lib/salary/employee-benefits.ts,done,ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py; at f55bc8614 by salary.delta.01
 files,src/lib/salary/employee-recurring-lines.ts,done,ported early by salary.api.01: services/api/src/api/salary/employee_recurring_lines.py; at f55bc8614 by salary.delta.01
@@ -208,7 +208,7 @@ stubs,api.salary.service.generate_agi_xml,done,ported: services/api/src/api/sala
 events,agi.generated,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)
 files,src/lib/salary/work-schedule.ts,done,ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it)
 files,src/lib/salary/vacation-pay-rate.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*)
-files,src/lib/salary/run-calculation.ts,delta,"delta b0b481b9d..f55bc8614: +1087/-398; ported early by salary.api.01: services/api/src/api/salary/run_calculation.py; salary.delta.02 added message_sv/message_en to its result; the rest of the diff is open; salary.delta.06 added the pay-type switch (crm#1337) and premiumPayBasis; salary.delta.07 added the flags by type (manual and recurring rows, stored right again) and the recurring text rows"
+files,src/lib/salary/run-calculation.ts,delta,"delta b0b481b9d..f55bc8614: +1087/-398; ported early by salary.api.01: services/api/src/api/salary/run_calculation.py; salary.delta.02 added message_sv/message_en to its result; the rest of the diff is open; salary.delta.06 added the pay-type switch (crm#1337) and premiumPayBasis; salary.delta.07 added the flags by type (manual and recurring rows, stored right again) and the recurring text rows; salary.delta.08 added the effective avgifter and employer cost, the unreadable personnummer and salary_type on the row write, now last"
 files,src/lib/salary/calculation-engine.ts,done,"ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/calculation_engine.py (parity: calculate_salary, monthly_base_salary)"
 files,src/lib/salary/calculation-policy.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/calculation_policy.py; also web: apps/web/src/lib/salary/calculation-policy.ts
 files,src/lib/salary/tax-tables.ts,delta,"delta b0b481b9d..f55bc8614: +75/-61; ported early by salary.api.01: services/api/src/api/salary/tax_tables.py (parity: tax_lookup_grid, tax_lookup_rates, tax_percentage)"
@@ -373,8 +373,8 @@ files,src/lib/salary/__tests__/recalculate-draft-run.test.ts,dropped,deleted ups
 tests,src/lib/salary/__tests__/recalculate-draft-run.test.ts,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
 files,src/lib/salary/__tests__/recurring-lines.test.ts,done,services/api/src/api/tests/salary/test_recurring_lines.py; at f55bc8614 by salary.delta.07
 tests,src/lib/salary/__tests__/recurring-lines.test.ts,done,cases 9/9 (test_recurring_lines.py); at f55bc8614 by salary.delta.07
-files,src/lib/salary/__tests__/register-locks.test.ts,delta,delta b0b481b9d..f55bc8614: +1189/-152; services/api/src/api/tests/salary/test_register_locks.py
-tests,src/lib/salary/__tests__/register-locks.test.ts,delta,"delta b0b481b9d..f55bc8614: +1189/-152; cases 17/17 (test_register_locks.py; real rows; the query's filters asserted by rows that must not lock, a failed read a temp view raising 'boom')"
+files,src/lib/salary/__tests__/register-locks.test.ts,done,services/api/src/api/tests/salary/test_register_locks.py; at f55bc8614 by salary.delta.08
+tests,src/lib/salary/__tests__/register-locks.test.ts,done,"cases 69/69 (test_register_locks.py; real rows per scenario; the TS's call assertions are the tables read, a failed read a temp view raising 'boom')"
 files,src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,delta,delta b0b481b9d..f55bc8614: +147/-0; services/api/src/api/tests/salary/test_build_payslip_data.py
 tests,src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,delta,delta b0b481b9d..f55bc8614: +147/-0; cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)
 files,src/lib/salary/payslips/__tests__/links.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/salary/test_payslip_links.py
@@ -684,3 +684,5 @@ tests,src/lib/salary/__tests__/personnummer-in-text.test.ts,done,cases 9/9 (test
 files,src/lib/salary/__tests__/personnummer-key-derivation.test.ts,done,services/api/src/api/tests/salary/test_personnummer_key_derivation.py
 tests,src/lib/salary/__tests__/personnummer-key-derivation.test.ts,done,cases 3/3 (test_personnummer_key_derivation.py)
 chunks,salary.delta.07,done,"all 20 rows closed (part 1: 9, part 2: 11)"
+files,src/lib/salary/__tests__/run-calculation-effective.test.ts,done,services/api/src/api/tests/salary/test_run_calculation_effective.py
+tests,src/lib/salary/__tests__/run-calculation-effective.test.ts,done,"cases 11/11 (test_run_calculation_effective.py; the engine mocked as in the TS, real rows)"

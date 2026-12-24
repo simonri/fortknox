@@ -33,6 +33,7 @@ from api.salary.calculation_engine import calculate_salary, monthly_base_salary
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
 from api.salary.derive_absence_line_items import AbsenceInputError, load_and_derive_absence
 from api.salary.deviation_period import month_window, run_deviation_window
+from api.salary.effective_figures import effective_row
 from api.salary.line_item_roles import is_base_salary_display_line, payslip_line_flags
 from api.salary.one_off_tax import validate_one_off_tax_line
 from api.salary.payroll_config import PayrollConfigMissingError, load_payroll_config, serialize_payroll_config
@@ -265,6 +266,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
   double_benefit_adjustments: list[str] = []
   line_flag_fixes: list[tuple[str, dict[str, bool]]] = []
   vaxa_stod_refund_employees: list[str] = []
+  unreadable_personnummer_employees: list[str] = []
 
   # 8. Per employee.
   for sre in run_employees:
@@ -637,58 +639,32 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     )
     if result["vaxaStodRefund"]:
       vaxa_stod_refund_employees.append(employee_name)
+    if result["personnummerUnreadable"]:
+      unreadable_personnummer_employees.append(employee_name)
 
     vacation_days = 0.0
     for li in stored_lines:
       if li.get("item_type") == "vacation":
         vacation_days += li.get("quantity") or 0
 
-    # Snapshots and run totals use the effective withholding (the override), as payslips and the bank file do.
-    override = sre.get("tax_withheld_override")
-    effective_tax = result["taxWithheld"] if override is None else override
-    effective_net = round_ore_double(result["netSalary"] + result["taxWithheld"] - effective_tax)
-
-    # 8g. The roster row; calendar-derived hours mirror into hours_worked.
-    ytd = ytd_by_employee.get(str(sre["employee_id"]))
-    prior_net = ytd["net"] if ytd is not None else 0.0
-    updated = await update_returning(
-      session,
-      "salary_run_employees",
+    # The row keeps the engine's raw figures (the calculation trace); snapshots and run totals use the effective ones
+    # (review-step overrides applied), as the booking, the payslip and the bank file do.
+    effective = effective_row(
       {
-        "hours_worked": hours_worked if derived_hours_worked is not None and derived_hours_worked > 0 else sre.get("hours_worked"),
         "gross_salary": result["grossSalary"],
-        "gross_deductions": result["grossDeductions"],
-        "benefit_values": result["benefitValues"],
-        "taxable_income": result["taxableIncome"],
         "tax_withheld": result["taxWithheld"],
-        "extra_tax_withheld": result["extraTaxWithheld"],
-        "net_deductions": result["netDeductions"],
+        "tax_withheld_override": sre.get("tax_withheld_override"),
         "net_salary": result["netSalary"],
-        "avgifter_rate": result["avgifterRate"],
         "avgifter_amount": result["avgifterAmount"],
-        "avgifter_basis": result["avgifterBasis"],
-        "avgifter_category": result["avgifterCategory"],
+        "avgifter_amount_override": sre.get("avgifter_amount_override"),
         "vacation_accrual": result["vacationAccrual"],
         "vacation_accrual_avgifter": result["vacationAccrualAvgifter"],
-        "tax_table_number": emp.get("tax_table_number"),
-        "tax_column": emp.get("tax_column"),
-        "tax_table_year": payment_year,
-        "sick_days": absence["aggregated"]["sickDays"],
-        "vab_days": absence["aggregated"]["vabDays"],
-        "parental_days": absence["aggregated"]["parentalDays"],
-        "vacation_days_taken": vacation_days,
-        "calculation_breakdown": {"steps": result["steps"]},
-        "ytd_gross": round_ore_double(((ytd["gross"] if ytd else 0) or 0) + result["grossSalary"]),
-        "ytd_tax": round_ore_double(((ytd["tax"] if ytd else 0) or 0) + effective_tax),
-        "ytd_net": None if prior_net is None else round_ore_double(prior_net + effective_net),
-      },
-      {"id": sre_id},
-      returning="id",
+        "employee": {"f_skatt_status": emp.get("f_skatt_status")},
+      }
     )
-    if updated.error is not None:
-      return _db_error(updated.error)
+    effective_tax, effective_net = effective.tax_withheld, effective.net_salary
 
-    # 8h. Replace the engine's own semesterersättning row (matched by provenance: a hand-entered one survives).
+    # 8g. Replace the engine's own semesterersättning row (matched by provenance: a hand-entered one survives).
     error = await _delete(
       session,
       f"{_SRE} AND company_id = :c AND item_type = 'semesterersattning' AND calculation_source = :source",
@@ -721,7 +697,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       if error is not None:
         return _db_error(error)
 
-    # 8i. Replace the öresavrundning row (deleted unconditionally so toggling the setting off leaves nothing stale).
+    # 8h. Replace the öresavrundning row (deleted unconditionally so toggling the setting off leaves nothing stale).
     error = await _delete(session, f"{_SRE} AND item_type = 'oresavrundning'", sre_param)
     if error is not None:
       return _db_error(error)
@@ -749,12 +725,55 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       if error is not None:
         return _db_error(error)
 
+    # 8i. The roster row, last; calendar-derived hours mirror into hours_worked.
+    ytd = ytd_by_employee.get(str(sre["employee_id"]))
+    prior_net = ytd["net"] if ytd is not None else 0.0
+    updated = await update_returning(
+      session,
+      "salary_run_employees",
+      {
+        "salary_type": emp["salary_type"],
+        "hours_worked": hours_worked if derived_hours_worked is not None and derived_hours_worked > 0 else sre.get("hours_worked"),
+        "gross_salary": result["grossSalary"],
+        "gross_deductions": result["grossDeductions"],
+        "benefit_values": result["benefitValues"],
+        "taxable_income": result["taxableIncome"],
+        "tax_withheld": result["taxWithheld"],
+        "extra_tax_withheld": result["extraTaxWithheld"],
+        "net_deductions": result["netDeductions"],
+        "net_salary": result["netSalary"],
+        "avgifter_rate": result["avgifterRate"],
+        "avgifter_amount": result["avgifterAmount"],
+        "avgifter_basis": result["avgifterBasis"],
+        "avgifter_category": result["avgifterCategory"],
+        "vacation_accrual": result["vacationAccrual"],
+        "vacation_accrual_avgifter": result["vacationAccrualAvgifter"],
+        "tax_table_number": emp.get("tax_table_number"),
+        "tax_column": emp.get("tax_column"),
+        "tax_table_year": payment_year,
+        "sick_days": absence["aggregated"]["sickDays"],
+        "vab_days": absence["aggregated"]["vabDays"],
+        "parental_days": absence["aggregated"]["parentalDays"],
+        "vacation_days_taken": vacation_days,
+        # The proof of a calculation (calculation_state). Without a readable personnummer the avgifter are a
+        # placeholder, so the row gets none: review, approval, booking and the AGI refuse it until one can read it.
+        "calculation_breakdown": None if result["personnummerUnreadable"] else {"steps": result["steps"]},
+        "ytd_gross": round_ore_double(((ytd["gross"] if ytd else 0) or 0) + result["grossSalary"]),
+        "ytd_tax": round_ore_double(((ytd["tax"] if ytd else 0) or 0) + effective_tax),
+        "ytd_net": None if prior_net is None else round_ore_double(prior_net + effective_net),
+      },
+      {"id": sre_id},
+      returning="id",
+    )
+    if updated.error is not None:
+      return _db_error(updated.error)
+
     total_gross += result["grossSalary"]
     total_tax += effective_tax
     total_net += effective_net
-    total_avgifter += result["avgifterAmount"]
+    total_avgifter += effective.avgifter_amount
     total_vacation_accrual += result["vacationAccrual"]
-    total_employer_cost += result["totalEmployerCost"]
+    total_employer_cost += effective.employer_cost
 
   # 8j. Stored flags that were not the type's. The booking reads them, so a row that stays wrong fails the calculation.
   for line_id, flags in line_flag_fixes:
@@ -784,6 +803,12 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
 
   # 10. Non-blocking warnings.
   warnings: list[str] = []
+  # First: it is the one warning that stops the run.
+  if unreadable_personnummer_employees:
+    warnings.append(
+      f"Personnumret kunde inte läsas för {', '.join(unreadable_personnummer_employees)}, så arbetsgivaravgiften, som beror på åldern, är inte beräknad. "
+      + "Beräkna om lönekörningen: den kan inte godkännas, bokföras eller deklareras innan dess. Kvarstår felet, kontakta supporten."
+    )
   if tax_table_source == "fallback":
     warnings.append(
       f"Skatteverkets skattetabell-API är inte nåbart: beräkningen använder lokal reservdata för {payment_year}. "
