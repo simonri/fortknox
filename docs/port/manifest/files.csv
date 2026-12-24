@@ -2742,7 +2742,7 @@ src/components/bank-feed/__tests__/personal-number.test.ts,test,web,28,banking,b
 src/components/bank-feed/__tests__/poll-loop.test.ts,test,web,152,banking,banking.web.08,done,banking.web.08 part 3: apps/web/src/components/bank-feed/poll-loop.test.ts (vitest)
 src/components/bank-feed/__tests__/return-link.test.ts,test,web,90,banking,banking.web.09,done,banking.web.09 part 1: apps/web/src/components/bank-feed/return-link.test.ts (vitest)
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,web,144,banking,banking.web.09,done,banking.web.09 part 1: apps/web/src/components/bank-feed/signatory-client.test.ts (vitest)
-src/components/bank-feed/__tests__/verification-mail.test.ts,test,web,25,banking,banking.web.09,todo,
+src/components/bank-feed/__tests__/verification-mail.test.ts,test,web,25,banking,banking.web.09,done,banking.web.09 part 2: apps/web/src/components/bank-feed/verification-mail.test.ts (vitest)
 src/components/bank-feed/account-selection.ts,component,web,202,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/account-selection.ts; verbatim against the pin
 src/components/bank-feed/bank-help.ts,component,web,154,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/bank-help.ts; verbatim against the pin
 src/components/bank-feed/bank-search-results.ts,component,web,79,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/bank-search-results.ts; verbatim against the pin
@@ -2765,10 +2765,10 @@ src/components/bank-feed/use-bank-connect-controller.ts,component,web,580,bankin
 src/components/bank-feed/use-bank-connect-flow.ts,component,web,52,banking,banking.web.09,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-connect-flow.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/bank-feed/use-bank-connect-resume.ts,component,web,63,banking,banking.web.09,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-connect-resume.ts; a renewal's read is dropped on leaving the page only, since TanStack's router sees the replaceState; Fortknox-only cases in use-bank-connect-resume.test.tsx (7)"
 src/components/bank-feed/use-bank-feed-failure-text.ts,component,web,19,banking,banking.web.09,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-feed-failure-text.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
-src/components/bank-feed/use-bank-switch-campaign.ts,component,web,66,banking,banking.web.09,todo,
-src/components/bank-feed/use-open-payments-availability.ts,component,web,63,banking,banking.web.09,todo,
-src/components/bank-feed/use-open-payments-connections.ts,component,web,95,banking,banking.web.09,todo,
-src/components/bank-feed/verification-mail.ts,component,web,31,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/verification-mail.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/use-bank-switch-campaign.ts,component,web,66,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/bank-feed/use-bank-switch-campaign.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; Fortknox-only cases in apps/web/src/components/bank-feed/bank-reads.test.tsx"
+src/components/bank-feed/use-open-payments-availability.ts,component,web,63,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/bank-feed/use-open-payments-availability.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; Fortknox-only cases in apps/web/src/components/bank-feed/bank-reads.test.tsx"
+src/components/bank-feed/use-open-payments-connections.ts,component,web,95,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/bank-feed/use-open-payments-connections.ts; the browser Supabase query is GET /bank-connections, filtered to the live statuses; Fortknox-only cases in apps/web/src/components/bank-feed/bank-reads.test.tsx"
+src/components/bank-feed/verification-mail.ts,component,web,31,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/bank-feed/verification-mail.ts; checked against the pin, verbatim"
 src/components/bankid/BankIdChallengeQr.tsx,component,web,41,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdChallengeQr.tsx
 src/components/bankid/BankIdChallengeView.tsx,component,web,98,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdChallengeView.tsx
 src/components/bankid/BankIdMark.tsx,component,web,12,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdMark.tsx (next/image becomes a plain img)
@@ -2776,7 +2776,7 @@ src/components/bankid/PsuAuthoriserField.tsx,component,web,44,auth,auth.web.03,d
 src/components/bankid/__tests__/autostart.test.ts,test,web,84,auth,auth.web.03,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/bankid/autostart.ts,component,web,93,auth,auth.web.03,done,apps/web/src/components/bankid/autostart.ts; ported early by auth.delta.01 (the login page's isBankIdReturn)
 src/components/bankid/use-qr-countdown.ts,component,web,45,auth,auth.web.03,done,apps/web/src/components/bankid/use-qr-countdown.ts
-src/components/banks/BankMark.tsx,component,web,22,banking,banking.web.09,todo,
+src/components/banks/BankMark.tsx,component,web,22,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/banks/BankMark.tsx; checked against the pin (next/image lint comment dropped), over lib/reconciliation/bank-logos.ts"
 src/components/billing/SubscriptionTouchpoint.tsx,component,web,111,billing,billing.web.01,todo,
 src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.web.01,todo,
 src/components/billing/UpgradeNote.tsx,component,web,54,billing,billing.web.01,todo,
@@ -3383,12 +3383,12 @@ src/components/parties/format.ts,component,web,44,parties,parties.web.02,done,"d
 src/components/parties/region-name.ts,component,web,7,parties,parties.web.04,done,apps/web/src/components/parties/region-name.ts; ported early by parties.delta.02
 src/components/parties/use-party-dossier.ts,component,web,44,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
 src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web copies of normalizeOrgNumber and luhnValidate)
-src/components/payments/ApprovePaymentOrdersDialog.tsx,component,web,147,banking,banking.web.09,todo,
-src/components/payments/BankHeldPaymentNotes.tsx,component,web,113,banking,banking.web.09,todo,
-src/components/payments/BankIdChallengeQr.tsx,component,web,4,banking,banking.web.09,todo,
-src/components/payments/BankIdSigningFlow.tsx,component,web,882,banking,banking.web.09,todo,
-src/components/payments/BankPaymentsAllowance.tsx,component,web,417,banking,banking.web.10,todo,
-src/components/payments/InvoiceDocumentPreview.tsx,component,web,291,banking,banking.web.10,todo,
+src/components/payments/ApprovePaymentOrdersDialog.tsx,component,web,147,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/payments/ApprovePaymentOrdersDialog.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; Fortknox-only cases in apps/web/src/components/payments/payment-surfaces.test.tsx"
+src/components/payments/BankHeldPaymentNotes.tsx,component,web,113,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/payments/BankHeldPaymentNotes.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; Fortknox-only cases in apps/web/src/components/payments/payment-surfaces.test.tsx"
+src/components/payments/BankIdChallengeQr.tsx,component,web,4,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/payments/BankIdChallengeQr.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+src/components/payments/BankIdSigningFlow.tsx,component,web,882,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/payments/BankIdSigningFlow.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; Fortknox-only cases in apps/web/src/components/payments/payment-surfaces.test.tsx"
+src/components/payments/BankPaymentsAllowance.tsx,component,web,417,banking,banking.web.10,done,"ported early by banking.web.09: apps/web/src/components/payments/BankPaymentsAllowance.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+src/components/payments/InvoiceDocumentPreview.tsx,component,web,291,banking,banking.web.10,done,ported early by banking.web.09: apps/web/src/components/payments/InvoiceDocumentPreview.tsx; the thumbnail reads the inline proxy into an object URL (useInlineDocument)
 src/components/payments/PayDeclarationViaBankButton.tsx,component,web,89,banking,banking.web.10,todo,
 src/components/payments/PaySkattekontoViaBankDialog.tsx,component,web,428,banking,banking.web.10,todo,
 src/components/payments/PayViaBankDialog.tsx,component,web,547,banking,banking.web.10,todo,
@@ -3397,29 +3397,29 @@ src/components/payments/PaymentAccountPicker.tsx,component,web,80,banking,bankin
 src/components/payments/PaymentOrdersPage.tsx,component,web,776,banking,banking.web.10,todo,
 src/components/payments/PaymentSigningLinkPage.tsx,component,web,269,banking,banking.web.10,todo,
 src/components/payments/PaymentsVerificationLine.tsx,component,web,120,banking,banking.web.10,todo,
-src/components/payments/RequestSigningLinkDialog.tsx,component,web,247,banking,banking.web.10,todo,
+src/components/payments/RequestSigningLinkDialog.tsx,component,web,247,banking,banking.web.10,done,"ported early by banking.web.09: apps/web/src/components/payments/RequestSigningLinkDialog.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/ResolvePaymentOrderDialog.tsx,component,web,148,banking,banking.web.11,todo,
 src/components/payments/SignPaymentOrdersDialog.tsx,component,web,79,banking,banking.web.11,todo,
 src/components/payments/SupplierPayeeAlertLine.tsx,component,web,61,banking,banking.web.11,todo,
 src/components/payments/VerificationStateText.tsx,component,web,43,banking,banking.web.11,todo,
-src/components/payments/__tests__/bank-held-payments-client.test.ts,test,web,92,banking,banking.web.11,todo,
-src/components/payments/__tests__/bank-silent.test.ts,test,web,46,banking,banking.web.11,todo,
-src/components/payments/__tests__/follow-up-delay.test.ts,test,web,19,banking,banking.web.11,todo,
-src/components/payments/__tests__/invoice-document-preview.test.ts,test,web,111,banking,banking.web.10,todo,
+src/components/payments/__tests__/bank-held-payments-client.test.ts,test,web,92,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/bank-held-payments-client.test.ts (vitest)
+src/components/payments/__tests__/bank-silent.test.ts,test,web,46,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/bank-silent.test.ts (vitest)
+src/components/payments/__tests__/follow-up-delay.test.ts,test,web,19,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/follow-up-delay.test.ts (vitest)
+src/components/payments/__tests__/invoice-document-preview.test.ts,test,web,111,banking,banking.web.10,done,ported early by banking.web.09: apps/web/src/components/payments/invoice-document-preview.test.ts (vitest)
 src/components/payments/__tests__/payment-account-choice.test.ts,test,web,52,banking,banking.web.11,todo,
-src/components/payments/__tests__/provider-code-text.test.ts,test,web,83,banking,banking.web.11,todo,
-src/components/payments/__tests__/refused-start.test.ts,test,web,32,banking,banking.web.11,todo,
-src/components/payments/__tests__/sign-again.test.ts,test,web,28,banking,banking.web.11,todo,
-src/components/payments/__tests__/signing-finished.test.ts,test,web,25,banking,banking.web.09,todo,
+src/components/payments/__tests__/provider-code-text.test.ts,test,web,83,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/provider-code-text.test.ts (vitest)
+src/components/payments/__tests__/refused-start.test.ts,test,web,32,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/refused-start.test.ts (vitest)
+src/components/payments/__tests__/sign-again.test.ts,test,web,28,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/sign-again.test.ts (vitest)
+src/components/payments/__tests__/signing-finished.test.ts,test,web,25,banking,banking.web.09,done,banking.web.09 part 2: apps/web/src/components/payments/signing-finished.test.ts (vitest)
 src/components/payments/__tests__/signing-method.test.ts,test,web,39,banking,banking.web.11,todo,
-src/components/payments/__tests__/to-sign-sections.test.ts,test,web,14,banking,banking.web.11,todo,
-src/components/payments/bank-held-payments-client.ts,component,web,57,banking,banking.web.11,todo,
+src/components/payments/__tests__/to-sign-sections.test.ts,test,web,14,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/to-sign-sections.test.ts (vitest)
+src/components/payments/bank-held-payments-client.ts,component,web,57,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/bank-held-payments-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/bank-payment-dialog.tsx,component,web,246,banking,banking.web.11,todo,
 src/components/payments/payee-change-client.ts,component,web,53,banking,banking.web.11,todo,
 src/components/payments/payment-account-choice.ts,component,web,34,banking,banking.web.11,todo,
-src/components/payments/payment-order-status.ts,component,web,155,banking,banking.web.11,todo,
-src/components/payments/payments-client.ts,component,web,816,banking,banking.web.11,todo,
-src/components/payments/signing-links-client.ts,component,web,180,banking,banking.web.11,todo,
+src/components/payments/payment-order-status.ts,component,web,155,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/payment-order-status.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+src/components/payments/payments-client.ts,component,web,816,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/payments-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+src/components/payments/signing-links-client.ts,component,web,180,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/signing-links-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/signing-method.ts,component,web,31,banking,banking.web.11,todo,copied to apps/web/src/components/payments/signing-method.ts by banking.web.08 part 1; the check against the pin is open
 src/components/pending-operations/ApprovalHoverPreview.tsx,component,web,238,agent,agent.web.07,todo,
 src/components/pending-operations/LinkDocumentsPreview.tsx,component,web,126,agent,agent.web.07,todo,
