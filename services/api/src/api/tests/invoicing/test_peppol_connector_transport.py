@@ -124,6 +124,8 @@ class TestConnectorPeppolTransport:
     assert (init["method"], init["redirect"]) == ("POST", "error")
     assert init["headers"]["Authorization"] == "Bearer gnubok_ck_test"
     assert init["headers"]["X-Connector-Company"] == "c1"
+    # Port-only: every hosted call says which contract version it speaks (connector_headers).
+    assert init["headers"][connect.CONTRACT_VERSION_HEADER] == connect.CONTRACT_VERSION
 
   async def test_sends_a_resends_replaces_submission_id_and_carries_a_duplicate_invoice_number_as_its_non_retryable_code(self) -> None:
     fetch = Fetch(
@@ -185,6 +187,12 @@ class TestConnectorPeppolTransport:
     assert fetch.calls[0][0] == "https://app.gnubok.se/api/connect/peppol/inbound/list"
     assert fetch.body(0) == {"documentType": "Invoice", "limit": 5, "receivedAfter": "2026-09-01T00:00:00.000Z"}
     assert fetch.body(1) == {"documentType": "CreditNote"}
+
+  async def test_never_sends_the_callers_time_limit_to_the_hosted_service(self) -> None:
+    """Its listing consumes nothing and keeps its own limit."""
+    fetch = Fetch(default=lambda: json_response([]))
+    await build(fetch).list_inbound_documents(PeppolInboundListOptions(document_type="Invoice", limit=5, timeout_ms=200_000))
+    assert fetch.body(0) == {"documentType": "Invoice", "limit": 5}
 
   async def test_polls_status_and_evidence_with_the_connector_provider_stamped_on_and_the_owning_company_resolved(self) -> None:
     event = {

@@ -3622,8 +3622,8 @@ src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,invoicing,12,118,done
 src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,invoicing,9,76,done,cases 9/9 (top-bar-meta.test.ts)
 src/lib/invoices/editor/__tests__/voucher-preview-matches-booking.test.ts,test,invoicing,2,164,done,services/api/src/api/tests/invoicing/test_editor_voucher_preview_matches_booking.py; cases 2/2 (the editor's bodies pinned by apps/web/src/lib/invoices/editor/voucher-preview-matches-booking.test.ts)
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,20,294,done,delta b0b481b9d..f55bc8614: +153/-0; services/api/src/api/tests/invoicing/test_editor_voucher_preview.py; cases 20/20; brought to head early by invoicing.delta.05
-src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,14,271,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 13/13 (test_peppol_connector_transport.py)
-src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,54,delta,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
+src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,14,271,done,delta b0b481b9d..f55bc8614: +7/-0; cases 14/14 (test_peppol_connector_transport.py); invoicing.delta.17 part 3
+src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,54,done,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case); invoicing.delta.17 part 3"
 src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,todo,
 src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,todo,
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,bookkeeping,4,125,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)

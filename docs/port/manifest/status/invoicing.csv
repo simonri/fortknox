@@ -791,9 +791,9 @@ stubs,api.invoices.service.ARTICLE_HOUSEWORK_TYPE_VALUES,done,"ported: owner val
 stubs,api.invoices.service.DEDUCTION_LINE_ERRORS,done,"ported: owner values in services/api/src/api/invoices/service.py, re-exported by rot_rut_rules.py (invoicing.api.12)"
 stubs,api.invoices.service.DEDUCTION_TYPE_LABELS,done,"ported: owner values in services/api/src/api/invoices/service.py, re-exported by rot_rut_rules.py (invoicing.api.12)"
 files,src/lib/invoices/supplier-voucher-matching.ts,done,"delta b0b481b9d..f55bc8614: +477/-425; services/api/src/api/invoices/supplier_voucher_matching.py over voucher_matching_shared.py; at head, ported early by invoicing.delta.12 (signed bank payment and registration-first through stubs of banking and purchasing); invoicing.delta.17 part 2: checked against head; the bank row reconcile runs in a savepoint so its failure leaves the link standing"
-files,src/lib/invoices/sync-draft-vat-headers.ts,done,"delta b0b481b9d..f55bc8614: +119/-10; services/api/src/api/invoices/sync_draft_vat_headers.py (service.sync_draft_vat_headers_for_customer delegates to it); at head, ported early by invoicing.delta.12"
+files,src/lib/invoices/sync-draft-vat-headers.ts,done,"delta b0b481b9d..f55bc8614: +119/-10; services/api/src/api/invoices/sync_draft_vat_headers.py (service.sync_draft_vat_headers_for_customer delegates to it); at head, ported early by invoicing.delta.12; invoicing.delta.17 part 3: checked against head"
 files,src/lib/invoices/units.ts,done,"delta b0b481b9d..f55bc8614: +36/-3; services/api/src/api/invoices/units.py at head, ported early by invoicing.delta.12; the web copy apps/web/src/lib/invoices/units.ts is at head by invoicing.delta.05"
-files,src/lib/invoices/transports/connector.ts,delta,delta b0b481b9d..f55bc8614: +15/-14; services/api/src/api/invoices/transports/connector.py (contract schemas and connector mode through api.mcp.service stubs)
+files,src/lib/invoices/transports/connector.ts,done,delta b0b481b9d..f55bc8614: +15/-14; services/api/src/api/invoices/transports/connector.py (contract schemas and connector mode through api.mcp.service stubs); at head: headers through api.mcp.service.connector_headers; invoicing.delta.17 part 3
 files,src/lib/invoices/transports/index.ts,done,services/api/src/api/invoices/transports/__init__.py (called by api.common.init.ensure_initialized); at head by invoicing.delta.10
 files,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,services/api/src/api/tests/invoicing/test_link_voucher_currency.py
 files,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py at f55bc8614; invoicing.delta.12
@@ -805,8 +805,8 @@ files,src/lib/invoices/__tests__/units.test.ts,done,delta b0b481b9d..f55bc8614: 
 files,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,services/api/src/api/tests/invoicing/test_vat_rules.py
 files,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,done,delta b0b481b9d..f55bc8614: +169/-4; services/api/src/api/tests/invoicing/test_vat_rules.py; at head by invoicing.delta.12
 files,src/lib/invoices/__tests__/vat-rules.test.ts,done,delta b0b481b9d..f55bc8614: +4/-116; services/api/src/api/tests/invoicing/test_vat_rules.py; also web: apps/web/src/lib/invoices/vat-rules.test.ts; at head by invoicing.delta.12
-files,src/lib/invoices/transports/__tests__/connector.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
-files,src/lib/invoices/transports/__tests__/index.test.ts,delta,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
+files,src/lib/invoices/transports/__tests__/connector.test.ts,done,delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py; invoicing.delta.17 part 3
+files,src/lib/invoices/transports/__tests__/index.test.ts,done,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py; invoicing.delta.17 part 3
 files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +102/-3; services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10; the connector-label case landed with invoicing.api.13)
 tests,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,cases 15/15 (test_link_voucher_currency.py; the 6 link_supplier_invoice_to_voucher cases needs_stub on purchasing's RPC)
 tests,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,done,cases 8/8 (test_supplier_voucher_link_parity.py; the 3 shared-verifikat cases behind_pin on link_supplier_invoice_to_voucher's p_amount (purchasing.delta.11)); invoicing.delta.12
@@ -818,8 +818,8 @@ tests,src/lib/invoices/__tests__/units.test.ts,done,"delta b0b481b9d..f55bc8614:
 tests,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,cases 6/6 (test_vat_rules.py)
 tests,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,done,delta b0b481b9d..f55bc8614: +169/-4; cases 31/31 (test_vat_rules.py)
 tests,src/lib/invoices/__tests__/vat-rules.test.ts,done,delta b0b481b9d..f55bc8614: +4/-116; cases 44/44 (test_vat_rules.py; the cases of the removed helpers dropped)
-tests,src/lib/invoices/transports/__tests__/connector.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 13/13 (test_peppol_connector_transport.py)
-tests,src/lib/invoices/transports/__tests__/index.test.ts,delta,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
+tests,src/lib/invoices/transports/__tests__/connector.test.ts,done,delta b0b481b9d..f55bc8614: +7/-0; cases 14/14 (test_peppol_connector_transport.py); invoicing.delta.17 part 3
+tests,src/lib/invoices/transports/__tests__/index.test.ts,done,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case); invoicing.delta.17 part 3"
 tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,cases 42/42 (test_peppol_send_route.py)
 stubs,api.invoices.service.sync_draft_vat_headers_for_customer,done,ported: services/api/src/api/invoices/sync_draft_vat_headers.py (invoicing.api.13); parties' fake is now a spy over the real sync
 stubs,api.invoices.transports.register_configured_peppol_transports,done,ported: services/api/src/api/invoices/transports/__init__.py (invoicing.api.13); test_peppol_qvalia_transport.py's needs_stub removed
@@ -1397,6 +1397,7 @@ files,src/lib/invoices/peppol-plan-rule.ts,done,services/api/src/api/invoices/pe
 files,src/lib/invoices/__tests__/peppol-plan-rule.test.ts,done,cases 12/12 (test_peppol_plan_rule.py); ported early by invoicing.delta.16
 tests,src/lib/invoices/__tests__/peppol-plan-rule.test.ts,done,cases 12/12 (test_peppol_plan_rule.py); ported early by invoicing.delta.16
 chunks,invoicing.delta.16,done,"28/28 delta rows closed: 16 by part 1, 11 by part 2, 1 by part 3 (recurring-schedule-service, at head since invoicing.delta.04)"
+chunks,invoicing.delta.17,done,"24/24 delta rows closed: 14 by part 1, 6 by part 2, 4 by part 3"
 env,NEXT_PUBLIC_REMINDERS_SENDING_ENABLED,done,"FORTKNOX_REMINDERS_SENDING_ENABLED (api.settings, api.invoices.reminders_enabled) and the web build variable of the same name"
 stubs,api.transactions.payments.signed_payment.find_signed_bank_payment,done,the seam over banking's order_signed_payment.py; invoicing.delta.17 part 1
 stubs,api.supplier_invoices.registration_first.plan_registration_before_settlement_by_id,done,services/api/src/api/supplier_invoices/registration_first.py (banking.delta.02 and invoicing.delta.17 part 1; purchasing.api.10 owns the file)
