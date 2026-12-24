@@ -726,7 +726,7 @@ salary.delta.06,salary,delta,3,19,3492,src/lib/salary/__tests__/calculation-engi
 salary.delta.07,salary,delta,3,20,2996,src/lib/salary/__tests__/ku10-generator.test.ts,src/lib/salary/__tests__/recurring-lines.test.ts,done,"all 20 rows closed (part 1: 9, part 2: 11)"
 salary.delta.08,salary,delta,3,6,3428,src/lib/salary/__tests__/register-locks.test.ts,src/lib/salary/__tests__/run-calculation-late-days.test.ts,done,"all 6 rows closed (part 1: 2, part 2: 4); run-calculation.ts brought to f55bc8614 whole with what it calls, ahead of salary.delta.13/15"
 salary.delta.09,salary,delta,3,9,2952,src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,src/lib/salary/__tests__/salary-entries.engine-input.test.ts,done,"all 9 rows closed (part 1: 7, part 2: 2); salary-entries.ts brought to f55bc8614 but for the stored remeasurement underlag, ahead of salary.delta.15"
-salary.delta.10,salary,delta,3,9,2896,src/lib/salary/__tests__/salary-entries.test.ts,src/lib/salary/__tests__/scenarios/harness.ts,todo,
+salary.delta.10,salary,delta,3,9,2896,src/lib/salary/__tests__/salary-entries.test.ts,src/lib/salary/__tests__/scenarios/harness.ts,done,
 salary.delta.11,salary,delta,3,14,3398,src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,src/lib/salary/__tests__/vacation-category.test.ts,todo,
 salary.delta.12,salary,delta,3,17,3450,src/lib/salary/__tests__/vacation-ledger.test.ts,src/lib/salary/calculated-line-items.ts,todo,
 salary.delta.13,salary,delta,3,19,3444,src/lib/salary/calculation-engine.ts,src/lib/salary/mark-paid.ts,todo,

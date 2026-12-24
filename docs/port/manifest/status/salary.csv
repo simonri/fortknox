@@ -710,6 +710,7 @@ files,src/lib/salary/__tests__/salary-entries.engine-input.json,done,"services/a
 files,src/lib/salary/__tests__/salary-entries.engine-input.test.ts,done,services/api/src/api/tests/salary/test_salary_entries_engine_input.py
 tests,src/lib/salary/__tests__/salary-entries.engine-input.test.ts,done,"cases 6/6 (test_salary_entries_engine_input.py; real chart, cash account, adopted verifikat and business_events)"
 chunks,salary.delta.09,done,"all 9 rows closed (part 1: 7, part 2: 2); salary-entries.ts brought to f55bc8614 but for the stored remeasurement underlag, ahead of salary.delta.15"
+chunks,salary.delta.10,done,
 files,src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,done,services/api/src/api/tests/salary/test_sammaloneregeln_kollektivavtal.py
 tests,src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,done,cases 10/10 (test_sammaloneregeln_kollektivavtal.py on real rows; 1 of its own on the variable vacation pay record)
 files,src/lib/salary/__tests__/scenarios/PROCESS.md,done,"services/api/src/api/tests/salary/scenarios/PROCESS.md (references mapped to the Fortknox files, or to the chunk that brings them)"
@@ -723,4 +724,5 @@ files,src/lib/salary/__tests__/scenarios/catalogue.ts,done,"services/api/src/api
 tests,src/lib/salary/__tests__/scenarios/catalogue.ts,done,"cases 0/0 (types and the source registry, compared with the TS export)"
 files,src/lib/salary/__tests__/scenarios/formulas.ts,done,services/api/src/api/tests/salary/scenarios/formulas.py
 tests,src/lib/salary/__tests__/scenarios/formulas.ts,done,"cases 0/0 (every function compared with the TS over sample inputs)"
-files,src/lib/salary/__tests__/scenarios/harness.ts,todo,"services/api/src/api/tests/salary/scenarios/harness.py holds the inputs, tax_rates_2026, sick_day and run_payslip (ported early by part 2 for AG-13/AG-14); part 3 adds PayslipExpected, absence_days, wage_line, benefit_line, net_deduction_line, sum_by and actual_for"
+files,src/lib/salary/__tests__/scenarios/harness.ts,done,services/api/src/api/tests/salary/scenarios/harness.py
+tests,src/lib/salary/__tests__/scenarios/harness.ts,done,"cases 0/0 (helpers; run_payslip and actual_for compared with the TS over the 33 payslip scenarios of the law-baseline and vacation-liability catalogues, whole engine result included)"

@@ -6,10 +6,11 @@ pricing, calculate_salary) with the same argument shapes: the degree-adjusted sa
 divisor and hours, the company policy. Only the database is skipped. Nothing here computes an expected figure.
 """
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, fields, replace
 from typing import Any, Literal
 
+from api.money import round_ore_double
 from api.salary.calculation_engine import calculate_salary
 from api.salary.calculation_policy import parse_policy
 from api.salary.derive_absence_line_items import derive_absence_line_items
@@ -43,7 +44,7 @@ def tax_rates_2026(table: int, column: int) -> list[dict[str, Any]]:
   ]
 
 
-# Scenario input shapes
+# Scenario input and expectation shapes
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -107,6 +108,26 @@ class PayslipInputs:
   round_net_to_whole_krona: bool = False
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PayslipExpected:
+  """None is a figure the scenario leaves out. absence_rows sums the derived absence rows per type and vacation_rows
+  the derived vacation-pay rows per kind: one left out of a mapping must not appear on the payslip."""
+
+  gross_salary: float | None = None
+  taxable_income: float | None = None
+  benefit_values: float | None = None
+  tax_withheld: float | None = None
+  net_salary: float | None = None
+  avgifter_rate: float | None = None
+  avgifter_amount: float | None = None
+  vacation_accrual: float | None = None
+  vacation_accrual_avgifter: float | None = None
+  absence_rows: Mapping[str, float] | None = None
+  vacation_rows: Mapping[str, float] | None = None
+  fk_reporting: bool | None = None
+  lakarintyg: bool | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class PayslipRun:
   result: dict[str, Any]
@@ -116,6 +137,35 @@ class PayslipRun:
 
 def sick_day(day: str, hours: float = 8) -> dict[str, Any]:
   return {"absence_date": day, "absence_type": "sick", "hours": hours}
+
+
+def absence_days(absence_type: str, days: Iterable[str], hours: float = 8) -> list[dict[str, Any]]:
+  return [{"absence_date": day, "absence_type": absence_type, "hours": hours} for day in days]
+
+
+def _line(item_type: str, amount: float, *, taxable: bool, vacation_basis: bool, net_deduction: bool) -> dict[str, Any]:
+  return {
+    "itemType": item_type,
+    "amount": amount,
+    "isTaxable": taxable,
+    "isAvgiftBasis": taxable,
+    "isVacationBasis": vacation_basis,
+    "isGrossDeduction": False,
+    "isNetDeduction": net_deduction,
+  }
+
+
+def wage_line(item_type: str, amount: float, one_off_tax_percent: float | None = None) -> dict[str, Any]:
+  """A wage addition as the manual line dialog stores it (the WAGE flags of its manual payslip lines)."""
+  return {**_line(item_type, amount, taxable=True, vacation_basis=True, net_deduction=False), "oneOffTaxPercent": one_off_tax_percent}
+
+
+def benefit_line(item_type: str, amount: float) -> dict[str, Any]:
+  return _line(item_type, amount, taxable=True, vacation_basis=False, net_deduction=False)
+
+
+def net_deduction_line(item_type: str, amount: float) -> dict[str, Any]:
+  return _line(item_type, amount, taxable=False, vacation_basis=False, net_deduction=True)
 
 
 # Runner
@@ -242,3 +292,33 @@ def run_payslip(inputs: PayslipInputs) -> PayslipRun:
     tax_rates_2026(emp.tax_table, emp.tax_column) if emp.tax_table else [],
   )
   return PayslipRun(result, absence, vacation_rows)
+
+
+def sum_by[T](rows: Iterable[T], key: Callable[[T], str], amount: Callable[[T], float]) -> dict[str, float]:
+  """Sum amounts per key, rounded to öre, for comparing derived rows by type."""
+  out: dict[str, float] = {}
+  for row in rows:
+    k = key(row)
+    out[k] = round_ore_double(out.get(k, 0) + amount(row))
+  return out
+
+
+def actual_for(run: PayslipRun, expected: PayslipExpected) -> PayslipExpected:
+  """The engine's figures for exactly the figures a scenario expects, so one equality shows every mismatch of a
+  payslip at once."""
+  actual = PayslipExpected(
+    gross_salary=run.result["grossSalary"],
+    taxable_income=run.result["taxableIncome"],
+    benefit_values=run.result["benefitValues"],
+    tax_withheld=run.result["taxWithheld"],
+    net_salary=run.result["netSalary"],
+    avgifter_rate=run.result["avgifterRate"],
+    avgifter_amount=run.result["avgifterAmount"],
+    vacation_accrual=run.result["vacationAccrual"],
+    vacation_accrual_avgifter=run.result["vacationAccrualAvgifter"],
+    absence_rows=sum_by(run.absence["lineItems"], lambda li: li["item_type"], lambda li: li["amount"]),
+    vacation_rows=sum_by(run.vacation_rows, lambda row: row.kind, lambda row: row.amount),
+    fk_reporting=run.absence["flagFkReporting"],
+    lakarintyg=run.absence["flagLakarintyg"],
+  )
+  return replace(actual, **{f.name: None for f in fields(expected) if getattr(expected, f.name) is None})

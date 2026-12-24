@@ -10093,7 +10093,7 @@ src/lib/salary/__tests__/scenarios/agreements.test.ts,test,api,159,salary,salary
 src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,api,82,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/test_catalogue.py
 src/lib/salary/__tests__/scenarios/catalogue.ts,test,api,147,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/catalogue.py (scenario_params added: one definition of skip todo / strict xfail engine-bug for the area tests)
 src/lib/salary/__tests__/scenarios/formulas.ts,test,api,209,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/formulas.py
-src/lib/salary/__tests__/scenarios/harness.ts,test,api,353,salary,salary.delta.10,todo,"services/api/src/api/tests/salary/scenarios/harness.py holds the inputs, tax_rates_2026, sick_day and run_payslip (ported early by part 2 for AG-13/AG-14); part 3 adds PayslipExpected, absence_days, wage_line, benefit_line, net_deduction_line, sum_by and actual_for"
+src/lib/salary/__tests__/scenarios/harness.ts,test,api,353,salary,salary.delta.10,done,services/api/src/api/tests/salary/scenarios/harness.py
 src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,api,816,salary,salary.delta.11,todo,
 src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,api,58,salary,salary.delta.11,todo,
 src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,api,508,salary,salary.delta.11,todo,

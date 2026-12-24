@@ -4403,7 +4403,7 @@ src/lib/salary/__tests__/scenarios/agreements.test.ts,test,salary,0,159,done,cas
 src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,done,"cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area: the law-baseline and vacation-liability runs and the true-up case are behind_pin, strict xfail, until salary.delta.11 brings law_baseline_scenarios.py and vacation_liability_scenarios.py)"
 src/lib/salary/__tests__/scenarios/catalogue.ts,test,salary,0,147,done,"cases 0/0 (types and the source registry, compared with the TS export)"
 src/lib/salary/__tests__/scenarios/formulas.ts,test,salary,0,209,done,cases 0/0 (every function compared with the TS over sample inputs)
-src/lib/salary/__tests__/scenarios/harness.ts,test,salary,0,353,todo,
+src/lib/salary/__tests__/scenarios/harness.ts,test,salary,0,353,done,"cases 0/0 (helpers; run_payslip and actual_for compared with the TS over the 33 payslip scenarios of the law-baseline and vacation-liability catalogues, whole engine result included)"
 src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,todo,
 src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,todo,
 src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,salary,0,508,todo,
