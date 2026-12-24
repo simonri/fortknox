@@ -355,6 +355,15 @@ async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, An
   raise PortStub("src/lib/operations/stage.ts:stageOperation")
 
 
+async def staged_filed_vat_note(
+  session: AsyncSession, company_id: UUID | str, op: Mapping[str, Any], *, user_id: UUID | str, log: Any
+) -> dict[str, Any] | None:
+  """src/lib/pending-operations/filed-vat-note.ts stagedFiledVatNote: the Swedish note on a staged proposal
+  ({operation_type, params, preview_data}) that would change a filed momsdeklaration, {text, periods}, or None; a check
+  that cannot be made is no note. Stub (PLAN 4.10) for vat.api.01 (filed-period-chain.test.ts)."""
+  raise PortStub("src/lib/pending-operations/filed-vat-note.ts:stagedFiledVatNote")
+
+
 async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_id: str, transactions: list[dict[str, Any]]) -> None:
   """src/lib/operations/inbox-bank-match.ts proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox
   items they could pay, as proposals. Stub (PLAN 4.10), needed by events.api.03 (the inbox-bank-match consumer of

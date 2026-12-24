@@ -30,6 +30,11 @@ from api.vat.country_codes import (
   normalize_country_code,
   vat_number_country_prefix,
 )
+from api.vat.period_defaults import current_vat_period, most_recent_ended_vat_period
+from api.vat.supplier_invoice_line_checks import default_vat_rate_for_treatment, treatment_deducts_input_vat
+from api.vat.vat_number import derive_swedish_vat_number, is_valid_swedish_vat_number, normalize_vat_number, vat_registered_without_org_number
+from api.vat.vat_rate_unit import normalize_vat_rate_to_fraction
+from api.vat.vies_client import validate_vat_number, vat_validation_columns
 
 if TYPE_CHECKING:
   from api.vat.filing_record import VatFilingRecord
@@ -75,43 +80,6 @@ __all__ = [
   "vat_registered_without_org_number",
   "vat_validation_columns",
 ]
-
-
-def normalize_vat_number(raw: str) -> str:
-  raise PortStub("src/lib/vat/vat-number.ts:normalizeVatNumber")
-
-
-def is_valid_swedish_vat_number(value: str) -> bool:
-  """Structural validity: the literal "SE" followed by exactly 12 digits."""
-  raise PortStub("src/lib/vat/vat-number.ts:isValidSwedishVatNumber")
-
-
-def derive_swedish_vat_number(org_number: str | None) -> str | None:
-  """ "SE" + the canonical 10-digit identity (normalize_org_number) + "01"; None without a usable identity."""
-  raise PortStub("src/lib/vat/vat-number.ts:deriveSwedishVatNumber")
-
-
-def vat_registered_without_org_number(vat_registered: bool | None, org_number: str | None) -> bool:
-  """src/lib/vat/vat-number.ts vatRegisteredWithoutOrgNumber: a VAT-registered company without an org number, which
-  every creation door refuses (the momsregistreringsnummer is derived from it). Ported ahead of vat.api.01 by
-  tenancy.delta.07 (stubs/tenancy.csv)."""
-  from api.common.zod import js_trim
-
-  return vat_registered is True and not (js_trim(org_number) if isinstance(org_number, str) else org_number)
-
-
-def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
-  raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
-
-
-def normalize_vat_rate_to_fraction(rate: Any) -> float:
-  """src/lib/vat/vat-rate-unit.ts normalizeVatRateToFraction: a VAT rate as a fraction (25 -> 0.25, 0.25 stays), 0 for
-  anything not finite, negative or above 100 %. Stub (PLAN 4.10), needed by purchasing.api.01 (credit.ts)."""
-  raise PortStub("src/lib/vat/vat-rate-unit.ts:normalizeVatRateToFraction")
-
-
-def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
-  raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat")
 
 
 async def list_vat_filings(session: AsyncSession, company_id: UUID | str) -> "list[VatFilingRecord]":
@@ -167,26 +135,6 @@ def momsredovisning_shape_of_lines(lines: Sequence[Mapping[str, Any]], tax_accou
   `tax_accounts` is skattekonto_shape_accounts for the company. Stub (PLAN 4.10) for bookkeeping.tests.07
   (tests/pg/voucher-vat-impact-shapes)."""
   raise PortStub("src/lib/vat/voucher-vat-impact.ts:momsredovisningShapeOfLines")
-
-
-async def validate_vat_number(raw_vat_number: str) -> dict[str, Any]:
-  """VIES validation of an EU VAT number: the VatValidationResult dict (`valid`, and `unavailable: True` when VIES
-  gave no verdict, plus country_code, vat_number, name, address, error as the TS sets them). Never raises."""
-  raise PortStub("src/lib/vat/vies-client.ts:validateVatNumber")
-
-
-def vat_validation_columns(result: dict[str, Any], previous_vat_number: str | None, next_vat_number: str) -> dict[str, Any] | None:
-  """The {vat_number_validated, vat_number_validated_at} columns to write after re-validating a customer's VAT number
-  on update, or None to leave them untouched (a VIES outage keeps an earlier check of the same number)."""
-  raise PortStub("src/lib/vat/vies-client.ts:vatValidationColumns")
-
-
-def current_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
-  raise PortStub("src/lib/vat/period-defaults.ts:currentVatPeriod")
-
-
-def most_recent_ended_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
-  raise PortStub("src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod")
 
 
 async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID | str, before: str | None, after: str | None) -> list[dict[str, Any]]:

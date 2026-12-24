@@ -314,6 +314,15 @@ VAT_INPUT_ACCOUNTS: list[str] = ["2640", "2641", "2642", "2645", "2646", "2647",
 VAT_SETTLEMENT_NET_ACCOUNTS: list[str] = ["2650", "1650"]
 
 
+async def resolve_period_dates(
+  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, fiscal_period_id: UUID | str | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts resolvePeriodDates: the ISO dates a VAT period covers, {start, end, source}; a
+  yearly one is the räkenskapsår ending in `year` (source "fiscal_period"), one not started only when nothing else ends
+  there. Stub (PLAN 4.10) for vat.api.01 (period-selection-filed.test.ts)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:resolvePeriodDates")
+
+
 def rutor_from_totals(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any] | None = None) -> dict[str, Any]:
   """src/lib/reports/vat-declaration.ts rutorFromTotals: the momsdeklaration rutor (ruta05 .. ruta49, each a number)
   from the per-account {debit, credit} totals get_vat_declaration_totals returns, each account read on its ACCOUNT_RUTA
