@@ -92,6 +92,8 @@ class IngestLog:
   def error(self, msg: str, **context: Any) -> None:
     self._add("error", msg, context)
 
+  exception = error
+
 
 def make_raw(**overrides: Any) -> dict[str, Any]:
   """makeRaw: a RawTransaction with the TS's defaults."""

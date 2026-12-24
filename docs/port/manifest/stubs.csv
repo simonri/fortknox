@@ -341,9 +341,9 @@ api.transactions.bank_feed_cron.run_unended_consent_cron,banking,banking.api.10,
 api.transactions.bank_feed_switch_campaign.get_bank_switch_progress,banking,banking.api.10,src/lib/bank-feed/switch-campaign.ts:getBankSwitchProgress,done,ported: services/api/src/api/transactions/bank_feed_switch_campaign.py
 api.transactions.bank_feed_switch_notifications.run_bank_switch_reminder_cron,banking,banking.api.10,src/lib/bank-feed/switch-notifications.ts:runBankSwitchReminderCron,done,ported: services/api/src/api/transactions/bank_feed_switch_notifications.py
 api.cash_accounts.ledger_change.change_bank_account_ledgers,banking,banking.api.10,src/lib/cash-accounts/ledger-change.ts:changeBankAccountLedgers,done,ported: banking.api.13
-api.transactions.payments.order_availability.get_payments_readiness,banking,banking.api.10,src/lib/payments/orders/availability.ts:getPaymentsReadiness,todo,
-api.transactions.payments.order_availability.get_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:getCompanyPaymentVerification,todo,
-api.transactions.payments.order_availability.start_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:startCompanyPaymentVerification,todo,
+api.transactions.payments.order_availability.get_payments_readiness,banking,banking.api.10,src/lib/payments/orders/availability.ts:getPaymentsReadiness,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
+api.transactions.payments.order_availability.get_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:getCompanyPaymentVerification,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
+api.transactions.payments.order_availability.start_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:startCompanyPaymentVerification,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
 api.transactions.payments.order_sync.sync_payment_order_statuses,banking,banking.api.10,src/lib/payments/orders/sync.ts:syncPaymentOrderStatuses,todo,
 api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments,todo,
 api.transactions.payments.order_verification_sweep.sweep_payment_verifications,banking,banking.api.10,src/lib/payments/orders/verification-sweep.ts:sweepPaymentVerifications,todo,

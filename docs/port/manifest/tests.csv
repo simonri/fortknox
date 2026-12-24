@@ -3835,33 +3835,33 @@ src/lib/payments/__tests__/usage.test.ts,test,banking,14,203,done,ported early b
 src/lib/payments/initiation/__tests__/connect.test.ts,test,banking,45,602,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py; cases 45/45
 src/lib/payments/initiation/__tests__/provider-error-copies.test.ts,test,banking,3,95,done,services/api/src/api/tests/banking/test_payments_initiation_connect.py TestPaymentProviderErrorAcrossModuleCopies; cases 3/3 (one module copy per process)
 src/lib/payments/orders/__tests__/apply-state.test.ts,test,banking,4,71,done,services/api/src/api/tests/banking/test_payments_order_apply_state.py; cases 4/4
-src/lib/payments/orders/__tests__/auto-settle.test.ts,test,banking,23,570,todo,
-src/lib/payments/orders/__tests__/availability.test.ts,test,banking,9,191,todo,
+src/lib/payments/orders/__tests__/auto-settle.test.ts,test,banking,23,570,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py; cases 22/23 (a service writer that cannot be made dropped: Fortknox has one session)
+src/lib/payments/orders/__tests__/availability.test.ts,test,banking,9,191,done,services/api/src/api/tests/banking/test_payments_order_availability.py; cases 9/9
 src/lib/payments/orders/__tests__/cancel-answer.test.ts,test,banking,25,526,todo,
-src/lib/payments/orders/__tests__/connection-row.test.ts,test,banking,5,45,todo,
+src/lib/payments/orders/__tests__/connection-row.test.ts,test,banking,5,45,done,apps/web/src/lib/payments/orders/connection-row.test.ts; cases 5/5
 src/lib/payments/orders/__tests__/debit-match.test.ts,test,banking,16,157,done,ported early by banking.delta.18: cases 16/16 (test_payments_order_debit_match.py)
 src/lib/payments/orders/__tests__/events.test.ts,test,banking,2,38,todo,
-src/lib/payments/orders/__tests__/failed-payment-reason.test.ts,test,banking,3,26,todo,
-src/lib/payments/orders/__tests__/failed-payments.test.ts,test,banking,6,100,todo,
+src/lib/payments/orders/__tests__/failed-payment-reason.test.ts,test,banking,3,26,done,services/api/src/api/tests/banking/test_payments_order_failed.py; cases 3/3
+src/lib/payments/orders/__tests__/failed-payments.test.ts,test,banking,6,100,done,services/api/src/api/tests/banking/test_payments_order_failed.py; cases 6/6
 src/lib/payments/orders/__tests__/fixtures.ts,test,banking,0,471,todo,
 src/lib/payments/orders/__tests__/invoice-document.test.ts,test,banking,16,161,todo,
-src/lib/payments/orders/__tests__/link-by-debit.test.ts,test,banking,19,324,todo,
+src/lib/payments/orders/__tests__/link-by-debit.test.ts,test,banking,19,324,done,services/api/src/api/tests/banking/test_payments_order_debit_match.py (8) and test_payments_order_auto_settle.py (11); cases 19/19
 src/lib/payments/orders/__tests__/outcome-notify.test.ts,test,banking,11,260,todo,
-src/lib/payments/orders/__tests__/payee-debtor.test.ts,test,banking,15,146,todo,
-src/lib/payments/orders/__tests__/payment-accounts.test.ts,test,banking,7,109,todo,
+src/lib/payments/orders/__tests__/payee-debtor.test.ts,test,banking,15,146,todo,cases 9/15 by banking.api.14 (resolveDebtor: services/api/src/api/tests/banking/test_payments_order_debtor.py); resolveOrderPayee and normalizeSignerPersonalNumber with banking.api.15
+src/lib/payments/orders/__tests__/payment-accounts.test.ts,test,banking,7,109,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 7/7
 src/lib/payments/orders/__tests__/prepare-lifecycle.test.ts,test,banking,29,522,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto-due-date.test.ts,test,banking,11,338,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto-source.test.ts,test,banking,11,294,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto.test.ts,test,banking,15,327,todo,
 src/lib/payments/orders/__tests__/psu-authoriser-party.test.ts,test,banking,4,76,todo,
 src/lib/payments/orders/__tests__/psu-continuity.test.ts,test,banking,5,95,todo,
-src/lib/payments/orders/__tests__/readiness.test.ts,test,banking,10,111,todo,
+src/lib/payments/orders/__tests__/readiness.test.ts,test,banking,10,111,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 12/12
 src/lib/payments/orders/__tests__/return-url.test.ts,test,banking,6,49,todo,
 src/lib/payments/orders/__tests__/signed-payment.test.ts,test,banking,22,309,todo,
 src/lib/payments/orders/__tests__/signing-links.test.ts,test,banking,30,415,todo,
 src/lib/payments/orders/__tests__/signing.test.ts,test,banking,86,1983,todo,
 src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,banking,16,167,todo,
-src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,banking,3,94,todo,
+src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,banking,3,94,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py TestAnExecutedSkattekontoPaymentAndItsBankDebit; cases 3/3
 src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,test,banking,24,432,todo,
 src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,test,banking,8,84,todo,
 src/lib/payments/orders/__tests__/status.test.ts,test,banking,8,103,done,"ported early by banking.delta.10: cases 8/8 (test_payments_order_status.py, against the live catalog)"
@@ -3869,8 +3869,8 @@ src/lib/payments/orders/__tests__/switched-on.test.ts,test,banking,5,72,todo,
 src/lib/payments/orders/__tests__/sync.test.ts,test,banking,59,1314,todo,
 src/lib/payments/orders/__tests__/unpayable.test.ts,test,banking,4,60,todo,
 src/lib/payments/orders/__tests__/unsigned-payments.test.ts,test,banking,13,117,todo,
-src/lib/payments/orders/__tests__/verification-record.test.ts,test,banking,5,96,todo,
-src/lib/payments/orders/__tests__/verification-state.test.ts,test,banking,9,122,todo,
+src/lib/payments/orders/__tests__/verification-record.test.ts,test,banking,5,96,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 5/5
+src/lib/payments/orders/__tests__/verification-state.test.ts,test,banking,9,122,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 9/9
 src/lib/payments/orders/__tests__/verification-sweep.test.ts,test,banking,4,136,todo,
 src/lib/pdf/__tests__/bundled-fonts.test.ts,test,platform,1,30,done,services/api/src/api/tests/platform/test_bundled_fonts.py; cases 1/1 (one per family
 src/lib/pdf/__tests__/number-text.test.ts,test,platform,10,96,done,"delta b0b481b9d..f55bc8614: +53/-1; services/api/src/api/tests/platform/test_pdf_number_text.py; cases 10/10; pdfAmount's JS numbers are passed as the Decimal of their shortest repr, as the parity fixtures pass them"

@@ -9083,33 +9083,33 @@ src/lib/payments/mig-text.ts,lib,api,44,banking,banking.api.14,done,ported early
 src/lib/payments/nordea-agreement-read.ts,lib,api,30,banking,banking.api.14,dropped,"banking.delta.10: nothing to port, a deploy-window fallback for a missing column (DECISIONS 2026-12-23)"
 src/lib/payments/nordea.ts,lib,api,103,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/nordea.py
 src/lib/payments/orders/__tests__/apply-state.test.ts,test,api,71,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_apply_state.py; cases 4/4
-src/lib/payments/orders/__tests__/auto-settle.test.ts,test,api,570,banking,banking.api.14,todo,
-src/lib/payments/orders/__tests__/availability.test.ts,test,api,191,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/auto-settle.test.ts,test,api,570,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py; cases 22/23 (a service writer that cannot be made dropped: Fortknox has one session)
+src/lib/payments/orders/__tests__/availability.test.ts,test,api,191,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_availability.py; cases 9/9
 src/lib/payments/orders/__tests__/cancel-answer.test.ts,test,api,526,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/connection-row.test.ts,test,api,45,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/connection-row.test.ts,test,api,45,banking,banking.api.14,done,apps/web/src/lib/payments/orders/connection-row.test.ts; cases 5/5
 src/lib/payments/orders/__tests__/debit-match.test.ts,test,api,157,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_payments_order_debit_match.py
 src/lib/payments/orders/__tests__/events.test.ts,test,api,38,banking,banking.api.17,todo,
-src/lib/payments/orders/__tests__/failed-payment-reason.test.ts,test,api,26,banking,banking.api.14,todo,
-src/lib/payments/orders/__tests__/failed-payments.test.ts,test,api,100,banking,banking.api.14,todo,
-src/lib/payments/orders/__tests__/fixtures.ts,test,api,471,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/failed-payment-reason.test.ts,test,api,26,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_failed.py; cases 3/3
+src/lib/payments/orders/__tests__/failed-payments.test.ts,test,api,100,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_failed.py; cases 6/6
+src/lib/payments/orders/__tests__/fixtures.ts,test,api,471,banking,banking.api.14,done,"services/api/src/api/tests/fixtures/payment_order_rows.py (rows), services/api/src/api/tests/fixtures/payment_orders.py (real rows) and services/api/src/api/tests/banking/payment_provider_fake.py (fakeProvider)"
 src/lib/payments/orders/__tests__/invoice-document.test.ts,test,api,161,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/link-by-debit.test.ts,test,api,324,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/link-by-debit.test.ts,test,api,324,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_debit_match.py (8) and test_payments_order_auto_settle.py (11); cases 19/19
 src/lib/payments/orders/__tests__/outcome-notify.test.ts,test,api,260,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/payee-debtor.test.ts,test,api,146,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/payment-accounts.test.ts,test,api,109,banking,banking.api.15,todo,
+src/lib/payments/orders/__tests__/payee-debtor.test.ts,test,api,146,banking,banking.api.15,todo,cases 9/15 by banking.api.14 (resolveDebtor: services/api/src/api/tests/banking/test_payments_order_debtor.py); resolveOrderPayee and normalizeSignerPersonalNumber with banking.api.15
+src/lib/payments/orders/__tests__/payment-accounts.test.ts,test,api,109,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 7/7
 src/lib/payments/orders/__tests__/prepare-lifecycle.test.ts,test,api,522,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto-due-date.test.ts,test,api,338,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto-source.test.ts,test,api,294,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto.test.ts,test,api,327,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/psu-authoriser-party.test.ts,test,api,76,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/psu-continuity.test.ts,test,api,95,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/readiness.test.ts,test,api,111,banking,banking.api.15,todo,
+src/lib/payments/orders/__tests__/readiness.test.ts,test,api,111,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 12/12
 src/lib/payments/orders/__tests__/return-url.test.ts,test,api,49,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/signed-payment.test.ts,test,api,309,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/signing-links.test.ts,test,api,415,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/signing.test.ts,test,api,1983,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/skattekonto-day.test.ts,test,api,167,banking,banking.api.16,todo,
-src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,api,94,banking,banking.api.14,todo,
+src/lib/payments/orders/__tests__/skattekonto-settlement.test.ts,test,api,94,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py TestAnExecutedSkattekontoPaymentAndItsBankDebit; cases 3/3
 src/lib/payments/orders/__tests__/skattekonto-sources.test.ts,test,api,432,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/skattekonto-underway.test.ts,test,api,84,banking,banking.api.16,todo,
 src/lib/payments/orders/__tests__/status.test.ts,test,api,103,banking,banking.api.16,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_order_status.py
@@ -9117,18 +9117,18 @@ src/lib/payments/orders/__tests__/switched-on.test.ts,test,api,72,banking,bankin
 src/lib/payments/orders/__tests__/sync.test.ts,test,api,1314,banking,banking.api.17,todo,
 src/lib/payments/orders/__tests__/unpayable.test.ts,test,api,60,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/unsigned-payments.test.ts,test,api,117,banking,banking.api.17,todo,
-src/lib/payments/orders/__tests__/verification-record.test.ts,test,api,96,banking,banking.api.17,todo,
-src/lib/payments/orders/__tests__/verification-state.test.ts,test,api,122,banking,banking.api.17,todo,
+src/lib/payments/orders/__tests__/verification-record.test.ts,test,api,96,banking,banking.api.17,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 5/5
+src/lib/payments/orders/__tests__/verification-state.test.ts,test,api,122,banking,banking.api.17,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 9/9
 src/lib/payments/orders/__tests__/verification-sweep.test.ts,test,api,136,banking,banking.api.17,todo,
 src/lib/payments/orders/apply-state.ts,lib,api,72,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_apply_state.py
 src/lib/payments/orders/auto-settle.ts,lib,api,552,banking,banking.api.14,done,"ported early by banking.delta.18: services/api/src/api/transactions/payments/order_auto_settle.py (no orderWriter: one session); its suites auto-settle.test.ts and link-by-debit.test.ts stay banking.api.14's, focused cases in tests/banking/test_payments_order_auto_settle.py"
-src/lib/payments/orders/availability.ts,lib,api,303,banking,banking.api.14,todo,
-src/lib/payments/orders/bank-held-codes.ts,lib,api,12,banking,banking.api.14,todo,
-src/lib/payments/orders/connection-row.ts,lib,api,42,banking,banking.api.14,todo,
+src/lib/payments/orders/availability.ts,lib,api,303,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_availability.py
+src/lib/payments/orders/bank-held-codes.ts,lib,api,12,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_bank_held_codes.py
+src/lib/payments/orders/connection-row.ts,lib,api,42,banking,banking.api.14,done,"apps/web/src/lib/payments/orders/connection-row.ts, no Python port: only the Kopplingar section of the web reads it"
 src/lib/payments/orders/debit-match.ts,lib,api,375,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_debit_match.py
-src/lib/payments/orders/debtor.ts,lib,api,140,banking,banking.api.14,todo,banking.delta.10 ported bicFromSwedishIban and connectionBic early (services/api/src/api/transactions/payments/order_debtor.py); banking.api.14 ports the rest
-src/lib/payments/orders/failed-payment-reason.ts,lib,api,19,banking,banking.api.14,todo,
-src/lib/payments/orders/failed-payments.ts,lib,api,125,banking,banking.api.14,todo,
+src/lib/payments/orders/debtor.ts,lib,api,140,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_debtor.py
+src/lib/payments/orders/failed-payment-reason.ts,lib,api,19,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payment_reason.py
+src/lib/payments/orders/failed-payments.ts,lib,api,125,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payments.py
 src/lib/payments/orders/ingest-matcher.ts,lib,api,142,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_ingest_matcher.py
 src/lib/payments/orders/invoice-document.ts,lib,api,193,banking,banking.api.15,todo,
 src/lib/payments/orders/lifecycle.ts,lib,api,644,banking,banking.api.15,todo,
@@ -9136,11 +9136,11 @@ src/lib/payments/orders/outcome-notify.ts,lib,api,301,banking,banking.api.15,tod
 src/lib/payments/orders/page-path.ts,lib,api,7,banking,banking.api.15,todo,
 src/lib/payments/orders/party.ts,lib,api,87,banking,banking.api.15,todo,
 src/lib/payments/orders/payee.ts,lib,api,96,banking,banking.api.15,todo,
-src/lib/payments/orders/payment-accounts.ts,lib,api,66,banking,banking.api.15,todo,
+src/lib/payments/orders/payment-accounts.ts,lib,api,66,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_payment_accounts.py
 src/lib/payments/orders/pilot.ts,lib,api,43,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_pilot.py
 src/lib/payments/orders/prepare-skattekonto.ts,lib,api,455,banking,banking.api.15,todo,
 src/lib/payments/orders/prepare.ts,lib,api,370,banking,banking.api.15,todo,
-src/lib/payments/orders/readiness.ts,lib,api,113,banking,banking.api.15,todo,
+src/lib/payments/orders/readiness.ts,lib,api,113,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_readiness.py
 src/lib/payments/orders/release.ts,lib,api,365,banking,banking.api.15,todo,
 src/lib/payments/orders/request-signer.ts,lib,api,20,banking,banking.api.15,done,ported early by banking.delta.07: services/api/src/api/transactions/payments/order_request_signer.py
 src/lib/payments/orders/return-url.ts,lib,api,68,banking,banking.api.15,todo,
@@ -9158,8 +9158,8 @@ src/lib/payments/orders/switched-on.ts,lib,api,52,banking,banking.api.16,done,po
 src/lib/payments/orders/sync.ts,lib,api,1035,banking,banking.api.17,todo,
 src/lib/payments/orders/types.ts,lib,api,205,banking,banking.api.17,todo,
 src/lib/payments/orders/unsigned-payments.ts,lib,api,76,banking,banking.api.17,todo,
-src/lib/payments/orders/verification-record.ts,lib,api,100,banking,banking.api.17,todo,
-src/lib/payments/orders/verification-state.ts,lib,api,116,banking,banking.api.17,todo,
+src/lib/payments/orders/verification-record.ts,lib,api,100,banking,banking.api.17,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_verification_record.py
+src/lib/payments/orders/verification-state.ts,lib,api,116,banking,banking.api.17,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_verification_state.py; the web reads its client-safe part from apps/web/src/lib/payments/orders/verification-state.ts
 src/lib/payments/orders/verification-sweep.ts,lib,api,101,banking,banking.api.17,todo,
 src/lib/payments/pain001-format.ts,lib,api,37,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/pain001_format.py
 src/lib/payments/pain001-supplier.ts,lib,api,516,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/pain001_supplier.py (byte parity re-recorded at the pin: tests/parity/banking/test_parity_api06.py)

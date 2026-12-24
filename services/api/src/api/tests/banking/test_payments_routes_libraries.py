@@ -3,7 +3,7 @@ parametrized ones): approving, cancelling and resolving orders (lifecycle.ts, ba
 verification and the refusals of a dark installation (availability.ts and prepare.ts, banking.api.14; signing.ts,
 banking.api.16) and the month's usage (usage.ts).
 
-All but the usage are stubs, so their cases wait for their owners (needs_stub). The orders are real rows and the bank is
+The cases of the libraries still stubbed wait for their owners (needs_stub). The orders are real rows and the bank is
 `Provider`, put where the registry (initiation_provider) answers it."""
 
 from datetime import UTC, datetime, timedelta
@@ -18,6 +18,7 @@ from api.models.user import User
 from api.settings import settings
 from api.tests.banking.conftest import insert_bank_connection, insert_cash_account
 from api.tests.banking.payment_order_seed import insert_order
+from api.tests.banking.payment_provider_fake import Provider, provider_error
 from api.tests.fixtures.payment_orders import create_order, insert_supplier_payment, move_order, seed_supplier_invoice
 from api.tests.fixtures.pg import Seeded
 from api.transactions.payments import initiation_provider
@@ -35,50 +36,12 @@ approve_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.approve_paym
 unapprove_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.unapprove_payment_orders")
 cancel_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.cancel_payment_order")
 resolve_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.resolve_order")
-readiness_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_availability.get_payments_readiness")
-verification_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_availability.get_company_payment_verification")
 prepare_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_prepare.prepare_payment_orders")
 signing_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_signing.start_payment_signing")
 
 
 def code(res: httpx.Response) -> tuple[int, str]:
   return res.status_code, res.json()["error"]["code"]
-
-
-def provider_error(message: str, error_code: str, retryable: bool, status: int | None = None) -> Exception:
-  return initiation_provider.PaymentProviderError(message, error_code, retryable, status)
-
-
-class Provider:
-  """An Open Payments provider that answers what the test gives it and keeps what it was asked."""
-
-  id = "open_payments"
-
-  def __init__(self, **answers: Any) -> None:
-    self.answers = answers
-    self.calls: list[tuple[str, tuple[Any, ...]]] = []
-
-  def is_available_for(self, _company_id: Any) -> bool:
-    return True
-
-  async def _answer(self, name: str, *args: Any) -> Any:
-    self.calls.append((name, args))
-    answer = self.answers[name]
-    if isinstance(answer, Exception):
-      raise answer
-    return answer
-
-  async def cancel_payment(self, *args: Any) -> Any:
-    return await self._answer("cancel_payment", *args)
-
-  async def get_payment_state(self, *args: Any) -> Any:
-    return await self._answer("get_payment_state", *args)
-
-  async def get_company_verification(self, *args: Any) -> Any:
-    return await self._answer("get_company_verification", *args)
-
-  def asked(self, name: str) -> list[tuple[Any, ...]]:
-    return [args for called, args in self.calls if called == name]
 
 
 class World:
@@ -136,7 +99,6 @@ async def world(session: AsyncSession, client: httpx.AsyncClient, company: UUID,
 
 
 class TestDarkInstallation:
-  @readiness_stub
   async def test_availability_says_unavailable_and_lists_no_accounts(self, world: World) -> None:
     res = await world.client.get("/payments/availability")
     assert (res.status_code, res.json()["data"]) == (
@@ -160,8 +122,8 @@ class TestDarkInstallation:
       pytest.param("POST", f"/payments/signing/{BATCH}/poll", {}, marks=signing_stub),
       pytest.param("POST", f"/payments/signing/{BATCH}/restart", {"method": "qr"}, marks=signing_stub),
       pytest.param("POST", f"/payments/signing/{BATCH}/second-signature", {"method": "qr"}, marks=signing_stub),
-      pytest.param("GET", "/payments/verification", None, marks=verification_stub),
-      pytest.param("POST", "/payments/verification", {}, marks=verification_stub),
+      pytest.param("GET", "/payments/verification", None),
+      pytest.param("POST", "/payments/verification", {}),
     ],
   )
   async def test_answers_403_payments_unavailable(self, world: World, method: str, url: str, body: Any) -> None:
@@ -385,7 +347,6 @@ class TestWithAProvider:
     assert res.status_code == 200
     return res.json()["data"]
 
-  @readiness_stub
   async def test_availability_lists_the_company_accounts_and_whether_each_can_pay(self, world: World) -> None:
     world.bank(get_company_verification={"status": "valid", "validUntil": None})
     sek = await self.bank_account(world)
@@ -394,7 +355,6 @@ class TestWithAProvider:
     assert (data["available"], data["provider"]) == (True, "open_payments")
     assert {a["id"]: a["payable"] for a in data["accounts"]} == {str(sek): True, str(usd): False}
 
-  @readiness_stub
   async def test_answers_ready_from_a_fresh_stored_valid_record_without_asking_the_provider(self, world: World) -> None:
     bank = world.bank()
     await self.bank_account(world)
@@ -404,7 +364,6 @@ class TestWithAProvider:
     assert data["accounts"][0]["account_context"] == "corporate"
     assert bank.asked("get_company_verification") == []
 
-  @readiness_stub
   async def test_answers_verification_needed_when_nothing_is_on_file_and_the_provider_says_not_verified_and_stores_it(self, world: World) -> None:
     world.bank(get_company_verification={"status": "invalid", "validUntil": None})
     await self.bank_account(world)
@@ -413,7 +372,6 @@ class TestWithAProvider:
     assert (data["verification"]["state"], data["verification"]["status"]) == ("not_started", "invalid")
     assert await self.stored(world) == ("invalid", None)
 
-  @readiness_stub
   async def test_answers_ready_for_a_company_whose_only_account_is_the_owners_private_one(self, world: World) -> None:
     """Its payments are tried without the verification."""
     world.bank(get_company_verification={"status": "invalid", "validUntil": None})
@@ -421,14 +379,12 @@ class TestWithAProvider:
     data = await self.availability(world)
     assert (data["accounts"][0]["account_context"], data["readiness"], data["verification"]["state"]) == ("private", "ready", "not_started")
 
-  @readiness_stub
   async def test_still_answers_the_availability_when_the_provider_cannot_be_asked_and_nothing_is_on_file(self, world: World) -> None:
     world.bank(get_company_verification=provider_error("down", "PROVIDER_DOWN", True))
     await self.bank_account(world)
     data = await self.availability(world)
     assert (data["available"], data["readiness"], data["verification"]) == (True, "verification_unknown", None)
 
-  @readiness_stub
   @prepare_stub
   async def test_availability_answers_reason_subscription_for_a_company_without_the_paid_plan_and_prepare_refuses(self, world: World) -> None:
     world.bank()
@@ -446,7 +402,6 @@ class TestWithAProvider:
     assert code(prepared) == (403, "PAYMENTS_UNAVAILABLE")
     assert prepared.json()["error"]["details"]["reason"] == "subscription"
 
-  @verification_stub
   async def test_verification_answers_what_the_provider_says_about_the_company_stored_and_with_its_state(self, world: World) -> None:
     bank = world.bank(get_company_verification={"status": "valid", "validUntil": "2027-10-03"})
     res = await world.client.get("/payments/verification")

@@ -16,9 +16,10 @@ is outside the trigger's rule: it is linked here, with a 'matched' event that sa
 An order without a supplier invoice (skattekonto, salary) has no payment row and no trigger: its debit is booked the way it always
 is, and link_order_to_debit only links the order to it and moves it to executed. Nothing is booked there.
 
-Accounted wrote the order's link with the service role for a bank-feed debit and with the caller's client otherwise (orderWriter),
-because RLS let a person only read payment orders. Fortknox has one session and no RLS: every write is filtered to the order and the
-company the caller read it from.
+Only a bank feed's debit (is_bank_feed_debit, the debits the status sync's sweep also trusts) moves an order here. Accounted linked
+from a feed debit with the service role and from any other, such as a bank file a person uploaded, with the person's own session,
+which may only read payment orders: the booking stood and the link was refused (42501). Fortknox has one session, so the rule is a
+check, with the same refusal logged. Every write is filtered to the order and the company the caller read it from.
 """
 
 from collections.abc import Mapping, Sequence
@@ -41,6 +42,7 @@ from api.transactions.payments.order_debit_match import (
   DEBIT_LINKABLE_ORDER_STATUSES,
   debit_of_transaction,
   find_linkable_order_for_debit,
+  is_bank_feed_debit,
   is_debit_linkable_order,
   is_debit_settleable_order,
 )
@@ -53,6 +55,9 @@ PAYMENT_ORDER_MATCH_METHOD = "payment_order"
 """The match method the log and the order's event carry for a debit-settled order."""
 
 _LINK_BASIS = {"end_to_end_id": "rule_ocr_reference", "payee": "rule_counterparty", "amount_account_date": "rule_amount_date"}
+
+_NOT_A_FEED_DEBIT = ("42501", "permission denied for table payment_orders")
+"""The refusal a person's session met when the debit came from anything but a bank feed."""
 
 type SettleRefusal = Literal[
   "order_not_open",
@@ -289,6 +294,19 @@ async def _link_order_to_payment(
     log.error("payment row of a debit-settled order not found; order left unsettled", orderId=order["id"], transactionId=transaction["id"])
     return None
 
+  def unlinked(code: str | None, error: str | None) -> None:
+    log.error(
+      "debit-settled payment order could not be linked to its payment row",
+      orderId=order["id"],
+      transactionId=transaction["id"],
+      paymentId=payment["id"],
+      status=after["status"],
+      code=code,
+      error=error,
+    )
+
+  if not is_bank_feed_debit(transaction):
+    return unlinked(*_NOT_A_FEED_DEBIT)
   linked, error = 0, None
   try:
     async with session.begin_nested():
@@ -312,16 +330,7 @@ async def _link_order_to_payment(
     error = err
   if error is not None or linked != 1:
     # A refusal, or the order moved since the read (a lost compare-and-set).
-    log.error(
-      "debit-settled payment order could not be linked to its payment row",
-      orderId=order["id"],
-      transactionId=transaction["id"],
-      paymentId=payment["id"],
-      status=after["status"],
-      code=pg_error_code(error) if error else None,
-      error=pg_error_message(error) if error else None,
-    )
-    return None
+    return unlinked(pg_error_code(error) if error else None, pg_error_message(error) if error else None)
   await log_payment_order_events(
     session,
     [
@@ -393,6 +402,10 @@ async def _link(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any
   if elsewhere is not None:
     return _not_linked("transaction_linked_elsewhere")
 
+  if not is_bank_feed_debit(transaction):
+    code, error = _NOT_A_FEED_DEBIT
+    args["log"].error("payment order could not be linked to its debit", orderId=order["id"], transactionId=transaction["id"], code=code, error=error)
+    return _not_linked("link_failed")
   linked = (
     await session.execute(
       # The bank's own time stays.

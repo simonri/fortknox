@@ -30,6 +30,7 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.reconciliation import service as reconciliation_service
 from api.sie import service as sie_service
+from api.tests.invoicing.owner_fakes import is_sandbox_company as _is_sandbox_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.ledger.owner_fakes import guard_sandbox as _guard_sandbox
 from api.tests.ledger.owner_fakes import session_failure_response as _session_failure_response
@@ -203,6 +204,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, invoices_service, "is_invoice_payment_account_currency", is_invoice_payment_account_currency)
   fake_if_stubbed(monkeypatch, sie_service, "sync_mapped_accounts", sync_mapped_accounts)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", _guard_sandbox)
+  fake_if_stubbed(monkeypatch, onboarding_service, "is_sandbox_company", _is_sandbox_company)
 
 
 @pytest.fixture(autouse=True)
