@@ -13440,34 +13440,6 @@ export type BookSetoffResponses = {
   200: unknown;
 };
 
-export type GetKu10Data = {
-  body?: never;
-  path: {
-    /**
-     * Year
-     */
-    year: string;
-  };
-  query?: never;
-  url: "/salary/ku/{year}";
-};
-
-export type GetKu10Errors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetKu10Error = GetKu10Errors[keyof GetKu10Errors];
-
-export type GetKu10Responses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type GetAgiXmlData = {
   body?: never;
   path: {
@@ -13519,6 +13491,35 @@ export type GetSalaryPain001Error =
   GetSalaryPain001Errors[keyof GetSalaryPain001Errors];
 
 export type GetSalaryPain001Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSalaryPain001VersionData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/pain001";
+};
+
+export type CreateSalaryPain001VersionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateSalaryPain001VersionError =
+  CreateSalaryPain001VersionErrors[keyof CreateSalaryPain001VersionErrors];
+
+export type CreateSalaryPain001VersionResponses = {
   /**
    * Successful Response
    */
@@ -13609,6 +13610,49 @@ export type GetSalaryBankListPdfResponses = {
    * Successful Response
    */
   200: unknown;
+};
+
+export type GetPaymentAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/payment-account";
+};
+
+export type GetPaymentAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PaySalaryViaBankData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/pay-via-bank";
+};
+
+export type PaySalaryViaBankErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PaySalaryViaBankError =
+  PaySalaryViaBankErrors[keyof PaySalaryViaBankErrors];
+
+export type PaySalaryViaBankResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
 };
 
 export type GetRunUnderlagPdfData = {
@@ -13874,35 +13918,6 @@ export type UpdateEmployeeResponses = {
   200: unknown;
 };
 
-export type GetPayrollConfigData = {
-  body?: never;
-  path: {
-    /**
-     * Year
-     */
-    year: string;
-  };
-  query?: never;
-  url: "/salary/payroll-config/{year}";
-};
-
-export type GetPayrollConfigErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetPayrollConfigError =
-  GetPayrollConfigErrors[keyof GetPayrollConfigErrors];
-
-export type GetPayrollConfigResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type DeleteAbsenceData = {
   body?: never;
   path: {
@@ -13981,6 +13996,106 @@ export type UpsertAbsenceErrors = {
 export type UpsertAbsenceError = UpsertAbsenceErrors[keyof UpsertAbsenceErrors];
 
 export type UpsertAbsenceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetForaReportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/fora";
+};
+
+export type GetForaReportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPremiumRulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/premium-rules";
+};
+
+export type ListPremiumRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreatePremiumRuleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/premium-rules";
+};
+
+export type CreatePremiumRuleResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeletePremiumRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/salary/premium-rules/{rule_id}";
+};
+
+export type DeletePremiumRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeletePremiumRuleError =
+  DeletePremiumRuleErrors[keyof DeletePremiumRuleErrors];
+
+export type DeletePremiumRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdatePremiumRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/salary/premium-rules/{rule_id}";
+};
+
+export type UpdatePremiumRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdatePremiumRuleError =
+  UpdatePremiumRuleErrors[keyof UpdatePremiumRuleErrors];
+
+export type UpdatePremiumRuleResponses = {
   /**
    * Successful Response
    */
@@ -15036,20 +15151,6 @@ export type KommunerResponses = {
   200: unknown;
 };
 
-export type LookupData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/salary/tax-tables/lookup";
-};
-
-export type LookupResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type StatusData = {
   body?: never;
   path?: never;
@@ -15058,6 +15159,48 @@ export type StatusData = {
 };
 
 export type StatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReconcileVacationLiabilityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/vacation-liability/reconcile";
+};
+
+export type ReconcileVacationLiabilityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVacationLiabilityMethodData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/vacation-liability/method";
+};
+
+export type GetVacationLiabilityMethodResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetVacationLiabilityMethodData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/vacation-liability/method";
+};
+
+export type SetVacationLiabilityMethodResponses = {
   /**
    * Successful Response
    */

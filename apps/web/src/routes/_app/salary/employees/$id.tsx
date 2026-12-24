@@ -5,6 +5,7 @@
 // router is useAppRouter, next-intl is use-intl, and the id comes from the route's params instead of use(params).
 
 import { Button } from "@fortknox/ui/components/button";
+import { Checkbox } from "@fortknox/ui/components/checkbox";
 import {
   DestructiveConfirmDialog,
   useDestructiveConfirm,
@@ -19,9 +20,16 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  holdEscapeWhileUnsaved,
+  useEditedSinceOpen,
 } from "@fortknox/ui/components/dialog";
 import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
+import {
+  PageHeaderBelow,
+  PageHeaderParent,
+} from "@fortknox/ui/components/page-header";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
 import {
   Select,
   SelectContent,
@@ -29,35 +37,47 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute } from "@tanstack/react-router";
-import { Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import LineDimensionFields from "@/components/dimensions/LineDimensionFields";
+import { ArrowDownOnSquareIcon } from "@/components/icons";
 import { EmployeeBenefitsPanel } from "@/components/salary/EmployeeBenefitsPanel";
 import { EmployeeRecurringLinesPanel } from "@/components/salary/EmployeeRecurringLinesPanel";
 import EmployeeTaxCard, {
   type EmployeeTaxValue,
 } from "@/components/salary/EmployeeTaxCard";
 import { OpeningBalancesPanel } from "@/components/salary/OpeningBalancesPanel";
+import SemestertillaggRateInput from "@/components/salary/SemestertillaggRateInput";
 import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError, NotFoundState } from "@/components/ui/empty-state";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { useAppRouter } from "@/lib/navigation/app-router";
-import { useCompanySettings } from "@/lib/reference-data/hooks";
-import { clearableField } from "@/lib/salary/clearable-field";
-import { jamkningPatch } from "@/lib/salary/jamkning-patch";
 import {
   checkEmployeeAccountChecksum,
   isValidClearing,
   lookupBankByClearing,
   normalizeBankNumber,
   validateEmployeeBankAccount,
-} from "@/lib/salary/payment/bank-account";
+} from "@/lib/payments/bank-account";
+import { useCompanySettings } from "@/lib/reference-data/hooks";
+import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
+import { clearableField } from "@/lib/salary/clearable-field";
 import {
+  SAMMALONEREGELN_KOLLEKTIVAVTAL_KEY,
+  sammaloneregelnDegreeChange,
+} from "@/lib/salary/employee-update-rules";
+import { extraTaxPatch } from "@/lib/salary/extra-tax";
+import { jamkningPatch } from "@/lib/salary/jamkning-patch";
+import { daysOffPerYear } from "@/lib/salary/vacation-net-days";
+import {
+  semestertillaggRateFromPercentInput,
+  semestertillaggRateToPercent,
+  vacationDaysFromInput,
   vacationPayRateFromPercentInput,
   vacationPayRateToPercent,
 } from "@/lib/salary/vacation-pay-rate";
@@ -87,8 +107,7 @@ const F_SKATT_LABELS: Record<string, string> = {
 
 // Section headers inside the edit dialog (same idiom as NewEmployeeDialog:
 // borderless sections split by hairline dividers, no per-section cards).
-const SECTION_HEADER =
-  "text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+const SECTION_HEADER = "text-xs font-semibold text-muted-foreground";
 
 function RequiredMark() {
   return <span className="text-destructive ml-0.5">*</span>;
@@ -105,18 +124,34 @@ function EmployeeDetailRoute() {
 
 function EmployeeDetailPage({ id }: { id: string }) {
   const t = useTranslations("salary_employee");
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
   const router = useAppRouter();
   const { toast } = useToast();
   const { canWrite } = useCanWrite();
   const { dialogProps, confirm: confirmAction } = useDestructiveConfirm();
   const [employee, setEmployee] = useState<EmployeeMasked | null>(null);
   const [loading, setLoading] = useState(true);
+  // The employee could not be read (not a 404): the page says so with
+  // "Försök igen" instead of claiming the employee does not exist.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [reactivating, setReactivating] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const { edited: editFormEdited, editProps: editFormProps } =
+    useEditedSinceOpen();
   const [employmentType, setEmploymentType] = useState("employee");
+  const [personnelCategory, setPersonnelCategory] = useState("tjansteman");
   const [salaryType, setSalaryType] = useState("monthly");
   const [vacationRule, setVacationRule] = useState("procentregeln");
+  // Controlled so the below-0,43 % warning follows the typed value. crm#1529
+  const [semestertillaggInput, setSemestertillaggInput] = useState("");
+  // The typed sysselsättningsgrad, watched so a change on a sammalöneregeln
+  // employee offers its two ways out before the save (semesterlagen 16 §).
+  const [degreeInput, setDegreeInput] = useState("");
+  const [kollektivavtalConfirmed, setKollektivavtalConfirmed] = useState(false);
   const [clearing, setClearing] = useState("");
   const [account, setAccount] = useState("");
   // Suppress the soft check-digit warning while the bank fields are focused.
@@ -135,8 +170,14 @@ function EmployeeDetailPage({ id }: { id: string }) {
   // its children on close).
   function syncFormState(data: EmployeeMasked) {
     setEmploymentType(data.employment_type);
+    setPersonnelCategory(data.personnel_category || "tjansteman");
     setSalaryType(data.salary_type || "monthly");
     setVacationRule(data.vacation_rule || "procentregeln");
+    setSemestertillaggInput(
+      String(semestertillaggRateToPercent(data.semestertillagg_rate)),
+    );
+    setDegreeInput(String(data.employment_degree ?? 100));
+    setKollektivavtalConfirmed(false);
     setClearing(data.clearing_number || "");
     setAccount(data.bank_account_number || "");
     setDimensions(data.default_dimensions ?? {});
@@ -144,16 +185,17 @@ function EmployeeDetailPage({ id }: { id: string }) {
 
   useEffect(() => {
     async function load() {
-      const res = await apiFetch(`/salary/employees/${id}`);
-      if (res.ok) {
+      const res = await apiFetch(`/salary/employees/${id}`).catch(() => null); // unreachable: loadFailed below
+      if (res?.ok) {
         const { data } = await res.json();
         setEmployee(data);
         syncFormState(data);
       }
+      setLoadFailed(!res || (!res.ok && res.status !== 404));
       setLoading(false);
     }
     load();
-  }, [id]);
+  }, [id, loadAttempt]);
 
   function setDimension(dimNo: string, code: string | null) {
     setDimensions((prev) => {
@@ -163,6 +205,18 @@ function EmployeeDetailPage({ id }: { id: string }) {
       else delete next[dimNo];
       return next;
     });
+  }
+
+  // The server's rule (lib/salary/employee-update-rules.ts) on the form's
+  // state: non-null while the save would change the sysselsättningsgrad of an
+  // employee who stays on sammalöneregeln.
+  function pendingSammaloneregelnChange() {
+    const typed = Number.parseFloat(degreeInput);
+    if (!employee || !Number.isFinite(typed)) return null;
+    return sammaloneregelnDegreeChange(
+      employee as unknown as Record<string, unknown>,
+      { employment_degree: typed, vacation_rule: vacationRule },
+    );
   }
 
   function openEdit() {
@@ -196,13 +250,49 @@ function EmployeeDetailPage({ id }: { id: string }) {
       }
     }
 
+    // Semesterlagen 16 § andra stycket 3-4: the server refuses this save
+    // unless the rule moves to procentregeln or a kollektivavtal is confirmed.
+    const sammaloneregelnChange = pendingSammaloneregelnChange();
+    if (sammaloneregelnChange && !kollektivavtalConfirmed) {
+      toast({
+        title: t("detail_update_failed"),
+        description: t("form_sammaloneregeln_degree_choice_required"),
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSaving(true);
 
     const form = new FormData(e.currentTarget);
+    // Fora code (lib/salary/fora/markup.ts): edited for employees only, seeded
+    // from the row like the contact fields. Leaving 'employee' clears it:
+    // owners and board members are never marked up at Fora, and a code they
+    // cannot see would refuse the save.
+    const foraFields =
+      employmentType === "employee"
+        ? {
+            fora_fok_id: clearableField(
+              form.get("fora_fok_id"),
+              employee?.fora_fok_id,
+            ),
+            fora_fok_start_date: clearableField(
+              form.get("fora_fok_start_date"),
+              employee?.fora_fok_start_date,
+            ),
+          }
+        : employee?.fora_fok_id
+          ? { fora_fok_id: null, fora_fok_start_date: null }
+          : {};
     const body: Record<string, unknown> = {
       first_name: form.get("first_name") as string,
       last_name: form.get("last_name") as string,
       employment_type: employmentType,
+      // Shown (and sent) for employees only: owners and board members book on
+      // their own accounts whatever it says, so a hidden field changes nothing.
+      personnel_category:
+        employmentType === "employee" ? personnelCategory : undefined,
+      ...foraFields,
       employment_start: (form.get("employment_start") as string) || undefined,
       // Optional fields seeded from the row: emptying one sends null, which
       // clears the column (#3008). Before, the emptied value was omitted and
@@ -235,6 +325,8 @@ function EmployeeDetailPage({ id }: { id: string }) {
       // phone number never wipes a stored beslut. Guarded on `tax` so a card
       // that has not reported yet sends nothing.
       ...(tax ? jamkningPatch(tax) : {}),
+      // Förhöjt skatteavdrag: same rule, sent only when visible and edited.
+      ...(tax ? extraTaxPatch(tax) : {}),
       // Contact and bank inputs are always rendered and seeded from the row,
       // so emptying one clears it (null), like the slutdatum above. The tax
       // card's municipality/table stay sparse: they are hidden outside
@@ -259,17 +351,28 @@ function EmployeeDetailPage({ id }: { id: string }) {
         employee?.bank_account_number,
       ),
       vacation_rule: vacationRule,
+      // 0 is a real value (vacation_rule none); only an empty field is "unchanged".
       vacation_days_per_year:
-        // biome-ignore lint/correctness/useParseIntRadix: verbatim from Accounted, which parsed without a radix
-        Number.parseInt(form.get("vacation_days_per_year") as string) ||
-        undefined,
+        vacationDaysFromInput(form.get("vacation_days_per_year")) ?? undefined,
       // Always sent: an empty field (or a rule that hides it) clears the
       // kollektivavtal rate back to the statutory one.
       vacation_pay_rate: vacationPayRateFromPercentInput(
         form.get("vacation_pay_rate"),
       ),
+      // Sent only while the field is visible (sammalöneregeln, the one rule
+      // that reads it); an empty field is the statutory 0,43 %. Hidden, the
+      // stored rate is kept. crm#1529
+      semestertillagg_rate:
+        vacationRule === "sammaloneregeln"
+          ? semestertillaggRateFromPercentInput(
+              form.get("semestertillagg_rate"),
+            )
+          : undefined,
       // Always sent: {} clears the employee's default dimensions.
       default_dimensions: dimensions,
+      // Only with a changed degree on sammalöneregeln: recorded in audit_log.
+      [SAMMALONEREGELN_KOLLEKTIVAVTAL_KEY]:
+        sammaloneregelnChange && kollektivavtalConfirmed ? true : undefined,
     };
 
     // Include salary field matching the current salary_type
@@ -292,6 +395,8 @@ function EmployeeDetailPage({ id }: { id: string }) {
       setEmployee(data);
       syncFormState(data);
       setIsEditOpen(false);
+      // A renamed or re-rated employee shows in every roster picker at once.
+      void invalidateReferenceData("ref:employees");
       toast({ title: t("detail_updated") });
     } else {
       const result = await res.json();
@@ -326,6 +431,7 @@ function EmployeeDetailPage({ id }: { id: string }) {
         method: "DELETE",
       });
       if (res.ok) {
+        void invalidateReferenceData("ref:employees");
         toast({ title: t("detail_deactivated") });
         router.push("/salary/employees");
       } else {
@@ -348,17 +454,72 @@ function EmployeeDetailPage({ id }: { id: string }) {
     }
   }
 
+  // The way back from "Inaktivera": the same PATCH the edit form uses, with
+  // only the flag. Nothing else was changed by the deactivation, so nothing
+  // else needs restoring. Stays on the page: the employee is visible again.
+  async function handleReactivate() {
+    if (reactivating) return;
+    setReactivating(true);
+    try {
+      const res = await apiFetch(`/salary/employees/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: true }),
+      });
+      if (res.ok) {
+        const { data } = await res.json();
+        setEmployee(data);
+        syncFormState(data);
+        void invalidateReferenceData("ref:employees");
+        toast({
+          title: t("detail_reactivated"),
+          description: t("detail_reactivated_description"),
+        });
+      } else {
+        const result = await res.json().catch(() => null);
+        toast({
+          title: t("detail_reactivate_failed"),
+          description: getErrorMessage(result, {
+            context: "salary",
+            statusCode: res.status,
+          }),
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setReactivating(false);
+    }
+  }
+
   if (loading) {
     return (
-      <div className="space-y-6">
+      <LateReveal className="space-y-6">
         <Skeleton className="h-9 w-60" />
         <Skeleton className="rounded-lg h-64" />
-      </div>
+      </LateReveal>
+    );
+  }
+
+  if (!employee && loadFailed) {
+    return (
+      <LoadError
+        title={t("detail_load_failed")}
+        onRetry={() => {
+          setLoading(true);
+          setLoadAttempt((n) => n + 1);
+        }}
+      />
     );
   }
 
   if (!employee) {
-    return <p className="text-muted-foreground">{t("detail_not_found")}</p>;
+    return (
+      <NotFoundState
+        title={t("detail_not_found")}
+        backHref="/salary/employees"
+        backLabel={tCommon("back_to_list")}
+      />
+    );
   }
 
   const bankName = lookupBankByClearing(clearing);
@@ -390,6 +551,13 @@ function EmployeeDetailPage({ id }: { id: string }) {
     .sort((a, b) => Number(a) - Number(b))
     .map((k) => savedDimensions[k])
     .join(" · ");
+  // Under five workdays a week the paid days are taken as fewer days off
+  // (25 paid days are 20 days off at four days a week, semesterlagen 12 a §).
+  const vacationDaysOff = daysOffPerYear(
+    employee.vacation_days_per_year,
+    employee.workdays_per_week,
+  );
+  const sammaloneregelnChoice = pendingSammaloneregelnChange();
   const salaryValue =
     employee.salary_type === "hourly"
       ? employee.hourly_rate != null
@@ -406,46 +574,77 @@ function EmployeeDetailPage({ id }: { id: string }) {
       })
     : null;
 
+  const employeeFacts = (
+    <>
+      <span className="tabular-nums">{employee.personnummer_masked}</span>
+      {" · "}
+      {t(EMPLOYMENT_LABEL_KEYS[employee.employment_type])}
+      {!employee.is_active && (
+        <>
+          {" · "}
+          <span className="text-foreground">{t("detail_inactive")}</span>
+        </>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-8 stagger-enter">
       {/* Header: serif name over a quiet personnummer/type kicker, quiet actions right */}
       <div>
-        <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="page-header page-header-wrap flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="page-header-lead min-w-0">
-            <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-              {employee.first_name} {employee.last_name}
-            </h1>
-            <p className="page-header-meta mt-1 text-sm text-muted-foreground">
-              <span className="tabular-nums">
-                {employee.personnummer_masked}
-              </span>
-              {" · "}
-              {t(EMPLOYMENT_LABEL_KEYS[employee.employment_type])}
+            <div className="flex items-center gap-2">
+              <PageHeaderParent
+                label={tNav("employees")}
+                href="/salary/employees"
+              />
+              <h1 className="page-header-title">
+                {employee.first_name} {employee.last_name}
+              </h1>
+            </div>
+            {/* On a phone the bar has no room for this: it is the first line under the bar (PageHeaderBelow). */}
+            <p
+              data-below=""
+              className="page-header-meta mt-1 text-sm text-muted-foreground"
+            >
+              {employeeFacts}
             </p>
           </div>
 
           {canWrite && (
-            <div className="page-header-action flex shrink-0 items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={openEdit}
-                className="text-muted-foreground hover:text-foreground"
-              >
+            <PageHeaderActions className="page-header-action flex shrink-0 items-center gap-2">
+              {/* The quiet one first, the page's main action last (V7). */}
+              {employee.is_active ? (
+                <Button
+                  variant="ghost"
+                  size="toolbar"
+                  onClick={handleDeactivate}
+                  disabled={deactivating}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  {t("detail_deactivate")}
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="toolbar"
+                  onClick={handleReactivate}
+                  loading={reactivating}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  {t("detail_reactivate")}
+                </Button>
+              )}
+              <Button variant="outline" size="toolbar" onClick={openEdit}>
                 {t("detail_edit")}
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleDeactivate}
-                disabled={deactivating}
-                className="text-muted-foreground hover:text-destructive"
-              >
-                {t("detail_deactivate")}
-              </Button>
-            </div>
+            </PageHeaderActions>
           )}
         </div>
+        <PageHeaderBelow>
+          <p>{employeeFacts}</p>
+        </PageHeaderBelow>
       </div>
 
       <DetailSection kicker={t("form_personal_info")}>
@@ -480,6 +679,27 @@ function EmployeeDetailPage({ id }: { id: string }) {
       </DetailSection>
 
       <DetailSection kicker={t("form_employment_salary")}>
+        {employee.employment_type === "employee" && (
+          <DefRow label={t("form_personnel_category")}>
+            {t(
+              employee.personnel_category === "arbetare"
+                ? "form_personnel_category_arbetare"
+                : "form_personnel_category_tjansteman",
+            )}
+          </DefRow>
+        )}
+        {employee.employment_type === "employee" && employee.fora_fok_id && (
+          <DefRow label={t("form_fora_fok_id")}>
+            <span className="tabular-nums">
+              {t("detail_fora_code", {
+                code: employee.fora_fok_id,
+                date: employee.fora_fok_start_date
+                  ? formatDate(employee.fora_fok_start_date)
+                  : "",
+              })}
+            </span>
+          </DefRow>
+        )}
         <DefRow label={t("form_employment_start")}>
           {employee.employment_start ? (
             <span className="tabular-nums">
@@ -536,11 +756,27 @@ function EmployeeDetailPage({ id }: { id: string }) {
           <span className="tabular-nums">
             {employee.vacation_days_per_year}
           </span>
+          {vacationDaysOff !== employee.vacation_days_per_year && (
+            <span className="text-muted-foreground">
+              {" · "}
+              {t("detail_vacation_days_off", {
+                days: vacationDaysOff,
+                workdays: employee.workdays_per_week ?? 5,
+              })}
+            </span>
+          )}
         </DefRow>
         {employee.vacation_pay_rate != null && (
           <DefRow label={t("form_vacation_pay_rate")}>
             <span className="tabular-nums">
               {vacationPayRateToPercent(employee.vacation_pay_rate)} %
+            </span>
+          </DefRow>
+        )}
+        {employee.vacation_rule === "sammaloneregeln" && (
+          <DefRow label={t("form_semestertillagg_rate")}>
+            <span className="tabular-nums">
+              {semestertillaggRateToPercent(employee.semestertillagg_rate)} %
             </span>
           </DefRow>
         )}
@@ -559,7 +795,7 @@ function EmployeeDetailPage({ id }: { id: string }) {
         kicker={t("tax_title")}
         aside={
           fSkattVerifiedLabel ? (
-            <span className="text-[11px] tabular-nums text-muted-foreground">
+            <span className="text-xs tabular-nums text-muted-foreground">
               {fSkattVerifiedLabel}
             </span>
           ) : undefined
@@ -604,6 +840,23 @@ function EmployeeDetailPage({ id }: { id: string }) {
                 </span>
               )}
             </>
+          ) : (
+            <DefEmpty />
+          )}
+        </DefRow>
+        <DefRow label={t("tax_extra_label")}>
+          {employee.extra_tax_amount != null ? (
+            <span className="tabular-nums">
+              {t("tax_extra_detail_amount", {
+                amount: formatCurrency(employee.extra_tax_amount),
+              })}
+            </span>
+          ) : employee.extra_tax_percentage != null ? (
+            <span className="tabular-nums">
+              {t("tax_extra_detail_percentage", {
+                percentage: employee.extra_tax_percentage,
+              })}
+            </span>
           ) : (
             <DefEmpty />
           )}
@@ -665,26 +918,38 @@ function EmployeeDetailPage({ id }: { id: string }) {
           benefits and opening balances write to their own endpoints, so the
           "Spara ändringar" in the edit dialog never touches them. */}
       <EmployeeBenefitsPanel employeeId={id} canWrite={canWrite} />
-      <EmployeeRecurringLinesPanel employeeId={id} canWrite={canWrite} />
+      <EmployeeRecurringLinesPanel
+        employeeId={id}
+        canWrite={canWrite}
+        employmentType={employee.employment_type}
+        personnelCategory={employee.personnel_category}
+      />
       <OpeningBalancesPanel employeeId={id} canWrite={canWrite} />
 
       <DestructiveConfirmDialog {...dialogProps} />
 
       {/* Edit dialog: the employee form, sectioned by hairline dividers like
-          NewEmployeeDialog. Closing is explicit (header X or Avbryt): the
-          municipality combobox and dimension pickers portal outside the
-          dialog, so a backdrop click or stray Escape must not discard edits. */}
+          NewEmployeeDialog. Escape closes it while nothing has been changed
+          since it opened (it opens filled with the saved row, so "changed
+          since open" decides: useEditedSinceOpen); after a change, closing is
+          explicit (header X or Avbryt), so a stray Escape never discards
+          edits. A backdrop click never closes it. */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent
-          className="sm:max-w-3xl max-h-[95dvh] sm:max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden"
-          onEscapeKeyDown={(e) => e.preventDefault()}
+          size="wide"
+          className="flex flex-col p-0 gap-0 overflow-hidden"
+          onEscapeKeyDown={(e) => holdEscapeWhileUnsaved(e, editFormEdited())}
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
         >
-          <DialogHeader className="border-b border-border px-6 pb-4 pt-6">
+          <DialogHeader className="border-b-hairline px-6 pb-4 pt-6">
             <DialogTitle>{t("detail_edit_dialog_title")}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
+          <form
+            {...editFormProps}
+            onSubmit={handleSave}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               <div className="divide-y divide-border">
                 {/* Person & kontakt - name, contact, and address */}
@@ -805,6 +1070,69 @@ function EmployeeDetailPage({ id }: { id: string }) {
                         </SelectContent>
                       </Select>
                     </div>
+                    {employmentType === "employee" && (
+                      <div className="space-y-2">
+                        <Label htmlFor="personnel_category">
+                          {t("form_personnel_category")}
+                        </Label>
+                        <Select
+                          value={personnelCategory}
+                          onValueChange={setPersonnelCategory}
+                          disabled={!canWrite}
+                        >
+                          <SelectTrigger id="personnel_category">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="tjansteman">
+                              {t("form_personnel_category_tjansteman")}
+                            </SelectItem>
+                            <SelectItem value="arbetare">
+                              {t("form_personnel_category_arbetare")}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {t("form_personnel_category_hint")}
+                        </p>
+                      </div>
+                    )}
+                    {employmentType === "employee" && (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="fora_fok_id">
+                            {t("form_fora_fok_id")}
+                          </Label>
+                          <Input
+                            id="fora_fok_id"
+                            name="fora_fok_id"
+                            defaultValue={employee.fora_fok_id ?? ""}
+                            placeholder="FOK306834"
+                            autoCapitalize="characters"
+                            maxLength={9}
+                            disabled={!canWrite}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            {t("form_fora_fok_id_hint")}
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="fora_fok_start_date">
+                            {t("form_fora_fok_start_date")}
+                          </Label>
+                          <Input
+                            id="fora_fok_start_date"
+                            name="fora_fok_start_date"
+                            type="date"
+                            defaultValue={employee.fora_fok_start_date ?? ""}
+                            disabled={!canWrite}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            {t("form_fora_fok_start_date_hint")}
+                          </p>
+                        </div>
+                      </>
+                    )}
                     <div className="space-y-2">
                       <Label htmlFor="employment_degree">
                         {t("form_employment_degree")}
@@ -816,6 +1144,7 @@ function EmployeeDetailPage({ id }: { id: string }) {
                         defaultValue={employee.employment_degree}
                         min="1"
                         max="100"
+                        onChange={(e) => setDegreeInput(e.target.value)}
                         disabled={!canWrite}
                       />
                       <p className="text-xs text-muted-foreground">
@@ -851,7 +1180,7 @@ function EmployeeDetailPage({ id }: { id: string }) {
                         defaultValue={employee.workdays_per_week ?? 5}
                         min="1"
                         max="7"
-                        step="1"
+                        step="0.01"
                         disabled={!canWrite}
                       />
                     </div>
@@ -982,6 +1311,45 @@ function EmployeeDetailPage({ id }: { id: string }) {
                           {t("form_vacation_semesterersattning_hint")}
                         </p>
                       )}
+                      {sammaloneregelnChoice && (
+                        <div className="space-y-2">
+                          <AttnLine
+                            action={
+                              canWrite
+                                ? {
+                                    label: t(
+                                      "form_sammaloneregeln_degree_switch",
+                                    ),
+                                    onClick: () =>
+                                      setVacationRule("procentregeln"),
+                                  }
+                                : undefined
+                            }
+                          >
+                            {t("form_sammaloneregeln_degree_changed", {
+                              from: sammaloneregelnChoice.from,
+                              to: sammaloneregelnChoice.to,
+                            })}
+                          </AttnLine>
+                          <div className="flex items-start gap-2">
+                            <Checkbox
+                              id="sammaloneregeln_kollektivavtal"
+                              checked={kollektivavtalConfirmed}
+                              onCheckedChange={(checked) =>
+                                setKollektivavtalConfirmed(checked === true)
+                              }
+                              disabled={!canWrite}
+                              className="mt-0.5"
+                            />
+                            <Label
+                              htmlFor="sammaloneregeln_kollektivavtal"
+                              className="text-xs font-normal leading-5 text-muted-foreground"
+                            >
+                              {t("form_sammaloneregeln_kollektivavtal_confirm")}
+                            </Label>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="vacation_days_per_year">
@@ -991,13 +1359,15 @@ function EmployeeDetailPage({ id }: { id: string }) {
                         id="vacation_days_per_year"
                         name="vacation_days_per_year"
                         type="number"
-                        min="25"
+                        min={vacationRule === "none" ? 0 : 25}
                         max="40"
                         defaultValue={employee.vacation_days_per_year}
                         disabled={!canWrite}
                       />
                       <p className="text-xs text-muted-foreground">
-                        {t("form_vacation_days_hint")}
+                        {vacationRule === "none"
+                          ? t("form_vacation_days_hint_none")
+                          : t("form_vacation_days_hint")}
                       </p>
                     </div>
                     {(vacationRule === "procentregeln" ||
@@ -1022,6 +1392,18 @@ function EmployeeDetailPage({ id }: { id: string }) {
                         <p className="text-xs text-muted-foreground">
                           {t("form_vacation_pay_rate_hint")}
                         </p>
+                      </div>
+                    )}
+                    {vacationRule === "sammaloneregeln" && (
+                      <div className="space-y-2">
+                        <Label htmlFor="semestertillagg_rate">
+                          {t("form_semestertillagg_rate")}
+                        </Label>
+                        <SemestertillaggRateInput
+                          value={semestertillaggInput}
+                          onChange={setSemestertillaggInput}
+                          disabled={!canWrite}
+                        />
                       </div>
                     )}
                   </div>
@@ -1062,6 +1444,9 @@ function EmployeeDetailPage({ id }: { id: string }) {
                       jamkning_percentage: employee.jamkning_percentage ?? null,
                       jamkning_valid_from: employee.jamkning_valid_from ?? null,
                       jamkning_valid_to: employee.jamkning_valid_to ?? null,
+                      extra_tax_amount: employee.extra_tax_amount ?? null,
+                      extra_tax_percentage:
+                        employee.extra_tax_percentage ?? null,
                     }}
                   />
                   {fSkattVerifiedLabel && (
@@ -1140,7 +1525,7 @@ function EmployeeDetailPage({ id }: { id: string }) {
 
             {/* Solid footer outside the scroll area: always visible, never
                 overlaps content (the body above scrolls independently). */}
-            <div className="flex justify-end gap-3 border-t border-border bg-background px-6 py-4">
+            <div className="flex justify-end gap-3 border-t-hairline bg-background px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
@@ -1149,7 +1534,7 @@ function EmployeeDetailPage({ id }: { id: string }) {
                 {t("form_cancel")}
               </Button>
               <Button type="submit" disabled={saving || !canWrite}>
-                <Save className="mr-2 h-4 w-4" />
+                <ArrowDownOnSquareIcon className="h-4 w-4" />
                 {saving ? t("form_saving") : t("detail_save_changes")}
               </Button>
             </div>

@@ -13,7 +13,8 @@ from api.common.port_stub import PortStub
 
 def get_digital_mailbox_providers() -> dict[str, Any]:
   """providers.ts getDigitalMailboxProviders: the configured providers by id ('kivra', 'billo'), each with `receiver`
-  (a MailboxReceiver, or None) and `config` (`webhookSecret` among it). A provider without configuration is absent."""
+  (a MailboxReceiver, or None), `sender` (a MailboxSender, or None, its members in snake_case) and `config`
+  (`webhookSecret` among it). A provider without configuration is absent."""
   raise PortStub("src/lib/digital-mailboxes/providers.ts:getDigitalMailboxProviders")
 
 
@@ -64,3 +65,36 @@ async def on_kivra_integration_created(session: AsyncSession, event: dict[str, A
 async def on_kivra_integration_deleted(session: AsyncSession, company_key: str) -> int:
   """connect.ts onKivraIntegrationDeleted: end the receiving connections of this Kivra company key; answers how many."""
   raise PortStub("src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted")
+
+
+async def get_connection(session: AsyncSession, company_id: Any, provider: str) -> dict[str, Any] | None:
+  """connections.ts getConnection: the company's digital_mailbox_connections row for the provider, or None; raises on a
+  failed read."""
+  raise PortStub("src/lib/digital-mailboxes/connections.ts:getConnection")
+
+
+def is_active_sender(connection: dict[str, Any] | None) -> bool:
+  """sending-not-active.ts isActiveSender: sending switched on (send_state 'active') with a tenant_ref."""
+  raise PortStub("src/lib/digital-mailboxes/sending-not-active.ts:isActiveSender")
+
+
+def sending_not_active_refusal(provider: str, connection: dict[str, Any] | None) -> dict[str, Any]:
+  """sending-not-active.ts sendingNotActiveRefusal: `{code, details: {state}, messageSv, messageEn, remediation}`, code
+  DIGITAL_MAILBOX_SENDING_NOT_ACTIVE and state 'off', 'pending' or 'rejected'."""
+  raise PortStub("src/lib/digital-mailboxes/sending-not-active.ts:sendingNotActiveRefusal")
+
+
+def personnummer12(value: str | None) -> str | None:
+  """identifiers.ts personnummer12: the twelve-digit personnummer, or None when the value is not a valid one."""
+  raise PortStub("src/lib/digital-mailboxes/identifiers.ts:personnummer12")
+
+
+def payslip_employer_contact(employer: dict[str, str | None]) -> dict[str, str] | None:
+  """identifiers.ts payslipEmployerContact: the employer's address, email and phone as a payslip carries them, or None
+  while any of them is missing or not usable."""
+  raise PortStub("src/lib/digital-mailboxes/identifiers.ts:payslipEmployerContact")
+
+
+def phone_to_e164(raw: str | None) -> str | None:
+  """identifiers.ts phoneToE164: a phone number as E.164 (+46...), or None when it is not one."""
+  raise PortStub("src/lib/digital-mailboxes/identifiers.ts:phoneToE164")

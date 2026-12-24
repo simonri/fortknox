@@ -1,5 +1,5 @@
 """GET/POST /salary/runs (port of src/app/api/salary/runs/route.ts) and src/app/api/salary/runs/__tests__/route.test.ts
-(12 cases, POST one-click creation).
+(13 cases, POST one-click creation).
 
 The TS mocked createSalaryRunWithEmployees and runSalaryCalculation to assert the route's wiring. Here the real lib
 and calculation run against rows (Skatteverket is offline, 2026 tables come from the bundled fallback); the two race
@@ -7,13 +7,13 @@ cases and the failed calculation fake the lib in the endpoint module, as the TS 
 the list shape (PostgREST's embedded employee_count) and the year filter.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
-from api.events.bus import event_bus
+from api.common.error_messages import get_error_message
 from api.models.user import User
 from api.salary import create_run, run_calculation, run_list_endpoints
 from api.salary.create_run import SalaryRunExistsError
@@ -26,19 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 URL = "/salary/runs"
-
-
-@pytest.fixture
-def emitted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-  events: list[dict[str, Any]] = []
-  original = event_bus.emit
-
-  async def emit(evt: Any, *args: Any, **kwargs: Any) -> Any:
-    events.append({"type": evt.type, "payload": evt.payload.to_wire()})
-    return await original(evt, *args, **kwargs)
-
-  monkeypatch.setattr(event_bus, "emit", emit)
-  return events
 
 
 async def settings(session: AsyncSession, company: UUID, **values: Any) -> None:
@@ -127,7 +114,7 @@ class TestPostOneClickCreation:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await no_settings(session, company)
-    monkeypatch.setattr(run_list_endpoints, "_now", lambda: datetime(2026, 9, 21, 12, 0))
+    monkeypatch.setattr(run_list_endpoints, "_now", lambda: datetime(2026, 9, 21, 12, 0, tzinfo=UTC))
     res = await client.post(URL, json={})
     assert res.status_code == 201, res.text
     created = await run_for(session, company, 2026, 9)
@@ -141,6 +128,15 @@ class TestPostOneClickCreation:
     created = await run_for(session, company, 2026, 3)
     assert created is not None
     assert (str(created["payment_date"]), created["voucher_series"]) == ("2026-03-24", "B")
+
+  async def test_creates_a_chosen_earlier_month_with_the_pay_day_in_that_month(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    """crm#1001: the AGI period and the verifikat date are both read from payment_date."""
+    await settings(session, company, salary_pay_day=27)
+    res = await client.post(URL, json={"period_year": 2026, "period_month": 8})
+    assert res.status_code == 201, res.text
+    created = await run_for(session, company, 2026, 8)
+    assert created is not None
+    assert str(created["payment_date"]) == "2026-08-27"
 
   async def test_passes_explicit_deviation_period_dates_through_to_the_lib(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     res = await client.post(
@@ -194,9 +190,13 @@ class TestPostOneClickCreation:
     res = await client.post(URL, json={"period_year": 2026, "period_month": 6, "payment_date": "2026-06-25"})
     assert res.status_code == 409
     error = res.json()["error"]
-    assert error["code"] == "CONFLICT"
+    assert error["code"] == "SALARY_RUN_DUPLICATE_PERIOD"
+    assert error["message"] == "Det finns redan en lönekörning för 2026-06."
     assert error["details"] == {"reason": "salary_run_exists_for_period", "existingId": str(existing), "periodYear": 2026, "periodMonth": 6}
     assert await count(session, "SELECT count(*) FROM salary_runs WHERE company_id = :c", c=company) == 1
+    # The page shows the refusal through the shared error mapping.
+    assert get_error_message(res.json(), context="salary", status_code=409, locale="sv") == "Det finns redan en lönekörning för 2026-06."
+    assert get_error_message(res.json(), context="salary", status_code=409, locale="en") == "A salary run for that period already exists."
 
   async def test_maps_a_create_race_lib_message_to_409(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     async def race(*args: Any, **kwargs: Any) -> Any:
@@ -205,7 +205,9 @@ class TestPostOneClickCreation:
     monkeypatch.setattr(create_run, "create_salary_run_with_employees", race)
     res = await client.post(URL, json={"period_year": 2026, "period_month": 6, "payment_date": "2026-06-25"})
     assert res.status_code == 409
-    assert res.json()["error"]["details"] == {"reason": "salary_run_exists_for_period", "periodYear": 2026, "periodMonth": 6}
+    error = res.json()["error"]
+    assert (error["code"], error["message"]) == ("SALARY_RUN_DUPLICATE_PERIOD", "Det finns redan en lönekörning för 2026-06.")
+    assert error["details"] == {"reason": "salary_run_exists_for_period", "periodYear": 2026, "periodMonth": 6}
 
   async def test_puts_the_existing_run_id_in_the_409_when_the_lib_names_the_race_winner(
     self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
@@ -217,7 +219,7 @@ class TestPostOneClickCreation:
     res = await client.post(URL, json={"period_year": 2026, "period_month": 6, "payment_date": "2026-06-25"})
     assert res.status_code == 409
     error = res.json()["error"]
-    assert error["code"] == "CONFLICT"
+    assert error["code"] == "SALARY_RUN_DUPLICATE_PERIOD"
     assert (error["details"]["existingId"], error["details"]["existingStatus"]) == ("run-winner", "draft")
 
   async def test_still_returns_201_when_the_chained_calculation_fails(

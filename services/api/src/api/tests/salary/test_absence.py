@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/absence.test.ts (23 cases): api.salary.absence range expansion (weekend skipping,
+"""Port of src/lib/salary/__tests__/absence.test.ts (29 cases): api.salary.absence range expansion (weekend skipping,
 the 92-day cap), the natural-key upsert, the 24h-trigger mapping, range deletes with counts, and the register lock (a
 run in review/approved/paid/booked that already read the dates refuses the write, dry runs included).
 
@@ -14,7 +14,7 @@ from uuid import UUID
 import pytest
 from api.models.user import User
 from api.salary.absence import ABSENCE_RANGE_MAX_DAYS, delete_absence_range, expand_date_range, list_absence_days, upsert_absence_day, upsert_absence_range
-from api.tests.salary.conftest import count, insert_employee, insert_run, refuse
+from api.tests.salary.conftest import count, insert_employee, insert_run, insert_run_employee, refuse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,10 +30,12 @@ async def absence_rows(session: AsyncSession, employee_id: UUID) -> int:
   return await count(session, "SELECT count(*) FROM salary_absence_days WHERE employee_id = :e", e=employee_id)
 
 
-async def absence_day(session: AsyncSession, company: UUID, employee_id: UUID, day: str, absence_type: str = "sick") -> None:
+async def absence_day(
+  session: AsyncSession, company: UUID, employee_id: UUID, day: str, absence_type: str = "sick", carried_to_run_id: UUID | None = None
+) -> None:
   await session.execute(
-    text("INSERT INTO salary_absence_days (company_id, employee_id, absence_date, absence_type, hours) VALUES (:c, :e, :d, :t, 8)"),
-    {"c": company, "e": employee_id, "d": date.fromisoformat(day), "t": absence_type},
+    text("INSERT INTO salary_absence_days (company_id, employee_id, absence_date, absence_type, hours, carried_to_run_id) VALUES (:c, :e, :d, :t, 8, :r)"),
+    {"c": company, "e": employee_id, "d": date.fromisoformat(day), "t": absence_type, "r": carried_to_run_id},
   )
 
 
@@ -85,7 +87,7 @@ class TestUpsertAbsenceRange:
     )
     assert result["ok"] is True
     assert result["data"]["count"] == 5
-    assert result["data"]["days"][0] == {"absence_date": "2026-03-02", "absence_type": "vab", "hours": 4}
+    assert result["data"]["days"][0] == {"absence_date": "2026-03-02", "absence_type": "vab", "hours": 4, "carried_to_run_id": None}
     assert await absence_rows(session, eid) == 0
 
   async def test_refuses_dates_a_run_in_review_has_already_read(self, session: AsyncSession, user: User, company: UUID) -> None:
@@ -102,6 +104,8 @@ class TestUpsertAbsenceRange:
       "deviation_period_start": "2026-03-01",
       "deviation_period_end": "2026-03-31",
       "locked_dates": ["2026-03-02", "2026-03-03"],
+      "settled": False,
+      "reason": "run_not_settled",
     }
     assert await absence_rows(session, eid) == 0
 
@@ -206,13 +210,98 @@ class TestListAndDeleteAbsenceRange:
     assert result == {"ok": True, "data": {"deleted_count": 2}}
     assert await absence_rows(session, eid) == 2
 
-  async def test_refuses_a_range_delete_that_overlaps_a_locked_window(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_refuses_a_range_delete_when_a_row_in_it_was_read_by_a_calculated_run(self, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await insert_employee(session, company, user.id)
-    await absence_day(session, company, eid, "2026-03-30")
+    for day in ("2026-03-30", "2026-03-31", "2026-04-01"):
+      await absence_day(session, company, eid, day)
     run_id = await review_run_march(session, company, user)
     result: dict[str, Any] = await delete_absence_range(
       session, company_id=company, employee_id=str(eid), from_="2026-03-30", to="2026-04-02", absence_type="sick"
     )
     assert (result["ok"], result["code"]) == (False, "SALARY_REGISTER_DATES_LOCKED_BY_RUN")
     assert (result["details"]["salary_run_id"], result["details"]["locked_dates"]) == (str(run_id), ["2026-03-30", "2026-03-31"])
-    assert await absence_rows(session, eid) == 1
+    assert await absence_rows(session, eid) == 3
+
+  async def test_a_range_over_a_locked_window_with_nothing_registered_there_is_not_refused(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id)
+    await review_run_march(session, company, user)
+    result = await delete_absence_range(session, company_id=company, employee_id=str(eid), from_="2026-03-30", to="2026-04-02")
+    assert result == {"ok": True, "data": {"deleted_count": 0}}
+
+  async def test_deletes_a_late_day_carried_to_a_draft_run(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid, _, november = await october_paid_november_draft(session, company, user)
+    await absence_day(session, company, eid, "2026-10-19", absence_type="parental", carried_to_run_id=november)
+    result = await delete_absence_range(session, company_id=company, employee_id=str(eid), from_="2026-10-19", to="2026-10-19", absence_type="parental")
+    assert result == {"ok": True, "data": {"deleted_count": 1}}
+
+
+async def october_paid_november_draft(session: AsyncSession, company: UUID, user: User) -> tuple[UUID, UUID, UUID]:
+  """An employee paid monthly on October's booked run and on November's draft."""
+  eid = await insert_employee(session, company, user.id, monthly_salary=30000)
+  october = await insert_run(session, company, user.id, period_month=10, status="booked")
+  november = await insert_run(session, company, user.id, period_month=11)
+  for run in (october, november):
+    await insert_run_employee(session, company, run, eid)
+  return eid, october, november
+
+
+@pytest.mark.asyncio
+class TestLateDays:
+  """Absence known after its run was paid."""
+
+  async def test_refuses_a_new_day_a_booked_run_read_and_names_the_run_it_goes_to(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid, october, november = await october_paid_november_draft(session, company, user)
+    result = await upsert_absence_range(session, company_id=company, employee_id=str(eid), from_="2026-10-19", to="2026-10-23", absence_type="parental")
+    assert (result["ok"], result["code"]) == (False, "SALARY_REGISTER_DATES_LOCKED_BY_RUN")
+    details = result["details"]
+    assert (details["salary_run_id"], details["settled"], details["reason"]) == (str(october), True, "late_day_needs_later_run")
+    assert details["locked_dates"] == ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23"]
+    assert details["later_salary_run"] == {"salary_run_id": str(november), "status": "draft", "period_year": 2026, "period_month": 11}
+    assert await absence_rows(session, eid) == 0
+
+  async def test_registers_the_days_on_their_real_dates_carried_to_the_next_draft_run(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid, october, november = await october_paid_november_draft(session, company, user)
+    await session.execute(text("UPDATE salary_run_employees SET calculation_breakdown = '{}'"))
+    result = await upsert_absence_range(
+      session,
+      company_id=company,
+      employee_id=str(eid),
+      from_="2026-10-29",
+      to="2026-10-30",
+      absence_type="parental",
+      carried_to_run_id=str(november),
+    )
+    assert result["ok"] is True
+    assert [(d["absence_date"], d["carried_to_run_id"]) for d in result["data"]["days"]] == [("2026-10-29", str(november)), ("2026-10-30", str(november))]
+    # The run that now reads the days must be calculated again; the booked one keeps what it was calculated with.
+    cleared = (await session.execute(text("SELECT salary_run_id, calculation_breakdown IS NULL FROM salary_run_employees"))).all()
+    assert dict(tuple(r) for r in cleared) == {october: False, november: True}
+
+  async def test_previews_the_late_days_with_the_run_they_go_to(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid, _, november = await october_paid_november_draft(session, company, user)
+    result = await upsert_absence_range(
+      session,
+      company_id=company,
+      employee_id=str(eid),
+      from_="2026-10-30",
+      to="2026-11-02",
+      absence_type="vab",
+      carried_to_run_id=str(november),
+      dry_run=True,
+    )
+    assert result["ok"] is True
+    assert result["data"]["days"] == [
+      {"absence_date": "2026-10-30", "absence_type": "vab", "hours": 8, "carried_to_run_id": str(november)},
+      # November's own day: read by November's window, carried nowhere.
+      {"absence_date": "2026-11-02", "absence_type": "vab", "hours": 8, "carried_to_run_id": None},
+    ]
+    assert await absence_rows(session, eid) == 0
+
+  async def test_a_single_day_keeps_the_carry_it_already_has(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid, _, november = await october_paid_november_draft(session, company, user)
+    await absence_day(session, company, eid, "2026-10-30", absence_type="parental", carried_to_run_id=november)
+    result = await upsert_absence_day(
+      session, company_id=company, employee_id=str(eid), day={"absence_date": "2026-10-30", "absence_type": "parental", "hours": 4}
+    )
+    assert result["ok"] is True
+    assert (result["data"]["carried_to_run_id"], result["data"]["hours"]) == (str(november), 4)

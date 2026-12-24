@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/tax-tables.test.ts (31 cases): the bracket lookup, the whole-krona percentage
+"""Port of src/lib/salary/__tests__/tax-tables.test.ts (34 cases): the bracket lookup, the whole-krona percentage
 taxes, the API fetch with its fallback, and the kommun rates. `globalThis.fetch` mocks become a replaced
 api.common.fetch.fetch (tests/salary/conftest.py starts every test offline)."""
 
@@ -13,10 +13,13 @@ from api.salary.tax_tables import (
   TaxTableUnavailableError,
   calculate_jamkning_tax,
   calculate_sidoinkomst_tax,
+  clear_tax_table_cache,
+  fetch_all_tax_table_rates_for_run,
   fetch_kommun_tax_rates,
   fetch_tax_table_rates,
   lookup_tax_amount,
 )
+from api.tests.salary.payroll_fixtures import skatteverket_fetch
 
 pytestmark = pytest.mark.asyncio
 
@@ -225,6 +228,44 @@ class TestFetchTaxTableRatesFallback:
     await fetch_tax_table_rates(2026, 33, 1)
     # One API attempt (the 30B and 30% section queries) despite two calls.
     assert len(calls) == 2
+
+
+class TestFetchAllTaxTableRatesForRun:
+  async def test_fetches_each_table_once_for_all_its_columns_and_returns_every_pair_in_table_then_column_order(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    urls: list[str] = []
+
+    async def fetch(url: str, init: Any = None) -> httpx.Response:
+      urls.append(url)
+      return await skatteverket_fetch(url, init)
+
+    monkeypatch.setattr(fetch_module, "fetch", fetch)
+    result = await fetch_all_tax_table_rates_for_run(2026, [33, 30], [1, 2])
+
+    # Two section requests (30B + 30%) per table, not per table and column.
+    assert len(urls) == 4
+    assert result["source"] == "api"
+    rates = result["rates"]
+    assert list(dict.fromkeys((r["tableNumber"], r["columnNumber"]) for r in rates)) == [(33, 1), (33, 2), (30, 1), (30, 2)]
+    # Each column carries its own figures from the shared rows.
+    assert lookup_tax_amount(33, 1, 30000, rates) != lookup_tax_amount(33, 2, 30000, rates)
+    clear_tax_table_cache()
+    single = await fetch_tax_table_rates(2026, 33, 2)
+    assert [r for r in rates if (r["tableNumber"], r["columnNumber"]) == (33, 2)] == single["rates"]
+
+  async def test_still_parses_and_falls_back_per_column_an_unparsable_column_falls_back_alone(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fetch(url: str, init: Any = None) -> httpx.Response:
+      body = (await skatteverket_fetch(url, init)).json()
+      return ok({**body, "results": [{**row, "kolumn 2": "n/a"} for row in body["results"]]})
+
+    monkeypatch.setattr(fetch_module, "fetch", fetch)
+    result = await fetch_all_tax_table_rates_for_run(2026, [33], [1, 2])
+
+    assert result["source"] == "mixed"
+    assert {r["columnNumber"] for r in result["rates"]} == {1, 2}
+
+  async def test_reports_the_first_unavailable_table_in_table_order_whichever_request_failed_first(self) -> None:
+    with pytest.raises(TaxTableUnavailableError, match="skattetabell 34 kolumn 1"):
+      await fetch_all_tax_table_rates_for_run(2020, [34, 30], [1])
 
 
 def kommun(name: str, rate_: str) -> dict[str, str]:

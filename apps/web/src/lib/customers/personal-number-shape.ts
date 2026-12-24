@@ -1,3 +1,5 @@
+import { todayIsoStockholm } from "@/lib/dates/iso";
+
 /**
  * Shape detection for Swedish personal identity numbers submitted where an
  * organisationsnummer belongs.
@@ -36,6 +38,42 @@ export function looksLikeSwedishPersonalNumber(value: string): boolean {
   // Day 1-31 for a personnummer, 61-91 for a samordningsnummer (+60 offset).
   const birthDay = day > 60 ? day - 60 : day;
   return birthDay >= 1 && birthDay <= 31;
+}
+
+/**
+ * Expand a personnummer to the 12-digit form (YYYYMMDDNNNN).
+ *
+ * Accepts the shapes the customer card stores (10 or 12 digits, optional -/+
+ * separator; see PERSONAL_NUMBER_INPUT_RE in lib/customers). A 10-digit value
+ * gets its century inferred the standard Skatteverket way: the most recent
+ * birth date not after `now`, minus a further hundred years when the
+ * separator is '+' (the over-100 marker). Samordningsnummer day offsets
+ * (+60) are stripped for the calendar comparison only; the returned digits
+ * keep the printed day. Returns digits only, or null when the input has
+ * neither shape. No checksum validation here: callers that need it run the
+ * result through validatePersonnummer.
+ */
+export function expandPersonnummerTo12(
+  value: string,
+  now: Date = new Date(),
+): string | null {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length === 12) return digits;
+  if (digits.length !== 10) return null;
+
+  const yy = Number.parseInt(digits.slice(0, 2), 10);
+  const month = Number.parseInt(digits.slice(2, 4), 10);
+  const day = Number.parseInt(digits.slice(4, 6), 10);
+  const birthDay = day > 60 ? day - 60 : day;
+
+  // Compare dates as yyyymmdd integers: immune to Date rollover on the
+  // not-yet-validated month/day values.
+  const today = Number(todayIsoStockholm(now).replace(/-/g, ""));
+  let year = Math.floor(today / 1_000_000) * 100 + yy;
+  if (year * 10000 + month * 100 + birthDay > today) year -= 100;
+  if (trimmed.includes("+")) year -= 100;
+  return `${year}${digits.slice(2)}`;
 }
 
 /**
@@ -170,4 +208,28 @@ export function normalizeReroutedPersonalNumber(orgNumber: string): string {
 /** Digits only, for comparing a personnummer across its written forms. */
 export function personalNumberDigits(value: string): string {
   return value.replace(/\D/g, "");
+}
+
+/** What a value that is not a 10- or 12-digit number masks to: nothing shown. */
+export const REDACTED_PERSONNUMMER = "XXXXXXXX-XXXX";
+
+/**
+ * The one display form of a natural person's personnummer on every read
+ * surface (the payroll pages, payslips, ROT/RUT, the signing certificate, v1,
+ * MCP): the birth date visible, the last four digits (sex and check digit)
+ * hidden, in the written form Skatteverket uses. YYYYMMDD-XXXX for the
+ * 12-digit form, YYMMDD-XXXX for the 10-digit form (an enskild firma's
+ * organisation number). Anything else is redacted whole: slicing an
+ * unexpected length would show digits of the serial number.
+ *
+ * Here in the kernel, not with payroll where it started, so the ledger's own
+ * surfaces (the Signeringsbevis) show the same form without importing a block.
+ */
+export function maskPersonnummer(
+  personnummer: string | null | undefined,
+): string {
+  const digits = (personnummer ?? "").replace(/\D/g, "");
+  if (digits.length === 12) return `${digits.slice(0, 8)}-XXXX`;
+  if (digits.length === 10) return `${digits.slice(0, 6)}-XXXX`;
+  return REDACTED_PERSONNUMMER;
 }

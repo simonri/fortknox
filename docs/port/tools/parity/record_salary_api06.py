@@ -1,20 +1,19 @@
 """Record the salary.api.06 parity fixtures from Accounted (PLAN §6.2): the payslip as the PDF, the token surface and
-the send print it, and what the recalculate-draft-run support script shows before --apply.
+the send print it.
 
   docs/port/tools/parity/setup.sh                                   # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_salary_api06.py          # writes the *.expected.json.gz files
 
 Fixtures (under salary/), TS export -> Python:
 - build_payslip_data.expected.json.gz: payslips/build-payslip-data.ts#buildPayslipData -> build_payslip_data
-- inspect_stored_payslip.expected.json.gz: recalculate-draft-run.ts#inspectStoredPayslip -> recalculate_draft_run.inspect_stored_payslip
-- describe_row.expected.json.gz: recalculate-draft-run.ts#describeRow -> recalculate_draft_run.describe_row
 
 The payslip grid covers every audience (employer, employee with each switch pair, null and missing settings), runs
 issued with either snapshot or not yet, stored deviation windows equal to and different from the pay month, the
 override columns set and unset (zero included), the tax table snapshot against the employee's own table, engångsskatt
 percentages, unsorted line items with and without quantity, the växa-stöd refund step, and two-decimal amounts whose
 double sums drift (totalEmployerCost and the effective net). The personnummer is a raw 12-digit value, which
-decryptPersonnummer passes through on both sides. Seeded, so a re-record reproduces the files.
+decryptPersonnummer passes through on both sides. Base salary, recurring and manual text rows shuffled among the others
+pin the payslip order; the requested extra tax and an F-skatt payee pin the effective figures. Seeded, so a re-record reproduces the files.
 """
 
 import json
@@ -114,6 +113,11 @@ def _line_items(rng: random.Random) -> list[dict[str, object]]:
     if rng.random() < 0.5:
       item["quantity"] = rng.choice([1, 2, 0.5, 8, 160])
       item["unit_price"] = _money(rng, -2000, 40000)
+    kind = rng.random()
+    if kind < 0.6:
+      item["item_type"] = rng.choice(["monthly_salary", "hourly_salary", "bonus", "text", "text"])
+      if item["item_type"] == "text":
+        item["source_recurring_line_id"] = rng.choice([None, "r1"])
     roll = rng.random()
     if roll < 0.2:
       item["one_off_tax_percent"] = rng.choice([30, 34, 12.5, 0, 50])
@@ -151,6 +155,8 @@ def _sre(rng: random.Random) -> dict[str, object]:
     "calculation_breakdown": breakdown,
     "line_items": _line_items(rng),
   }
+  if rng.random() < 0.4:
+    sre["extra_tax_withheld"] = rng.choice([None, 0, 500, 1234.5])
   snap = rng.random()
   if snap < 0.4:
     sre["tax_table_number"] = rng.choice([None, 29, 33, 34, 35])
@@ -164,7 +170,7 @@ def _sre(rng: random.Random) -> dict[str, object]:
 
 
 def _employee(rng: random.Random) -> dict[str, object]:
-  return {
+  emp: dict[str, object] = {
     "first_name": rng.choice(["Anna", "Bo", "Åsa"]),
     "last_name": rng.choice(["Exempelsson", "Ek", "Öberg"]),
     "personnummer": rng.choice(["199001019802", "198506159802", "200301011234"]),
@@ -174,6 +180,9 @@ def _employee(rng: random.Random) -> dict[str, object]:
     "clearing_number": rng.choice([None, "", "8327", "6000"]),
     "bank_account_number": rng.choice([None, "", "9876543", "123", "1234567890"]),
   }
+  if rng.random() < 0.5:
+    emp["f_skatt_status"] = rng.choice([None, "a_skatt", "f_skatt", "fa_skatt"])
+  return emp
 
 
 def payslip_cases(rng: random.Random, n: int) -> list[list[object]]:
@@ -181,53 +190,6 @@ def payslip_cases(rng: random.Random, n: int) -> list[list[object]]:
   while len(out) < n:
     company = {"name": "Bolaget AB", "org_number": rng.choice([None, "", "5560000000"])}
     out.append([{"run": _run(rng), "sre": _sre(rng), "employee": _employee(rng), "company": company, "audience": _audience(rng)}])
-  return out
-
-
-def _stored_row(rng: random.Random, item_type: str | None = None, amount: float | None = None) -> dict[str, object]:
-  row: dict[str, object] = {
-    "item_type": item_type or rng.choice(ITEM_TYPES),
-    "description": rng.choice([None, "Grundlön", "Bilförmån justering", "Löneväxling", ""]),
-    "amount": amount if amount is not None else _money(rng, -20000, 60000),
-  }
-  if rng.random() < 0.3:
-    row["source_benefit_id"] = rng.choice([None, "b-1"])
-  if rng.random() < 0.3:
-    row["source_recurring_line_id"] = rng.choice([None, "r-1"])
-  if rng.random() < 0.2:
-    row["is_gross_deduction"] = rng.choice([True, False, None])
-  return row
-
-
-def inspect_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = []
-  while len(out) < n:
-    rows = [_stored_row(rng) for _ in range(rng.choice([0, 1, 2, 4, 6]))]
-    if rng.random() < 0.6:
-      benefit = _money(rng, 100, 9000)
-      paid = benefit if rng.random() < 0.5 else _money(rng, 50, 12000)
-      rows.append(_stored_row(rng, rng.choice(["benefit_car", "benefit_meals", "benefit_housing"]), benefit))
-      rows.append(_stored_row(rng, "net_deduction_benefit_payment", -paid))
-      if rng.random() < 0.6:
-        same = rng.choice([-paid, -min(paid, benefit), -benefit, -_money(rng, 1, 9000)])
-        rows.append(_stored_row(rng, rng.choice(["gross_deduction_other", "gross_deduction_pension"]), same))
-    rng.shuffle(rows)
-    out.append([rows])
-  return out
-
-
-def describe_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = [
-    [{"item_type": "gross_deduction_other", "description": "", "amount": -670.17}],
-    [{"item_type": "bonus", "description": None, "amount": 1}],
-    [{"item_type": "benefit_car", "amount": 1234567.8, "source_benefit_id": "b"}],
-    [{"item_type": "x" * 40, "description": "lång", "amount": -0.5, "source_recurring_line_id": "r", "source_benefit_id": "b"}],
-    [{"item_type": "net_deduction_benefit_payment", "description": "Nettolöneavdrag", "amount": 0}],
-  ]
-  while len(out) < n:
-    row = _stored_row(rng)
-    row["amount"] = rng.choice([_money(rng, -2_000_000, 2_000_000), _money(rng, -10, 10), float(rng.randint(-99999, 99999))])
-    out.append([row])
   return out
 
 
@@ -242,8 +204,6 @@ def main() -> None:
   with tempfile.TemporaryDirectory() as tmp:
     t = Path(tmp)
     record("src/lib/salary/payslips/build-payslip-data.ts", "buildPayslipData", payslip_cases(rng, 1_000), SALARY / "build_payslip_data.expected.json.gz", t)
-    record("src/lib/salary/recalculate-draft-run.ts", "inspectStoredPayslip", inspect_cases(rng, 800), SALARY / "inspect_stored_payslip.expected.json.gz", t)
-    record("src/lib/salary/recalculate-draft-run.ts", "describeRow", describe_cases(rng, 600), SALARY / "describe_row.expected.json.gz", t)
 
 
 if __name__ == "__main__":

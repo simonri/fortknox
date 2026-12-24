@@ -11,10 +11,14 @@ from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from api.money import from_double, to_double
-from api.salary import absence_calculator, calculation_engine, calendar_leave, derive_absence_line_items, tax_tables
+from api.salary import calculation_engine, calendar_leave, derive_absence_line_items, tax_tables
 from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES
+from api.tax import service as tax_service
+from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.parity.conftest import ParityFixture
+from api.tests.salary.owner_fakes import is_swedish_holiday_iso
 
 _CAMEL_TO_SNAKE = {
   "monthlySalary": "monthly_salary",
@@ -35,13 +39,15 @@ _CAMEL_TO_SNAKE = {
   "contextDays": "context_days",
   "days": "days",
   "calendarFromStart": "calendar_from_start",
-  "vacationDaysTaken": "vacation_days_taken",
-  "vacationRule": "vacation_rule",
-  "semestertillaggRate": "semestertillagg_rate",
-  "vacationDaysPerYear": "vacation_days_per_year",
-  "vacationPayRate": "vacation_pay_rate",
-  "vacationBasis": "vacation_basis",
+  "salaryType": "salary_type",
+  "hourlyRate": "hourly_rate",
 }
+
+
+@pytest.fixture(autouse=True)
+def _holidays(monkeypatch: pytest.MonkeyPatch) -> None:
+  """tax's holiday calendar (stub) says whether a gap between two sick rows held a working day."""
+  fake_if_stubbed(monkeypatch, tax_service, "is_swedish_holiday_iso", is_swedish_holiday_iso)
 
 
 def _is_undefined(value: Any) -> bool:
@@ -115,7 +121,7 @@ def test_calculate_salary(parity_fixture: Callable[[str], ParityFixture], assert
   def call(input_: Any, config: Any, pairs: Any) -> Any:
     inp = _floats(input_)
     year = int(inp["paymentDate"][:4])
-    # Recorded when 2026 was the only bundled year: any other year ran without rates.
+    # Accounted bundles 2026 only; Fortknox's own 2027 tables are not part of the comparison.
     rates = [r for table, column in pairs for r in (tax_tables._fallback_rates(year, int(table), int(column)) or [])] if year == 2026 else []
     return _guarded(lambda: calculation_engine.calculate_salary(inp, _floats(config), rates))
 
@@ -124,26 +130,6 @@ def test_calculate_salary(parity_fixture: Callable[[str], ParityFixture], assert
 
 def test_monthly_base_salary(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   assert_parity(lambda inp: _decimals(calculation_engine.monthly_base_salary(_floats(inp))), parity_fixture("salary/monthly_base_salary.expected.json.gz"))
-
-
-def test_engine_helpers(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  def call(monthly: Any, sick_days: Any, config: Any, divisor: Any) -> Any:
-    cfg = _floats(config)
-    return _decimals(
-      {
-        "karensavdrag": calculation_engine.calculate_karensavdrag(to_double(monthly), cfg),
-        "sjuklon": calculation_engine.calculate_sjuklon(to_double(monthly), to_double(sick_days), cfg, to_double(divisor)),
-      }
-    )
-
-  assert_parity(call, parity_fixture("salary/engine_helpers.expected.json.gz"))
-
-
-def test_vacation_accrual(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  assert_parity(
-    lambda params: _decimals(calculation_engine.calculate_vacation_accrual(**_snake(_floats(params)))),
-    parity_fixture("salary/vacation_accrual.expected.json.gz"),
-  )
 
 
 def test_derive_absence_line_items(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
@@ -173,22 +159,14 @@ def test_calendar_leave(parity_fixture: Callable[[str], ParityFixture], assert_p
   )
 
 
-def test_absence_calculator(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  def call(monthly: Any, days: Any, ytd: Any, config: Any, aterinsjuknande: bool, divisor: Any) -> Any:
-    m, d, y, div, cfg = to_double(monthly), to_double(days), to_double(ytd), to_double(divisor), _floats(config)
+def test_leave_deductions(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  def call(*args: Any) -> Any:
+    doubles = [to_double(a) for a in args]
     return _decimals(
       {
-        "sjuklon": absence_calculator.calculate_sjuklon(m, d, cfg, aterinsjuknande, div),
-        "vab": absence_calculator.calculate_vab_deduction(m, d, y, div),
-        "parental": absence_calculator.calculate_parental_leave_deduction(m, d, y, div),
+        "vab": derive_absence_line_items.calculate_vab_deduction(*doubles),
+        "parental": derive_absence_line_items.calculate_parental_leave_deduction(*doubles),
       }
     )
 
-  assert_parity(call, parity_fixture("salary/absence_calculator.expected.json.gz"))
-
-
-def test_vacation_pay(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  assert_parity(
-    lambda params: _decimals(absence_calculator.calculate_vacation_pay(**_snake(_floats(params)))),
-    parity_fixture("salary/vacation_pay.expected.json.gz"),
-  )
+  assert_parity(call, parity_fixture("salary/leave_deductions.expected.json.gz"))

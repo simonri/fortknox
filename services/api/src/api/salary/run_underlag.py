@@ -13,19 +13,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.pdf.number_text import pdf_amount
 from api.common.pdf.render import render_pdf
+from api.common.swedish_months import swedish_month_name
 from api.companies.branding_config import get_branding
 from api.companies.context import get_company_display_name
+from api.companies.org_number import read_company_org_number
 from api.money import round_ore_double, to_double
 from api.parties.collation import sv_key
 from api.reports import service as reports_service
+from api.salary.effective_figures import declared_avgifter_note
 from api.salary.posted_run_entries import load_posted_salary_run_entries
 from api.salary.rows import attempt, json_row, json_rows
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 UNDERLAG_STATUSES = ("booked", "corrected")
-
-MONTH_NAMES = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 
 
 def _iso_ms(now: datetime) -> str:
@@ -44,10 +45,11 @@ async def build_salary_run_underlag(session: AsyncSession, company_id: Any, run_
   if run["status"] not in UNDERLAG_STATUSES:
     return {"ok": False, "code": "SALARY_RUN_UNDERLAG_NOT_BOOKED"}
 
-  company_result = await attempt(session, "SELECT name, org_number FROM companies WHERE id = :c", {"c": company_id})
+  company_result = await attempt(session, "SELECT name FROM companies WHERE id = :c", {"c": company_id})
   if company_result.error is not None:
     raise company_result.error
   company = json_row(company_result.rows[0]) if company_result.rows else None
+  org_number = await read_company_org_number(session, company_id)
   # The employer name follows the current company name, as on the payslip.
   display_name = await get_company_display_name(session, company_id)
 
@@ -55,7 +57,8 @@ async def build_salary_run_underlag(session: AsyncSession, company_id: Any, run_
     session,
     """
       SELECT to_jsonb(sre) || jsonb_build_object('employee', (SELECT jsonb_build_object('first_name', e.first_name, 'last_name', e.last_name,
-             'personnummer_last4', e.personnummer_last4, 'employment_type', e.employment_type) FROM employees e WHERE e.id = sre.employee_id)) AS row
+             'personnummer_last4', e.personnummer_last4, 'employment_type', e.employment_type,
+             'personnel_category', e.personnel_category, 'f_skatt_status', e.f_skatt_status) FROM employees e WHERE e.id = sre.employee_id)) AS row
       FROM salary_run_employees sre
       WHERE sre.company_id = :c AND sre.salary_run_id = CAST(CAST(:id AS text) AS uuid)
       ORDER BY sre.id
@@ -64,7 +67,8 @@ async def build_salary_run_underlag(session: AsyncSession, company_id: Any, run_
   )
   if employees_result.error is not None:
     raise employees_result.error
-  journal_rows = [reports_service.to_salary_journal_row(r["row"], run) for r in json_rows(employees_result)]
+  employees = [r["row"] for r in json_rows(employees_result)]
+  journal_rows = [reports_service.to_salary_journal_row(sre, run) for sre in employees]
   key = await sv_key((r["employeeName"] for r in journal_rows), session)
   journal_rows.sort(key=lambda r: key(r["employeeName"]))
 
@@ -111,11 +115,12 @@ async def build_salary_run_underlag(session: AsyncSession, company_id: Any, run_
       }
     )
 
+  avgifter_note = declared_avgifter_note(employees, run["calculation_params"])
   return {
     "ok": True,
     "data": {
       "companyName": display_name if display_name is not None else (company or {}).get("name") or "",
-      "companyOrgNumber": (company or {}).get("org_number") or "",
+      "companyOrgNumber": org_number or "",
       "periodYear": run["period_year"],
       "periodMonth": run["period_month"],
       "paymentDate": run["payment_date"],
@@ -124,6 +129,9 @@ async def build_salary_run_underlag(session: AsyncSession, company_id: Any, run_
       "generatedAt": _iso_ms(now or datetime.now(UTC)),
       "rows": journal_rows,
       "totals": reports_service.salary_journal_totals(journal_rows),
+      # Whole kronor: the arbetsgivaravgifter the run's AGI declares, printed under the öre-exact total. None when the
+      # two agree.
+      "declaredAvgifter": avgifter_note.declared if avgifter_note is not None else None,
       "entries": entries,
     },
   }
@@ -147,11 +155,14 @@ def run_underlag_pdf_context(data: dict[str, Any]) -> dict[str, Any]:
   return {
     "title": "Lönesammanställning",
     "data": data,
-    "period_label": f"{MONTH_NAMES[int(data['periodMonth']) - 1]} {data['periodYear']}",
+    "period_label": f"{swedish_month_name(int(data['periodMonth']))} {data['periodYear']}",
     "generated_date": data["generatedAt"][:10],
     "vouchers": [e["voucher"] for e in data["entries"] if e["voucher"]],
     "rows": [{**r, "amounts": [pdf_amount(r[k]) for k in AMOUNT_KEYS]} for r in data["rows"]],
     "totals": [pdf_amount(data["totals"][k]) for k in AMOUNT_KEYS],
+    # AGI amounts are whole kronor and Skatteverket computes the avgift on whole-krona underlag with öretal dropped, so
+    # the declared amount sits under the öre-exact total it differs from (crm#1149).
+    "declared_avgifter": pdf_amount(data["declaredAvgifter"]) if data["declaredAvgifter"] is not None else None,
     "entries": [
       {
         **e,

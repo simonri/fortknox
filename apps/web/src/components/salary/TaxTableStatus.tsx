@@ -2,15 +2,16 @@
 "use client";
 
 import { Button } from "@fortknox/ui/components/button";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Globe,
-  Loader2,
-  RefreshCcw,
-} from "lucide-react";
+import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import {
+  ArrowPathIcon,
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  GlobeAltIcon,
+  SpinnerIcon,
+} from "@/components/icons";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 type Source = "api" | "fallback" | "unavailable";
@@ -31,17 +32,28 @@ export function TaxTableStatus({ year, compact = false }: Props) {
   const t = useTranslations("salary_tax_tables");
   const [status, setStatus] = useState<Status | null>(null);
   const [loading, setLoading] = useState(true);
+  // The last check could not be made (a failed answer or no connection): the
+  // row says so with the recheck, instead of spinning or vanishing.
+  const [failed, setFailed] = useState(false);
 
   async function check() {
     setLoading(true);
-    const params = new URLSearchParams();
-    if (year) params.set("year", String(year));
-    const res = await apiFetch(`/salary/tax-tables/status?${params}`);
-    if (res.ok) {
+    try {
+      const params = new URLSearchParams();
+      if (year) params.set("year", String(year));
+      const res = await apiFetch(`/salary/tax-tables/status?${params}`);
+      if (!res.ok) {
+        setFailed(true);
+        return;
+      }
       const { data } = await res.json();
       setStatus(data);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -52,15 +64,51 @@ export function TaxTableStatus({ year, compact = false }: Props) {
   if (loading && !status) {
     return (
       <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <SpinnerIcon className="h-3 w-3 animate-spin" />
         {t("checking")}
       </div>
     );
   }
 
-  if (!status) return null;
+  if (failed || !status) {
+    if (compact) {
+      return (
+        <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+          <ExclamationTriangleIcon className="h-3 w-3 text-warning" />
+          {t("check_failed")}
+          <button
+            type="button"
+            className={QUIET_LINK_CLASS}
+            onClick={() => void check()}
+            disabled={loading}
+          >
+            {t("recheck")}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex w-full min-w-0 items-center gap-2">
+        <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-warning" />
+        <span className="min-w-0 text-xs text-muted-foreground">
+          {t("check_failed")}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void check()}
+          loading={loading}
+          aria-label={t("recheck")}
+          className="ml-auto shrink-0"
+        >
+          {!loading && <ArrowPathIcon className="h-3.5 w-3.5" />}
+        </Button>
+      </div>
+    );
+  }
 
-  const Icon = status.source === "api" ? CheckCircle2 : AlertTriangle;
+  const Icon =
+    status.source === "api" ? CheckCircleIcon : ExclamationTriangleIcon;
   const iconColor =
     status.source === "api"
       ? "text-success"
@@ -77,10 +125,10 @@ export function TaxTableStatus({ year, compact = false }: Props) {
 
   if (compact) {
     return (
-      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-        <Globe className="h-3 w-3" />
+      <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+        <GlobeAltIcon className="h-3 w-3" />
         {label}
-      </p>
+      </div>
     );
   }
 
@@ -93,13 +141,12 @@ export function TaxTableStatus({ year, compact = false }: Props) {
       <Button
         type="button"
         variant="outline"
-        size="sm"
         onClick={check}
         loading={loading}
         aria-label={t("recheck")}
         className="ml-auto shrink-0"
       >
-        {!loading && <RefreshCcw className="h-3.5 w-3.5" />}
+        {!loading && <ArrowPathIcon className="h-3.5 w-3.5" />}
       </Button>
     </div>
   );

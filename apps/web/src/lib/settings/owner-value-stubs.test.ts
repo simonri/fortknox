@@ -118,6 +118,7 @@ describe("owner-value stubs", () => {
       "leave_context",
       "net_rounding",
       "one_off_tax_rounding",
+      "vacation_day_value",
     ]);
     for (const key of SALARY_CALCULATION_POLICY_KEYS) {
       expect(DEFAULT_SALARY_CALCULATION_POLICY[key]).toBe(

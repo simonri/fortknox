@@ -37,6 +37,8 @@ FILE_KEYS = [
   "employee_count",
   "total_amount",
   "generated_at",
+  "version",
+  "previous_not_approved_confirmed",
   "content",
 ]
 
@@ -70,12 +72,19 @@ async def paid_run(session: AsyncSession, company: UUID, user: User, *, period_m
   return run_id
 
 
-async def generate(session: AsyncSession, company: UUID, user: User, run_id: UUID, file_format: str, at: datetime) -> dict[str, Any]:
+async def generate(session: AsyncSession, company: UUID, user: User, run_id: UUID, file_format: str, at: datetime, **options: Any) -> dict[str, Any]:
   """A file archived by the real builder at `at` (its clock is set, since the WORM row can never be rewritten), so
   the newest-first order is observable inside one transaction."""
   with pytest.MonkeyPatch.context() as patch:
     patch.setattr(build_payment_file, "_now_iso", lambda: at.isoformat())
-    result = await build_payment_file.build_salary_payment_file(session, company_id=company, run_id=str(run_id), user_id=user.id, file_format=file_format)  # type: ignore[arg-type]
+    result = await build_payment_file.build_salary_payment_file(
+      session,
+      company_id=company,
+      run_id=str(run_id),
+      user_id=user.id,
+      file_format=file_format,  # type: ignore[arg-type]
+      **options,
+    )
   assert result["ok"] is True
   return result
 
@@ -111,6 +120,20 @@ class TestListSalaryPaymentFiles:
     assert (first["sha256"], first["byte_size"], first["content"]) == (newer["sha256"], newer["byteSize"], newer["content"])
     assert (first["payment_date"], first["employee_count"], first["total_amount"]) == ("2026-04-24", 1, 20000.5)
     assert first["generated_at"].startswith("2026-04-20T09:00:00")
+    assert [(f["version"], f["previous_not_approved_confirmed"]) for f in result["files"]] == [(1, False), (1, False)]
+
+  async def test_says_which_version_a_file_carries_and_that_the_earlier_one_was_confirmed_not_approved(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    """crm#1219."""
+    run_id = await paid_run(session, company, user)
+    await generate(session, company, user, run_id, "pain001", BASE)
+    await generate(session, company, user, run_id, "pain001", BASE + timedelta(hours=1), new_version=True, confirm_previous_not_approved=True)
+    await generate(session, company, user, run_id, "pain001", BASE + timedelta(hours=2))
+
+    result = await list_salary_payment_files(session, company_id=company, salary_run_id=str(run_id), limit=10)
+
+    assert [(f["version"], f["previous_not_approved_confirmed"]) for f in result["files"]] == [(2, False), (2, True), (1, False)]
 
   async def test_pages_with_a_strict_keyset_cursor_on_generated_at_and_id(self, session: AsyncSession, user: User, company: UUID) -> None:
     run_id = await paid_run(session, company, user)

@@ -171,3 +171,11 @@ async def bank_accounts_selection_refusal(
   the plan includes. `accounts` are what the selection will store on the connection. None when it may go ahead, else
   `{code, details, messageSv}`. Only called while 'bank_account' is billed (billed_usage_kinds)."""
   raise PortStub("src/lib/usage/gate.ts:bankAccountsSelectionRefusal")
+
+
+async def usage_gate_refusal(
+  session: AsyncSession, company_id: UUID, kind: str, *, requested: int = 1, used: int | None = None, period: str | None = None
+) -> dict[str, Any] | None:
+  """src/lib/usage/gate.ts usageGateRefusal: the refusal `{code, details, messageSv, ...}` for `requested` more units of a
+  kind, or None when they may go ahead."""
+  raise PortStub("src/lib/usage/gate.ts:usageGateRefusal")

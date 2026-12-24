@@ -1,23 +1,29 @@
 """A draft salary run's roster: add an employee, set this month's salary or hours, remove an employee (port of
-src/lib/salary/run-employees.ts, ported early by salary.api.01), shared by the dashboard routes, v1 and MCP.
+src/lib/salary/run-employees.ts, ported early by salary.api.01 and brought to f55bc8614 by salary.delta.02), shared by
+the dashboard routes, v1 and MCP.
+
+In a draft the calculation prices the employee's live pay type, rate, degree and tax table; the row's monthly salary is
+the one per-run figure, and it follows a corrected employee salary until one is typed in the run.
 
 Results are `{"ok": True, "data"}` or `{"ok": False, "code", "details"?}`. Amounts are roundOre'd on the doubles the TS
 held and written as their Decimals.
 """
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.api_schemas.salary import SALARY_OVERRIDE_MAX
+from api.common.api_schemas.salary import HOURS_WORKED_MAX, SALARY_OVERRIDE_MAX
 from api.money import from_double, round_ore_double, to_double
-from api.salary.account_mapping import get_line_item_account
+from api.salary.base_salary_line import refresh_run_employee_salary_type, run_monthly_salary_for
 from api.salary.deviation_period import run_deviation_window
+from api.salary.invalidate_calculation import invalidate_run_calculation
+from api.salary.late_days import late_day_reader_run_ids, late_days_carried_to
+from api.salary.line_item_roles import base_salary_line_type, payslip_line_flags
 from api.salary.rows import attempt, db_message, insert_returning, json_row, sqlstate, update_returning
 from api.salary.work_schedule import degree_adjusted_monthly_salary
-
-HOURS_WORKED_MAX = 744
 
 
 def _internal(error: Any, **extra: Any) -> dict[str, Any]:
@@ -27,7 +33,7 @@ def _internal(error: Any, **extra: Any) -> dict[str, Any]:
 async def _assert_run_draft_for_roster(session: AsyncSession, company_id: Any, salary_run_id: str) -> dict[str, Any]:
   found = await attempt(
     session,
-    "SELECT id, status, period_year, period_month, deviation_period_start, deviation_period_end FROM salary_runs "
+    "SELECT id, status, period_year, period_month, deviation_period_start, deviation_period_end, corrects_run_id FROM salary_runs "
     + "WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
     {"id": salary_run_id, "c": company_id},
   )
@@ -78,7 +84,7 @@ async def add_employee_to_run(
     "employee_id": emp["id"],
     "company_id": str(company_id),
     "employment_degree": emp["employment_degree"],
-    "monthly_salary": emp["monthly_salary"] or 0,
+    "monthly_salary": run_monthly_salary_for(emp),
     "salary_type": emp["salary_type"],
     "hours_worked": hours_worked,
     "tax_table_number": emp["tax_table_number"],
@@ -95,7 +101,7 @@ async def add_employee_to_run(
   sre = json_row(inserted.rows[0])
 
   monthly = emp["salary_type"] == "monthly"
-  base_type = "monthly_salary" if monthly else "hourly_salary"
+  base_type = base_salary_line_type(emp["salary_type"])
   base_amount = (
     degree_adjusted_monthly_salary(emp["monthly_salary"], emp["employment_degree"])
     if monthly
@@ -112,10 +118,8 @@ async def add_employee_to_run(
       "quantity": hours_worked if emp["salary_type"] == "hourly" else None,
       "unit_price": emp["hourly_rate"] if emp["salary_type"] == "hourly" else None,
       "amount": from_double(base_amount),
-      "is_taxable": True,
-      "is_avgift_basis": True,
-      "is_vacation_basis": True,
-      "account_number": get_line_item_account(base_type, emp["employment_type"]),
+      **payslip_line_flags(base_type),
+      "account_number": None,
       "sort_order": 0,
     },
     returning="id",
@@ -159,8 +163,9 @@ async def set_run_employee_salary(
 
   found = await attempt(
     session,
-    "SELECT id, employee_id, salary_type, employment_degree, monthly_salary, hours_worked FROM salary_run_employees "
-    + "WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c",
+    "SELECT sre.id, sre.employee_id, sre.salary_type, sre.employment_degree, sre.monthly_salary, sre.hours_worked, e.salary_type AS live_salary_type "
+    + "FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
+    + "WHERE sre.salary_run_id = CAST(CAST(:r AS text) AS uuid) AND sre.employee_id = CAST(CAST(:e AS text) AS uuid) AND sre.company_id = :c",
     {"r": salary_run_id, "e": employee_id, "c": company_id},
   )
   if found.error is not None:
@@ -168,8 +173,11 @@ async def set_run_employee_salary(
   if not found.rows:
     return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_NOT_FOUND"}
   row = json_row(found.rows[0])
-  if (has_monthly and row["salary_type"] != "monthly") or (has_hours and row["salary_type"] != "hourly"):
-    return {"ok": False, "code": "SALARY_RUN_SALARY_FIELD_MISMATCH", "details": {"salary_type": row["salary_type"]}}
+  # The calculation prices the employee's LIVE pay type; the row's is the snapshot from when they joined the run, so an
+  # employee moved to another pay type since then is judged on how they are paid now.
+  salary_type = row["live_salary_type"] or row["salary_type"]
+  if (has_monthly and salary_type != "monthly") or (has_hours and salary_type != "hourly"):
+    return {"ok": False, "code": "SALARY_RUN_SALARY_FIELD_MISMATCH", "details": {"salary_type": salary_type}}
 
   monthly = round_ore_double(to_double(monthly_salary)) if has_monthly else row["monthly_salary"]
   hours = round_ore_double(to_double(hours_worked)) if has_hours else row["hours_worked"]
@@ -205,7 +213,7 @@ async def set_run_employee_salary(
   data = {
     "salary_run_employee_id": row["id"],
     "employee_id": row["employee_id"],
-    "salary_type": row["salary_type"],
+    "salary_type": salary_type,
     "employment_degree": row["employment_degree"],
     "previous_monthly_salary": row["monthly_salary"],
     "monthly_salary": monthly,
@@ -216,7 +224,26 @@ async def set_run_employee_salary(
   if dry_run:
     return {"ok": True, "data": data}
 
-  values = {"hours_worked": hours, "calculation_breakdown": None} if has_hours else {"monthly_salary": monthly, "calculation_breakdown": None}
+  # This month's salary or hours is an input: approve and book refuse the row until a calculation has run against it.
+  invalidated = await invalidate_run_calculation(session, company_id, salary_run_employee_id=row["id"])
+  if invalidated:
+    return invalidated
+  if salary_type != row["salary_type"]:
+    # Refresh the stale snapshot and swap the display line before the write below prices it.
+    refresh_error = await refresh_run_employee_salary_type(
+      session,
+      company_id=company_id,
+      salary_run_employee_id=row["id"],
+      salary_type=salary_type,
+      monthly_salary=monthly if has_monthly else 0,
+      amount=0,
+      quantity=None,
+      unit_price=None,
+    )
+    if refresh_error is not None:
+      return _internal(refresh_error, code=sqlstate(refresh_error))
+
+  values = {"hours_worked": hours} if has_hours else {"monthly_salary": monthly}
   updated = await update_returning(session, "salary_run_employees", values, {"id": row["id"], "company_id": company_id}, returning="id")
   if updated.error is not None:
     return _internal(updated.error, code=sqlstate(updated.error))
@@ -243,6 +270,47 @@ async def set_run_employee_salary(
   return {"ok": True, "data": data}
 
 
+async def follow_employee_salary_in_draft_runs(
+  session: AsyncSession, *, company_id: Any, employee_id: str, previous: Mapping[str, Any], current: Mapping[str, Any]
+) -> dict[str, Any]:
+  """A corrected monthly salary on the card reaches the draft runs that still start from the old one (crm#1337): the
+  payslip's figure where it equals the previous card salary, and its Grundlön line. A salary set for one month only
+  differs from the old card salary and is left alone. `{"ok": True, "data": {"salary_run_employee_ids"}}` or the failure."""
+  none = {"ok": True, "data": {"salary_run_employee_ids": []}}
+  if current.get("salary_type") != "monthly":
+    return none
+  previous_salary = round_ore_double(to_double(previous.get("monthly_salary") or 0))
+  salary = round_ore_double(to_double(current.get("monthly_salary") or 0))
+  if salary == previous_salary or salary <= 0:
+    return none
+
+  drafts = await attempt(session, "SELECT id FROM salary_runs WHERE company_id = :c AND status = 'draft'", {"c": company_id})
+  if drafts.error is not None:
+    return _internal(drafts.error)
+  if not drafts.rows:
+    return none
+  followed = await attempt(
+    session,
+    "UPDATE salary_run_employees SET monthly_salary = :s WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid) "
+    + "AND salary_run_id = ANY(:runs) AND salary_type = 'monthly' AND monthly_salary = :p RETURNING id",
+    {"s": from_double(salary), "p": from_double(previous_salary), "c": company_id, "e": str(employee_id), "runs": [r["id"] for r in drafts.rows]},
+  )
+  if followed.error is not None:
+    return _internal(followed.error)
+  if not followed.rows:
+    return none
+  ids = [r["id"] for r in followed.rows]
+
+  # The Grundlön display line, as the per-run salary edit keeps it. Display only (the calculation prices the row's
+  # monthly salary and rewrites this line), so a failure here does not undo the salary that now follows.
+  await attempt(
+    session,
+    "UPDATE salary_line_items SET amount = :a WHERE salary_run_employee_id = ANY(:ids) AND company_id = :c AND item_type = 'monthly_salary'",
+    {"a": from_double(degree_adjusted_monthly_salary(salary, current.get("employment_degree"))), "ids": ids, "c": company_id},
+  )
+  return {"ok": True, "data": {"salary_run_employee_ids": [str(i) for i in ids]}}
+
+
 async def remove_employee_from_run(session: AsyncSession, *, company_id: Any, salary_run_id: str, employee_id: str, dry_run: bool = False) -> dict[str, Any]:
   """Remove an employee from a draft run; their line items cascade."""
   gate = await _assert_run_draft_for_roster(session, company_id, salary_run_id)
@@ -258,8 +326,26 @@ async def remove_employee_from_run(session: AsyncSession, *, company_id: Any, sa
     return _internal(found.error)
   if not found.rows:
     return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_NOT_FOUND"}
+
+  # Late days carried to this run, or to a run it corrects, are deducted and declared by it alone: without the employee
+  # on it no run would take them, so they go first. Dry runs refuse alike.
+  try:
+    reader_run_ids = await late_day_reader_run_ids(session, company_id, gate["data"])
+  except RuntimeError as err:
+    return {"ok": False, "code": "INTERNAL_ERROR", "details": {"message": str(err)}}
+  carried = await late_days_carried_to(session, company_id, employee_id, reader_run_ids)
+  if not carried["ok"]:
+    return {"ok": False, "code": "INTERNAL_ERROR", "details": {"message": carried["message"]}}
+  if carried["dates"]:
+    return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS", "details": {"late_dates": carried["dates"]}}
+
   if dry_run:
     return {"ok": True, "data": {"deleted": True, "employee_id": employee_id}}
+
+  # The roster is an input: the run's totals still hold this employee.
+  invalidated = await invalidate_run_calculation(session, company_id, salary_run_id=salary_run_id)
+  if invalidated:
+    return invalidated
   deleted = await attempt(
     session,
     "DELETE FROM salary_run_employees WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) "

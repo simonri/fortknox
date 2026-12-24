@@ -5839,9 +5839,9 @@ export type SalaryLineItemType =
   | "net_deduction_other"
   | "oresavrundning"
   | "correction"
-  | "other";
-// Fortknox web copy: held at b0b481b9d until salary.delta.01 (salary/runs/[id]/employees/[employeeId]/page.tsx)
-// brings its Record<SalaryLineItemType> labels to the pin: 'text' is left out.
+  | "other"
+  /** A row of words only, no money (lib/salary/text-rows.ts). */
+  | "text";
 
 export type ShiftPremiumItemType =
   | "overtime_50"

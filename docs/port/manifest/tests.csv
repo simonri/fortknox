@@ -509,7 +509,7 @@ src/app/api/payments/__tests__/skattekonto-route.test.ts,test,banking,5,81,done,
 src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,banking,4,89,done,services/api/src/api/tests/banking/test_payments_routes.py TestAllowanceRequests; cases 4/4
 src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,banking,4,91,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py; cases 3/4; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/payments/verification/__tests__/route.test.ts,test,banking,6,85,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification; cases 6/6
-src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/salary/test_public_payslip_pdf_route.py cases 10/10
+src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,done,cases 10/10 (test_public_payslip_pdf_route.py)
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,test,agent,2,167,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,test,agent,3,176,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,test,agent,2,124,todo,
@@ -605,50 +605,50 @@ src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,te
 src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,done,cases 6/6 (test_rot_rut_reclaim_route.py; the mocked reclaim outcomes are reached through the real service and engine)
 src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,16,208,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 16/16 (at head by bookkeeping.delta.05)
 src/app/api/rules/blocks/__tests__/route.test.ts,test,bookkeeping,15,194,done,services/api/src/api/tests/bookkeeping/test_rule_blocks_routes.py; cases 15/15
-src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,183,delta,delta b0b481b9d..f55bc8614: +11/-7; cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
-src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,49,903,delta,delta b0b481b9d..f55bc8614: +297/-10; cases 30/30 (test_employee_route.py)
-src/app/api/salary/employees/[id]/__tests__/sammaloneregeln.test.ts,test,salary,7,177,todo,
-src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,salary,11,249,delta,delta b0b481b9d..f55bc8614: +94/-5; cases 7/7 (test_absence_route.py)
-src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,salary,22,359,delta,delta b0b481b9d..f55bc8614: +27/-17; cases 22/22 (test_benefits_routes.py)
-src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,225,delta,delta b0b481b9d..f55bc8614: +20/-11; cases 12/12 (test_benefits_routes.py)
-src/app/api/salary/employees/[id]/opening-balances/__tests__/route.test.ts,test,salary,8,195,todo,
-src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,238,delta,delta b0b481b9d..f55bc8614: +22/-10; cases 13/13 (test_recurring_lines_routes.py)
-src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,20,295,delta,delta b0b481b9d..f55bc8614: +119/-7; cases 13/13 (test_recurring_lines_routes.py)
+src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,183,done,cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
+src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,49,903,done,cases 49/49 (test_employee_route.py)
+src/app/api/salary/employees/[id]/__tests__/sammaloneregeln.test.ts,test,salary,7,177,done,cases 7/7 (test_employee_sammaloneregeln_route.py)
+src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,salary,11,249,done,cases 11/11 (test_absence_route.py)
+src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,salary,22,359,done,cases 22/22 (test_benefits_routes.py)
+src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,225,done,cases 12/12 (test_benefits_routes.py)
+src/app/api/salary/employees/[id]/opening-balances/__tests__/route.test.ts,test,salary,8,195,done,"cases 8/8 (test_opening_balances_route.py, plus the port's round trip, malformed id and invalidation)"
+src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,238,done,cases 13/13 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
+src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,20,295,done,cases 20/20 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
-src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,delta,delta b0b481b9d..f55bc8614: +33/-5; cases 14/14 (test_worked_hours_routes.py)
-src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,18,416,delta,"delta b0b481b9d..f55bc8614: +122/-110; cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
-src/app/api/salary/employees/__tests__/route.test.ts,test,salary,20,409,delta,delta b0b481b9d..f55bc8614: +40/-8; cases 17/17 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
-src/app/api/salary/fora/__tests__/route.test.ts,test,salary,6,133,todo,
-src/app/api/salary/payment-account/__tests__/route.test.ts,test,salary,6,157,todo,
-src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,test,salary,12,196,todo,
-src/app/api/salary/premium-rules/__tests__/route.test.ts,test,salary,13,238,todo,
-src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,20,611,delta,delta b0b481b9d..f55bc8614: +173/-55; cases 15/15 (test_run_routes.py)
+src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,done,cases 15/15 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,18,416,done,"cases 18/18 (test_worked_hours_routes.py; a refused upsert rolls back, so the cases assert the rows that landed)"
+src/app/api/salary/employees/__tests__/route.test.ts,test,salary,20,409,done,cases 20/20 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
+src/app/api/salary/fora/__tests__/route.test.ts,test,salary,6,133,done,cases 6/6 (test_fora_route.py)
+src/app/api/salary/payment-account/__tests__/route.test.ts,test,salary,6,157,done,"cases 6/6 (test_payment_account_route.py, real rows)"
+src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,test,salary,12,196,done,"cases 12/12 (test_premium_rules_routes.py, real rows)"
+src/app/api/salary/premium-rules/__tests__/route.test.ts,test,salary,13,238,done,"cases 13/13 (test_premium_rules_routes.py, real rows)"
+src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,20,611,done,cases 20/20 (test_run_routes.py)
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
-src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,7,336,delta,"delta b0b481b9d..f55bc8614: +80/-0; cases 5/5 (test_run_book_route.py; createSalaryRunEntries replaced at book_run's import site as the TS mocked it, the claim is the real UPDATE; +10: 401, stale claim taken over, not paid, the real posting equals the preview builder, a retry adopts the posted vouchers, a stray voucher stops it, no open period releases the claim, an utlägg repayment books while the settle stub answers SETTLE_FAILED, the executor walk and its refusal)"
-src/app/api/salary/runs/[id]/calculate/__tests__/route.test.ts,test,salary,4,111,todo,
+src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,7,336,done,cases 7/7 (test_run_book_route.py)
+src/app/api/salary/runs/[id]/calculate/__tests__/route.test.ts,test,salary,4,111,done,cases 4/4 (test_run_calculate_route.py TestCalculateRouteEnvelope)
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,salary,4,121,done,"services/api/src/api/tests/salary/test_run_correct_route.py cases 4/4 (+2: roster copy with provenance and link revocation, a second correct)"
-src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,24,584,delta,delta b0b481b9d..f55bc8614: +395/-22; cases 7/7 (test_run_employees_routes.py TestGetRunEmployee and TestPatchRunEmployeeMonthlySalary)
-src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,salary,5,127,delta,delta b0b481b9d..f55bc8614: +17/-7; cases 5/5 (test_run_expense_claims_route.py)
+src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,24,584,done,cases 24/24 (test_run_employees_routes.py)
+src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,salary,5,127,done,cases 5/5 (test_run_expense_claims_route.py)
 src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,salary,4,120,done,cases 4/4 (test_run_employees_routes.py TestAddEmployeeToRun)
-src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,14,302,delta,delta b0b481b9d..f55bc8614: +178/-13; cases 6/6 (test_run_lines_routes.py)
-src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,9,134,delta,delta b0b481b9d..f55bc8614: +29/-18; cases 7/7 (test_run_lines_routes.py TestSparsePatch)
-src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,18,383,delta,delta b0b481b9d..f55bc8614: +292/-2; cases 3/3 (test_run_lines_routes.py)
-src/app/api/salary/runs/[id]/paid/__tests__/route.test.ts,test,salary,7,148,todo,
-src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,6,140,delta,delta b0b481b9d..f55bc8614: +31/-1; cases 5/5 (test_payment_routes.py TestBankList)
-src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,delta,delta b0b481b9d..f55bc8614: +2/-2; cases 5/5 (test_payment_routes.py TestBankListPdf; the rendered PDF's text is read back with pypdfium2)
-src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,7,192,delta,"delta b0b481b9d..f55bc8614: +25/-1; cases 6/6 (test_payment_routes.py TestBgLb; the TS mocked validateBankgiroNumber true, so the cases use a bankgiro with a valid check digit; the generator's arguments are read back from the file it wrote)"
-src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,15,371,delta,delta b0b481b9d..f55bc8614: +214/-8; cases 6/6 (test_payment_routes.py TestPain001; the real generator runs and its bytes are pinned by tests/parity/salary/pain001)
-src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts,test,salary,7,118,todo,
-src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,19,513,delta,delta b0b481b9d..f55bc8614: +117/-2; services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
-src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,22,673,delta,delta b0b481b9d..f55bc8614: +243/-2; services/api/src/api/tests/salary/test_run_payslips_send_route.py cases 13/13
-src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,12,335,delta,delta b0b481b9d..f55bc8614: +24/-5; cases 11/11 (test_run_preview_route.py; the builder is pinned by tests/parity/salary/salary_run_entry_lines)
-src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,10,202,delta,delta b0b481b9d..f55bc8614: +122/-32; cases 5/5 (test_run_routes.py)
-src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,13,318,delta,delta b0b481b9d..f55bc8614: +118/-6; cases 8/8 (test_run_recall_routes.py)
+src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,14,302,done,cases 14/14 (test_run_lines_routes.py)
+src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,9,134,done,cases 9/9 (test_run_lines_routes.py TestSparsePatch)
+src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,18,383,done,cases 18/18 (test_run_lines_routes.py)
+src/app/api/salary/runs/[id]/paid/__tests__/route.test.ts,test,salary,7,148,done,cases 7/7 (test_run_paid_route.py)
+src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,6,140,done,cases 6/6 (test_payment_routes.py TestBankList; the paying account refusal is needs_stub api.cash_accounts.paying_account.resolve_paying_account)
+src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,done,cases 5/5 (test_payment_routes.py TestBankListPdf; the rendered PDF's text is read back with pypdfium2)
+src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,7,192,done,"cases 7/7 (test_payment_routes.py TestBgLb; the TS mocked validateBankgiroNumber true, so the cases use a bankgiro with a valid check digit; the generator's arguments are read back from the file it wrote)"
+src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,15,371,done,"cases 17/17 (test_payment_routes.py TestPain001, TestPain001NewVersion; 4 cases and the Signer ID assertion of a fifth are needs_stub on banking resolve_paying_account and resolve_bank_file_ids; the real generator runs)"
+src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts,test,salary,7,118,done,cases 7/7 (test_pay_via_bank_route.py; the service and the function on real rows beside them)
+src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,19,513,done,cases 19/19 (test_run_payslip_pdf_route.py; plus a failed load); at f55bc8614 by salary.delta.03
+src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,22,673,done,"cases 22/22 (test_run_payslips_send_route.py; the mailbox half and the usage gate are faked at their functions, as the TS mocked them); at f55bc8614 by salary.delta.03"
+src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,12,335,done,cases 12/12 (test_run_preview_route.py; plus the remeasure preview; the builder is pinned by tests/parity/salary/salary_run_entry_lines); at f55bc8614 by salary.delta.03
+src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,10,202,done,cases 10/10 (test_run_routes.py TestReviewRun); at f55bc8614 by salary.delta.03
+src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,13,318,done,cases 13/13 (test_run_recall_routes.py); at f55bc8614 by salary.delta.03
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,done,"services/api/src/api/tests/salary/test_run_underlag_route.py cases 4/4 (+1: employee rows, sv order, totals, correction notice)"
-src/app/api/salary/runs/__tests__/route.test.ts,test,salary,13,382,delta,delta b0b481b9d..f55bc8614: +57/-17; cases 12/12 (test_run_list_route.py; the two race cases and the failed calculation fake the lib in the endpoint module as the TS mocked it; plus 403 and 3 GET cases)
-src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,salary,5,103,delta,delta b0b481b9d..f55bc8614: +12/-0; cases 4/4 (test_tax_table_routes.py)
-src/app/api/salary/tax-tables/status/__tests__/route.test.ts,test,salary,3,61,todo,
-src/app/api/salary/vacation-liability/__tests__/routes.test.ts,test,salary,12,158,todo,
+src/app/api/salary/runs/__tests__/route.test.ts,test,salary,13,382,done,cases 13/13 (test_run_list_route.py; the race cases and the failed calculation fake the lib in the endpoint module as the TS mocked it; plus 403 and 3 GET cases); at f55bc8614 by salary.delta.03
+src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,salary,5,103,done,cases 5/5 (test_tax_table_routes.py); at f55bc8614 by salary.delta.03
+src/app/api/salary/tax-tables/status/__tests__/route.test.ts,test,salary,3,61,done,"cases 3/3 (test_tax_table_routes.py; plus 401, fallback and unavailable); at f55bc8614 by salary.delta.03"
+src/app/api/salary/vacation-liability/__tests__/routes.test.ts,test,salary,12,158,done,cases 12/12 (test_vacation_liability_routes.py; the service on real rows beside them)
 src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,invoicing,10,208,done,cases 10/10 (test_sales_order_routes.py TestCreateInvoice; the mocked builder is the real one; the over-invoice trigger fires on a competing invoice)
 src/app/api/sales-orders/__tests__/deliver.test.ts,test,invoicing,9,159,done,cases 9/9 (test_sales_order_routes.py TestDeliver)
 src/app/api/sales-orders/__tests__/id-route.test.ts,test,invoicing,21,343,delta,"delta b0b481b9d..f55bc8614: +39/-2; cases 18/19 (test_sales_order_routes.py TestGet/TestPatch/TestDelete; the FK refusals are real cancelled invoices still linked). Dropped: 'treats a null delete result as the same conflict', unreachable against Postgres: DELETE ... RETURNING always yields a (possibly empty) list, never null"
@@ -3325,7 +3325,7 @@ src/lib/intake/__tests__/backfill.test.ts,test,documents,6,159,done,services/api
 src/lib/intake/__tests__/sources.test.ts,test,documents,28,240,done,cases 28/28: services/api/src/api/tests/documents/test_intake_sources.py and apps/web/src/lib/intake/sources.test.ts
 src/lib/invariants/__tests__/formats.test.ts,test,platform,10,94,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
 src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,5,150,done,"delta b0b481b9d..f55bc8614: +5/-43; services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 5/5 at f55bc8614 (the two KU10 cases and KU10 in the rest dropped upstream); all 5 needs_stub (skatteverket formatRedovisare, salary AGI generator, closing iXBRL preflight)"
-src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,"new at f55bc8614; services/api/src/api/tests/platform/test_org_number_doors.py; cases 27/27: 6 live, 4 behind_pin (salary xml-generator.ts x3, invoicing peppol-registration.ts), 17 needs_stub (tax SRU, skatteverket OCR, tenancy org-number/org-number-rule, reports eSKD, salary Fora, invoicing beslutsfil, arkiv lint, import_export classify/skattekonto, corporate); 4 mixed cases split, their org_number halves live; clock frozen at 2026-11-01 as the TS"
+src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,"new at f55bc8614; services/api/src/api/tests/platform/test_org_number_doors.py; cases 27/27: 6 live and the salary Fora half since salary.api.11, 4 behind_pin (salary xml-generator.ts x3, invoicing peppol-registration.ts), 17 needs_stub (tax SRU, skatteverket OCR, tenancy org-number/org-number-rule, reports eSKD, invoicing beslutsfil, arkiv lint, import_export classify/skattekonto, corporate); 4 mixed cases split, their org_number halves live; clock frozen at 2026-11-01 as the TS"
 src/lib/invariants/__tests__/org-number.test.ts,test,platform,36,306,done,"delta b0b481b9d..f55bc8614: +134/-4; services/api/src/api/tests/platform/test_invariants.py; cases 36/36; the owner rules (Luhn, entity type, personnummer century) stood in by the TS rules while a stub (tests/platform/org_number_owner_rules.py)"
 src/lib/invariants/__tests__/personal-number-shape.test.ts,test,parties,23,195,done,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); cases 23/23; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts; at the pin (parties.delta.03 part 1)"
 src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
@@ -3809,7 +3809,7 @@ src/lib/parties/resolver/__tests__/run-model-failure.test.ts,test,parties,1,68,d
 src/lib/parties/resolver/__tests__/run.test.ts,test,parties,7,143,done,delta b0b481b9d..f55bc8614: +20/-3; cases 7/7; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
 src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,235,done,delta b0b481b9d..f55bc8614: +2/-1; cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
 src/lib/payments/__tests__/allowance.test.ts,test,banking,15,269,done,banking.api.13: services/api/src/api/tests/banking/test_payments_allowance.py; cases 15/15
-src/lib/payments/__tests__/bank-account.test.ts,test,salary,45,318,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); cases 45/45 (test_bank_account.py)"
+src/lib/payments/__tests__/bank-account.test.ts,test,salary,45,318,done,cases 45/45 (test_bank_account.py)
 src/lib/payments/__tests__/bank-days.test.ts,test,banking,10,73,done,ported early by banking.delta.09: cases 10/10 (test_payments_bank_days.py)
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,banking,18,245,done,services/api/src/api/tests/banking/test_payments_bankgiro_lookup.py; cases 18/18
 src/lib/payments/__tests__/batch-attest.test.ts,test,banking,9,168,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py)
@@ -4301,167 +4301,167 @@ src/lib/reports/sru/__tests__/envelope.test.ts,test,tax,7,73,todo,
 src/lib/rules/__tests__/model.test.ts,test,bookkeeping,13,119,done,"delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 13/13 (the 5 ruleOneClick cases in apps/web/src/lib/rules/model.test.ts, its only consumer; bookkeeping.delta.29)"
 src/lib/rules/__tests__/service.test.ts,test,bookkeeping,4,75,done,"services/api/src/api/tests/bookkeeping/test_rules_service.py; cases 2/4 (the two pre-ladder/always_review 42703 fallback cases have nothing to cover: the baseline has the columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/rules/__tests__/track-record.test.ts,test,bookkeeping,6,90,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05
-src/lib/salary/__tests__/absence.test.ts,test,salary,29,637,delta,delta b0b481b9d..f55bc8614: +206/-11; cases 23/23 (test_absence.py)
-src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,todo,
-src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,salary,13,158,todo,
-src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,106,2563,delta,delta b0b481b9d..f55bc8614: +1847/-48; cases 25/25 (test_agi_generate_declaration.py)
+src/lib/salary/__tests__/absence.test.ts,test,salary,29,637,done,cases 29/29 (test_absence.py)
+src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,done,cases 17/17 (test_account_mapping.py; the backfill migration's two value lists copied in)
+src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,salary,13,158,done,cases 13/13 (test_agi_avgifter_liability_account.py)
+src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,106,2563,done,"cases 111/111 (test_agi_generate_declaration.py; 106 it() declarations, 3 of them it.each)"
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,salary,5,53,done,cases 5/5 (test_agi_reporting_period.py)
-src/lib/salary/__tests__/agi-submission-state.test.ts,test,salary,34,551,delta,delta b0b481b9d..f55bc8614: +50/-1; cases 30/30 (test_agi_submission_state.py)
-src/lib/salary/__tests__/agi-xml.test.ts,test,salary,85,978,delta,delta b0b481b9d..f55bc8614: +432/-20; cases 56/56 (test_agi_xml.py; Programnamn stays the gnubok wire identifier)
-src/lib/salary/__tests__/approve-run.test.ts,test,salary,15,214,todo,
-src/lib/salary/__tests__/avgift-tier.test.ts,test,salary,3,22,todo,
-src/lib/salary/__tests__/avgifter-basis.test.ts,test,salary,8,98,todo,
-src/lib/salary/__tests__/base-salary-line.test.ts,test,salary,8,138,todo,
-src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,42,527,delta,delta b0b481b9d..f55bc8614: +75/-5; cases 35/35 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)
-src/lib/salary/__tests__/benefits.test.ts,test,salary,4,28,delta,"delta b0b481b9d..f55bc8614: +1/-152; cases 13/13 (test_benefits.py; parity calculate_car_benefit, get_meal_benefit_value, calculate_wellness_benefit)"
-src/lib/salary/__tests__/book-run.test.ts,test,salary,46,1202,delta,delta b0b481b9d..f55bc8614: +556/-6; cases 22/22 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)
-src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,5,53,delta,delta b0b481b9d..f55bc8614: +10/-0; cases 4/4 (test_calculated_line_items.py)
-src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,154,2468,delta,"delta b0b481b9d..f55bc8614: +535/-137; cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
-src/lib/salary/__tests__/calculation-policy.test.ts,test,salary,25,242,delta,delta b0b481b9d..f55bc8614: +26/-0; cases 22/22 (test_calculation_policy.py)
-src/lib/salary/__tests__/calculation-state.test.ts,test,salary,9,63,todo,
+src/lib/salary/__tests__/agi-submission-state.test.ts,test,salary,34,551,done,cases 34/34 (test_agi_submission_state.py)
+src/lib/salary/__tests__/agi-xml.test.ts,test,salary,85,978,done,"cases 93/93 (test_agi_xml.py; 85 it() declarations, two of them loops over 10 cases; Programnamn stays the gnubok wire identifier; the snapshot's no-personnummer case is an exact comparison, maskPersonnummerInText comes with salary.delta.14)"
+src/lib/salary/__tests__/approve-run.test.ts,test,salary,15,214,done,"cases 15/15 (test_approve_run.py, real rows)"
+src/lib/salary/__tests__/avgift-tier.test.ts,test,salary,3,22,done,cases 3/3 (test_avgift_tier.py)
+src/lib/salary/__tests__/avgifter-basis.test.ts,test,salary,8,98,done,cases 8/8 (test_avgifter_basis.py)
+src/lib/salary/__tests__/base-salary-line.test.ts,test,salary,8,138,done,"cases 8/8 (test_base_salary_line.py, real rows)"
+src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,42,527,done,cases 42/42 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)
+src/lib/salary/__tests__/benefits.test.ts,test,salary,4,28,done,"cases 4/4 (test_benefits.py; the car, meal and wellness cases left with upstream)"
+src/lib/salary/__tests__/book-run.test.ts,test,salary,46,1202,done,cases 46/46 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)
+src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,5,53,done,cases 5/5 (test_calculated_line_items.py)
+src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,154,2468,done,cases 154/154 (test_calculation_engine.py; every it.each runs as parametrize; the personnummer vi.mock replaced at the engine import site); at f55bc8614
+src/lib/salary/__tests__/calculation-policy.test.ts,test,salary,25,242,done,cases 25/25 (test_calculation_policy.py); at f55bc8614
+src/lib/salary/__tests__/calculation-state.test.ts,test,salary,9,63,done,cases 9/9 (test_calculation_state.py)
 src/lib/salary/__tests__/clearable-field.test.ts,test,salary,5,32,done,cases 5/5 (vitest: apps/web/src/lib/salary/clearable-field.test.ts)
-src/lib/salary/__tests__/correct-run.engine-input.test.ts,test,salary,5,277,todo,
-src/lib/salary/__tests__/correct-run.test.ts,test,salary,23,873,delta,delta b0b481b9d..f55bc8614: +429/-9; cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')
-src/lib/salary/__tests__/create-run.test.ts,test,salary,17,409,delta,delta b0b481b9d..f55bc8614: +122/-8; cases 10/10 (test_create_run.py; plus 1 base-line case)
-src/lib/salary/__tests__/cutover-parity.test.ts,test,salary,3,355,delta,"delta b0b481b9d..f55bc8614: +18/-2; cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure)"
-src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,7,84,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 5/5 (test_day_value_sek.py)
-src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,16,251,delta,delta b0b481b9d..f55bc8614: +48/-0; cases 13/13 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear)
-src/lib/salary/__tests__/delete-run.test.ts,test,salary,6,84,todo,
-src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,85,1439,delta,delta b0b481b9d..f55bc8614: +558/-15; cases 46/46 (test_derive_absence_line_items.py)
-src/lib/salary/__tests__/deviation-period.test.ts,test,salary,26,398,delta,delta b0b481b9d..f55bc8614: +138/-0; cases 18/18 (test_deviation_period.py)
+src/lib/salary/__tests__/correct-run.engine-input.test.ts,test,salary,5,277,done,cases 5/5 (test_correct_run_engine_input.py; real salary_runs and business_events)
+src/lib/salary/__tests__/correct-run.test.ts,test,salary,23,873,done,"cases 23/23 (test_correct_run.py; real storno behind a spy, real rows and copies; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary'); at f55bc8614"
+src/lib/salary/__tests__/create-run.test.ts,test,salary,17,409,done,"cases 17/17 (test_create_run.py; plus 1 base-line case); at f55bc8614, ported early by salary.delta.03"
+src/lib/salary/__tests__/cutover-parity.test.ts,test,salary,3,355,done,"cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure); at f55bc8614 by salary.delta.06"
+src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,7,84,done,cases 7/7 (test_day_value_sek.py); at f55bc8614 by salary.delta.06
+src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,16,251,done,cases 16/16 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear); at f55bc8614 by salary.delta.06
+src/lib/salary/__tests__/delete-run.test.ts,test,salary,6,84,done,cases 6/6 (test_delete_run.py)
+src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,85,1439,done,cases 85/85 (test_derive_absence_line_items.py); at f55bc8614 by salary.delta.06
+src/lib/salary/__tests__/deviation-period.test.ts,test,salary,26,398,done,cases 26/26 (test_deviation_period.py); at f55bc8614 by salary.delta.06
 src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,pg_test,salary,8,118,done,cases 8/8 (test_pg_ef_no_owner_employee.py)
-src/lib/salary/__tests__/effective-figures.test.ts,test,salary,14,245,todo,
-src/lib/salary/__tests__/employee-benefits.test.ts,test,salary,34,531,delta,delta b0b481b9d..f55bc8614: +6/-0; cases 34/34 (test_employee_benefits.py)
-src/lib/salary/__tests__/employee-commands.test.ts,test,salary,19,343,todo,
-src/lib/salary/__tests__/employee-recurring-lines.test.ts,test,salary,51,746,delta,delta b0b481b9d..f55bc8614: +267/-0; cases 34/34 (test_employee_recurring_lines.py)
-src/lib/salary/__tests__/employee-soft-delete.test.ts,test,salary,8,129,delta,delta b0b481b9d..f55bc8614: +24/-2; cases 7/7 (test_employee_soft_delete.py)
-src/lib/salary/__tests__/employee-update-rules.test.ts,test,salary,38,283,delta,delta b0b481b9d..f55bc8614: +153/-1; cases 15/15 (test_employee_update_rules.py)
+src/lib/salary/__tests__/effective-figures.test.ts,test,salary,14,245,done,cases 14/14 (test_effective_figures.py)
+src/lib/salary/__tests__/employee-benefits.test.ts,test,salary,34,531,done,"cases 34/34 (test_employee_benefits.py; the diff only mocks invalidate-calculation, which runs for real here); at f55bc8614 by salary.delta.06"
+src/lib/salary/__tests__/employee-commands.test.ts,test,salary,19,343,done,"cases 19/19 (test_employee_commands.py, beside cases of the port's own); at f55bc8614 by salary.delta.06"
+src/lib/salary/__tests__/employee-recurring-lines.test.ts,test,salary,51,746,done,cases 51/51 (test_employee_recurring_lines.py); at f55bc8614 by salary.delta.01
+src/lib/salary/__tests__/employee-soft-delete.test.ts,test,salary,8,129,done,cases 8/8 (test_employee_soft_delete.py); at f55bc8614 by salary.delta.06
+src/lib/salary/__tests__/employee-update-rules.test.ts,test,salary,38,283,done,cases 38/38 (test_employee_update_rules.py); at f55bc8614 by salary.delta.06
 src/lib/salary/__tests__/employees-vacation-pay-rate.pg.test.ts,pg_test,salary,4,72,done,cases 4/4 (test_pg_employees_vacation_pay_rate.py)
-src/lib/salary/__tests__/employer-switches.test.ts,test,salary,9,102,todo,
-src/lib/salary/__tests__/employment-degree.test.ts,test,salary,12,176,delta,delta b0b481b9d..f55bc8614: +16/-10; cases 12/12 (test_employment_degree.py)
-src/lib/salary/__tests__/expense-claim-lines.test.ts,test,salary,15,268,delta,delta b0b481b9d..f55bc8614: +6/-0; cases 15/15 (test_expense_claim_lines.py)
-src/lib/salary/__tests__/expense-claim-payout-state.test.ts,test,salary,13,174,todo,
-src/lib/salary/__tests__/extra-tax.test.ts,test,salary,17,165,todo,
+src/lib/salary/__tests__/employer-switches.test.ts,test,salary,9,102,done,cases 9/9 (apps/web/src/lib/salary/employer-switches.test.ts)
+src/lib/salary/__tests__/employment-degree.test.ts,test,salary,12,176,done,cases 12/12 (test_employment_degree.py; the absence pin reads the derive_employee_absence call); at f55bc8614 by salary.delta.06
+src/lib/salary/__tests__/expense-claim-lines.test.ts,test,salary,15,268,done,"cases 15/15 (test_expense_claim_lines.py; the diff only mocks invalidate-calculation, which runs for real here); at f55bc8614 by salary.delta.06"
+src/lib/salary/__tests__/expense-claim-payout-state.test.ts,test,salary,13,174,done,"cases 12/13 (test_expense_claim_payout_state.py, real rows; the one-row-array embed is PostgREST's wire shape and has no counterpart); ported early by salary.delta.13"
+src/lib/salary/__tests__/extra-tax.test.ts,test,salary,17,165,done,"cases 17/17: 14 in services/api/src/api/tests/salary/test_extra_tax.py, extraTaxPatch's 3 in apps/web/src/lib/salary/extra-tax.test.ts"
 src/lib/salary/__tests__/franvaro-specnummer.pg.test.ts,pg_test,platform,4,202,done,services/api/src/api/tests/integrity/test_pg_franvaro_specnummer.py; cases 4/4
-src/lib/salary/__tests__/invalidate-calculation.test.ts,test,salary,17,393,todo,
+src/lib/salary/__tests__/invalidate-calculation.test.ts,test,salary,17,393,done,cases 17/17; services/api/src/api/tests/salary/test_invalidate_calculation.py
 src/lib/salary/__tests__/jamkning-patch.test.ts,test,salary,7,101,done,cases 7/7 (apps/web/src/lib/salary/jamkning-patch.test.ts)
 src/lib/salary/__tests__/jamkning-rules.test.ts,test,salary,16,174,done,cases 16/16 (test_jamkning_rules.py)
-src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,salary,12,195,delta,delta b0b481b9d..f55bc8614: +144/-1; cases 5/5 (test_kontrollera_schemas.py; plus 3 strictness cases)
-src/lib/salary/__tests__/late-days.test.ts,test,salary,21,285,todo,
-src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,todo,
-src/lib/salary/__tests__/line-item-roles.test.ts,test,salary,16,444,todo,
+src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,salary,12,195,done,cases 12/12 (test_kontrollera_schemas.py; plus 3 strictness cases); at f55bc8614 by salary.delta.06
+src/lib/salary/__tests__/late-days.test.ts,test,salary,21,285,done,cases 21/21; services/api/src/api/tests/salary/test_late_days.py
+src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,done,"cases 10/10: 2 in services/api/src/api/tests/salary/test_line_account_override.py, the forms' 8 in apps/web/src/lib/salary/line-account-override.test.ts"
+src/lib/salary/__tests__/line-item-roles.test.ts,test,salary,16,444,done,cases 16/16; services/api/src/api/tests/salary/test_line_item_roles.py
 src/lib/salary/__tests__/list-runs.test.ts,test,salary,9,131,done,cases 9/9 (test_list_runs.py)
-src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,delta,delta b0b481b9d..f55bc8614: +5/-83; cases 8/8 (test_lonevaxling.py)
-src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,salary,44,537,delta,"delta b0b481b9d..f55bc8614: +355/-18; cases 18/18 (vitest; the SalaryLineItemTypeSchema, TAX_FREE_REIMBURSEMENT_TYPES and isCalculatedLineType assertions in test_web_salary_contract.py against the Python ports)"
-src/lib/salary/__tests__/mark-paid.test.ts,test,salary,11,150,delta,"delta b0b481b9d..f55bc8614: +49/-1; cases 6/6 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update)"
+src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,done,cases 2/2 (test_lonevaxling.py); at f55bc8614 by salary.delta.07
+src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,salary,44,537,done,cases 44/44 (vitest; SalaryLineItemTypeSchema is checked in test_web_salary_contract.py); ported early by salary.delta.03
+src/lib/salary/__tests__/mark-paid.test.ts,test,salary,11,150,done,"cases 11/11 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update); at f55bc8614 by salary.delta.07"
 src/lib/salary/__tests__/medelantal.test.ts,test,salary,16,190,done,cases 16/16 (test_medelantal.py; +2 numeric-type cases; parity test_parity_salary_api05.py)
-src/lib/salary/__tests__/next-run-period.test.ts,test,salary,26,212,delta,delta b0b481b9d..f55bc8614: +129/-4; cases 12/12 (test_next_run_period.py)
-src/lib/salary/__tests__/one-off-benefit-line.test.ts,test,salary,4,178,todo,
-src/lib/salary/__tests__/opening-balances-lock.test.ts,test,salary,1,20,todo,
-src/lib/salary/__tests__/pain001.test.ts,test,salary,36,434,delta,delta b0b481b9d..f55bc8614: +258/-1; cases 17/17 (test_pain001.py)
-src/lib/salary/__tests__/payout-date.test.ts,test,salary,12,82,todo,
+src/lib/salary/__tests__/next-run-period.test.ts,test,salary,26,212,done,"cases 26/26 (test_next_run_period.py and, for the 9 runPeriodChoices cases, apps/web/src/lib/salary/next-run-period.test.ts); at f55bc8614, ported early by salary.delta.03; that web file also holds the start menu half of a swedish-calendar-doors case (salary.delta.16)"
+src/lib/salary/__tests__/one-off-benefit-line.test.ts,test,salary,4,178,done,cases 4/4 (test_one_off_benefit_line.py on the real 2026 config row; the rows the form builds in apps/web/src/lib/salary/one-off-benefit-line.test.ts)
+src/lib/salary/__tests__/opening-balances-lock.test.ts,test,salary,1,20,done,cases 1/1 (test_opening_balances_lock.py)
+src/lib/salary/__tests__/pain001.test.ts,test,salary,36,434,done,cases 36/36 (test_pain001.py); at f55bc8614 by salary.delta.07
+src/lib/salary/__tests__/payout-date.test.ts,test,salary,12,82,done,cases 12/12 (services/api/src/api/tests/salary/test_payout_date.py; also web: apps/web/src/lib/salary/payout-date.test.ts)
 src/lib/salary/__tests__/payroll-config.test.ts,test,salary,4,62,done,"cases 4/4 (test_payroll_config.py; the year row is a real salary_payroll_config row, a failed read a renamed table)"
-src/lib/salary/__tests__/payroll-fake-db.ts,test,salary,0,446,todo,
-src/lib/salary/__tests__/payroll-fixtures.ts,test,salary,0,223,todo,
+src/lib/salary/__tests__/payroll-fake-db.ts,test,salary,0,446,replaced,"cases 0/0: a test helper, real Postgres instead"
+src/lib/salary/__tests__/payroll-fixtures.ts,test,salary,0,223,replaced,"cases 0/0: a test helper, real Postgres instead"
 src/lib/salary/__tests__/payslip-calendar.test.ts,test,salary,11,131,done,cases 11/11 (vitest; the engine-window agreement also against api.salary.deviation_period in test_web_salary_contract.py)
-src/lib/salary/__tests__/payslip-line-flags.test.ts,test,salary,4,168,todo,
-src/lib/salary/__tests__/payslip-line-sign.test.ts,test,salary,10,174,todo,
-src/lib/salary/__tests__/payslip-lines.test.ts,test,salary,58,956,delta,"delta b0b481b9d..f55bc8614: +360/-6; cases 32/32 (test_payslip_lines.py; real rows; the table-order asserts are asserted on what is stored, 'before reading anything' with a run id that does not exist)"
+src/lib/salary/__tests__/payslip-line-flags.test.ts,test,salary,4,168,done,"cases 43/43 (test_payslip_line_flags.py, real rows)"
+src/lib/salary/__tests__/payslip-line-sign.test.ts,test,salary,10,174,done,cases 24/24 (test_payslip_line_sign.py; the line commands on real rows)
+src/lib/salary/__tests__/payslip-lines.test.ts,test,salary,58,956,done,"cases 76/76 (test_payslip_lines.py; real rows, what is stored is asserted; 'before reading anything' with a run id that does not exist); at f55bc8614 by salary.delta.07"
 src/lib/salary/__tests__/payslip-zip-report.test.ts,test,salary,12,112,done,cases 12/12 (vitest)
-src/lib/salary/__tests__/personnummer-in-text.test.ts,test,salary,9,49,todo,
-src/lib/salary/__tests__/personnummer-key-derivation.test.ts,test,salary,3,59,todo,
-src/lib/salary/__tests__/personnummer.test.ts,test,salary,52,491,delta,delta b0b481b9d..f55bc8614: +85/-2; cases 43/43 (test_personnummer.py; the IDENTITET sweep imports the generator's exported pattern instead of reading its source)
-src/lib/salary/__tests__/posted-run-entries.test.ts,test,salary,6,85,todo,
-src/lib/salary/__tests__/premium-rule-draft.test.ts,test,salary,11,183,todo,
-src/lib/salary/__tests__/preview-line-texts.test.ts,test,salary,3,33,todo,
-src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,5,69,delta,"delta b0b481b9d..f55bc8614: +15/-3; cases 4/4 (test_rates_calendar.py; the tripwire runs on the real clock: red from 2026-12-15 without 2027 PRISBASBELOPP_HALVES, 2026-12-20 without 2027 fallback tables)"
-src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,9,107,delta,delta b0b481b9d..f55bc8614: +43/-9; cases 5/5 (test_recurring_lines.py)
-src/lib/salary/__tests__/regional-support.test.ts,test,salary,8,98,todo,
-src/lib/salary/__tests__/register-locks.test.ts,test,salary,69,1265,delta,"delta b0b481b9d..f55bc8614: +1189/-152; cases 17/17 (test_register_locks.py; real rows; the query's filters asserted by rows that must not lock, a failed read a temp view raising 'boom')"
-src/lib/salary/__tests__/run-calculation-effective.test.ts,test,salary,11,386,todo,
-src/lib/salary/__tests__/run-calculation-golden.test.ts,test,salary,4,846,todo,
-src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,salary,2,126,todo,
-src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,salary,4,181,todo,
-src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,salary,18,548,todo,
+src/lib/salary/__tests__/personnummer-in-text.test.ts,test,salary,9,49,done,cases 9/9 (test_personnummer_in_text.py; parity salary/mask_personnummer_in_text on 2000 texts)
+src/lib/salary/__tests__/personnummer-key-derivation.test.ts,test,salary,3,59,done,cases 3/3 (test_personnummer_key_derivation.py)
+src/lib/salary/__tests__/personnummer.test.ts,test,salary,52,491,done,cases 56/56 (test_personnummer.py; the IDENTITET sweep imports the generator's exported pattern instead of reading its source; the dev-key cases read FORTKNOX_POSTGRES_HOST where the TS read the Supabase URL); at f55bc8614 by salary.delta.07
+src/lib/salary/__tests__/posted-run-entries.test.ts,test,salary,6,85,done,"cases 6/6 (test_posted_run_entries.py, real rows)"
+src/lib/salary/__tests__/premium-rule-draft.test.ts,test,salary,11,183,done,cases 11/11 (apps/web/src/lib/salary/premium-rule-draft.test.ts)
+src/lib/salary/__tests__/preview-line-texts.test.ts,test,salary,3,33,done,cases 3/3 (apps/web/src/lib/salary/preview-line-texts.test.ts)
+src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,5,69,done,cases 5/5 (test_rates_calendar.py; the tripwire runs on the real clock; the referensränta case is needs_stub on invoicing's has_referensranta_for); at f55bc8614 by salary.delta.07
+src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,9,107,done,cases 9/9 (test_recurring_lines.py); at f55bc8614 by salary.delta.07
+src/lib/salary/__tests__/regional-support.test.ts,test,salary,8,98,done,cases 8/8 (services/api/src/api/tests/salary/test_regional_support.py)
+src/lib/salary/__tests__/register-locks.test.ts,test,salary,69,1265,done,"cases 69/69 (test_register_locks.py; real rows per scenario; the TS's call assertions are the tables read, a failed read a temp view raising 'boom')"
+src/lib/salary/__tests__/run-calculation-effective.test.ts,test,salary,11,386,done,"cases 11/11 (test_run_calculation_effective.py; the engine mocked as in the TS, real rows)"
+src/lib/salary/__tests__/run-calculation-golden.test.ts,test,salary,4,846,done,cases 4/4 (test_run_calculation_golden.py; real rows through payroll_fixtures.py; expected values: tests/parity/salary/run_calculation_golden.expected.json.gz)
+src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,salary,2,126,done,"cases 2/2 (test_run_calculation_hourly_sick.py; real rows through payroll_fixtures.py; the row without hours loses them after the read, as the table's CHECK refuses 0)"
+src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,salary,4,181,done,cases 4/4 (test_run_calculation_hourly_total.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,salary,18,548,done,cases 18/18 (test_run_calculation_late_days.py; real rows through payroll_fixtures.py)
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,salary,2,64,done,cases 2/2 (test_run_calculate_route.py TestRunCalculationWithoutThePaymentYearsRates)
-src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,test,salary,2,175,todo,
-src/lib/salary/__tests__/run-calculation-procentregel-absence.test.ts,test,salary,3,155,todo,
-src/lib/salary/__tests__/run-calculation-query-count.test.ts,test,salary,8,301,todo,
-src/lib/salary/__tests__/run-calculation-text-rows.test.ts,test,salary,4,219,todo,
-src/lib/salary/__tests__/run-calculation-vacation-days.test.ts,test,salary,13,398,todo,
-src/lib/salary/__tests__/run-employees.test.ts,test,salary,40,805,delta,delta b0b481b9d..f55bc8614: +255/-6; cases 29/29 (test_run_employees.py; real rows; fixed a date bind in set_run_employee_salary's calendar-day read)
-src/lib/salary/__tests__/run-row-vacation.test.ts,test,salary,5,53,todo,
-src/lib/salary/__tests__/run-underlag.test.ts,test,salary,8,209,delta,delta b0b481b9d..f55bc8614: +27/-3; cases 7/7 (test_run_underlag.py; the 4-status it.each is parametrized)
-src/lib/salary/__tests__/run-verifikat-reversal.test.ts,test,salary,11,126,todo,
+src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,test,salary,2,175,done,cases 2/2 (test_run_calculation_premium_rules.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-procentregel-absence.test.ts,test,salary,3,155,done,cases 3/3 (test_run_calculation_procentregel_absence.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-query-count.test.ts,test,salary,8,301,done,"cases 8/8 (test_run_calculation_query_count.py; real rows through payroll_fixtures.py; the statements the driver sends are counted, 22 + one per employee as in the TS; the 1000-row paging case pins the rows past the thousandth)"
+src/lib/salary/__tests__/run-calculation-text-rows.test.ts,test,salary,4,219,done,cases 4/4 (test_run_calculation_text_rows.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-vacation-days.test.ts,test,salary,13,398,done,cases 13/13 (test_run_calculation_vacation_days.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-employees.test.ts,test,salary,40,805,done,cases 40/40 (test_run_employees.py; real rows; statement filters are pinned by the rows they must leave alone); at f55bc8614 by salary.delta.09
+src/lib/salary/__tests__/run-row-vacation.test.ts,test,salary,5,53,done,apps/web/src/lib/salary/run-row-vacation.test.ts; cases 5/5
+src/lib/salary/__tests__/run-underlag.test.ts,test,salary,8,209,done,cases 8/8 (test_run_underlag.py; the 4-status it.each is parametrized); at f55bc8614 by salary.delta.09
+src/lib/salary/__tests__/run-verifikat-reversal.test.ts,test,salary,11,126,done,cases 11/11 (services/api/src/api/tests/salary/test_run_verifikat_reversal.py)
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,salary,3,89,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
-src/lib/salary/__tests__/salary-entries.engine-input.test.ts,test,salary,6,447,todo,
-src/lib/salary/__tests__/salary-entries.test.ts,test,salary,74,2057,delta,"delta b0b481b9d..f55bc8614: +715/-8; cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger)"
+src/lib/salary/__tests__/salary-entries.engine-input.test.ts,test,salary,6,447,done,"cases 6/6 (test_salary_entries_engine_input.py; real chart, cash account, adopted verifikat and business_events)"
+src/lib/salary/__tests__/salary-entries.test.ts,test,salary,74,2057,done,"cases 82/82 (test_salary_entries.py; the 75 it-blocks with both it.each expanded, booked through the real engine and ledger; the reversed-voucher case is needs_stub on run_verifikat_reversal; 2 cases of its own on the stored remeasurement underlag, 1 on the missing SLP rate)"
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,salary,8,163,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
-src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,test,salary,10,233,todo,
-src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,salary,0,802,todo,
-src/lib/salary/__tests__/scenarios/agreements.test.ts,test,salary,0,159,todo,
-src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,todo,
-src/lib/salary/__tests__/scenarios/catalogue.ts,test,salary,0,147,todo,
-src/lib/salary/__tests__/scenarios/formulas.ts,test,salary,0,209,todo,
-src/lib/salary/__tests__/scenarios/harness.ts,test,salary,0,353,todo,
-src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,todo,
-src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,todo,
-src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,salary,0,508,todo,
-src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,test,salary,0,308,todo,
-src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,salary,8,104,todo,
-src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,salary,5,269,todo,
-src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,20,670,delta,"delta b0b481b9d..f55bc8614: +233/-3; cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS)"
-src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,salary,19,516,todo,
-src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,423,delta,"delta b0b481b9d..f55bc8614: +6/-0; cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py)"
-src/lib/salary/__tests__/shift-premium-rules.test.ts,test,salary,22,354,todo,
+src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,test,salary,10,233,done,cases 10/10 (test_sammaloneregeln_kollektivavtal.py on real rows; 1 of its own on the variable vacation pay record)
+src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,salary,0,802,done,"cases 0/0 (data: 17 scenarios, compared with the TS export field by field)"
+src/lib/salary/__tests__/scenarios/agreements.test.ts,test,salary,0,159,done,cases 12/12 runnable scenarios (test_agreements.py; the 5 todo scenarios are skipped as in the TS; tax holiday stub faked with the TS calendar)
+src/lib/salary/__tests__/scenarios/catalogue.test.ts,test,salary,7,82,done,cases 7/7 (test_catalogue.py; the four whole-catalogue cases run per area)
+src/lib/salary/__tests__/scenarios/catalogue.ts,test,salary,0,147,done,"cases 0/0 (types and the source registry, compared with the TS export)"
+src/lib/salary/__tests__/scenarios/formulas.ts,test,salary,0,209,done,cases 0/0 (every function compared with the TS over sample inputs)
+src/lib/salary/__tests__/scenarios/harness.ts,test,salary,0,353,done,"cases 0/0 (helpers; run_payslip and actual_for compared with the TS over the 33 payslip scenarios of the law-baseline and vacation-liability catalogues, whole engine result included)"
+src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,done,"cases 0/0 (data: 35 scenarios, compared field by field with the TS export)"
+src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,done,cases 35/35 runnable scenarios (test_law_baseline.py)
+src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,salary,0,508,done,"cases 0/0 (data: 17 scenarios, compared field by field with the TS export)"
+src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,test,salary,0,308,done,"cases 16/16 runnable scenarios (test_vacation_liability.py; VL-17 is todo and skipped as in the TS; real rows, with the trial balance, ledger sync and owed-day count stubbed as in the TS)"
+src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,salary,8,104,done,"cases 12/12 (8 it blocks, one of them over 5 schedules; test_scheduled_day_hours.py)"
+src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,salary,5,269,done,"cases 5/5 (test_semesterberedning_engine_input.py, against the verbatim fixture; real rows, the engine call, trial balance, ledger sync and period lock replaced as in the TS)"
+src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,20,670,done,"cases 20/20 (test_semesterberedning.py; real roster, ledger, payslip and period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS); at f55bc8614 by salary.delta.11"
+src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,salary,19,516,done,cases 19/19 (test_shift_premium_engine_forms.py)
+src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,423,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py); at f55bc8614 by salary.delta.08"
+src/lib/salary/__tests__/shift-premium-rules.test.ts,test,salary,22,354,done,cases 22/22 (services/api/src/api/tests/salary/test_shift_premium_rules.py)
 src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,done,cases 10/10 (test_tax_column.py)
-src/lib/salary/__tests__/tax-tables.test.ts,test,salary,34,474,delta,delta b0b481b9d..f55bc8614: +54/-0; cases 31/31 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch)
-src/lib/salary/__tests__/text-rows.test.ts,test,salary,16,169,todo,
-src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,todo,
-src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,todo,
-src/lib/salary/__tests__/vacation-category.test.ts,test,salary,21,263,delta,delta b0b481b9d..f55bc8614: +64/-0; cases 16/16 (test_vacation_category.py)
-src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,todo,
-src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows)"
-src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,todo,
-src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,todo,
-src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,todo,
-src/lib/salary/__tests__/vacation-net-days.test.ts,test,salary,9,87,todo,
-src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,salary,19,144,delta,delta b0b481b9d..f55bc8614: +77/-0; cases 8/8 (test_vacation_pay_rate.py)
-src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,delta,delta b0b481b9d..f55bc8614: +48/-1; cases 7/7 (test_vacation_year.py)
-src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,todo,
-src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,todo,
+src/lib/salary/__tests__/tax-tables.test.ts,test,salary,34,474,done,cases 34/34 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch); at f55bc8614 by salary.delta.09
+src/lib/salary/__tests__/text-rows.test.ts,test,salary,16,169,done,cases 16/16 (services/api/src/api/tests/salary/test_text_rows.py)
+src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,done,"cases 8/8 (test_update_run.py, with the cases Fortknox had before the TS test existed)"
+src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,done,cases 4/4 (services/api/src/api/tests/salary/test_vacation_balance.py)
+src/lib/salary/__tests__/vacation-category.test.ts,test,salary,21,263,done,cases 21/21 (test_vacation_category.py); at f55bc8614 by salary.delta.11
+src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,done,"cases 31/31 (services/api/src/api/tests/salary/test_vacation_days_pay.py; parity fixtures salary/vacation_days_pay, procentregeln_day_value)"
+src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,done,"cases 28/28 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows; the paging case on 1,001 booked payslips)"
+src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,done,cases 12/12 (services/api/src/api/tests/salary/test_vacation_liability_reconcile.py)
+src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,done,"cases 33/33 (services/api/src/api/tests/salary/test_vacation_liability_remeasure.py; parity fixtures salary/vacation_liability_days, procentregeln_liability_*, remeasure_plan)"
+src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,done,cases 16/16 (services/api/src/api/tests/salary/test_vacation_liability_valuation.py; the 3 cases of the remeasurement's starting point are needs_stub on api.reports.service.generate_booked_vacation_spec (reports.api.08))
+src/lib/salary/__tests__/vacation-net-days.test.ts,test,salary,9,87,done,"cases 9/9 (services/api/src/api/tests/salary/test_vacation_net_days.py; parity fixtures salary/vacation_days_off_per_year, vacation_paid_days_per_day_off, vacation_paid_days_as_days_off)"
+src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,salary,19,144,done,"cases 19/19 (8 in test_vacation_pay_rate.py, all 19 in the web copy's vacation-pay-rate.test.ts; vacationDaysFromInput and the semestertillägg field helpers are web only)"
+src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,done,cases 14/14 (11 in test_vacation_year.py; the 3 vacationBasisAgreementPrompt cases in the web copy's vacation-year.test.ts)
+src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,done,cases 12/12 (services/api/src/api/tests/salary/test_variable_vacation_pay_with_salary_line.py; real rows and audit_log)
+src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,done,"cases 34/34 (services/api/src/api/tests/salary/test_variable_vacation_pay.py; parity fixtures salary/summarize_payslip, paid_with_salary_issue, payslip_variable_vacation_pay, unpaid_variable_vacation_pay)"
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,salary,11,74,done,cases 11/11 (test_vaxa_stod.py)
-src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_absence_calculator.py TestNonDefaultScheduleFourDayWeek)
+src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,done,cases 3/3 (test_work_schedule_threading.py); ported early by salary.delta.06 at f55bc8614
 src/lib/salary/__tests__/work-schedule.test.ts,test,salary,15,146,done,cases 15/15 (test_work_schedule.py)
-src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,delta,delta b0b481b9d..f55bc8614: +153/-14; cases 35/35 (test_worked_days.py; real rows and the database's own refusals)
+src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,done,cases 38/38 (test_worked_days.py; real rows and the database's own refusals)
 src/lib/salary/__tests__/ytd.test.ts,test,salary,23,477,done,cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)
-src/lib/salary/fora/__tests__/employee-schema.test.ts,test,salary,5,55,todo,
-src/lib/salary/fora/__tests__/file.test.ts,test,salary,14,185,todo,
-src/lib/salary/fora/__tests__/markup.test.ts,test,salary,6,58,todo,
-src/lib/salary/fora/__tests__/monthly-report.test.ts,test,salary,7,196,todo,
-src/lib/salary/fora/__tests__/pay.test.ts,test,salary,8,69,todo,
-src/lib/salary/payment/__tests__/bank-list.test.ts,test,salary,11,218,delta,"delta b0b481b9d..f55bc8614: +45/-4; cases 10/10 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database)"
+src/lib/salary/fora/__tests__/employee-schema.test.ts,test,salary,5,55,done,cases 5/5; services/api/src/api/tests/salary/test_fora_markup.py
+src/lib/salary/fora/__tests__/file.test.ts,test,salary,14,185,done,cases 14/14; services/api/src/api/tests/salary/test_fora_file.py
+src/lib/salary/fora/__tests__/markup.test.ts,test,salary,6,58,done,cases 6/6; services/api/src/api/tests/salary/test_fora_markup.py
+src/lib/salary/fora/__tests__/monthly-report.test.ts,test,salary,7,196,done,cases 7/7; services/api/src/api/tests/salary/test_fora_monthly_report.py
+src/lib/salary/fora/__tests__/pay.test.ts,test,salary,8,69,done,cases 8/8; services/api/src/api/tests/salary/test_fora_pay.py
+src/lib/salary/payment/__tests__/bank-list.test.ts,test,salary,11,218,done,"cases 11/11 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database); at f55bc8614 by salary.delta.14"
 src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,salary,19,215,done,cases 19/19 (test_bg_lb_generator.py; +1 pinning the Ogiltigt datum guard that build-payment-file.test.ts asserted)
-src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,salary,12,154,delta,delta b0b481b9d..f55bc8614: +15/-5; cases 11/11 (test_bg_lb_tax_payment.py)
-src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,51,1183,delta,delta b0b481b9d..f55bc8614: +750/-22; cases 22/22 (test_build_payment_file.py; real rows; the query-order asserts become the stored archive row and stamp; COMPANY_NOT_FOUND via a shadowing temp table; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026'; its 'Ogiltigt datum' message is pinned in test_bg_lb_generator.py)
+src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,salary,12,154,done,cases 12/12 (test_bg_lb_tax_payment.py); at f55bc8614 by salary.delta.14
+src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,51,1183,done,"cases 50/51 (test_build_payment_file.py; real rows, the query-order asserts become the stored archive row and stamp; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026'; not ported: the settings re-read without nordea_agreement_id, tolerateMissingNordeaAgreementId is not ported); at f55bc8614 by salary.delta.14"
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,salary,4,29,done,cases 4/4 (test_effective_net.py)
-src/lib/salary/payment/__tests__/instruction-bank.test.ts,test,salary,5,53,todo,
-src/lib/salary/payment/__tests__/pay-via-bank.test.ts,test,salary,18,479,todo,
-src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,250,delta,delta b0b481b9d..f55bc8614: +28/-5; cases 5/5 (test_payable_account_contract.py; the it.each over the 221 shapes is one parametrized case per shape)
-src/lib/salary/payment/__tests__/payable.test.ts,test,salary,13,175,todo,
+src/lib/salary/payment/__tests__/instruction-bank.test.ts,test,salary,5,53,done,cases 5/5 (services/api/src/api/tests/salary/test_instruction_bank.py)
+src/lib/salary/payment/__tests__/pay-via-bank.test.ts,test,salary,18,479,done,"cases 18/18 (services/api/src/api/tests/salary/test_pay_via_bank.py (real rows, the orders written by create_salary_payment_orders))"
+src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,250,done,"cases 4/4 (test_payable_account_contract.py; one parametrized case per shape; the supplier file's full BBAN is needs_stub until banking.delta.10's generate_supplier_pain001 lands, checked against it on origin/port/banking 4e5feebc8); at f55bc8614 by salary.delta.14"
+src/lib/salary/payment/__tests__/payable.test.ts,test,salary,13,175,done,cases 13/13 (test_payable.py; the chain reads run over real rows)
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,salary,5,30,done,cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)
-src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,test,salary,4,51,todo,
-src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,36,576,delta,delta b0b481b9d..f55bc8614: +147/-0; cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)
-src/lib/salary/payslips/__tests__/channel-options.test.ts,test,salary,6,44,todo,
-src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 11/11 (test_payslip_links.py; real salary_payslip_links rows)
-src/lib/salary/payslips/__tests__/load-payslip.test.ts,test,salary,6,117,todo,
+src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,test,salary,4,51,done,cases 8/8 (apps/web/src/lib/salary/payment/seb-bank-instructions.test.ts; the messages were at head already)
+src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,36,576,done,cases 36/36 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py); at f55bc8614 by salary.delta.14
+src/lib/salary/payslips/__tests__/channel-options.test.ts,test,salary,6,44,done,cases 6/6 (apps/web/src/lib/salary/payslips/channel-options.test.ts)
+src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,done,cases 11/11 (test_payslip_links.py; real salary_payslip_links rows); at f55bc8614
+src/lib/salary/payslips/__tests__/load-payslip.test.ts,test,salary,6,117,done,cases 6/6 (services/api/src/api/tests/salary/test_load_payslip.py (real rows))
 src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,salary,8,139,done,cases 8/8 (test_payslip_section_snapshot.py; real salary_runs rows)
-src/lib/salary/payslips/__tests__/send-digital-mailbox.test.ts,test,salary,6,139,todo,
-src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,49,delta,delta b0b481b9d..f55bc8614: +4/-3; cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2)
-src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,4,76,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 2/2 (test_salary_pdf_templates.py; the template now reads the optional deviationPeriodLabel/bankAccount as optional)
+src/lib/salary/payslips/__tests__/send-digital-mailbox.test.ts,test,salary,6,139,done,"cases 6/6 (test_send_digital_mailbox.py; the channels functions are faked while they are stubs; plus 4 cases for deliver_payslips_to_mailbox); at f55bc8614, ported early by salary.delta.03"
+src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,49,done,cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2); at f55bc8614 by salary.delta.14
+src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,4,76,done,cases 4/4 (test_salary_pdf_templates.py; the template reads deviationPeriodLabel/bankAccount as optional); at f55bc8614 by salary.delta.14
 src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,salary,2,93,done,cases 2/2 (test_salary_pdf_templates.py)
-src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,test,salary,4,140,todo,
-src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,3,112,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 2/2 (test_salary_pdf_templates.py)
+src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,test,salary,4,140,done,cases 4/4 (test_salary_pdf_templates.py)
+src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,3,112,done,cases 3/3 (test_salary_pdf_templates.py); at f55bc8614 by salary.delta.14
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,invoicing,43,722,delta,"delta b0b481b9d..f55bc8614: +90/-0; cases 35/35 (pickLines 14 and deliveryDateFor 4 in test_sales_order_libs.py; createInvoiceFromSalesOrder 17 in test_sales_order_services.py, the mocked builder a spy over the real one)"
 src/lib/sales-orders/__tests__/fixtures.ts,test,invoicing,0,98,delta,delta b0b481b9d..f55bc8614: +1/-0; cases 0/0 (fixtures)
 src/lib/sales-orders/__tests__/lines.test.ts,test,invoicing,9,165,done,cases 9/9 (test_sales_order_libs.py TestNormalizeSalesOrderLines)
@@ -5221,12 +5221,12 @@ tests/pg/drop-unused-tables.pg.test.ts,pg_test,platform,4,84,done,services/api/s
 tests/pg/ekonomisk-forening-foundation.pg.test.ts,pg_test,platform,8,191,done,"services/api/src/api/tests/integrity/test_pg_ekonomisk_forening_foundation.py; cases 8/8, 1 behind_pin (tenancy.delta.07)"
 tests/pg/employee-opening-balances-categories.pg.test.ts,pg_test,import_export,11,289,todo,
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
-tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,todo,
+tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,done,cases 8/8 (test_pg_employee_pay_basis_audit.py); the behandlingshistorik_sources case is needs_stub until reports.api.03; a service-role request's x-accounted-actor header is the DBContext
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestEmployeeRecurringLines*, TestSalaryLineItemsBackLink; the RLS cases as PLAN 4.1 step 4/4.2: reads through company_scope, the write policies' current_user_can_write() as require_write_permission, a stranger's scoped delete reaches no row)"
-tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,delta,delta b0b481b9d..f55bc8614: +3/-3; cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
-tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,todo,
-tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,todo,
-tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database)
+tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,done,cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614 by salary.delta.16
+tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,done,cases 8/8 (test_pg_employees_extra_tax_check.py)
+tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,done,cases 5/5 (test_pg_employees_fora_markup_check.py)
+tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,done,cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database); at f55bc8614
 tests/pg/entries-with-account-lines.pg.test.ts,pg_test,platform,4,206,done,"services/api/src/api/tests/integrity/test_pg_entries_with_account_lines.py; cases 3/4, 1 dropped (anon EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,bookkeeping,12,389,done,services/api/src/api/tests/bookkeeping/test_pg_entry_date_in_fiscal_period.py; cases 12/12
 tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,platform,1,90,done,services/api/src/api/tests/integrity/test_pg_event_log_first_use_invoice_sent.py; cases 1/1
@@ -5397,13 +5397,13 @@ tests/pg/payment-failed-notification.pg.test.ts,pg_test,channels,4,79,todo,
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,68,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 2/2 (test_pg_payment_match_log_actions.py; auto_matched added)
 tests/pg/payment-match-log-unmatched-index.pg.test.ts,pg_test,banking,1,118,todo,
 tests/pg/payment-order-settlement.pg.test.ts,pg_test,platform,13,311,done,"services/api/src/api/tests/integrity/test_pg_payment_order_settlement.py; cases 13/13: 12 run against the kept settle_payment_order_on_supplier_payment / unsettle_payment_order_on_supplier_payment_delete triggers, with orders written by tests/fixtures/payment_orders.create_order (create_payment_orders' INSERT; the RPC is banking's, banking.api.15), the invoice-before-order lock case on two connections in a scratch database; the RPC's already_in_payment refusals run since banking.api.15 ported it: 'answers an order created while a match is undone' whole, and the refusal steps of 'opens the order again' and scenario B as tests of their own"
-tests/pg/payment-orders-salary.pg.test.ts,pg_test,salary,23,612,todo,
+tests/pg/payment-orders-salary.pg.test.ts,pg_test,salary,23,612,done,cases 23/23 (test_pg_payment_orders_salary.py); the 2 signing cases are needs_stub until banking ports the claim and the release; the EXECUTE half of the viewer case dropped under PLAN 4.1 step 4
 tests/pg/payment-orders-skattekonto.pg.test.ts,pg_test,tax,16,422,todo,
 tests/pg/payment-orders.pg.test.ts,pg_test,platform,59,1277,done,"services/api/src/api/tests/integrity/test_pg_payment_orders.py; cases 58/59 (22 run, 2 of them split halves: the lifecycle trigger, settlement CHECK, batch lifecycle and CHECKs, refuse_batch_item_for_invoice_in_payment, cancel_open_payment_orders_for_closed_invoice, the composite cash account FK, delete/truncate/append-only guards, the audit poll filter, members read under company_scope; orders written by tests/fixtures/payment_orders.create_order); banking.api.15 un-skipped the create_payment_orders cases; banking.api.16 and banking.api.17 the rest (claim, rebatch, sweep, and the releases and resolutions that need a claim); dropped under PLAN 4.1 step 4: the RPC EXECUTE grants (halves of two cases) and refuses direct writes from a browser session"
 tests/pg/payment-signers.pg.test.ts,pg_test,platform,1,31,done,"services/api/src/api/tests/integrity/test_pg_payment_signers.py; cases 1/1 (1 split): the trusted writer stores and reads back personal_number_enc; the anon/authenticated permission-denied half dropped under PLAN 4.1 step 4 (no client database roles, DECISIONS platform.tests.01)"
 tests/pg/payment-signing-links.pg.test.ts,pg_test,corporate,5,115,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,todo,
-tests/pg/payslip-text-rows.pg.test.ts,pg_test,salary,9,287,todo,
+tests/pg/payslip-text-rows.pg.test.ts,pg_test,salary,9,287,done,cases 11/11 (test_pg_payslip_text_rows.py); the generator counts 9: it misses the 2 typed it.each
 tests/pg/pending-operation-number.pg.test.ts,pg_test,agent,17,403,todo,
 tests/pg/pending-operations-batch-id.pg.test.ts,pg_test,agent,4,113,todo,
 tests/pg/pending-operations-cancel-quote-or-proforma.pg.test.ts,pg_test,agent,2,48,todo,
@@ -5433,7 +5433,7 @@ tests/pg/posting-parity-invoice-payments.pg.test.ts,pg_test,invoicing,4,1332,tod
 tests/pg/posting-parity-invoices.pg.test.ts,pg_test,invoicing,4,1092,todo,
 tests/pg/posting-parity-ledger.pg.test.ts,pg_test,reports,6,1594,todo,
 tests/pg/posting-parity-opening-balances.pg.test.ts,pg_test,import_export,4,717,todo,
-tests/pg/posting-parity-payroll.pg.test.ts,pg_test,salary,4,965,todo,
+tests/pg/posting-parity-payroll.pg.test.ts,pg_test,salary,4,965,done,cases 4/4 (test_pg_posting_parity_payroll.py); the staged scope (agent.api.24) and the trial balance (reports) stand in only while those owners are stubs; amounts compared through trim_scale; dropped: the PostgREST shim grammar check
 tests/pg/posting-parity-rot-rut.pg.test.ts,pg_test,invoicing,4,1075,todo,
 tests/pg/posting-parity-sie-import.pg.test.ts,pg_test,import_export,4,630,todo,
 tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,done,"services/api/src/api/tests/integrity/test_pg_posting_parity_sql_producers.py; cases 4/4 ported, 2 run as split halves (off mode, the bulk own-lines and template, voucher-link and payout flows); the rest needs_stub on the opening-balance stubs, the doors' deltas and the posting-mode stub"
@@ -5496,22 +5496,22 @@ tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,invoicing,14,388,delta,d
 tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,invoicing,10,248,done,"cases 10/10 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4))"
 tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,invoicing,2,59,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database)
 tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,invoicing,8,272,delta,"delta b0b481b9d..f55bc8614: +18/-1; cases 7/7 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line))"
-tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,pg_test,salary,3,90,todo,
+tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,pg_test,salary,3,90,done,cases 3/3 (test_pg_salary_benefit_payment_benefit_type.py)
 tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,salary,7,249,done,cases 7/7 (test_pg_salary_benefit_source_fk.py; the two races on a scratch database)
-tests/pg/salary-calculation-policy.pg.test.ts,pg_test,salary,7,206,todo,
-tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,salary,10,318,todo,
-tests/pg/salary-deviation-period.pg.test.ts,pg_test,salary,5,116,todo,
-tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,salary,5,208,todo,
-tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,salary,5,119,todo,
-tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,salary,7,187,todo,
+tests/pg/salary-calculation-policy.pg.test.ts,pg_test,salary,7,206,done,"cases 7/7 (test_pg_salary_calculation_policy.py, 16 runs: the rejected one-off percentages are parametrized)"
+tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,salary,10,318,done,cases 9/10 (test_pg_salary_correction_pays_difference.py); dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
+tests/pg/salary-deviation-period.pg.test.ts,pg_test,salary,5,116,done,cases 5/5 (test_pg_salary_deviation_period.py)
+tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,salary,5,208,done,"cases 2/5 (test_pg_salary_line_default_accounts.py); dropped: the 3 cases replaying the one-time data backfill 20261015010000 (fresh start, PLAN 1 Data; the bas2026 precedent); its value list is held in test_account_mapping.py"
+tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,salary,5,119,done,cases 5/5 (test_pg_salary_line_settles_variable_vacation_pay.py)
+tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,salary,7,187,done,cases 7/7 (test_pg_salary_payment_file_versions.py)
 tests/pg/salary-payment-files.pg.test.ts,pg_test,salary,9,247,done,cases 9/9 (test_pg_salary_payment_files.py; RLS reads via company_scope; cross-company insert via CrossTenantWriteError)
-tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
-tests/pg/salary-register-late-days.pg.test.ts,pg_test,salary,7,143,todo,
+tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,done,cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614
+tests/pg/salary-register-late-days.pg.test.ts,pg_test,salary,7,143,done,cases 7/7 (test_pg_salary_register_late_days.py)
 tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,salary,5,81,done,cases 5/5 (test_pg_salary_run_booked_marks_employer.py)
 tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,salary,10,296,done,cases 10/10 (test_pg_salary_run_booking_claim.py; the concurrent claim on a scratch database)
 tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,done,cases 6/7 (test_pg_salary_run_payslip_sections_snapshot.py; the backfill replay dropped: schema-only baseline)
-tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,delta,delta b0b481b9d..f55bc8614: +2/-2; cases 4/4 (test_pg_salary_settings_p1.py)
-tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,salary,4,112,todo,
+tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,done,cases 4/4 (test_pg_salary_settings_p1.py); at f55bc8614
+tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,salary,4,112,done,cases 4/4 (test_pg_salary_vacation_pay_source.py)
 tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,done,"cases 19/20 (services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01))"
 tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,pg_test,onboarding,3,278,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1306,todo,
@@ -5622,8 +5622,8 @@ tests/pg/unlink-supplier-invoice-voucher.pg.test.ts,pg_test,purchasing,20,655,to
 tests/pg/usage-requests.pg.test.ts,pg_test,platform,3,76,done,"services/api/src/api/tests/integrity/test_pg_usage_requests.py; cases 3/3 (1 split: the grants half dropped, PLAN 4.1 step 4)"
 tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,done,"services/api/src/api/tests/integrity/test_pg_usage_statements.py; cases 7/7 (2 split: the grants halves dropped, PLAN 4.1 step 4)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
-tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,todo,
-tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,todo,
+tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,done,cases 4/4 (test_pg_vacation_liability_remeasure.py); the DELETE grant half of the member case dropped under PLAN 4.1 step 4
+tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,done,cases 3/3 (test_pg_vacation_year_basis_default.py); the replay runs the baseline's own statement
 tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,todo,
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,reports,6,475,todo,
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,todo,
@@ -5709,7 +5709,7 @@ src/app/api/notices/__tests__/route.test.ts,test,agent,2,65,dropped,deleted upst
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,dropped,deleted upstream at f55bc8614
 src/app/api/reports/audit-trail/__tests__/route.test.ts,test,reports,4,143,dropped,deleted upstream at f55bc8614
 src/app/api/reports/general-ledger/__tests__/route.test.ts,test,reports,6,142,dropped,deleted upstream at f55bc8614
-src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
+src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,dropped,deleted upstream without a successor: test_ku_route.py removed by salary.delta.02
 src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
 src/components/agent-knowledge/__tests__/ledger-graph-magnitude.test.ts,test,agent,8,163,dropped,deleted upstream at f55bc8614
@@ -5774,10 +5774,10 @@ src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,1
 src/lib/reports/__tests__/trial-balance-dimensions.test.ts,test,reports,5,186,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/trial-balance.test.ts,test,reports,21,836,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,reports,14,130,dropped,deleted upstream at f55bc8614
-src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 18/18 (test_absence_calculator.py)
-src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_ku10_generator.py)
-src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 14/14 (test_recalculate_draft_run.py; the it.each over five statuses as a parametrize, 18 collected; parity test_parity_salary_api06.py)"
-src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
+src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,deleted upstream at f55bc8614 with the module (removed by salary.delta.06)
+src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,dropped,deleted upstream at f55bc8614 without a successor: test_ku10_generator.py removed with the generator by salary.delta.07
+src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
+src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,dropped,deleted upstream with its subject: test_traktamente.py removed by salary.delta.11
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,dropped,deleted upstream at f55bc8614
 src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,dropped,deleted upstream; closed early by banking.delta.10: its booked shapes stay as real-row cases in services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,vat,2,43,dropped,deleted upstream at f55bc8614

@@ -356,6 +356,8 @@ import type {
   CreatePayoutResponses,
   CreatePortalData,
   CreatePortalResponses,
+  CreatePremiumRuleData,
+  CreatePremiumRuleResponses,
   CreateRecurringLineData,
   CreateRecurringLineErrors,
   CreateRecurringLineResponses,
@@ -363,6 +365,9 @@ import type {
   CreateRecurringScheduleResponses,
   CreateRunRouteData,
   CreateRunRouteResponses,
+  CreateSalaryPain001VersionData,
+  CreateSalaryPain001VersionErrors,
+  CreateSalaryPain001VersionResponses,
   CreateSelfBilledInvoiceData,
   CreateSelfBilledInvoiceResponses,
   CreateSignoffData,
@@ -486,6 +491,9 @@ import type {
   DeletePortalData,
   DeletePortalErrors,
   DeletePortalResponses,
+  DeletePremiumRuleData,
+  DeletePremiumRuleErrors,
+  DeletePremiumRuleResponses,
   DeleteRecurringLineData,
   DeleteRecurringLineErrors,
   DeleteRecurringLineResponses,
@@ -688,6 +696,8 @@ import type {
   GetFinanceLeaseData,
   GetFinanceLeaseErrors,
   GetFinanceLeaseResponses,
+  GetForaReportData,
+  GetForaReportResponses,
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutErrors,
   GetForenklatArsbokslutResponses,
@@ -716,9 +726,6 @@ import type {
   GetJournalEntryResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
-  GetKu10Data,
-  GetKu10Errors,
-  GetKu10Responses,
   GetLinkBankData,
   GetLinkBankErrors,
   GetLinkBankResponses,
@@ -751,12 +758,11 @@ import type {
   GetOrderResponses,
   GetOwnBankidIdentityData,
   GetOwnBankidIdentityResponses,
+  GetPaymentAccountData,
+  GetPaymentAccountResponses,
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
-  GetPayrollConfigData,
-  GetPayrollConfigErrors,
-  GetPayrollConfigResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -823,6 +829,8 @@ import type {
   GetTaxLossCarryforwardResponses,
   GetUsageData,
   GetUsageResponses,
+  GetVacationLiabilityMethodData,
+  GetVacationLiabilityMethodResponses,
   GetVerificationData,
   GetVerificationResponses,
   HealthData,
@@ -1012,6 +1020,8 @@ import type {
   ListPeppolFailedInvoicesResponses,
   ListPortalsData,
   ListPortalsResponses,
+  ListPremiumRulesData,
+  ListPremiumRulesResponses,
   ListRecurringLinesData,
   ListRecurringLinesErrors,
   ListRecurringLinesResponses,
@@ -1061,8 +1071,6 @@ import type {
   LogoutResponses,
   LookupCreditorData,
   LookupCreditorResponses,
-  LookupData,
-  LookupResponses,
   MakePrimaryData,
   MakePrimaryErrors,
   MakePrimaryResponses,
@@ -1168,6 +1176,9 @@ import type {
   PayoutOreRoundingData,
   PayoutOreRoundingErrors,
   PayoutOreRoundingResponses,
+  PaySalaryViaBankData,
+  PaySalaryViaBankErrors,
+  PaySalaryViaBankResponses,
   PeriodStatusData,
   PeriodStatusResponses,
   PipelineData,
@@ -1263,6 +1274,8 @@ import type {
   ReclaimRefusedShareData,
   ReclaimRefusedShareErrors,
   ReclaimRefusedShareResponses,
+  ReconcileVacationLiabilityData,
+  ReconcileVacationLiabilityResponses,
   RecordateData,
   RecordateErrors,
   RecordateResponses,
@@ -1480,6 +1493,8 @@ import type {
   SettlePayoutRequestResponses,
   SetUiStateData,
   SetUiStateResponses,
+  SetVacationLiabilityMethodData,
+  SetVacationLiabilityMethodResponses,
   SieFileOpeningBalanceData,
   SieFileOpeningBalanceErrors,
   SieFileOpeningBalanceResponses,
@@ -1705,6 +1720,9 @@ import type {
   UpdatePortalData,
   UpdatePortalErrors,
   UpdatePortalResponses,
+  UpdatePremiumRuleData,
+  UpdatePremiumRuleErrors,
+  UpdatePremiumRuleResponses,
   UpdateRecurringLineData,
   UpdateRecurringLineErrors,
   UpdateRecurringLineResponses,
@@ -13448,20 +13466,6 @@ export const bookSetoff = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * KU10 kontrolluppgift XML for a calendar year
- */
-export const getKu10 = <ThrowOnError extends boolean = false>(
-  options: Options<GetKu10Data, ThrowOnError>,
-): RequestResult<GetKu10Responses, GetKu10Errors, ThrowOnError> =>
-  (options.client ?? client).get<GetKu10Responses, GetKu10Errors, ThrowOnError>(
-    {
-      security: [{ scheme: "bearer", type: "http" }],
-      url: "/salary/ku/{year}",
-      ...options,
-    },
-  );
-
-/**
  * AGI arbetsgivardeklaration XML for a salary run
  *
  * Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570
@@ -13493,6 +13497,32 @@ export const getSalaryPain001 = <ThrowOnError extends boolean = false>(
   (options.client ?? client).get<
     GetSalaryPain001Responses,
     GetSalaryPain001Errors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/pain001",
+    ...options,
+  });
+
+/**
+ * Make a new version of the salary run's pain.001 payment file
+ *
+ * New message and transaction ids, so the bank takes the file although an earlier one for the run reached it
+ * (crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every
+ * later GET returns this version.
+ */
+export const createSalaryPain001Version = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<CreateSalaryPain001VersionData, ThrowOnError>,
+): RequestResult<
+  CreateSalaryPain001VersionResponses,
+  CreateSalaryPain001VersionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateSalaryPain001VersionResponses,
+    CreateSalaryPain001VersionErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
@@ -13557,6 +13587,50 @@ export const getSalaryBankListPdf = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The bank account the payment files pay from
+ *
+ * The account as the dashboard shows it (crm#1483): its summary (name, ledger account, last four of the IBAN), whether a
+ * pain.001 can be made from it, the bank whose upload instructions open first, and whether Swedbank's or Nordea's ids are
+ * needed. With run_id, a booked run answers the account its salary verifikat credits; without, the primary bank account.
+ * Reads only.
+ */
+export const getPaymentAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPaymentAccountData, ThrowOnError>,
+): RequestResult<GetPaymentAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPaymentAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/payment-account",
+    ...options,
+  });
+
+/**
+ * Prepare the run's net pay as draft bank payments
+ *
+ * One draft per employee with a payout, to the account on the employee card. Nothing reaches the bank: the drafts are
+ * approved and signed with BankID like supplier payments. The rules live in api.salary.payment.pay_via_bank.
+ */
+export const paySalaryViaBank = <ThrowOnError extends boolean = false>(
+  options: Options<PaySalaryViaBankData, ThrowOnError>,
+): RequestResult<
+  PaySalaryViaBankResponses,
+  PaySalaryViaBankErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PaySalaryViaBankResponses,
+    PaySalaryViaBankErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/pay-via-bank",
+    ...options,
+  });
+
+/**
  * The booked salary run's bokföringsunderlag as a PDF
  *
  * Lönesammanställning: per-employee figures plus the posted verifikat. Read-only; booked and corrected runs.
@@ -13581,8 +13655,9 @@ export const getRunUnderlagPdf = <ThrowOnError extends boolean = false>(
 /**
  * One employee's payslip PDF in a salary run
  *
- * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
- * who may write the run issues it on that download (section-snapshot); a viewer only reads.
+ * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who
+ * may write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer
+ * looking at that copy first: it renders what the employee would get and never issues the run, whoever asks.
  */
 export const getRunPayslipPdf = <ThrowOnError extends boolean = false>(
   options: Options<GetRunPayslipPdfData, ThrowOnError>,
@@ -13606,9 +13681,9 @@ export const getRunPayslipPdf = <ThrowOnError extends boolean = false>(
  *
  * What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a
  * server component in Accounted): the link's state, and for a live link the run's period and payout date, the
- * employee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,
- * `not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not
- * be read). The token is the authentication; no-store, and the raw token is never logged.
+ * employee's name, the employer as the PDF prints it and the effective amounts (effective_row). `data.status` is the
+ * page's branch: `expired`, `revoked`, `not_found` (an invalid or unknown token) or `unavailable` (a live link whose
+ * payslip could not be loaded). The token is the authentication; no-store, and the raw token is never logged.
  */
 export const getPublicPayslip = <ThrowOnError extends boolean = false>(
   options: Options<GetPublicPayslipData, ThrowOnError>,
@@ -13643,10 +13718,12 @@ export const getPublicPayslipPdf = <ThrowOnError extends boolean = false>(
   >({ url: "/payslip/{token}/pdf", ...options });
 
 /**
- * Email every employee a secure link to their payslip
+ * Send the run's employees their payslips
  *
  * Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
- * (lib: api.salary.payslips.send, shared with the v1 operation).
+ * (lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the
+ * PDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`
+ * (employees.id, all on the run) limits the send to those employees (crm#1658).
  */
 export const sendRunPayslips = <ThrowOnError extends boolean = false>(
   options: Options<SendRunPayslipsData, ThrowOnError>,
@@ -13746,26 +13823,6 @@ export const updateEmployee = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * The year's payroll figures
- */
-export const getPayrollConfig = <ThrowOnError extends boolean = false>(
-  options: Options<GetPayrollConfigData, ThrowOnError>,
-): RequestResult<
-  GetPayrollConfigResponses,
-  GetPayrollConfigErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetPayrollConfigResponses,
-    GetPayrollConfigErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/payroll-config/{year}",
-    ...options,
-  });
-
-/**
  * Delete absence days
  */
 export const deleteAbsence = <ThrowOnError extends boolean = false>(
@@ -13810,6 +13867,94 @@ export const upsertAbsence = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/employees/{employee_id}/absence",
+    ...options,
+  });
+
+/**
+ * Fora's monthly report for a payment month
+ */
+export const getForaReport = <ThrowOnError extends boolean = false>(
+  options?: Options<GetForaReportData, ThrowOnError>,
+): RequestResult<GetForaReportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetForaReportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/fora",
+    ...options,
+  });
+
+/**
+ * List the shift premium rules
+ */
+export const listPremiumRules = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPremiumRulesData, ThrowOnError>,
+): RequestResult<ListPremiumRulesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPremiumRulesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/premium-rules",
+    ...options,
+  });
+
+/**
+ * Create a shift premium rule
+ */
+export const createPremiumRule = <ThrowOnError extends boolean = false>(
+  options?: Options<CreatePremiumRuleData, ThrowOnError>,
+): RequestResult<CreatePremiumRuleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreatePremiumRuleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/premium-rules",
+    ...options,
+  });
+
+/**
+ * Delete a shift premium rule, or switch off a used one
+ */
+export const deletePremiumRule = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePremiumRuleData, ThrowOnError>,
+): RequestResult<
+  DeletePremiumRuleResponses,
+  DeletePremiumRuleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeletePremiumRuleResponses,
+    DeletePremiumRuleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/premium-rules/{rule_id}",
+    ...options,
+  });
+
+/**
+ * Update a shift premium rule
+ */
+export const updatePremiumRule = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePremiumRuleData, ThrowOnError>,
+): RequestResult<
+  UpdatePremiumRuleResponses,
+  UpdatePremiumRuleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdatePremiumRuleResponses,
+    UpdatePremiumRuleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/premium-rules/{rule_id}",
     ...options,
   });
 
@@ -14099,8 +14244,9 @@ export const correctRun = <ThrowOnError extends boolean = false>(
 /**
  * Book a paid salary run (creates its journal entries)
  *
- * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
- * book_salary_run pending-operation executor (MCP gnubok_book_salary_run).
+ * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the v1 :book verb
+ * and the book_salary_run pending-operation executor (MCP gnubok_book_salary_run). The optional body
+ * `{ confirm_payment_date_ahead: true }` is the Bokför dialog's confirmation of a payment date still ahead (crm#1216).
  */
 export const bookRun = <ThrowOnError extends boolean = false>(
   options: Options<BookRunData, ThrowOnError>,
@@ -14199,6 +14345,10 @@ export const updateRun = <ThrowOnError extends boolean = false>(
 
 /**
  * Send a draft run to review
+ *
+ * draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,
+ * the rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one
+ * would be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal.
  */
 export const reviewRun = <ThrowOnError extends boolean = false>(
   options: Options<ReviewRunData, ThrowOnError>,
@@ -14295,6 +14445,9 @@ export const unapproveRun = <ThrowOnError extends boolean = false>(
 
 /**
  * Mark an approved run as paid
+ *
+ * approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run
+ * page's answer to "Har lönen redan betalats ut?" when the payment date has not come yet (crm#1216).
  */
 export const markRunPaid = <ThrowOnError extends boolean = false>(
   options: Options<MarkRunPaidData, ThrowOnError>,
@@ -14313,7 +14466,8 @@ export const markRunPaid = <ThrowOnError extends boolean = false>(
  * Approve a salary run in review
  *
  * review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable
- * "bank details missing or invalid" guard: the payment-file generators hard-block on their own.
+ * "bank details missing or invalid" guard: the payment-file generators hard-block on their own. The rules and the step
+ * are api.salary.approve_run, shared with the v1 :approve verb and the MCP book tool.
  */
 export const approveRun = <ThrowOnError extends boolean = false>(
   options: Options<ApproveRunData, ThrowOnError>,
@@ -14408,7 +14562,8 @@ export const getRunEmployee = <ThrowOnError extends boolean = false>(
 /**
  * Edit one employee's salary or overrides in a run
  *
- * monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.
+ * monthly_salary or hours_worked, this month's base pay (draft only), or the tax/avgifter overrides (review only),
+ * never both in one request.
  */
 export const updateRunEmployee = <ThrowOnError extends boolean = false>(
   options: Options<UpdateRunEmployeeData, ThrowOnError>,
@@ -14468,18 +14623,6 @@ export const kommuner = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Look up the tax withholding for an income
- */
-export const lookup = <ThrowOnError extends boolean = false>(
-  options?: Options<LookupData, ThrowOnError>,
-): RequestResult<LookupResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<LookupResponses, unknown, ThrowOnError>({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/tax-tables/lookup",
-    ...options,
-  });
-
-/**
  * Whether Skatteverket's tax table API is reachable
  */
 export const status = <ThrowOnError extends boolean = false>(
@@ -14488,6 +14631,63 @@ export const status = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<StatusResponses, unknown, ThrowOnError>({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/tax-tables/status",
+    ...options,
+  });
+
+/**
+ * Book the semesterlöneskuld at its computed value on a date
+ */
+export const reconcileVacationLiability = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ReconcileVacationLiabilityData, ThrowOnError>,
+): RequestResult<ReconcileVacationLiabilityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReconcileVacationLiabilityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/vacation-liability/reconcile",
+    ...options,
+  });
+
+/**
+ * How the company books the semesterlöneskuld
+ */
+export const getVacationLiabilityMethod = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetVacationLiabilityMethodData, ThrowOnError>,
+): RequestResult<GetVacationLiabilityMethodResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVacationLiabilityMethodResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/vacation-liability/method",
+    ...options,
+  });
+
+/**
+ * Change how the semesterlöneskuld is booked
+ *
+ * To 'remeasure' the catch-up verifikat as of today posts first, then the setting changes. Owner or admin:
+ * company_settings is admin written.
+ */
+export const setVacationLiabilityMethod = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<SetVacationLiabilityMethodData, ThrowOnError>,
+): RequestResult<SetVacationLiabilityMethodResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SetVacationLiabilityMethodResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/vacation-liability/method",
     ...options,
   });
 

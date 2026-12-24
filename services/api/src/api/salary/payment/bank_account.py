@@ -1,6 +1,7 @@
 """Swedish domestic bank accounts (clearing + kontonummer): the ONE definition of "an account we can pay" (port of
-src/lib/salary/payment/bank-account.ts, ported early by salary.api.01; checkEmployeeAccountChecksum calls
-purchasing's stub api.payment_files.service.validate_swedish_account_checksum).
+src/lib/payments/bank-account.ts and of the resolver it re-exports from src/lib/bankgiro/domestic-account.ts, ported
+early by salary.api.01; checkEmployeeAccountChecksum calls purchasing's
+api.payment_files.service.validate_swedish_account_checksum).
 
 `resolve_domestic_bank_account` is the single source of truth: the employee forms and routes
 (`validate_employee_bank_account`), the supplier payee resolver and every payment-file generator derive from it.
@@ -214,23 +215,22 @@ _BANK_NAME_BIC = (
 )
 
 
+# Svea Bank by 8-character BIC: SVEASES1 is its SWIFT code, SVEASESS the one Open Payments addresses it by. Companies
+# have saved both. Not in the tables above: a BIC is never derived for it.
+SVEA_BANK_BICS = frozenset({"SVEASES1", "SVEASESS"})
+
+
+def is_svea_bank_iban(normalized_iban: str) -> bool:
+  """Whether a normalized Swedish IBAN is a Svea Bank account, by its bank code 966 (clearing 9660-9669)."""
+  return normalized_iban.startswith("SE") and len(normalized_iban) == 24 and normalized_iban[4:7] == "966"
+
+
 def lookup_bic_by_bank_name(name_raw: str | None) -> str | None:
   """BIC of a free-text bank name (normalized substring match), or None."""
   name = (name_raw or "").strip().lower()
   if not name:
     return None
   return next((bic for match, bic in _BANK_NAME_BIC if match in name), None)
-
-
-# Svea Bank by 8-character BIC: SVEASES1 is its SWIFT code, SVEASESS the one Open Payments addresses it by and stores on
-# its connections. Companies have saved both. Not in the tables above: a BIC is never derived for it.
-SVEA_BANK_BICS = frozenset({"SVEASES1", "SVEASESS"})
-
-
-def is_svea_bank_iban(normalized_iban: str) -> bool:
-  """Whether a normalized Swedish IBAN is a Svea Bank account, by its bank code 966 (clearing 9660-9669). For the
-  connections that store no BIC (Enable Banking) and the accounts typed in by hand, where no Svea BIC is derived."""
-  return normalized_iban.startswith("SE") and len(normalized_iban) == 24 and normalized_iban[4:7] == "966"
 
 
 def settings_bank_bic(settings: Mapping[str, Any]) -> str | None:

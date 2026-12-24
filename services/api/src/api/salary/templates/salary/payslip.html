@@ -91,10 +91,15 @@ tr.alt td { background: #f8f8f8; }
     </tr>
     {% for item in line_items %}
     <tr{% if loop.index0 % 2 == 1 %} class="alt"{% endif %}>
+      {% if item.get("text") %}
+      <td colspan="3">{{ item.description }}</td>
+      <td class="col-amount"></td>
+      {% else %}
       <td class="col-desc">{{ item.description }}</td>
       <td class="col-qty">{{ item.quantity }}</td>
       <td class="col-rate">{{ item.unit_price }}</td>
       <td class="col-amount">{{ item.amount }}</td>
+      {% endif %}
     </tr>
     {% endfor %}
   </table>
@@ -102,6 +107,7 @@ tr.alt td { background: #f8f8f8; }
 <div class="section">
   <div class="summary-row"><span class="summary-label">Bruttolön</span><span class="summary-value">{{ gross }}</span></div>
   <div class="summary-row"><span class="summary-label">Preliminär skatt ({{ data.taxReference }})</span><span class="summary-value">-{{ tax }}</span></div>
+  {% if extra_tax is not none %}<div class="summary-row"><span class="summary-label">Extra skatteavdrag (begärt)</span><span class="summary-value">-{{ extra_tax }}</span></div>{% endif %}
   <div class="total-row"><span>Nettolön (utbetalas)</span><span>{{ net }}</span></div>
 </div>
 {% if employer_cost %}

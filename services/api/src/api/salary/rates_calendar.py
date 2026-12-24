@@ -14,12 +14,14 @@ not by a customer's January payroll.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
+
+from api.common.dates import stockholm_year_month, today_iso_stockholm
 
 
 @dataclass(frozen=True, slots=True)
 class DueDay:
-  """A day of the year, month 1-12, compared in UTC."""
+  """A day of the year, month 1-12, compared on the Swedish calendar."""
 
   month: int
   day: int
@@ -34,13 +36,12 @@ open-data API is the primary source."""
 
 
 def is_due(due: DueDay, now: datetime) -> bool:
-  """True once `due` has been reached in `now`'s own year (UTC)."""
-  utc = now.astimezone(UTC)
-  return utc >= datetime(utc.year, due.month, due.day, tzinfo=UTC)
+  """True once `due` has been reached in `now`'s own Swedish year."""
+  return today_iso_stockholm(now)[5:] >= f"{due.month:02d}-{due.day:02d}"
 
 
 def required_years(due: DueDay, now: datetime) -> list[int]:
   """The years the repository must carry figures for on `now`: the current year, plus the next one once `due` has
   passed."""
-  year = now.astimezone(UTC).year
+  year = stockholm_year_month(now)["year"]
   return [year, year + 1] if is_due(due, now) else [year]
