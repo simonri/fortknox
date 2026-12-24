@@ -1,5 +1,7 @@
 """Supplier invoice services other modules call."""
 
+from collections.abc import Iterable
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -207,13 +209,16 @@ async def link_supplier_invoice_to_voucher(
   user_id: UUID | str | None,
   company_id: UUID | str,
   notes: str | None = None,
+  amount: Decimal | float | None = None,
+  event_ids: Iterable[UUID | str | None] | None = None,
+  event_mode: str | None = None,
+  link_basis: str | None = "user_confirmed",
 ) -> dict[str, Any]:
-  """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
-  p_notes)` RPC: settle the supplier invoice against a posted voucher's settlement side and write the
+  """The `link_supplier_invoice_to_voucher(...)` RPC: settle the supplier invoice against a posted voucher's settlement side and write the
   supplier_invoice_payments row (api.supplier_invoices.voucher_settlement_rpc, purchasing.tests.01)."""
   from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher as link
 
-  return await link(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes)
+  return await link(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, amount, event_ids, event_mode, link_basis)
 
 
 async def supplier_invoice_settlement_side(session: AsyncSession, supplier_invoice_id: UUID | str, company_id: UUID | str) -> dict[str, str] | None:
@@ -232,12 +237,13 @@ async def attach_supplier_invoice_settlement_voucher(
   company_id: UUID | str,
   notes: str | None = None,
   dry_run: bool | None = False,
+  link_basis: str | None = "user_confirmed",
 ) -> dict[str, Any]:
   """The `attach_supplier_invoice_settlement_voucher(...)` RPC: attach the verifikat that paid an already settled
   invoice as its missing supplier_invoice_payments row (purchasing.tests.01)."""
   from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher as attach
 
-  return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run)
+  return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run, link_basis)
 
 
 async def complete_bokio_supplier_invoice(

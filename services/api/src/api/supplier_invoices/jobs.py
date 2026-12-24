@@ -51,11 +51,12 @@ async def run_inbox_sweep(session: AsyncSession, ctx: CronContext) -> dict[str, 
 async def update_overdue_supplier_invoices(session: AsyncSession) -> None:
   """update_overdue_supplier_invoices(): flip open, unpaid, past-due supplier invoices to 'overdue' and the exact
   inverse back (approved when approved_at is set, registered otherwise). 0.005 mirrors the fully-paid threshold of the
-  payment paths; credit notes are not payables; a company mid migration reset is left alone."""
+  payment paths; credit notes are not payables; a company mid migration reset is left alone. Past due is counted from the
+  Swedish day."""
   await session.execute(
     text("""
       UPDATE supplier_invoices si SET status = 'overdue', updated_at = NOW()
-       WHERE si.due_date < CURRENT_DATE
+       WHERE si.due_date < public.stockholm_today()
          AND si.status IN ('registered', 'approved')
          AND si.remaining_amount > 0.005
          AND COALESCE(si.is_credit_note, false) = false
@@ -67,7 +68,7 @@ async def update_overdue_supplier_invoices(session: AsyncSession) -> None:
       UPDATE supplier_invoices si
          SET status = CASE WHEN si.approved_at IS NOT NULL THEN 'approved' ELSE 'registered' END, updated_at = NOW()
        WHERE si.status = 'overdue'
-         AND si.due_date >= CURRENT_DATE
+         AND si.due_date >= public.stockholm_today()
          AND si.remaining_amount > 0.005
          AND COALESCE(si.is_credit_note, false) = false
          AND NOT EXISTS (SELECT 1 FROM company_migration_resets r WHERE r.source_company_id = si.company_id)

@@ -24,8 +24,13 @@ OUT = ROOT / "services/api/src/api/tests/purchasing/accounted_supplier_voucher_s
 
 FUNCTIONS = (
   "coerce_dimensions_bag",
+  "booking_review_entry_matches",
   "commit_journal_entry",
   "supplier_invoice_settlement_side",
+  "supplier_invoice_settlement_line",
+  "supplier_invoice_voucher_books_purchase",
+  "resolve_link_basis",
+  "link_business_events_to_draft",
   "link_supplier_invoice_to_voucher",
   "attach_supplier_invoice_settlement_voucher",
 )
