@@ -495,6 +495,17 @@ class TestPageBreaks:
       bottom = (area.position_y + area.margin_height()) * PX_TO_PT
       assert bottom <= A4_HEIGHT_PT - PAGE_PADDING_BOTTOM_PT + 0.5
 
+  def test_starts_the_payment_rows_at_x_186_and_keeps_a_40_character_payment_link_on_one_line(self) -> None:
+    # Port only: react-pdf's widths include the padding, so the area's columns do too (styles.ts areaLeft, areaRowLabel).
+    pages = lay_out(props(sent_invoice(payment_link_url="https://pay.example.com/invoice/abcdef0123456789abcdef"), [make_item()]))
+    [middle] = boxes_with_class(pages, "area-middle")
+    assert abs(middle.position_x * PX_TO_PT - (PAGE_MARGIN_PT + 14 + 132)) < 0.01
+    assert abs(middle.position_x * PX_TO_PT - 186) < 0.01
+    [link] = [placed for placed in placed_texts(pages) if "pay.example.com" in placed.text]
+    assert link.text == "pay.example.com/invoice/abcdef0123456..." and len(link.text) == 40
+    assert len(link.lines) == 1
+    assert abs(link.left - (186 + 72)) < 0.01
+
   def test_keeps_the_table_header_with_the_rows_below_it_and_repeats_it_with_the_table(self) -> None:
     pages = lay_out(props(sent_invoice(), [make_item(sort_order=i, id=f"item-{i}", description=f"Rad {i + 1}") for i in range(40)]))
     headers = [(i, b) for i, page in enumerate(pages) for b in walk(page) if type(b).__name__ == "TableRowGroupBox" and b.is_header]

@@ -38,6 +38,8 @@ from api.invoices.render_invoice_pdf import render_invoice_pdf_buffer
 from api.tests.invoicing.conftest import install as install_owner_fakes
 
 _WS = re.compile(r"[\s \x02￾]+")
+# pdfium writes a hyphenated line break as \x02 (or U+FFFE).
+_LINE_BREAK = re.compile("[\r\n\x02\ufffe]")
 # The draft watermark is drawn across the page; the extractor may glue it to the text it crosses.
 _WATERMARK = re.compile(r"(UTKAST|DRAFT)")
 
@@ -50,8 +52,31 @@ def _page_texts(pdf: bytes) -> list[str]:
     doc.close()
 
 
-def _words(pages: list[str]) -> Counter[str]:
-  return Counter(w for page in pages for w in _WS.split(_WATERMARK.sub(r" \1 ", page)) if w)
+def _words(pages: list[str], other: list[str]) -> Counter[str]:
+  """The words of the document, with a word broken over a line put back together when neither piece is in the `other`
+  document: react-pdf hyphenates the texts the TSX gives no `hyphenationCallback` (a quantity's unit, the payment link)
+  and WeasyPrint does not. Only pieces next to each other in reading order, with a line break between them, are joined,
+  so a figure with other digits, or the same digits in another order, still differs."""
+  known = {word for word, _ in _tokens(other)}
+  words: list[str] = []
+  previous_is_piece = False
+  for word, after_line_break in _tokens(pages):
+    is_piece = word not in known
+    if is_piece and previous_is_piece and after_line_break:
+      words[-1] += word
+    else:
+      words.append(word)
+    previous_is_piece = is_piece
+  return Counter(words)
+
+
+def _tokens(pages: list[str]) -> list[tuple[str, bool]]:
+  """Every word in reading order, and whether a line break on the same page comes right before it."""
+  tokens: list[tuple[str, bool]] = []
+  for page in pages:
+    parts = re.split(f"({_WS.pattern})", _WATERMARK.sub(r" \1 ", page))
+    tokens += [(word, i > 0 and _LINE_BREAK.search(parts[i - 1]) is not None) for i, word in enumerate(parts) if i % 2 == 0 and word]
+  return tokens
 
 
 # The running header (pages 2+) names the document in running text: "Faktura 1042", "Credit note 1042".
@@ -66,12 +91,6 @@ _DOCUMENT_NAMES = {
 def _furniture(pages: int) -> set[str]:
   """Words only the page furniture adds: page numbers, the page-of words and the running header's document name."""
   return {str(n) for n in range(1, pages + 1)} | {"Sida", "av", "Page", "of"} | _DOCUMENT_NAMES
-
-
-def _same_but_for_line_breaks(ts_only: list[str], py_only: list[str]) -> bool:
-  """Whether the words only one side has are the same words broken at other places: react-pdf hyphenates the texts the
-  TSX gives no `hyphenationCallback` (a quantity's unit, the payment link), WeasyPrint does not."""
-  return Counter("".join(ts_only)) == Counter("".join(py_only))
 
 
 def _qr(resolved: Any) -> dict[str, Any]:
@@ -109,18 +128,17 @@ async def test_invoice_pdf_text(parity_fixture, monkeypatch: pytest.MonkeyPatch)
     qr = rendered.payment_qr.kind or f"none:{rendered.payment_qr.reason}"
     if qr != expected["qr"]:
       failures.append(f"case {idx}: QR {qr}, expected {expected['qr']}")
-    ts_words = _words(_page_texts(base64.b64decode(expected["pdf"])))
-    py_words = _words(_page_texts(rendered.buffer))
+    ts_pages, py_pages = _page_texts(base64.b64decode(expected["pdf"])), _page_texts(rendered.buffer)
+    ts_words, py_words = _words(ts_pages, py_pages), _words(py_pages, ts_pages)
     if rendered.page_count == expected["pageCount"]:
       same_pages += 1
-      if not _same_but_for_line_breaks(list((ts_words - py_words).elements()), list((py_words - ts_words).elements())):
+      if ts_words != py_words:
         failures.append(
           f"case {idx}: words differ: TS only {sorted((ts_words - py_words).elements())[:20]}, port only {sorted((py_words - ts_words).elements())[:20]}"
         )
     else:
       furniture = _furniture(max(rendered.page_count, expected["pageCount"]))
-      ts_own, py_own = set(ts_words) - furniture, set(py_words) - furniture
-      if not _same_but_for_line_breaks(list(ts_own - py_own), list(py_own - ts_own)):
+      if set(ts_words) - furniture != set(py_words) - furniture:
         failures.append(f"case {idx}: word sets differ: TS only {sorted(set(ts_words) - set(py_words))}, port only {sorted(set(py_words) - set(ts_words))}")
   assert not failures, "\n".join(failures)
   # The page breaks fall where react-pdf put them on all but a few borderline documents.
@@ -178,6 +196,19 @@ def test_text_fit(parity_fixture, assert_parity) -> None:
 
 def test_format_pdf_amount(parity_fixture, assert_parity) -> None:
   assert_parity(format_pdf_amount, parity_fixture("invoicing/format_pdf_amount.expected.json.gz"))
+
+
+def test_only_a_word_broken_over_a_line_compares_equal() -> None:
+  def same(ts: str, py: str) -> bool:
+    return _words([ts], [py]) == _words([py], [ts])
+
+  assert same("Betala online pay.example.com/in\r\nvoice/abc... OCR", "Betala online pay.example.com/invoice/\r\nabc... OCR")
+  assert same("30 da\x02\r\ngar 100,00", "30 dagar 100,00")
+  assert not same("Summa 1 250,00", "Summa 1 520,00")
+  assert not same("Summa 1 250,00", "Summa 12 50,00")
+  assert not same("Datum 2026-03-05", "Datum 2026-05-03")
+  assert not same("Bankgiro 5050-1055\r\nOCR 12344", "Bankgiro 5050-1505\r\nOCR 12344")
+  assert not same("Moms 250,00\r\n1 250,00", "Moms 1 250,00\r\n250,00 1")
 
 
 def test_furniture_words_are_numbers_and_page_words() -> None:

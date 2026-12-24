@@ -91,7 +91,7 @@ table.rows tr.keep { page-break-inside: avoid; }
 
 .payment-area { margin-top: {{ g.payment_area_gap }}pt; display: flex; height: {{ g.payment_area_height }}pt; box-sizing: border-box; padding: 14pt; background: {{ c.surface }}; border-radius: 4pt; }
 .payment-spacer { height: {{ g.payment_area_height + g.payment_area_gap }}pt; }
-.area-left { width: 132pt; padding-right: 12pt; }
+.area-left { box-sizing: border-box; width: 132pt; padding-right: 12pt; }
 .area-kicker { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8pt; margin-bottom: 9pt; }
 .area-label { font-size: 7.5pt; color: {{ b.accent_color }}; }
 .area-amount { font-size: 17pt; font-weight: bold; margin-top: 1pt; }
@@ -100,7 +100,7 @@ table.rows tr.keep { page-break-inside: avoid; }
 .area-detail-value { font-size: 9.5pt; font-weight: bold; margin-top: 1pt; }
 .area-middle { flex: 1; padding-top: 8pt; padding-right: 14pt; }
 .area-row { display: flex; padding: 2.5pt 0; border-bottom: 0.5pt solid {{ c.outline }}; font-size: 8.5pt; }
-.area-row-label { width: 72pt; padding-right: 4pt; color: {{ b.accent_color }}; }
+.area-row-label { box-sizing: border-box; width: 72pt; padding-right: 4pt; color: {{ b.accent_color }}; }
 .area-row-value { flex: 1; text-align: right; color: {{ c.ink }}; text-decoration: none; }
 .area-row-value.link { text-decoration: underline; }
 .area-row-value.strong { font-weight: bold; }
