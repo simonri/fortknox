@@ -1024,7 +1024,7 @@ src/components/bank-feed/__tests__/flow-steps.test.ts,test,banking,10,75,done,ba
 src/components/bank-feed/__tests__/ledger-rows.test.ts,test,banking,4,70,done,banking.web.08 part 2: cases 4/4 (vitest: apps/web/src/components/bank-feed/ledger-rows.test.ts)
 src/components/bank-feed/__tests__/open-payments-client.test.ts,test,banking,11,157,done,ported early by banking.delta.03: cases 11/11 (vitest: apps/web/src/components/bank-feed/open-payments-client.test.ts)
 src/components/bank-feed/__tests__/personal-number.test.ts,test,banking,3,28,done,banking.web.08 part 2: cases 3/3 (vitest: apps/web/src/components/bank-feed/personal-number.test.ts)
-src/components/bank-feed/__tests__/poll-loop.test.ts,test,banking,10,152,todo,
+src/components/bank-feed/__tests__/poll-loop.test.ts,test,banking,10,152,done,banking.web.08 part 3: cases 10/10 (vitest: apps/web/src/components/bank-feed/poll-loop.test.ts)
 src/components/bank-feed/__tests__/return-link.test.ts,test,banking,9,90,todo,
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,todo,
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,todo,
