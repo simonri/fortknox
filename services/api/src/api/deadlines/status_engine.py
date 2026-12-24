@@ -66,7 +66,7 @@ async def update_deadline_statuses(session: AsyncSession, now: datetime | None =
     result = await attempt(session, statement, params)
     if result.error is None:
       return len(result.rows)
-    log.error(f"Error updating {label} deadlines:", error=repr(result.error))
+    log.error(f"Error updating {label} deadlines:", result.error)
     failed.append(f"{label}: {db_message(result.error)}")
     return 0
 
@@ -97,7 +97,7 @@ async def get_deadlines_needing_attention(session: AsyncSession, company_id: UUI
     {"c": str(company_id)},
   )
   if result.error is not None:
-    log.error("Error fetching deadlines needing attention:", error=repr(result.error))
+    log.error("Error fetching deadlines needing attention:", result.error)
     return DeadlinesNeedingAttention()
   rows = [pg_row(row) for row in result.rows]
   return DeadlinesNeedingAttention(

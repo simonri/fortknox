@@ -930,7 +930,7 @@ TAX_DEADLINE_CONFIGS: tuple[TaxDeadlineConfig, ...] = (
     title_template="Årsredovisning och revisionsberättelse till Bolagsverket {periodLabel}",
     description=(
       "Ekonomisk förening: årsredovisning och revisionsberättelse ska ha kommit in till Bolagsverket "
-      "senast sju månader efter räkenskapsårets utgång (ÅRL 8 kap. 3 §)"
+      + "senast sju månader efter räkenskapsårets utgång (ÅRL 8 kap. 3 §)"
     ),
     condition=_is_form("ekonomisk_forening"),
     priority="critical",
@@ -945,7 +945,7 @@ TAX_DEADLINE_CONFIGS: tuple[TaxDeadlineConfig, ...] = (
     title_template="Ordinarie föreningsstämma räkenskapsår {periodLabel}",
     description=(
       "Ekonomisk förening: ordinarie föreningsstämma hålls senast sex månader efter räkenskapsårets utgång (EFL 6 kap. 9 §); "
-      "årsredovisning och revisionsberättelse ska finnas tillgängliga för medlemmarna minst två veckor före stämman (EFL 6 kap. 23 §)"
+      + "årsredovisning och revisionsberättelse ska finnas tillgängliga för medlemmarna minst två veckor före stämman (EFL 6 kap. 23 §)"
     ),
     condition=_is_form("ekonomisk_forening"),
     priority="important",

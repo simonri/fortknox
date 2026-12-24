@@ -743,7 +743,7 @@ async def generate_new_year_deadlines(open_session: SessionOpener, *, deadline: 
       result.users_processed += 1
       result.total_created += generated["created"]
     except Exception as error:
-      log.error(f"Error generating deadlines for company {settings['company_id']}:", error=repr(error))  # noqa: TRY400 - the TS log.error
+      log.error(f"Error generating deadlines for company {settings['company_id']}:", error)  # noqa: TRY400 - the TS log.error
   return result
 
 
@@ -795,7 +795,7 @@ async def backfill_missing_tax_deadlines(open_session: SessionOpener, *, deadlin
       result.companies_repaired += 1
       result.total_created += generated["created"]
     except Exception as error:
-      log.error(f"Error repairing deadlines for company {company_id}:", error=repr(error))  # noqa: TRY400 - the TS log.error
+      log.error(f"Error repairing deadlines for company {company_id}:", error)  # noqa: TRY400 - the TS log.error
   return result
 
 
@@ -935,7 +935,7 @@ async def align_yearly_vat_deadlines_with_books(open_session: SessionOpener, *, 
         await regenerate_tax_deadlines_for_user(session, entry.company_id, moved)
       result.companies_moved += 1
     except Exception as error:
-      log.error(f"Error reading EU trade for the helårsmoms of company {entry.company_id}:", error=repr(error))  # noqa: TRY400 - the TS log.error
+      log.error(f"Error reading EU trade for the helårsmoms of company {entry.company_id}:", error)  # noqa: TRY400 - the TS log.error
       # Written as read without EU trade, so a company whose read keeps failing does not go first every night and spend the
       # pass on itself: a no only orders the queue, and the next read decides. A yes is never overwritten
       # (record_eu_trade_checks).
@@ -943,5 +943,5 @@ async def align_yearly_vat_deadlines_with_books(open_session: SessionOpener, *, 
         async with open_session(entry.company_id) as session:
           await record_eu_trade_checks(session, entry.company_id, dict.fromkeys(entry.open, False))
       except Exception as touch_error:
-        log.warning(f"EU-trade read time not recorded for company {entry.company_id}", error=str(touch_error))
+        log.warn(f"EU-trade read time not recorded for company {entry.company_id}", touch_error)
   return result

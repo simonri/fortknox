@@ -44,10 +44,12 @@ async def complete_tax_deadline(
     # is done: an error, so it reaches error tracking (accounted#115). Still never a raise.
     log.error(
       "Failed to auto-complete tax deadline",
-      companyId=str(company_id),
-      taxDeadlineTypes=list(tax_deadline_types),
-      taxPeriod=tax_period,
-      error=db_message(result.error),
+      {
+        "companyId": str(company_id),
+        "taxDeadlineTypes": list(tax_deadline_types),
+        "taxPeriod": tax_period,
+        "error": db_message(result.error),
+      },
     )
     return 0
   return len(result.rows)

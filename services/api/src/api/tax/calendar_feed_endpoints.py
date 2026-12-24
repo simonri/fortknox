@@ -189,7 +189,7 @@ async def get_public_feed(session: DBSession, token: str) -> Response:
   try:
     membership = await read_live_membership(session, feed["user_id"], feed["company_id"])
   except Exception as error:
-    log.error("Error reading the feed creator's membership", error=repr(error), feedId=str(feed["id"]))  # noqa: TRY400 - the TS log.error
+    log.error("Error reading the feed creator's membership", error, {"feedId": str(feed["id"])})  # noqa: TRY400 - the TS log.error
     return PlainTextResponse("Failed to generate calendar feed", status_code=500)
   if membership is None:
     return PlainTextResponse("Feed not found or inactive", status_code=404)
@@ -207,7 +207,7 @@ async def get_public_feed(session: DBSession, token: str) -> Response:
       include_invoices=feed["include_invoices"],
     )
   except Exception as error:
-    log.error("Error generating ICS feed", error=repr(error), feedId=str(feed["id"]))  # noqa: TRY400 - the TS log.error
+    log.error("Error generating ICS feed", error, {"feedId": str(feed["id"])})  # noqa: TRY400 - the TS log.error
     return PlainTextResponse("Failed to generate calendar feed", status_code=500)
   return file_response(
     ics,
