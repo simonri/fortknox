@@ -793,3 +793,26 @@ tests,src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,done,ported ea
 stubs,api.worker.cron_placeholders.supplier_invoices_attest_mail,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
 stubs,api.worker.cron_placeholders.supplier_invoices_attest_mail_follow_up,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
 stubs,api.supplier_invoices.attest_service policy and substitute writers,done,ported: services/api/src/api/supplier_invoices/attest_service.py
+files,src/app/api/supplier-invoices/[id]/payee/route.ts,done,services/api/src/api/supplier_invoices/payee_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/payee/route.ts,done,services/api/src/api/supplier_invoices/payee_endpoints.py
+files,src/app/api/supplier-invoices/payee-alerts/route.ts,done,services/api/src/api/supplier_invoices/payee_endpoints.py
+routes,src/app/api/supplier-invoices/payee-alerts/route.ts,done,services/api/src/api/supplier_invoices/payee_endpoints.py
+files,src/app/api/supplier-invoices/bank-held-payments/route.ts,done,services/api/src/api/supplier_invoices/payee_endpoints.py
+routes,src/app/api/supplier-invoices/bank-held-payments/route.ts,done,services/api/src/api/supplier_invoices/payee_endpoints.py
+files,src/app/api/supplier-invoices/[id]/self-billing-pdf/route.ts,done,services/api/src/api/supplier_invoices/self_billing_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/self-billing-pdf/route.ts,done,services/api/src/api/supplier_invoices/self_billing_endpoints.py
+files,src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py unlink_voucher (the unlink itself is the stub api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher)
+routes,src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py unlink_voucher (the unlink itself is the stub api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher)
+files,src/app/api/supplier-invoices/[id]/payee/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 8/8
+tests,src/app/api/supplier-invoices/[id]/payee/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 8/8
+files,src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 2/2
+tests,src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 2/2
+files,src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 5/5
+tests,src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 5/5
+files,src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_self_billing_pdf_route.py; cases 4/4
+tests,src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_self_billing_pdf_route.py; cases 4/4
+files,src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_unlink_voucher_route.py; cases 6/6
+tests,src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_unlink_voucher_route.py; cases 6/6
+files,src/lib/supplier-invoices/self-billing/document.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/self_billing/document.py
+stubs,api.transactions.payments.signed_payment.find_signed_bank_payment,done,"signed_payment.py re-exports services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
+stubs,api.transactions.payments.signed_payment.signed_bank_payment_details,done,"signed_payment.py re-exports services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"

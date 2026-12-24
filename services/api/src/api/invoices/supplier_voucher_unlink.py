@@ -1,6 +1,6 @@
 """Which of a supplier invoice's payments the detail page offers "Koppla bort" on: port of unlinkablePaymentIds of
 src/lib/invoices/supplier-voucher-unlink.ts (ported early by purchasing.delta.03 for GET /supplier-invoices/{id};
-unlinkSupplierInvoiceFromVoucher and its RPC are invoicing.api.27's)."""
+unlink_supplier_invoice_from_voucher and its RPC are invoicing.api.27's, a stub here)."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import attempt, db_message
 from api.bookkeeping.payment_sync import is_payment_source_type
+from api.common.port_stub import PortStub
 from api.currency.currency_utils import is_ledger_currency
 
 log = structlog.get_logger("supplier-voucher-unlink")
@@ -49,3 +50,12 @@ async def unlinkable_payment_ids(session: AsyncSession, company_id: UUID | str, 
     row["id"] for row in read.rows if not is_payment_source_type(row["source_type"]) and row["source_type"] not in ("expense_claim", "counterparty_setoff")
   }
   return [str(p["id"]) for p in candidates if str(p["journal_entry_id"]) in linked]
+
+
+async def unlink_supplier_invoice_from_voucher(session: AsyncSession, user_id: Any, company_id: UUID | str, params: Mapping[str, Any]) -> dict[str, Any]:
+  """unlinkSupplierInvoiceFromVoucher over the RPC unlink_supplier_invoice_from_voucher, `params` {supplierInvoiceId,
+  paymentId}: `{ok: True, result}` with result {paymentId, journalEntryId, unlinkedAmount, invoiceStatus, paidAmount,
+  remainingAmount, documentOnVoucher}, or `{ok: False, code, details?}` with an UNLINK_SI_VOUCHER_* code (an id Postgres
+  cannot read included: UNLINK_SI_VOUCHER_DB_ERROR). Removes the payment row a link to an existing verifikat wrote and
+  gives the invoice its amount back; the verifikat is never touched."""
+  raise PortStub("src/lib/invoices/supplier-voucher-unlink.ts:unlinkSupplierInvoiceFromVoucher")

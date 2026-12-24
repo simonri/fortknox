@@ -1726,3 +1726,4 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-24] purchasing.api.07: generate/hash/validate invite token live early in api/transactions/bank_feed_invites.py (lib/bank-feed/invites.ts, banking.api.11): the attest links hash their tokens with them.
 - [2026-12-24] purchasing.api.07: the attest policy and substitute writers check admin (or self) in Python, replacing the RLS policies; `admin_checked` is for doors that already did.
 - [2026-12-24] purchasing.api.07: the attest mail runs commit each claim, stored round and mark at once, as the TS's statements did; their `schema_missing` answer is dropped (the tables ship with the schema), `skipped` stays None.
+- [2026-12-24] purchasing.api.07: transactions/operation_context.py and payments/{order_signed_payment,order_bank_held_codes,payee_alerts,payee_change}.py are port/banking's files byte for byte, so its branch merges clean; banking's rows close them.

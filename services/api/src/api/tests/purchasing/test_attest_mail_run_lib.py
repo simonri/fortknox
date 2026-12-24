@@ -331,6 +331,12 @@ class TestRequestRound:
     assert (result["invoices_asked"], result["failed_companies"]) == (0, 1)
     assert await db.state("asked_at") == [None] * 3
 
+  async def test_a_row_another_run_claimed_is_not_claimed_again(self, session: AsyncSession, books: AttestCompany, db: Books) -> None:
+    first, second = await books.invoice(), await books.invoice()
+    await db.queue(first, asked_at=ago(minutes=1))
+    await db.queue(second)
+    assert await attest_mail_run._claim(session, str(books.id), [first, second], "asked_at", NOW) == [second]
+
   async def test_spreads_the_tries_of_a_refused_mail_the_first_waits_5_minutes(self, session: AsyncSession, db: Books, mails: Mails) -> None:
     await db.round()
     mails.batch = lambda _email: "refused"
@@ -496,6 +502,7 @@ class TestFollowUps:
 
   async def test_reads_only_invoices_that_still_wait_for_attest(self, session: AsyncSession, books: AttestCompany, db: Books, mails: Mails) -> None:
     await db.queue(await books.invoice(due_date=day(3), approved_at=ago(days=1), status="approved"), asked_at=ago(days=11))
+    await db.queue(await books.invoice(due_date=day(-1), approved_at=ago(days=1), status="overdue"), asked_at=ago(days=11))
     await db.queue(await books.invoice(due_date=day(3)))
     assert (await run_attest_follow_ups(session, now=NOW))["waiting"] == 0
 

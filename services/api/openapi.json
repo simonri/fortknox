@@ -14508,6 +14508,351 @@
         ]
       }
     },
+    "/supplier-invoices/attest-policy": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "The attest settings",
+        "operationId": "get_attest_policy",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Save the attest policy",
+        "operationId": "put_attest_policy",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/attest-policy/mail": {
+      "put": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Switch the attest mail on or off for yourself",
+        "description": "A personal preference: any member, their own row only.",
+        "operationId": "put_attest_mail_preference",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/attest-policy/substitutes": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Name a substitute attester",
+        "description": "Owners and admins for anyone, anyone else for themselves. Answers the settings section as it reads after.",
+        "operationId": "post_attest_substitute",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/attest-policy/substitutes/{substitute_id}": {
+      "delete": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Remove a substitute attester",
+        "description": "Owners and admins remove any, the attester who is away their own. Answers the settings section.",
+        "operationId": "delete_attest_substitute",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "substitute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Substitute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attest/lista/{token}": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "What the batched attest mail's link shows",
+        "operationId": "get_attest_batch",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attest/lista/{token}/decisions": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Answer the batched attest mail",
+        "description": "Each decision runs the attest service as the attester the link names; one that is refused or fails leaves the others\nrecorded, and the answer says how each went.",
+        "operationId": "post_attest_batch_decisions",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attest/{token}": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "What the attest mail's link shows",
+        "description": "The company, the invoice, who registered it, where the attest stands and whether this attester may approve or reject\nit now.",
+        "operationId": "get_attest_link",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attest/{token}/decision": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Approve or reject through the attest mail's link",
+        "description": "Runs the attest service as the attester the link names (source 'email_link') and consumes the link once the decision\nis recorded. A refusal (not allowed, already given, no longer waiting) leaves the link as it was.",
+        "operationId": "post_attest_link_decision",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attest/{token}/document": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "The document of the invoice the attest mail's link names",
+        "operationId": "get_attest_link_document",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/supplier-invoices/exists": {
       "get": {
         "tags": [
@@ -14541,6 +14886,56 @@
         "summary": "Supplier invoice lifecycle stages",
         "description": "The derived lifecycle stage per invoice (Inkommen \u2192 Avst\u00e4md) plus counts per stage: the Ink\u00f6p pipeline bar and\nthe invoice page's flow strip.",
         "operationId": "supplier_invoice_lifecycle",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/payee-alerts": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Supplier invoices whose bank details hold their payment",
+        "description": "The unpaid supplier invoices whose stated bank details hold their payment back (unconfirmed or rejected), for the\n\"Nya bankuppgifter\" marker on the invoice and payment lists.",
+        "operationId": "list_payee_alerts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/bank-held-payments": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "What the bank holds for supplier invoices",
+        "description": "`?ids=a,b&via=bank_row|other`: what the bank holds for these supplier invoices (Betala via banken), as a dialog says\nit before its confirm: one warning per payment order the bank holds, naming the order and the invoice, or one saying\nthat the check could not run. A warning, never a refusal. At most ID_READ_CHUNK ids, which a gateway takes in a URL: a\ndialog with more asks in slices.",
+        "operationId": "get_bank_held_payments",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -15185,6 +15580,147 @@
         }
       }
     },
+    "/supplier-invoices/{invoice_id}/attestations": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Where the attest of a supplier invoice stands",
+        "description": "Who attested, who is left, the latest rejection and its comment, every decision, and whether the signed-in user may\nattest or reject it now.",
+        "operationId": "get_supplier_invoice_attestations",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/reject": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Reject the attest of a supplier invoice",
+        "description": "\"Neka\", with an optional comment. The round starts over: approvals so far stop counting and the mail's links stop\nworking. Whoever may approve may reject, a viewer the policy names included.",
+        "operationId": "reject_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attest/lista/{token}/document/{invoice_id}": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "The document of an invoice the attest mail listed",
+        "operationId": "get_attest_batch_document",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/supplier-invoices/{invoice_id}/mark-paid": {
       "post": {
         "tags": [
@@ -15238,6 +15774,142 @@
         "summary": "Preview the supplier payment verifikat",
         "description": "A deferring company's unbooked invoice (defer_invoice_booking) is booked first by the Bokf\u00f6r step:\n`registration_entry` is that verifikat, as its dry run builds it, and `lines` the payment that clears it.\n`clearing_sek` / `paid_sek` say what leaves 2440 and the payment account.",
         "operationId": "preview_supplier_invoice_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/payee": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "The account a supplier invoice states",
+        "description": "The account the invoice states against the supplier card, and whether a person must decide on it.",
+        "operationId": "get_invoice_payee",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Decide on the account a supplier invoice states",
+        "description": "A person approves the account the invoice states (covering later invoices of the supplier with it, and by default\nputting it on the supplier card) or rejects it (payment stays held).",
+        "operationId": "decide_invoice_payee",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/self-billing-pdf": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "The document of a self-billing invoice",
+        "description": "The sj\u00e4lvfaktura the company issued in the supplier's name, rendered from the stored row. `?disposition=inline` opens\nit in the browser; anything else downloads it. 404 when the invoice is not this company's or is an ordinary supplier\ninvoice (its document is the supplier's, in the archive).",
+        "operationId": "get_self_billing_pdf",
         "security": [
           {
             "HTTPBearer": []
@@ -15330,6 +16002,52 @@
         "summary": "Link a supplier invoice to a verifikat",
         "description": "Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its\nsettlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no payment verifikat: a\nsupplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused\n(LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT). A deferring company's unbooked invoice is booked\nfirst by the Bokf\u00f6r step.\n\n`amount` states the share of the voucher that is this invoice's when the voucher pays several debts; the rest stays\navailable (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused\n(LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING).",
         "operationId": "link_to_voucher",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/unlink-voucher": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Unlink a supplier invoice from a voucher",
+        "description": "The undo of link-to-voucher: removes the payment row a link to an existing verifikat wrote (`payment_id`) and gives\nthe invoice its amount back, so an invoice linked to the wrong verifikat becomes unpaid again. No journal entry is\ncreated, changed or deleted.\n\nOnly a plain link is taken back. A payment booked from a bank row, a payment verifikat (storno it instead), a\nkvittning, a foreign-currency invoice and the other refused cases answer with their UNLINK_SI_VOUCHER_* code and change\nnothing.",
+        "operationId": "unlink_voucher",
         "security": [
           {
             "HTTPBearer": []

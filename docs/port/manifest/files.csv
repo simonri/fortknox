@@ -1798,17 +1798,17 @@ src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,14
 src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,api,558,purchasing,purchasing.api.01,done,"cases 26/26 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_preview_route.py at f55bc8614 (purchasing.delta.03); the 22 that plan are needs_stub api.invoices.settle_supplier_payment.plan_supplier_settlement, green against a draft of it; 3 more run the door over a faked plan"
 src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,route,api,183,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py preview_supplier_invoice_payment at f55bc8614 (purchasing.delta.03); plans through invoicing's stub plan_supplier_settlement
 src/app/api/supplier-invoices/[id]/mark-paid/route.ts,route,api,81,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py mark_supplier_invoice_paid at f55bc8614 (purchasing.delta.03); plans and books through invoicing's stubs in api.invoices.settle_supplier_payment
-src/app/api/supplier-invoices/[id]/payee/__tests__/route.test.ts,test,api,119,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/[id]/payee/route.ts,route,api,58,purchasing,purchasing.api.07,todo,
+src/app/api/supplier-invoices/[id]/payee/__tests__/route.test.ts,test,api,119,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 8/8
+src/app/api/supplier-invoices/[id]/payee/route.ts,route,api,58,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/payee_endpoints.py
 src/app/api/supplier-invoices/[id]/reject/__tests__/route.test.ts,test,api,64,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 4/4
 src/app/api/supplier-invoices/[id]/reject/route.ts,route,api,34,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 src/app/api/supplier-invoices/[id]/route.ts,route,api,118,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/invoice_endpoints.py get / update / delete_supplier_invoice at f55bc8614 (purchasing.delta.03); can_unlink_voucher from api.invoices.supplier_voucher_unlink
-src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.ts,test,api,108,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/[id]/self-billing-pdf/route.ts,route,api,38,purchasing,purchasing.api.07,todo,
+src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.ts,test,api,108,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_supplier_invoice_self_billing_pdf_route.py; cases 4/4
+src/app/api/supplier-invoices/[id]/self-billing-pdf/route.ts,route,api,38,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/self_billing_endpoints.py
 src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,api,392,purchasing,purchasing.api.01,done,cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/[id]/uncredit/route.ts,route,api,27,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/action_endpoints.py uncredit_supplier_invoice at f55bc8614 (purchasing.delta.03)
-src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,test,api,140,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,route,api,59,purchasing,purchasing.api.07,todo,
+src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,test,api,140,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_supplier_invoice_unlink_voucher_route.py; cases 6/6
+src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,route,api,59,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py unlink_voucher (the unlink itself is the stub api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher)
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,api,119,purchasing,purchasing.api.01,done,cases 6/6 services/api/src/api/tests/purchasing/test_voucher_link_routes.py at f55bc8614 (purchasing.delta.03); over a faked matcher
 src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,route,api,89,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py voucher_candidates at f55bc8614 (purchasing.delta.03); the lookup by number waits for invoicing's matcher (stub)
 src/app/api/supplier-invoices/__tests__/route.test.ts,test,api,2233,purchasing,purchasing.api.01,done,cases 81/81 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py at f55bc8614 (purchasing.delta.03); 19 of the port's tests are behind_pin create.ts
@@ -1821,14 +1821,14 @@ src/app/api/supplier-invoices/attest-policy/mail/route.ts,route,api,19,purchasin
 src/app/api/supplier-invoices/attest-policy/route.ts,route,api,34,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 src/app/api/supplier-invoices/attest-policy/substitutes/[id]/route.ts,route,api,29,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 src/app/api/supplier-invoices/attest-policy/substitutes/route.ts,route,api,25,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/attest_endpoints.py
-src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,test,api,124,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/bank-held-payments/route.ts,route,api,45,purchasing,purchasing.api.07,todo,
+src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,test,api,124,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 5/5
+src/app/api/supplier-invoices/bank-held-payments/route.ts,route,api,45,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/payee_endpoints.py
 src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,api,292,purchasing,purchasing.api.01,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/exists/route.ts,route,api,57,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,api,212,purchasing,purchasing.api.01,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/lifecycle/route.ts,route,api,28,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_lifecycle
-src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,test,api,41,purchasing,purchasing.api.07,todo,
-src/app/api/supplier-invoices/payee-alerts/route.ts,route,api,15,purchasing,purchasing.api.07,todo,
+src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,test,api,41,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_supplier_invoice_payee_routes.py; cases 2/2
+src/app/api/supplier-invoices/payee-alerts/route.ts,route,api,15,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/payee_endpoints.py
 src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,route,api,25,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py cancel_payment_batch at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,route,api,33,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py download_payment_batch_file at f55bc8614 (purchasing.delta.03); bytes through banking's batch_file_bytes stub
 src/app/api/supplier-invoices/payment-batches/[id]/route.ts,route,api,21,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py get_payment_batch at f55bc8614 (purchasing.delta.03)
@@ -10618,7 +10618,7 @@ src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,api,101,purcha
 src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,api,157,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 11/11
 src/lib/supplier-invoices/self-billing/archive.ts,lib,api,100,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/supplier_invoices/self_billing/archive.py
 src/lib/supplier-invoices/self-billing/branding.ts,lib,api,50,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/supplier_invoices/self_billing/branding.py
-src/lib/supplier-invoices/self-billing/document.ts,lib,api,89,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/self-billing/document.ts,lib,api,89,purchasing,purchasing.api.10,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/self_billing/document.py
 src/lib/supplier-invoices/self-billing/edit-guard.ts,lib,api,22,purchasing,purchasing.api.10,done,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/self_billing/edit_guard.py
 src/lib/supplier-invoices/self-billing/pdf-template.tsx,lib,api,296,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/supplier_invoices/self_billing/render.py with templates/self_billing.html (WeasyPrint); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_self_billing.py
 src/lib/supplier-invoices/self-billing/render.ts,lib,api,34,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/supplier_invoices/self_billing/render.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_self_billing.py

@@ -1,8 +1,10 @@
 """Linking a supplier invoice to an existing verifikat: ports of
-src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts and [id]/link-to-voucher/route.ts (purchasing.api.01).
+src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts and [id]/link-to-voucher/route.ts (purchasing.api.01), and
+its undo [id]/unlink-voucher/route.ts (purchasing.api.07).
 
   GET  /supplier-invoices/{id}/voucher-candidates[?voucher=A12]   posted verifikat that could be this invoice's payment
   POST /supplier-invoices/{id}/link-to-voucher                    settle the invoice against one of them (no new verifikat)
+  POST /supplier-invoices/{id}/unlink-voucher                     take a plain link back (the verifikat is not touched)
 
 `settlement_side` says which line of a voucher was searched: `ap_debit` (244x debit) or `bank_credit` (19xx credit,
 a kontantmetod company's invoice with no registration verifikat). The matching and the link live in invoicing's
@@ -17,12 +19,13 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import JSONResponse, Response
 
 from api.bookkeeping.rows import pg_row, pg_value
-from api.common.api_schemas.banking import LinkSupplierInvoiceToVoucherSchema, VoucherCandidatesQuerySchema
+from api.common.api_schemas.banking import LinkSupplierInvoiceToVoucherSchema, UnlinkSupplierInvoiceFromVoucherSchema, VoucherCandidatesQuerySchema
 from api.common.errors import UNDEFINED, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
 from api.invoices import service as invoices
+from api.invoices import supplier_voucher_unlink
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.invoices.voucher_label import parse_voucher_number
 from api.supplier_invoices.router import router
@@ -130,6 +133,48 @@ async def link_to_voucher(request: Request, ctx: RouteContext, invoice_id: str) 
           "reconciled_transaction_id": result.get("reconciledTransactionId"),
           # The registration verifikat booked first (defer_invoice_booking), when it was.
           **({"registration_journal_entry_id": registration} if (registration := result.get("registrationJournalEntryId")) else {}),
+        }
+      )
+    }
+  )
+
+
+@router.post("/supplier-invoices/{invoice_id}/unlink-voucher", summary="Unlink a supplier invoice from a voucher", response_model=None)
+@with_route_context("supplier_invoice.unlink_voucher", require_write=True)
+async def unlink_voucher(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
+  """The undo of link-to-voucher: removes the payment row a link to an existing verifikat wrote (`payment_id`) and gives
+  the invoice its amount back, so an invoice linked to the wrong verifikat becomes unpaid again. No journal entry is
+  created, changed or deleted.
+
+  Only a plain link is taken back. A payment booked from a bank row, a payment verifikat (storno it instead), a
+  kvittning, a foreign-currency invoice and the other refused cases answer with their UNLINK_SI_VOUCHER_* code and change
+  nothing."""
+  op_log = ctx.log.bind(supplierInvoiceId=invoice_id)
+  try:
+    body: dict[str, Any] = zod_output(
+      await validate_body(request, UnlinkSupplierInvoiceFromVoucherSchema, log=op_log, operation="supplier_invoice.unlink_voucher")
+    )
+  except ValidationFailed as failed:
+    return failed.response
+
+  outcome = await supplier_voucher_unlink.unlink_supplier_invoice_from_voucher(
+    ctx.session, ctx.user.id, ctx.company_id, {"supplierInvoiceId": invoice_id, "paymentId": str(body["payment_id"])}
+  )
+  if not outcome["ok"]:
+    details = outcome.get("details")
+    return error_response_from_code(outcome["code"], op_log, request_id=ctx.request_id, details=details if details is not None else UNDEFINED)
+  result = outcome["result"]
+  return JSONResponse(
+    {
+      "data": pg_value(
+        {
+          "payment_id": result["paymentId"],
+          "journal_entry_id": result["journalEntryId"],
+          "unlinked_amount": result["unlinkedAmount"],
+          "invoice_status": result["invoiceStatus"],
+          "paid_amount": result["paidAmount"],
+          "remaining_amount": result["remainingAmount"],
+          "document_on_voucher": result["documentOnVoucher"],
         }
       )
     }
