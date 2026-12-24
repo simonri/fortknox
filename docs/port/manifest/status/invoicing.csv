@@ -86,7 +86,7 @@ files,src/lib/invoices/voucher-matching.ts,done,"delta b0b481b9d..f55bc8614: +52
 files,src/lib/invoices/voucher-matching-shared.ts,done,"delta b0b481b9d..f55bc8614: +658/-10; services/api/src/api/invoices/voucher_matching_shared.py and sek_booked_settlement.py (invoicing.delta.12), used by both sides; parity voucher_amount_band/voucher_date_within_days re-recorded (test_parity_api14.py); at head, closed early by invoicing.delta.13"
 files,src/lib/invoices/paid-events.ts,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
 files,src/lib/invoices/paid-at.ts,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
-files,src/lib/invoices/clear-settled-invoice-suggestions.ts,delta,delta b0b481b9d..f55bc8614: +4/-5; services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
+files,src/lib/invoices/clear-settled-invoice-suggestions.ts,done,delta b0b481b9d..f55bc8614: +4/-5; services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01); comments only upstream; checked against the TS by invoicing.delta.13 part 3
 db_objects,function:link_invoice_to_voucher,done,"delta b0b481b9d..f55bc8614: +236/-41; services/api/src/api/invoices/voucher_matching.py link_invoice_to_voucher_rpc (migration 20261127121500: p_amount, the capacity and sale guards, the booked öresavrundning, link_basis, the business events on the kursdifferens draft); at head, ported early by invoicing.delta.13"
 stubs,api.invoices.service.link_invoice_to_voucher,done,ported: services/api/src/api/invoices/voucher_matching.py (service re-export); needs_stub markers removed in bookkeeping/ledger link tests
 stubs,api.invoices.service.paid_at_from_date,done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
@@ -1378,3 +1378,4 @@ stubs,api.invoices.voucher_matching.link_invoice_to_voucher_rpc at f55bc8614 (in
 stubs,api.invoices.voucher_matching.link_invoice_to_voucher#amount,done,implemented by invoicing.delta.13
 stubs,api.invoices.voucher_matching.find_matching_vouchers_for_invoice#voucher/include_shared,done,implemented by invoicing.delta.13
 stubs,files:src/lib/invoices/voucher-matching.ts,done,implemented by invoicing.delta.13
+chunks,invoicing.delta.13,done,"24/24 delta rows closed: 7 by part 1, 14 by part 2, 3 by part 3 (bulk-reconcile and contrast-check were at head by invoicing.delta.07)"
