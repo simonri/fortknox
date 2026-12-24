@@ -261,6 +261,9 @@ def test_salary_run_entry_lines(parity_fixture: Callable[[str], ParityFixture], 
   fixture = parity_fixture("salary/salary_run_entry_lines.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and case.result["pensionLines"]) > 100
   assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and any(li["account_number"] == "3740" for li in case.result["avgifterLines"])) > 50
+  for account, voucher in (("7010", "salaryLines"), ("7090", "vacationLines"), ("7381", "salaryLines")):
+    assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and any(li["account_number"] == account for li in case.result[voucher])) > 10
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "regionalt stöd" in str(case.result["avgifterLines"])) > 50
 
   def call(run: dict[str, Any], roster: list[dict[str, Any]], bank_account: str) -> Any:
     data = salary_entries.salary_run_data_from_rows(run, roster)

@@ -543,15 +543,18 @@ def roster_row(rng: random.Random, i: int) -> dict[str, object]:
     amount = entry_amount(rng)
     if item in NET_DEDUCTION_TYPES or item in GROSS_DEDUCTION_TYPES:
       amount = -abs(amount) if isinstance(amount, float | int) else amount
-    lines.append(
-      {
-        "item_type": item,
-        "amount": amount,
-        "account_number": rng.choice([None, None, None, "7210", "7385", "2794", "7331"]),
-        "is_net_deduction": item in NET_DEDUCTION_TYPES,
-        "is_gross_deduction": item in GROSS_DEDUCTION_TYPES,
-      }
-    )
+    line = {
+      "item_type": item,
+      "amount": amount,
+      "account_number": rng.choice([None, None, None, "7210", "7385", "2794", "7331"]),
+      "is_net_deduction": item in NET_DEDUCTION_TYPES,
+      "is_gross_deduction": item in GROSS_DEDUCTION_TYPES,
+    }
+    if item == "net_deduction_benefit_payment":
+      line["benefit_type"] = rng.choice([None, "car", "housing", "meals", "bike", "wellness", "other"])
+    lines.append(line)
+  if rng.random() < 0.1:
+    lines.append({"item_type": "text", "amount": 0, "account_number": None, "is_net_deduction": False, "is_gross_deduction": False})
   row: dict[str, object] = {
     "employee_id": f"emp-{i}",
     "gross_salary": gross,
@@ -565,6 +568,7 @@ def roster_row(rng: random.Random, i: int) -> dict[str, object]:
     "vacation_accrual_avgifter": rng.choice([0, 0, 1286.06, rng.randint(0, 300_000) / 100]),
     "employee": {
       "employment_type": rng.choice(["employee", "employee", "company_owner", "board_member", None]),
+      "personnel_category": rng.choice(["tjansteman", "arbetare", "arbetare", None]),
       "default_dimensions": rng.choice(DIMENSION_BAGS),
       "f_skatt_status": rng.choice([None, None, None, "f_skatt", "a_skatt"]),
     },
@@ -591,6 +595,7 @@ def entry_line_cases(rng: random.Random, n: int) -> list[list[object]]:
       [
         {"slpRate": 0.2426, "avgifterTotal": 0.3142},
         {"slpRate": 0.2426, "avgifterTotal": 0.3142, "avgifterYouthSalaryCap": 25000},
+        {"slpRate": 0.2426, "avgifterTotal": 0.3142, "salary_regional_support": True},
         {"avgifterTotal": 0.3142},
         None,
       ]
@@ -617,8 +622,11 @@ AGI_PNRS = ["199001011234", "200012319876", "196904206942", "raw:not-a-ciphertex
 AGI_HOURS: list[object] = [8, 4, 4.5, 7.25, 0, 0.004, 0.005, 25, 24, 1.255, 2.675, 0.1, {"$num": "NaN"}]
 
 
+AGI_AMOUNTS: list[object] = [0, 0.4, 0.5, 1.5, 2.5, -0.5, -3, 48000, 96000.49, 96000.5, 13328, 1234.565, {"$num": "-0"}]
+
+
 def agi_amount(rng: random.Random) -> object:
-  return rng.choice(KU_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
+  return rng.choice(AGI_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
 
 
 def agi_employee(rng: random.Random, i: int) -> dict[str, object]:
@@ -684,7 +692,8 @@ def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: 
   # The AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
   # A localhost Supabase URL lets the personnummer helpers use their dev key (required since f55bc8614).
   env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox", "NEXT_PUBLIC_SUPABASE_URL": "http://localhost:54321"}
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=env)
+  # The react-server condition, as Next.js resolves the `server-only` modules salary-entries.ts imports.
+  subprocess.run(["node", str(RUN), "--conditions", "react-server", module, export, str(inputs), "--out", str(out)], check=True, env=env)
 
 
 def main() -> None:
@@ -789,9 +798,15 @@ def record_agi(t: Path) -> None:
   record("parity:salary_declarations_oracle.ts", "individuppgifterSnapshot", snapshots, SALARY / "individuppgifter_snapshot.expected.json.gz", t)
 
 
+def record_run_entry_lines(t: Path) -> None:
+  """The four vouchers' lines (re-recorded at f55bc8614 by salary.delta.09): the wage accounts per personnel category,
+  a benefit payment on its benefit's account, text rows and the regionalt stöd avdrag."""
+  cases = entry_line_cases(random.Random(f"{SEED}:booking"), 1_000)
+  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", cases, SALARY / "salary_run_entry_lines.expected.json.gz", t)
+
+
 def record_booking(t: Path) -> None:
-  rng = random.Random(f"{SEED}:booking")
-  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", entry_line_cases(rng, 1_000), SALARY / "salary_run_entry_lines.expected.json.gz", t)
+  record_run_entry_lines(t)
   record_agi(t)
   da = "src/lib/salary/declared-avgifter.ts"
   da_rng = random.Random(f"{SEED}:declared-avgifter")

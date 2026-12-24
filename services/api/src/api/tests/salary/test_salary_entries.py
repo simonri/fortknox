@@ -25,6 +25,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.bookkeeping import engine
+from api.bookkeeping.service import AccountsNotInChartError
 from api.dimensions.errors import MandatoryDimensionMissingError
 from api.models.user import User
 from api.money import to_double
@@ -154,6 +155,25 @@ class Booking:
         VALUES (:c, :l, :cur, :p, :e, 'manual')
       """),
       {"c": self.company, "l": ledger_account, "cur": currency, "p": primary, "e": enabled},
+    )
+
+  async def add_chart_account(self, number: str, name: str, account_type: str, normal_balance: str, *, active: bool = True) -> None:
+    await self.session.execute(
+      text("""
+        INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance, is_active)
+        VALUES (:u, :c, :n, :name, :class, :group, :t, :b, :active)
+      """),
+      {
+        "u": self.user.id,
+        "c": self.company,
+        "n": number,
+        "name": name,
+        "class": int(number[0]),
+        "group": number[:2],
+        "t": account_type,
+        "b": normal_balance,
+        "active": active,
+      },
     )
 
   async def require_project_on(self, *accounts: str) -> None:
@@ -785,6 +805,55 @@ class TestOneLineBuilder:
     assert second["default_dimensions"] is None
 
 
+class TestAccountsTheRunPostsToAreActivatedFirst:
+  """The head's 'accounts the run posts to are activated first' cases, on a company with an empty chart."""
+
+  async def chart(self, booking: Booking) -> dict[str, bool]:
+    result = await booking.session.execute(text("SELECT account_number, is_active FROM chart_of_accounts WHERE company_id = :c"), {"c": booking.company})
+    return {row.account_number: row.is_active for row in result}
+
+  def bonus_on(self, booking: Booking, account: str) -> dict[str, Any]:
+    return booking.run([make_employee(gross_salary=35000, tax_withheld=8000, net_salary=27000, line_items=[item("bonus", 5000, account)])])
+
+  @pytest.mark.asyncio
+  async def test_reactivates_a_deactivated_7010_and_7210_and_posts_the_run(self, booking: Booking) -> None:
+    for number in ("7010", "7210"):
+      await booking.add_chart_account(number, "Löner", "expense", "debit", active=False)
+    await booking.book(self.bonus_on(booking, "7010"))
+    chart = await self.chart(booking)
+    assert (chart["7010"], chart["7210"]) == (True, True)
+    salary = booking.entry("Lön 2026-06")
+    assert amount(lines_on(salary, "7010")[0]["debit_amount"]) == 5000
+    assert len(lines_on(salary, "7210")) == 1
+    assert_balanced(salary)
+    assert "Lön 2026-06" in await booking.posted_descriptions()
+
+  @pytest.mark.asyncio
+  async def test_creates_a_standard_bas_account_the_chart_lacks(self, booking: Booking) -> None:
+    assert "2940" not in await self.chart(booking)
+    await booking.book(booking.run([make_employee(vacation_accrual=3600, vacation_accrual_avgifter=1131.12)]))
+    assert (await self.chart(booking))["2940"] is True
+
+  @pytest.mark.asyncio
+  async def test_activates_exactly_the_accounts_the_built_lines_post_to(self, booking: Booking) -> None:
+    """No vacation accrual and no pension: 2940 and 7410 post nothing, and an arbetare books 7010, not 7210."""
+    before = set(await self.chart(booking))
+    await booking.book(booking.run([make_employee(personnel_category="arbetare")]))
+    booked = {line["account_number"] for input_ in booking.drafted for line in input_["lines"]}
+    assert set(await self.chart(booking)) - before == booked - before
+    assert "7010" in booked
+    assert not booked & {"2940", "7210", "7410"}
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_line_account_that_is_neither_in_the_chart_nor_in_bas_drafting_nothing(self, booking: Booking) -> None:
+    with pytest.raises(AccountsNotInChartError) as refused:
+      await booking.book(self.bonus_on(booking, "7777"))
+    assert (refused.value.code, refused.value.accountNumbers) == ("ACCOUNTS_NOT_IN_CHART", ["7777"])
+    assert "7777" not in await self.chart(booking)
+    assert booking.drafted == []
+    assert await booking.posted() == []
+
+
 class TestNetPayOnTheCompanysOwnBankAccount:
   """Issue #3097: the net pay left the company's real bank account (1931, the primary) while the verifikat credited
   1930, so the bank row could never be matched."""
@@ -795,6 +864,7 @@ class TestNetPayOnTheCompanysOwnBankAccount:
 
   @pytest.mark.asyncio
   async def test_credits_the_net_pay_on_the_primary_cash_account_when_it_is_not_1930(self, booking: Booking) -> None:
+    await booking.add_chart_account("1931", "Företagskonto 2", "asset", "debit")
     await booking.session.execute(text("UPDATE cash_accounts SET ledger_account = '1931' WHERE company_id = :c"), {"c": booking.company})
     await booking.book(booking.run([make_employee()]))
     salary = booking.entry("Lön 2026-06")
@@ -819,6 +889,7 @@ class TestNetPayOnTheCompanysOwnBankAccount:
   async def test_never_credits_a_disabled_1930_the_only_enabled_sek_account_carries_the_net_pay(self, booking: Booking) -> None:
     # 1930 under "Avstängda bankkonton" and still flagged primary, the PSD2 account on 1931 enabled.
     await booking.session.execute(text("UPDATE cash_accounts SET enabled = false WHERE company_id = :c"), {"c": booking.company})
+    await booking.add_chart_account("1931", "Företagskonto 2", "asset", "debit")
     await booking.add_cash_account("1931")
     await booking.book(booking.run([make_employee()]))
     salary = booking.entry("Lön 2026-06")

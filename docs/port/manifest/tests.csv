@@ -4394,8 +4394,8 @@ src/lib/salary/__tests__/run-row-vacation.test.ts,test,salary,5,53,done,apps/web
 src/lib/salary/__tests__/run-underlag.test.ts,test,salary,8,209,done,cases 8/8 (test_run_underlag.py; the 4-status it.each is parametrized); at f55bc8614 by salary.delta.09
 src/lib/salary/__tests__/run-verifikat-reversal.test.ts,test,salary,11,126,todo,
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,salary,3,89,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
-src/lib/salary/__tests__/salary-entries.engine-input.test.ts,test,salary,6,447,todo,
-src/lib/salary/__tests__/salary-entries.test.ts,test,salary,74,2057,delta,"delta b0b481b9d..f55bc8614: +715/-8; cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger)"
+src/lib/salary/__tests__/salary-entries.engine-input.test.ts,test,salary,6,447,done,"cases 6/6 (test_salary_entries_engine_input.py; real chart, cash account, adopted verifikat and business_events)"
+src/lib/salary/__tests__/salary-entries.test.ts,test,salary,74,2057,delta,"delta b0b481b9d..f55bc8614: +715/-8; cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger); the 4 head cases of ""accounts the run posts to are activated first"" ported by salary.delta.09"
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,salary,8,163,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
 src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,test,salary,10,233,todo,
 src/lib/salary/__tests__/scenarios/agreements.scenarios.ts,test,salary,0,802,todo,
