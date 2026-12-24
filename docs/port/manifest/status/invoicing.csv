@@ -1403,3 +1403,9 @@ stubs,api.transactions.payments.signed_payment.find_signed_bank_payment,done,the
 stubs,api.supplier_invoices.registration_first.plan_registration_before_settlement_by_id,done,services/api/src/api/supplier_invoices/registration_first.py (banking.delta.02 and invoicing.delta.17 part 1; purchasing.api.10 owns the file)
 stubs,api.supplier_invoices.registration_first.book_registration_before_settlement,done,services/api/src/api/supplier_invoices/registration_first.py (banking.delta.02 and invoicing.delta.17 part 1; purchasing.api.10 owns the file)
 stubs,api.invoices.supplier_invoice_matching.find_supplier_invoice_match (invoicing.delta.17),done,services/api/src/api/invoices/supplier_invoice_matching.py at f55bc8614; invoicing.delta.17 part 2
+stubs,api.invoices.match_payment_plan.plan_match_payment,done,services/api/src/api/invoices/match_payment_plan.py
+stubs,api.invoices.match_payment_plan.fx_paid_in_invoice_currency,done,services/api/src/api/invoices/match_payment_plan.py
+stubs,api.invoices.sale_first,done,services/api/src/api/invoices/sale_first.py
+stubs,api.invoices.invoice_settlement_side,done,services/api/src/api/invoices/invoice_settlement_side.py
+stubs,api.invoices.voucher_matching.voucher_capacity,done,services/api/src/api/invoices/voucher_matching_shared.py
+stubs,api.invoices.voucher_matching.stored_remaining,done,services/api/src/api/invoices/voucher_matching_shared.py
