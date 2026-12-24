@@ -56,7 +56,9 @@ function query(rows: Row[]): any {
           : { data: null, error: { message: "none" } },
       ),
     maybeSingle: () => answer(rows[0] ?? null),
-    then: (resolved: any, rejected: any) => answer(rows).then(resolved, rejected),
+    // biome-ignore lint/suspicious/noThenProperty: a Supabase query is awaited as it stands
+    then: (resolved: any, rejected: any) =>
+      answer(rows).then(resolved, rejected),
   };
   return builder;
 }
