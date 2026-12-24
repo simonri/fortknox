@@ -82,7 +82,7 @@ url,file,module,lines,status,notes
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,838,delta,delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx
 /,src/app/(dashboard)/page.tsx,workspace,260,todo,
 /parties,src/app/(dashboard)/parties/page.tsx,parties,442,done,apps/web/src/routes/_app/parties/index.tsx
-/payments,src/app/(dashboard)/payments/page.tsx,banking,18,todo,
+/payments,src/app/(dashboard)/payments/page.tsx,banking,18,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx
 /pending/[id],src/app/(dashboard)/pending/[id]/page.tsx,agent,6,todo,
 /pending,src/app/(dashboard)/pending/page.tsx,agent,2593,todo,
 /questions,src/app/(dashboard)/questions/page.tsx,agent,29,todo,
@@ -157,7 +157,7 @@ url,file,module,lines,status,notes
 /terms,src/app/(public)/terms/page.tsx,workspace,598,todo,
 /attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,todo,
 /attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,todo,
-/betala/[token],src/app/betala/[token]/page.tsx,banking,48,todo,
+/betala/[token],src/app/betala/[token]/page.tsx,banking,48,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx
 /companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /docs/api/anslut-claude,src/app/docs/api/anslut-claude/page.tsx,public_api,18,todo,
@@ -173,7 +173,7 @@ url,file,module,lines,status,notes
 /docs/api/versioning,src/app/docs/api/versioning/page.tsx,public_api,17,todo,
 /docs/api/webhooks,src/app/docs/api/webhooks/page.tsx,public_api,17,todo,
 /invite/[token],src/app/invite/[token]/page.tsx,tenancy,394,done,"delta b0b481b9d..f55bc8614: +220/-218; apps/web/src/routes/invite/$token.tsx at the pin (standalone frame, gone reasons via lib/auth/invite-gone.ts, already-joined answer, prepared profile line, cookie lifetime INVITE_TTL_SECONDS); session email from the auth provider, sign-out is the provider's logout returning to /login or /register as reloadTo did"
-/koppla/[token],src/app/koppla/[token]/page.tsx,banking,67,todo,
+/koppla/[token],src/app/koppla/[token]/page.tsx,banking,67,done,banking.web.08 part 1: apps/web/src/routes/koppla/$token.tsx
 /payslip/[token],src/app/payslip/[token]/page.tsx,salary,142,delta,delta b0b481b9d..f55bc8614: +71/-78; apps/web/src/routes/payslip/$token.tsx
 /sandbox/agenter/[id],src/app/sandbox/agenter/[id]/page.tsx,onboarding,28,todo,
 /sandbox/agenter,src/app/sandbox/agenter/page.tsx,onboarding,11,todo,

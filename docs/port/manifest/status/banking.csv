@@ -1715,9 +1715,9 @@ files,src/components/bank-feed/OpenPaymentsBankSection.tsx,done,banking.web.08 p
 files,src/components/bank-feed/OpenPaymentsConnectionRows.tsx,done,banking.web.08 part 1: apps/web/src/components/bank-feed/OpenPaymentsConnectionRows.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
 files,src/components/bank-feed/SignatoryConnectPage.tsx,done,banking.web.08 part 1: apps/web/src/components/bank-feed/SignatoryConnectPage.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
 files,src/components/bank-feed/SignatoryLinkDialog.tsx,done,banking.web.08 part 1: apps/web/src/components/bank-feed/SignatoryLinkDialog.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
-pages,/payments,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx
-pages,/betala/[token],done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx
-pages,/koppla/[token],done,banking.web.08 part 1: apps/web/src/routes/koppla/$token.tsx
+pages,src/app/(dashboard)/payments/page.tsx,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx
+pages,src/app/betala/[token]/page.tsx,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx
+pages,src/app/koppla/[token]/page.tsx,done,banking.web.08 part 1: apps/web/src/routes/koppla/$token.tsx
 files,src/components/bank-feed/account-selection.ts,todo,copied to apps/web/src/components/bank-feed/account-selection.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 files,src/components/bank-feed/bank-help.ts,todo,copied to apps/web/src/components/bank-feed/bank-help.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 files,src/components/bank-feed/bank-search-results.ts,todo,copied to apps/web/src/components/bank-feed/bank-search-results.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
