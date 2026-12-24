@@ -4608,7 +4608,7 @@ src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,1
 src/lib/supplier-invoices/__tests__/self-billing-create.test.ts,test,purchasing,8,226,done,services/api/src/api/tests/purchasing/test_self_billing_supplier_invoice.py; cases 8/8 at f55bc8614 (purchasing.delta.10)
 src/lib/supplier-invoices/__tests__/self-billing-credit.test.ts,test,purchasing,3,147,done,services/api/src/api/tests/purchasing/test_self_billing_supplier_invoice.py; cases 3/3 at f55bc8614 (purchasing.delta.10)
 src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,22,234,done,ported early by purchasing.delta.03: cases 22/22 services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; the chip words case in apps/web/src/lib/supplier-invoices/stages.test.ts
-src/lib/supplier-invoices/__tests__/standing-registration.test.ts,test,purchasing,7,82,todo,
+src/lib/supplier-invoices/__tests__/standing-registration.test.ts,test,purchasing,7,82,done,ported: services/api/src/api/tests/purchasing/test_standing_registration.py; cases 7/7
 src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,8,160,done,apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 8/8 at f55bc8614 (purchasing.delta.10)
 src/lib/supplier-invoices/__tests__/supplier-invoice-rows-db.ts,test,purchasing,0,93,replaced,a Supabase double answering supplier_invoices reads from in-memory rows; the Python suites insert real rows (tests/purchasing/si_fakes.py insert_si)
 src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,purchasing,4,40,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)

@@ -880,3 +880,6 @@ tests,src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,done,por
 stubs,api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible,done,ported: services/api/src/api/supplier_invoices/registration_reversal.py
 stubs,api.supplier_invoices.registration_reversal.release_supplier_invoice_registration_after_reversal,done,ported: services/api/src/api/supplier_invoices/registration_reversal.py
 stubs,web:apps/web/src/lib/supplier-invoices/reverse-charge-rate.ts,done,"the copy is the port (web only), read against f55bc8614"
+files,src/lib/supplier-invoices/__tests__/standing-registration.test.ts,done,ported: services/api/src/api/tests/purchasing/test_standing_registration.py; cases 7/7
+tests,src/lib/supplier-invoices/__tests__/standing-registration.test.ts,done,ported: services/api/src/api/tests/purchasing/test_standing_registration.py; cases 7/7
+chunks,purchasing.api.10,done,
