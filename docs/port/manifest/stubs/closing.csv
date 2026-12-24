@@ -1,3 +1,13 @@
 stub,owner_module,needed_by_chunk,ts_source
 api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)"
 api.closing.service.generate_ixbrl_document,closing,closing.api.01,"src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument (same module, closing.api.12)"
+api.reports.service.generate_kassaflodesanalys,reports,closing.api.02,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalys
+api.reports.cash_flow_tax.CashFlowTaxAllocationError,reports,closing.api.02,src/lib/reports/cash-flow-tax.ts:CashFlowTaxAllocationError (value stub)
+api.reports.income_definitions,reports,closing.api.02,src/lib/reports/income-definitions.ts (value stub; the account ranges)
+api.reports.sign_reclassification,reports,closing.api.02,src/lib/reports/sign-reclassification.ts (value stub)
+api.corporate.service.load_register_note_texts,corporate,closing.api.02,src/lib/commitments/disclosures.ts:loadRegisterNoteTexts
+api.corporate.disposition_sentence,corporate,closing.api.02,src/lib/bolaget/meetings/disposition-sentence.ts (value stub)
+api.sie.service.read_sie_job_source,import_export,closing.api.02,src/lib/import/sie-jobs.ts:readSIEJobSource
+api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/import/sie-jobs.ts:applySIEFiscalYear
+api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile
+api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances

@@ -21,6 +21,35 @@ class DepreciationPrinciple(TypedDict):
   post: str | None
 
 
+class FixedAssetNoteRow(TypedDict):
+  # `block.row`, stable: the iXBRL concept is resolved from it.
+  key: str
+  label: str
+  # Kronor, positive in the direction the taxonomy's standard label names.
+  amount: Number
+  # What a positive amount does to the block's balance: 1 raises it, -1 lowers it.
+  effect: Literal[1, -1]
+  kind: Literal["opening", "movement", "closing"]
+
+
+class FixedAssetNoteBlock(TypedDict):
+  key: Literal["cost", "depreciation", "impairment"]
+  # Accumulated avskrivningar and nedskrivningar reduce the redovisat värde: their figures print with the opposite sign.
+  contra: bool
+  rows: list[FixedAssetNoteRow]
+
+
+class FixedAssetNoteTable(TypedDict):
+  """One table of the K2 note on anläggningstillgångar (k2_fixed_asset_note.py)."""
+
+  # The balance sheet post (K2 concept); None when the asset's account is in no post.
+  post: str | None
+  label: str
+  blocks: list[FixedAssetNoteBlock]
+  # Utgående redovisat värde: anskaffningsvärden less avskrivningar and nedskrivningar.
+  carrying: Number
+
+
 class NoteEntry(TypedDict):
   # Note number per K2 convention (1 = redovisningsprinciper).
   number: int
@@ -34,8 +63,8 @@ class NoteEntry(TypedDict):
   # The rows of the K2 "Avskrivningar" note per balance sheet post, which the iXBRL document tags; the body carries
   # them as text. Absent on every other note and on versions locked before it existed.
   depreciationPrinciples: NotRequired[list[DepreciationPrinciple]]
-  # The K2 note on anläggningstillgångar as tables per balance sheet post (k2-fixed-asset-note.ts FixedAssetNoteTable).
-  fixedAssets: NotRequired[list[dict[str, Any]]]
+  # The K2 note on anläggningstillgångar as tables per balance sheet post.
+  fixedAssets: NotRequired[list[FixedAssetNoteTable]]
 
 
 class K3ForvaltningsberattelseItem(TypedDict):

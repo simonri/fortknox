@@ -6,7 +6,8 @@ The schemas and the refusal are owner-value stubs (RULINGS ruling 1), pinned to 
 tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; every function raises PortStub.
 """
 
-from typing import Annotated, Any, Literal
+from decimal import Decimal
+from typing import Annotated, Any, Literal, NamedTuple
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,6 +49,14 @@ class DeferredTaxNotApplicableError(Exception):
 
   def __init__(self) -> None:
     super().__init__("DEFERRED_TAX_NOT_APPLICABLE")
+
+
+class DeferredTaxMovement(NamedTuple):
+  """A deferred tax post's year, for the K3 note (ÅRL 5:36, K3 29.34-29.35)."""
+
+  opening: Decimal
+  change: Decimal
+  closing: Decimal
 
 
 async def load_deferred_tax_assessment(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> dict[str, Any]:

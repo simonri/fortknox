@@ -12,7 +12,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
+from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
+from api.models.assets import Asset, AssetComponent, AssetValueAdjustment
 from api.models.bookkeeping import AccrualSchedule, FiscalPeriod
 from api.models.invoicing import Invoice
 from api.models.purchasing import SupplierInvoice
@@ -141,3 +143,43 @@ async def accrual_candidate_supplier_invoices(session: AsyncSession, company_id:
       )
     )
   return candidates
+
+
+_ADJUSTMENT_COLUMNS = (
+  "id",
+  "asset_id",
+  "component_id",
+  "kind",
+  "adjustment_date",
+  "fiscal_period_id",
+  "amount",
+  "recoverable_amount",
+  "reason",
+  "expense_account",
+  "accumulated_account",
+  "journal_entry_id",
+  "created_at",
+)
+
+
+async def asset_rows(session: AsyncSession, company_id: UUID, *, active_only: bool = False) -> list[dict[str, Any]]:
+  query = select(Asset).where(Asset.company_id == company_id).order_by(Asset.acquisition_date, Asset.id)
+  assets = (await session.scalars(query.where(Asset.disposed_at.is_(None)) if active_only else query)).all()
+  if not assets:
+    return []
+
+  components: dict[UUID, list[dict[str, Any]]] = {}
+  for component in await session.scalars(select(AssetComponent).where(AssetComponent.company_id == company_id).order_by(AssetComponent.id)):
+    components.setdefault(component.asset_id, []).append(column_values(component))
+  adjustments: dict[UUID, list[dict[str, Any]]] = {}
+  posted = (
+    select(AssetValueAdjustment)
+    .where(AssetValueAdjustment.company_id == company_id)
+    .order_by(AssetValueAdjustment.id)
+    .options(joinedload(AssetValueAdjustment.journal_entry))
+  )
+  for adjustment in await session.scalars(posted):
+    adjustments.setdefault(adjustment.asset_id, []).append(
+      {**column_values(adjustment, _ADJUSTMENT_COLUMNS), "journal_entry": {"status": adjustment.journal_entry.status.value}}
+    )
+  return [{**column_values(asset), "components": components.get(asset.id, []), "value_adjustments": adjustments.get(asset.id, [])} for asset in assets]

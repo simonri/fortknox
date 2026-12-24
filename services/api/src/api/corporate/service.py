@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from api.common.commitments_switch import commitments_enabled_for
 from api.common.port_stub import PortStub
 
 
@@ -28,3 +29,12 @@ async def load_roles(ctx: Any, as_of: str | None = None) -> Any:
   party: {kind, name} | None, ...}], ...}`, `active` as of `as_of` (None: today). Stub (PLAN 4.10), needed by
   bookkeeping.api.13 (the årsredovisning's "Hämta från styrelsen")."""
   raise PortStub("src/lib/bolaget/roles.ts:loadRoles")
+
+
+async def load_register_note_texts(session: Any, company_id: Any, balance_date: str) -> Any:
+  """src/lib/commitments/disclosures.ts loadRegisterNoteTexts: what the registers in Avtal och åtaganden say in the
+  årsredovisning on a balance date (annual_report.register_disclosures.RegisterDisclosureTexts), None outside the Bolaget
+  rollout or when nothing is registered. Stub (PLAN 4.10) behind the rollout switch, needed by closing.api.02."""
+  if not commitments_enabled_for(str(company_id)):
+    return None
+  raise PortStub("src/lib/commitments/disclosures.ts:loadRegisterNoteTexts")

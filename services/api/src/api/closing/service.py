@@ -2,7 +2,11 @@
 closing has not ported yet (PLAN 4.10)."""
 
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.closing import repository
 from api.closing.accruals.accrual_detector import (
   build_accruals_proposal,
   propose_accrued_interest,
@@ -504,8 +508,11 @@ async def create_asset(session: Any, company_id: Any, user_id: Any, body: dict[s
   raise PortStub(_ASSETS + "asset-service.ts:createAsset")
 
 
-async def list_assets(session: Any, company_id: Any, *, active_only: bool = False) -> list[dict[str, Any]]:
-  raise PortStub(_ASSETS + "asset-service.ts:listAssets")
+async def list_assets(session: AsyncSession, company_id: UUID, *, active_only: bool = False) -> list[dict[str, Any]]:
+  """The company's assets by acquisition date, each with its component register (`components`) and its posted value
+  adjustments (`value_adjustments`, with the voucher's status so a storno takes one out): dates and ids as text, amounts
+  as Decimal."""
+  return await repository.asset_rows(session, company_id, active_only=active_only)
 
 
 async def get_asset(session: Any, company_id: Any, asset_id: str) -> dict[str, Any] | None:
