@@ -22666,6 +22666,31 @@
           }
         }
       }
+    },
+    "/vat/validate": {
+      "post": {
+        "tags": [
+          "vat"
+        ],
+        "summary": "Check an EU VAT number against VIES",
+        "description": "Answers the VatValidationResult. With `customer_id` and a valid number the customer's validated columns are written and\nits open drafts re-derive their VAT header (reverse charge once the number is validated); issued invoices never move.",
+        "operationId": "validate_vat_number",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

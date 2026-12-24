@@ -3,6 +3,7 @@ country-codes.ts, eu-countries.ts and filing-record.ts, and the parts of lib/tax
 lib/reports/eu-trade.ts the filing record reads, ported ahead of their owners. Recorded by
 docs/port/tools/parity/record_vat.py."""
 
+import dataclasses
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
@@ -57,6 +58,15 @@ def _with_reference(notes: Any, reference: Any) -> Any:
   return filing_record.with_vat_filing_reference(_opt(notes), filing_record.KEEP_REFERENCE if _is_undefined(reference) else reference)
 
 
+def _vat_deadline(*args: Any) -> Any:
+  """The fixture's month is 1-12."""
+  deadline = deadline_config.get_vat_deadline_for_period(*args)
+  if deadline is None:
+    return None
+  day = {"day": deadline.day, "month": deadline.month + 1, "year": deadline.year}
+  return {**day, "period": deadline.period, "period_label": deadline.period_label}
+
+
 CASES: dict[str, Callable[..., Any]] = {
   "constants": _constants,
   "country_code_of_printed_name": country_codes.country_code_of_printed_name,
@@ -90,9 +100,11 @@ CASES: dict[str, Callable[..., Any]] = {
   "vat_filing_period_from_tax_period": filing_record.vat_filing_period_from_tax_period,
   "parse_vat_filing_reference": filing_record.parse_vat_filing_reference,
   "deadline_config_end_month_in": lambda year, settings: deadline_config.fiscal_year_end_month_in(year, _calendar(settings)),
-  "deadline_config_years_ending_in": lambda years, settings: deadline_config.fiscal_years_ending_in(years, _calendar(settings)),
-  "deadline_config_end_key": deadline_config.fiscal_year_end_key,
-  "deadline_config_vat_deadline": deadline_config.get_vat_deadline_for_period,
+  "deadline_config_years_ending_in": lambda years, settings: [
+    dataclasses.asdict(fy) for fy in deadline_config.fiscal_years_ending_in(years, _calendar(settings))
+  ],
+  "deadline_config_end_key": lambda year, month: deadline_config.fiscal_year_end_key(deadline_config.DeadlineFiscalYear(year, month, "")),
+  "deadline_config_vat_deadline": _vat_deadline,
   "linked_report_period": create_linked_report_period,
   "helarsmoms_has_eu_trade": helarsmoms_has_eu_trade,
 }

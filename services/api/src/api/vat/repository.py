@@ -115,9 +115,12 @@ class VatFilingRepository:
     )
     return (await self.session.execute(statement)).mappings().one_or_none()
 
-  async def insert(self, values: Mapping[str, Any]) -> RowMapping:
+  async def insert_completed(self, values: Mapping[str, Any]) -> RowMapping:
+    """In a savepoint: idx_deadlines_vat_filing_period_unique refuses the row when another writer completed the period first,
+    and the caller then reads that record in the same transaction."""
     statement = insert(Deadline).values(company_id=self.company_id, **values).returning(*_DEADLINE_COLUMNS)
-    return (await self.session.execute(statement)).mappings().one()
+    async with self.session.begin_nested():
+      return (await self.session.execute(statement)).mappings().one()
 
 
 class VatCustomerRepository:

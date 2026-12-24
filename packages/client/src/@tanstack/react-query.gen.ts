@@ -646,6 +646,7 @@ import {
   upsertAbsence,
   upsertWorkedHours,
   vacationYearBasis,
+  validateVatNumber,
   version,
   voucherCandidates,
   yearEndExecute,
@@ -1630,6 +1631,7 @@ import type {
   UpsertWorkedHoursData,
   UpsertWorkedHoursError,
   VacationYearBasisData,
+  ValidateVatNumberData,
   VersionData,
   VoucherCandidatesData,
   VoucherCandidatesError,
@@ -19786,6 +19788,36 @@ export const updateIdentificationMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateIdentification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Check an EU VAT number against VIES
+ *
+ * Answers the VatValidationResult. With `customer_id` and a valid number the customer's validated columns are written and
+ * its open drafts re-derive their VAT header (reverse charge once the number is validated); issued invoices never move.
+ */
+export const validateVatNumberMutation = (
+  options?: Partial<Options<ValidateVatNumberData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ValidateVatNumberData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ValidateVatNumberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await validateVatNumber({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -31,6 +31,7 @@ from api.common.zod import js_trim
 from api.deadlines.service import create_linked_report_period
 from api.reports.service import helarsmoms_has_eu_trade
 from api.tax.deadline_config import (
+  DeadlineFiscalYear,
   DeadlineInstance,
   fiscal_year_end_key,
   fiscal_year_end_month_in,
@@ -92,7 +93,7 @@ class _FilingSettings:
 
   def fiscal_year_start(self, year: int, end_month: int) -> str | None:
     """First day of the räkenskapsår ending in that month of that year, when one does."""
-    return next((fy["start"] for fy in fiscal_years_ending_in([year], self.calendar) if fy["end_month"] == end_month), None)
+    return next((fy.start for fy in fiscal_years_ending_in([year], self.calendar) if fy.end_month == end_month), None)
 
 
 async def _load_filing_settings(repository: VatFilingRepository) -> _FilingSettings:
@@ -110,7 +111,7 @@ async def _recorded_eu_trade(session: AsyncSession, company_id: UUID | str, key:
   over it."""
   try:
     async with session.begin_nested():
-      return key in await read_recorded_eu_trade_years(session, company_id)
+      return key in (await read_recorded_eu_trade_years(session, company_id)).get(str(company_id), [])
   except Exception as err:  # the TS catches whatever the read rejected with
     log.warn("recorded EU trade could not be read; the helårsmoms date follows the setting", {"companyId": str(company_id), "error": str(err)})
     return False
@@ -197,10 +198,9 @@ def _is_period_record_conflict(error: DBAPIError) -> bool:
   return getattr(error.orig, "sqlstate", None) == "23505" and _VAT_FILING_PERIOD_UNIQUE_INDEX in str(error.orig)
 
 
-async def _retry_on_period_conflict[T](session: AsyncSession, once: Callable[[], Awaitable[T]]) -> T:
+async def _retry_on_period_conflict[T](once: Callable[[], Awaitable[T]]) -> T:
   try:
-    async with session.begin_nested():
-      return await once()
+    return await once()
   except DBAPIError as error:
     if not _is_period_record_conflict(error):
       raise
@@ -250,7 +250,7 @@ async def mark_vat_period_filed(session: AsyncSession, company_id: UUID | str, f
 
   A period already confirmed at Skatteverket (kvittens observed by the cron) is returned unchanged: the receipt is the
   stronger fact. Answers `{ok, record, created, changed}` or a refusal."""
-  return await _retry_on_period_conflict(session, lambda: _mark_once(session, company_id, filing, today or today_iso_stockholm()))
+  return await _retry_on_period_conflict(lambda: _mark_once(session, company_id, filing, today or today_iso_stockholm()))
 
 
 async def _mark_once(session: AsyncSession, company_id: UUID | str, filing: Mapping[str, Any], today: str) -> dict[str, Any]:
@@ -325,7 +325,7 @@ async def _generated_due_date(
   row = settings.row
   end_month = settings.fiscal_year_end_month(period["year"])
   books_show_eu_trade = (
-    await _recorded_eu_trade(session, company_id, fiscal_year_end_key(period["year"], end_month))
+    await _recorded_eu_trade(session, company_id, fiscal_year_end_key(DeadlineFiscalYear(end_year=period["year"], end_month=end_month, start="")))
     if period["periodType"] == "yearly" and row is not None and row["vat_has_eu_trade"] is not True
     else False
   )
@@ -343,7 +343,7 @@ async def _generated_due_date(
   )
   if instance is None:
     return None
-  return instance, get_next_banking_day(date(instance["year"], instance["month"], instance["day"]))
+  return instance, get_next_banking_day(instance.raw_date)
 
 
 async def _insert_completed_period_row(
@@ -367,10 +367,10 @@ async def _insert_completed_period_row(
   if placed is None:
     raise RuntimeError("vat filing: no deadline instance for the VAT period")
   instance, due_date = placed
-  return await VatFilingRepository(session, company_id).insert(
+  return await VatFilingRepository(session, company_id).insert_completed(
     {
       "user_id": UUID(str(user_id)) if user_id is not None else None,
-      "title": f"Momsdeklaration {instance['period_label']}",
+      "title": f"Momsdeklaration {instance.period_label}",
       "due_date": due_date,
       "deadline_type": "tax",
       "priority": "important",
@@ -381,9 +381,9 @@ async def _insert_completed_period_row(
       "status_changed_at": datetime.now(UTC),
       "notes": notes,
       "tax_deadline_type": vat_filing_deadline_type(period["periodType"]),
-      "tax_period": instance["period"],
+      "tax_period": instance.period,
       "linked_report_type": "vat",
-      "linked_report_period": create_linked_report_period(instance["period"]),
+      "linked_report_period": create_linked_report_period(instance.period),
       "reminder_offsets": [14, 7, 1, 0],
       "is_auto_generated": True,
     }
@@ -400,7 +400,7 @@ async def record_vat_filing_confirmed(
 
   Without the insert, a period filed through the connection but missing from the deadline calendar left no record at all, and
   the momsdeklaration page kept opening the filed period (PostHog ticket 47)."""
-  return await _retry_on_period_conflict(session, lambda: _confirm_once(session, company_id, period, now or datetime.now(UTC), user_id))
+  return await _retry_on_period_conflict(lambda: _confirm_once(session, company_id, period, now or datetime.now(UTC), user_id))
 
 
 async def _confirm_once(session: AsyncSession, company_id: UUID | str, period: Mapping[str, Any], now: datetime, user_id: UUID | str | None) -> dict[str, Any]:
