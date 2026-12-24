@@ -9,8 +9,8 @@ from uuid import UUID, uuid4
 import pytest
 from api.bookkeeping import kontantmetod_cutoff
 from api.tests.vat.conftest import Filer, MakeFiler
+from api.vat.filing_settings_repository import KontantmetodCutoffFactsRepository
 from api.vat.kontantmetod_cutoff_vat_facts import fetch_kontantmetod_cutoff_vat_facts
-from api.vat.repository import KontantmetodCutoffFactsRepository
 from sqlalchemy import text
 
 pytestmark = pytest.mark.asyncio

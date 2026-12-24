@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from api.tests.vat.conftest import Filer, MakeFiler
 from api.vat.filed_period_lock import FiscalYearLockFacts, filed_period_lock, read_filed_period_lock
-from api.vat.repository import VatLockFactsRepository
+from api.vat.filing_settings_repository import VatLockFactsRepository
 from sqlalchemy import text
 
 

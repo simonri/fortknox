@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.period_status import PeriodLockFacts, period_lock_verdict
 from api.bookkeeping.rows import pg_row, pg_value
-from api.vat.repository import VatLockFactsRepository
+from api.vat.filing_settings_repository import VatLockFactsRepository
 
 
 class LockedPeriod(TypedDict):

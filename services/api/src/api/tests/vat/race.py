@@ -11,7 +11,8 @@ type Work = Callable[[AsyncSession], Awaitable[Any]]
 
 
 async def committed(url: str, *works: Work) -> list[Any]:
-  """Run each work in a session of its own, all at once, and commit it. Answers each one's result or exception."""
+  """Run each work in a session of its own, all at once, and commit it. Answers each one's result or exception; a lone
+  work (a seed) raises its own."""
   engine = create_async_engine(url, poolclass=NullPool)
 
   async def run(work: Work) -> Any:
@@ -19,6 +20,6 @@ async def committed(url: str, *works: Work) -> list[Any]:
       return await work(session)
 
   try:
-    return await asyncio.gather(*(run(work) for work in works), return_exceptions=True)
+    return await asyncio.gather(*(run(work) for work in works), return_exceptions=len(works) > 1)
   finally:
     await engine.dispose()

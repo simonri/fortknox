@@ -60,17 +60,24 @@ def _upgrade_to_head(connection: Connection) -> None:
   command.upgrade(config, "head")
 
 
-async def _build_template(name: str) -> None:
-  create_database(_url(name, "psycopg2"))
-  engine = create_async_engine(dsn=_url(name, "asyncpg"), application_name="test_template", pool_size=1, pool_recycle=settings.DATABASE_POOL_RECYCLE_SECONDS)
+async def _build_template(admin: Connection, name: str) -> None:
+  """Built under a name of its own and renamed when complete: a run killed halfway must not leave an unmigrated
+  database that every later run copies as the template."""
+  building = f"{name}_building"
+  admin.execute(text(f'DROP DATABASE IF EXISTS "{building}"'))
+  create_database(_url(building, "psycopg2"))
+  engine = create_async_engine(
+    dsn=_url(building, "asyncpg"), application_name="test_template", pool_size=1, pool_recycle=settings.DATABASE_POOL_RECYCLE_SECONDS
+  )
   try:
     async with engine.begin() as conn:
       await conn.run_sync(_upgrade_to_head)
   except BaseException:
     await engine.dispose()
-    drop_database(_url(name, "psycopg2"))
+    drop_database(_url(building, "psycopg2"))
     raise
   await engine.dispose()
+  admin.execute(text(f'ALTER DATABASE "{building}" RENAME TO "{name}"'))
 
 
 async def _create_from_template(database: str) -> None:
@@ -86,7 +93,7 @@ async def _create_from_template(database: str) -> None:
       try:
         exists = conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": template}).first()
         if not exists:
-          await _build_template(template)
+          await _build_template(conn, template)
           stale = conn.execute(
             text("SELECT datname FROM pg_database WHERE datname LIKE :p AND datname <> :n"),
             {"p": TEMPLATE_PREFIX + "%", "n": template},

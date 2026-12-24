@@ -62,7 +62,7 @@ class TestVatFilingPeriodUniqueness:
       return await insert_row(session, seeded, completed=True, status="confirmed")
 
     results = await committed(scratch_url, confirm, confirm)
-    assert len([result for result in results if isinstance(result, UUID)]) == 1
+    assert len([result for result in results if isinstance(result, UUID)]) == 1, results
     (rejected,) = [result for result in results if not isinstance(result, UUID)]
     assert isinstance(rejected, IntegrityError)
     assert INDEX in str(rejected)

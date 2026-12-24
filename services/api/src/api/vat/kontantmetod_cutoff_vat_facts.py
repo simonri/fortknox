@@ -20,7 +20,7 @@ from api.common.dates import add_days_iso
 from api.common.logger import create_logger
 from api.common.shared_types import KontantmetodCutoffVatFacts, KontantmetodCutoffVatFactsIncompleteYearEnd
 from api.companies.entity_type import resolve_company_entity_type
-from api.vat.repository import KontantmetodCutoffFactsRepository
+from api.vat.filing_settings_repository import KontantmetodCutoffFactsRepository
 
 log = create_logger("kontantmetod-cutoff-vat-facts")
 

@@ -236,7 +236,7 @@ async def _read_impact(
 ) -> VoucherVatDeclarationImpact:
   from api.reports import vat_revenue_accounts
   from api.tax import service as tax_service
-  from api.vat.repository import VoucherVatImpactRepository
+  from api.vat.filing_settings_repository import VoucherVatImpactRepository
 
   settings = await VoucherVatImpactRepository(session, company_id).get_vat_settings()
   if settings is not None and settings["vat_registered"] is False:

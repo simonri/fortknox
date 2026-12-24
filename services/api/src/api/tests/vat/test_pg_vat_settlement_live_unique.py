@@ -54,7 +54,7 @@ class TestVatSettlementLiveUniqueness:
   async def test_lets_exactly_one_of_two_concurrent_settlements_of_a_period_post(self, scratch_url: str) -> None:
     (seeded,) = await committed(scratch_url, seed_company)
     results = await committed(scratch_url, lambda session: book(session, seeded, 31), lambda session: book(session, seeded, 32))
-    assert len([result for result in results if isinstance(result, UUID)]) == 1
+    assert len([result for result in results if isinstance(result, UUID)]) == 1, results
     (rejected,) = [result for result in results if not isinstance(result, UUID)]
     assert isinstance(rejected, IntegrityError)
     assert INDEX in str(rejected)
