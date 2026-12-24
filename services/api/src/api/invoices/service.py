@@ -507,11 +507,12 @@ def normalize_ocr_reference(value: str | None) -> str:
 
 
 def matches_normalized_reference(invoice_number: str | None, normalized_reference: str) -> bool:
-  """ocr-keys.ts matchesNormalizedReference: whether a normalized bank reference equals the invoice number's bare
-  digits or its printed OCR (Luhn check digit appended)."""
-  from api.invoices.ocr_keys import matches_normalized_reference as impl
+  """Whether a normalized bank reference equals the invoice number's bare digits or its printed OCR. Gone from ocr-keys.ts
+  (invoicesNamedByReference ranks the forms now); kept for banking's categorize intercept until its delta moves it to
+  api.invoices.ocr_keys.invoices_named_by_reference."""
+  from api.invoices.ocr_keys import invoice_reference_keys
 
-  return impl(invoice_number, normalized_reference)
+  return any(k.key == normalized_reference and k.form != "ocr_length" for k in invoice_reference_keys(invoice_number))
 
 
 def normalize_currency_code(code: str | None) -> str:
@@ -573,12 +574,13 @@ async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, c
 
 
 async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
-  """src/lib/invoices/invoice-matching.ts getBestInvoiceMatch: the best open customer invoice for an income row
-  ({invoice, confidence, matchReason}) when its confidence reaches `min_confidence`, else None. Ported by
-  invoicing.api.06 (api.invoices.invoice_matching)."""
-  from api.invoices.invoice_matching import get_best_invoice_match as impl
+  """The best open customer invoice for one income row ({invoice, confidence, matchReason}) when its confidence reaches
+  `min_confidence`, else None. Gone from invoice-matching.ts, whose callers load the pool once per batch; kept for banking's
+  callers until their delta moves them to api.invoices.invoice_matching load_invoice_match_pool and best_invoice_match."""
+  from api.invoices.invoice_matching import best_invoice_match, load_invoice_match_pool
 
-  return cast(dict[str, Any] | None, await impl(session, company_id, transaction, min_confidence))
+  pool = await load_invoice_match_pool(session, company_id)
+  return cast(dict[str, Any] | None, best_invoice_match(transaction, pool, min_confidence))
 
 
 async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:

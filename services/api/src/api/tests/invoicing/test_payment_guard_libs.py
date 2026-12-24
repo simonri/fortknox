@@ -1,4 +1,4 @@
-"""Ports of src/lib/invoices/__tests__/ocr-keys.test.ts (11), duplicate-payment-guard.test.ts (14),
+"""Ports of src/lib/invoices/__tests__/ocr-keys.test.ts (18), duplicate-payment-guard.test.ts (14),
 duplicate-guard-currency.test.ts (18) and apply-invoice-payment.test.ts (27): the pure libs mark-paid ported early.
 
 purchasing's luhn.ts generateOcrReference / validateOcrReference are stubs; the invoicing conftest fakes them with
@@ -6,7 +6,9 @@ their TS behavior.
 """
 
 import re
+from collections.abc import Sequence
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from api.invoices.apply_invoice_payment import (
@@ -31,7 +33,7 @@ from api.invoices.duplicate_payment_guard import (
   counterparty_sweep_logic,
   normalize_ocr_reference,
 )
-from api.invoices.ocr_keys import MIN_REFERENCE_KEY_DIGITS, distinctive_reference_keys, invoice_reference_keys, matches_normalized_reference
+from api.invoices.ocr_keys import MIN_REFERENCE_KEY_DIGITS, InvoiceReferenceForm, distinctive_reference_keys, invoice_reference_keys, invoices_named_by_reference, invoices_named_in_tiers
 from api.payment_files import service as luhn
 
 PCT = 0.02
@@ -45,13 +47,21 @@ def ocr(number: str) -> str:
 
 
 class TestInvoiceReferenceKeys:
-  def test_returns_the_bare_invoice_number_digits_and_the_printed_ocr(self) -> None:
-    assert invoice_reference_keys("2026-0042") == [{"key": "20260042", "form": "invoice_number"}, {"key": ocr("2026-0042"), "form": "ocr"}]
+  def test_returns_the_bare_digits_the_printed_ocr_and_the_length_digit_ocr(self) -> None:
+    assert invoice_reference_keys("2026-0042") == [
+      ("20260042", "invoice_number"),
+      (ocr("2026-0042"), "ocr"),
+      (luhn.generate_length_digit_ocr_reference("2026-0042"), "ocr_length"),
+    ]
 
   def test_derives_the_ocr_key_from_the_same_generator_the_invoice_pdf_prints(self) -> None:
-    _, key = invoice_reference_keys("F-2024001")
-    assert key["key"] == ocr("F-2024001")
-    assert key["key"] == "20240016"
+    key = invoice_reference_keys("F-2024001")[1]
+    assert key.key == ocr("F-2024001")
+    assert key.key == "20240016"
+
+  def test_hands_every_caller_its_own_list(self) -> None:
+    invoice_reference_keys("316").pop()
+    assert [k.key for k in invoice_reference_keys("316")] == ["316", "3160", "31658"]
 
   def test_returns_nothing_for_an_invoice_number_with_no_digits(self) -> None:
     assert invoice_reference_keys("ABC") == []
@@ -59,34 +69,82 @@ class TestInvoiceReferenceKeys:
 
   def test_does_not_emit_a_duplicate_key_when_the_ocr_generator_declines_the_number(self) -> None:
     too_long = "1" * 25
-    assert invoice_reference_keys(too_long) == [{"key": too_long, "form": "invoice_number"}]
+    assert invoice_reference_keys(too_long) == [(too_long, "invoice_number")]
 
 
-class TestMatchesNormalizedReference:
-  def test_matches_the_bare_invoice_number(self) -> None:
-    assert matches_normalized_reference("2026-0042", "20260042") is True
+class TestInvoicesNamedInTiers:
+  def test_asks_the_weaker_tier_only_when_the_stronger_names_nothing(self) -> None:
+    asked: list[Sequence[InvoiceReferenceForm]] = []
 
-  def test_matches_the_printed_ocr_with_its_check_digit(self) -> None:
-    assert matches_normalized_reference("2026-0042", ocr("2026-0042")) is True
+    def names(invoice: str, forms: Sequence[InvoiceReferenceForm]) -> bool:
+      asked.append(forms)
+      return invoice != "a" if "ocr_length" in forms else invoice == "a"
 
-  def test_rejects_an_ocr_whose_check_digit_is_wrong(self) -> None:
+    assert invoices_named_in_tiers(["a", "b", "c"], names) == ["a"]
+    assert all("ocr_length" not in forms for forms in asked)
+    assert invoices_named_in_tiers(["a", "b", "c"], lambda invoice, forms: "ocr_length" in forms and invoice != "a") == ["b", "c"]
+    assert invoices_named_in_tiers(["a"], lambda _invoice, _forms: False) == []
+
+
+F42 = {"id": "f42", "invoice_number": "2026-0042"}
+I316 = {"id": "i316", "invoice_number": "316"}
+
+
+class TestInvoicesNamedByReference:
+  @staticmethod
+  def _ids(invoices: list[dict[str, Any]], references: str | list[str]) -> list[str]:
+    return [row["id"] for row in invoices_named_by_reference(invoices, references)]
+
+  def test_names_an_invoice_by_its_bare_number(self) -> None:
+    assert self._ids([F42], "20260042") == ["f42"]
+
+  def test_names_an_invoice_by_the_printed_ocr_with_its_check_digit(self) -> None:
+    assert self._ids([F42], ocr("2026-0042")) == ["f42"]
+
+  def test_names_an_invoice_by_bankgirots_length_digit_ocr(self) -> None:
+    assert self._ids([I316], "31658") == ["i316"]
+
+  def test_rejects_an_ocr_whose_check_digit_is_wrong_in_either_form(self) -> None:
     printed = ocr("2026-0042")
-    wrong = printed[:-1] + str((int(printed[-1]) + 1) % 10)
-    assert matches_normalized_reference("2026-0042", wrong) is False
+    assert self._ids([F42], printed[:-1] + str((int(printed[-1]) + 1) % 10)) == []
+    assert self._ids([I316], "31659") == []
 
-  def test_rejects_an_empty_reference(self) -> None:
-    assert matches_normalized_reference("2026-0042", "") is False
+  def test_rejects_a_length_digit_ocr_whose_length_digit_is_wrong(self) -> None:
+    # 3164 + Luhn 1: a valid OCR, but 4 is not its length of 5.
+    assert self._ids([I316], "31641") == []
+
+  def test_never_matches_a_part_of_a_reference_or_a_reference_with_digits_around_it(self) -> None:
+    for reference in ("1658", "316580", "131658"):
+      assert self._ids([I316], reference) == []
+
+  def test_reads_the_length_digit_form_only_when_no_invoice_is_named_the_older_ways(self) -> None:
+    assert self._ids([I316, {"id": "i31658", "invoice_number": "31658"}], "31658") == ["i31658"]
+    # Several references at once: the older forms of any one outrank the length-digit form of another.
+    assert self._ids([I316, F42], ["31658", "20260042"]) == ["f42"]
+    assert self._ids([I316, F42], ["31658", "99999"]) == ["i316"]
+
+  def test_keeps_the_order_of_the_invoices_it_was_given(self) -> None:
+    assert self._ids([{"id": "twin", "invoice_number": "F-316"}, I316], "316") == ["twin", "i316"]
+
+  def test_names_nothing_for_an_empty_reference_or_an_invoice_without_digits(self) -> None:
+    assert self._ids([F42], "") == []
+    assert self._ids([F42], []) == []
+    assert self._ids([{"id": "none", "invoice_number": None}, {"id": "abc", "invoice_number": "ABC"}], "1") == []
 
 
 class TestDistinctiveReferenceKeys:
-  def test_keeps_both_forms_when_the_invoice_number_is_long_enough(self) -> None:
-    assert distinctive_reference_keys("2026-0042") == ["20260042", ocr("2026-0042")]
+  def test_keeps_every_form_when_the_invoice_number_is_long_enough_or_the_forms_asked_for(self) -> None:
+    with_length = luhn.generate_length_digit_ocr_reference("2026-0042")
+    assert distinctive_reference_keys("2026-0042") == ["20260042", ocr("2026-0042"), with_length]
+    assert distinctive_reference_keys("2026-0042", ["invoice_number", "ocr"]) == ["20260042", ocr("2026-0042")]
+    assert distinctive_reference_keys("2026-0042", ["ocr_length"]) == [with_length]
 
-  def test_drops_keys_below_the_digit_floor_but_keeps_the_ocr_that_clears_it(self) -> None:
+  def test_drops_keys_below_the_digit_floor_but_keeps_the_ocrs_that_clear_it(self) -> None:
     assert MIN_REFERENCE_KEY_DIGITS == 4
-    assert distinctive_reference_keys("700") == [ocr("700")]
+    assert distinctive_reference_keys("700") == ["7005", "70052"]
 
   def test_returns_nothing_when_no_form_clears_the_floor(self) -> None:
+    assert [k.key for k in invoice_reference_keys("7")] == ["7", "75", "737"]
     assert distinctive_reference_keys("7") == []
 
 

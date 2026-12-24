@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/invoice-matching.test.ts (53 cases): the transaction -> customer invoice matcher
+"""Port of src/lib/invoices/__tests__/invoice-matching.test.ts (64 cases): the transaction -> customer invoice matcher
 (api.invoices.invoice_matching).
 
 The TS served the candidate read and the status-leak guard's invoice_payments read from a mocked Supabase; here the
@@ -15,13 +15,15 @@ from uuid import UUID, uuid4
 import pytest
 from api.invoices import service as invoices_service
 from api.invoices.invoice_matching import (
+  InvoiceMatch,
+  InvoiceMatchResult,
   amounts_match_exact,
   amounts_match_fuzzy,
+  best_invoice_match,
   calculate_match_score,
   customer_name_matches,
-  find_invoice_match_candidates,
-  find_matching_invoices,
-  get_best_invoice_match,
+  load_invoice_match_pool,
+  match_invoice_candidates,
 )
 from api.models.user import User
 from api.payment_files import service as luhn
@@ -30,6 +32,19 @@ from api.tests.banking.session_sharing_world import failing_reads
 from api.tests.invoicing.conftest import insert_customer, insert_invoice
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def candidates_for(session: AsyncSession, company: UUID, tx: dict[str, Any]) -> InvoiceMatchResult:
+  """The batch path for a batch of one: load the pool, score the row."""
+  return match_invoice_candidates(tx, await load_invoice_match_pool(session, company))
+
+
+async def matches_for(session: AsyncSession, company: UUID, tx: dict[str, Any]) -> list[InvoiceMatch]:
+  return (await candidates_for(session, company, tx))["matches"]
+
+
+async def best_for(session: AsyncSession, company: UUID, tx: dict[str, Any], min_confidence: float = 0.80) -> InvoiceMatch | None:
+  return best_invoice_match(tx, await load_invoice_match_pool(session, company), min_confidence)
 
 
 def make_transaction(**overrides: Any) -> dict[str, Any]:
@@ -176,27 +191,28 @@ class TestCalculateMatchScore:
 
 
 # ============================================================
-# findMatchingInvoices
+# loadInvoiceMatchPool + matchInvoiceCandidates
 # ============================================================
 
 SENT = {"status": "sent", "total": Decimal(12500), "remaining_amount": Decimal(12500), "currency": "SEK"}
 
 
 @pytest.mark.asyncio
-class TestFindMatchingInvoices:
-  async def test_returns_empty_for_expense_transactions(self, session: AsyncSession, company: UUID) -> None:
-    assert await find_matching_invoices(session, company, make_transaction(amount=-1000)) == []
+class TestMatchInvoiceCandidates:
+  async def test_returns_empty_for_expense_transactions(self) -> None:
+    invoice = {"id": str(uuid4()), "invoice_number": "F-2024001", "total": 1000, "status": "sent", "remaining_amount": 1000, "currency": "SEK"}
+    assert match_invoice_candidates(make_transaction(amount=-1000, reference="F-2024001"), {"invoices": [invoice]})["matches"] == []
 
   async def test_returns_empty_when_the_query_errors(self, session: AsyncSession, company: UUID, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
     await world.invoice(**SENT)
     with failing_reads(session, monkeypatch, "invoices") as refused:
-      assert await find_matching_invoices(session, company, make_transaction(amount=12500)) == []
+      assert await matches_for(session, company, make_transaction(amount=12500)) == []
     assert refused
 
   async def test_never_proposes_a_quote_or_proforma(self, session: AsyncSession, company: UUID, world: World) -> None:
     for document_type in ("quote", "proforma", "delivery_note"):
       await world.invoice(**{**SENT, "document_type": document_type})
-    assert await find_matching_invoices(session, company, make_transaction(amount=12500, description="Betalning", merchant_name=None)) == []
+    assert await matches_for(session, company, make_transaction(amount=12500, description="Betalning", merchant_name=None)) == []
 
   async def test_breaks_a_confidence_tie_in_favour_of_the_account_the_money_landed_on(self, session: AsyncSession, company: UUID, world: World) -> None:
     ca_1931 = await world.cash_account("1931")
@@ -204,14 +220,14 @@ class TestFindMatchingInvoices:
     await world.invoice(id=UUID(int=1), invoice_number="F-1", **SENT)
     landed = await world.invoice(id=UUID(int=2**128 - 1), invoice_number="F-2", payment_cash_account_id=ca_1931, **SENT)
     tx = make_transaction(amount=12500, description="Betalning", merchant_name=None, cash_account_id=ca_1931)
-    result = await find_matching_invoices(session, company, tx)
+    result = await matches_for(session, company, tx)
     assert len(result) == 2
     assert result[0]["confidence"] == result[1]["confidence"]
     assert result[0]["invoice"]["id"] == landed
 
   async def test_matches_by_ocr_reference_with_confidence_0_99(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(invoice_number="F-2024001", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, reference="F-2024001"))
+    result = await matches_for(session, company, make_transaction(amount=12500, reference="F-2024001"))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.99
     assert "OCR-referens" in result[0]["matchReason"]
@@ -220,29 +236,68 @@ class TestFindMatchingInvoices:
     printed_ocr = luhn.generate_ocr_reference("F-2024001")
     assert printed_ocr == "20240016"
     await world.invoice(invoice_number="F-2024001", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, reference=printed_ocr))
+    result = await matches_for(session, company, make_transaction(amount=12500, reference=printed_ocr))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.99
     assert "OCR-referens" in result[0]["matchReason"]
 
   async def test_matches_an_ocr_reference_written_with_separators(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(invoice_number="F-2024001", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, reference="2024 0016"))
+    result = await matches_for(session, company, make_transaction(amount=12500, reference="2024 0016"))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.99
 
   async def test_a_wrong_check_digit_is_not_an_ocr_match(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(invoice_number="F-2024001", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, reference="20240017", merchant_name=None))
+    result = await matches_for(session, company, make_transaction(amount=12500, reference="20240017", merchant_name=None))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.80
     assert "OCR-referens" not in result[0]["matchReason"]
+
+  async def test_matches_bankgirots_length_digit_ocr_and_not_one_whose_length_digit_is_wrong(
+    self, session: AsyncSession, company: UUID, world: World
+  ) -> None:
+    # An invoice printed by another system: 316 + length digit 5 + check digit 8.
+    assert luhn.generate_length_digit_ocr_reference("316") == "31658"
+    invoice = await world.invoice(invoice_number="316", **SENT)
+    result = await matches_for(session, company, make_transaction(amount=12500, reference="31658"))
+    assert [(m["invoice"]["id"], m["confidence"]) for m in result] == [(invoice, 0.99)]
+    assert "OCR-referens" in result[0]["matchReason"]
+
+    # 3164 + Luhn 1 is a valid OCR, but its length digit is not its length.
+    wrong = await matches_for(session, company, make_transaction(amount=12500, reference="31641", merchant_name=None))
+    assert [m["confidence"] for m in wrong] == [0.80]
+    assert "OCR-referens" not in wrong[0]["matchReason"]
+
+  async def test_reads_a_reference_as_an_invoice_number_before_another_invoices_length_digit_ocr(
+    self, session: AsyncSession, company: UUID, world: World
+  ) -> None:
+    await world.invoice(invoice_number="316", **SENT)
+    own = await world.invoice(invoice_number="31658", **SENT)
+    result = await matches_for(session, company, make_transaction(amount=12500, reference="31658"))
+    assert [m["invoice"]["id"] for m in result] == [own]
+
+  async def test_reads_the_length_digit_ocr_in_the_bank_text_ranked_below_the_older_forms(
+    self, session: AsyncSession, company: UUID, world: World
+  ) -> None:
+    i1316 = await world.invoice(invoice_number="1316", **SENT)
+    with_length = luhn.generate_length_digit_ocr_reference("1316")
+    assert with_length == "131664"
+    tx = make_transaction(amount=400, description=f"{with_length} Inbetalning", merchant_name=None, reference=None)
+    assert [(m["invoice"]["id"], m["confidence"]) for m in await matches_for(session, company, tx)] == [(i1316, 0.85)]
+
+    # Inside a longer digit run it is not the reference.
+    assert await matches_for(session, company, {**tx, "description": f"9{with_length} Inbetalning"}) == []
+
+    # 131664 is also invoice 131664's own number: that reading stands alone.
+    own = await world.invoice(invoice_number="131664", **SENT)
+    assert [m["invoice"]["id"] for m in await matches_for(session, company, tx)] == [own]
 
   async def test_falls_back_to_0_85_for_an_ocr_in_the_bank_text(self, session: AsyncSession, company: UUID, world: World) -> None:
     ocr_invoice = await world.invoice(invoice_number="F-2024001", **SENT)
     amount_invoice = await world.invoice(invoice_number="F-2024002", **{**SENT, "total": Decimal(9000), "remaining_amount": Decimal(9000)})
     tx = make_transaction(amount=9000, description=f"Inbetalning {luhn.generate_ocr_reference('F-2024001')}", merchant_name=None, reference=None)
-    result = await find_matching_invoices(session, company, tx)
+    result = await matches_for(session, company, tx)
     assert len(result) == 2
     assert result[0]["invoice"]["id"] == ocr_invoice
     assert result[0]["confidence"] == 0.85
@@ -253,7 +308,7 @@ class TestFindMatchingInvoices:
   async def test_a_short_digit_run_in_the_bank_text_is_not_a_reference(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(invoice_number="701", **SENT)
     tx = make_transaction(amount=9000, description="Kortköp 701", merchant_name=None, reference=None)
-    assert await find_matching_invoices(session, company, tx) == []
+    assert await matches_for(session, company, tx) == []
 
   async def _credit_note(self, world: World) -> None:
     original = await world.invoice(invoice_number="F-2024001", status="draft")
@@ -264,29 +319,29 @@ class TestFindMatchingInvoices:
   async def test_never_suggests_a_credit_note_even_when_the_printed_ocr_matches(self, session: AsyncSession, company: UUID, world: World) -> None:
     await self._credit_note(world)
     tx = make_transaction(amount=12500, reference=luhn.generate_ocr_reference("KR-F-2024001"))
-    assert await find_matching_invoices(session, company, tx) == []
+    assert await matches_for(session, company, tx) == []
 
   async def test_never_suggests_a_credit_note_even_when_its_ocr_reference_matches(self, session: AsyncSession, company: UUID, world: World) -> None:
     await self._credit_note(world)
-    assert await find_matching_invoices(session, company, make_transaction(amount=12500, reference="KR-F-2024001")) == []
+    assert await matches_for(session, company, make_transaction(amount=12500, reference="KR-F-2024001")) == []
 
   async def test_returns_immediately_on_ocr_match(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(invoice_number="F-2024001", **SENT)
     await world.invoice(invoice_number="F-2024002", customer="Test match description", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, reference="F-2024001"))
+    result = await matches_for(session, company, make_transaction(amount=12500, reference="F-2024001"))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.99
 
   async def test_scores_exact_amount_and_customer_name_at_0_95(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Testbolaget AB", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, description="Betalning Testbolaget", reference=None))
+    result = await matches_for(session, company, make_transaction(amount=12500, description="Betalning Testbolaget", reference=None))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.95
     assert result[0]["matchReason"] == "Exakt belopp (12500 SEK) och kundnamn matchar"
 
   async def test_scores_exact_amount_only_at_0_80(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Completely Different Name", **SENT)
-    result = await find_matching_invoices(session, company, make_transaction(amount=12500, description="Unrelated text", merchant_name=None, reference=None))
+    result = await matches_for(session, company, make_transaction(amount=12500, description="Unrelated text", merchant_name=None, reference=None))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.80
 
@@ -294,54 +349,98 @@ class TestFindMatchingInvoices:
     await world.invoice(customer="Nope Corp", **SENT)
     await world.invoice(customer="Testbolaget AB", **SENT)
     tx = make_transaction(amount=12500, description="Betalning Testbolaget", merchant_name=None, reference=None)
-    result = await find_matching_invoices(session, company, tx)
+    result = await matches_for(session, company, tx)
     assert [m["confidence"] for m in result] == [0.95, 0.80]
 
   async def test_filters_out_matches_below_the_0_50_threshold(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Irrelevant", **{**SENT, "total": Decimal(50000), "remaining_amount": Decimal(50000)})
     tx = make_transaction(amount=99999, description="No match", merchant_name=None, reference=None)
-    assert await find_matching_invoices(session, company, tx) == []
+    assert await matches_for(session, company, tx) == []
 
   async def test_uses_remaining_amount_for_partially_paid_invoices(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", total=Decimal(12500), remaining_amount=Decimal(5000), status="partially_paid", currency="SEK")
-    result = await find_matching_invoices(session, company, make_transaction(amount=5000, description="Unrelated", merchant_name=None, reference=None))
+    result = await matches_for(session, company, make_transaction(amount=5000, description="Unrelated", merchant_name=None, reference=None))
     assert len(result) == 1
     assert result[0]["confidence"] == 0.80
 
   async def test_skips_invoices_with_non_matching_currency(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", **{**SENT, "currency": "EUR", "total_sek": None})
     tx = make_transaction(amount=12500, currency="SEK", description="Payment", merchant_name=None, reference=None)
-    assert await find_matching_invoices(session, company, tx) == []
+    assert await matches_for(session, company, tx) == []
 
 
 # ============================================================
-# getBestInvoiceMatch
+# matchInvoiceCandidates: a reference in the bank text is a whole number
 # ============================================================
 
 
 @pytest.mark.asyncio
-class TestGetBestInvoiceMatch:
+class TestReferenceInBankText:
+  async def _suggest_for(self, session: AsyncSession, company: UUID, world: World, description: str, invoice_number: str) -> list[InvoiceMatch]:
+    # The amount never lines up (9 000 against 12 500), so any suggestion can only come from the reference fallback.
+    await world.invoice(invoice_number=invoice_number, **SENT)
+    return await matches_for(session, company, make_transaction(amount=9000, description=description, merchant_name=None, reference=None))
+
+  @pytest.mark.parametrize(
+    ("description", "invoice_number"),
+    [
+      pytest.param("Inbetalning 2026-10-11", "1011", id="an ISO date"),
+      pytest.param("BG inbet 261011", "1011", id="a compact date"),
+      pytest.param("Inbetalning 12 345,00 kr", "2345", id="an amount with a thousands separator"),
+      pytest.param("Belopp 31 011,00", "1011", id="an amount with ore"),
+      pytest.param(f"OCR {luhn.generate_ocr_reference('41011')}", "1011", id="the OCR of another invoice"),
+      pytest.param("Insättning BG 5050-1055", "5010", id="a bankgiro number"),
+    ],
+  )
+  async def test_does_not_read_invoice_digits_inside_other_numbers(
+    self, session: AsyncSession, company: UUID, world: World, description: str, invoice_number: str
+  ) -> None:
+    assert await self._suggest_for(session, company, world, description, invoice_number) == []
+
+  async def test_still_reads_a_reference_the_bank_text_states_on_its_own(self, session: AsyncSession, company: UUID, world: World) -> None:
+    result = await self._suggest_for(session, company, world, "Faktura 1011", "1011")
+    assert [m["confidence"] for m in result] == [0.85]
+    assert "banktexten" in result[0]["matchReason"]
+
+  async def test_still_reads_the_printed_ocr_when_the_bank_wrote_it_in_groups(self, session: AsyncSession, company: UUID, world: World) -> None:
+    result = await self._suggest_for(session, company, world, "BG inbet 2024 0016", "F-2024001")
+    assert [m["confidence"] for m in result] == [0.85]
+
+  async def test_still_reads_an_invoice_number_whose_series_prefix_carries_digits_and_a_dash(
+    self, session: AsyncSession, company: UUID, world: World
+  ) -> None:
+    result = await self._suggest_for(session, company, world, "Faktura 2026-001", "2026-001")
+    assert [m["confidence"] for m in result] == [0.85]
+
+
+# ============================================================
+# bestInvoiceMatch
+# ============================================================
+
+
+@pytest.mark.asyncio
+class TestBestInvoiceMatch:
   async def test_returns_the_highest_confidence_match_above_min_confidence(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", **SENT)
-    result = await get_best_invoice_match(session, company, make_transaction(amount=12500, description="Unrelated", merchant_name=None, reference=None))
+    result = await best_for(session, company, make_transaction(amount=12500, description="Unrelated", merchant_name=None, reference=None))
     assert result is not None
     assert result["confidence"] == 0.80
 
   async def test_returns_null_when_the_best_match_is_below_min_confidence(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", **SENT)
     tx = make_transaction(amount=12500, description="Unrelated", merchant_name=None, reference=None)
-    assert await get_best_invoice_match(session, company, tx, 0.90) is None
+    assert await best_for(session, company, tx, 0.90) is None
 
   async def test_defaults_min_confidence_to_0_80(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", **SENT)
     tx = make_transaction(amount=12500, description="Unrelated", merchant_name=None, reference=None)
-    assert await get_best_invoice_match(session, company, tx) is not None
+    assert await best_for(session, company, tx) is not None
     # The service door the banking callers use answers the same match.
     assert await invoices_service.get_best_invoice_match(session, company, tx) is not None
 
 
 # ============================================================
-# findMatchingInvoices: paid-voucher status-leak guard
+# loadInvoiceMatchPool: paid-voucher status-leak guard
 # ============================================================
 
 
@@ -350,24 +449,24 @@ class TestStatusLeakGuard:
   async def test_excludes_a_sent_invoice_that_already_has_a_payment_voucher(self, session: AsyncSession, company: UUID, world: World) -> None:
     leaked = await world.invoice(customer="Acme AB", **{**SENT, "total": Decimal(1000), "remaining_amount": Decimal(1000)})
     await world.paid_by_voucher(leaked)
-    assert await find_matching_invoices(session, company, make_transaction(amount=1000, description="Acme payment", reference=None)) == []
+    assert await matches_for(session, company, make_transaction(amount=1000, description="Acme payment", reference=None)) == []
 
   async def test_keeps_a_partially_paid_invoice_with_a_prior_payment_voucher(self, session: AsyncSession, company: UUID, world: World) -> None:
     partial = await world.invoice(customer="Acme AB", total=Decimal(1000), status="partially_paid", remaining_amount=Decimal(400), currency="SEK")
     await world.paid_by_voucher(partial)
-    result = await find_matching_invoices(session, company, make_transaction(amount=400, description="Acme partial", reference=None))
+    result = await matches_for(session, company, make_transaction(amount=400, description="Acme partial", reference=None))
     assert len(result) == 1
     assert result[0]["invoice"]["id"] == partial
 
   async def test_passes_sent_invoices_through_when_no_payment_rows_exist(self, session: AsyncSession, company: UUID, world: World) -> None:
     clean = await world.invoice(customer="Acme AB", **{**SENT, "total": Decimal(1000), "remaining_amount": Decimal(1000)})
-    result = await find_matching_invoices(session, company, make_transaction(amount=1000, description="Acme payment", reference=None))
+    result = await matches_for(session, company, make_transaction(amount=1000, description="Acme payment", reference=None))
     assert len(result) == 1
     assert result[0]["invoice"]["id"] == clean
 
 
 # ============================================================
-# findInvoiceMatchCandidates: unconverted foreign-currency invoices
+# matchInvoiceCandidates: unconverted foreign-currency invoices
 # ============================================================
 
 
@@ -379,7 +478,7 @@ def _unrelated(**overrides: Any) -> dict[str, Any]:
 class TestUnconvertedFxExclusions:
   async def test_reports_no_exclusions_for_an_ordinary_sek_match(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", **SENT)
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500))
+    result = await candidates_for(session, company, _unrelated(amount=12500))
     assert len(result["matches"]) == 1
     assert result["matches"][0]["confidence"] == 0.80
     assert result["unconvertedFxCount"] == 0
@@ -395,7 +494,7 @@ class TestUnconvertedFxExclusions:
       total_sek=Decimal(12500),
       exchange_rate=Decimal("12.5"),
     )
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=12500, currency="SEK"))
     assert len(result["matches"]) == 1
     assert result["matches"][0]["confidence"] == 0.80
     assert result["unconvertedFxCount"] == 0
@@ -411,14 +510,14 @@ class TestUnconvertedFxExclusions:
       total_sek=None,
       exchange_rate=None,
     )
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=12500, currency="SEK"))
     assert result["matches"] == []
     assert result["unconvertedFxCount"] == 1
     assert result["unconvertedFxInvoices"] == [{"invoiceId": invoice_id, "invoiceNumber": "F-2024099", "currency": "EUR", "reason": "unconverted_fx"}]
 
   async def test_a_sek_invoice_against_a_foreign_bank_row_is_not_an_fx_exclusion(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", **SENT)
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="EUR"))
+    result = await candidates_for(session, company, _unrelated(amount=12500, currency="EUR"))
     assert result["matches"] == []
     assert result["unconvertedFxCount"] == 0
 
@@ -427,23 +526,17 @@ class TestUnconvertedFxExclusions:
 
   async def test_never_matches_the_raw_foreign_total_when_the_stored_conversion_is_zero(self, session: AsyncSession, company: UUID, world: World) -> None:
     await self._zero_conversion(world)
-    assert await find_matching_invoices(session, company, _unrelated(amount=1000, currency="SEK")) == []
+    assert await matches_for(session, company, _unrelated(amount=1000, currency="SEK")) == []
 
   async def test_reports_the_zero_conversion_invoice_as_an_fx_exclusion(self, session: AsyncSession, company: UUID, world: World) -> None:
     invoice_id = await self._zero_conversion(world)
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=1000, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=1000, currency="SEK"))
     assert result["unconvertedFxCount"] == 1
     assert result["unconvertedFxInvoices"][0]["invoiceId"] == invoice_id
 
-  async def test_keeps_the_array_returning_wrapper_working(self, session: AsyncSession, company: UUID, world: World) -> None:
-    await world.invoice(customer="Different", **SENT)
-    result = await find_matching_invoices(session, company, _unrelated(amount=12500))
-    assert isinstance(result, list)
-    assert len(result) == 1
-
 
 # ============================================================
-# findInvoiceMatchCandidates: currency normalization
+# matchInvoiceCandidates: currency normalization
 # ============================================================
 
 
@@ -451,7 +544,7 @@ class TestUnconvertedFxExclusions:
 class TestCurrencyNormalization:
   async def test_matches_a_legacy_null_currency_invoice_against_a_sek_bank_row(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", total=Decimal(12500), remaining_amount=Decimal(12500), status="sent", currency=None, total_sek=Decimal(0))
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=12500, currency="SEK"))
     assert len(result["matches"]) == 1
     assert result["matches"][0]["confidence"] == 0.80
     assert result["unconvertedFxCount"] == 0
@@ -459,13 +552,13 @@ class TestCurrencyNormalization:
 
   async def test_compares_currency_codes_case_insensitively(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", total=Decimal(12500), remaining_amount=Decimal(12500), status="sent", currency="sek")
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=12500, currency="SEK"))
     assert len(result["matches"]) == 1
     assert result["unconvertedFxCount"] == 0
 
   async def test_never_reports_a_null_currency_invoice_as_an_fx_exclusion(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(customer="Different", total=Decimal(999), remaining_amount=Decimal(999), status="sent", currency=None, total_sek=Decimal(0))
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=12500, currency="SEK"))
     assert result["matches"] == []
     assert result["unconvertedFxCount"] == 0
     assert result["unconvertedFxInvoices"] == []
@@ -480,7 +573,7 @@ class TestCurrencyNormalization:
       total_sek=Decimal(0),
       exchange_rate=Decimal("11.5"),
     )
-    result = await find_invoice_match_candidates(session, company, _unrelated(amount=11500, currency="SEK"))
+    result = await candidates_for(session, company, _unrelated(amount=11500, currency="SEK"))
     assert len(result["matches"]) == 1
     assert result["matches"][0]["confidence"] == 0.80
     assert result["unconvertedFxCount"] == 0

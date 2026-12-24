@@ -8166,10 +8166,10 @@ src/lib/invoices/__tests__/invoice-list-row.test.ts,test,api,40,invoicing,invoic
 src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,api,191,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +25/-2; apps/web/src/lib/invoices/invoice-list-sort.test.ts; brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,api,325,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +168/-3; apps/web/src/lib/invoices/invoice-list-tabs.test.ts; brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,api,212,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py"
-src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,api,259,invoicing,invoicing.delta.08,todo,
-src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,api,131,invoicing,invoicing.delta.08,todo,
-src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,test,api,218,invoicing,invoicing.delta.08,todo,
-src/lib/invoices/__tests__/invoice-matching.test.ts,test,api,969,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +177/-65; services/api/src/api/tests/invoicing/test_invoice_matching.py
+src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,api,259,invoicing,invoicing.delta.08,done,services/api/src/api/tests/invoicing/test_invoice_matching_batch.py; at head by invoicing.delta.08
+src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,api,131,invoicing,invoicing.delta.08,done,services/api/src/api/tests/invoicing/test_invoice_matching_batch.py; at head by invoicing.delta.08
+src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,test,api,218,invoicing,invoicing.delta.08,done,services/api/src/api/tests/invoicing/test_invoice_matching_swish_phone.py; at head by invoicing.delta.08
+src/lib/invoices/__tests__/invoice-matching.test.ts,test,api,969,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +177/-65; services/api/src/api/tests/invoicing/test_invoice_matching.py; at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,api,133,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,api,84,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
 src/lib/invoices/__tests__/invoice-number-paste.test.ts,test,api,321,invoicing,invoicing.api.24,todo,
@@ -8177,15 +8177,15 @@ src/lib/invoices/__tests__/invoice-parties.test.ts,test,api,231,invoicing,invoic
 src/lib/invoices/__tests__/invoice-payable.test.ts,test,api,71,invoicing,invoicing.api.24,done,services/api/src/api/tests/invoicing/test_credit_note_refund_libs.py; ported early by invoicing.delta.03
 src/lib/invoices/__tests__/invoice-payee.test.ts,test,api,286,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +124/-12; services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py; ported early by invoicing.delta.03
 src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,api,228,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +20/-1; services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py; ported early by invoicing.delta.03
-src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,api,381,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +100/-0; apps/web/src/lib/invoices/invoice-pdf-source.test.ts (expected URLs without /api)
+src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,api,381,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +100/-0; apps/web/src/lib/invoices/invoice-pdf-source.test.ts; at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,test,api,59,invoicing,invoicing.api.02,replaced,services/api/src/api/tests/invoicing/test_invoice_source_shapes.py TestInvoiceQrModeSchema: the columns and CHECKs asked of the migrated database (the migration is the baseline)
-src/lib/invoices/__tests__/invoice-search.test.ts,test,api,56,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +1/-18; apps/web/src/lib/invoices/invoice-search.test.ts
+src/lib/invoices/__tests__/invoice-search.test.ts,test,api,56,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +1/-18; apps/web/src/lib/invoices/invoice-search.test.ts; at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-sent-event.test.ts,test,api,118,invoicing,invoicing.api.24,done,services/api/src/api/tests/invoicing/test_delta03_early_lib_tests.py
 src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,pg_test,api,74,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/invoice-settlement-side.test.ts,test,api,223,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,api,49,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-type-toggles.test.ts
 src/lib/invoices/__tests__/invoice-underlag.test.ts,test,api,249,invoicing,invoicing.api.24,todo,
-src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,api,149,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +81/-2; services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
+src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,api,149,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +81/-2; services/api/src/api/tests/invoicing/test_pg_invoice_schema.py; at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,test,api,89,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/is-editable-draft.test.ts,test,api,48,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
 src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,api,91,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
@@ -8206,7 +8206,7 @@ src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,test,api,339,invoici
 src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,api,310,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,api,120,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/next-number-preview.test.ts,test,api,62,invoicing,invoicing.api.25,done,apps/web/src/lib/invoices/next-number-preview.test.ts; ported early by invoicing.delta.01
-src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,141,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +81/-16; services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
+src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,141,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +81/-16; services/api/src/api/tests/invoicing/test_payment_guard_libs.py; at head by invoicing.delta.08
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,api,130,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +70/-0; services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/open-invoice-search.test.ts,test,api,341,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,api,72,invoicing,invoicing.api.25,todo,
@@ -8484,14 +8484,14 @@ src/lib/invoices/invoice-list-row.ts,lib,api,72,invoicing,invoicing.api.24,done,
 src/lib/invoices/invoice-list-sort.ts,lib,api,143,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +43/-16; apps/web/src/lib/invoices/invoice-list-sort.ts (browser only: the invoice list page imports it); brought to head early by invoicing.delta.02
 src/lib/invoices/invoice-list-tabs.ts,lib,api,187,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +68/-6; apps/web/src/lib/invoices/invoice-list-tabs.ts (browser only: the invoice list page imports it); brought to head early by invoicing.delta.02
 src/lib/invoices/invoice-match-suggestion.ts,lib,api,440,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +34/-39; renamed upstream from src/lib/transactions/invoice-match-suggestion.ts (b0b481b9d..f55bc8614, similarity 87%); ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)"
-src/lib/invoices/invoice-matching.ts,lib,api,584,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +179/-144; services/api/src/api/invoices/invoice_matching.py (service.get_best_invoice_match delegates)
+src/lib/invoices/invoice-matching.ts,lib,api,584,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +179/-144; services/api/src/api/invoices/invoice_matching.py (service.get_best_invoice_match delegates); brought to head early by invoicing.delta.08
 src/lib/invoices/invoice-number-paste.ts,lib,api,442,invoicing,invoicing.api.24,todo,
 src/lib/invoices/invoice-parties.ts,lib,api,221,invoicing,invoicing.api.24,done,services/api/src/api/invoices/invoice_parties.py (ported early by invoicing.delta.03)
 src/lib/invoices/invoice-payable.ts,lib,api,53,invoicing,invoicing.api.24,done,services/api/src/api/invoices/invoice_payable.py; ported early by invoicing.delta.03
 src/lib/invoices/invoice-payee.ts,lib,api,228,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +65/-15; services/api/src/api/invoices/payee.py; ported early by invoicing.delta.03
 src/lib/invoices/invoice-payment-row.ts,lib,api,186,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +36/-4; services/api/src/api/invoices/invoice_payment_row.py; ported early by invoicing.delta.03
-src/lib/invoices/invoice-pdf-source.ts,lib,api,255,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +50/-7; apps/web/src/lib/invoices/invoice-pdf-source.ts (web: only the invoice detail page imports it; URLs without /api)
-src/lib/invoices/invoice-search.ts,lib,api,48,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +2/-13; apps/web/src/lib/invoices/invoice-search.ts (web: the invoice list page and reconciliation's voucher-search.ts import it)
+src/lib/invoices/invoice-pdf-source.ts,lib,api,255,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +50/-7; apps/web/src/lib/invoices/invoice-pdf-source.ts (web: only the invoice detail page imports it; URLs without /api); brought to head early by invoicing.delta.08
+src/lib/invoices/invoice-search.ts,lib,api,48,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +2/-13; apps/web/src/lib/invoices/invoice-search.ts (web: the invoice list page and reconciliation's voucher-search.ts import it); brought to head early by invoicing.delta.08
 src/lib/invoices/invoice-sent-event.ts,lib,api,42,invoicing,invoicing.api.24,done,services/api/src/api/invoices/invoice_sent_event.py (ported early by invoicing.delta.03)
 src/lib/invoices/invoice-settlement-side.ts,lib,api,333,invoicing,invoicing.api.24,todo,
 src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,done,"apps/web/src/lib/invoices/invoice-type-toggles.ts (web: the invoice list, InvoiceEditor and InvoiceTypesSettings import it)"
@@ -8517,7 +8517,7 @@ src/lib/invoices/migrated-deduction-apply.ts,lib,api,250,invoicing,invoicing.api
 src/lib/invoices/migrated-deduction-plan.ts,lib,api,382,invoicing,invoicing.api.25,todo,
 src/lib/invoices/migrated-deduction-reversal.ts,lib,api,93,invoicing,invoicing.api.25,todo,
 src/lib/invoices/next-number-preview.ts,lib,api,79,invoicing,invoicing.api.25,done,apps/web/src/lib/invoices/next-number-preview.ts (browser only); ported early by invoicing.delta.01
-src/lib/invoices/ocr-keys.ts,lib,api,168,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +91/-16; services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs)
+src/lib/invoices/ocr-keys.ts,lib,api,168,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +91/-16; services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs); brought to head early by invoicing.delta.08
 src/lib/invoices/ocr-reference.ts,lib,api,116,invoicing,invoicing.api.07,delta,"delta b0b481b9d..f55bc8614: +79/-3; services/api/src/api/invoices/payment_rows.py invoice_prints_bankgiro/plusgiro, invoice_shows_ocr_reference (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/ocr-reference.ts (verbatim, invoicing.web.04, with its TS tests as vitest); the web copy apps/web/src/lib/invoices/ocr-reference.ts is at head by invoicing.delta.05 (left: the Python half)"
 src/lib/invoices/open-invoice-search.ts,lib,api,448,invoicing,invoicing.api.25,todo,
 src/lib/invoices/open-rot-rut-payout-requests.ts,lib,api,56,invoicing,invoicing.api.25,todo,
@@ -12904,7 +12904,7 @@ src/lib/import/__tests__/sie-import-resync-series.test.ts,test,api,100,import_ex
 src/lib/import/__tests__/sie-import-resync.test.ts,test,api,486,import_export,import_export.api.10,dropped,deleted upstream at f55bc8614
 src/lib/import/__tests__/sie-import.account-names.test.ts,test,api,357,import_export,import_export.api.10,dropped,deleted upstream at f55bc8614
 src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,test,api,210,invoicing,invoicing.api.03,dropped,"cases 0/0; deleted upstream with its subject by f55bc8614; the Python port, its tests and the parity fixtures invoice_payment_backfill and settlement_sek_from_lines are removed"
-src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,api,161,invoicing,invoicing.api.06,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py (the writer scan reads the Python writers)
+src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,api,161,invoicing,invoicing.api.06,dropped,"deleted upstream: moved to src/lib/reports/__tests__/invoice-register-coverage.test.ts (reports.api.13, todo); the 9 cases in test_api06_db_lib_tests.py stay while GET /invoices and the list reads still use api.invoices.register_coverage, and go with it (FOLLOWUPS)"
 src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,api,173,invoicing,invoicing.api.11,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_reminder_processor.py
 src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,api,146,invoicing,invoicing.api.11,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_reminder_processor.py
 src/lib/invoices/__tests__/reminder-processor.test.ts,test,api,320,invoicing,invoicing.api.11,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_reminder_processor.py

@@ -3415,10 +3415,10 @@ src/lib/invoices/__tests__/invoice-list-row.test.ts,test,invoicing,3,40,done,cas
 src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,10,191,done,delta b0b481b9d..f55bc8614: +25/-2; cases 10/10 (invoice-list-sort.test.ts); brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,33,325,done,delta b0b481b9d..f55bc8614: +168/-3; cases 33/33 (invoice-list-tabs.test.ts); brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,banking,6,212,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); cases 5/5 (services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py)"
-src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,invoicing,3,259,todo,
-src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,invoicing,6,131,todo,
-src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,test,invoicing,18,218,todo,
-src/lib/invoices/__tests__/invoice-matching.test.ts,test,invoicing,58,969,delta,delta b0b481b9d..f55bc8614: +177/-65; cases 53/53 (test_invoice_matching.py)
+src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,invoicing,3,259,done,cases 3/3 (test_invoice_matching_batch.py; the in-memory Supabase fixture is rows of the company); at head by invoicing.delta.08
+src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,invoicing,6,131,done,"cases 6/6 (test_invoice_matching_batch.py; the sliced and paged reads are one SELECT, so the request counts become one read); at head by invoicing.delta.08"
+src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,test,invoicing,18,218,done,cases 40/40 (test_invoice_matching_swish_phone.py); at head by invoicing.delta.08
+src/lib/invoices/__tests__/invoice-matching.test.ts,test,invoicing,58,969,done,delta b0b481b9d..f55bc8614: +177/-65; cases 64/64 (test_invoice_matching.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,invoicing,5,133,done,cases 5/5 (test_pg_invoice_numbering.py; 42501 under as_user)
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,invoicing,4,84,done,cases 4/4 (test_pg_invoice_schema.py)
 src/lib/invoices/__tests__/invoice-number-paste.test.ts,test,invoicing,27,321,todo,
@@ -3426,15 +3426,15 @@ src/lib/invoices/__tests__/invoice-parties.test.ts,test,invoicing,31,231,done,ca
 src/lib/invoices/__tests__/invoice-payable.test.ts,test,invoicing,10,71,done,all cases (test_credit_note_refund_libs.py)
 src/lib/invoices/__tests__/invoice-payee.test.ts,test,invoicing,20,286,done,delta b0b481b9d..f55bc8614: +124/-12; cases 20/20 (test_api06_db_lib_tests.py)
 src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,invoicing,10,228,done,delta b0b481b9d..f55bc8614: +20/-1; cases 10/10 (test_api06_db_lib_tests.py)
-src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,invoicing,27,381,delta,delta b0b481b9d..f55bc8614: +100/-0; cases 19/19 (api))
+src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,invoicing,27,381,done,delta b0b481b9d..f55bc8614: +100/-0; cases 24/24 (invoice-pdf-source.test.ts; the 3 latestSentDeliveryDocumentId cases in services/api test_latest_sent_delivery_document.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,test,invoicing,6,59,replaced,cases 6/6 (schema introspection; the no-writes and PostgREST-reload cases assert the schema they left behind)
-src/lib/invoices/__tests__/invoice-search.test.ts,test,invoicing,7,56,delta,delta b0b481b9d..f55bc8614: +1/-18; cases 9/9 (invoice-search.test.ts)
+src/lib/invoices/__tests__/invoice-search.test.ts,test,invoicing,7,56,done,"delta b0b481b9d..f55bc8614: +1/-18; cases 7/7 (invoice-search.test.ts; the parseAmountTerm cases moved upstream to money.test.ts, here apps/web/src/lib/money.test.ts); at head by invoicing.delta.08"
 src/lib/invoices/__tests__/invoice-sent-event.test.ts,test,invoicing,4,118,done,cases 4/4 (test_delta03_early_lib_tests.py)
 src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,pg_test,invoicing,3,74,todo,
 src/lib/invoices/__tests__/invoice-settlement-side.test.ts,test,invoicing,9,223,todo,
 src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,invoicing,6,49,done,cases 6/6 (invoice-type-toggles.test.ts)
 src/lib/invoices/__tests__/invoice-underlag.test.ts,test,invoicing,15,249,todo,
-src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,invoicing,9,149,delta,delta b0b481b9d..f55bc8614: +81/-2; cases 4/4 (test_pg_invoice_schema.py)
+src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,invoicing,9,149,done,delta b0b481b9d..f55bc8614: +81/-2; cases 9/9 (test_pg_invoice_schema.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,test,invoicing,9,89,todo,
 src/lib/invoices/__tests__/is-editable-draft.test.ts,test,invoicing,7,48,done,cases 7/7 (test_api06_lib_tests.py)
 src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,invoicing,10,91,done,cases 10/10 (test_api06_lib_tests.py)
@@ -3455,7 +3455,7 @@ src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,test,invoicing,14,33
 src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,invoicing,17,310,todo,
 src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,invoicing,10,120,todo,
 src/lib/invoices/__tests__/next-number-preview.test.ts,test,invoicing,6,62,done,cases 6/6 (apps/web/src/lib/invoices/next-number-preview.test.ts)
-src/lib/invoices/__tests__/ocr-keys.test.ts,test,invoicing,18,141,delta,delta b0b481b9d..f55bc8614: +81/-16; cases 11/11 (test_payment_guard_libs.py)
+src/lib/invoices/__tests__/ocr-keys.test.ts,test,invoicing,18,141,done,delta b0b481b9d..f55bc8614: +81/-16; cases 18/18 (test_payment_guard_libs.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,invoicing,13,130,delta,delta b0b481b9d..f55bc8614: +70/-0; cases 6/6 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/open-invoice-search.test.ts,test,invoicing,20,341,todo,
 src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,invoicing,3,72,todo,
@@ -5760,7 +5760,7 @@ src/lib/import/__tests__/sie-import-resync-series.test.ts,test,import_export,3,1
 src/lib/import/__tests__/sie-import-resync.test.ts,test,import_export,17,486,dropped,deleted upstream at f55bc8614
 src/lib/import/__tests__/sie-import.account-names.test.ts,test,import_export,12,357,dropped,deleted upstream at f55bc8614
 src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,test,invoicing,10,210,dropped,"cases 0/0; deleted upstream with its subject by f55bc8614; the Python port, its tests and the parity fixtures invoice_payment_backfill and settlement_sek_from_lines are removed"
-src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 9/9 (test_api06_db_lib_tests.py (the writer scan reads the Python writers))
+src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,dropped,"deleted upstream: moved to src/lib/reports/__tests__/invoice-register-coverage.test.ts (reports.api.13, todo); the 9 cases in test_api06_db_lib_tests.py stay while GET /invoices and the list reads still use api.invoices.register_coverage, and go with it (FOLLOWUPS)"
 src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,invoicing,4,173,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_reminder_processor.py TestFeeChargedOnlyWhenBooked; the untagged fee booked for real)
 src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,invoicing,2,146,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 2/2 (test_reminder_processor.py TestPaymentAccountGateBeforeWrites)
 src/lib/invoices/__tests__/reminder-processor.test.ts,test,invoicing,21,320,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 21/21 (test_reminder_processor.py; the five query-chain filter cases run over real invoice rows)

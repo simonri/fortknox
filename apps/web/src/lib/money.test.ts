@@ -3,13 +3,14 @@ import {
   formatAmountInput,
   multiplyOre,
   parseAmountInput,
+  parseAmountTerm,
   parseDecimalInput,
   roundOre,
 } from "@/lib/money";
 
 /**
  * The web copy of money.ts against Accounted's src/lib/__tests__/money.test.ts at the pin: every multiplyOre,
- * parseAmountInput, parseDecimalInput and formatAmountInput case (the API's twin is api.money's own test). The
+ * parseAmountInput, parseDecimalInput, parseAmountTerm and formatAmountInput case (the API's twin is api.money's own test). The
  * call-site scan of parseAmountInput reads Accounted's source tree and is not repeated here.
  */
 describe("multiplyOre", () => {
@@ -139,6 +140,31 @@ describe("parseDecimalInput", () => {
 
   it("never returns negative zero", () => {
     expect(Object.is(parseDecimalInput("-0"), 0)).toBe(true);
+  });
+});
+
+describe("parseAmountTerm", () => {
+  it("parses plain, spaced, and decimal amounts", () => {
+    expect(parseAmountTerm("14000")).toBe(14000);
+    expect(parseAmountTerm("14 000")).toBe(14000);
+    expect(parseAmountTerm("17\u00a0500")).toBe(17500);
+    expect(parseAmountTerm("17 500,50")).toBe(17500.5);
+    expect(parseAmountTerm("17500.50")).toBe(17500.5);
+  });
+
+  it('reads an amount with a trailing "kr", as a list or a total writes it', () => {
+    expect(parseAmountTerm("12 500 kr")).toBe(12500);
+    expect(parseAmountTerm("12500kr")).toBe(12500);
+    expect(parseAmountTerm("12 500,50 Kr")).toBe(12500.5);
+  });
+
+  it("rejects non-amounts", () => {
+    expect(parseAmountTerm("Testbrand")).toBeNull();
+    expect(parseAmountTerm("26-27")).toBeNull();
+    expect(parseAmountTerm("14000,123")).toBeNull();
+    expect(parseAmountTerm("")).toBeNull();
+    expect(parseAmountTerm("kr")).toBeNull();
+    expect(parseAmountTerm("12 500 kronor")).toBeNull();
   });
 });
 

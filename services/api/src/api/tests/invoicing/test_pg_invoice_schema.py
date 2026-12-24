@@ -5,10 +5,11 @@
   anon EXECUTE case has no Fortknox counterpart (no PostgREST roles, PLAN 4.1 step 4): it asks that a signed-in
   non-member is refused instead. The pg_get_functiondef case asks the gate by behavior: a viewer is refused.
 - credit-note-not-payable.pg.test.ts (3), invoice-number-nullable.pg.test.ts (4),
-  invoice-vat-treatment-override.pg.test.ts (4), reminder-days.pg.test.ts (6).
+  invoice-vat-treatment-override.pg.test.ts (9), reminder-days.pg.test.ts (6).
 """
 
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -16,7 +17,6 @@ import pytest
 from api.invoices.numbering import generate_quote_number
 from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -393,9 +393,14 @@ class TestVatTreatmentOverride:
     for treatment in ("standard", "export", "reverse_charge"):
       assert await insert_override(session, treatment, "NO")
 
-  @behind_pin("files", "src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts", "the override CHECK accepts more treatments at the pin")
+  async def test_accepts_reverse_charge_domestic_the_construction_services_treatment(self, session: AsyncSession) -> None:
+    assert await insert_override(session, "reverse_charge_domestic")
+
+  async def test_accepts_outside_scope_a_rantefaktura_without_swedish_vat(self, session: AsyncSession) -> None:
+    assert await insert_override(session, "outside_scope")
+
   async def test_refuses_a_treatment_the_booking_does_not_know(self, session: AsyncSession) -> None:
-    for treatment in ("standard_25", "reverse_charge_domestic"):
+    for treatment in ("standard_25", "domestic"):
       async with refused(session, "invoices_vat_treatment_override_check"):
         await insert_override(session, treatment)
 
@@ -403,6 +408,63 @@ class TestVatTreatmentOverride:
     for country in ("no", "Norway", "NOR", ""):
       async with refused(session, "invoices_delivery_country_check"):
         await insert_override(session, "export", country)
+
+
+class TestLateInterestInvoice:
+  """The link from a charged invoice to its räntefaktura: set once by the create service (a compare-and-set where it is
+  NULL), freed when the draft räntefaktura is deleted."""
+
+  @staticmethod
+  async def _insert(session: AsyncSession, seeded: Any, customer_id: UUID, **columns: Any) -> UUID:
+    return await insert_invoice_row(
+      session,
+      seeded.user_id,
+      seeded.company_id,
+      customer_id,
+      invoice_date=date(2026, 11, 27),
+      due_date=date(2026, 12, 27),
+      subtotal=Decimal("68.49"),
+      vat_amount=0,
+      total=Decimal("68.49"),
+      vat_treatment="outside_scope",
+      vat_rate=0,
+      moms_ruta=None,
+      **columns,
+    )
+
+  async def test_defaults_to_no_rantefaktura_and_not_being_one(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    invoice_id = await self._insert(session, c, await insert_customer(session, c.user_id, c.company_id))
+    row = (await session.execute(text("SELECT late_interest_invoice_id, is_late_interest_invoice FROM invoices WHERE id = :id"), {"id": invoice_id})).one()
+    assert tuple(row) == (None, False)
+
+  async def test_claims_only_where_no_rantefaktura_holds_the_invoice_and_deleting_the_draft_frees_it(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    customer_id = await insert_customer(session, c.user_id, c.company_id)
+    source = await self._insert(session, c, customer_id)
+    first = await self._insert(session, c, customer_id, is_late_interest_invoice=True)
+    second = await self._insert(session, c, customer_id, is_late_interest_invoice=True)
+
+    async def claim(draft: UUID) -> int:
+      claimed = await session.execute(
+        text("UPDATE invoices SET late_interest_invoice_id = :d WHERE id = :s AND late_interest_invoice_id IS NULL RETURNING id"),
+        {"d": draft, "s": source},
+      )
+      return len(claimed.all())
+
+    assert await claim(first) == 1
+    # A second click finds it taken: it matches nothing and discards its draft.
+    assert await claim(second) == 0
+
+    await session.execute(text("DELETE FROM invoices WHERE id = :id"), {"id": first})
+    assert await scalar(session, "SELECT late_interest_invoice_id FROM invoices WHERE id = :id", id=source) is None
+    assert await claim(second) == 1
+
+  async def test_refuses_a_link_to_an_invoice_that_does_not_exist(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    source = await self._insert(session, c, await insert_customer(session, c.user_id, c.company_id))
+    async with refused(session, "late_interest_invoice_id"):
+      await session.execute(text("UPDATE invoices SET late_interest_invoice_id = :d WHERE id = :s"), {"d": uuid4(), "s": source})
 
 
 # ── reminder-days.pg.test.ts ────────────────────────────────────────────────────────────────────────────────────
