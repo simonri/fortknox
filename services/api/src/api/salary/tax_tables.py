@@ -25,7 +25,6 @@ from api.common.abort import AbortSignal
 from api.common.logger import create_logger
 from api.common.zod import js_trim
 from api.money import js_math_round, to_double, whole_krona_percentage
-from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLE_YEARS, FALLBACK_TAX_TABLES
 
 log = create_logger("tax-tables")
 
@@ -103,6 +102,10 @@ def _tax_for_rate(rate: TaxTableRate, rounded_income: float) -> float:
 
 
 def _fallback_rates(year: int, table_number: int, column: int) -> list[TaxTableRate] | None:
+  """The bundled rows of a year/table/column, or None when absent. The fallback module (thousands of table rows) loads
+  here, when the API has failed, rather than with every module that reaches this one."""
+  from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES
+
   year_tables = FALLBACK_TAX_TABLES.get(year)
   if not year_tables:
     return None
@@ -252,6 +255,8 @@ async def fetch_tax_table_rates(
       log.warn(f"Skatteverket API unavailable ({api_err}): using bundled fallback for table {table_number} col {column} ({year})")
       _rate_cache[cache_key] = (fallback, "fallback", time.monotonic())
       return {"rates": fallback, "source": "fallback"}
+    from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLE_YEARS
+
     supported = ", ".join(str(y) for y in sorted(FALLBACK_TAX_TABLE_YEARS)) or "none"
     raise TaxTableUnavailableError(
       f"Kunde inte hämta skattetabell {table_number} kolumn {column} för {year} från Skatteverket "

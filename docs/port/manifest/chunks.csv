@@ -732,7 +732,7 @@ salary.delta.12,salary,delta,3,17,3450,src/lib/salary/__tests__/vacation-ledger.
 salary.delta.13,salary,delta,3,19,3444,src/lib/salary/calculation-engine.ts,src/lib/salary/mark-paid.ts,done,"all 19 rows closed (part 1: 6, part 2: 7, part 3: 6); expense-claim-payout-state.ts and its test (salary.api.11) ported early"
 salary.delta.14,salary,delta,3,31,3155,src/lib/salary/next-run-period.ts,src/lib/salary/recurring-lines.ts,done,"all 31 rows closed (part 1: 10, part 2: 21)"
 salary.delta.15,salary,delta,3,6,3192,src/lib/salary/register-locks.ts,src/lib/salary/salary-entries.ts,done,"all 6 rows closed (part 1: 1, part 2: 4, part 3: 1)"
-salary.delta.16,salary,delta,3,15,1769,src/lib/salary/semesterberedning.ts,agi.submitted,todo,
+salary.delta.16,salary,delta,3,15,1769,src/lib/salary/semesterberedning.ts,agi.submitted,done,all 15 rows closed (13 done; traktamente.ts and agi.submitted dropped with upstream)
 import_export.delta.01,import_export,delta,5,1,6,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,todo,
 mcp.delta.01,mcp,delta,6,1,22,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,todo,
 auth.delta.05,auth,delta,0,2,0,src/app/api/v1/api-key/route.ts,src/app/api/v1/byra/tasks/route.ts,done,"both registry rows closed: the public /api/v1 segments api-key and byra joined api.auth.mfa_gate.ACCOUNTED_PUBLIC_V1_SEGMENTS (test_session_gate_db.py pins the set to routes.csv); the routes themselves stay todo for public_api.api.14, which owns their files"

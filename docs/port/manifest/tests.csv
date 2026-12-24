@@ -4355,7 +4355,7 @@ src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,done,cases 2/2 (te
 src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,salary,44,537,done,cases 44/44 (vitest; SalaryLineItemTypeSchema is checked in test_web_salary_contract.py); ported early by salary.delta.03
 src/lib/salary/__tests__/mark-paid.test.ts,test,salary,11,150,done,"cases 11/11 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update); at f55bc8614 by salary.delta.07"
 src/lib/salary/__tests__/medelantal.test.ts,test,salary,16,190,done,cases 16/16 (test_medelantal.py; +2 numeric-type cases; parity test_parity_salary_api05.py)
-src/lib/salary/__tests__/next-run-period.test.ts,test,salary,26,212,done,"cases 26/26 (test_next_run_period.py and, for the 9 runPeriodChoices cases, apps/web/src/lib/salary/next-run-period.test.ts); at f55bc8614, ported early by salary.delta.03"
+src/lib/salary/__tests__/next-run-period.test.ts,test,salary,26,212,done,"cases 26/26 (test_next_run_period.py and, for the 9 runPeriodChoices cases, apps/web/src/lib/salary/next-run-period.test.ts); at f55bc8614, ported early by salary.delta.03; that web file also holds the start menu half of a swedish-calendar-doors case (salary.delta.16)"
 src/lib/salary/__tests__/one-off-benefit-line.test.ts,test,salary,4,178,done,cases 4/4 (test_one_off_benefit_line.py on the real 2026 config row; the rows the form builds in apps/web/src/lib/salary/one-off-benefit-line.test.ts)
 src/lib/salary/__tests__/opening-balances-lock.test.ts,test,salary,1,20,done,cases 1/1 (test_opening_balances_lock.py)
 src/lib/salary/__tests__/pain001.test.ts,test,salary,36,434,done,cases 36/36 (test_pain001.py); at f55bc8614 by salary.delta.07
@@ -5223,10 +5223,10 @@ tests/pg/employee-opening-balances-categories.pg.test.ts,pg_test,import_export,1
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
 tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestEmployeeRecurringLines*, TestSalaryLineItemsBackLink; the RLS cases as PLAN 4.1 step 4/4.2: reads through company_scope, the write policies' current_user_can_write() as require_write_permission, a stranger's scoped delete reaches no row)"
-tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,delta,delta b0b481b9d..f55bc8614: +3/-3; cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
+tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,done,cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614 by salary.delta.16
 tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,todo,
 tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,todo,
-tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database)
+tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,done,cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database); at f55bc8614
 tests/pg/entries-with-account-lines.pg.test.ts,pg_test,platform,4,206,done,"services/api/src/api/tests/integrity/test_pg_entries_with_account_lines.py; cases 3/4, 1 dropped (anon EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,bookkeeping,12,389,done,services/api/src/api/tests/bookkeeping/test_pg_entry_date_in_fiscal_period.py; cases 12/12
 tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,platform,1,90,done,services/api/src/api/tests/integrity/test_pg_event_log_first_use_invoice_sent.py; cases 1/1
@@ -5505,12 +5505,12 @@ tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,salary,5,208,todo,
 tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,salary,5,119,todo,
 tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,salary,7,187,todo,
 tests/pg/salary-payment-files.pg.test.ts,pg_test,salary,9,247,done,cases 9/9 (test_pg_salary_payment_files.py; RLS reads via company_scope; cross-company insert via CrossTenantWriteError)
-tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
+tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,done,cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614
 tests/pg/salary-register-late-days.pg.test.ts,pg_test,salary,7,143,todo,
 tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,salary,5,81,done,cases 5/5 (test_pg_salary_run_booked_marks_employer.py)
 tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,salary,10,296,done,cases 10/10 (test_pg_salary_run_booking_claim.py; the concurrent claim on a scratch database)
 tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,done,cases 6/7 (test_pg_salary_run_payslip_sections_snapshot.py; the backfill replay dropped: schema-only baseline)
-tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,delta,delta b0b481b9d..f55bc8614: +2/-2; cases 4/4 (test_pg_salary_settings_p1.py)
+tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,done,cases 4/4 (test_pg_salary_settings_p1.py); at f55bc8614
 tests/pg/salary-vacation-pay-source.pg.test.ts,pg_test,salary,4,112,todo,
 tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,done,"cases 19/20 (services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01))"
 tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,pg_test,onboarding,3,278,todo,

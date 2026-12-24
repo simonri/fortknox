@@ -190,6 +190,14 @@ describe("runPeriodChoices", () => {
     ]);
   });
 
+  it("starts at the Swedish month on New Year's night (swedish-calendar-doors.test.ts)", () => {
+    const newYearNight = new Date("2026-12-31T23:30:00Z");
+    expect(runPeriodChoices([], newYearNight)[0]).toMatchObject({
+      period_year: 2027,
+      period_month: 1,
+    });
+  });
+
   it("keeps the default exactly the month nextRunPeriod picks", () => {
     const cases: RunPeriodSource[][] = [
       [],

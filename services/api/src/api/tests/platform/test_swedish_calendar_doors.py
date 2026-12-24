@@ -200,13 +200,11 @@ class TestThisMonth:
     assert most_recent_ended_vat_period("quarterly", NEW_YEAR_NIGHT) == {"year": 2026, "period": 4}
     assert most_recent_ended_vat_period("yearly", NEW_YEAR_NIGHT) == {"year": 2026, "period": 1}
 
-  @behind_pin("files", "src/lib/salary/next-run-period.ts", "the next run and the start menu from the Swedish month")
-  def test_the_next_salary_run_with_no_run_before_it_and_the_start_menu(self) -> None:
-    from api.salary.next_run_period import next_run_period, run_period_choices  # type: ignore[attr-defined]
+  def test_the_next_salary_run_with_no_run_before_it(self) -> None:
+    """The case's start menu (runPeriodChoices) is web only: apps/web/src/lib/salary/next-run-period.test.ts."""
+    from api.salary.next_run_period import next_run_period
 
     assert next_run_period([], NEW_YEAR_NIGHT) == {"period_year": 2027, "period_month": 1}
-    first = run_period_choices([], NEW_YEAR_NIGHT)[0]
-    assert (first["period_year"], first["period_month"]) == (2027, 1)
 
   @pytest.mark.needs_stub("api.agent.service.is_salary_run_late")
   def test_a_salary_run_two_swedish_months_back_is_late(self) -> None:
