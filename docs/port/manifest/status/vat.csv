@@ -96,3 +96,11 @@ stubs,api.vat.moms_box_mapping.vat_basis_account,done,ported: services/api/src/a
 stubs,web:apps/web/src/lib/vat/moms-box-mapping.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 stubs,web:apps/web/src/lib/vat/vat-number.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 chunks,vat.api.01,done,"all rows closed in 2 parts; filed-period-chain.test.ts waits for vat.api.03 and agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
+files,tests/pg/committed-at-preservation.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_committed_at_preservation.py
+tests,tests/pg/committed-at-preservation.pg.test.ts,done,cases 11/11 (test_pg_committed_at_preservation.py; service_role is a backend session without a user; the EXECUTE case asserts the trigger is the only caller: no roles under PLAN 4.1 step 4)
+files,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
+tests,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,"cases 12/12 (test_pg_declaration_totals.py; +7; every answer compared with Accounted's SQL as pg_temp twins, day summaries built and not built)"
+db_objects,function:get_vat_declaration_totals,done,services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service); reads tax's skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares, both still PortStub
+db_objects,function:vat_declaration_special_entries,done,services/api/src/api/vat/declaration_totals_rpc.py _SPECIAL_ENTRIES: the CTEs get_vat_declaration_totals reads and get_vat_ruta_source_lines will share
+stubs,api.vat.service.get_vat_declaration_totals,done,ported: services/api/src/api/vat/declaration_totals_rpc.py (re-exported by api.vat.service)
+chunks,vat.tests.01,done,both files closed; get_vat_declaration_totals ported with them

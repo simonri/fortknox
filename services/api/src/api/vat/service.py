@@ -30,6 +30,7 @@ from api.vat.country_codes import (
   normalize_country_code,
   vat_number_country_prefix,
 )
+from api.vat.declaration_totals_rpc import get_vat_declaration_totals
 from api.vat.period_defaults import current_vat_period, most_recent_ended_vat_period
 from api.vat.supplier_invoice_line_checks import default_vat_rate_for_treatment, treatment_deducts_input_vat
 from api.vat.vat_number import derive_swedish_vat_number, is_valid_swedish_vat_number, normalize_vat_number, vat_registered_without_org_number
@@ -110,23 +111,6 @@ async def get_vat_ruta_source_lines(
   voucher_number, voucher_series, entry_date, description, debit_amount and credit_amount; settlement-shaped entries
   (ruta_accounts/net_accounts, 20260828172003) are dropped as in the filed figure."""
   raise PortStub("function:get_vat_ruta_source_lines")
-
-
-async def get_vat_declaration_totals(
-  session: AsyncSession,
-  company_id: UUID,
-  start: date,
-  end: date,
-  accounts: list[str],
-  ruta_accounts: list[str],
-  net_accounts: list[str],
-) -> dict[str, Any]:
-  """The `get_vat_declaration_totals(p_company_id, p_start, p_end, p_accounts, p_ruta_accounts, p_net_accounts)` RPC
-  (db_objects: vat, python_service): the momsdeklaration figure, `{totals: [{account_number, debit, credit}], ...}` per
-  account over posted lines in the range, without closing entries, vat_settlement entries, marked kontantmetod
-  reversals and settlement-shaped entries (a ruta account with 2650/1650, or a pure 26xx movement against 1630).
-  Stub (PLAN 4.10) for reconciliation.tests.01 (tests/pg/vat-ruta-drilldown-reconcile)."""
-  raise PortStub("function:get_vat_declaration_totals")
 
 
 def momsredovisning_shape_of_lines(lines: Sequence[Mapping[str, Any]], tax_accounts: Sequence[str]) -> Literal["net_account_shape", "tax_account_shape"] | None:

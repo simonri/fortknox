@@ -6,3 +6,5 @@ api.deadlines.service.create_linked_report_period,tax,vat.api.01,"src/lib/tax/de
 api.reports.period_dates.fiscal_period_for_vat_year,reports,vat.api.01,src/lib/reports/period-dates.ts:fiscalPeriodForVatYear (period-selection-filed.test.ts)
 api.reports.service.resolve_period_dates,reports,vat.api.01,src/lib/reports/vat-declaration.ts:resolvePeriodDates (period-selection-filed.test.ts)
 api.agent.service.staged_filed_vat_note,agent,vat.api.01,src/lib/pending-operations/filed-vat-note.ts:stagedFiledVatNote (filed-period-chain.test.ts)
+api.tax.service.skattekonto_shape_accounts,tax,vat.tests.01,"function:skattekonto_shape_accounts (RPC, db_objects tax/python_service; read by get_vat_declaration_totals)"
+api.invoices.service.vat_invoice_deferral_shares,invoicing,vat.tests.01,"function:vat_invoice_deferral_shares (RPC, db_objects invoicing/python_service, with its helper vat_invoice_deferral_schedules; read by get_vat_declaration_totals)"

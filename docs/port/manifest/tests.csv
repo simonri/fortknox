@@ -5131,7 +5131,7 @@ tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,"services/api
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,bookkeeping,7,220,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,bookkeeping,3,63,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
 tests/pg/commitments-and-holdings.pg.test.ts,pg_test,corporate,13,269,todo,
-tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,todo,
+tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,done,cases 11/11 (test_pg_committed_at_preservation.py; service_role is a backend session without a user; the EXECUTE case asserts the trigger is the only caller: no roles under PLAN 4.1 step 4)
 tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
 tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
@@ -5626,7 +5626,7 @@ tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,done,cases
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,done,cases 3/3 (test_pg_vacation_year_basis_default.py); the replay runs the baseline's own statement
 tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,todo,
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,reports,6,475,todo,
-tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,todo,
+tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,done,"cases 12/12 (test_pg_declaration_totals.py; +7; every answer compared with Accounted's SQL as pg_temp twins, day summaries built and not built)"
 tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,vat,4,115,todo,
 tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,vat,4,124,todo,
 tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,invoicing,28,1220,todo,

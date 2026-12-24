@@ -11725,7 +11725,7 @@ tests/pg/collections-rebook.pg.test.ts,pg_test,api,277,platform,platform.tests.0
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,api,220,bookkeeping,bookkeeping.tests.04,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,api,63,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
 tests/pg/commitments-and-holdings.pg.test.ts,pg_test,api,269,corporate,corporate.tests.01,todo,
-tests/pg/committed-at-preservation.pg.test.ts,pg_test,api,282,vat,vat.tests.01,todo,
+tests/pg/committed-at-preservation.pg.test.ts,pg_test,api,282,vat,vat.tests.01,done,services/api/src/api/tests/integrity/test_pg_committed_at_preservation.py
 tests/pg/community-feedback.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-feedback.sql,doc,knowledge,141,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_community_feedback.py (the scenario of tests/pg/community-feedback.pg.test.ts)
 tests/pg/community-publishing.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
@@ -12277,7 +12277,7 @@ tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,api,135,salary,salary.t
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,api,76,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_year_basis_default.py; cases 3/3; the replay runs the baseline's own statement
 tests/pg/vat-check-reviews.pg.test.ts,pg_test,api,159,vat,vat.tests.02,todo,
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,api,475,reports,reports.tests.02,todo,
-tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,todo,
+tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
 tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,api,115,vat,vat.tests.02,todo,
 tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,api,124,vat,vat.tests.02,todo,
 tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,api,1220,invoicing,invoicing.tests.06,todo,
