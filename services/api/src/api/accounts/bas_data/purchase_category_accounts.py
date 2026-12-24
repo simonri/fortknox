@@ -16,12 +16,10 @@ into a false unique.
 Lives under bas_data/ because it is Swedish chart knowledge: the future SE jurisdiction pack.
 """
 
-from collections.abc import Callable
-from dataclasses import dataclass
 from types import MappingProxyType
 
 from api.common.invariants.account_number import is_account_number
-from api.supplier_invoices.purchase_categories import PURCHASE_CATEGORY_CODES, PurchaseCategoryCode
+from api.supplier_invoices.purchase_categories import PURCHASE_CATEGORY_CODES, PurchaseCategoryAccountPack, PurchaseCategoryCode
 
 # Typical BAS accounts per category, the usual one first.
 SE_PURCHASE_CATEGORY_ACCOUNTS: MappingProxyType[PurchaseCategoryCode, tuple[str, ...]] = MappingProxyType(
@@ -138,20 +136,7 @@ def se_purchase_categories_for_account(account: str) -> tuple[PurchaseCategoryCo
   return _CATEGORIES_BY_ACCOUNT.get(f"{account[:3]}0", _NONE)
 
 
-@dataclass(frozen=True, slots=True)
-class SePurchaseCategoryPack:
-  """The shape of purchasing's PurchaseCategoryAccountPack (lib/categories/purchase-categories.ts), which the
-  country-neutral proposal takes."""
-
-  # ISO 3166-1 alpha-2 of the jurisdiction whose chart the accounts belong to.
-  country: str
-  # Typical accounts for a category, the usual one first. Empty when the chart has none.
-  accounts_for: Callable[[PurchaseCategoryCode], tuple[str, ...]]
-  categories_for: Callable[[str], tuple[PurchaseCategoryCode, ...]]
-
-
-# The SE pack in the shape the country-neutral proposal takes.
-SE_PURCHASE_CATEGORY_PACK = SePurchaseCategoryPack(
+SE_PURCHASE_CATEGORY_PACK = PurchaseCategoryAccountPack(
   country="SE",
   accounts_for=lambda code: SE_PURCHASE_CATEGORY_ACCOUNTS.get(code, _NONE),
   categories_for=se_purchase_categories_for_account,

@@ -551,8 +551,8 @@ api.reports.vat_declaration_checks.run_vat_declaration_checks,reports,bookkeepin
 api.transactions.booking_duplicate.is_bank_range_account,banking,bookkeeping.api.16,"src/lib/transactions/booking-duplicate-detection.ts:isBankRangeAccount (behaving stub: the TS body, pinned by test_parity_bookkeeping_api16.py)",todo,
 api.agent.commit_scope.committing_operation_id,agent,bookkeeping.api.17,"src/lib/pending-operations/commit-scope.ts:committingOperationId (behaving stub: None, no approval runs until run_in_operation_commit is ported)",todo,
 api.reports.service.current_app_version,reports,bookkeeping.api.17,"src/lib/reports/app-version.ts:currentAppVersion (behaving stub: the TS body, moved from api.common.endpoints.app_version)",todo,
-api.supplier_invoices.purchase_categories.is_purchase_category_code,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:isPurchaseCategoryCode (behaving stub, the TS body over the codes)",todo,
-api.supplier_invoices.purchase_categories.port_category_for,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:portCategoryFor (behaving stub, the TS body)",todo,
+api.supplier_invoices.purchase_categories.is_purchase_category_code,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:isPurchaseCategoryCode (behaving stub, the TS body over the codes)",done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
+api.supplier_invoices.purchase_categories.port_category_for,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:portCategoryFor (behaving stub, the TS body)",done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
 api.closing.dispositions_business_event.year_end_disposition_business_event,closing,bookkeeping.api.18,"src/lib/bokslut/dispositions-business-event.ts:yearEndDispositionBusinessEvent (behaving stub, the TS body)",todo,
 web:apps/web/src/lib/suggestion-log/receipt-display.ts,agent,bookkeeping.web.09,"src/lib/suggestion-log/receipt-display.ts (web copy, TS body; BookingWhy)",todo,
 web:apps/web/src/lib/suggestion-log/approval-door.ts,agent,bookkeeping.web.09,"src/lib/suggestion-log/approval-door.ts (web copy, TS body; receipt-display)",todo,
@@ -1423,7 +1423,7 @@ api.documents.remove_items.MAX_INBOX_ITEMS_PER_REMOVAL,documents,platform.delta.
 api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,reports,platform.delta.03,src/lib/reports/vat-declaration-checks.ts:VAT_DECLARATION_CHECK_CODES,todo,
 api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,reports,platform.delta.03,src/lib/reports/behandlingshistorik-types.ts:BEHANDLINGSHISTORIK_CATEGORIES,todo,
 api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,import_export,platform.delta.03,src/lib/import/articles/types.ts:ARTICLE_MATCH_MAX_ROWS,todo,
-api.supplier_invoices.purchase_categories.PURCHASE_CATEGORY_CODES,purchasing,platform.delta.03,src/lib/categories/purchase-categories.ts:PURCHASE_CATEGORY_CODES,todo,
+api.supplier_invoices.purchase_categories.PURCHASE_CATEGORY_CODES,purchasing,platform.delta.03,src/lib/categories/purchase-categories.ts:PURCHASE_CATEGORY_CODES,done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
 api.expenses.expense_claim_vat.EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,purchasing,platform.delta.03,src/lib/expenses/expense-claim-vat.ts:EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,todo,
 api.expenses.mileage_counter_accounts.MILEAGE_COUNTER_ACCOUNTS,purchasing,platform.delta.03,src/lib/mileage/counter-accounts.ts:MILEAGE_COUNTER_ACCOUNTS (mileage_service still has the previous pin's three),done,"ported: services/api/src/api/expenses/mileage_counter_accounts.py, read by mileage_service"
 api.salary.extra_tax.validate_extra_tax,salary,platform.delta.03,"src/lib/salary/extra-tax.ts:validateExtraTax, isStorableExtraTaxPercentage and the range messages (TS bodies)",todo,

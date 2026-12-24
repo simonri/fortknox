@@ -2690,11 +2690,11 @@ src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,ban
 src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,test,banking,2,24,todo,
 src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,banking,9,150,todo,
 src/lib/cash-accounts/__tests__/service.test.ts,test,banking,79,1196,delta,delta b0b481b9d..f55bc8614: +165/-8; cases 69/69 (76 rows; test_cash_account_service_lib.py; the onboarding-preview it.each (5 rows) is needs_stub on import_export's api.sie.service.allocate_ledgers / ledger_claims)
-src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,purchasing,27,356,todo,
-src/lib/categories/__tests__/invoice-words-account.test.ts,test,purchasing,13,103,todo,
-src/lib/categories/__tests__/propose-purchase-category.test.ts,test,purchasing,73,784,todo,
-src/lib/categories/__tests__/purchase-categories.test.ts,test,purchasing,22,275,todo,
-src/lib/categories/__tests__/purchase-category-override.test.ts,test,purchasing,5,45,todo,
+src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,purchasing,27,356,done,services/api/src/api/tests/purchasing/test_inbox_purchase_category_evidence.py; cases 27/27 (real Postgres; a failed read injected at the repository)
+src/lib/categories/__tests__/invoice-words-account.test.ts,test,purchasing,13,103,done,services/api/src/api/tests/purchasing/test_invoice_words_account.py; cases 13/13
+src/lib/categories/__tests__/propose-purchase-category.test.ts,test,purchasing,73,784,done,services/api/src/api/tests/purchasing/test_propose_purchase_category.py; cases 73/73
+src/lib/categories/__tests__/purchase-categories.test.ts,test,purchasing,22,275,done,services/api/src/api/tests/purchasing/test_purchase_categories.py; cases 22/22 (plus one Python-only: the served names equal the messages)
+src/lib/categories/__tests__/purchase-category-override.test.ts,test,purchasing,5,45,done,services/api/src/api/tests/purchasing/test_purchase_category_override.py; cases 5/5
 src/lib/categories/__tests__/purchase-category-search.test.ts,test,purchasing,11,101,todo,
 src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,19,239,done,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py at f55bc8614 (ported early by tenancy.delta.01); cases 19/19
 src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_fetch_client_overview.py; cases 9/9 (the attest happy path needs_stub on purchasing's loadAttestQueues)

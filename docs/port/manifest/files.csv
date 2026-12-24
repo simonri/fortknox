@@ -6653,18 +6653,18 @@ src/lib/cash-accounts/resolve-account.ts,lib,api,33,banking,banking.api.05,delta
 src/lib/cash-accounts/selection-refusal.ts,lib,api,170,banking,banking.api.13,todo,
 src/lib/cash-accounts/service.ts,lib,api,1420,banking,banking.api.06,delta,"delta b0b481b9d..f55bc8614: +224/-251; services/api/src/api/cash_accounts/service.py (+ psd2.py); banking.api.06 adds upsertFromPsd2, ensureManualCashAccount, setLedgerAccount, setPrimary (the rest ported early by banking.api.01/.02)"
 src/lib/cash-accounts/twins.ts,lib,api,135,banking,banking.api.13,todo,
-src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,api,356,purchasing,purchasing.api.07,todo,
-src/lib/categories/__tests__/invoice-words-account.test.ts,test,api,103,purchasing,purchasing.api.07,todo,
-src/lib/categories/__tests__/propose-purchase-category.test.ts,test,api,784,purchasing,purchasing.api.07,todo,
-src/lib/categories/__tests__/purchase-categories.test.ts,test,api,275,purchasing,purchasing.api.07,todo,
-src/lib/categories/__tests__/purchase-category-override.test.ts,test,api,45,purchasing,purchasing.api.07,todo,
+src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,api,356,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_inbox_purchase_category_evidence.py; cases 27/27 (real Postgres; a failed read injected at the repository)
+src/lib/categories/__tests__/invoice-words-account.test.ts,test,api,103,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_invoice_words_account.py; cases 13/13
+src/lib/categories/__tests__/propose-purchase-category.test.ts,test,api,784,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_propose_purchase_category.py; cases 73/73
+src/lib/categories/__tests__/purchase-categories.test.ts,test,api,275,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_purchase_categories.py; cases 22/22 (plus one Python-only: the served names equal the messages)
+src/lib/categories/__tests__/purchase-category-override.test.ts,test,api,45,purchasing,purchasing.api.07,done,services/api/src/api/tests/purchasing/test_purchase_category_override.py; cases 5/5
 src/lib/categories/__tests__/purchase-category-search.test.ts,test,api,101,purchasing,purchasing.api.07,todo,
 src/lib/categories/inbox-purchase-category.ts,lib,api,381,purchasing,purchasing.api.07,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/inbox_purchase_category.py (its test file stays purchasing.api.07)
 src/lib/categories/invoice-words-account.ts,lib,api,88,purchasing,purchasing.api.07,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/invoice_words_account.py (its test file stays purchasing.api.07)
 src/lib/categories/propose-purchase-category.ts,lib,api,417,purchasing,purchasing.api.07,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/propose_purchase_category.py (its test file stays purchasing.api.07; 6000 fuzzed inputs equal to the TS)
-src/lib/categories/purchase-categories.ts,lib,api,226,purchasing,purchasing.api.07,todo,
+src/lib/categories/purchase-categories.ts,lib,api,226,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/purchase_categories.py (PurchaseCategoryAccountPack replaces the ledger pack's own SePurchaseCategoryPack)
 src/lib/categories/purchase-category-keywords.ts,lib,api,526,purchasing,purchasing.api.07,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/purchase_category_keywords.py (values generated from the TS)
-src/lib/categories/purchase-category-names.ts,lib,api,37,purchasing,purchasing.api.07,todo,
+src/lib/categories/purchase-category-names.ts,lib,api,37,purchasing,purchasing.api.07,done,services/api/src/api/supplier_invoices/purchase_category_names.py (names spelled in Python: the API image has no apps/web messages; test_purchase_categories.py holds them equal to sv.json/en.json)
 src/lib/categories/purchase-category-override.ts,lib,api,57,purchasing,purchasing.api.07,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/purchase_category_override.py (its test file stays purchasing.api.07)
 src/lib/categories/purchase-category-search.ts,lib,api,103,purchasing,purchasing.api.07,todo,
 src/lib/clients/__tests__/aggregate.test.ts,test,api,239,tenancy,tenancy.api.02,done,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py at f55bc8614 (ported early by tenancy.delta.01); cases 19/19 (daysUntilDeadline faked while tax's stub stands); the web filter cases also in apps/web/src/lib/clients/aggregate.test.ts

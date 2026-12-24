@@ -28,9 +28,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal, TypedDict, cast
 
-from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK, SePurchaseCategoryPack
+from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK
 from api.common.zod import js_trim
-from api.supplier_invoices.purchase_categories import PURCHASE_CATEGORY_CODES, PurchaseCategoryCode, is_purchase_category_code
+from api.supplier_invoices.purchase_categories import PURCHASE_CATEGORY_CODES, PurchaseCategoryAccountPack, PurchaseCategoryCode, is_purchase_category_code
 from api.supplier_invoices.purchase_category_keywords import MERCHANT_KIND_CATEGORIES, PURCHASE_CATEGORY_KEYWORDS, SUPPLIER_NAME_KINDS
 
 type PurchaseCategorySource = Literal["person", "instruction", "counterparty", "account", "merchant_category", "lines"]
@@ -228,7 +228,7 @@ def _extraction_of(input_: PurchaseCategoryInput) -> PurchaseCategoryExtraction:
   return input_.get("extraction") or {}
 
 
-def propose_purchase_category(input_: PurchaseCategoryInput, pack: SePurchaseCategoryPack = SE_PURCHASE_CATEGORY_PACK) -> PurchaseCategoryProposal | None:
+def propose_purchase_category(input_: PurchaseCategoryInput, pack: PurchaseCategoryAccountPack = SE_PURCHASE_CATEGORY_PACK) -> PurchaseCategoryProposal | None:
   override = input_.get("override")
   if is_purchase_category_code(override):
     return _propose(override, "person", "Ditt val")
@@ -295,7 +295,7 @@ class _Tally:
   position: int
 
 
-def _evidence_candidates(input_: PurchaseCategoryInput, pack: SePurchaseCategoryPack) -> list[PurchaseCategoryAlternative]:
+def _evidence_candidates(input_: PurchaseCategoryInput, pack: PurchaseCategoryAccountPack) -> list[PurchaseCategoryAlternative]:
   """Every category the learned evidence names, best first: those two sources agree on before those one source names;
   then those a source names alone before those it names among several (a shared account like 5410 says computers,
   furniture or tools, and says them equally); then in the order of the ladder."""
@@ -329,7 +329,7 @@ def _evidence_candidates(input_: PurchaseCategoryInput, pack: SePurchaseCategory
 
 
 def purchase_category_alternatives(
-  input_: PurchaseCategoryInput, pack: SePurchaseCategoryPack = SE_PURCHASE_CATEGORY_PACK, limit: int = MAX_PURCHASE_CATEGORY_ALTERNATIVES
+  input_: PurchaseCategoryInput, pack: PurchaseCategoryAccountPack = SE_PURCHASE_CATEGORY_PACK, limit: int = MAX_PURCHASE_CATEGORY_ALTERNATIVES
 ) -> list[PurchaseCategoryAlternative]:
   """What else the evidence points to, for a person choosing by hand: never the proposal itself, at most `limit`. In
   order: the supplier's instruction, when a choice on this underlag outranks it; what the evidence alone proposes, when a
