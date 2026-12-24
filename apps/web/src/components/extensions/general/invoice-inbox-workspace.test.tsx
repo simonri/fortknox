@@ -562,8 +562,7 @@ describe("InvoiceInboxWorkspace", () => {
 
   it("renders the list-failure state instead of an empty inbox when the list read fails", async () => {
     apiFetchMock.mockImplementation(async (path: string) => {
-      if (path !== "/extensions/ext/invoice-inbox/items")
-        return route(path);
+      if (path !== "/extensions/ext/invoice-inbox/items") return route(path);
       api.listReads += 1;
       return json({ error: "boom" }, 500);
     });
