@@ -1552,6 +1552,7 @@ stubs,api.transactions.payments.order_availability.start_company_payment_verific
 files,src/lib/payments/orders/__tests__/payee-debtor.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 15/15
 tests,src/lib/payments/orders/__tests__/payee-debtor.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 15/15
 chunks,banking.api.14,done,all file rows closed in two parts; readiness.ts and payment-accounts.ts of banking.api.15 and verification-record.ts and verification-state.ts of banking.api.17 ported early with their suites
+chunks,banking.api.15,done,all file rows closed in three parts; part 3 (signing-link-route.ts) was ported early by banking.api.10 and re-checked against the pin
 files,src/lib/payments/orders/invoice-document.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_invoice_document.py
 files,src/lib/payments/orders/lifecycle.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py (with the resolve_payment_order RPC)
 files,src/lib/payments/orders/outcome-notify.ts,done,"banking.api.15 part 1: services/api/src/api/transactions/payments/order_outcome_notify.py and order_failed_payment_texts_sv.py (the Swedish texts, a copy of the web catalog held to it by a test)"
