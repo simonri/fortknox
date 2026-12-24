@@ -36,6 +36,7 @@ from api.transactions.payments.order_events import log_payment_order_events
 from api.transactions.payments.order_party import build_party_context
 from api.transactions.payments.order_skattekonto_day import day_taken_refusal, is_day_taken_error, skattekonto_day_refusal
 from api.transactions.payments.order_status import BANK_HELD_PAYMENT_ORDER_STATUSES, SIGNING_FINISHED_BATCH_STATUSES
+from api.transactions.payments.order_types import provider_product
 
 # What a person is told when the bank answered a cancel with anything but a confirmation.
 _CANCEL_ANSWER_CODES = {
@@ -289,16 +290,11 @@ async def _read_bank_state(
 ) -> ProviderPaymentState | None:
   """The payment as the bank reports it now; None when it cannot be read (the status sync reads it again)."""
   try:
-    return await provider.get_payment_state(party, order["provider_payment_id"], _product(order))
+    return await provider.get_payment_state(party, order["provider_payment_id"], provider_product(order))
   except Exception as e:
     code = e.code if isinstance(e, PaymentProviderError) else "UNEXPECTED_ERROR"
     ctx.log.warning("payment status read after an unconfirmed cancel failed", orderId=str(order["id"]), code=code)
     return None
-
-
-def _product(order: Mapping[str, Any]) -> str:
-  product = order["provider_payment_product"]
-  return "domestic" if product is None else product
 
 
 def _provider_failure(error: BaseException) -> tuple[str, str]:
@@ -508,7 +504,7 @@ async def cancel_payment_order(ctx: OperationContext, input_: Mapping[str, Any])
   if not ctx.session.in_nested_transaction():
     await ctx.session.commit()
   try:
-    answer = await provider.cancel_payment(party, order["provider_payment_id"], _product(order))
+    answer = await provider.cancel_payment(party, order["provider_payment_id"], provider_product(order))
   except Exception as e:
     code, provider_code = _provider_failure(e)
     ctx.log.warning("bank payment cancel failed", orderId=order_id, code=provider_code)
@@ -556,7 +552,7 @@ async def resolve_order(ctx: OperationContext, input_: Mapping[str, Any]) -> Ope
         outcome: OperationOutcome = built["outcome"]
         return outcome
       try:
-        await provider.get_payment_state(built["ctx"], order["provider_payment_id"], _product(order))
+        await provider.get_payment_state(built["ctx"], order["provider_payment_id"], provider_product(order))
       except Exception as e:
         if not (isinstance(e, PaymentProviderError) and e.code == PAYMENT_NOT_FOUND):
           code, provider_code = _provider_failure(e)

@@ -31,6 +31,7 @@ from api.transactions.payments.initiation_provider import (
   provider_write_outcome,
 )
 from api.transactions.payments.order_events import log_payment_order_events
+from api.transactions.payments.order_types import provider_product
 
 _TOLERANCE = Decimal("0.005")
 
@@ -173,7 +174,7 @@ async def _release(
 # ── release.ts ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def _keep(session: AsyncSession) -> None:
+async def keep_written(session: AsyncSession) -> None:
   """Commit what must outlast this call: Accounted's writes were autocommitted, and a bank cancel cannot be rolled back with a request
   or job that fails later."""
   if not session.in_nested_transaction():
@@ -202,7 +203,7 @@ async def release_order(
       continue
     if result["ok"]:
       if provider_payment_id:
-        await _keep(session)
+        await keep_written(session)
       return result["status"]
     return "create_in_progress" if result["code"] == "create_in_progress" else "moved"
   actor.log.error(
@@ -245,9 +246,8 @@ async def unpayable_orders(session: AsyncSession, orders: Sequence[Mapping[str, 
 async def _ask_bank_to_cancel(
   provider: PaymentInitiationProvider, party: PaymentPartyContext, order: Mapping[str, Any], log: Any
 ) -> tuple[PaymentCancelResult | None, Exception | None]:
-  product = order["provider_payment_product"]
   try:
-    return await provider.cancel_payment(party, order["provider_payment_id"], "domestic" if product is None else product), None
+    return await provider.cancel_payment(party, order["provider_payment_id"], provider_product(order)), None
   except Exception as e:
     log.warning("bank payment could not be cancelled", orderId=str(order["id"]), code=e.code if isinstance(e, PaymentProviderError) else "UNEXPECTED_ERROR")
     return None, e
@@ -288,7 +288,7 @@ async def cancel_and_release(
 
   # A failed signing leaves its orders signable again, never mid-signing.
   if now.status == "awaiting_signature":
-    await _write_quietly(
+    await write_quietly(
       session,
       "UPDATE payment_orders SET status = 'submitted' WHERE id = :id AND company_id = :c AND batch_id = :batch AND status = 'awaiting_signature'",
       scope,
@@ -342,7 +342,7 @@ async def cancel_and_release(
   return "kept"
 
 
-async def _write_quietly(session: AsyncSession, sql: str, params: Mapping[str, Any]) -> int:
+async def write_quietly(session: AsyncSession, sql: str, params: Mapping[str, Any]) -> int:
   """A write whose failure the TS never looked at (supabase-js answered it as an unread `error`): the rows it changed, 0 on a failure."""
   try:
     async with session.begin_nested():
@@ -396,7 +396,7 @@ async def stop_signing_orders(
         provider_status=None,
         reason=reason,
       )
-  await _write_quietly(
+  await write_quietly(
     session,
     "UPDATE payment_order_batches SET status = 'failed' WHERE id = :id AND company_id = :c AND status IN ('created', 'awaiting_signature')",
     {"id": batch_id, "c": company_id},
@@ -421,7 +421,7 @@ async def end_failed_signing(
   cancel: nothing offers a failed signing to be signed again, so no restart starts on payments being cancelled. None when the attempt
   was no longer current: nothing was done."""
   batch_id = signing["batchId"]
-  ended = await _write_quietly(
+  ended = await write_quietly(
     session,
     """
       UPDATE payment_order_batches SET status = 'failed'
@@ -433,7 +433,7 @@ async def end_failed_signing(
     return None
   event = {"company_id": company_id, "batch_id": batch_id, "event_type": "error", "actor_user_id": actor.user_id, "detail": failure["detail"]}
   await log_payment_order_events(session, [event], actor.log)
-  await _keep(session)
+  await keep_written(session)
   return await stop_signing_orders(session, actor, company_id, provider, party, batch_id, orders, failure["reason"])
 
 

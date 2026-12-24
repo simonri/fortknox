@@ -9,10 +9,8 @@ composite cash account foreign key, the delete and truncate guards, the audit tr
 members-read half of RLS under tenancy's company_scope (PLAN 4.2). Orders are written by
 tests/fixtures/payment_orders.create_order, create_payment_orders' INSERT and 'created' event without its checks.
 
-The RPCs are python_service functions banking ports with src/lib/payments/orders (banking.api.15-17). create_payment_orders,
-release_payment_order and resolve_payment_order run; a case that needs claim_payment_orders_for_signing,
-rebatch_payment_orders_for_signing or sweep_stale_payment_order_claims is a needs_stub test against its stub, with the scenario and
-the values of the TS.
+The RPCs are python_service functions banking ports with src/lib/payments/orders (banking.api.15-17). All run but
+sweep_stale_payment_order_claims, whose cases are needs_stub tests against its stub, with the scenario and the values of the TS.
 
 Dropped under PLAN 4.1 step 4 (no client database roles, no RLS; DECISIONS platform.tests.01): the EXECUTE grants of
 the RPCs (the second half of 'refuses a viewer, a non-member and any browser session' and of 'is for a member who may
@@ -32,17 +30,15 @@ from api.models.platform import PaymentOrder, PaymentOrderEvent
 from api.tests.fixtures.payment_orders import DEBTOR_IBAN, InvoiceWorld, create_order, seed_supplier_invoice
 from api.tests.fixtures.pg import insert_cash_account, insert_company_member, insert_user, refused, scalar, seed_company
 from api.transactions.payments.create_orders import create_payment_orders
+from api.transactions.payments.order_claim import claim_payment_orders_for_signing, rebatch_payment_orders_for_signing
 from api.transactions.payments.order_lifecycle import resolve_payment_order
 from api.transactions.payments.order_release import release_payment_order
-from api.transactions.payments.order_signing import claim_payment_orders_for_signing, rebatch_payment_orders_for_signing
 from api.transactions.payments.order_sync import sweep_stale_payment_order_claims
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-CLAIM = "api.transactions.payments.order_signing.claim_payment_orders_for_signing"
-REBATCH = "api.transactions.payments.order_signing.rebatch_payment_orders_for_signing"
 SWEEP = "api.transactions.payments.order_sync.sweep_stale_payment_order_claims"
 
 DEBTOR = {"iban": DEBTOR_IBAN, "bic": "ESSESESS", "name": "Företagskonto", "currency": "SEK", "bank_name": "SEB"}
@@ -715,7 +711,6 @@ async def two_approved_orders(session: AsyncSession) -> tuple[InvoiceWorld, list
 
 
 class TestClaimPaymentOrdersForSigning:
-  @pytest.mark.needs_stub(CLAIM)
   async def test_moves_approved_orders_to_submitted_under_one_basket_signing_with_events(self, session: AsyncSession) -> None:
     world, order_ids = await two_approved_orders(session)
     result = await claim(session, world, order_ids)
@@ -731,7 +726,6 @@ class TestClaimPaymentOrdersForSigning:
     )
     assert submitted == 2
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_signs_a_single_order_as_the_payment_itself(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     order_id = await new_order(session, world)
@@ -739,7 +733,6 @@ class TestClaimPaymentOrdersForSigning:
     result = await claim(session, world, [order_id])
     assert subset(result["batch"], {"signing_target": 0, "order_count": 0}) == {"signing_target": "payment", "order_count": 1}
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_claims_nothing_when_one_order_is_not_approved_and_a_second_claim_of_the_same_orders_fails(self, session: AsyncSession) -> None:
     world, order_ids = await two_approved_orders(session)
     await set_status(session, order_ids[1], "draft")
@@ -750,7 +743,6 @@ class TestClaimPaymentOrdersForSigning:
     assert (await claim(session, world, order_ids))["ok"] is True
     assert outcome(await claim(session, world, order_ids)) == (False, "not_approved")
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_refuses_orders_from_different_accounts_unknown_orders_and_a_viewer(self, session: AsyncSession) -> None:
     world, order_ids = await two_approved_orders(session)
     other_account = await insert_cash_account(session, world.company_id, "1931")
@@ -766,7 +758,6 @@ class TestClaimPaymentOrdersForSigning:
     with pytest.raises(Exception, match="no write role"):
       await claim(session, world, [order_ids[0]], viewer)
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_re_checks_the_invoice_refuses_one_paid_down_below_the_order_disputed_or_credited_since_approval(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     order_id = await new_order(session, world)
@@ -797,8 +788,8 @@ class TestClaimPaymentOrdersForSigning:
     return world, order_id, sent_id
 
   async def test_cancels_unsent_orders_when_their_invoice_is_paid_another_way_and_leaves_orders_the_bank_holds_alone(self, session: AsyncSession) -> None:
-    """The cancel_open_payment_orders_for_closed_invoice half; the claim refusing the cancelled order is the needs_stub
-    test after it."""
+    """The cancel_open_payment_orders_for_closed_invoice half; the claim refusing the cancelled order is the test
+    after it."""
     _, order_id, sent_id = await self._scenario_c(session)
     statuses = await rows(session, "SELECT id, status FROM payment_orders WHERE id = ANY(:ids)", ids=[order_id, sent_id])
     assert {r["id"]: r["status"] for r in statuses} == {order_id: "cancelled", sent_id: "submitted"}
@@ -819,12 +810,10 @@ class TestClaimPaymentOrdersForSigning:
     )
     assert closed == [{"from_status": "submitted", "invoice_status": "paid", "payment": "op-pay-sent"}]
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_a_cancelled_order_of_a_paid_invoice_is_never_claimed(self, session: AsyncSession) -> None:
     world, order_id, _ = await self._scenario_c(session)
     assert outcome(await claim(session, world, [order_id])) == (False, "not_approved")
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_gives_an_order_claimed_again_a_fresh_end_to_end_id_keeping_the_old_one_in_its_event(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     order = await create_order(session, world, "737.5")
@@ -832,22 +821,20 @@ class TestClaimPaymentOrdersForSigning:
     first = await claim(session, world, [order.id])
     assert first["orders"][0]["end_to_end_id"] == order.end_to_end_id
 
-    # Its create never reached the bank: back to approved, then signed again.
-    await run(session, "UPDATE payment_orders SET status = 'approved', batch_id = NULL WHERE id = :id", id=order.id)
+    # Its create never reached the bank: back to approved, then signed again. The test is one transaction, one now(): the first claim is
+    # dated an hour back.
+    await run(session, "UPDATE payment_orders SET status = 'approved', batch_id = NULL, submitted_at = now() - interval '1 hour' WHERE id = :id", id=order.id)
     second = await claim(session, world, [order.id])
     renewed = second["orders"][0]["end_to_end_id"]
     assert re.match(E2E, renewed)
     assert renewed != order.end_to_end_id
     # submitted_at dates the new claim: the bank payments counter (lib/payments/usage.ts) puts the payment in its month.
-    later = await scalar(
-      session, "SELECT CAST(:t AS timestamptz) < submitted_at FROM payment_orders WHERE id = :id", t=first["orders"][0]["submitted_at"], id=order.id
-    )
-    assert later is True
+    assert second["orders"][0]["submitted_at"] == first["orders"][0]["submitted_at"]
     previous = await rows(
       session,
       """
         SELECT detail ->> 'previous_end_to_end_id' AS previous
-        FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'submitted' ORDER BY occurred_at
+        FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'submitted' ORDER BY occurred_at, ctid
       """,
       id=order.id,
     )
@@ -856,7 +843,6 @@ class TestClaimPaymentOrdersForSigning:
     async with refused(session, "identity columns are immutable"):
       await run(session, "UPDATE payment_orders SET end_to_end_id = 'ACC' || repeat('b', 32) WHERE id = :id", id=order.id)
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_maps_a_mixed_currency_to_its_own_refusal(self, session: AsyncSession) -> None:
     world, order_ids = await two_approved_orders(session)
     await run(session, "UPDATE payment_orders SET status = 'draft' WHERE id = :id", id=order_ids[1])
@@ -894,7 +880,6 @@ async def signing_with_two_payments(session: AsyncSession, created: str = "both"
 
 
 class TestRebatchPaymentOrdersForSigning:
-  @pytest.mark.needs_stub(f"{CLAIM}, {REBATCH}")
   async def test_starts_the_same_signing_again_when_every_payment_still_waits_after_checking_its_invoices_again(self, session: AsyncSession) -> None:
     world, batch_id, first, second, second_invoice = await signing_with_two_payments(session)
     await run(session, "UPDATE payment_order_batches SET provider_batch_id = 'basket-same' WHERE id = :id", id=batch_id)
@@ -914,18 +899,16 @@ class TestRebatchPaymentOrdersForSigning:
     await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=second_invoice)
     assert outcome(await rebatch(session, world, batch_id)) == (False, "ineligible")
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {REBATCH}")
   async def test_signs_nothing_while_a_create_of_the_signing_has_not_ended(self, session: AsyncSession) -> None:
     world, batch_id, _, second, _ = await signing_with_two_payments(session, "first")
     # The second create never started (its request died, or is still running).
     result = await rebatch(session, world, batch_id)
-    assert subset(result, {"ok": 0, "code": 0, "details": 0}) == {"ok": False, "code": "create_in_progress", "details": [second]}
+    assert subset(result, {"ok": 0, "code": 0, "details": 0}) == {"ok": False, "code": "create_in_progress", "details": [str(second)]}
     # Or it is on its way to the bank.
     await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=second)
     assert outcome(await rebatch(session, world, batch_id)) == (False, "create_in_progress")
     assert await scalar(session, "SELECT count(*)::int FROM payment_order_batches WHERE company_id = :c", c=world.company_id) == 1
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {REBATCH}")
   async def test_moves_the_payments_still_waiting_to_a_new_signing_when_one_order_dropped_out(self, session: AsyncSession) -> None:
     world, batch_id, first, second, _ = await signing_with_two_payments(session)
     await set_status(session, second, "cancelled", ", cancelled_at = now(), cancelled_by = user_id")
@@ -943,7 +926,6 @@ class TestRebatchPaymentOrdersForSigning:
     rebatched = await scalar(session, "SELECT count(*)::int FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'rebatched'", id=first)
     assert rebatched == 1
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {REBATCH}")
   async def test_refuses_an_invoice_paid_meanwhile_an_active_signing_and_a_signing_with_nothing_left_to_sign(self, session: AsyncSession) -> None:
     world, batch_id, _, _, second_invoice = await signing_with_two_payments(session)
     await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=second_invoice)
@@ -978,7 +960,6 @@ def detail_of(events: list[dict[str, Any]], event_type: str) -> dict[str, Any] |
 
 
 class TestReleasePaymentOrder:
-  @pytest.mark.needs_stub(CLAIM)
   async def test_lets_go_of_an_order_whose_payment_the_bank_cancelled_recording_the_cancel_with_the_release(self, session: AsyncSession) -> None:
     world, order_id, batch_id = await claimed_order(session, "op-pay-r1")
     result = await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-r1", "CANC", "SIGNING_STOPPED", None, world.user_id)
@@ -991,7 +972,6 @@ class TestReleasePaymentOrder:
     released = detail_of(events, "released") or {}
     assert subset(released, {"reason": 0, "cancelled_payment_id": 0}) == {"reason": "SIGNING_STOPPED", "cancelled_payment_id": "op-pay-r1"}
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_cancels_instead_of_approving_an_order_whose_invoice_no_longer_needs_paying(self, session: AsyncSession) -> None:
     world, order_id, batch_id = await claimed_order(session, "op-pay-r2")
     await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=world.invoice_id)
@@ -1006,7 +986,6 @@ class TestReleasePaymentOrder:
     assert {"provider_cancelled", "released", "cancelled"} <= {e["event_type"] for e in events}
     assert detail_of(events, "cancelled") == {"reason": "invoice_paid"}
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_refuses_an_order_that_moved_on_and_a_create_in_flight_without_the_bank_answer(self, session: AsyncSession) -> None:
     world, order_id, batch_id = await claimed_order(session, "op-pay-r3")
     assert await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-other", None, "SIGNING_STOPPED") == {
@@ -1038,7 +1017,7 @@ async def sweep(session: AsyncSession, minutes: int) -> dict[str, Any]:
 
 
 class TestSweepStalePaymentOrderClaims:
-  @pytest.mark.needs_stub(f"{CLAIM}, {SWEEP}")
+  @pytest.mark.needs_stub(SWEEP)
   async def test_marks_a_create_that_never_got_its_answer_outcome_unknown_and_releases_a_claim_whose_create_never_started(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     ids: list[UUID] = []
@@ -1072,7 +1051,7 @@ class TestSweepStalePaymentOrderClaims:
     assert detail_of(await events_of(session, died), "outcome_unknown") == {"code": "CREATE_NOT_FINISHED", "source": "status_sync"}
     assert detail_of(await events_of(session, never_started), "released") == {"reason": "CREATE_NEVER_STARTED"}
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {SWEEP}")
+  @pytest.mark.needs_stub(SWEEP)
   async def test_ends_a_signing_left_without_any_order_and_never_sweeps_closer_than_ten_minutes_back(self, session: AsyncSession) -> None:
     _, order_id, batch_id = await claimed_order(session, None)
     await run(session, "UPDATE payment_orders SET submitted_at = now() - interval '20 minutes' WHERE id = :id", id=order_id)
@@ -1100,7 +1079,6 @@ async def payment_row(session: AsyncSession, world: InvoiceWorld, invoice_id: UU
 
 
 class TestResolvePaymentOrder:
-  @pytest.mark.needs_stub(CLAIM)
   async def test_lets_a_person_cancel_an_order_whose_bank_outcome_is_unknown_never_one_whose_create_may_still_answer(self, session: AsyncSession) -> None:
     world, order_id, _ = await claimed_order(session, None)
     await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=order_id)
@@ -1116,7 +1094,6 @@ class TestResolvePaymentOrder:
     )
     assert events == [{"actor_user_id": world.user_id, "detail": {"resolution": "not_at_bank", "by": "person", "bank_answer": "outcome_unknown"}}]
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_cancels_a_stranded_payment_only_when_the_bank_does_not_know_it_or_cannot_be_asked(self, session: AsyncSession) -> None:
     world, order_id, _ = await claimed_order(session, "op-pay-s1")
     await set_status(session, order_id, "accepted")
@@ -1128,7 +1105,6 @@ class TestResolvePaymentOrder:
     row = await rows(session, "SELECT status, provider_payment_id FROM payment_orders WHERE id = :id", id=order_id)
     assert row == [{"status": "cancelled", "provider_payment_id": "op-pay-s1"}]
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_settles_an_order_a_person_confirms_paid_against_the_payment_row_on_its_invoice(self, session: AsyncSession) -> None:
     world, order_id, _ = await claimed_order(session, None)
     await run(session, "UPDATE payment_orders SET outcome_unknown_at = now() WHERE id = :id", id=order_id)
@@ -1151,7 +1127,6 @@ class TestResolvePaymentOrder:
     matched = detail_of(await events_of(session, order_id), "matched") or {}
     assert subset(matched, {"by": 0, "resolution": 0}) == {"by": "person", "resolution": "paid"}
 
-  @pytest.mark.needs_stub(CLAIM)
   async def test_is_for_a_member_who_may_write(self, session: AsyncSession) -> None:
     """The write-role half of 'is for a member who may write, through the server only'; its EXECUTE grants are
     dropped (module docstring)."""

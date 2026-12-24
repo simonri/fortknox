@@ -3,7 +3,7 @@ parametrized ones): approving, cancelling and resolving orders (lifecycle.ts), t
 verification and the refusals of a dark installation (availability.ts; prepare.ts, banking.api.15; signing.ts,
 banking.api.16) and the month's usage (usage.ts).
 
-The cases of the libraries still stubbed wait for their owners (needs_stub). The orders are real rows and the bank is
+The orders are real rows and the bank is
 `Provider`, put where the registry (initiation_provider) answers it."""
 
 from datetime import UTC, datetime, timedelta
@@ -30,9 +30,6 @@ pytestmark = pytest.mark.asyncio
 ORDER = "11111111-1111-4111-8111-111111111111"
 BATCH = "44444444-4444-4444-8444-444444444444"
 IBAN = "SE3550000000054910000003"
-
-_PAYMENTS = "api.transactions.payments"
-signing_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_signing.start_payment_signing")
 
 
 def code(res: httpx.Response) -> tuple[int, str]:
@@ -113,10 +110,10 @@ class TestDarkInstallation:
     ("method", "url", "body"),
     [
       pytest.param("POST", "/payments/orders", {"supplier_invoice_ids": [ORDER], "cash_account_id": BATCH}),
-      pytest.param("POST", "/payments/signing", {"order_ids": [ORDER], "method": "qr"}, marks=signing_stub),
-      pytest.param("POST", f"/payments/signing/{BATCH}/poll", {}, marks=signing_stub),
-      pytest.param("POST", f"/payments/signing/{BATCH}/restart", {"method": "qr"}, marks=signing_stub),
-      pytest.param("POST", f"/payments/signing/{BATCH}/second-signature", {"method": "qr"}, marks=signing_stub),
+      pytest.param("POST", "/payments/signing", {"order_ids": [ORDER], "method": "qr"}),
+      pytest.param("POST", f"/payments/signing/{BATCH}/poll", {}),
+      pytest.param("POST", f"/payments/signing/{BATCH}/restart", {"method": "qr"}),
+      pytest.param("POST", f"/payments/signing/{BATCH}/second-signature", {"method": "qr"}),
       pytest.param("GET", "/payments/verification", None),
       pytest.param("POST", "/payments/verification", {}),
     ],
