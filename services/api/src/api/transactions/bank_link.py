@@ -1,5 +1,4 @@
-"""The one "link a bank row to a posted verifikat" core (port of src/lib/transactions/bank-link.ts, body ported ahead by
-reconciliation.delta.04 for manualLink; banking.delta.14 moved link_transaction_to_journal_entry onto it; banking.api.18 owns it).
+"""The one "link a bank row to a posted verifikat" core (port of src/lib/transactions/bank-link.ts).
 
 Two doors link a bank transaction to a verifikat that already exists: manual_link (api.reconciliation.bank_reconciliation)
 and link_transaction_to_journal_entry (link_journal_entry.py). Both validate the pair with `prepare_bank_link` and write

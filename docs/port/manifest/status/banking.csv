@@ -1651,3 +1651,21 @@ tests,src/lib/transactions/__tests__/announce-synced.test.ts,done,banking.api.17
 stubs,api.transactions.assistant_reads.AssistantReads,done,banking.api.17: ported
 stubs,web:apps/web/src/lib/payments/paying-account-label.ts,done,banking.api.17: kept as the web copy; matches the pin
 chunks,banking.api.17,done,all file rows closed in two parts
+files,src/lib/transactions/bank-link.ts,done,banking.api.18: services/api/src/api/transactions/bank_link.py (ported ahead by reconciliation.delta.04; hasLiveJournalEntryLink in services/api/src/api/transactions/is_booked.py); checked against the pin; tests/banking/test_bank_link_parity.py and both doors' suites
+files,src/lib/transactions/booking-screen-fill.ts,done,banking.api.18: apps/web/src/lib/transactions/booking-screen-fill.ts (browser-only: BookingScreen)
+files,src/lib/transactions/bulk-ignore.ts,done,banking.api.18: services/api/src/api/transactions/bulk_ignore.py
+files,src/lib/transactions/channel-twins.ts,done,banking.api.18: services/api/src/api/transactions/channel_twins.py
+files,src/lib/transactions/detail-columns.ts,done,banking.api.18: services/api/src/api/transactions/detail_columns.py (the list without stripe_managed_payments has no counterpart: a deploy migrates first)
+files,src/lib/transactions/__tests__/booking-screen-fill.test.ts,done,banking.api.18: apps/web/src/lib/transactions/booking-screen-fill.test.ts
+tests,src/lib/transactions/__tests__/booking-screen-fill.test.ts,done,banking.api.18: apps/web/src/lib/transactions/booking-screen-fill.test.ts; cases 7/7
+files,src/lib/transactions/__tests__/bulk-ignore.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_bulk_ignore_lib.py
+tests,src/lib/transactions/__tests__/bulk-ignore.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_bulk_ignore_lib.py; cases 11/11
+files,src/lib/transactions/__tests__/channel-twins.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_channel_twins_lib.py
+tests,src/lib/transactions/__tests__/channel-twins.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_channel_twins_lib.py; cases 23/23
+files,src/lib/transactions/__tests__/detail-columns.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_detail_columns.py
+tests,src/lib/transactions/__tests__/detail-columns.test.ts,done,banking.api.18: services/api/src/api/tests/banking/test_detail_columns.py; cases 2/2
+stubs,api.transactions.channel_twins.prepare_move_twins,done,banking.api.18: ported
+stubs,api.transactions.channel_twins.apply_twins,done,banking.api.18: ported
+stubs,api.transactions.bank_link.is_bank_movement_entry,done,banking.api.18: ported
+stubs,api.transactions.bank_link.prepare_bank_link,done,banking.api.18: ported
+stubs,api.transactions.bank_link.write_bank_link,done,banking.api.18: ported
