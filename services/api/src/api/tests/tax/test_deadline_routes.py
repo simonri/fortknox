@@ -71,6 +71,71 @@ class TestListAndCreate:
     assert (await client.get(f"/deadlines/{foreign}")).status_code == 404
 
 
+class TestPage:
+  """GET /deadlines/page, the Viktiga datum page's supabase-js reads (Fortknox-only; Accounted had no test of them)."""
+
+  async def test_lists_the_deadlines_with_customer_and_source_document(
+    self, client: httpx.AsyncClient, db: Database, user: User, company: UUID, clock: Clock
+  ) -> None:
+    customer = await db.customer(company)
+    document = await db.insert("document_attachments", company_id=company, user_id=user.id, file_name="avtal.pdf", storage_path="a/avtal.pdf", sha256_hash="0" * 64)
+    later = await db.deadline(company, due_date="2026-12-20", customer_id=customer, source_document_id=document)
+    done = await db.system_deadline(company, "f_skatt", "2026-12", "2026-12-14", is_completed=True)
+    await db.deadline(company, dismissed_at=FILED_AT)
+    await db.deadline(await make_company(db.session, user, name="Annat AB", active=False))
+
+    response = await client.get("/deadlines/page")
+    assert response.status_code == 200
+    rows = response.json()["data"]["deadlines"]
+    assert [row["id"] for row in rows] == [done, later]
+    assert (rows[0]["customer"], rows[0]["source_document"], rows[0]["is_completed"]) == (None, None, True)
+    assert (rows[1]["customer"], rows[1]["source_document"]) == ({"name": "Kund AB"}, {"file_name": "avtal.pdf"})
+
+  async def test_the_overdue_invoices_are_the_owed_ones_past_their_due_date(
+    self, client: httpx.AsyncClient, db: Database, user: User, company: UUID, clock: Clock
+  ) -> None:
+    customer = await db.customer(company)
+    number = 0
+
+    async def invoice(in_company: UUID = company, **values: Any) -> str:
+      nonlocal number
+      number += 1
+      row = {"user_id": user.id, "customer_id": customer, "invoice_number": f"F{number}", "invoice_date": "2026-10-01", "due_date": "2026-11-16"}
+      row |= {"status": "sent", "document_type": "invoice", "currency": "SEK", "subtotal": 100, "vat_amount": 25, "total": 125, "total_sek": None, "remaining_amount": 125}
+      return await db.insert("invoices", company_id=in_company, **{**row, **values})
+
+    await invoice()
+    original = await invoice(status="partially_paid", remaining_amount=40.5, due_date="2026-11-01")
+    await invoice(status="overdue", currency="EUR", total_sek=1400, due_date="2026-11-02")
+    # Not overdue: due today, paid, a draft, a proforma, nothing left, a credit note by its link and by its sign.
+    await invoice(due_date="2026-11-17")
+    await invoice(status="paid", remaining_amount=0)
+    await invoice(status="draft")
+    await invoice(document_type="proforma")
+    settled = await invoice()
+    await db.session.execute(text("UPDATE invoices SET remaining_amount = 0 WHERE id = CAST(:id AS uuid)"), {"id": settled})
+    await invoice(credited_invoice_id=original)
+    await invoice(total=-125)
+    await invoice(await make_company(db.session, user, name="Annat AB", active=False))
+
+    invoices = (await client.get("/deadlines/page")).json()["data"]["overdue_invoices"]
+    assert sorted(invoices, key=lambda row: row["due_date"]) == [
+      {"due_date": "2026-11-01", "total": 125, "total_sek": None, "remaining_amount": 40.5, "currency": "SEK"},
+      {"due_date": "2026-11-02", "total": 125, "total_sek": 1400, "remaining_amount": 125, "currency": "EUR"},
+      {"due_date": "2026-11-16", "total": 125, "total_sek": None, "remaining_amount": 125, "currency": "SEK"},
+    ]
+
+  @pytest.mark.parametrize("table", ["FROM deadlines d", "FROM invoices"])
+  async def test_either_read_failing_fails_the_page(
+    self, client: httpx.AsyncClient, company: UUID, broken_statement: Callable[[str], None], table: str
+  ) -> None:
+    broken_statement(table)
+    assert (await client.get("/deadlines/page")).status_code == 500
+
+  async def test_needs_a_sign_in(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/deadlines/page")).status_code == 401
+
+
 class TestPut:
   async def test_returns_400_for_an_invalid_due_date(self, client: httpx.AsyncClient, db: Database, company: UUID) -> None:
     deadline = await db.deadline(company)

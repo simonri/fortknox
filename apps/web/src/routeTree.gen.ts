@@ -19,6 +19,7 @@ import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppAttBokforaRouteImport } from './routes/_app/att-bokfora'
 import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
@@ -169,6 +170,11 @@ const AppBokforRoute = AppBokforRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDeadlinesRoute = AppDeadlinesRouteImport.update({
+  id: '/deadlines',
+  path: '/deadlines',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInkorgRoute = AppInkorgRouteImport.update({
@@ -706,6 +712,7 @@ export interface FileRoutesByFullPath {
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/deadlines': typeof AppDeadlinesRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
@@ -818,6 +825,7 @@ export interface FileRoutesByTo {
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/deadlines': typeof AppDeadlinesRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
@@ -932,6 +940,7 @@ export interface FileRoutesById {
   '/_app/att-bokfora': typeof AppAttBokforaRoute
   '/_app/bokfor': typeof AppBokforRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/deadlines': typeof AppDeadlinesRoute
   '/_app/inkorg': typeof AppInkorgRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/payments': typeof AppPaymentsRoute
@@ -1048,6 +1057,7 @@ export interface FileRouteTypes {
     | '/att-bokfora'
     | '/bokfor'
     | '/chart-of-accounts'
+    | '/deadlines'
     | '/inkorg'
     | '/mileage'
     | '/payments'
@@ -1160,6 +1170,7 @@ export interface FileRouteTypes {
     | '/att-bokfora'
     | '/bokfor'
     | '/chart-of-accounts'
+    | '/deadlines'
     | '/inkorg'
     | '/mileage'
     | '/payments'
@@ -1273,6 +1284,7 @@ export interface FileRouteTypes {
     | '/_app/att-bokfora'
     | '/_app/bokfor'
     | '/_app/chart-of-accounts'
+    | '/_app/deadlines'
     | '/_app/inkorg'
     | '/_app/mileage'
     | '/_app/payments'
@@ -1470,6 +1482,13 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/deadlines': {
+      id: '/_app/deadlines'
+      path: '/deadlines'
+      fullPath: '/deadlines'
+      preLoaderRoute: typeof AppDeadlinesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inkorg': {
@@ -2254,6 +2273,7 @@ interface AppRouteChildren {
   AppAttBokforaRoute: typeof AppAttBokforaRoute
   AppBokforRoute: typeof AppBokforRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppDeadlinesRoute: typeof AppDeadlinesRoute
   AppInkorgRoute: typeof AppInkorgRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
@@ -2325,6 +2345,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAttBokforaRoute: AppAttBokforaRoute,
   AppBokforRoute: AppBokforRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppDeadlinesRoute: AppDeadlinesRoute,
   AppInkorgRoute: AppInkorgRoute,
   AppMileageRoute: AppMileageRoute,
   AppPaymentsRoute: AppPaymentsRoute,

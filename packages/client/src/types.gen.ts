@@ -15633,6 +15633,20 @@ export type CreateDeadlineResponses = {
   200: unknown;
 };
 
+export type ReadPageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/deadlines/page";
+};
+
+export type ReadPageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteDeadlineData = {
   body?: never;
   path: {

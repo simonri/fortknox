@@ -524,6 +524,7 @@ import {
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
+  readPage,
   receiptHuntAgentHandoff,
   receiptHuntRun,
   reclaimRefusedShare,
@@ -1498,6 +1499,7 @@ import type {
   RattelseFlagsData,
   RattelseLogData,
   RattelseLogError,
+  ReadPageData,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntRunData,
   ReclaimRefusedShareData,
@@ -21728,6 +21730,35 @@ export const createDeadlineMutation = (
   };
   return mutationOptions;
 };
+
+export const readPageQueryKey = (options?: Options<ReadPageData>) =>
+  createQueryKey("readPage", options);
+
+/**
+ * The deadlines and overdue invoices of the Viktiga datum page
+ *
+ * Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,
+ * source_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,
+ * the deadlines by due date. Either read failing fails both, as the page's Promise.all did.
+ */
+export const readPageOptions = (options?: Options<ReadPageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readPageQueryKey(options),
+  });
 
 /**
  * Delete a deadline, or dismiss a generated one

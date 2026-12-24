@@ -6,3 +6,6 @@ api.closing.service.MEMBERSHIP_FEE_ACCOUNT,closing,tax.api.01,"src/lib/reports/t
 api.closing.service.get_schablonintakt_rate,closing,tax.api.01,"src/lib/bokslut/reserves/periodiseringsfond-service.ts:getSchablonintaktRate (real body ported ahead, pinned by tests/parity/tax/test_parity_ink2.py)"
 api.reports.sign_reclassification,reports,tax.api.01,"src/lib/reports/sign-reclassification.ts (real bodies ported ahead, pinned by tests/parity/tax/test_parity_ink2.py; reports.api.07 adds its tests)"
 api.reports.service.load_booked_tax_adjustments,reports,tax.api.02,src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments (api.tax.ne_bilaga.engine: NE-bilaga R13 and R14)
+api.invoices.overdue.OVERDUE_INVOICE_SQL,invoicing,tax.web.01,"src/lib/invoices/overdue.ts:filterOverdueInvoices as SQL (value stub with the real rule, RULINGS ruling 1; pinned by tests/tax/test_deadline_routes.py TestPage; GET /deadlines/page)"
+web:apps/web/src/components/deadlines/DeadlineForm.tsx DeadlineForm,tax,tax.web.01,"src/components/deadlines/DeadlineForm.tsx:DeadlineForm (renders nothing; part 2 of the chunk replaces the file)"
+web:apps/web/src/components/deadlines/DeadlineList.tsx DeadlineList,tax,tax.web.01,"src/components/deadlines/DeadlineList.tsx:DeadlineList (renders nothing; part 3 of the chunk replaces the file)"

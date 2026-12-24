@@ -11,16 +11,18 @@ from starlette.responses import Response
 
 from api.accounts.ops import attempt
 from api.agent.service import session_failure_response
+from api.bookkeeping.rows import pg_row
 from api.common.api_schemas._shared import IsoDate, TimeString, Uuid
 from api.common.api_schemas.enums import DeadlinePrioritySchema, DeadlineSourceSchema, DeadlineTypeSchema, TaxDeadlineTypeSchema
 from api.common.api_schemas.periods import CreateDeadlineSchema
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, min_len, zod_output
 from api.deadlines.completion import set_deadline_completion
 from api.deadlines.removal import remove_deadline
-from api.deadlines.rows import DEADLINE_WITH_CUSTOMER_SQL, deadline_with_customer, read_deadline
+from api.deadlines.rows import DEADLINE_WITH_CUSTOMER_SQL, deadline_with_customer, read_deadline, read_deadline_page
 from api.invoices import insert_row
 from api.tax import deadline_generator
 
@@ -141,6 +143,18 @@ async def create_deadline(request: Request, ctx: RouteContext) -> Response:
     return row["id"]
 
   return await _write(ctx, insert)
+
+
+@router.get("/deadlines/page", summary="The deadlines and overdue invoices of the Viktiga datum page", response_model=None)
+@with_route_context("deadline.page")
+async def read_page(ctx: RouteContext) -> Response:
+  """Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,
+  source_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,
+  the deadlines by due date. Either read failing fails both, as the page's Promise.all did."""
+  deadlines, invoices = await read_deadline_page(ctx.session, ctx.company_id, today_iso_stockholm())
+  if error := deadlines.error or invoices.error:
+    return _database_failure(error)
+  return JSONResponse({"data": {"deadlines": [pg_row(row) for row in deadlines.rows], "overdue_invoices": [pg_row(row) for row in invoices.rows]}})
 
 
 @router.get("/deadlines/{deadline_id}", summary="Get a deadline", response_model=None)

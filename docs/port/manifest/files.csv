@@ -108,8 +108,8 @@ src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.
 src/app/(dashboard)/customers/[id]/page.tsx,page,web,553,parties,parties.web.01,done,"apps/web/src/routes/_app/customers/$id.tsx (keyed by id; collections, reminders and autogiro sections are null stubs of invoicing; merge and open items answer once parties.api.04 lands)"
 src/app/(dashboard)/customers/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/customers/index.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/customers/page.tsx,page,web,437,parties,parties.web.01,done,"apps/web/src/routes/_app/customers/index.tsx (CreateDrawer, URL sort, type suffix; tests in parties/-parties-pages.test.tsx)"
-src/app/(dashboard)/deadlines/loading.tsx,layout,web,28,tax,tax.web.01,todo,
-src/app/(dashboard)/deadlines/page.tsx,page,web,591,tax,tax.web.01,todo,
+src/app/(dashboard)/deadlines/loading.tsx,layout,web,28,tax,tax.web.01,done,apps/web/src/routes/_app/deadlines.tsx pendingComponent (DeadlinesLoading)
+src/app/(dashboard)/deadlines/page.tsx,page,web,591,tax,tax.web.01,done,"apps/web/src/routes/_app/deadlines.tsx (reads: GET /deadlines/page, apps/web/src/lib/deadlines/page-reads.ts); test -deadlines-route.test.tsx"
 src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
 src/app/(dashboard)/dimensions/page.tsx,page,web,15,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/index.tsx; delta b0b481b9d..f55bc8614: the page renders DimensionsManager alone (the manager owns the page chrome; its row is DimensionsManager.tsx in this chunk)
 src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,19,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/tagging.tsx; delta b0b481b9d..f55bc8614: PageHeader parent Verifikationer (/bookkeeping)
@@ -225,7 +225,7 @@ src/app/(dashboard)/settings/team/page.tsx,page,web,7,tenancy,tenancy.web.01,don
 src/app/(dashboard)/settings/templates/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
 src/app/(dashboard)/settings/whatsapp/page.tsx,page,web,5,channels,channels.web.01,todo,
 src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,todo,
-src/app/(dashboard)/skattekonto/loading.tsx,layout,web,5,tax,tax.web.01,todo,
+src/app/(dashboard)/skattekonto/loading.tsx,layout,web,5,tax,tax.web.01,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 src/app/(dashboard)/skattekonto/page.tsx,page,web,1415,tax,tax.web.01,todo,
 src/app/(dashboard)/skills/[id]/page.tsx,page,web,29,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/__tests__/pages.test.ts,test,api,201,agent,agent.web.01,todo,
@@ -11095,7 +11095,7 @@ src/lib/worklist/categories.ts,lib,api,1959,agent,agent.api.13,todo,
 src/lib/worklist/inbox-companions.ts,lib,api,16,agent,agent.api.27,todo,
 src/lib/worklist/index.ts,lib,api,3,agent,agent.api.13,todo,
 src/lib/worklist/missing-underlag.ts,lib,api,116,agent,agent.api.13,todo,
-src/lib/worklist/overdue-summary.ts,lib,api,60,agent,agent.api.27,todo,
+src/lib/worklist/overdue-summary.ts,lib,api,60,agent,agent.api.27,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
 src/lib/worklist/resume.ts,lib,api,275,agent,agent.api.13,todo,
 src/lib/worklist/types.ts,lib,api,746,agent,agent.api.14,todo,
 src/lib/xml/escape.ts,lib,api,14,platform,platform.api.06,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/common/xml.py (docstring at the pin: KU10 no longer an XML generator)

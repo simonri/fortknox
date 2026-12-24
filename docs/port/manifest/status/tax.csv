@@ -163,3 +163,8 @@ stubs,api.tax.service.suggest_category,done,services/api/src/api/tax/expense_war
 files,src/lib/tax/__tests__/deadline-generator.test.ts,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
 tests,src/lib/tax/__tests__/deadline-generator.test.ts,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
 chunks,tax.api.03,done,
+files,src/app/(dashboard)/deadlines/loading.tsx,done,apps/web/src/routes/_app/deadlines.tsx pendingComponent (DeadlinesLoading)
+files,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx (reads: GET /deadlines/page, apps/web/src/lib/deadlines/page-reads.ts); test -deadlines-route.test.tsx"
+files,src/app/(dashboard)/skattekonto/loading.tsx,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
+files,src/lib/worklist/overdue-summary.ts,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
+pages,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx); its list and form come with parts 2 and 3 of tax.web.01"

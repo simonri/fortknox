@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import DbResult, attempt
 from api.bookkeeping.rows import pg_row
+from api.invoices.overdue import OVERDUE_INVOICE_SQL
 from api.models import Deadline
 
 DEADLINE_COLUMNS = ", ".join(f"d.{c}::text AS {c}" if c == "due_time" else f"d.{c}" for c in Deadline.__table__.columns.keys())
@@ -33,3 +34,26 @@ async def read_deadline(session: AsyncSession, company_id: UUID | str, deadline_
   return await attempt(
     session, f"{DEADLINE_WITH_CUSTOMER_SQL} AND d.id = CAST(CAST(:id AS text) AS uuid){dismissed}", {"company_id": str(company_id), "id": str(deadline_id)}
   )
+
+
+_DEADLINE_LIST_PAGE_SQL = f"""
+  SELECT {DEADLINE_COLUMNS},
+    (SELECT json_build_object('name', c.name) FROM customers c WHERE c.id = d.customer_id) AS customer,
+    (SELECT json_build_object('file_name', a.file_name) FROM document_attachments a
+      WHERE a.id = d.source_document_id AND a.company_id = d.company_id) AS source_document
+    FROM deadlines d
+   WHERE d.company_id = CAST(CAST(:company_id AS text) AS uuid) AND d.dismissed_at IS NULL
+   ORDER BY d.due_date, d.id"""
+
+_OVERDUE_INVOICES_SQL = f"""
+  SELECT due_date, total, total_sek, remaining_amount, currency
+    FROM invoices
+   WHERE company_id = CAST(CAST(:company_id AS text) AS uuid) AND {OVERDUE_INVOICE_SQL}
+   ORDER BY id"""
+
+
+async def read_deadline_page(session: AsyncSession, company_id: UUID | str, today: str) -> tuple[DbResult, DbResult]:
+  """The Viktiga datum page's two reads: every deadline not dismissed, with its customer's name and the file it came
+  from, and the overdue customer invoices its attention line sums."""
+  params = {"company_id": str(company_id)}
+  return await attempt(session, _DEADLINE_LIST_PAGE_SQL, params), await attempt(session, _OVERDUE_INVOICES_SQL, {**params, "today": today})

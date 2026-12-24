@@ -24840,6 +24840,31 @@
         ]
       }
     },
+    "/deadlines/page": {
+      "get": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "The deadlines and overdue invoices of the Viktiga datum page",
+        "description": "Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,\nsource_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,\nthe deadlines by due date. Either read failing fails both, as the page's Promise.all did.",
+        "operationId": "read_page",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/deadlines/{deadline_id}": {
       "get": {
         "tags": [

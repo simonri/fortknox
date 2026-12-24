@@ -1,0 +1,652 @@
+// Port of Accounted's src/app/(dashboard)/deadlines/page.tsx; its loading.tsx is the route's pendingComponent.
+// Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), the two supabase-js reads are
+// GET /deadlines/page (lib/deadlines/page-reads.ts), next-intl is use-intl.
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@fortknox/ui/components/dropdown-menu";
+import { PageHeader } from "@fortknox/ui/components/page-header";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import { ToastAction } from "@fortknox/ui/components/toast";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
+import {
+  DeadlineForm,
+  type DeadlineFormValues,
+} from "@/components/deadlines/DeadlineForm";
+import { DeadlineList } from "@/components/deadlines/DeadlineList";
+import {
+  CalendarIcon,
+  EllipsisHorizontalIcon,
+  LockClosedIcon,
+  PlusIcon,
+} from "@/components/icons";
+import { useCompanySettings } from "@/components/settings/useSettings";
+import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError } from "@/components/ui/empty-state";
+import { HelpPopover } from "@/components/ui/help-popover";
+import { useCompany } from "@/contexts/CompanyContext";
+import { todayIsoStockholm } from "@/lib/dates/iso";
+import { fetchDeadlinePage } from "@/lib/deadlines/page-reads";
+import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
+import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { useCustomers } from "@/lib/reference-data/hooks";
+import { formatCurrency } from "@/lib/utils";
+import { summarizeOverdueInvoices } from "@/lib/worklist/overdue-summary";
+import type { Deadline } from "@/types";
+
+export const Route = createFileRoute("/_app/deadlines")({
+  component: DeadlinesPage,
+  pendingComponent: DeadlinesLoading,
+});
+
+function DeadlinesLoading() {
+  return (
+    <div className="space-y-8">
+      <PageHeader title={<Skeleton className="h-4 w-44" />} />
+      <div className="space-y-3">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="flex items-start gap-4 rounded-lg p-4 bg-control shadow-raised"
+          >
+            <div className="w-12 space-y-1">
+              <Skeleton className="h-6 w-10" />
+              <Skeleton className="h-3 w-12" />
+            </div>
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-56" />
+              <Skeleton className="h-3 w-72" />
+            </div>
+            <Skeleton className="h-5 w-16" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The sentence the route meant to say, from a response it refused.
+ *
+ * The parsed body goes to the mapper as-is. Wrapping it in `new Error()` first,
+ * which every handler here used to do, stringifies the canonical envelope
+ * `{ error: { code, message } }` into "[object Object]": the mapper then has
+ * nothing to match on and falls through to the generic "Något gick fel",
+ * discarding the route's own Swedish reason and its Zod field list. Passing the
+ * status as well means a body-less or non-JSON refusal still resolves to the
+ * right sentence, so a 403 read-only refusal reads as one instead of as a
+ * generic failure.
+ */
+async function describeFailure(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  return getUserErrorMessage(body, { statusCode: response.status });
+}
+
+function DeadlinesPage() {
+  const { company } = useCompany();
+  const companyId = company?.id;
+  const t = useTranslations("deadlines");
+  const tCommon = useTranslations("common");
+  // The top bar says what the menu row says (design.md convention 2).
+  const tNav = useTranslations("nav");
+  const { canWrite } = useCanWrite();
+  const [deadlines, setDeadlines] = useState<Deadline[]>([]);
+  const [overdueInvoices, setOverdueInvoices] = useState<{
+    count: number;
+    total: number;
+    unconverted: number;
+  }>({ count: 0, total: 0, unconverted: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  // The last load failed: said in the page, never a toast (Stil v3 states).
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  // Generera nu created nothing: the tax settings are incomplete, and the
+  // attn line says so with the way there instead of a toast that vanishes.
+  const [generatedNone, setGeneratedNone] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editingDeadline, setEditingDeadline] = useState<Deadline | null>(null);
+  // The shared customer cache; a deadline pointing at an archived customer
+  // keeps that one in the list so the edit form does not show it blank.
+  const { customers } = useCustomers({ keepId: editingDeadline?.customer_id });
+  const { toast } = useToast();
+
+  // Helårsmoms is due earlier with EU trade. The yearly row below follows the
+  // books as well as the "Handel med andra EU-länder" setting
+  // (lib/tax/fiscal-year-eu-trade.ts); when the books show EU trade (the
+  // declaration's EU rutor, /api/settings/eu-trade-signal) and the setting is
+  // off, ask for the setting so it matches (crm#1171).
+  const { settings } = useCompanySettings();
+  const euTradeCheckApplies =
+    !!settings?.vat_registered &&
+    settings.moms_period === "yearly" &&
+    !settings.vat_has_eu_trade;
+  const [euTradeOff, setEuTradeOff] = useState(false);
+  useEffect(() => {
+    if (!euTradeCheckApplies) return;
+    let cancelled = false;
+    apiFetch("/settings/eu-trade-signal")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (
+          !cancelled &&
+          (json?.data?.has_eu_purchases || json?.data?.has_eu_sales)
+        )
+          setEuTradeOff(true);
+      })
+      .catch(() => {
+        // Best-effort signal: a failed fetch just hides the warning.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [euTradeCheckApplies, companyId]);
+
+  // Returns whether the list on screen was actually refreshed. Handlers that
+  // confirm an outcome to the user need that: claiming a row moved while the
+  // reload failed would describe a list the user is not looking at.
+  const fetchData = useCallback(async (): Promise<boolean> => {
+    if (!companyId) return false;
+    setIsLoading(true);
+
+    try {
+      const today = todayIsoStockholm();
+
+      // Overdue by the one rule (invoices/overdue), never a copy of it: a
+      // hand-written query here once missed the credit-note and open-remainder
+      // filters, so a credited kreditfaktura counted as an overdue invoice
+      // with its negative total (crm#1435).
+      const { deadlines: deadlineRows, overdue_invoices: overdueRows } =
+        await fetchDeadlinePage();
+
+      // What is still owed, in SEK, the same figure as the Att göra row: a
+      // partly paid invoice adds its remainder, and a foreign-currency one
+      // with no stored SEK amount is counted in the attn line instead.
+      const overdue = summarizeOverdueInvoices(overdueRows, today);
+
+      setDeadlines(deadlineRows);
+      setOverdueInvoices({
+        count: overdue?.count ?? 0,
+        total: overdue?.remaining_sek ?? 0,
+        unconverted: overdue?.unconverted_count ?? 0,
+      });
+      setLoadFailed(false);
+      return true;
+    } catch {
+      setLoadFailed(true);
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [companyId]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleGenerateSystemDeadlines = async () => {
+    setIsGenerating(true);
+    try {
+      const response = await apiFetch("/tax-deadlines/generate", {
+        method: "POST",
+      }).catch(() => null);
+
+      // The request never reached the route (offline, connection reset), so
+      // point at the connection rather than the data.
+      if (!response) {
+        toast({
+          title: t("generate_failed_title"),
+          description: t("load_failed_description"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!response.ok) {
+        toast({
+          title: t("generate_failed_title"),
+          description: await describeFailure(response),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Only a malformed success body reaches the catch below now.
+      const result = await response.json();
+
+      if ((result.created ?? 0) === 0) {
+        // Nothing was generated: the tax settings are genuinely incomplete.
+        // The attn line turns into the pointer to them.
+        setGeneratedNone(true);
+        return;
+      }
+      setGeneratedNone(false);
+
+      toast({
+        title: t("generate_success_title"),
+        description: t("generate_success_description", {
+          count: result.created,
+        }),
+      });
+      fetchData();
+    } catch (error) {
+      toast({
+        title: t("generate_failed_title"),
+        description:
+          error instanceof Error ? getUserErrorMessage(error) : t("retry"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Returns whether the create landed. False keeps the form open with the
+  // user's input (handleFormSubmit only closes it on success); the toast above
+  // each return is the user's copy of why. Not a throw: DeadlineForm's submit
+  // wrapper has no catch, so a rejection here would escape as an unhandled
+  // promise rejection rather than control flow.
+  const handleDeadlineCreate = async (
+    data: DeadlineFormValues,
+  ): Promise<boolean> => {
+    const response = await apiFetch("/deadlines", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }).catch(() => null);
+
+    if (!response) {
+      // The request never reached the route (offline, connection reset), so
+      // point at the connection rather than the data.
+      toast({
+        title: t("create_failed_title"),
+        description: t("load_failed_description"),
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    if (!response.ok) {
+      toast({
+        title: t("create_failed_title"),
+        description: await describeFailure(response),
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    toast({
+      title: t("created_title"),
+      description: t("created_description"),
+    });
+
+    fetchData();
+    return true;
+  };
+
+  // "Ångra" on the marked-done toast. It lives here rather than inline in the
+  // toast so it gets the same treatment as every other mutation on this page:
+  // gated on res.ok, refetched, and answered with exactly one sentence. A
+  // Skatteverket deadline that is still marked done must never be reported as
+  // back on the list, and a failed undo must not look like a successful one.
+  const handleUndoComplete = useCallback(
+    async (deadline: Deadline) => {
+      const response = await apiFetch(`/deadlines/${deadline.id}/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // The target state, not a toggle: clicking undo twice, or undoing a row
+        // something else already un-ticked, must not re-complete the deadline.
+        body: JSON.stringify({ is_completed: false }),
+      }).catch(() => null);
+
+      // null: the request never completed (offline, connection reset). Nothing
+      // was undone, so point at the connection rather than the data.
+      if (!response) {
+        toast({
+          title: t("undo_failed"),
+          description: t("load_failed_description"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!response.ok) {
+        toast({
+          title: t("undo_failed"),
+          // The route knows why it refused (gone, read-only member); prefer its
+          // own message over generic retry copy.
+          description: await describeFailure(response),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Confirm only once the row is provably back. When the reload failed,
+      // the page already says so, and a success sentence here would
+      // describe a list the user is not looking at.
+      if (!(await fetchData())) return;
+
+      toast({ title: t("marked_not_done", { title: deadline.title }) });
+    },
+    [fetchData, toast, t],
+  );
+
+  const handleDeadlineToggle = async (deadline: Deadline) => {
+    const wasCompleted = deadline.is_completed;
+    const newCompleted = !wasCompleted;
+
+    const response = await apiFetch(`/deadlines/${deadline.id}/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_completed: newCompleted }),
+    }).catch(() => null);
+
+    if (!response) {
+      toast({
+        title: t("toggle_failed_title"),
+        description: t("load_failed_description"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!response.ok) {
+      toast({
+        title: t("toggle_failed_title"),
+        description: await describeFailure(response),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    fetchData();
+
+    if (newCompleted) {
+      toast({
+        title: t("marked_done", { title: deadline.title }),
+        action: (
+          <ToastAction
+            altText={t("undo")}
+            onClick={() => {
+              void handleUndoComplete(deadline);
+            }}
+          >
+            {t("undo")}
+          </ToastAction>
+        ),
+      });
+    } else {
+      toast({ title: t("marked_not_done", { title: deadline.title }) });
+    }
+  };
+
+  // Sends ONLY the form-managed fields: the PUT route whitelists to the same
+  // set, and posting a whole Deadline row from here would fabricate system
+  // fields (source, status, reminder_offsets) that only the whitelist drops.
+  // Returns whether the edit landed, same contract as create: false keeps the
+  // form open with the user's input instead of silently discarding it.
+  const handleDeadlineEdit = async (
+    id: string,
+    data: DeadlineFormValues,
+  ): Promise<boolean> => {
+    const response = await apiFetch(`/deadlines/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }).catch(() => null);
+
+    if (!response) {
+      toast({
+        title: t("update_failed_title"),
+        description: t("load_failed_description"),
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    if (!response.ok) {
+      toast({
+        title: t("update_failed_title"),
+        description: await describeFailure(response),
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    toast({
+      title: t("updated_title"),
+      description: t("updated_description"),
+    });
+
+    fetchData();
+    return true;
+  };
+
+  const handleDeadlineDelete = async (deadline: Deadline) => {
+    const response = await apiFetch(`/deadlines/${deadline.id}`, {
+      method: "DELETE",
+    }).catch(() => null);
+
+    if (!response) {
+      toast({
+        title: t("delete_failed_title"),
+        description: t("load_failed_description"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!response.ok) {
+      toast({
+        title: t("delete_failed_title"),
+        description: await describeFailure(response),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({ title: t("deleted_title") });
+    fetchData();
+  };
+
+  const handleFormSubmit = async (data: DeadlineFormValues) => {
+    const ok = editingDeadline
+      ? await handleDeadlineEdit(editingDeadline.id, data)
+      : await handleDeadlineCreate(data);
+    // On failure the handler has already toasted; leave the form open so the
+    // user's input survives a retry.
+    if (!ok) return;
+    setShowForm(false);
+    setEditingDeadline(null);
+  };
+
+  const openEdit = (deadline: Deadline) => {
+    setEditingDeadline(deadline);
+    setShowForm(true);
+  };
+
+  const pageHeader = (
+    <PageHeader
+      title={tNav("v3_deadlines")}
+      help={
+        <HelpPopover>
+          <p>{t("help_text")}</p>
+          <p className="mt-2">
+            <Link to="/settings/tax" className="underline underline-offset-2">
+              {t("generate_open_settings")}
+            </Link>
+          </p>
+        </HelpPopover>
+      }
+      action={
+        // The calendar subscription behind the ⋯, then the primary last.
+        <div className="flex items-center gap-2">
+          {ENABLED_EXTENSION_IDS.has("calendar") && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-toolbar"
+                  aria-label={tCommon("more_options")}
+                >
+                  <EllipsisHorizontalIcon className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link to="/settings/account">
+                    <CalendarIcon className="h-4 w-4" />
+                    {t("subscribe_calendar")}
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Button
+            size="toolbar"
+            onClick={() => setShowForm(true)}
+            disabled={!canWrite}
+            title={!canWrite ? t("read_only_tooltip") : undefined}
+          >
+            {canWrite ? (
+              <PlusIcon className="h-4 w-4" />
+            ) : (
+              <LockClosedIcon className="h-4 w-4" />
+            )}
+            {t("new_deadline")}
+          </Button>
+        </div>
+      }
+    />
+  );
+
+  if (isLoading) {
+    return (
+      <div className="space-y-8">
+        {pageHeader}
+        <LateReveal className="space-y-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex items-center gap-3 py-3">
+              <Skeleton className="h-7 w-7 rounded-full" />
+              <Skeleton className="h-4 w-48" />
+            </div>
+          ))}
+        </LateReveal>
+      </div>
+    );
+  }
+
+  // Statutory deadlines (moms, arbetsgivardeklaration, F-skatt) are generated
+  // from the company's tax settings - none present usually means those
+  // settings were never filled in, so point there instead of letting the page
+  // read as an empty manual todo list. One attn line per page: this setup
+  // nudge outranks the overdue-invoices note because it unlocks the page.
+  const hasSystemDeadlines = deadlines.some((d) => d.source === "system");
+
+  return (
+    <div className="space-y-8">
+      {pageHeader}
+
+      {loadFailed ? (
+        // A failed refresh keeps the rows and takes the page's one line;
+        // a failed first load says so in place of the list below.
+        deadlines.length > 0 ? (
+          <AttnLine
+            action={{
+              label: tCommon("retry"),
+              onClick: () => void fetchData(),
+            }}
+          >
+            {tCommon("refresh_failed")}
+          </AttnLine>
+        ) : null
+      ) : !hasSystemDeadlines && generatedNone ? (
+        <AttnLine
+          action={{ label: t("generate_open_settings"), href: "/settings/tax" }}
+        >
+          {t("generate_none_line")}
+        </AttnLine>
+      ) : !hasSystemDeadlines ? (
+        <AttnLine
+          action={
+            canWrite
+              ? {
+                  label: isGenerating ? t("generating") : t("generate_action"),
+                  onClick: () => {
+                    if (!isGenerating) void handleGenerateSystemDeadlines();
+                  },
+                }
+              : undefined
+          }
+        >
+          {t("no_system_deadlines")}
+        </AttnLine>
+      ) : euTradeCheckApplies && euTradeOff ? (
+        <AttnLine
+          action={{ label: t("eu_trade_off_action"), href: "/settings/tax" }}
+        >
+          {t("eu_trade_off")}
+        </AttnLine>
+      ) : overdueInvoices.count > 0 ? (
+        <AttnLine
+          action={{
+            label: t("overdue_invoices_action"),
+            href: "/invoices?status=overdue",
+          }}
+        >
+          {t("overdue_invoices", { count: overdueInvoices.count })} ·{" "}
+          {formatCurrency(overdueInvoices.total)}
+          {overdueInvoices.unconverted > 0
+            ? ` ${t("overdue_invoices_fx", { count: overdueInvoices.unconverted })}`
+            : ""}
+          .
+        </AttnLine>
+      ) : null}
+
+      {loadFailed && deadlines.length === 0 ? (
+        <LoadError
+          title={t("load_failed_title")}
+          description={t("load_failed_description")}
+          onRetry={() => void fetchData()}
+        />
+      ) : (
+        <DeadlineList
+          deadlines={deadlines}
+          onDeadlineToggle={handleDeadlineToggle}
+          onDeadlineEdit={openEdit}
+        />
+      )}
+
+      <DeadlineForm
+        open={showForm}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowForm(false);
+            setEditingDeadline(null);
+          }
+        }}
+        onSubmit={handleFormSubmit}
+        onDelete={
+          !canWrite
+            ? undefined
+            : (deadline) => {
+                if (deadline.id) {
+                  const full = deadlines.find((d) => d.id === deadline.id);
+                  if (full) void handleDeadlineDelete(full);
+                }
+              }
+        }
+        initialData={editingDeadline || undefined}
+        customers={customers}
+      />
+    </div>
+  );
+}

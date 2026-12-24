@@ -1293,6 +1293,8 @@ import type {
   RattelseLogData,
   RattelseLogErrors,
   RattelseLogResponses,
+  ReadPageData,
+  ReadPageResponses,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntAgentHandoffResponses,
   ReceiptHuntRunData,
@@ -15058,6 +15060,22 @@ export const createDeadline = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/deadlines",
+    ...options,
+  });
+
+/**
+ * The deadlines and overdue invoices of the Viktiga datum page
+ *
+ * Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,
+ * source_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,
+ * the deadlines by due date. Either read failing fails both, as the page's Promise.all did.
+ */
+export const readPage = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadPageData, ThrowOnError>,
+): RequestResult<ReadPageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ReadPageResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines/page",
     ...options,
   });
 
