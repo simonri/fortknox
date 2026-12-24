@@ -44,6 +44,7 @@ from api.tests.purchasing.si_fakes import (
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 __all__ = ["seams"]
@@ -717,7 +718,28 @@ async def test_books_a_privately_paid_invoice_as_the_owners_utlagg_ab_2893(
   assert len(payments) == 1
   assert str(payments[0]["journal_entry_id"]) == claim_entry
   assert payments[0]["amount"] == 500
+  assert (payments[0]["link_basis"], payments[0]["link_evidence"]) == ("user_created", None)
   assert seams.link_calls == []
+
+
+async def test_a_privately_paid_invoice_stands_when_its_payment_row_cannot_be_written(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  # Not in the TS suite: the claim's verifikat is the payment, so the refused row is logged and the invoice kept.
+  await stub_registration(session, company, user, supplier={"name": "Pressbyrån"}, arrival=12)
+  await set_entity(session, company, "aktiebolag")
+  await session.execute(text("ALTER TABLE supplier_invoice_payments ADD CONSTRAINT refuse_payment CHECK (false) NOT VALID"))
+  with capture_logs() as logs:
+    res = await client.post(BASE, json=privately_paid_body())
+  assert res.status_code == 200
+  invoice = await inserted_invoice(session, company)
+  assert invoice is not None
+  assert str(invoice["payment_journal_entry_id"]) == seams.entry_ids[0]
+  assert await rows(session, "SELECT id FROM supplier_invoice_payments WHERE supplier_invoice_id = :i", i=invoice["id"]) == []
+  [logged] = [entry for entry in logs if entry["event"] == "privately paid invoice: payment row not written"]
+  assert logged["log_level"] == "error"
+  assert logged["invoiceId"] == str(invoice["id"])
+  assert "refuse_payment" in logged["error"]
 
 
 async def test_enskild_firma_owner_claim_is_an_egen_insattning_on_2018_and_the_typed_name_travels(

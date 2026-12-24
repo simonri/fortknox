@@ -1,7 +1,7 @@
 """The VAT of a received document (a supplier invoice, or a self-billing invoice a customer issued in our name), per rate,
 the way the document states it: port of allocateDocumentVat and statedVatTolerance of src/lib/vat/document-vat.ts.
 Behaving stub, the TS body (PLAN 4.10), needed by purchasing.delta.10 (supplier_invoices.create); vat.api.02 ports the
-file's suite and statedVatFromExtraction.
+file's suite and statedVatFromExtraction. Pinned to the TS by tests/parity/vat/test_parity_document_vat.py.
 
 Rounding VAT per line and summing the rounded lines drifts from the document, which computes the VAT on the
 beskattningsunderlag per rate (ML 17 kap. 24 § p.9 and 11; EN 16931 BR-CO-17; crm#1367). So the VAT of each rate is either

@@ -728,7 +728,7 @@ async def create_supplier_invoice(
         {"id": invoice_id, "c": company},
       )
       # Mirror the payment in supplier_invoice_payments so AR/AP and payment-history queries stay consistent.
-      await insert_rows(
+      recorded = await insert_rows(
         session,
         "supplier_invoice_payments",
         {
@@ -741,8 +741,16 @@ async def create_supplier_invoice(
           "exchange_rate_difference": 0,
           "journal_entry_id": payment_journal_entry_id,
           "notes": f"Utlägg, betalat privat av {claim['claimant_name']}",
+          # Registered as paid privately in the same act that booked the claim.
+          **link_basis_columns("user_created"),
         },
+        returning="id",
       )
+      if recorded.error is not None or recorded.first is None:
+        # The claim's verifikat is the payment and it stands; the row is what the reversal and the kontantmetod cut-off
+        # read, so it must be seen.
+        reason = db_message(recorded.error) if recorded.error is not None else "no_row_returned"
+        log.error("privately paid invoice: payment row not written", error=reason, invoiceId=invoice_id)
     if inbox_item is not None:
       await update_rows(
         session,
