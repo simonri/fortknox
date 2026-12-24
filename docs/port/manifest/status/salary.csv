@@ -893,3 +893,7 @@ files,src/components/salary/VacationLiabilityConfirmDialog.tsx,done,"apps/web/sr
 files,src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx; tests: ShiftPremiumRuleDialog.test.tsx (Fortknox-only, 8 cases)"
 stubs,web:apps/web/src/components/salary/PaySalaryViaBankDialog.tsx,done,replaced by the full port (salary.web.05)
 stubs,web:apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx,done,replaced by the full port (salary.web.05)
+files,src/components/salary/premium-rules/ShiftPremiumRulesList.tsx,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRulesList.tsx; tests: ShiftPremiumRulesPanel.test.tsx (Fortknox-only, 14 cases with the panel)"
+files,src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx over the served /salary/premium-rules routes; tests: ShiftPremiumRulesPanel.test.tsx (Fortknox-only, 14 cases with the list)"
+stubs,web:apps/web/src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx,done,replaced by the full port (salary.web.05)
+chunks,salary.web.05,done,"all 11 file rows closed (6 ported early by salary.delta.01 and .03, part 1: 3, part 2: 2; ForaReportDialog and RunFoldSection compared to f55bc8614 again, no difference); no test files in the chunk"
