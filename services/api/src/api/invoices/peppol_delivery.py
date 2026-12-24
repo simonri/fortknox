@@ -3,8 +3,8 @@ delivery records.
 
 Accounted read peppol_deliveries with the service role (the table is not granted to authenticated) after the caller
 had established membership; the request session reads it here, with the company filter explicit. The lifecycle RPCs
-(stage_peppol_delivery*, record_peppol_delivery_event, record_peppol_delivery_evidence,
-list_peppol_delivery_summaries) are the peppol module's (api.peppol.service).
+(stage_peppol_delivery*, record_peppol_delivery_event, record_peppol_delivery_evidence) are the peppol module's
+(api.peppol.service).
 """
 
 import hashlib
@@ -80,7 +80,7 @@ async def stage_peppol_delivery_as_actor(
 
 
 async def list_peppol_deliveries_for_invoice(session: AsyncSession, company_id: UUID | str, invoice_id: str) -> list[dict[str, Any]]:
-  """The deliveries of one invoice, newest first. Same columns as list_peppol_delivery_summaries: never the XML."""
+  """The deliveries of one invoice, newest first. Never the XML payload."""
   try:
     rows = await session.execute(
       text(f"""
@@ -145,18 +145,6 @@ def _rpc_error_message(err: Exception) -> str:
     return pg_error_message(err)
   message = getattr(err, "message", None)
   return message if isinstance(message, str) else str(err)
-
-
-async def list_peppol_delivery_summaries(session: AsyncSession, company_id: UUID | str, invoice_id: str) -> list[dict[str, Any]]:
-  """listPeppolDeliverySummaries: the list_peppol_delivery_summaries RPC (a member's read of one invoice's
-  deliveries, never the XML)."""
-  try:
-    data = await peppol_service.list_peppol_delivery_summaries(session, company_id=company_id, invoice_id=invoice_id)
-  except PortStub:
-    raise
-  except Exception as e:
-    raise RuntimeError(f"Failed to list Peppol deliveries: {_rpc_error_message(e)}") from e
-  return list(data or [])
 
 
 async def persist_verified_peppol_event(session: AsyncSession, company_id: UUID | str, event: PeppolVerifiedEvent) -> dict[str, Any]:
