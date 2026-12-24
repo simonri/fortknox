@@ -11,8 +11,7 @@ exactly one event linked; a failed event or link write still posts under shadow 
 number is drawn under strict.
 
 The TS's PostgREST shim and its grammar assertion have no counterpart: the doors run on the test's session. The route
-runs over HTTP as the signed-in owner. closing's periodisering calculators are their TS bodies
-(test_accruals_route_engine_input.py) for as long as closing's own are stubs. Amounts are dumped through trim_scale
+runs over HTTP as the signed-in owner. Amounts are dumped through trim_scale
 (numeric '1000.0' and '1000' are the same amount), and the schedules are listed in the order the flows made them, which
 the TS read from created_at: one transaction has one now().
 """
@@ -38,13 +37,10 @@ from api.bookkeeping.accruals_service import (
 )
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
-from api.closing import service as closing
 from api.common.db import DBContext, set_session_context
 from api.models.user import User
 from api.settings import settings
-from api.tests.bookkeeping.test_accruals_route_engine_input import propose_audit_fee, propose_manual_accrued, propose_manual_prepaid, propose_revenue_deferral
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_fiscal_period, scalar, set_active_company
-from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -522,9 +518,7 @@ async def refuses(seed: Seed, flow: Flow, match: str) -> None:
 
 
 @pytest.fixture
-def world(session: AsyncSession, client: httpx.AsyncClient, user: User, monkeypatch: pytest.MonkeyPatch) -> World:
-  for body in (propose_audit_fee, propose_manual_prepaid, propose_manual_accrued, propose_revenue_deferral):
-    fake_while_stubbed(monkeypatch, closing, body.__name__, body, {})
+def world(session: AsyncSession, client: httpx.AsyncClient, user: User) -> World:
   return World(session, client, user.id)
 
 

@@ -2213,7 +2213,7 @@ src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,banking,4,66,done,cases
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,banking,8,72,done,banking.api.13: services/api/src/api/tests/banking/test_sync_hold_message.py and vitest apps/web/src/lib/bank-sync/sync-hold-message.test.ts; cases 8/8
 src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,16,241,delta,delta b0b481b9d..f55bc8614: +172/-5; cases 9/9 services/api/src/api/tests/purchasing/test_bankgiro.py
 src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,45,249,delta,delta b0b481b9d..f55bc8614: +31/-0; cases 41/41 services/api/src/api/tests/purchasing/test_bankgiro.py
-src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,todo,
+src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
 src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,32,723,todo,
 src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,11,118,todo,
@@ -2242,12 +2242,12 @@ src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,tod
 src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,todo,
 src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,todo,
 src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,todo,
-src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,todo,
-src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,todo,
-src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133,todo,
+src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
+src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
+src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
 src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,todo,
-src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,todo,
-src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,todo,
+src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
+src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
 src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,todo,
 src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,todo,
 src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,todo,
@@ -2279,7 +2279,7 @@ src/lib/bokslut/arsredovisning/__tests__/narrative-service.test.ts,test,closing,
 src/lib/bokslut/arsredovisning/__tests__/note-overrides.test.ts,test,closing,5,57,todo,
 src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,test,closing,8,153,todo,
 src/lib/bokslut/arsredovisning/__tests__/parent-company-identifier.test.ts,test,closing,4,37,todo,
-src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,test,closing,7,54,todo,
+src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,test,closing,7,54,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/profile-service.test.ts,test,closing,8,196,todo,
 src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,test,closing,5,64,todo,
 src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,test,closing,7,72,todo,
@@ -2294,7 +2294,7 @@ src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,
 src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,325,todo,
 src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,todo,
 src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,todo,
-src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,todo,
+src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
 src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,closing,20,300,todo,
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,9,259,todo,

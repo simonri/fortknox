@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/accruals/auto-detect.ts (closing.api.01): the suggestion shape the
-// periodisering page (bookkeeping.web.02) renders. Closing replaces it with its port.
-// Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The suggestion shape of Accounted's src/lib/bokslut/accruals/auto-detect.ts, which the periodisering page renders;
+// the detection is the API's (services/api/src/api/closing/accruals/auto_detect.py).
 
 import type { EntityType } from "@/types";
 

@@ -1,12 +1,39 @@
-"""Closing services. Stubs for the parts other modules need before closing is ported (PLAN 4.10)."""
+"""Closing services other modules import: the ported ones re-exported from their submodules, and stubs for the parts
+closing has not ported yet (PLAN 4.10)."""
 
 from typing import Annotated, Any, Literal
 
+from api.closing.accruals.accrual_detector import (
+  build_accruals_proposal,
+  propose_accrued_interest,
+  propose_accrued_utility,
+  propose_audit_fee,
+  propose_manual_accrued,
+  propose_manual_prepaid,
+  propose_revenue_deferral,
+  propose_vacation_liability_change,
+)
+from api.closing.accruals.auto_detect import detect_periodisering
+from api.closing.asset_acquisition_type import ASSET_ACQUISITION_TYPES
 from api.common.api_schemas.enums import K3ComponentSchema
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.port_stub import PortStub
+from api.common.shared_types import AssetAcquisitionType
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, uuid, zod_refine
+
+__all__ = [
+  "ASSET_ACQUISITION_TYPES",
+  "build_accruals_proposal",
+  "detect_periodisering",
+  "propose_accrued_interest",
+  "propose_accrued_utility",
+  "propose_audit_fee",
+  "propose_manual_accrued",
+  "propose_manual_prepaid",
+  "propose_revenue_deferral",
+  "propose_vacation_liability_change",
+]
 
 # src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS 2026-11-15 ruling 1:
 # copied verbatim for bookkeeping.api.03's template-accounts-exist check, pinned by
@@ -208,53 +235,6 @@ async def save_tax_depreciation_election(session: Any, company_id: Any, user_id:
   raise PortStub("src/lib/bokslut/assets/tax-depreciation-service.ts:saveTaxDepreciationElection")
 
 
-_ACCRUALS = "src/lib/bokslut/accruals/accrual-detector.ts:"
-
-
-async def build_accruals_proposal(session: Any, company_id: Any, fiscal_period_id: str, *, employee_detail: bool = False) -> dict[str, Any]:
-  """`employee_detail` is the TS's `options.employeeDetail`: the per-employee days x day value on the card."""
-  raise PortStub(_ACCRUALS + "buildAccrualsProposal")
-
-
-async def detect_periodisering(session: Any, company_id: Any, fiscal_period_id: str, *, entity_type: Any) -> list[Any]:
-  raise PortStub("src/lib/bokslut/accruals/auto-detect.ts:detectPeriodisering")
-
-
-async def propose_vacation_liability_change(session: Any, company_id: Any, fiscal_period_id: str, *, closing_date: str) -> Any:
-  """An AccrualProposal {label, lines, reverses_on, ...} or None."""
-  raise PortStub(_ACCRUALS + "proposeVacationLiabilityChange")
-
-
-def propose_audit_fee(input_: dict[str, Any]) -> Any:
-  """input: amount, closing_date, liability_account."""
-  raise PortStub(_ACCRUALS + "proposeAuditFee")
-
-
-def propose_manual_prepaid(input_: dict[str, Any]) -> Any:
-  """input: amount, expense_account, prepaid_account, description, closing_date."""
-  raise PortStub(_ACCRUALS + "proposeManualPrepaid")
-
-
-def propose_manual_accrued(input_: dict[str, Any]) -> Any:
-  """input: amount, expense_account, accrued_account, description, closing_date."""
-  raise PortStub(_ACCRUALS + "proposeManualAccrued")
-
-
-def propose_revenue_deferral(input_: dict[str, Any]) -> Any:
-  """input: amount, revenue_account, deferred_account, description, closing_date."""
-  raise PortStub(_ACCRUALS + "proposeRevenueDeferral")
-
-
-def propose_accrued_interest(input_: dict[str, Any]) -> Any:
-  """input: amount, expense_account, accrued_account, description, closing_date."""
-  raise PortStub(_ACCRUALS + "proposeAccruedInterest")
-
-
-def propose_accrued_utility(input_: dict[str, Any]) -> Any:
-  """input: amount, expense_account, accrued_account, description, closing_date."""
-  raise PortStub(_ACCRUALS + "proposeAccruedUtility")
-
-
 async def build_dispositions_proposal(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
   raise PortStub("src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal")
 
@@ -426,7 +406,6 @@ _ASSETS = "src/lib/bokslut/assets/"
 
 type AssetCategory = Literal["immaterial", "building", "land", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
 type WritableDepreciationMethod = Literal["linear"]
-type AssetAcquisitionType = Literal["purchase", "business_acquisition", "merger", "reclassification"]
 type AssetDisposalType = Literal["sale", "scrap", "business_transfer"]
 type AssetDisposalVatTreatment = Literal["standard_25", "reverse_charge", "export", "exempt"]
 
@@ -435,8 +414,6 @@ ASSET_CATEGORIES: tuple[str, ...] = ("immaterial", "building", "land", "land_imp
 DEPRECIATION_METHODS: tuple[str, ...] = ("linear",)
 ASSET_DISPOSAL_TYPES: tuple[str, ...] = ("sale", "scrap", "business_transfer")
 ASSET_DISPOSAL_VAT_TREATMENTS: tuple[str, ...] = ("standard_25", "reverse_charge", "export", "exempt")
-# acquisition-type.ts ASSET_ACQUISITION_TYPES.
-ASSET_ACQUISITION_TYPES: tuple[str, ...] = ("purchase", "business_acquisition", "merger", "reclassification")
 
 # asset-service.ts BAS_RANGES_BY_CATEGORY: the legitimate account span per category, [from, to] inclusive.
 BAS_RANGES_BY_CATEGORY: dict[str, dict[str, tuple[str, str]]] = {

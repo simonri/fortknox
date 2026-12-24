@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/accruals/types.ts (closing.api.01): the whole file is types, copied
-// for the year-end accruals step and the periodisering page (bookkeeping.web.02). Closing replaces it with its port.
-// Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Web copy of Accounted's src/lib/bokslut/accruals/types.ts, the whole file; the API's is
+// services/api/src/api/closing/accruals/types.py.
 
 import type { CreateJournalEntryLineInput } from "@/types";
 

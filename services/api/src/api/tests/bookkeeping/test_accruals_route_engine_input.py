@@ -3,9 +3,8 @@
 Posting port, step 2g: what POST accruals (the year-end wizard's periodiseringar) hands the engine, recorded call by
 call and compared with Accounted's committed fixture (fixtures/accruals_route.engine-input.json, copied verbatim),
 which was taken before the route went through the port. Every argument of create_journal_entry is recorded, so an
-extra argument or a changed input fails here. The calculators are closing's: while its stubs still raise PortStub they
-are their TS bodies (accrual-detector.ts) here, except the semesterlöneskuld's, which reads the payroll and is faked
-with a fixed proposal as the TS mocked it. The period is a real row; the ids recorded are mapped to the fixture's.
+extra argument or a changed input fails here. The calculators are closing's own, except the semesterlöneskuld's, which reads the
+payroll and is faked with a fixed proposal as the TS mocked it. The period is a real row; the ids recorded are mapped to the fixture's.
 
 The TS's other three cases run the scenarios with POSTING_EVENTS=shadow (the event link, a refused event write, the
 business terms of each event).
@@ -13,7 +12,6 @@ business terms of each event).
 
 import json
 import re
-from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -24,12 +22,11 @@ from api.agent.commit_scope import run_in_operation_commit
 from api.bookkeeping import engine
 from api.bookkeeping import year_end_endpoints as routes
 from api.closing import service as closing
+from api.common.js_json import to_js_value
 from api.models.user import User
-from api.money import js_math_round, to_double
 from api.settings import settings
 from api.tests.bookkeeping.conftest import insert_period, refuse_writes
 from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, without_event_links
-from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -85,119 +82,12 @@ VACATION_PROPOSAL = {
 }
 
 
-# ── accrual-detector.ts, the calculators the TS ran for real ──────────────────────────────────────────────────
-
-
-def _next_day(iso: str) -> str:
-  return (date.fromisoformat(iso) + timedelta(days=1)).isoformat()
-
-
-def _round(amount: Any) -> int:
-  return int(js_math_round(to_double(amount)))
-
-
-def propose_audit_fee(input_: dict[str, Any]) -> dict[str, Any] | None:
-  amount = _round(input_["amount"])
-  if amount <= 0:
-    return None
-  liability_account = input_.get("liability_account") or "2992"
-  is_bokslut = liability_account == "2991"
-  expense_account = "6590" if is_bokslut else "6420"
-  return {
-    "kind": "audit_fee",
-    "label": "Beräknat arvode för bokslut" if is_bokslut else "Beräknat arvode för revision",
-    "description": f"Debet {expense_account}, kredit {liability_account}. Vänds vid faktura nästa år.",
-    "amount": amount,
-    "lines": [
-      {
-        "account_number": expense_account,
-        "debit_amount": amount,
-        "credit_amount": 0,
-        "line_description": "Beräknat bokslutarvode" if is_bokslut else "Beräknat revisionsarvode",
-      },
-      {
-        "account_number": liability_account,
-        "debit_amount": 0,
-        "credit_amount": amount,
-        "line_description": "Beräknat arvode bokslut" if is_bokslut else "Beräknat arvode revision",
-      },
-    ],
-    "reverses_on": _next_day(input_["closing_date"]),
-    "warnings": [],
-  }
-
-
-def propose_manual_prepaid(input_: dict[str, Any]) -> dict[str, Any] | None:
-  amount = _round(input_["amount"])
-  if amount <= 0:
-    return None
-  description = input_["description"]
-  return {
-    "kind": "manual_prepaid_expense",
-    "label": f"Förutbetald kostnad: {description}",
-    "amount": amount,
-    "lines": [
-      {"account_number": input_["prepaid_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Förutbetald: {description}"},
-      {"account_number": input_["expense_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Periodisering ut: {description}"},
-    ],
-    "reverses_on": _next_day(input_["closing_date"]),
-    "warnings": [],
-  }
-
-
-def propose_manual_accrued(input_: dict[str, Any]) -> dict[str, Any] | None:
-  amount = _round(input_["amount"])
-  if amount <= 0:
-    return None
-  description = input_["description"]
-  return {
-    "kind": "manual_accrued_expense",
-    "label": f"Upplupen kostnad: {description}",
-    "amount": amount,
-    "lines": [
-      {"account_number": input_["expense_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Periodisering in: {description}"},
-      {"account_number": input_["accrued_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Upplupen: {description}"},
-    ],
-    "reverses_on": _next_day(input_["closing_date"]),
-    "warnings": [],
-  }
-
-
-def propose_revenue_deferral(input_: dict[str, Any]) -> dict[str, Any] | None:
-  amount = _round(input_["amount"])
-  if amount <= 0:
-    return None
-  description = input_["description"]
-  return {
-    "kind": "deferred_revenue",
-    "label": f"Förutbetald intäkt: {description}",
-    "description": f"Debet {input_['revenue_account']}, kredit {input_['deferred_account']}. Vänds vid årsskiftet.",
-    "amount": amount,
-    "lines": [
-      {"account_number": input_["revenue_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Periodisering intäkt ut: {description}"},
-      {"account_number": input_["deferred_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Förutbetald intäkt: {description}"},
-    ],
-    "reverses_on": _next_day(input_["closing_date"]),
-    "warnings": [],
-  }
-
-
-def propose_accrued_interest(input_: dict[str, Any]) -> dict[str, Any] | None:
-  base = propose_manual_accrued(input_)
-  return None if base is None else {**base, "kind": "accrued_interest", "label": f"Upplupen ränta: {input_['description']}"}
-
-
-def propose_accrued_utility(input_: dict[str, Any]) -> dict[str, Any] | None:
-  base = propose_manual_accrued(input_)
-  return None if base is None else {**base, "kind": "accrued_utility", "label": f"Upplupen förbrukning: {input_['description']}"}
-
-
 # ── the recorded runs ────────────────────────────────────────────────────────────────────────────────────────
 
 
 def _as_recorded(value: Any, ids: dict[str, str]) -> Any:
   """The call as JSON records it, with this run's company, user and period ids as the fixture's."""
-  text = json.dumps(value, default=str, ensure_ascii=False)
+  text = json.dumps(to_js_value(value), default=str, ensure_ascii=False)
   for real, recorded in ids.items():
     text = text.replace(real, recorded)
   return json.loads(text)
@@ -205,16 +95,6 @@ def _as_recorded(value: Any, ids: dict[str, str]) -> Any:
 
 @pytest.fixture
 def calculators(monkeypatch: pytest.MonkeyPatch) -> None:
-  for name, body in [
-    ("propose_audit_fee", propose_audit_fee),
-    ("propose_manual_prepaid", propose_manual_prepaid),
-    ("propose_manual_accrued", propose_manual_accrued),
-    ("propose_revenue_deferral", propose_revenue_deferral),
-    ("propose_accrued_interest", propose_accrued_interest),
-    ("propose_accrued_utility", propose_accrued_utility),
-  ]:
-    fake_while_stubbed(monkeypatch, closing, name, body, {})
-
   async def vacation(*args: Any, **kwargs: Any) -> dict[str, Any]:
     return VACATION_PROPOSAL
 

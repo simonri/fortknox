@@ -1,0 +1,143 @@
+"""Closing queries: the reads of the year-end accruals (lib/bokslut/accruals)."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload, selectinload
+
+from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
+from api.models.bookkeeping import AccrualSchedule, FiscalPeriod
+from api.models.invoicing import Invoice
+from api.models.purchasing import SupplierInvoice
+from api.models.tenancy import Company
+
+
+@dataclass(frozen=True)
+class PeriodRow:
+  id: str
+  name: str
+  period_start: str
+  period_end: str
+
+
+@dataclass(frozen=True)
+class AccrualCandidate:
+  """An invoice of the period as the periodisering detector reads it, customer and supplier invoices alike."""
+
+  id: str
+  number: str | None
+  subtotal: Decimal
+  currency: str | None
+  subtotal_sek: Decimal | None
+  notes: str | None
+  party_name: str | None
+  item_descriptions: tuple[str, ...]
+  # Supplier invoices only: a customer invoice carries no expense accounts.
+  item_accounts: tuple[str, ...] = ()
+
+
+async def fiscal_period(session: AsyncSession, company_id: UUID, fiscal_period_id: Any) -> PeriodRow | None:
+  """The company's fiscal period, None when it is not there or cannot be read (an id that is no uuid included): the
+  callers answer both alike."""
+  try:
+    period_id = UUID(str(fiscal_period_id))
+    async with session.begin_nested():
+      row = (
+        await session.execute(
+          select(FiscalPeriod.id, FiscalPeriod.name, FiscalPeriod.period_start, FiscalPeriod.period_end).where(
+            FiscalPeriod.id == period_id, FiscalPeriod.company_id == company_id
+          )
+        )
+      ).one_or_none()
+  except (ValueError, SQLAlchemyError):
+    return None
+  return PeriodRow(str(row.id), row.name, row.period_start.isoformat(), row.period_end.isoformat()) if row else None
+
+
+async def company_accounting_framework(session: AsyncSession, company_id: UUID) -> str | None:
+  """companies.accounting_framework, None when it cannot be read."""
+  try:
+    async with session.begin_nested():
+      return (await session.execute(select(Company.accounting_framework).where(Company.id == company_id))).scalar_one_or_none()
+  except SQLAlchemyError:
+    return None
+
+
+async def invoices_with_accrual_schedule(session: AsyncSession, company_id: UUID) -> tuple[set[str], set[str]]:
+  """(customer invoice ids, supplier invoice ids) that a löpande accrual schedule already periodises. A cancelled
+  schedule does not count: its invoice was credited."""
+  rows = (
+    await session.execute(
+      select(AccrualSchedule.invoice_id, AccrualSchedule.supplier_invoice_id).where(
+        AccrualSchedule.company_id == company_id, AccrualSchedule.status != "cancelled"
+      )
+    )
+  ).all()
+  return {str(row.invoice_id) for row in rows if row.invoice_id}, {str(row.supplier_invoice_id) for row in rows if row.supplier_invoice_id}
+
+
+async def accrual_candidate_invoices(session: AsyncSession, company_id: UUID, period_start: str, period_end: str) -> Sequence[AccrualCandidate]:
+  """Customer invoices dated within the period that are really issued (owed or paid). Drafts have not moved through the
+  engine; proformas, delivery notes and quotes are never booked, so there is no revenue to periodise."""
+  rows = await session.scalars(
+    select(Invoice)
+    .options(joinedload(Invoice.customer), selectinload(Invoice.items))
+    .where(
+      Invoice.company_id == company_id,
+      Invoice.document_type == "invoice",
+      Invoice.invoice_date.between(date.fromisoformat(period_start), date.fromisoformat(period_end)),
+      Invoice.status.in_([*OWED_INVOICE_STATUSES, "paid"]),
+    )
+    .order_by(Invoice.invoice_date, Invoice.id)
+  )
+  return [
+    AccrualCandidate(
+      id=str(row.id),
+      number=row.invoice_number,
+      subtotal=row.subtotal or Decimal(0),
+      currency=row.currency,
+      subtotal_sek=row.subtotal_sek,
+      notes=row.notes,
+      party_name=row.customer.name if row.customer else None,
+      item_descriptions=tuple(item.description for item in sorted(row.items, key=lambda item: item.sort_order or 0)),
+    )
+    for row in rows
+  ]
+
+
+async def accrual_candidate_supplier_invoices(session: AsyncSession, company_id: UUID, period_start: str, period_end: str) -> Sequence[AccrualCandidate]:
+  """Supplier invoices dated within the period that are approved or paid (their registration entry exists)."""
+  rows = await session.scalars(
+    select(SupplierInvoice)
+    .options(joinedload(SupplierInvoice.supplier), selectinload(SupplierInvoice.items))
+    .where(
+      SupplierInvoice.company_id == company_id,
+      SupplierInvoice.invoice_date.between(date.fromisoformat(period_start), date.fromisoformat(period_end)),
+      SupplierInvoice.status.in_(["approved", "partially_paid", "paid"]),
+    )
+    .order_by(SupplierInvoice.invoice_date, SupplierInvoice.id)
+  )
+  candidates = []
+  for row in rows:
+    items = sorted(row.items, key=lambda item: item.sort_order)
+    candidates.append(
+      AccrualCandidate(
+        id=str(row.id),
+        number=row.supplier_invoice_number,
+        subtotal=row.subtotal or Decimal(0),
+        currency=row.currency,
+        subtotal_sek=row.subtotal_sek,
+        notes=row.notes,
+        party_name=row.supplier.name if row.supplier else None,
+        item_descriptions=tuple(item.description for item in items),
+        item_accounts=tuple(item.account_number for item in items),
+      )
+    )
+  return candidates

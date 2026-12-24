@@ -32,7 +32,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
 from api.common.file_response import file_response
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
-from api.common.js_json import json_parse
+from api.common.js_json import json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import (
@@ -547,7 +547,7 @@ async def accruals_preview(ctx: RouteContext, period_id: str) -> Response:
       # Auto-detect is best-effort: a malformed invoice description must not break the preflight.
       ctx.log.warning("auto-detect failed", error=str(err))
       auto_detected = []
-    return JSONResponse({"data": {**proposal, "autoDetected": auto_detected}})
+    return JSONResponse({"data": to_js_value({**proposal, "autoDetected": auto_detected})})
   except Exception as err:
     if _not_found(err):
       return error_response_from_code("PERIOD_NOT_FOUND", ctx.log, request_id=ctx.request_id)

@@ -6,10 +6,10 @@
 
 What the TS mocked (closing's proposal builders and depreciation services, getCompanyEntityType, the checklist service,
 the engine's createJournalEntry) is replaced with monkeypatch; the closing functions the TS ran for real
-(proposeManualAccrued / proposeManualPrepaid) are their TS bodies, used while closing's stubs still raise PortStub.
+(proposeManualAccrued / proposeManualPrepaid) run for real here too.
 """
 
-from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -20,9 +20,8 @@ from api.closing import service as closing
 from api.common.refusal import coded_refusal
 from api.companies import context as company_context
 from api.models.user import User
-from api.money import js_math_round, to_double
 from api.tests.bookkeeping.conftest import anonymous, insert_period
-from api.tests.tenancy.conftest import fake_while_stubbed, make_company
+from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -53,48 +52,6 @@ def replace(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, *, returns:
 # ── /accruals ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def _next_day(iso: str) -> str:
-  return (date.fromisoformat(iso) + timedelta(days=1)).isoformat()
-
-
-def propose_manual_accrued(input_: dict[str, Any]) -> dict[str, Any] | None:
-  """accrual-detector.ts proposeManualAccrued."""
-  amount = int(js_math_round(to_double(input_["amount"])))
-  if amount <= 0:
-    return None
-  description = input_["description"]
-  return {
-    "kind": "manual_accrued_expense",
-    "label": f"Upplupen kostnad: {description}",
-    "amount": amount,
-    "lines": [
-      {"account_number": input_["expense_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Periodisering in: {description}"},
-      {"account_number": input_["accrued_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Upplupen: {description}"},
-    ],
-    "reverses_on": _next_day(input_["closing_date"]),
-    "warnings": [],
-  }
-
-
-def propose_manual_prepaid(input_: dict[str, Any]) -> dict[str, Any] | None:
-  """accrual-detector.ts proposeManualPrepaid."""
-  amount = int(js_math_round(to_double(input_["amount"])))
-  if amount <= 0:
-    return None
-  description = input_["description"]
-  return {
-    "kind": "manual_prepaid_expense",
-    "label": f"Förutbetald kostnad: {description}",
-    "amount": amount,
-    "lines": [
-      {"account_number": input_["prepaid_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Förutbetald: {description}"},
-      {"account_number": input_["expense_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Periodisering ut: {description}"},
-    ],
-    "reverses_on": _next_day(input_["closing_date"]),
-    "warnings": [],
-  }
-
-
 SNAPSHOT = {"notices": [], "fiscalPeriod": {"id": "period-1", "name": "FY 2025", "period_start": "2025-01-01", "period_end": "2025-12-31"}, "proposals": []}
 ACCRUED = {"kind": "manual_accrued_expense", "amount": 5000, "expense_account": "5010", "accrued_account": "2990", "description": "Hyra december"}
 
@@ -107,8 +64,6 @@ def accruals(monkeypatch: pytest.MonkeyPatch) -> dict[str, Calls]:
     "entity": replace(monkeypatch, company_context, "get_company_entity_type", returns="aktiebolag"),
     "create": replace(monkeypatch, engine, "create_journal_entry", returns={"id": "je-1"}),
   }
-  fake_while_stubbed(monkeypatch, closing, "propose_manual_accrued", propose_manual_accrued, {})
-  fake_while_stubbed(monkeypatch, closing, "propose_manual_prepaid", propose_manual_prepaid, {})
   return calls
 
 
@@ -157,6 +112,17 @@ class TestAccrualsPreview:
     res = await client.get("/bookkeeping/fiscal-periods/period-1/accruals")
     assert res.status_code == 200
     assert res.json()["data"]["autoDetected"] == []
+
+  async def test_writes_the_proposals_amounts_as_json_numbers(
+    self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    proposal = closing.propose_manual_accrued({**ACCRUED, "closing_date": "2025-12-31"})
+    replace(monkeypatch, closing, "build_accruals_proposal", returns={**SNAPSHOT, "proposals": [proposal]})
+    replace(monkeypatch, closing, "detect_periodisering", returns=[{"original_amount": Decimal("12000.50")}])
+    data = (await client.get("/bookkeeping/fiscal-periods/period-1/accruals")).json()["data"]
+    assert data["proposals"][0]["amount"] == 5000
+    assert [line["debit_amount"] for line in data["proposals"][0]["lines"]] == [5000, 0]
+    assert data["autoDetected"] == [{"original_amount": 12000.5}]
 
 
 async def open_period(session: AsyncSession, user: User) -> UUID:

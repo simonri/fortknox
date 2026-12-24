@@ -2,3 +2,43 @@ table,key,status,notes
 files,src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,dropped,deleted upstream at f55bc8614
 files,src/lib/bokslut/arsredovisning/registered-office.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/bokslut/accruals/accrual-detector.ts,done,"services/api/src/api/closing/accruals/accrual_detector.py; parity tests/parity/closing/vacation, audit_fee, manual_prepaid, manual_accrued, revenue_deferral, accrued_interest, accrued_utility"
+files,src/lib/bokslut/accruals/auto-detect.ts,done,services/api/src/api/closing/accruals/auto_detect.py (queries in closing/repository.py); also web: apps/web/src/lib/bokslut/accruals/auto-detect.ts (the types); parity tests/parity/closing/periodisering
+files,src/lib/bokslut/accruals/date-range-parser.ts,done,services/api/src/api/closing/accruals/date_range_parser.py; parity tests/parity/closing/date_range
+files,src/lib/bokslut/accruals/templates.ts,done,services/api/src/api/closing/accruals/templates.py; also web: apps/web/src/lib/bokslut/accruals/templates.ts; parity tests/parity/closing/templates
+files,src/lib/bokslut/accruals/types.ts,done,services/api/src/api/closing/accruals/types.py; also web: apps/web/src/lib/bokslut/accruals/types.ts
+files,src/lib/bokslut/arsredovisning/anlaggningstillgangar-note.ts,done,"services/api/src/api/annual_report/anlaggningstillgangar_note.py; parity tests/parity/closing/rollforward, rollforward_totals, asset_note, depreciation_principles"
+files,src/lib/bokslut/accruals/materiality.ts,done,services/api/src/api/closing/accruals/materiality.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/accruals/materiality.ts (the pure part)
+files,src/lib/bokslut/arsredovisning/pdf-format.ts,done,services/api/src/api/annual_report/pdf_format.py; ported early by closing.api.01; parity tests/parity/closing/note_kronor
+files,src/lib/bokslut/assets/acquisition-type.ts,done,services/api/src/api/closing/asset_acquisition_type.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/assets/acquisition-type.ts
+files,src/lib/bokslut/__tests__/accrual-detector.test.ts,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
+tests,src/lib/bokslut/__tests__/accrual-detector.test.ts,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
+files,src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
+tests,src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
+files,src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
+tests,src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
+files,src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
+tests,src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
+files,src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
+files,src/lib/bokslut/accruals/__tests__/materiality.test.ts,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
+tests,src/lib/bokslut/accruals/__tests__/materiality.test.ts,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
+files,src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
+tests,src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
+files,src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
+tests,src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
+stubs,api.closing.service.build_accruals_proposal,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_vacation_liability_change,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_audit_fee,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_manual_prepaid,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_manual_accrued,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_revenue_deferral,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_accrued_interest,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_accrued_utility,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.detect_periodisering,done,ported by closing.api.01: services/api/src/api/closing/accruals/auto_detect.py
+stubs,api.closing.service.ASSET_ACQUISITION_TYPES,done,ported by closing.api.01: services/api/src/api/closing/asset_acquisition_type.py
+stubs,web:apps/web/src/lib/bokslut/accruals/types.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/accruals/auto-detect.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/accruals/templates.ts PERIODISERING_TEMPLATES,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/accruals/materiality.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/assets/acquisition-type.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
