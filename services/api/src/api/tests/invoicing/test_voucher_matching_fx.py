@@ -424,9 +424,11 @@ class TestFindForeignCurrencySupplierInvoice:
     await fx_entry(session, company, user, DOMESTIC_AP, description="Betalning leverantor")
     assert await find_matching_vouchers_for_supplier_invoice(session, company, await eur_supplier_invoice(session, company, user)) == []
 
-  async def test_narrows_the_line_query_to_the_invoice_currency_and_projects_both_fx_columns(
+  async def test_reads_every_244x_debit_whatever_its_label_and_projects_both_fx_columns(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    # Feedback seq 930807: a SEK-booked payment voucher can settle a foreign invoice, so the 244x side is not narrowed to
+    # lines labelled with the invoice's currency.
     await fx_entry(session, company, user, CORRECT_EUR_AP)
     inv = await eur_supplier_invoice(session, company, user)
     statements = Statements(session, monkeypatch)
@@ -434,7 +436,50 @@ class TestFindForeignCurrencySupplierInvoice:
     line_queries = statements.line_queries()
     assert line_queries
     assert all("amount_in_currency" in sql for sql, _ in line_queries)
-    assert any("currency =" in sql and "EUR" in params.values() for sql, params in line_queries)
+    assert not any("currency =" in sql for sql, _ in line_queries)
+
+  # Feedback seq 930807: a USD invoice paid by an SIE-imported voucher whose 2440 debit carries SEK only.
+  USD = {
+    "supplier_invoice_number": "US-501",
+    "currency": "USD",
+    "total": 4.8,
+    "total_sek": 45,
+    "exchange_rate": Decimal("9.375"),
+    "remaining_amount": 4.8,
+  }
+
+  async def test_proposes_a_sek_booked_2440_debit_converted_at_the_invoice_rate_as_the_validator_accepts_it(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    entry = await fx_entry(session, company, user, [("2440", 45, 0, None, None), ("1930", 0, 45, None, None)], description="Betalning molntjanst")
+    inv = await eur_supplier_invoice(session, company, user, **self.USD)
+    [candidate] = await find_matching_vouchers_for_supplier_invoice(session, company, inv)
+    assert (candidate["journal_entry_id"], candidate["ap_debit_amount"], candidate["currency"]) == (str(entry), 4.8, "USD")
+    assert (candidate["ap_line_currency"], candidate["settlement_side"], candidate["whole_remainder"]) == (None, "ap_debit", True)
+    assert "bokförd i SEK" in candidate["match_reason"]
+
+    validation = await validate_voucher_for_supplier_invoice_link(session, company, inv, str(entry))
+    assert (validation.ok, validation.payment_amount, validation.is_fully_paid) == (True, 4.8, True)
+
+  async def test_proposes_nothing_the_validator_would_refuse_a_sek_booked_debit_far_from_the_invoice_rate(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    entry = await fx_entry(session, company, user, [("2440", 60, 0, "SEK", None), ("1930", 0, 60, "SEK", None)], description="Betalning")
+    inv = await eur_supplier_invoice(session, company, user, **self.USD)
+    assert await find_matching_vouchers_for_supplier_invoice(session, company, inv) == []
+    validation = await validate_voucher_for_supplier_invoice_link(session, company, inv, str(entry))
+    assert not validation.ok
+    assert validation.details is not None and validation.details["reason"] == "fx_deviation_too_large"
+
+  async def test_proposes_nothing_the_validator_would_refuse_a_readable_line_next_to_a_sek_booked_one(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    lines: list[FxLine] = [("2440", 5750, 0, "EUR", 500), ("2440", 5750, 0, "SEK", None), ("1930", 0, 11500, "SEK", None)]
+    entry = await fx_entry(session, company, user, lines, description="Betalning")
+    inv = await eur_supplier_invoice(session, company, user)
+    assert await find_matching_vouchers_for_supplier_invoice(session, company, inv) == []
+    validation = await validate_voucher_for_supplier_invoice_link(session, company, inv, str(entry))
+    assert (validation.ok, validation.code) == (False, "LINK_SI_VOUCHER_CURRENCY_MISMATCH")
 
   async def test_sek_matches_on_the_raw_column_and_adds_no_currency_filter(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch

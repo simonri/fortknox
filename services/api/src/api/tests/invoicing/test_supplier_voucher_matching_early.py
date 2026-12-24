@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.bookkeeping import engine
 from api.common.format import format_amount
 from api.invoices.invoice_matching import CONFIDENCE
 from api.invoices.supplier_settlement_side import AP_DEBIT_SIDE, SupplierSettlementSide, resolve_supplier_settlement_side
@@ -150,8 +151,9 @@ class TestLinkSupplierInvoiceToVoucher:
     ).scalar_one()
     calls: list[tuple[Any, ...]] = []
 
-    async def rpc(_session: AsyncSession, si: Any, je: Any, u: Any, c: Any, notes: Any = None) -> dict[str, Any]:
-      calls.append((si, je, u, c, notes))
+    async def rpc(_session: AsyncSession, c: Any, u: Any, link: dict[str, Any]) -> dict[str, Any]:
+      je = link["journal_entry_id"]
+      calls.append((link["supplier_invoice_id"], je, u, c, link["notes"]))
       return {
         "ok": True,
         "payment_id": "p1",
@@ -162,7 +164,7 @@ class TestLinkSupplierInvoiceToVoucher:
         "journal_entry_id": je,
       }
 
-    monkeypatch.setattr(supplier_invoices_service, "link_supplier_invoice_to_voucher", rpc)
+    monkeypatch.setattr(engine, "commit_supplier_invoice_voucher_link", rpc)
     outcome = await link_supplier_invoice_to_voucher(session, user.id, company, supplier_invoice_id=invoice["id"], journal_entry_id=str(entry), notes="n")
 
     assert calls == [(invoice["id"], str(entry), user.id, company, "n")]
@@ -176,6 +178,8 @@ class TestLinkSupplierInvoiceToVoucher:
       "journalEntryId": str(entry),
       # The one unbooked bank row of that amount is reconciled to the voucher.
       "reconciledTransactionId": str(bank_row),
+      "voucherRemaining": None,
+      "registrationJournalEntryId": None,
     }
     left = await session.execute(text("SELECT count(*) FROM transactions WHERE potential_supplier_invoice_id = :si"), {"si": invoice["id"]})
     assert left.scalar_one() == 0
@@ -184,6 +188,6 @@ class TestLinkSupplierInvoiceToVoucher:
     async def rpc(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
       return {"ok": False, "code": "LINK_SI_VOUCHER_ALREADY_LINKED"}
 
-    monkeypatch.setattr(supplier_invoices_service, "link_supplier_invoice_to_voucher", rpc)
-    outcome = await link_supplier_invoice_to_voucher(session, user.id, company, supplier_invoice_id="si", journal_entry_id="je")
+    monkeypatch.setattr(engine, "commit_supplier_invoice_voucher_link", rpc)
+    outcome = await link_supplier_invoice_to_voucher(session, user.id, company, supplier_invoice_id=str(company), journal_entry_id="je")
     assert (outcome.ok, outcome.code) == (False, "LINK_SI_VOUCHER_ALREADY_LINKED")

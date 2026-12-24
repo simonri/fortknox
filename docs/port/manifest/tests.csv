@@ -3568,10 +3568,10 @@ src/lib/invoices/__tests__/supplier-invoice-handler.test.ts,test,bookkeeping,7,2
 src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,31,473,done,cases 31/31 (test_supplier_invoice_matching.py); ported early by invoicing.delta.11
 src/lib/invoices/__tests__/supplier-invoice-payment-row.test.ts,test,invoicing,5,109,todo,
 src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,7,95,done,"cases 7/7 (test_supplier_settlement_side.py, plus vouchers_booking_purchase over real verifikat); invoicing.delta.12"
-src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,8,382,done,cases 8/8 (test_supplier_voucher_link_parity.py; the 3 shared-verifikat cases behind_pin on supplier-voucher-matching.ts (invoicing.delta.17) and link_supplier_invoice_to_voucher's p_amount (purchasing.delta.11)); invoicing.delta.12
-src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,invoicing,22,523,delta,"delta b0b481b9d..f55bc8614: +156/-1; cases 15/15 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
-src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,test,invoicing,27,666,todo,
-src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,36,1219,delta,delta b0b481b9d..f55bc8614: +317/-1; cases 26/26 (test_supplier_voucher_matching.py)
+src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,8,382,done,cases 8/8 (test_supplier_voucher_link_parity.py; the 3 shared-verifikat cases behind_pin on link_supplier_invoice_to_voucher's p_amount (purchasing.delta.11)); invoicing.delta.12
+src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,invoicing,22,523,done,"delta b0b481b9d..f55bc8614: +156/-1; cases 22/22 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
+src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,test,invoicing,27,666,done,"delta b0b481b9d..f55bc8614: new; cases 27/27 (test_supplier_voucher_matching_share.py, plus port-only cases)"
+src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,36,1219,done,delta b0b481b9d..f55bc8614: +317/-1; cases 36/36 (test_supplier_voucher_matching.py)
 src/lib/invoices/__tests__/supplier-voucher-unlink.test.ts,test,invoicing,8,160,todo,
 src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,18,354,done,"delta b0b481b9d..f55bc8614: +133/-5; cases 18/18 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
 src/lib/invoices/__tests__/uncredit-invoice.test.ts,test,invoicing,26,374,todo,

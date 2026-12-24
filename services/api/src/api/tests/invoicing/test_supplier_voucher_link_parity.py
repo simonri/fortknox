@@ -34,10 +34,8 @@ pytestmark = pytest.mark.asyncio
 
 
 def shared_voucher(test: Callable[..., Any]) -> Callable[..., Any]:
-  """A case that states a share of a verifikat; strict on whichever of its two subjects closes last."""
-  matcher = behind_pin("files", "src/lib/invoices/supplier-voucher-matching.ts", "include_shared, link_amount and the validator's amount")
-  rpc = behind_pin("db_objects", "function:link_supplier_invoice_to_voucher", "the RPC's p_amount")
-  return matcher(rpc(test))
+  """A case that states a share of a verifikat: the matcher and the validator take one, the RPC does with purchasing.delta.11."""
+  return behind_pin("db_objects", "function:link_supplier_invoice_to_voucher", "the RPC's p_amount")(test)
 
 
 _SEQ = count(1)
@@ -153,13 +151,13 @@ async def ask_all_three_for_a_share(session: AsyncSession, t: Seeded, invoice_id
   ask it (include_shared), and the share it names (`link_amount`) is what the validator stages and the RPC commits.
   `amount` overrides that share, to ask all three about one the matcher would not name."""
   invoice = await caller_projection(session, t, invoice_id)
-  offered = await find_matching_vouchers_for_supplier_invoice(session, t.company_id, invoice, include_shared=True)  # type: ignore[call-arg]
+  offered = await find_matching_vouchers_for_supplier_invoice(session, t.company_id, invoice, include_shared=True)
   candidate: Any = next((c for c in offered if c["journal_entry_id"] == str(voucher_id)), None)
   link_amount = candidate.get("link_amount") if candidate else None
   share = amount if amount is not None else link_amount
   assert share is not None, "no share to state: pass one, or the matcher must name it"
 
-  validation: Any = await validate_voucher_for_supplier_invoice_link(session, t.company_id, invoice, str(voucher_id), share)  # type: ignore[call-arg]
+  validation: Any = await validate_voucher_for_supplier_invoice_link(session, t.company_id, invoice, str(voucher_id), share)
   rpc = await supplier_invoices_service.link_supplier_invoice_to_voucher(
     session,
     invoice_id,

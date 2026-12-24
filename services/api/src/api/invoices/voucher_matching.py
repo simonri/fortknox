@@ -1,7 +1,6 @@
 # ruff: noqa: TRY400 (failures are logged at error with the error attached, as the TS log.error did)
 """Link an existing posted verifikat to a customer invoice as its payment row (ported early by invoicing.api.01):
 
-- src/lib/invoices/voucher-matching-shared.ts: the row tolerances and helpers shared with the supplier side.
 - src/lib/invoices/voucher-matching.ts: findMatchingVouchersForInvoice, validateVoucherForInvoiceLink and the
   linkInvoiceToVoucher wrapper.
 - the `link_invoice_to_voucher(p_invoice_id, p_journal_entry_id, p_user_id, p_company_id, p_notes)` RPC (db_objects:
@@ -41,48 +40,27 @@ from api.common.format import format_amount
 from api.common.js_error import js_str
 from api.common.port_stub import PortStub
 from api.dimensions.service import coerce_dimensions_bag
-from api.integrations.js_date import js_date_ms
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
 from api.invoices.invoice_matching import CONFIDENCE, amounts_match_exact, amounts_match_fuzzy, customer_name_matches, description_mentions_reference
 from api.invoices.paid_events import emit_invoice_paid_if_settled
 from api.invoices.voucher_label import VoucherNumber
+from api.invoices.voucher_matching_shared import (
+  AMOUNT_TOLERANCE,
+  DATE_PROXIMITY_BUMP,
+  DEFAULT_DATE_WINDOW_DAYS,
+  EXCLUDED_SOURCE_TYPES,
+  candidate_amount_band,
+  is_date_within_days,
+)
 from api.money import js_round2, to_double
 from api.reconciliation.bank_reconciliation import auto_reconcile_transaction_for_linked_voucher
 
 log = structlog.get_logger("voucher-matching")
 
-# ── voucher-matching-shared.ts ───────────────────────────────────────────────────────────────────────────────────
-
-# ±90 days from the invoice's due_date as the default search window.
-DEFAULT_DATE_WINDOW_DAYS = 90
-# Tolerance for floating-point comparisons on monetary amounts (0.5 öre).
-AMOUNT_TOLERANCE = 0.005
-# Date-proximity bump applied when entry_date is within ±7 days of due_date.
-DATE_PROXIMITY_BUMP = 0.05
-# SQL-side filter for posted, non-storno, non-opening entries.
-EXCLUDED_SOURCE_TYPES = ("opening_balance", "storno")
-
 
 def round2(n: Any) -> float:
   """`Math.round(n * 100) / 100` as the double the TS kept."""
   return float(js_round2(n))
-
-
-def candidate_amount_band(remaining_amount: float, invoice_total: float) -> tuple[float, float]:
-  """The amount band a bank-side (19xx) candidate search is pre-filtered to: a superset of every single-line case the
-  scorers accept (exact remaining, exact total, fuzzy ±1% capped at 500). Both inputs are in the invoice's currency."""
-  hi = max(remaining_amount, invoice_total)
-  lo = min(remaining_amount, invoice_total)
-  pad = min(hi * 0.01, 500) + 0.02
-  return max(0, lo - pad), hi + pad
-
-
-def is_date_within_days(a: Any, b: Any, days: int) -> bool:
-  ad = js_date_ms(str(a)) if a is not None else None
-  bd = js_date_ms(str(b)) if b is not None else None
-  if ad is None or bd is None:
-    return False
-  return abs(ad - bd) <= days * 24 * 3600 * 1000
 
 
 # ── voucher-matching.ts ──────────────────────────────────────────────────────────────────────────────────────────

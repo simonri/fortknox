@@ -252,9 +252,7 @@ class TestSyncDraftVatHeadersForChangedCustomers:
     self_billed, _ = await self.customer_with_draft(session, company, user, is_self_billed=True, external_invoice_number="SB-1")
     ids = [str(uuid4()) for _ in range(450)]
     ids[5], ids[6], ids[7], ids[8], ids[420] = first, issued, credit, self_billed, last
-    await session.execute(
-      text("UPDATE invoices SET reverse_charge_text = :n WHERE id = :id"), {"n": EU_REVERSE_CHARGE_NOTICE, "id": second_draft}
-    )
+    await session.execute(text("UPDATE invoices SET reverse_charge_text = :n WHERE id = :id"), {"n": EU_REVERSE_CHARGE_NOTICE, "id": second_draft})
     reads = Reads(session, monkeypatch)
 
     result = await sync_draft_vat_headers_for_changed_customers(session, company, [self.type_change(id_) for id_ in ids])

@@ -60,7 +60,7 @@ from api.invoices import supplier_voucher_matching, voucher_matching
 from api.money import to_double
 from api.reconciliation import service as reconciliation_service
 from api.sie import service as sie_service
-from api.supplier_invoices import service as supplier_invoices_service
+from api.supplier_invoices import voucher_settlement_rpc
 from api.tests.fixtures.pg import insert_fiscal_period, scalar, seed_company, set_active_company
 from api.transactions import bulk_book, match_batch
 from sqlalchemy import text
@@ -99,7 +99,7 @@ SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
   ("bulk_book_transactions", bulk_book, "bulk_book_transactions_rpc"),
   ("match_batch_allocate", reconciliation_service, "match_batch_allocate"),
   ("link_invoice_to_voucher", voucher_matching, "link_invoice_to_voucher_rpc"),
-  ("link_supplier_invoice_to_voucher", supplier_invoices_service, "link_supplier_invoice_to_voucher"),
+  ("link_supplier_invoice_to_voucher", voucher_settlement_rpc, "link_supplier_invoice_to_voucher"),
   ("create_expense_payout_batch", claims_service, "create_expense_payout_batch"),
   ("commit_opening_balance_replacement", sie_service, "commit_opening_balance_replacement"),
 ]
