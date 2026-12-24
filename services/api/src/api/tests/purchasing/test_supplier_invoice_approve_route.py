@@ -5,6 +5,7 @@ answers. The cases of route.overdue.test.ts (#1206), which the TS moved to the s
 writing itself, follow with the row asserted.
 """
 
+from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -15,6 +16,7 @@ from api.bookkeeping.fiscal_year_service import OperationContext
 from api.events.bus import event_bus
 from api.models.user import User
 from api.supplier_invoices import attest_service
+from api.tests.banking.conftest import insert_transaction
 from api.tests.ledger.conftest import anonymous
 from api.tests.purchasing.conftest import set_role
 from api.tests.purchasing.si_fakes import add_attest_policy, add_member, insert_si, put, rows
@@ -133,6 +135,22 @@ async def test_lets_a_viewer_attest_only_what_the_policy_asks_of_them(
   res = await client.post(url(ungoverned))
   assert res.status_code == 200, res.text
   assert str((await stored(session, ungoverned))["approved_by"]) == str(user.id)
+
+
+@pytest.mark.parametrize("role", ["member", "viewer"])
+async def test_the_bank_payment_is_suggested_whoever_attests(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, other_user: User, role: str
+) -> None:
+  """The handler of supplier_invoice.approved writes as the service role in the TS."""
+  await add_member(session, company, other_user)
+  await add_attest_policy(session, company, [user])
+  invoice = await insert_si(session, company, other_user.id, due_date=FUTURE)
+  await session.execute(text("UPDATE supplier_invoices SET invoice_date = '2026-06-05' WHERE id = :i"), {"i": invoice})
+  bank_row = await insert_transaction(session, company, user.id, date=date(2026, 6, 8), amount=-12500)
+  await set_role(session, company, user.id, role)
+  assert (await client.post(url(invoice))).status_code == 200
+  found = await rows(session, "SELECT potential_supplier_invoice_id FROM transactions WHERE id = :t", t=bank_row)
+  assert [str(row["potential_supplier_invoice_id"]) for row in found] == [invoice]
 
 
 @pytest.mark.parametrize(("role", "policy"), [("member", False), ("member", True), ("viewer", True)])

@@ -7,7 +7,6 @@ needs purchasing's luhn.ts generateOcrReference carry needs_stub until purchasin
 
 import re
 
-import pytest
 from api.invoices.seller_registered_office import seller_registered_office
 from api.mailer.invoice_templates import (
   EditableTexts,
@@ -663,7 +662,6 @@ class TestGreetingName:
 
 
 class TestPaymentReferenceMatchesThePdfPaymentBox:
-  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_shows_the_bankgiro_and_the_ocr_reference_with_its_luhn_check_digit_exactly_like_the_pdf(self) -> None:
     bg = make_company_settings(**{**company, "bankgiro": "123-4567"})
     html = generate_invoice_email_html(data(comp=bg))
@@ -699,7 +697,6 @@ class TestPaymentReferenceMatchesThePdfPaymentBox:
     assert "Meddelande:" in html
     assert "Meddelande: 1042" in generate_invoice_email_text(data(comp=hidden))
 
-  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_keeps_the_ocr_when_the_bankgiro_is_hidden_but_a_plusgiro_prints(self) -> None:
     plusgiro = make_company_settings(**{**company, "bankgiro": "123-4567", "invoice_show_bankgiro": False, "plusgiro": "12 34 56-7"})
     html = generate_invoice_email_html(data(comp=plusgiro))
@@ -771,7 +768,6 @@ class TestPaymentRowsAreThePdfPaymentBoxRows:
     assert "Kontonummer:" not in text
     assert "Bank: SEB" not in text
 
-  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_prints_no_half_account_clearing_without_account_number_is_no_row_like_on_the_pdf(self) -> None:
     half = make_company_settings(**{**company, "account_number": None, "bankgiro": "123-4567"})
     text = generate_invoice_email_text(data(comp=half))

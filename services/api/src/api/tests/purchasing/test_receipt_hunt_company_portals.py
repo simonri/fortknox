@@ -131,6 +131,11 @@ class TestNormalizePortalUrl:
   def test_refuses_a_user_name_that_starts_with_the_links_own_host(self, link: str) -> None:
     assert normalize_portal_url(link) == {"ok": False}
 
+  def test_a_control_character_before_the_query_belongs_to_the_link(self) -> None:
+    """new URL() reads the whole text before the query goes, so the character is not trailing."""
+    assert normalize_portal_url("https://telia.se\x01?x") == {"ok": False}
+    assert normalize_portal_url("https://telia.se/faktura\x01?id=1") == ok("https://telia.se/faktura%01")
+
   def test_an_empty_user_name_is_no_credential_and_is_left_out(self) -> None:
     assert normalize_portal_url("https://@telia.se/a") == ok("https://telia.se/a")
 

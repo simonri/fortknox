@@ -59,7 +59,6 @@ import {
 import { AttnLine } from "@/components/ui/attn-line";
 import { EmptyState, LoadError } from "@/components/ui/empty-state";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
-import { apiUrl } from "@/lib/api-base-url";
 import { openApiFile } from "@/lib/bookkeeping/api-file";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import { isEntityType } from "@/lib/company/entity-type";
@@ -728,18 +727,9 @@ function MileagePage() {
                     )}
                     {canSettle && canExport && <DropdownMenuSeparator />}
                     {canExport && (
-                      <DropdownMenuItem asChild>
-                        <a
-                          href={apiUrl(exportHref)}
-                          download
-                          onClick={(e) => {
-                            e.preventDefault();
-                            void downloadExport();
-                          }}
-                        >
-                          <ArrowDownTrayIcon className="h-4 w-4" />
-                          {t("export_csv")}
-                        </a>
+                      <DropdownMenuItem onSelect={() => void downloadExport()}>
+                        <ArrowDownTrayIcon className="h-4 w-4" />
+                        {t("export_csv")}
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>
