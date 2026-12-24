@@ -22,7 +22,6 @@ from api.tax import deadline_config, deadline_generator
 from api.tax.ics_generator import generate_calendar_feed
 
 
-
 def _settings(row: dict[str, Any]) -> deadline_config.CompanySettingsForDeadlines:
   settings = deadline_generator.to_deadline_settings(row)
   if "helarsmoms_settled" in row:

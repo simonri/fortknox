@@ -173,7 +173,6 @@ class TestPostWorkedHours:
       rules=[rule],
     )
 
-  @pytest.mark.needs_stub("api.tax.service.is_swedish_holiday_iso")
   async def test_makes_a_night_shift_trigger_ob_natt(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     lines = await self._priced(client, session, user, company, {"work_date": "2026-07-01", "hours": 8, "start_time": "22:00", "end_time": "06:00"}, make_rule())
     assert len(lines) == 1
@@ -181,7 +180,6 @@ class TestPostWorkedHours:
     assert lines[0]["hours"] == 8
     assert lines[0]["amount"] == 1120
 
-  @pytest.mark.needs_stub("api.tax.service.is_swedish_holiday_iso")
   async def test_prices_a_saturday_evening_shift_on_its_real_hours(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     rule = make_rule(id="rule-weekend", name="OB helg", item_type="ob_weekend", day_of_week=[6, 7], start_time="00:00", end_time="00:00", premium_percent=100)
     lines = await self._priced(client, session, user, company, {"work_date": "2026-07-04", "hours": 5, "start_time": "18:00", "end_time": "23:00"}, rule)

@@ -147,7 +147,6 @@ class TestTheNightAfterTheSwedishDayHasMovedOnAndUtcHasNot:
     assert await door(session, clock) is True
 
 
-@pytest.mark.needs_stub("api.tax.calendar.is_deadline_overdue")
 class TestADeadlineFollowsTheSameTest:
   def test_on_its_day_it_is_not_overdue_the_night_after_it_is(self, clock: Clock) -> None:
     from api.tax.calendar import is_deadline_overdue

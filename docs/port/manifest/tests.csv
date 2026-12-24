@@ -226,8 +226,8 @@ src/app/api/byra/brand/logo/__tests__/route.test.ts,test,tenancy,11,197,done,ser
 src/app/api/byra/tasks/rules/[id]/__tests__/route.test.ts,test,tenancy,15,206,done,"services/api/src/api/tests/tenancy/test_byra_task_routes.py TestUpdateRule, TestEndRule; cases 15/15 (+1: an ended rule under the row lock)"
 src/app/api/byra/tasks/rules/[id]/done/[date]/__tests__/route.test.ts,test,tenancy,10,151,done,"services/api/src/api/tests/tenancy/test_byra_task_routes.py TestSetDone, TestClearDone; cases 10/10"
 src/app/api/byra/tasks/rules/__tests__/route.test.ts,test,tenancy,9,181,done,services/api/src/api/tests/tenancy/test_byra_task_routes.py TestCreateRules; cases 9/9
-src/app/api/calendar/feed/[token]/__tests__/route.test.ts,test,tax,8,146,todo,
-src/app/api/calendar/feed/__tests__/route.test.ts,test,tax,12,218,todo,
+src/app/api/calendar/feed/[token]/__tests__/route.test.ts,test,tax,8,146,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 8/8
+src/app/api/calendar/feed/__tests__/route.test.ts,test,tax,12,218,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 12/12
 src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,banking,10,167,done,cases 10/10 (test_cash_account_delete_route.py)
 src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,315,delta,delta b0b481b9d..f55bc8614: +18/-24; cases 24/24 (test_cash_account_update_route.py)
 src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,test,banking,8,152,todo,
@@ -283,9 +283,9 @@ src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,154,done
 src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
 src/app/api/customers/merge/__tests__/route.test.ts,test,parties,10,159,done,cases 10/10; services/api/src/api/tests/parties/test_customer_merge.py
 src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,parties,6,97,done,cases 5/6; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
-src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,10,168,todo,
-src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,13,275,todo,
-src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,tax,3,44,todo,
+src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,10,168,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 10/10
+src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,13,275,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 13/13
+src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,tax,3,44,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 2/3 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
 src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,channels,7,129,todo,
 src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,channels,5,84,todo,
 src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,todo,
@@ -737,9 +737,9 @@ src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,do
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,todo,
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,todo,
-src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,todo,
-src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,8,194,todo,
-src/app/api/tax-deadlines/generate/__tests__/route.test.ts,test,tax,5,106,todo,
+src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
+src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,8,194,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
+src/app/api/tax-deadlines/generate/__tests__/route.test.ts,test,tax,5,106,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 5/5
 src/app/api/team/accept/__tests__/route.test.ts,test,tenancy,28,570,done,delta b0b481b9d..f55bc8614: +274/-15; services/api/src/api/tests/tenancy/test_team_routes.py; cases 28/28 (the owner-invitation case lifts team_invitations_role_check inside the test transaction for the hand-edited row); the claim-failure Fortknox extras now answer 500 and create nothing
 src/app/api/team/accept/__tests__/single-use.test.ts,test,tenancy,17,515,done,new at b0b481b9d..f55bc8614; services/api/src/api/tests/tenancy/test_team_accept_single_use.py; cases 17/17 (the concurrent pair as the other request winning between this request's read and its claim: one session cannot run two requests at once)
 src/app/api/team/invite/[id]/__tests__/route.test.ts,test,tenancy,13,246,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 13/13 (plus a non-uuid id case)
@@ -2661,7 +2661,7 @@ src/lib/byra/tasks/__tests__/format.test.ts,test,tenancy,4,27,done,apps/web/src/
 src/lib/byra/tasks/__tests__/load.test.ts,test,tenancy,11,207,done,"services/api/src/api/tests/tenancy/test_byra_task_load.py; cases 9/11 (the two available:false cases need a database without the task tables or byra_task_clients_for, which Fortknox's schema always has; +1: the wire shape)"
 src/lib/byra/tasks/__tests__/schedule.test.ts,test,tenancy,7,73,done,services/api/src/api/tests/tenancy/test_byra_task_schedule.py; cases 7/7 (+3: schedule_for and the calendar copy)
 src/lib/byra/tasks/__tests__/week.test.ts,test,tenancy,11,190,done,services/api/src/api/tests/tenancy/test_byra_task_week.py; cases 11/11 (+1: the Swedish sort key)
-src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,6,136,todo,
+src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,6,136,done,services/api/src/api/tests/tax/test_ics_generator.py; cases 6/6
 src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,banking,2,29,todo,
 src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)"
 src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,banking,12,83,todo,
@@ -2927,12 +2927,12 @@ src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,done,services/api/src/a
 src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,done,services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv's 6 leaves out the two it.each)
 src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, 12 needs_stub on unported subjects)"
 src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,tax,7,142,todo,
-src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,101,todo,
-src/lib/deadlines/__tests__/completion.test.ts,test,tax,20,321,todo,
-src/lib/deadlines/__tests__/days-until-deadline.test.ts,test,tax,4,26,todo,
-src/lib/deadlines/__tests__/open.test.ts,test,tax,4,48,todo,
-src/lib/deadlines/__tests__/removal.test.ts,test,tax,7,164,todo,
-src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,test,tax,3,59,todo,
+src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,101,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
+src/lib/deadlines/__tests__/completion.test.ts,test,tax,20,321,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 20/20; ported early by tax.api.01
+src/lib/deadlines/__tests__/days-until-deadline.test.ts,test,tax,4,26,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
+src/lib/deadlines/__tests__/open.test.ts,test,tax,4,48,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4; ported early by tax.api.01
+src/lib/deadlines/__tests__/removal.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 7/7; ported early by tax.api.01
+src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,test,tax,3,59,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3
 src/lib/digital-mailboxes/__tests__/billo.test.ts,test,channels,15,264,todo,
 src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,channels,21,246,todo,
 src/lib/digital-mailboxes/__tests__/connections.test.ts,test,channels,7,96,todo,
@@ -4631,14 +4631,14 @@ src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,todo,
 src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,todo,
 src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,todo,
 src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,todo,
-src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,tax,3,25,todo,
+src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,tax,3,25,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
 src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,tax,4,63,todo,
 src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,tax,1,11,todo,
 src/lib/tax/__tests__/deadline-config-ink3.test.ts,test,tax,5,98,todo,
 src/lib/tax/__tests__/deadline-config.test.ts,test,tax,65,720,todo,
 src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,tax,42,651,todo,
 src/lib/tax/__tests__/deadline-generator.test.ts,test,tax,106,2123,todo,
-src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,tax,12,184,todo,
+src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,tax,12,184,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
 src/lib/tax/__tests__/ku-signal.test.ts,test,tax,8,67,todo,
 src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 src/lib/tic-budget/__tests__/budget.test.ts,test,company_lookup,13,160,todo,

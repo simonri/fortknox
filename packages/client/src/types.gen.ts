@@ -14256,3 +14256,300 @@ export type UpdateIdentificationResponses = {
    */
   200: unknown;
 };
+
+export type ListDeadlinesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/deadlines";
+};
+
+export type ListDeadlinesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateDeadlineData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/deadlines";
+};
+
+export type CreateDeadlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteDeadlineData = {
+  body?: never;
+  path: {
+    /**
+     * Deadline Id
+     */
+    deadline_id: string;
+  };
+  query?: never;
+  url: "/deadlines/{deadline_id}";
+};
+
+export type DeleteDeadlineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteDeadlineError =
+  DeleteDeadlineErrors[keyof DeleteDeadlineErrors];
+
+export type DeleteDeadlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDeadlineData = {
+  body?: never;
+  path: {
+    /**
+     * Deadline Id
+     */
+    deadline_id: string;
+  };
+  query?: never;
+  url: "/deadlines/{deadline_id}";
+};
+
+export type GetDeadlineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDeadlineError = GetDeadlineErrors[keyof GetDeadlineErrors];
+
+export type GetDeadlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateDeadlineData = {
+  body?: never;
+  path: {
+    /**
+     * Deadline Id
+     */
+    deadline_id: string;
+  };
+  query?: never;
+  url: "/deadlines/{deadline_id}";
+};
+
+export type UpdateDeadlineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateDeadlineError =
+  UpdateDeadlineErrors[keyof UpdateDeadlineErrors];
+
+export type UpdateDeadlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CompleteDeadlineData = {
+  body?: never;
+  path: {
+    /**
+     * Deadline Id
+     */
+    deadline_id: string;
+  };
+  query?: never;
+  url: "/deadlines/{deadline_id}/complete";
+};
+
+export type CompleteDeadlineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CompleteDeadlineError =
+  CompleteDeadlineErrors[keyof CompleteDeadlineErrors];
+
+export type CompleteDeadlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GenerateTaxDeadlinesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/tax-deadlines/generate";
+};
+
+export type GenerateTaxDeadlinesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListNoticesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/tax-assessment-notices";
+};
+
+export type ListNoticesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateNoticeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/tax-assessment-notices";
+};
+
+export type CreateNoticeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateNoticeData = {
+  body?: never;
+  path: {
+    /**
+     * Notice Id
+     */
+    notice_id: string;
+  };
+  query?: never;
+  url: "/tax-assessment-notices/{notice_id}";
+};
+
+export type UpdateNoticeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateNoticeError = UpdateNoticeErrors[keyof UpdateNoticeErrors];
+
+export type UpdateNoticeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RotateFeedTokenData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/calendar/feed";
+};
+
+export type RotateFeedTokenResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetFeedData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/calendar/feed";
+};
+
+export type GetFeedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateFeedData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/calendar/feed";
+};
+
+export type CreateFeedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateFeedData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/calendar/feed";
+};
+
+export type UpdateFeedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPublicFeedData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/calendar/feed/{token}";
+};
+
+export type GetPublicFeedErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPublicFeedError = GetPublicFeedErrors[keyof GetPublicFeedErrors];
+
+export type GetPublicFeedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

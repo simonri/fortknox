@@ -1,0 +1,3 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.reports.service.has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:hasEuTrade
+api.reports.service.helarsmoms_has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade

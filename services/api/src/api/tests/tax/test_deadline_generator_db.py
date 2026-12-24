@@ -58,7 +58,10 @@ class TestRegenerate:
     customer = await db.customer(monthly)
     await session.execute(
       text(
-        "UPDATE deadlines SET notes = 'ring Skatteverket', priority = 'critical', due_time = '08:15', status = 'in_progress', customer_id = CAST(:k AS uuid) WHERE id = :id"
+        """
+            UPDATE deadlines SET notes = 'ring Skatteverket', priority = 'critical', due_time = '08:15', status = 'in_progress',
+                   customer_id = CAST(:k AS uuid) WHERE id = :id
+          """
       ),
       {"k": customer, "id": before["id"]},
     )

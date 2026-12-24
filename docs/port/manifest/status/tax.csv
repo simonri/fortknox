@@ -13,3 +13,94 @@ files,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at
 tests,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 chunks,tax.web.02,dropped,every file deleted upstream at f55bc8614
 files,src/lib/deadlines/agi-reporting-period.ts,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)
+files,src/app/api/calendar/feed/[token]/route.ts,done,services/api/src/api/tax/calendar_feed_endpoints.py get_public_feed
+files,src/app/api/calendar/feed/route.ts,done,services/api/src/api/tax/calendar_feed_endpoints.py
+files,src/app/api/deadlines/[id]/complete/route.ts,done,services/api/src/api/deadlines/endpoints.py complete_deadline
+files,src/app/api/deadlines/[id]/route.ts,done,services/api/src/api/deadlines/endpoints.py
+files,src/app/api/deadlines/route.ts,done,services/api/src/api/deadlines/endpoints.py
+files,src/app/api/deadlines/status/cron/route.ts,done,services/api/src/api/deadlines/jobs.py actor deadlines.status
+files,src/app/api/tax-assessment-notices/[id]/route.ts,done,services/api/src/api/tax/assessment_notice_endpoints.py update_notice
+files,src/app/api/tax-assessment-notices/route.ts,done,services/api/src/api/tax/assessment_notice_endpoints.py
+files,src/app/api/tax-deadlines/cron/route.ts,done,services/api/src/api/deadlines/jobs.py actor deadlines.tax_deadlines
+files,src/app/api/tax-deadlines/generate/route.ts,done,services/api/src/api/deadlines/endpoints.py generate_tax_deadlines
+files,src/extensions/general/calendar/index.ts,done,services/api/src/api/integrations/catalog.py (the calendar entry; its UI-only extension registers nothing else)
+files,src/extensions/general/calendar/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS calendar and integrations/i18n.py
+files,src/lib/calendar/ics-generator.ts,done,services/api/src/api/tax/ics_generator.py; parity fixture tax/calendar_feed
+files,src/lib/calendar/utils.ts,done,services/api/src/api/tax/calendar.py
+files,src/lib/deadlines/complete-tax-deadline.ts,done,services/api/src/api/deadlines/complete_tax_deadline.py
+files,src/lib/deadlines/status-engine.ts,done,services/api/src/api/deadlines/status_engine.py
+files,src/lib/deadlines/completion.ts,done,services/api/src/api/deadlines/completion.py; ported early by tax.api.01
+files,src/lib/deadlines/open.ts,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01
+files,src/lib/deadlines/removal.ts,done,services/api/src/api/deadlines/removal.py; ported early by tax.api.01
+files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; the web copy is tax.web.01 (stub row web:apps/web/src/lib/tax/annual-report-deadlines.ts)
+files,src/lib/tax/deadline-config.ts,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
+files,src/lib/tax/deadline-generator.ts,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
+files,src/lib/tax/fiscal-year-eu-trade.ts,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
+files,src/lib/tax/swedish-holidays.ts,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01
+files,src/app/api/calendar/feed/[token]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py
+tests,src/app/api/calendar/feed/[token]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 8/8
+files,src/app/api/calendar/feed/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py
+tests,src/app/api/calendar/feed/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 12/12
+files,src/app/api/deadlines/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py
+tests,src/app/api/deadlines/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 10/10
+files,src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py
+tests,src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 13/13
+files,src/app/api/deadlines/status/cron/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_jobs.py
+tests,src/app/api/deadlines/status/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 2/3 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
+files,src/app/api/tax-assessment-notices/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py
+tests,src/app/api/tax-assessment-notices/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
+files,src/app/api/tax-deadlines/cron/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_jobs.py
+tests,src/app/api/tax-deadlines/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
+files,src/app/api/tax-deadlines/generate/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py
+tests,src/app/api/tax-deadlines/generate/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 5/5
+files,src/lib/calendar/__tests__/ics-generator.test.ts,done,services/api/src/api/tests/tax/test_ics_generator.py
+tests,src/lib/calendar/__tests__/ics-generator.test.ts,done,services/api/src/api/tests/tax/test_ics_generator.py; cases 6/6
+files,src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
+files,src/lib/deadlines/__tests__/days-until-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/days-until-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
+files,src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3
+files,src/lib/deadlines/__tests__/open.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/open.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4; ported early by tax.api.01
+files,src/lib/deadlines/__tests__/completion.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py
+tests,src/lib/deadlines/__tests__/completion.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 20/20; ported early by tax.api.01
+files,src/lib/deadlines/__tests__/removal.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py
+tests,src/lib/deadlines/__tests__/removal.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 7/7; ported early by tax.api.01
+files,src/lib/tax/__tests__/annual-report-deadlines.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/tax/__tests__/annual-report-deadlines.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
+files,src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
+tests,src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
+routes,/api/calendar/feed/[token],done,GET /calendar/feed/{token}
+routes,/api/calendar/feed,done,GET POST PUT DELETE /calendar/feed
+routes,/api/deadlines,done,GET POST /deadlines
+routes,/api/deadlines/[id],done,GET PUT DELETE /deadlines/{deadline_id}
+routes,/api/deadlines/[id]/complete,done,POST /deadlines/{deadline_id}/complete
+routes,/api/tax-assessment-notices,done,GET POST /tax-assessment-notices
+routes,/api/tax-assessment-notices/[id],done,PATCH /tax-assessment-notices/{notice_id}
+routes,/api/tax-deadlines/generate,done,POST /tax-deadlines/generate
+routes,/api/deadlines/status/cron,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+routes,/api/tax-deadlines/cron,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+crons,/api/deadlines/status/cron,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+crons,/api/tax-deadlines/cron,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+stubs,api.worker.cron_placeholders.deadlines_status,done,services/api/src/api/deadlines/jobs.py
+stubs,api.worker.cron_placeholders.deadlines_tax_deadlines,done,services/api/src/api/deadlines/jobs.py
+stubs,api.deadlines.service.days_until_deadline,done,services/api/src/api/deadlines/status_engine.py
+stubs,api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,done,services/api/src/api/deadlines/status_engine.py
+stubs,api.deadlines.service.has_tax_relevant_fields,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.should_regenerate_tax_deadlines,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.to_deadline_settings,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.regenerate_tax_deadlines_for_user,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.generate_tax_deadlines_for_user,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.tax.calendar.is_deadline_overdue,done,services/api/src/api/tax/calendar.py
+stubs,api.tax.service.is_swedish_holiday_iso,done,services/api/src/api/tax/swedish_holidays.py
+db_objects,function:replace_system_tax_deadlines,done,services/api/src/api/tax/deadline_generator.py replace_system_tax_deadlines; replace-system-tax-deadlines.pg.test.ts is tax.tests.02
+db_objects,policy:calendar_feeds.calendar_feeds_select,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_there_is_none_until_it_is_created / test_serves_the_companys_calendar_while_the_creator_is_a_member
+db_objects,policy:calendar_feeds.calendar_feeds_insert,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write
+db_objects,policy:calendar_feeds.calendar_feeds_update,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write
+db_objects,policy:calendar_feeds.calendar_feeds_delete,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write (no row delete is offered; DELETE replaces the link)
+db_objects,policy:deadlines.deadlines_select,done,services/api/src/api/tests/tax/test_deadline_routes.py TestListAndCreate test_lists_by_due_date_with_the_customer_and_never_dismissed_or_another_companys
+db_objects,policy:deadlines.deadlines_insert,done,services/api/src/api/tests/tax/test_deadline_routes.py TestListAndCreate test_creates_the_users_own_deadline
+db_objects,policy:deadlines.deadlines_update,done,services/api/src/api/tests/tax/test_deadline_routes.py TestPut test_returns_404_when_the_deadline_does_not_exist_in_the_company
+db_objects,policy:deadlines.deadlines_delete,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py TestRemoveDeadline test_is_not_found_for_another_companys_one_already_removed_or_a_malformed_id
+npm_deps,ics,replaced,"services/api/src/api/tax/ics_generator.py (an exact port of the ics 3.12.0 writer, no dependency)"

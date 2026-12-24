@@ -791,10 +791,10 @@ api.public_v1.service.generate_open_api_spec,public_api,events.api.01,src/lib/ap
 api.public_v1.service.webhooks_md,public_api,events.api.01,src/lib/docs/content/webhooks.ts:WEBHOOKS_MD,todo,
 api.worker.cron_placeholders.sie_invariants,import_export,events.api.01,src/app/api/import/sie/invariants/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.sie_worker,import_export,events.api.01,src/app/api/import/sie/worker/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.deadlines_status,tax,events.api.01,src/app/api/deadlines/status/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.deadlines_status,tax,events.api.01,src/app/api/deadlines/status/cron/route.ts:GET,done,services/api/src/api/deadlines/jobs.py
 api.worker.cron_placeholders.invoices_recurring,invoicing,events.api.01,src/app/api/invoices/recurring/cron/route.ts:GET,done,implemented by invoicing.api.02 (api.invoices.jobs invoices_recurring)
 api.worker.cron_placeholders.companies_booking_templates_sync,tenancy,events.api.01,src/app/api/settings/booking-templates/sync/cron/route.ts:GET,done,replaced by the Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py); placeholder row deleted
-api.worker.cron_placeholders.deadlines_tax_deadlines,tax,events.api.01,src/app/api/tax-deadlines/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.deadlines_tax_deadlines,tax,events.api.01,src/app/api/tax-deadlines/cron/route.ts:GET,done,services/api/src/api/deadlines/jobs.py
 api.worker.cron_placeholders.open_banking_sync,banking,events.api.01,src/app/api/extensions/enable-banking/sync/cron/route.ts:GET,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp, wave 6: every Enable Banking call of the sync goes through them) and api.invoices.service.load_open_rot_rut_payout_requests / api.invoices.service.get_best_invoice_match (invoicing, not on master: the ingest pipeline of every non-raw batch). run_bank_sync is ported (services/api/src/api/open_banking/jobs.py, cases 25/25) with its whole banking chain (sync.ts, ingest.ts, transaction-method.ts, the ingest RPCs); scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when those owners land (RULINGS 14; DECISIONS banking gate)"
 api.worker.cron_placeholders.open_banking_health_probe,banking,events.api.01,src/app/api/extensions/enable-banking/health-probe/cron/route.ts:GET,done,ported: services/api/src/api/open_banking/jobs.py open_banking_health_probe (placeholder row removed)
 api.worker.cron_placeholders.stripe_payments_transactions,webshops,events.api.01,src/app/api/extensions/stripe/transactions/cron/route.ts:GET,todo,
@@ -1399,7 +1399,7 @@ api.bookkeeping.line_balance.line_balance,bookkeeping,platform.delta.03,src/lib/
 api.bookkeeping.line_balance.stored_line_amount,bookkeeping,platform.delta.03,src/lib/bookkeeping/line-balance.ts:storedLineAmount (engine.pg.test.ts balance-trigger cases),done,ported: services/api/src/api/bookkeeping/line_balance.py
 api.invoices.overdue.is_invoice_overdue,invoicing,platform.delta.03,src/lib/invoices/overdue.ts:isInvoiceOverdue (past-due-doors.test.ts),todo,
 api.invoices.customer_loss.customer_loss_menu_visible,invoicing,platform.delta.03,src/lib/customer-loss/eligibility.ts:customerLossMenuVisible (past-due-doors.test.ts),todo,
-api.tax.calendar.is_deadline_overdue,tax,platform.delta.03,src/lib/calendar/utils.ts:isDeadlineOverdue (past-due-doors.test.ts),todo,
+api.tax.calendar.is_deadline_overdue,tax,platform.delta.03,src/lib/calendar/utils.ts:isDeadlineOverdue (past-due-doors.test.ts),done,services/api/src/api/tax/calendar.py
 api.reports.ledgers.generate_ar_ledger,reports,platform.delta.03,src/lib/reports/ar-ledger.ts:generateARLedger (past-due-doors.test.ts),todo,
 api.reports.ledgers.generate_supplier_ledger,reports,platform.delta.03,src/lib/reports/supplier-ledger.ts:generateSupplierLedger (past-due-doors.test.ts),todo,
 api.bookkeeping.accruals_accounts.past_period_deferral_suggestion,bookkeeping,platform.delta.03,"src/lib/bookkeeping/accruals/account-suggestions.ts:pastPeriodDeferralSuggestion with isAccruedCostAccount, periodEndsBeforeInvoiceMonth (TS bodies)",done,ported: services/api/src/api/bookkeeping/accruals_accounts.py; bookkeeping.delta.17
@@ -1442,7 +1442,7 @@ api.agent.service.is_salary_run_late,agent,platform.delta.04,src/lib/worklist/re
 api.agent.service.count_reconciliation_due,agent,platform.delta.04,src/lib/worklist/categories.ts:countReconciliationDue (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.onboarding.service.resolve_sandbox_salary_periods,onboarding,platform.delta.04,src/app/api/sandbox/seed/salary.ts:resolveSandboxSalaryPeriods (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.onboarding.service.build_sandbox_vat_deadline,onboarding,platform.delta.04,src/app/api/sandbox/seed/vat-deadline.ts:buildSandboxVatDeadline (swedish-calendar-doors.test.ts; needs_stub),todo,
-api.deadlines.service.generate_tax_deadlines_for_user,tax,platform.delta.04,src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.deadlines.service.generate_tax_deadlines_for_user,tax,platform.delta.04,src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser (swedish-calendar-doors.test.ts; needs_stub),done,services/api/src/api/tax/deadline_generator.py
 api.vat.service.current_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:currentVatPeriod (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.vat.service.most_recent_ended_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub),todo,
@@ -1802,7 +1802,7 @@ api.reports.period_dates.format_period_label,reports,reconciliation.api.06,src/l
 api.reports.measures.explain.page_of,reports,reconciliation.api.06,src/lib/measures/explain.ts:pageOf (reports.api.11; whole body ported ahead),todo,
 api.operations.unexplained.CHECK_ID_LIST,agent,reconciliation.api.06,src/lib/operations/unexplained.ts:CHECK_ID_LIST (agent.api.23; needs_stub case of test_unexplained_registry.py),todo,
 api.transactions.unexplained_bank_legs.get_unexplained_bank_legs,banking,reconciliation.tests.02,"function:get_unexplained_bank_legs (20261023094100, python_service; called by src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSetsBatch, invoicing.delta)",todo,
-api.tax.service.is_swedish_holiday_iso,tax,salary.api.01,src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO (lib/salary/shift-premium-engine.ts computePremiumLines OB helgdag),todo,
+api.tax.service.is_swedish_holiday_iso,tax,salary.api.01,src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO (lib/salary/shift-premium-engine.ts computePremiumLines OB helgdag),done,services/api/src/api/tax/swedish_holidays.py
 api.payment_files.service.luhn_check_digit,purchasing,salary.api.01,src/lib/bankgiro/luhn.ts:luhnCheckDigit (lib/salary/payment/bg-lb-generator.ts utbetalningsnummer; faked by tests/salary/owner_fakes.py),todo,
 api.payment_files.service.validate_swedish_account_checksum,purchasing,salary.api.01,src/lib/bankgiro/account-number.ts:validateSwedishAccountChecksum (lib/salary/payment/bank-account.ts checkEmployeeAccountChecksum; faked by tests/salary/owner_fakes.py),todo,
 api.reports.service.to_salary_journal_row,reports,salary.api.01,src/lib/reports/salary-journal.ts:toSalaryJournalRow (lib/salary/run-underlag.ts buildSalaryRunUnderlag; faked by tests/salary/owner_fakes.py),todo,
@@ -1849,6 +1849,8 @@ web:apps/web/src/components/payments/PaymentAccountPicker.tsx rememberPaymentAcc
 web:apps/web/src/components/payments/payments-client.ts previewSalaryBankPayment,banking,salary.web.05,"src/components/payments/payments-client.ts:previewSalaryBankPayment,prepareSalaryBankPayment,approvePaymentOrders,remainingBankPayments with the salary payment shapes (banking.web.11; verbatim)",todo,
 web:apps/web/src/lib/payments/bank-days.ts,banking,salary.web.05,"src/lib/payments/bank-days.ts:earliestExecutionDateIso (banking.api.14; web copy, verbatim, with its test cases)",todo,
 agent:src/lib/operations/agi-filings.ts operations,agent,salary (mcp_tools rows),the operation registry (agent.api.17) that defines gnubok_mark_agi_period_filed: it completes the month's system-generated AGI deadline,todo,
+api.reports.service.has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:hasEuTrade,todo,
+api.reports.service.helarsmoms_has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade,todo,
 api.auth.service.generate_invite_token,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:generateInviteToken (auth.api.01 ports it as api.auth.invite_tokens),done,"implemented by auth.api.01 (api.auth.invite_tokens, re-exported by api.auth.service)"
 api.auth.service.get_invite_expiry,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:getInviteExpiry,done,"implemented by auth.api.01 (api.auth.invite_tokens, re-exported by api.auth.service)"
 api.auth.service.provision_invited_user,auth,tenancy.api.01,"@supabase/auth-js auth.admin.inviteUserByEmail (invite provisioning with signups off, via Auth0; with the ProvisionError class)",done,implemented by the auth gate: api.auth.service.provision_invited_user (Auth0 account + password-change ticket + the invite mail; tests/auth/test_invite_provisioning.py)
@@ -1879,8 +1881,8 @@ api.company_lookup.service.to_company_suggestion,company_lookup,tenancy.api.01,s
 api.mail.service.end_company_grants,channels,tenancy.api.01,src/lib/mail-search/service.ts:getMailSearchService().endCompanyGrants,todo,
 api.mail.service.check_email_exists,channels,tenancy.api.01,"function:check_email_exists (RPC, db_objects python_service)",todo,
 api.accounts.service.seed_chart_of_accounts,ledger,tenancy.api.01,"function:seed_chart_of_accounts (db_objects python_service, called by correct_company_entity_type)",done,ported: services/api/src/api/accounts/chart_seed.py (re-exported by api.accounts.service); tests/ledger/test_pg_seed_chart_of_accounts.py
-api.deadlines.service.days_until_deadline,tax,tenancy.api.01,src/lib/deadlines/status-engine.ts:daysUntilDeadline,todo,
-api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,tax,tenancy.api.01,"src/lib/deadlines/status-engine.ts:ACTION_NEEDED_THRESHOLD_DAYS (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)",todo,
+api.deadlines.service.days_until_deadline,tax,tenancy.api.01,src/lib/deadlines/status-engine.ts:daysUntilDeadline,done,services/api/src/api/deadlines/status_engine.py
+api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,tax,tenancy.api.01,"src/lib/deadlines/status-engine.ts:ACTION_NEEDED_THRESHOLD_DAYS (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)",done,services/api/src/api/deadlines/status_engine.py
 api.invoices.service.get_contrast_ratio,invoicing,tenancy.api.02,src/lib/invoices/contrast-check.ts:getContrastRatio,done,ported: services/api/src/api/invoices/contrast_check.py (service re-export)
 api.reports.service.fetch_kpi_aggregates,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:fetchKpiAggregates,todo,
 api.reports.service.build_opening_balances,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:buildOpeningBalances,todo,
@@ -1888,10 +1890,10 @@ api.reports.service.build_trial_balance_rows,reports,tenancy.api.02,src/lib/repo
 api.reports.service.calculate_cash_position,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateCashPosition,todo,
 api.reports.service.calculate_vat_liability,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateVatLiability,todo,
 api.migration_providers.service.compute_prior_opening_balances,import_export,tenancy.api.02,"function:compute_prior_opening_balances (RPC, db_objects python_service)",todo,
-api.deadlines.service.has_tax_relevant_fields,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:hasTaxRelevantFields,todo,
-api.deadlines.service.should_regenerate_tax_deadlines,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:shouldRegenerateTaxDeadlines,todo,
-api.deadlines.service.to_deadline_settings,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:toDeadlineSettings,todo,
-api.deadlines.service.regenerate_tax_deadlines_for_user,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser,todo,
+api.deadlines.service.has_tax_relevant_fields,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:hasTaxRelevantFields,done,services/api/src/api/tax/deadline_generator.py
+api.deadlines.service.should_regenerate_tax_deadlines,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:shouldRegenerateTaxDeadlines,done,services/api/src/api/tax/deadline_generator.py
+api.deadlines.service.to_deadline_settings,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:toDeadlineSettings,done,services/api/src/api/tax/deadline_generator.py
+api.deadlines.service.regenerate_tax_deadlines_for_user,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser,done,services/api/src/api/tax/deadline_generator.py
 api.cash_accounts.service.propagate_legacy_payee_write,banking,tenancy.api.02,src/lib/cash-accounts/invoice-payee.ts:propagateLegacyPayeeWrite,done,ported: services/api/src/api/cash_accounts/invoice_payee.py (re-exported from service)
 api.dimensions.service.import_existing_dimension_codes,ledger,tenancy.api.02,src/lib/dimensions/import-existing.ts:importExistingDimensionCodes,done,ported: services/api/src/api/dimensions/import_existing.py (api.dimensions.service keeps the caller's signature)
 api.agent.service.require_company_admin,agent,tenancy.api.02,src/lib/operations/access.ts:requireCompanyAdmin,todo,

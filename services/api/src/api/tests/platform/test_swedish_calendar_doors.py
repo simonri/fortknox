@@ -178,7 +178,6 @@ class TestThisYear:
     [(sql, params)] = [call for call in session.calls if "transactions" in call[0]]
     assert "date >=" in sql and params["ys"] == "2027-01-01"
 
-  @pytest.mark.needs_stub("api.deadlines.service.generate_tax_deadlines_for_user")
   async def test_the_tax_deadline_window_opens_from_the_swedish_year(self) -> None:
     from api.deadlines.service import generate_tax_deadlines_for_user
 
