@@ -155,8 +155,8 @@ url,file,module,lines,status,notes
 /subprocessors,src/app/(public)/subprocessors/page.tsx,workspace,63,todo,
 /terms/2026-10-22,src/app/(public)/terms/2026-10-22/page.tsx,workspace,347,todo,
 /terms,src/app/(public)/terms/page.tsx,workspace,598,todo,
-/attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,todo,
-/attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,todo,
+/attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/$token.tsx
+/attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/lista/$token.tsx
 /betala/[token],src/app/betala/[token]/page.tsx,banking,48,todo,
 /companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)

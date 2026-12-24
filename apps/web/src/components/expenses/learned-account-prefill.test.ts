@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 /**
  * Port of Accounted's src/components/expenses/__tests__/learned-account-prefill.test.ts (PH 101: "jag måste ... välja
  * konto" on every receipt): the utlägg dialog opens with what the company booked the merchant on before. The wiring is
- * pinned on the source, whitespace aside. use-learned-expense-account.ts is still purchasing.web.05's stub, so the
- * hook's case is it.fails until it lands.
+ * pinned on the source, whitespace aside. Fortknox: the hook calls apiFetch, so its
+ * paths have no /api.
  */
 
 const read = (file: string) =>
@@ -15,7 +15,7 @@ const hook = read("use-learned-expense-account.ts");
 const dialog = read("../extensions/general/RegisterExpenseDialog.tsx");
 
 describe("the learned cost account in the utlägg dialog", () => {
-  it.fails("reads the counterparty template through the owner-paid lookup and rule, and the company's claims (behind_pin purchasing.web.05)", () => {
+  it("reads the counterparty template through the owner-paid lookup and rule, and the company's claims", () => {
     expect(hook).toContain("/settings/counterparty-templates?counterparty=");
     expect(hook).toContain("templateCostAccount(");
     expect(hook).toMatch(/readJson\(\s*"\/expense-claims"/);

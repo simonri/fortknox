@@ -499,8 +499,8 @@ files,src/components/supplier-invoices/RegistrationFirstCard.tsx,done,ported ear
 files,src/components/supplier-invoices/StageSteps.tsx,done,ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/StageSteps.tsx (the supplier invoice page)
 files,src/components/supplier-invoices/SupplierInvoiceAttestPanel.tsx,done,ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/SupplierInvoiceAttestPanel.tsx (the supplier invoice page)
 files,src/components/supplier-invoices/SupplierPaymentDialog.tsx,done,ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/SupplierPaymentDialog.tsx (the supplier invoice page)
-files,src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,todo,the attest panel's half of both cases ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/attest-steps-render.test.ts; purchasing.web.05 adds AttestBatchPage and AttestLinkPage
-tests,src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,todo,the attest panel's half of both cases ported early by purchasing.delta.01: apps/web/src/components/supplier-invoices/attest-steps-render.test.ts; purchasing.web.05 adds AttestBatchPage and AttestLinkPage
+files,src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,done,apps/web/src/components/supplier-invoices/attest-steps-render.test.ts (vitest); cases 2/2
+tests,src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,done,apps/web/src/components/supplier-invoices/attest-steps-render.test.ts (vitest); cases 2/2
 stubs,web:apps/web/src/lib/supplier-invoices/lifecycle.ts companyAttestsSupplierInvoices,done,apps/web/src/lib/supplier-invoices/lifecycle.ts is the whole file at f55bc8614 (purchasing.delta.01)
 stubs,web:apps/web/src/lib/supplier-invoices/stages.ts openPaymentMarker,done,apps/web/src/lib/supplier-invoices/stages.ts is the whole file at f55bc8614 (purchasing.delta.01)
 stubs,web:source-pin suites waiting on purchasing.delta.01,done,purchasing.delta.01 is closed: the supplier-invoices case of -detail-loading-states.test.ts runs and passes; -sales-purchasing-layout.test.ts and -supplier-invoice-book-confirm.test.ts no longer wait on it
@@ -547,12 +547,12 @@ files,src/lib/supplier-invoices/reported-status.ts,done,ported early by purchasi
 files,src/lib/supplier-invoices/attest-hold.ts,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/attest_hold.py
 files,src/lib/supplier-invoices/duplicate-lookup.ts,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/duplicate_lookup.py; its own tests are purchasing.api.09
 files,src/components/expenses/__tests__/claimant-name-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)
-files,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03); the hook's case is it.fails until purchasing.web.05
+files,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03; the hook case runs since purchasing.web.05)
 files,src/lib/supplier-invoices/__tests__/reported-status.test.ts,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 files,src/lib/supplier-invoices/__tests__/attest-hold.test.ts,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
 files,src/lib/supplier-invoices/__tests__/to-pay.test.ts,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest); services/api/src/api/tests/purchasing/test_to_pay_lib.py (5/5)
 tests,src/components/expenses/__tests__/claimant-name-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)
-tests,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03); the hook's case is it.fails until purchasing.web.05
+tests,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03; the hook case runs since purchasing.web.05)
 tests,src/lib/supplier-invoices/__tests__/reported-status.test.ts,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 tests,src/lib/supplier-invoices/__tests__/attest-hold.test.ts,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
 tests,src/lib/supplier-invoices/__tests__/to-pay.test.ts,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest); services/api/src/api/tests/purchasing/test_to_pay_lib.py (5/5)
@@ -627,10 +627,10 @@ files,src/lib/receipt-hunt/company-portals.ts,done,ported early by purchasing.de
 files,src/lib/receipt-hunt/company-portals-read.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/expenses/receipt_hunt/company_portals_read.py
 files,src/lib/operations/inbox-bank-match.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_bank_match.py (all four rules bound with peppol_reader; wrapped by agent/service.py; its test file stays agent.api.20)
 files,src/lib/operations/inbox-pairings.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_pairings.py (its test file stays agent.api.20)
-files,src/lib/categories/inbox-purchase-category.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/inbox_purchase_category.py (InboxPurchaseCategorySchema and its test file: purchasing.api.07)
+files,src/lib/categories/inbox-purchase-category.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/inbox_purchase_category.py (InboxPurchaseCategorySchema and its test file: purchasing.api.07); also web: apps/web/src/lib/categories/inbox-purchase-category.ts (types)
 files,src/lib/categories/invoice-words-account.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/invoice_words_account.py (its test file stays purchasing.api.07)
-files,src/lib/categories/propose-purchase-category.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/propose_purchase_category.py (its test file stays purchasing.api.07; 6000 fuzzed inputs equal to the TS)
-files,src/lib/categories/purchase-category-keywords.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/purchase_category_keywords.py (values generated from the TS)
+files,src/lib/categories/propose-purchase-category.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/propose_purchase_category.py (its test file stays purchasing.api.07; 6000 fuzzed inputs equal to the TS); also web: apps/web/src/lib/categories/propose-purchase-category.ts (types)
+files,src/lib/categories/purchase-category-keywords.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/purchase_category_keywords.py (values generated from the TS); also web: apps/web/src/lib/categories/purchase-category-keywords.ts
 files,src/lib/categories/purchase-category-override.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/purchase_category_override.py (its test file stays purchasing.api.07)
 files,src/lib/receipt-hunt/__tests__/company-portals.test.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_company_portals.py; cases 18/18
 tests,src/lib/receipt-hunt/__tests__/company-portals.test.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_company_portals.py; cases 18/18
@@ -765,8 +765,8 @@ routes,src/app/api/supplier-invoices/attest-mail/cron/route.ts,done,services/api
 files,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
 routes,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
 files,src/lib/supplier-invoices/attest-links.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_links.py
-files,src/lib/supplier-invoices/attest-link-route.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_link_route.py
-files,src/lib/supplier-invoices/attest-batch-route.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_batch_route.py
+files,src/lib/supplier-invoices/attest-link-route.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_link_route.py; also web: apps/web/src/lib/supplier-invoices/attest-link-route.ts (types)
+files,src/lib/supplier-invoices/attest-batch-route.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_batch_route.py; also web: apps/web/src/lib/supplier-invoices/attest-batch-route.ts (types)
 files,src/lib/supplier-invoices/attest-settings.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_settings.py
 files,src/lib/supplier-invoices/attest-mail-plan.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_mail_plan.py
 files,src/lib/supplier-invoices/attest-mail-run.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_mail_run.py
@@ -816,7 +816,7 @@ tests,src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,
 files,src/lib/supplier-invoices/self-billing/document.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/self_billing/document.py
 stubs,api.transactions.payments.signed_payment.find_signed_bank_payment,done,"signed_payment.py re-exports services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
 stubs,api.transactions.payments.signed_payment.signed_bank_payment_details,done,"signed_payment.py re-exports services/api/src/api/transactions/payments/order_signed_payment.py, port/banking's file byte for byte"
-files,src/lib/categories/purchase-categories.ts,done,services/api/src/api/supplier_invoices/purchase_categories.py (PurchaseCategoryAccountPack replaces the ledger pack's own SePurchaseCategoryPack)
+files,src/lib/categories/purchase-categories.ts,done,services/api/src/api/supplier_invoices/purchase_categories.py (PurchaseCategoryAccountPack replaces the ledger pack's own SePurchaseCategoryPack); also web: apps/web/src/lib/categories/purchase-categories.ts
 files,src/lib/categories/purchase-category-names.ts,done,services/api/src/api/supplier_invoices/purchase_category_names.py (names spelled in Python: the API image has no apps/web messages; test_purchase_categories.py holds them equal to sv.json/en.json)
 files,src/lib/categories/__tests__/inbox-purchase-category.test.ts,done,services/api/src/api/tests/purchasing/test_inbox_purchase_category_evidence.py; cases 27/27 (real Postgres; a failed read injected at the repository)
 tests,src/lib/categories/__tests__/inbox-purchase-category.test.ts,done,services/api/src/api/tests/purchasing/test_inbox_purchase_category_evidence.py; cases 27/27 (real Postgres; a failed read injected at the repository)
@@ -831,7 +831,7 @@ tests,src/lib/categories/__tests__/purchase-category-override.test.ts,done,servi
 stubs,api.supplier_invoices.purchase_categories.is_purchase_category_code,done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
 stubs,api.supplier_invoices.purchase_categories.port_category_for,done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
 stubs,api.supplier_invoices.purchase_categories.PURCHASE_CATEGORY_CODES,done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
-files,src/lib/categories/purchase-category-search.ts,done,services/api/src/api/supplier_invoices/purchase_category_search.py; parity tests/parity/purchasing/test_parity_purchasing_api07.py
+files,src/lib/categories/purchase-category-search.ts,done,services/api/src/api/supplier_invoices/purchase_category_search.py; parity tests/parity/purchasing/test_parity_purchasing_api07.py; also web: apps/web/src/lib/categories/purchase-category-search.ts
 files,src/lib/expenses/claim-verifikat-reversal.ts,done,services/api/src/api/expenses/claim_verifikat_reversal.py
 files,src/lib/expenses/expense-claim-vat.ts,done,"services/api/src/api/expenses/expense_claim_vat.py; parity tests/parity/purchasing/test_parity_purchasing_api07.py; also web: apps/web/src/lib/expenses/expense-claim-vat.ts (the TS and its suite, replacing the stub)"
 files,src/lib/categories/__tests__/purchase-category-search.test.ts,done,services/api/src/api/tests/purchasing/test_purchase_category_search.py; cases 11/11
@@ -863,7 +863,7 @@ files,src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,done,"ported:
 tests,src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,done,"ported: services/api/src/api/tests/purchasing/test_duplicate_lookup_lib.py (41) and apps/web/src/lib/supplier-invoices/duplicate-lookup-query.test.ts (vitest, 11, by purchasing.delta.04); cases 52/52"
 stubs,api.supplier_invoices.due_date.supplier_payment_terms_days,done,ported: services/api/src/api/supplier_invoices/due_date.py with resolve_supplier_invoice_due_date (purchasing.api.09)
 chunks,purchasing.api.09,done,
-stubs,web:apps/web/src/lib/supplier-invoices/attest-policy.ts,done,"kept: byteOrder and sameIdSet are the whole browser half (AttestSettingsContent); the rules are api.supplier_invoices.attest_policy (purchasing.api.09)"
+stubs,web:apps/web/src/lib/supplier-invoices/attest-policy.ts,done,kept: byteOrder and sameIdSet are the whole browser half (AttestSettingsContent); the rules are api.supplier_invoices.attest_policy (purchasing.api.09)
 files,src/lib/supplier-invoices/reference-reuse-notice.ts,done,services/api/src/api/supplier_invoices/reference_reuse_notice.py
 files,src/lib/supplier-invoices/register-booked.ts,done,services/api/src/api/supplier_invoices/register_booked.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api10.py
 files,src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,done,ported: services/api/src/api/tests/purchasing/test_reference_reuse_notice.py; cases 5/5
@@ -889,3 +889,18 @@ tests,src/lib/supplier-invoices/__tests__/update-header.test.ts,done,services/ap
 stubs,web:apps/web/src/lib/supplier-invoices/status-display.ts,done,"the copy is the port (web only), read against f55bc8614"
 stubs,api.supplier_invoices.total_first.row_net_from_invoice_totals,done,ported: services/api/src/api/supplier_invoices/total_first.py
 chunks,purchasing.api.11,done,
+files,src/app/attest/[token]/page.tsx,done,apps/web/src/routes/attest/$token.tsx (reads GET /attest/{token}; tests routes/-attest-pages.test.tsx)
+pages,src/app/attest/[token]/page.tsx,done,apps/web/src/routes/attest/$token.tsx
+files,src/app/attest/lista/[token]/page.tsx,done,apps/web/src/routes/attest/lista/$token.tsx (reads GET /attest/lista/{token}; tests routes/-attest-pages.test.tsx)
+pages,src/app/attest/lista/[token]/page.tsx,done,apps/web/src/routes/attest/lista/$token.tsx
+files,src/app/attest/layout.tsx,replaced,"no layout route: the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so AllMessagesProvider has nothing to add"
+files,src/components/expenses/use-learned-expense-account.ts,done,apps/web/src/components/expenses/use-learned-expense-account.ts (+ use-learned-expense-account.test.tsx)
+files,src/components/inbox/PurchaseCategoryChip.tsx,done,apps/web/src/components/inbox/PurchaseCategoryChip.tsx (+ purchase-category-chip.test.tsx)
+files,src/components/inbox/PurchaseCategoryPicker.tsx,done,apps/web/src/components/inbox/PurchaseCategoryPicker.tsx (tested through the chip)
+files,src/components/inbox/use-underlag-bank-candidates.ts,done,apps/web/src/components/inbox/use-underlag-bank-candidates.ts
+files,src/components/supplier-invoices/AttestBatchPage.tsx,done,apps/web/src/components/supplier-invoices/AttestBatchPage.tsx
+files,src/components/supplier-invoices/AttestLinkPage.tsx,done,apps/web/src/components/supplier-invoices/AttestLinkPage.tsx
+stubs,web:apps/web/src/components/inbox/PurchaseCategoryChip.tsx,done,ported: apps/web/src/components/inbox/PurchaseCategoryChip.tsx (purchasing.web.05)
+stubs,web:apps/web/src/lib/categories/inbox-purchase-category.ts,done,ported: apps/web/src/lib/categories/inbox-purchase-category.ts (purchasing.web.05)
+stubs,web:apps/web/src/lib/categories/propose-purchase-category.ts,done,ported: apps/web/src/lib/categories/propose-purchase-category.ts (purchasing.web.05)
+stubs,web:apps/web/src/components/expenses/use-learned-expense-account.ts,done,ported: apps/web/src/components/expenses/use-learned-expense-account.ts (purchasing.web.05)

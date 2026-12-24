@@ -26,6 +26,7 @@ import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliat
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
+import { Route as AttestTokenRouteImport } from './routes/attest/$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth/confirm'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
@@ -97,6 +98,7 @@ import { Route as AppSupplierInvoicesNewRouteImport } from './routes/_app/suppli
 import { Route as AppSupplierInvoicesPaymentFilesRouteImport } from './routes/_app/supplier-invoices/payment-files'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
+import { Route as AttestListaTokenRouteImport } from './routes/attest/lista/$token'
 import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
 import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
@@ -200,6 +202,11 @@ const AppTransactionsRoute = AppTransactionsRouteImport.update({
 const AccountSetPasswordRoute = AccountSetPasswordRouteImport.update({
   id: '/account/set-password',
   path: '/account/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AttestTokenRoute = AttestTokenRouteImport.update({
+  id: '/attest/$token',
+  path: '/attest/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -560,6 +567,11 @@ const AppSuppliersIdRoute = AppSuppliersIdRouteImport.update({
   path: '/suppliers/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AttestListaTokenRoute = AttestListaTokenRouteImport.update({
+  id: '/attest/lista/$token',
+  path: '/attest/lista/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExtensionsEnableBankingCallbackRoute =
   ExtensionsEnableBankingCallbackRouteImport.update({
     id: '/extensions/enable-banking/callback',
@@ -689,6 +701,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRouteWithChildren
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
+  '/attest/$token': typeof AttestTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -741,6 +754,7 @@ export interface FileRoutesByFullPath {
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
+  '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
@@ -796,6 +810,7 @@ export interface FileRoutesByTo {
   '/reconciliation': typeof AppReconciliationRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
+  '/attest/$token': typeof AttestTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -849,6 +864,7 @@ export interface FileRoutesByTo {
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
+  '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
   '/assets': typeof AppAssetsIndexRoute
@@ -907,6 +923,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
+  '/attest/$token': typeof AttestTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -960,6 +977,7 @@ export interface FileRoutesById {
   '/_app/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/_app/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
+  '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
@@ -1019,6 +1037,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/transactions'
     | '/account/set-password'
+    | '/attest/$token'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/email-change'
@@ -1071,6 +1090,7 @@ export interface FileRouteTypes {
     | '/supplier-invoices/new'
     | '/supplier-invoices/payment-files'
     | '/suppliers/$id'
+    | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
     | '/articles/'
     | '/assets/'
@@ -1126,6 +1146,7 @@ export interface FileRouteTypes {
     | '/reconciliation'
     | '/transactions'
     | '/account/set-password'
+    | '/attest/$token'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/email-change'
@@ -1179,6 +1200,7 @@ export interface FileRouteTypes {
     | '/supplier-invoices/new'
     | '/supplier-invoices/payment-files'
     | '/suppliers/$id'
+    | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
     | '/articles'
     | '/assets'
@@ -1236,6 +1258,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/transactions'
     | '/account/set-password'
+    | '/attest/$token'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/email-change'
@@ -1289,6 +1312,7 @@ export interface FileRouteTypes {
     | '/_app/supplier-invoices/new'
     | '/_app/supplier-invoices/payment-files'
     | '/_app/suppliers/$id'
+    | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
     | '/_app/articles/'
     | '/_app/assets/'
@@ -1337,6 +1361,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SelectCompanyRoute: typeof SelectCompanyRoute
   AccountSetPasswordRoute: typeof AccountSetPasswordRoute
+  AttestTokenRoute: typeof AttestTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   AuthEmailChangeRoute: typeof AuthEmailChangeRoute
@@ -1347,6 +1372,7 @@ export interface RootRouteChildren {
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
   PayslipTokenRoute: typeof PayslipTokenRoute
+  AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
 }
 
@@ -1469,6 +1495,13 @@ declare module '@tanstack/react-router' {
       path: '/account/set-password'
       fullPath: '/account/set-password'
       preLoaderRoute: typeof AccountSetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/attest/$token': {
+      id: '/attest/$token'
+      path: '/attest/$token'
+      fullPath: '/attest/$token'
+      preLoaderRoute: typeof AttestTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
@@ -1968,6 +2001,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSuppliersIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/attest/lista/$token': {
+      id: '/attest/lista/$token'
+      path: '/attest/lista/$token'
+      fullPath: '/attest/lista/$token'
+      preLoaderRoute: typeof AttestListaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/extensions/enable-banking/callback': {
       id: '/extensions/enable-banking/callback'
       path: '/extensions/enable-banking/callback'
@@ -2323,6 +2363,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SelectCompanyRoute: SelectCompanyRoute,
   AccountSetPasswordRoute: AccountSetPasswordRoute,
+  AttestTokenRoute: AttestTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   AuthEmailChangeRoute: AuthEmailChangeRoute,
@@ -2333,6 +2374,7 @@ const rootRouteChildren: RootRouteChildren = {
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
   PayslipTokenRoute: PayslipTokenRoute,
+  AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
 }
 export const routeTree = rootRouteImport
