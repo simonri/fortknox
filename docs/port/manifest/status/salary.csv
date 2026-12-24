@@ -907,3 +907,11 @@ files,tests/pg/payment-orders-salary.pg.test.ts,done,services/api/src/api/tests/
 tests,tests/pg/payment-orders-salary.pg.test.ts,done,cases 23/23 (test_pg_payment_orders_salary.py); the 2 signing cases are needs_stub until banking ports the claim and the release; the EXECUTE half of the viewer case dropped under PLAN 4.1 step 4
 files,tests/pg/payslip-text-rows.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_payslip_text_rows.py; cases 11/11; the generator counts 9: it misses the 2 typed it.each
 tests,tests/pg/payslip-text-rows.pg.test.ts,done,cases 11/11 (test_pg_payslip_text_rows.py); the generator counts 9: it misses the 2 typed it.each
+files,tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_benefit_payment_benefit_type.py; cases 3/3
+files,tests/pg/salary-calculation-policy.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_calculation_policy.py; cases 7/7 (16 runs: the rejected one-off percentages are parametrized)
+files,tests/pg/salary-correction-pays-difference.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_correction_pays_difference.py; cases 9/10; dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
+files,tests/pg/salary-deviation-period.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_deviation_period.py; cases 5/5
+tests,tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,done,cases 3/3 (test_pg_salary_benefit_payment_benefit_type.py)
+tests,tests/pg/salary-calculation-policy.pg.test.ts,done,"cases 7/7 (test_pg_salary_calculation_policy.py, 16 runs: the rejected one-off percentages are parametrized)"
+tests,tests/pg/salary-correction-pays-difference.pg.test.ts,done,cases 9/10 (test_pg_salary_correction_pays_difference.py); dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
+tests,tests/pg/salary-deviation-period.pg.test.ts,done,cases 5/5 (test_pg_salary_deviation_period.py)

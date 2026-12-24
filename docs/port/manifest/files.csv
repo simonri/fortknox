@@ -12117,11 +12117,11 @@ tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,api,388,invoicing,invoic
 tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,api,248,invoicing,invoicing.tests.02,done,"services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4)"
 tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,api,59,invoicing,invoicing.tests.02,done,services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database
 tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,api,272,invoicing,invoicing.tests.02,delta,"delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line)"
-tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,pg_test,api,90,salary,salary.tests.02,todo,
+tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,pg_test,api,90,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_benefit_payment_benefit_type.py; cases 3/3
 tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,api,249,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_benefit_source_fk.py; cases 7/7
-tests/pg/salary-calculation-policy.pg.test.ts,pg_test,api,206,salary,salary.tests.02,todo,
-tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,api,318,salary,salary.tests.02,todo,
-tests/pg/salary-deviation-period.pg.test.ts,pg_test,api,116,salary,salary.tests.02,todo,
+tests/pg/salary-calculation-policy.pg.test.ts,pg_test,api,206,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_calculation_policy.py; cases 7/7 (16 runs: the rejected one-off percentages are parametrized)
+tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,api,318,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_correction_pays_difference.py; cases 9/10; dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
+tests/pg/salary-deviation-period.pg.test.ts,pg_test,api,116,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_deviation_period.py; cases 5/5
 tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,api,208,salary,salary.tests.02,todo,
 tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,api,119,salary,salary.tests.02,todo,
 tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,api,187,salary,salary.tests.03,todo,

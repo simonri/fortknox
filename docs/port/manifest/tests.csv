@@ -5496,11 +5496,11 @@ tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,invoicing,14,388,delta,d
 tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,invoicing,10,248,done,"cases 10/10 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4))"
 tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,invoicing,2,59,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database)
 tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,invoicing,8,272,delta,"delta b0b481b9d..f55bc8614: +18/-1; cases 7/7 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line))"
-tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,pg_test,salary,3,90,todo,
+tests/pg/salary-benefit-payment-benefit-type.pg.test.ts,pg_test,salary,3,90,done,cases 3/3 (test_pg_salary_benefit_payment_benefit_type.py)
 tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,salary,7,249,done,cases 7/7 (test_pg_salary_benefit_source_fk.py; the two races on a scratch database)
-tests/pg/salary-calculation-policy.pg.test.ts,pg_test,salary,7,206,todo,
-tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,salary,10,318,todo,
-tests/pg/salary-deviation-period.pg.test.ts,pg_test,salary,5,116,todo,
+tests/pg/salary-calculation-policy.pg.test.ts,pg_test,salary,7,206,done,"cases 7/7 (test_pg_salary_calculation_policy.py, 16 runs: the rejected one-off percentages are parametrized)"
+tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,salary,10,318,done,cases 9/10 (test_pg_salary_correction_pays_difference.py); dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
+tests/pg/salary-deviation-period.pg.test.ts,pg_test,salary,5,116,done,cases 5/5 (test_pg_salary_deviation_period.py)
 tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,salary,5,208,todo,
 tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,salary,5,119,todo,
 tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,salary,7,187,todo,

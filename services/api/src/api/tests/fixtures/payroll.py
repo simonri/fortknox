@@ -34,7 +34,14 @@ async def insert_employee(session: AsyncSession, company_id: UUID, user_id: UUID
 
 
 async def insert_salary_run(
-  session: AsyncSession, company_id: UUID, user_id: UUID, *, period_month: int = 10, payment_date: date = date(2026, 10, 25), status: str = "draft"
+  session: AsyncSession,
+  company_id: UUID,
+  user_id: UUID,
+  *,
+  period_month: int = 10,
+  payment_date: date = date(2026, 10, 25),
+  status: str = "draft",
+  **columns: Any,
 ) -> UUID:
   run_id = uuid4()
   await insert_row(
@@ -48,6 +55,7 @@ async def insert_salary_run(
       "period_month": period_month,
       "payment_date": payment_date,
       "status": status,
+      **columns,
     },
   )
   return run_id
