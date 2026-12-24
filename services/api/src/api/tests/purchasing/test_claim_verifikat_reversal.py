@@ -111,7 +111,7 @@ class TestAssertExpenseClaimVerifikatReversible:
       with pytest.raises(RuntimeError, match="lookup by voucher failed"):
         await assert_expense_claim_verifikat_reversible(session, company, entry)
     monkeypatch.setattr(expense_claim_payout_state, "attempt", failed)
-    with pytest.raises(RuntimeError, match="payslip lines"):
+    with pytest.raises(expense_claim_payout_state.ExpenseClaimReadError, match="payslip lines"):
       await assert_expense_claim_verifikat_reversible(session, company, entry)
 
   async def test_names_ta_bort_for_a_registered_claim_and_ratta_for_a_paid_one_in_swedish_and_in_english(self) -> None:

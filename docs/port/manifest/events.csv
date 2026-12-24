@@ -36,7 +36,7 @@ document.accessed,documents,done,"services/api/src/api/events/types.py payload m
 document.classified,documents,done,"services/api/src/api/events/types.py payload model; emitted by api.documents.classify.classify (test_classify.py, test_arkiv_routes.py)"
 document.deleted,documents,done,"services/api/src/api/events/types.py payload model; emitted by delete_document (api.bookkeeping.document_service), services/api/src/api/tests/documents/test_document_routes.py test_deletes_the_row_and_emits_document_deleted_on_an_unlinked_doc"
 document.uploaded,documents,done,"services/api/src/api/events/types.py payload model; emitted by bookkeeping's upload_document (api.bookkeeping.document_service, services/api/src/api/tests/bookkeeping/test_document_service.py); subscribers events/handlers/document_read.py and documents/extraction_extension.py"
-employee.created,salary,todo,
+employee.created,salary,done,emitted by services/api/src/api/salary/employee_commands.py create_employee through api.events.bus
 invoice.cancelled,invoicing,todo,
 invoice.created,invoicing,done,"services/api/src/api/events/types.py InvoiceCreated; emitted through api.events.bus by invoices/endpoints.py (POST /invoices), collection_endpoints.py, convert_to_invoice.py, self_billed_sale.py and recurring_schedule_service.py"
 invoice.draft_deleted,invoicing,done,services/api/src/api/events/types.py InvoiceDraftDeleted; emitted through api.events.bus by invoices/drafts.py (DELETE /invoices/{id} of an unnumbered draft)
@@ -100,7 +100,7 @@ woocommerce.connected,webshops,todo,
 woocommerce.disconnected,webshops,todo,
 zettle.connected,webshops,todo,
 zettle.disconnected,webshops,todo,
-agi.submitted,salary,delta,removed upstream; services/api/src/api/events/types.py payload model (AgiSubmitted); no emitter and no subscriber in Accounted (src/ never emits it; types.ts only declares it)
+agi.submitted,salary,dropped,"removed upstream; Fortknox has no counterpart left: the payload model is out of services/api/src/api/events/types.py, and no emitter or subscriber names it"
 bank_connection.cash_account_mirror_failed,banking,delta,"removed upstream; services/api/src/api/events/types.py payload model and the event_log handler's list; Accounted declares and logs it but no code emits it (no emitter in src/), so there is none to port"
 mcp.workflow_completed,mcp,dropped,removed upstream at f55bc8614
 receipt.confirmed,documents,dropped,"removed upstream; Fortknox has no counterpart left: events.delta.02 took the payload model out of services/api/src/api/events/types.py, and no emitter or subscriber names it (the event log's 'receipt' entity key stays, as in head event-log-handler.ts)"

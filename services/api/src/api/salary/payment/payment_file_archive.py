@@ -16,7 +16,10 @@ from api.salary.rows import attempt, json_rows, select_rows
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Explicit projection: never SELECT *.
-ARCHIVE_COLUMNS = "id, format, filename, content_type, charset, sha256, byte_size, payment_date, employee_count, total_amount, generated_at, content"
+ARCHIVE_COLUMNS = (
+  "id, format, filename, content_type, charset, sha256, byte_size, payment_date, "
+  + "employee_count, total_amount, generated_at, version, previous_not_approved_confirmed, content"
+)
 
 
 async def list_salary_payment_files(session: AsyncSession, *, company_id: Any, salary_run_id: str, limit: int, cursor: str | None = None) -> dict[str, Any]:
@@ -64,6 +67,11 @@ async def list_salary_payment_files(session: AsyncSession, *, company_id: Any, s
         "employee_count": r["employee_count"],
         "total_amount": r["total_amount"],
         "generated_at": r["generated_at"],
+        # The run's payment file version the file carries (crm#1219): a new version has new MsgId and EndToEndIds; 1 for
+        # Bankgirot LB.
+        "version": r["version"],
+        # The person confirmed the earlier file was not approved at the bank: True on the row that made the version.
+        "previous_not_approved_confirmed": r["previous_not_approved_confirmed"],
         "content": r["content"],
       }
       for r in trimmed

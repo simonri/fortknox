@@ -19940,51 +19940,6 @@
         }
       }
     },
-    "/salary/ku/{year}": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "KU10 kontrolluppgift XML for a calendar year",
-        "operationId": "get_ku10",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Year"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/salary/runs/{run_id}/agi/xml": {
       "get": {
         "tags": [
@@ -20038,6 +19993,50 @@
         ],
         "summary": "Download the salary run's pain.001 payment file",
         "operationId": "get_salary_pain001",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Make a new version of the salary run's pain.001 payment file",
+        "description": "New message and transaction ids, so the bank takes the file although an earlier one for the run reached it\n(crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every\nlater GET returns this version.",
+        "operationId": "create_salary_pain001_version",
         "security": [
           {
             "HTTPBearer": []
@@ -20211,6 +20210,77 @@
         }
       }
     },
+    "/salary/payment-account": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "The bank account the payment files pay from",
+        "description": "The account as the dashboard shows it (crm#1483): its summary (name, ledger account, last four of the IBAN), whether a\npain.001 can be made from it, the bank whose upload instructions open first, and whether Swedbank's or Nordea's ids are\nneeded. With run_id, a booked run answers the account its salary verifikat credits; without, the primary bank account.\nReads only.",
+        "operationId": "get_payment_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/runs/{run_id}/payment/pay-via-bank": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Prepare the run's net pay as draft bank payments",
+        "description": "One draft per employee with a payout, to the account on the employee card. Nothing reaches the bank: the drafts are\napproved and signed with BankID like supplier payments. The rules live in api.salary.payment.pay_via_bank.",
+        "operationId": "pay_salary_via_bank",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/salary/runs/{run_id}/underlag/pdf": {
       "get": {
         "tags": [
@@ -20263,7 +20333,7 @@
           "salary"
         ],
         "summary": "One employee's payslip PDF in a salary run",
-        "description": "The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member\nwho may write the run issues it on that download (section-snapshot); a viewer only reads.",
+        "description": "The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who\nmay write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer\nlooking at that copy first: it renders what the employee would get and never issues the run, whoever asks.",
         "operationId": "get_run_payslip_pdf",
         "security": [
           {
@@ -20318,7 +20388,7 @@
           "salary"
         ],
         "summary": "Public payslip summary behind an emailed link",
-        "description": "What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a\nserver component in Accounted): the link's state, and for a live link the run's period and payout date, the\nemployee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,\n`not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not\nbe read). The token is the authentication; no-store, and the raw token is never logged.",
+        "description": "What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a\nserver component in Accounted): the link's state, and for a live link the run's period and payout date, the\nemployee's name, the employer as the PDF prints it and the effective amounts (effective_row). `data.status` is the\npage's branch: `expired`, `revoked`, `not_found` (an invalid or unknown token) or `unavailable` (a live link whose\npayslip could not be loaded). The token is the authentication; no-store, and the raw token is never logged.",
         "operationId": "get_public_payslip",
         "parameters": [
           {
@@ -20399,8 +20469,8 @@
         "tags": [
           "salary"
         ],
-        "summary": "Email every employee a secure link to their payslip",
-        "description": "Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log\n(lib: api.salary.payslips.send, shared with the v1 operation).",
+        "summary": "Send the run's employees their payslips",
+        "description": "Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log\n(lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the\nPDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`\n(employees.id, all on the run) limits the send to those employees (crm#1658).",
         "operationId": "send_run_payslips",
         "security": [
           {
@@ -20617,51 +20687,6 @@
         }
       }
     },
-    "/salary/payroll-config/{year}": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "The year's payroll figures",
-        "operationId": "get_payroll_config",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Year"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/salary/employees/{employee_id}/absence": {
       "get": {
         "tags": [
@@ -20768,6 +20793,164 @@
             "schema": {
               "type": "string",
               "title": "Employee Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary/fora": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Fora's monthly report for a payment month",
+        "operationId": "get_fora_report",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/premium-rules": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "List the shift premium rules",
+        "operationId": "list_premium_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Create a shift premium rule",
+        "operationId": "create_premium_rule",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/premium-rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Update a shift premium rule",
+        "operationId": "update_premium_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Delete a shift premium rule, or switch off a used one",
+        "operationId": "delete_premium_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
             }
           }
         ],
@@ -21497,7 +21680,7 @@
           "salary"
         ],
         "summary": "Book a paid salary run (creates its journal entries)",
-        "description": "paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the\nbook_salary_run pending-operation executor (MCP gnubok_book_salary_run).",
+        "description": "paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the v1 :book verb\nand the book_salary_run pending-operation executor (MCP gnubok_book_salary_run). The optional body\n`{ confirm_payment_date_ahead: true }` is the Bokf\u00f6r dialog's confirmation of a payment date still ahead (crm#1216).",
         "operationId": "book_run",
         "security": [
           {
@@ -21766,6 +21949,7 @@
           "salary"
         ],
         "summary": "Send a draft run to review",
+        "description": "draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,\nthe rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one\nwould be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal.",
         "operationId": "review_run",
         "security": [
           {
@@ -22052,6 +22236,7 @@
           "salary"
         ],
         "summary": "Mark an approved run as paid",
+        "description": "approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run\npage's answer to \"Har l\u00f6nen redan betalats ut?\" when the payment date has not come yet (crm#1216).",
         "operationId": "mark_run_paid",
         "security": [
           {
@@ -22097,7 +22282,7 @@
           "salary"
         ],
         "summary": "Approve a salary run in review",
-        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own.",
+        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own. The rules and the step\nare api.salary.approve_run, shared with the v1 :approve verb and the MCP book tool.",
         "operationId": "approve_run",
         "security": [
           {
@@ -22295,7 +22480,7 @@
           "salary"
         ],
         "summary": "Edit one employee's salary or overrides in a run",
-        "description": "monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.",
+        "description": "monthly_salary or hours_worked, this month's base pay (draft only), or the tax/avgifter overrides (review only),\nnever both in one request.",
         "operationId": "update_run_employee",
         "security": [
           {
@@ -22466,13 +22651,13 @@
         ]
       }
     },
-    "/salary/tax-tables/lookup": {
+    "/salary/tax-tables/status": {
       "get": {
         "tags": [
           "salary"
         ],
-        "summary": "Look up the tax withholding for an income",
-        "operationId": "lookup",
+        "summary": "Whether Skatteverket's tax table API is reachable",
+        "operationId": "status",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -22490,13 +22675,60 @@
         ]
       }
     },
-    "/salary/tax-tables/status": {
+    "/salary/vacation-liability/reconcile": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Book the semesterl\u00f6neskuld at its computed value on a date",
+        "operationId": "reconcile_vacation_liability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/vacation-liability/method": {
       "get": {
         "tags": [
           "salary"
         ],
-        "summary": "Whether Skatteverket's tax table API is reachable",
-        "operationId": "status",
+        "summary": "How the company books the semesterl\u00f6neskuld",
+        "operationId": "get_vacation_liability_method",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Change how the semesterl\u00f6neskuld is booked",
+        "description": "To 'remeasure' the catch-up verifikat as of today posts first, then the setting changes. Owner or admin:\ncompany_settings is admin written.",
+        "operationId": "set_vacation_liability_method",
         "responses": {
           "200": {
             "description": "Successful Response",

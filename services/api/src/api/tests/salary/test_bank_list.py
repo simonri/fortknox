@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/payment/__tests__/bank-list.test.ts (10 cases): the banklista, the payee lines
+"""Port of src/lib/salary/payment/__tests__/bank-list.test.ts (11 cases): the banklista, the payee lines
 build_salary_payment_file returns beside the file. The generators are real, so every assertion reads the file itself
 back and checks the list against it: same payments, same order, same amounts, same references, and a total equal to
 the file's control sum.
@@ -17,7 +17,7 @@ import pytest
 from api.models.user import User
 from api.salary.payment.bank_list import build_salary_bank_list, salary_bank_list_file_name
 from api.salary.payment.build_payment_file import build_salary_payment_file
-from api.tests.salary.conftest import count, insert_employee, insert_run, insert_run_employee, row
+from api.tests.salary.conftest import count, insert_cash_account, insert_employee, insert_run, insert_run_employee, row
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,8 +27,6 @@ SETTINGS: dict[str, Any] = {
   "company_name": "Testbolaget AB",
   "iban": "SE4550000000058398257466",
   "bic": "HANDSESS",
-  "clearing_number": "6000",
-  "bank_name": None,
   "bankgiro": "5050-1055",
   "preferred_payment_format": "pain001",
 }
@@ -38,6 +36,7 @@ async def world(session: AsyncSession, company: UUID, user: User, *, status: str
   await session.execute(text("UPDATE companies SET name = 'Testbolaget AB', org_number = '556000-0000' WHERE id = :c"), {"c": company})
   assignments = ", ".join(f"{k} = :{k}" for k in SETTINGS)
   await session.execute(text(f"UPDATE company_settings SET {assignments} WHERE company_id = :c"), {**SETTINGS, "c": company})
+  await insert_cash_account(session, company)
   run_id = await insert_run(session, company, user.id, period_month=4, payment_date="2026-04-24", status=status)
   payees: list[tuple[str, float, str, str, int, dict[str, Any]]] = [
     ("Anna", 20000.5, "6000", "123456789", 1, {}),
@@ -91,9 +90,15 @@ class TestPain001:
     assert file["totalAmount"] == Decimal("38750.75")
     assert file["employeeCount"] == len(file["payees"])
 
-  async def test_names_the_payer_as_the_file_does(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_names_the_payer_as_the_file_does_and_the_cash_account_it_pays_from(self, session: AsyncSession, user: User, company: UUID) -> None:
     file = await build(session, company, user, await world(session, company, user), "pain001")
-    assert file["payer"] == {"name": "Testbolaget AB", "orgNumber": "556000-0000", "account": "SE4550000000058398257466"}
+    primary = (await session.execute(text("SELECT id FROM cash_accounts WHERE company_id = :c"), {"c": company})).scalar_one()
+    assert file["payer"] == {
+      "name": "Testbolaget AB",
+      "orgNumber": "556000-0000",
+      "account": "SE4550000000058398257466",
+      "cashAccount": {"cash_account_id": str(primary), "name": "Företagskonto (SEK)", "ledger_account": "1930", "iban_last4": "7466"},
+    }
     assert f"<IBAN>{file['payer']['account']}</IBAN>" in file["content"]
 
 
@@ -117,6 +122,8 @@ class TestBankgirotLb:
   async def test_names_the_sender_bankgiro_as_the_payer_account(self, session: AsyncSession, user: User, company: UUID) -> None:
     file = await build(session, company, user, await world(session, company, user), "bg_lb")
     assert file["payer"]["account"] == "5050-1055"
+    # An LB file is sent from the bankgiro, not from a cash account's IBAN.
+    assert file["payer"]["cashAccount"] is None
 
 
 class TestMaskingAndTheLiveCall:
@@ -148,6 +155,30 @@ class TestBuildSalaryBankList:
     assert await count(session, "SELECT count(*) FROM salary_payment_files WHERE salary_run_id = :r", r=run_id) == 0
     assert (await row(session, "salary_runs", run_id))["payment_file_format"] is None
     assert salary_bank_list_file_name(bank_list) == "banklista_lon_2026-04_bg_lb.pdf"
+
+  async def test_lists_a_correction_run_s_differences_and_carries_what_it_corrects_and_whom_it_overpaid(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    original = await world(session, company, user, status="corrected")
+    paid = await session.execute(
+      text("SELECT e.first_name, sre.employee_id FROM salary_run_employees sre JOIN employees e ON e.id = sre.employee_id WHERE salary_run_id = :r"),
+      {"r": original},
+    )
+    ids = {employee.first_name: employee.employee_id for employee in paid}
+    run_id = await insert_run(
+      session, company, user.id, period_month=4, payment_date="2026-04-24", status="approved", is_correction=True, corrects_run_id=original
+    )
+    # Anna up 1 000; Bo's override is gone, so his payout drops by 500.
+    for name, net in (("Anna", 21000.5), ("Bo", 18250.25), ("Cia", 0)):
+      await insert_run_employee(session, company, run_id, ids[name], net_salary=net, tax_withheld=6000)
+    result = await build_salary_bank_list(session, company_id=company, run_id=str(run_id), user_id=user.id, file_format="pain001")
+    assert result["ok"] is True
+    assert [(p["name"], p["amount"]) for p in result["list"]["payees"]] == [("Anna Test", 1000)]
+    assert result["list"]["totalAmount"] == 1000
+    assert result["list"]["correction"] == {
+      "correctsRunId": str(original),
+      "overpaid": [{"employee_id": str(ids["Bo"]), "name": "Bo Test", "amount": 500}],
+    }
 
   async def test_passes_a_builder_refusal_through_unchanged(self, session: AsyncSession, user: User, company: UUID) -> None:
     run_id = await world(session, company, user, status="draft")

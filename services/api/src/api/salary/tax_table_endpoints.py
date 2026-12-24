@@ -1,25 +1,21 @@
-"""Skatteverket tax table routes (ports of src/app/api/salary/tax-tables/{kommuner,lookup,status}/route.ts, salary.api.02):
+"""Skatteverket tax table routes (ports of src/app/api/salary/tax-tables/{kommuner,status}/route.ts, salary.api.02):
 
 GET /salary/tax-tables/kommuner?year=   every municipality with its derived skattetabell (29-42), sorted in Swedish
                                         order, cached in-process per year (the mapping changes once a year)
-GET /salary/tax-tables/lookup?year=&table=&column=&income=   one withholding amount and its source
 GET /salary/tax-tables/status?year=     whether Skatteverket's open data API is reachable (the settings page)
 
-The query values are read as parseInt/parseFloat read them; a NaN travels on as the TS's did (JSON null in the
+The year is read as parseInt reads it; a NaN travels on as the TS's did (JSON null in the
 answer, "NaN" in a message).
 """
 
-import math
-import time
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import Request
-from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.common.dates import stockholm_year_month
 from api.common.error_messages import get_error_message
-from api.common.js_number import js_parse_float
 from api.common.observability.redact import iso_string
 from api.common.route_context import RouteContext, with_route_context
 from api.documents.js_number import js_parse_int
@@ -50,8 +46,12 @@ def _parse_int(raw: str) -> Any:
   return _JsNaN() if parsed is None else parsed
 
 
+def _now() -> datetime:
+  return datetime.now(UTC)
+
+
 def _current_year() -> int:
-  return time.localtime().tm_year
+  return stockholm_year_month(_now())["year"]
 
 
 _kommun_cache: dict[int, list[dict[str, Any]]] = {}
@@ -74,36 +74,6 @@ async def kommuner(request: Request, ctx: RouteContext) -> Response:
     kommun_list = fetched
     _kommun_cache[year] = fetched
   return js_json({"data": {"year": year, "kommuner": kommun_list}})
-
-
-@router.get("/salary/tax-tables/lookup", summary="Look up the tax withholding for an income", response_model=None)
-@with_route_context("salary.tax_tables.lookup")
-async def lookup(request: Request, ctx: RouteContext) -> Response:
-  params = request.query_params
-  year = _parse_int(params.get("year") or str(_current_year()))
-  table_number = _parse_int(params.get("table") or "0")
-  column = _parse_int(params.get("column") or "1")
-  income = js_parse_float(params.get("income") or "0")
-
-  if not table_number or math.isnan(table_number) or table_number < 29 or table_number > 42:
-    return JSONResponse({"error": "Skattetabell måste vara 29-42"}, status_code=400)
-
-  try:
-    result = await tax_tables.lookup_tax_from_api(table_number, column, income, year)
-  except tax_tables.TaxTableUnavailableError as err:
-    return JSONResponse({"error": get_error_message(err)}, status_code=503)
-  return js_json(
-    {
-      "data": {
-        "year": year,
-        "tableNumber": table_number,
-        "column": column,
-        "income": income,
-        "taxAmount": result["taxAmount"],
-        "source": "skatteverket_api" if result["source"] == "api" else "local_fallback",
-      }
-    }
-  )
 
 
 @router.get("/salary/tax-tables/status", summary="Whether Skatteverket's tax table API is reachable", response_model=None)

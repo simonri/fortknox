@@ -1,6 +1,7 @@
 """Swedish domestic bank accounts (clearing + kontonummer): the ONE definition of "an account we can pay" (port of
-src/lib/salary/payment/bank-account.ts, ported early by salary.api.01; checkEmployeeAccountChecksum calls
-purchasing's stub api.payment_files.service.validate_swedish_account_checksum).
+src/lib/payments/bank-account.ts and of the resolver it re-exports from src/lib/bankgiro/domestic-account.ts, ported
+early by salary.api.01; checkEmployeeAccountChecksum calls purchasing's
+api.payment_files.service.validate_swedish_account_checksum).
 
 `resolve_domestic_bank_account` (the kernel's, api.payment_files.domestic_account) is the single source of truth: the
 employee forms and routes (`validate_employee_bank_account`), the supplier payee resolver and every payment-file generator derive from it.
@@ -11,9 +12,9 @@ together, but one without the other cannot be paid.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from api.payment_files import service as payment_files
 from api.payment_files.domestic_account import DomesticAccountProblem as DomesticAccountProblem
@@ -177,9 +178,29 @@ _BANK_NAME_BIC = (
 )
 
 
+# Svea Bank by 8-character BIC: SVEASES1 is its SWIFT code, SVEASESS the one Open Payments addresses it by. Companies
+# have saved both. Not in the tables above: a BIC is never derived for it.
+SVEA_BANK_BICS = frozenset({"SVEASES1", "SVEASESS"})
+
+
+def is_svea_bank_iban(normalized_iban: str) -> bool:
+  """Whether a normalized Swedish IBAN is a Svea Bank account, by its bank code 966 (clearing 9660-9669)."""
+  return normalized_iban.startswith("SE") and len(normalized_iban) == 24 and normalized_iban[4:7] == "966"
+
+
 def lookup_bic_by_bank_name(name_raw: str | None) -> str | None:
   """BIC of a free-text bank name (normalized substring match), or None."""
   name = (name_raw or "").strip().lower()
   if not name:
     return None
   return next((bic for match, bic in _BANK_NAME_BIC if match in name), None)
+
+
+def settings_bank_bic(settings: Mapping[str, Any]) -> str | None:
+  """The BIC of the bank company settings name, by the chain the payment files use: the saved BIC, else the clearing
+  number, else the bank name. None when none of them names a bank."""
+  return (
+    (settings.get("bic") or "").strip()
+    or lookup_bic_by_clearing(normalize_bank_number(settings.get("clearing_number")))
+    or lookup_bic_by_bank_name(settings.get("bank_name"))
+  )

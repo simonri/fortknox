@@ -10,7 +10,7 @@ The TS mocked the mileage service (listTrips, createTrip, bookMileagePeriod) and
 runs for real (ported early by purchasing.api.01) against trip rows, so a mocked service answer is the state that
 produces it (no trips, two employees' trips, a locked period, a trip claimed by another booking). The distance
 lookup's fetchDistanceSuggestion stays mocked, as the TS mocked it (no OSM traffic from tests). The salary owner stubs
-(loadPayrollConfig, getLineItemAccount) are faked with their TS behavior (purchasing_fakes)."""
+(loadPayrollConfig, baseLineItemAccount) are faked with their TS behavior (purchasing_fakes)."""
 
 from datetime import date
 from typing import Any

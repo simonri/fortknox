@@ -16,6 +16,9 @@ from api.common.port_stub import PortStub
 from api.expenses import service as expenses
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, sum_ore, to_double
+from api.salary.expense_claim_payout_state import ExpenseClaimReadError, list_expense_claims_awaiting_payout
+from api.salary.invalidate_calculation import invalidate_run_calculation
+from api.salary.line_item_roles import payslip_line_flags
 from api.salary.payslip_lines import assert_run_draft, resolve_run_employee
 from api.salary.rows import attempt, db_message, insert_many_returning, json_rows, sqlstate
 
@@ -28,32 +31,20 @@ LINE_COLUMNS = (
 )
 
 
-class ExpenseClaimReadError(Exception):
-  pass
-
-
 async def list_open_expense_claims_for_employee(session: AsyncSession, company_id: Any, employee_id: str) -> list[dict[str, Any]]:
-  """The employee's registered claims not yet on any payslip, oldest first; amount_sek roundOre'd."""
-  claims = await attempt(
-    session,
-    "SELECT id, description, expense_date, amount_sek, liability_account FROM expense_claims WHERE company_id = :c "
-    + "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND status = 'registered' ORDER BY expense_date ASC, id ASC",
-    {"c": company_id, "e": employee_id},
-  )
-  if claims.error is not None:
-    raise ExpenseClaimReadError(f"Failed to list open expense claims: {db_message(claims.error)}")
-  rows = json_rows(claims)
-  if not rows:
-    return []
-  linked = await attempt(
-    session,
-    "SELECT source_expense_claim_id FROM salary_line_items WHERE company_id = :c AND source_expense_claim_id::text = ANY(CAST(:ids AS text[]))",
-    {"c": company_id, "ids": [r["id"] for r in rows]},
-  )
-  if linked.error is not None:
-    raise ExpenseClaimReadError(f"Failed to read scheduled expense claims: {db_message(linked.error)}")
-  scheduled = {str(r["source_expense_claim_id"]) for r in linked.rows if r["source_expense_claim_id"]}
-  return [{**r, "amount_sek": round_ore_double(to_double(r["amount_sek"]))} for r in rows if r["id"] not in scheduled]
+  """The employee's claims that still wait for a payout (list_expense_claims_awaiting_payout's rule), oldest first;
+  amount_sek roundOre'd."""
+  claims = await list_expense_claims_awaiting_payout(session, company_id, employee_id=employee_id)
+  return [
+    {
+      "id": c["id"],
+      "description": c["description"],
+      "expense_date": c["expense_date"],
+      "amount_sek": round_ore_double(to_double(c["amount_sek"])),
+      "liability_account": c["liability_account"],
+    }
+    for c in claims
+  ]
 
 
 def _total(claims: list[dict[str, Any]]) -> Any:
@@ -80,17 +71,16 @@ async def add_open_expense_claims_to_payslip(session: AsyncSession, *, company_i
       "quantity": None,
       "unit_price": None,
       "amount": from_double(claim["amount_sek"]),
-      "is_taxable": False,
-      "is_avgift_basis": False,
-      "is_vacation_basis": False,
-      "is_gross_deduction": False,
-      "is_net_deduction": False,
+      **payslip_line_flags("expense_reimbursement"),
       "account_number": claim["liability_account"],
       "sort_order": EXPENSE_REIMBURSEMENT_SORT_ORDER + index,
       "source_expense_claim_id": claim["id"],
     }
     for index, claim in enumerate(claims)
   ]
+  invalidated = await invalidate_run_calculation(session, company_id, salary_run_employee_id=sre["data"]["id"])
+  if invalidated:
+    return invalidated
   created = await insert_many_returning(session, "salary_line_items", rows, returning=LINE_COLUMNS)
   if created.error is not None:
     if sqlstate(created.error) == "23505":

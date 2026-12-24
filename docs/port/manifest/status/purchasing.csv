@@ -863,3 +863,4 @@ files,src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,done,"ported:
 tests,src/lib/supplier-invoices/__tests__/duplicate-lookup.test.ts,done,"ported: services/api/src/api/tests/purchasing/test_duplicate_lookup_lib.py (41) and apps/web/src/lib/supplier-invoices/duplicate-lookup-query.test.ts (vitest, 11, by purchasing.delta.04); cases 52/52"
 stubs,api.supplier_invoices.due_date.supplier_payment_terms_days,done,ported: services/api/src/api/supplier_invoices/due_date.py with resolve_supplier_invoice_due_date (purchasing.api.09)
 chunks,purchasing.api.09,done,
+stubs,web:apps/web/src/lib/supplier-invoices/attest-policy.ts,done,"kept: byteOrder and sameIdSet are the whole browser half (AttestSettingsContent); the rules are api.supplier_invoices.attest_policy (purchasing.api.09)"

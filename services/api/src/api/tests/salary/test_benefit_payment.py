@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/benefit-payment.test.ts (35 cases): an employee's payment for a benefit, taken as a
+"""Port of src/lib/salary/__tests__/benefit-payment.test.ts (42 cases): an employee's payment for a benefit, taken as a
 nettolöneavdrag, reduces the taxable förmånsvärde. The TS mocked ../personnummer (everyone born 1990); the same mock
 replaces it at the engine's import site. The whole input space is also pinned by the parity fixtures calculate_salary
 and resolve_taxable_benefits."""
@@ -50,10 +50,11 @@ class Line:
   amount: float
   net: bool = False
   gross: bool = False
+  benefit_type: str | None = None
 
   @property
   def benefit_line(self) -> BenefitLine:
-    return BenefitLine(item_type=self.item_type, amount=self.amount)
+    return BenefitLine(item_type=self.item_type, amount=self.amount, benefit_type=self.benefit_type)
 
 
 def bl(lines: list[Line]) -> list[BenefitLine]:
@@ -68,8 +69,12 @@ def meals(amount: float) -> Line:
   return Line("benefit_meals", amount)
 
 
-def payment(amount: float) -> Line:
-  return Line("net_deduction_benefit_payment", amount, net=True)
+def payment(amount: float, benefit_type: str | None = None) -> Line:
+  return Line("net_deduction_benefit_payment", amount, net=True, benefit_type=benefit_type)
+
+
+def other(amount: float) -> Line:
+  return Line("benefit_other", amount)
 
 
 def gross_deduction(amount: float, item_type: str = "gross_deduction_other") -> Line:
@@ -106,6 +111,7 @@ def input_(lines: list[Line]) -> dict[str, Any]:
         "isVacationBasis": False,
         "isGrossDeduction": li.gross,
         "isNetDeduction": li.net,
+        "benefitType": li.benefit_type,
       }
       for li in lines
     ],
@@ -237,6 +243,44 @@ class TestResolveTaxableBenefits:
     result = resolve_taxable_benefits(bl([car(), meals(2480), payment(-100)]))
     assert result.ok is False
     assert "bilförmån, kostförmån" in (result.error or "")
+    assert "Ange på avdragsraden vilken förmån den betalar" in (result.error or "")
+
+
+class TestAPaymentThatNamesItsBenefit:
+  """resolve_taxable_benefits with benefit_type on the payment row (crm#1492)."""
+
+  REPORTED = (car(13713.75), other(281), payment(-13713.75, "car"))
+
+  def test_the_reported_case_reduces_only_the_car(self) -> None:
+    b = benefits_of(list(self.REPORTED))
+    assert b.taxable_by_type == {"benefit_car": 0, "benefit_other": 281}
+    assert has(b, gross_total=13994.75, paid=13713.75, reduction=13713.75, taxable_total=281, reduced_types=["benefit_car"])
+
+  def test_reduces_its_own_type_even_when_it_is_the_smaller_one_capped_at_it(self) -> None:
+    b = benefits_of([car(), meals(2480), payment(-3000, "meals")])
+    assert b.taxable_by_type == {"benefit_car": CAR, "benefit_meals": 0}
+    assert has(b, paid=3000, reduction=2480, taxable_total=CAR)
+
+  def test_two_named_payments_reduce_two_types(self) -> None:
+    b = benefits_of([car(), meals(2480), payment(-2000, "car"), payment(-480, "meals")])
+    assert b.taxable_by_type == {"benefit_car": 4664, "benefit_meals": 2000}
+    assert has(b, reduced_types=["benefit_car", "benefit_meals"], reduction=2480, taxable_total=6664)
+
+  def test_a_named_benefit_that_is_not_on_the_payslip_lowers_nothing(self) -> None:
+    b = benefits_of([meals(2480), payment(-CAR, "car")])
+    assert b.taxable_by_type == {"benefit_meals": 2480}
+    assert has(b, paid=CAR, reduction=0, taxable_total=2480, reduced_types=[])
+
+  def test_still_refuses_an_unnamed_payment_next_to_several_types_even_beside_a_named_one(self) -> None:
+    assert resolve_taxable_benefits(bl([car(), meals(2480), payment(-2000, "car"), payment(-100)])).ok is False
+
+  def test_an_unnamed_payment_with_one_benefit_type_behaves_exactly_as_before(self) -> None:
+    assert benefits_of([car(), payment(-2000)]) == benefits_of([car(), payment(-2000, "car")])
+
+  def test_the_engine_taxes_the_reported_case_on_salary_plus_the_unpaid_benefit_only(self) -> None:
+    r = calc(list(self.REPORTED))
+    assert r["benefitValues"] == 281
+    assert r["taxableIncome"] == SALARY + 281
 
 
 def find(lines: list[Line]) -> list[BenefitLine]:
@@ -296,7 +340,8 @@ class TestTheRunLevelWarning:
     lines = [*collect_described_lines(STORED, RECURRING), car_line()]
     entries = describe_double_benefit_adjustments("Anna Andersson", lines, benefits_of(lines))
     assert entries == [
-      'Anna Andersson: bruttolöneavdraget "Bilförmån justering vid nettolöneavdrag" (6 664 kr) ' + "tas bort under Återkommande lönerader på den anställde"
+      'Anna Andersson: bruttolöneavdraget "Bilförmån justering vid nettolöneavdrag" (6\u00a0664\u00a0kr) '
+      + "tas bort under Återkommande lönerader på den anställde"
     ]
     warning = double_benefit_adjustment_warning(entries)
     assert warning is not None

@@ -1,5 +1,5 @@
-"""Port of src/lib/salary/__tests__/employee-soft-delete.test.ts (7 cases): the soft delete behind the v1
-DELETE /employees/{id} and gnubok_delete_employee. The row is never removed (BFL 7 kap), deactivating an inactive
+"""Port of src/lib/salary/__tests__/employee-soft-delete.test.ts (8 cases): the soft delete behind the
+dashboard and v1 DELETE /employees/{id} and gnubok_delete_employee. The row is never removed (BFL 7 kap), deactivating an inactive
 employee writes nothing, a dry run writes nothing, and every query is scoped to the company.
 
 The TS asserted the mock's call chain; here the same scenarios run on real rows: the employee row's state after the
@@ -7,6 +7,7 @@ call, another company's employee untouched, a failed read as the table renamed a
 raising the CHECK's SQLSTATE.
 """
 
+from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,7 +15,9 @@ import pytest
 from api.accounts.ops import sqlstate
 from api.models.user import User
 from api.salary.employee_soft_delete import soft_delete_employee
+from api.salary.jamkning_rules import JAMKNING_END_REQUIRED
 from api.tests.salary.conftest import count, insert_employee, refuse, rename_table, row
+from api.tests.salary.test_employee_route import legacy_employee
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -83,10 +86,22 @@ class TestSoftDeleteEmployee:
 
   async def test_hands_a_refused_update_to_the_caller_as_the_raw_database_error(self, session: AsyncSession, user: User, company: UUID) -> None:
     employee = await insert_employee(session, company, user.id)
-    await refuse(session, "employees", when="BEFORE UPDATE", message='new row violates check constraint "employees_jamkning_dates_check"', errcode="23514")
+    await refuse(session, "employees", when="BEFORE UPDATE", message='new row violates check constraint "employees_tax_column_check"', errcode="23514")
 
     result = await soft_delete_employee(session, company_id=company, employee_id=str(employee))
 
     assert result["ok"] is False and result["code"] == "INTERNAL_ERROR"
     assert sqlstate(result["cause"]) == "23514"
+    assert (await row(session, "employees", employee))["is_active"] is True
+
+  async def test_answers_a_legacy_incomplete_jamkning_beslut_with_what_to_complete_not_a_database_error(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # #2697. Stored before #2240: a percentage and a start date, no end date. The NOT VALID check refuses ANY update of
+    # the row, the deactivation too.
+    employee = await legacy_employee(session, company, user, jamkning_percentage=30, jamkning_valid_from=date(2025, 9, 29), jamkning_valid_to=None)
+
+    result = await soft_delete_employee(session, company_id=company, employee_id=str(employee))
+
+    assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "jamkning_valid_to", "message": JAMKNING_END_REQUIRED}}
     assert (await row(session, "employees", employee))["is_active"] is True

@@ -1,9 +1,15 @@
-// Port of Accounted's src/lib/__tests__/status-display.test.ts without its salary run cases and its source scan of other modules' pages.
+// Port of Accounted's src/lib/__tests__/status-display.test.ts with its source scan of the salary pages only (the other files are other modules').
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   INVOICE_STATUSES,
   invoiceStatusDisplay,
 } from "@/lib/invoices/status-display";
+import {
+  SALARY_RUN_STATUSES,
+  salaryRunStatusDisplay,
+} from "@/lib/salary/run-status-display";
 import { OVERDUE_CHIP } from "@/lib/status-display";
 import {
   SUPPLIER_INVOICE_STATUSES,
@@ -30,6 +36,12 @@ const HELPERS = [
     namespace: "supplier_invoices",
     statuses: SUPPLIER_INVOICE_STATUSES,
     display: supplierInvoiceStatusDisplay,
+  },
+  {
+    name: "salary run",
+    namespace: "salary",
+    statuses: SALARY_RUN_STATUSES,
+    display: salaryRunStatusDisplay,
   },
 ] as const;
 
@@ -68,6 +80,8 @@ describe("the shared rules", () => {
     expect(invoiceStatusDisplay("paid")?.chip).toBeNull();
     expect(supplierInvoiceStatusDisplay("approved")?.chip).toBeNull();
     expect(supplierInvoiceStatusDisplay("paid")?.chip).toBeNull();
+    expect(salaryRunStatusDisplay("paid")?.chip).toBeNull();
+    expect(salaryRunStatusDisplay("booked")?.chip).toBeNull();
   });
 
   it("calls an approved supplier invoice attesterad", () => {
@@ -114,5 +128,20 @@ describe("registered supplier invoices and attest", () => {
         status,
       ).toEqual(supplierInvoiceStatusDisplay(status));
     }
+  });
+});
+
+describe("no local status maps", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const files = [
+    "routes/_app/salary/index.tsx",
+    "routes/_app/salary/runs/$id/employees/$employeeId.tsx",
+    "components/salary/run/RunHeader.tsx",
+  ];
+  it.each(files)("%s", (rel) => {
+    const src = fs.readFileSync(path.join(root, rel), "utf8");
+    expect(src).not.toMatch(
+      /\b(EXCEPTION_STATUS_VARIANTS|STATUS_VARIANTS|INVOICE_STATUS_BADGE|INVOICE_STATUS_LABEL_KEY|MUTED_STATUSES)\b/,
+    );
   });
 });

@@ -1,19 +1,16 @@
 /**
- * The salary declaration files (KU10, AGI) take the employee's personnummer ENCRYPTED and decrypt it while writing
- * the file. A recorded ciphertext would only decrypt under the recording's key, so these wrappers take the
+ * The AGI file takes the employee's personnummer ENCRYPTED and decrypts it while writing the file. A recorded ciphertext would only decrypt under the recording's key, so these wrappers take the
  * plaintext and encrypt it first (encryptPersonnummer); the Python test does the same with its own key, and both
  * generators then decrypt their own ciphertext. A case whose `personnummer` is not a string is passed through as is
  * (the generators' decrypt failure path). The AGI stamps its Skapad from the clock, so agiXmlAt runs it with the
  * clock frozen at `nowIso` (as salary_payment_oracle.ts does).
- * Python: api.salary.ku10_generator.generate_ku10_xml, api.salary.agi.xml_generator.{generate_agi_xml,
- * build_individuppgifter_snapshot}.
+ * Python: api.salary.agi.xml_generator.{generate_agi_xml, build_individuppgifter_snapshot}.
  */
 
 import {
   buildIndividuppgifterSnapshot,
   generateAGIXml,
 } from "@/lib/salary/agi/xml-generator";
-import { generateKU10Xml } from "@/lib/salary/ku/ku10-generator";
 import { encryptPersonnummer } from "@/lib/salary/personnummer";
 
 type WithPnr = { personnummer?: unknown };
@@ -26,11 +23,6 @@ function encrypted<T extends WithPnr>(rows: T[]): T[] {
         ? { ...row, personnummer: row.personnummer.slice(4) }
         : row,
   );
-}
-
-export function ku10Xml(...args: Parameters<typeof generateKU10Xml>): string {
-  const [company, employees] = args;
-  return generateKU10Xml(company, encrypted(employees));
 }
 
 function frozenAt<T>(nowIso: string, run: () => T): T {
@@ -57,9 +49,14 @@ export function agiXmlAt(
   nowIso: string,
   ...args: Parameters<typeof generateAGIXml>
 ): string {
-  const [company, employees, totals, isCorrection] = args;
+  const [company, employees, totals, firstDeclarationFiled] = args;
   return frozenAt(nowIso, () =>
-    generateAGIXml(company, encrypted(employees), totals, isCorrection),
+    generateAGIXml(
+      company,
+      encrypted(employees),
+      totals,
+      firstDeclarationFiled,
+    ),
   );
 }
 

@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/calculation-engine.test.ts (128 cases): the per-employee salary calculation.
+"""Port of src/lib/salary/__tests__/calculation-engine.test.ts (154 cases): the per-employee salary calculation.
 
 The TS mocked ../personnummer; here the same mock replaces decrypt_personnummer and calculate_age_at_year_start at the
 engine's import site. The whole input space is also pinned by the parity fixture calculate_salary (2 500 seeded
@@ -10,17 +10,11 @@ from typing import Any
 
 import pytest
 from api.money import js_math_round, round_ore_double
-from api.salary.absence_calculator import calculate_vacation_pay
-from api.salary.calculation_engine import (
-  calculate_avgifter_rate,
-  calculate_karensavdrag,
-  calculate_salary,
-  calculate_sjuklon,
-  calculate_vacation_accrual,
-  prorate_base_salary_for_period,
-)
+from api.salary.calculation_engine import calculate_avgifter_rate, calculate_salary, prorate_base_salary_for_period
 from api.salary.calculation_policy import DEFAULT_SALARY_CALCULATION_POLICY, parse_policy
-from api.salary.recurring_lines import recurring_line_flags
+from api.salary.derive_absence_line_items import derive_absence_line_items
+from api.salary.line_item_roles import payslip_line_flags
+from api.salary.work_schedule import daily_divisor
 from api.tests.salary.engine_support import CONFIG_2026, close_to, find_step, matches, mock_personnummer
 
 CONFIG = CONFIG_2026
@@ -339,12 +333,6 @@ class TestKollektivavtalSemesterlonRate:
     assert with_rate["vacationAccrual"] == without["vacationAccrual"]
     assert with_rate["vacationCompensation"] == 0
 
-  def test_calculate_vacation_accrual_honours_the_rate_too(self) -> None:
-    r = calculate_vacation_accrual(
-      monthly_salary=40000, vacation_rule="procentregeln", vacation_days_per_year=25, semestertillagg_rate=0.0043, vacation_pay_rate=0.135, vacation_basis=40000
-    )
-    assert r["accrual"] == round_ore_double(40000 * 0.135)
-
 
 class TestHardeningVacationRuleContract:
   def test_procentregeln_12_percent_accrued_0_paid_out(self) -> None:
@@ -410,14 +398,69 @@ class TestHardeningSammaloneregeln:
     # Semesterlagen 16a §: a share of the MONTHLY salary per vacation day, 25/12 days a month.
     assert close_to(r["vacationAccrual"], 322.5, 1)
 
-  def test_accrues_a_day_at_exactly_what_absence_calculator_later_pays_out_for_it(self) -> None:
+  def test_accrues_a_day_at_exactly_the_tillagg_a_taken_day_is_valued_at(self) -> None:
     run = calc(basic(vacationRule="sammaloneregeln", monthlySalary=36000, semestertillaggRate=0.0043, lineItems=[base_line(36000)]))
     accrual_per_day = run["vacationAccrual"] / (25 / 12)
-    payout_per_day = calculate_vacation_pay(
-      monthly_salary=36000, vacation_days_taken=1, vacation_rule="sammaloneregeln", semestertillagg_rate=0.0043, vacation_days_per_year=25
-    )["tillagg"]
-    # 2920 is credited here and relieved there: provision and payout must value a day identically.
-    assert close_to(accrual_per_day, payout_per_day, 2)
+    # 2920 is credited here and relieved at monthly x tillägg per taken day: both must value a day identically.
+    assert close_to(accrual_per_day, round_ore_double(36000 * 0.0043), 2)
+
+  def test_does_not_take_the_schedule_divisor(self) -> None:
+    r = calc(basic(vacationRule="sammaloneregeln", monthlySalary=30000, dailyDivisor=daily_divisor(4), lineItems=[base_line(30000)]))
+    # A share of the MONTHLY salary per vacation day: 30 000 x 0,43 % x 25/12 whatever the workdays per week.
+    assert close_to(r["vacationAccrual"], 268.75, 2)
+
+
+VARIABLE_STEP = "Semesteravsättning rörliga lönedelar"
+
+
+def _samma(*lines: dict[str, Any], **overrides: Any) -> dict[str, Any]:
+  return calc(basic(**{"vacationRule": "sammaloneregeln", "monthlySalary": 30000, "lineItems": [base_line(30000), *lines], **overrides}))
+
+
+class TestSammaloneregelnVariablePay:
+  """Rörliga lönedelar (Semesterlagen 16 a § tredje stycket, #60 B)."""
+
+  ob = item("ob_weekend", 5000, vacation=True)
+
+  def test_accrues_12_percent_of_the_variable_pay_on_top_of_the_tillagg(self) -> None:
+    with_ob = _samma(self.ob)
+    assert _samma()["vacationAccrual"] == 268.75
+    assert with_ob["vacationAccrual"] == 868.75
+    assert with_ob["vacationAccrualAvgifter"] == round_ore_double(868.75 * 0.3142)
+    assert with_ob["grossSalary"] == 35000
+    assert matches(step(with_ob, lambda s: s["label"].startswith(VARIABLE_STEP)), {"input": {"variable_pay": 5000, "rate": 0.12}, "output": 600})
+
+  def test_counts_every_semesterlonegrundande_wage_addition(self) -> None:
+    lines = [("overtime_50", 1000), ("bonus", 2000), ("commission", 3000), ("other", 4000)]
+    r = _samma(*(item(t, a, vacation=True) for t, a in lines))
+    assert r["vacationAccrual"] == round_ore_double(268.75 + 10000 * 0.12)
+
+  def test_leaves_out_absence_semesterersattning_and_lines_outside_the_semester_base(self) -> None:
+    r = _samma(
+      item("sick_day2_14", -800, vacation=True, gross_deduction=True),
+      item("semesterersattning", 900, vacation=True),
+      item("traktamente_taxable", 700),
+      item("bonus", 600),
+    )
+    assert r["vacationAccrual"] == 268.75
+    assert step(r, lambda s: s["label"].startswith(VARIABLE_STEP)) is None
+
+  def test_uses_the_semesterlon_percentage(self) -> None:
+    # 30 days: tillägg 30 000 x 0,43 % x 30/12 = 322,50, plus 5 000 x 14,4 %.
+    assert _samma(self.ob, vacationDaysPerYear=30)["vacationAccrual"] == round_ore_double(322.5 + 5000 * 0.144)
+    assert _samma(self.ob, vacationPayRate=0.135)["vacationAccrual"] == round_ore_double(268.75 + 5000 * 0.135)
+
+  def test_a_negative_correction_of_variable_pay_lowers_the_accrual(self) -> None:
+    assert _samma(self.ob, item("correction", -1000, vacation=True))["vacationAccrual"] == round_ore_double(268.75 + 4000 * 0.12)
+
+  def test_a_run_without_variable_pay_is_unchanged(self) -> None:
+    labels = [s["label"] for s in _samma()["steps"]]
+    assert [label for label in labels if label.startswith("Semesteravsättning")] == ["Semesteravsättning (sammalöneregeln, tillägg 0,43 %)"]
+
+  def test_procentregeln_keeps_the_variable_pay_in_its_own_12_percent_base_counted_once(self) -> None:
+    r = _samma(self.ob, vacationRule="procentregeln")
+    assert r["vacationAccrual"] == round_ore_double(35000 * 0.12)
+    assert step(r, lambda s: s["label"].startswith(VARIABLE_STEP)) is None
 
 
 class TestHardeningRealisticCombinedScenarios:
@@ -512,58 +555,6 @@ class TestHardeningTaxTableLookup:
     assert semer["taxWithheld"] == 5500
 
 
-def _accrual(rule: str, *, days: int = 25, basis: float = 40000) -> dict[str, Any]:
-  return calculate_vacation_accrual(monthly_salary=40000, vacation_rule=rule, vacation_days_per_year=days, semestertillagg_rate=0.0043, vacation_basis=basis)
-
-
-class TestCalculateVacationAccrualStandalone:
-  def test_procentregeln_12_percent_of_vacation_basis_under_30_days(self) -> None:
-    assert _accrual("procentregeln")["accrual"] == 4800
-
-  def test_procentregeln_14_4_percent_at_30_plus_days(self) -> None:
-    assert close_to(_accrual("procentregeln", days=30)["accrual"], 5760, 1)
-
-  def test_sammaloneregeln_uses_vacation_basis_not_monthly_salary(self) -> None:
-    # 50 % worker: the caller passes the degree-adjusted 20 000; the monthly salary is ignored.
-    part_time = _accrual("sammaloneregeln", basis=20000)
-    full_time = _accrual("sammaloneregeln", basis=40000)
-    assert close_to(part_time["accrual"], full_time["accrual"] / 2, 1)
-    # 20 000 x 0,43 % x 25/12 = 179,17.
-    assert close_to(part_time["accrual"], 179.17, 1)
-
-  def test_semesterersattning_0_accrual_with_the_correct_step_label(self) -> None:
-    r = _accrual("semesterersattning")
-    assert r["accrual"] == 0
-    assert "semesterersättning betald direkt" in r["steps"][0]["label"]
-
-  def test_none_0_accrual_no_betald_direkt_wording(self) -> None:
-    r = _accrual("none")
-    assert r["accrual"] == 0
-    assert r["steps"][0]["label"] == "Semesteravsättning (avstängd)"
-    assert "semesterersättning" not in r["steps"][0]["label"]
-
-
-class TestCalculateKarensavdrag:
-  def test_calculates_20_percent_of_weekly_sjuklon(self) -> None:
-    assert calculate_karensavdrag(40000, CONFIG) == r2(0.20 * (40000 * 12 / 52 * 0.80))
-
-
-class TestCalculateSjuklon:
-  def test_calculates_karensavdrag_plus_sjuklon_for_sick_days(self) -> None:
-    result = calculate_sjuklon(40000, 5, CONFIG)
-    assert result["karensavdrag"] > 0
-    assert result["sjuklon"] > 0
-    assert len(result["steps"]) > 0
-
-  def test_handles_1_day_sick_leave_karens_only(self) -> None:
-    result = calculate_sjuklon(40000, 1, CONFIG)
-    assert result["karensavdrag"] > 0
-    assert result["sjuklon"] == 0
-
-  def test_caps_at_13_sjuklon_days(self) -> None:
-    assert calculate_sjuklon(40000, 14, CONFIG)["sjuklon"] == calculate_sjuklon(40000, 20, CONFIG)["sjuklon"]
-
-
 def _avgifter(year: int = 2026, config: dict[str, Any] | None = None, **overrides: Any) -> dict[str, Any]:
   return calculate_avgifter_rate(basic(**overrides), config or CONFIG, year)
 
@@ -594,6 +585,16 @@ class TestCalculateAvgifterRate:
   def test_returns_0_percent_for_born_1937_or_earlier(self) -> None:
     result = _avgifter(personnummer="mock_old_person")
     assert (result["rate"], result["category"]) == (0, "exempt")
+
+  def test_marks_an_unreadable_personnummer_instead_of_passing_the_standard_rate_off_as_the_answer(self) -> None:
+    assert _avgifter(personnummer="mock_unreadable")["personnummerUnreadable"] is True
+
+  def test_flags_the_whole_result_when_the_personnummer_cannot_be_read_and_only_then(self) -> None:
+    assert calc(basic(personnummer="mock_unreadable"))["personnummerUnreadable"] is True
+    for personnummer in ("mock_standard", "mock_senior_person", "mock_old_person", "mock_born_2004"):
+      assert calc(basic(personnummer=personnummer, paymentDate="2026-05-25"))["personnummerUnreadable"] is False
+    # F-skatt needs no age: no personnummer is read, nothing is missing.
+    assert calc(basic(fSkattStatus="f_skatt", personnummer="mock_unreadable"))["personnummerUnreadable"] is False
 
   def test_keeps_the_full_rate_for_a_vaxa_stod_employee_inside_the_window(self) -> None:
     # Lag 2025:1334: växa-stöd is a refund applied for after filing, never a reduced sats.
@@ -809,7 +810,7 @@ class TestOresavrundning:
 
 
 def _recurring(item_type: str, amount: float) -> dict[str, Any]:
-  flags = recurring_line_flags(item_type)
+  flags = payslip_line_flags(item_type)
   return {
     "itemType": item_type,
     "amount": amount,
@@ -822,7 +823,7 @@ def _recurring(item_type: str, amount: float) -> dict[str, Any]:
 
 
 class TestRecurringLineFlagsThroughTheEngine:
-  """Regression guard for #2044: the flags recurring_line_flags produces move gross, the tax base and the AGA base."""
+  """Regression guard for #2044: the flags payslip_line_flags produces move gross, the tax base and the AGA base."""
 
   def test_a_recurring_gross_deduction_reduces_gross_tax_base_and_aga_base_not_the_semester_base(self) -> None:
     base = calc(basic())
@@ -875,10 +876,10 @@ class TestKostnadsersattning:
     assert r["netSalary"] == 800
     assert r["netRounding"] == 0.6
 
-  def test_ignores_a_negative_reimbursement_line(self) -> None:
+  def test_reads_a_negative_reimbursement_line_with_its_sign_as_the_voucher_does(self) -> None:
     r = calc(basic(lineItems=[base_line(40000), reimbursement("expense_reimbursement", -100)]))
-    assert r["taxFreeReimbursements"] == 0
-    assert r["netSalary"] == 28000
+    assert r["taxFreeReimbursements"] == -100
+    assert r["netSalary"] == 27900
 
   def test_invariant_net_plus_tax_plus_net_deductions_minus_reimbursements_is_gross(self) -> None:
     r = calc(
@@ -891,6 +892,21 @@ class TestKostnadsersattning:
       )
     )
     assert close_to(r["netSalary"] + r["taxWithheld"] + r["netDeductions"] - r["taxFreeReimbursements"], r["grossSalary"], 2)
+
+
+class TestKostnadsersattningAboveTheSchablon:
+  @pytest.mark.parametrize("item_type", ["traktamente_taxable", "mileage_taxable"])
+  def test_adds_to_gross_tax_and_avgifter_but_not_to_the_vacation_basis(self, item_type: str) -> None:
+    base = calc(basic(lineItems=[base_line(40000)]))
+    r = calc(basic(lineItems=[base_line(40000), item(item_type, 500)]))
+    assert r["grossSalary"] == 40500
+    assert r["taxableIncome"] == base["taxableIncome"] + 500
+    assert r["taxWithheld"] > base["taxWithheld"]
+    assert r["avgifterBasis"] == base["avgifterBasis"] + 500
+    assert r["avgifterAmount"] > base["avgifterAmount"]
+    assert r["vacationAccrual"] == base["vacationAccrual"]
+    assert r["taxFreeReimbursements"] == 0
+    assert close_to(r["netSalary"] + r["taxWithheld"], r["grossSalary"], 2)
 
 
 ZERO_INCOME_RATES = [{"tableYear": 2026, "tableNumber": 33, "columnNumber": 1, "incomeFrom": 0, "incomeTo": 2000, "kind": "amount", "taxAmount": 0}]
@@ -1009,3 +1025,209 @@ class TestCalculationPolicyPartialMonthAnnualCalendarDays:
         "output": 30378.04,
       },
     )
+
+
+# Table 33 column 1 around the reported payslip's gross; zero tax in the bottom bracket, so a benefit-only payslip has
+# no statutory tax.
+TABLE_33 = [
+  {"tableYear": 2026, "tableNumber": 33, "columnNumber": 1, "incomeFrom": lo, "incomeTo": hi, "kind": "amount", "taxAmount": tax}
+  for lo, hi, tax in ((0, 5000, 0), (5001, 26000, 4000), (26001, 26200, 5217), (26201, 9999999, 8000))
+]
+
+
+def _extra(**overrides: Any) -> dict[str, Any]:
+  return calc(basic(**{"taxTableNumber": 33, "taxColumn": 1, "monthlySalary": 26161.27, **overrides}), TABLE_33)
+
+
+def _extra_step(result: dict[str, Any]) -> dict[str, Any] | None:
+  return step(result, lambda s: s["label"] == "Extra skatteavdrag (begärt)")
+
+
+class TestForhojtSkatteavdrag:
+  """SFL 11 kap. 22 §."""
+
+  def test_withholds_45_percent_in_total_on_the_reported_payslips_figures(self) -> None:
+    r = _extra(extraTaxPercentage=45)
+    assert (r["grossSalary"], r["taxWithheld"], r["extraTaxWithheld"], r["netSalary"]) == (26161.27, 11772, 6555, 14389.27)
+    assert matches(_extra_step(r), {"output": 6555})
+    # The statutory row still shows the table tax; the extra is its own row.
+    assert matches(step(r, lambda s: s["label"].startswith("Skatteavdrag (tabell")), {"output": 5217})
+
+  def test_adds_the_kronor_form_on_top_of_the_table_tax(self) -> None:
+    r = _extra(extraTaxAmount=500)
+    assert (r["taxWithheld"], r["extraTaxWithheld"], r["netSalary"]) == (5717, 500, 20444.27)
+
+  def test_withholds_the_table_tax_only_when_the_percentage_is_below_it(self) -> None:
+    r = _extra(extraTaxPercentage=15)
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (5217, 0)
+    assert matches(_extra_step(r), {"output": 0})
+
+  def test_leaves_the_breakdown_untouched_when_nothing_is_requested(self) -> None:
+    r = _extra()
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (5217, 0)
+    assert _extra_step(r) is None
+
+  def test_with_engangsskatt_adds_the_kronor_form_once(self) -> None:
+    r = _extra(extraTaxAmount=500, lineItems=[one_off()])
+    # 5 217 table + 500 engångsskatt + 500 extra.
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (6217, 500)
+
+  def test_with_engangsskatt_applies_the_percentage_to_the_whole_income(self) -> None:
+    r = _extra(extraTaxPercentage=45, lineItems=[one_off()])
+    # 45 % of 28 661,27 = 12 897; statutory 5 217 + 500 = 5 717.
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (12897, 7180)
+
+  JAMKNING: dict[str, Any] = {"jamkningPercentage": 20, "jamkningValidFrom": "2026-01-01", "jamkningValidTo": "2026-12-31"}
+
+  def test_with_jamkning_adds_the_kronor_form_on_top_of_the_jamkning_tax(self) -> None:
+    r = _extra(**self.JAMKNING, extraTaxAmount=400)
+    # 20 % of 26 161,27 = 5 232.
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (5632, 400)
+
+  def test_with_jamkning_tops_the_tax_up_to_the_requested_percentage(self) -> None:
+    r = _extra(**self.JAMKNING, extraTaxPercentage=45)
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (11772, 6540)
+
+  @pytest.mark.parametrize(
+    ("overrides", "statutory"),
+    [({"fSkattStatus": "f_skatt"}, 0), ({"isSidoinkomst": True}, 7848), ({"fSkattStatus": "not_verified"}, 7848), ({"taxTableNumber": None}, 7848)],
+    ids=["F-skatt", "sidoinkomst", "unverified", "no tax table"],
+  )
+  def test_does_not_apply_and_the_row_says_so(self, overrides: dict[str, Any], statutory: int) -> None:
+    r = _extra(**overrides, extraTaxAmount=500)
+    assert (r["taxWithheld"], r["extraTaxWithheld"]) == (statutory, 0)
+    assert matches(_extra_step(r), {"output": 0})
+
+  def test_caps_the_extra_at_the_cash_left_after_the_table_tax_and_the_net_deductions(self) -> None:
+    advance = item("net_deduction_advance", -18000, taxable=False, avgift=False, net_deduction=True)
+    r = _extra(extraTaxAmount=5000, lineItems=[advance])
+    # 26 161 - 18 000 - 5 217 = 2 944 kr of cash left.
+    assert (r["extraTaxWithheld"], r["taxWithheld"], r["netSalary"]) == (2944, 8161, 0.27)
+
+  def test_withholds_nothing_extra_without_cash_pay(self) -> None:
+    r = _extra(monthlySalary=0, extraTaxPercentage=45, lineItems=[item("benefit_meals", 3000)])
+    assert (r["grossSalary"], r["taxWithheld"], r["extraTaxWithheld"]) == (0, 0, 0)
+
+
+def _day(absence_date: str, absence_type: str, hours: float = 8) -> dict[str, Any]:
+  return {"absence_date": absence_date, "absence_type": absence_type, "hours": hours}
+
+
+def _derived(period_days: list[dict[str, Any]], **over: Any) -> dict[str, Any]:
+  params = {"monthly_salary": 30000, "lookback_sick_dates": [], "vab_days_ytd": 0, "parental_days_pregnancy_ytd": 0, **over}
+  return derive_absence_line_items(payroll_config=CONFIG, period_days=period_days, **params)
+
+
+def _engine_lines(derived: dict[str, Any]) -> list[dict[str, Any]]:
+  return [
+    item(
+      li["item_type"],
+      li["amount"],
+      taxable=li["is_taxable"],
+      avgift=li["is_avgift_basis"],
+      vacation=li["is_vacation_basis"],
+      gross_deduction=li["is_gross_deduction"],
+    )
+    for li in derived["lineItems"]
+  ]
+
+
+ABSENCE_STEP = "Semesterlönegrundande frånvaro"
+
+
+class TestProcentregelnBaseWithAbsenceMonthlyPay:
+  """Semesterlagen 16 b § (#60 C): the pay for a qualifying day stays in the base, absence that does not qualify lowers
+  it. The real absence derivation feeds the engine, as run_calculation does. 30 000 kr a month."""
+
+  def month(self, period_days: list[dict[str, Any]], vacation_rule: str = "procentregeln", **over: Any) -> dict[str, Any]:
+    derived = _derived(period_days, **over)
+    lines = [base_line(30000), *_engine_lines(derived)]
+    return calc(basic(monthlySalary=30000, vacationRule=vacation_rule, lineItems=lines, qualifyingAbsenceHours=derived["qualifyingAbsenceHours"] or None))
+
+  def test_keeps_the_full_salary_in_the_base_for_vab_within_the_cap(self) -> None:
+    r = self.month([_day("2026-04-10", "vab")], vab_days_ytd=10)
+    assert (r["grossSalary"], r["vacationAccrual"]) == (28571.43, 3600)
+    assert matches(step(r, lambda s: s["label"].startswith("Semesteravsättning")), {"input": {"vacation_basis": 30000}})
+
+  def test_lowers_the_base_for_vab_past_the_cap(self) -> None:
+    assert self.month([_day("2026-04-10", "vab")], vab_days_ytd=120)["vacationAccrual"] == round_ore_double(28571.43 * 0.12)
+
+  def test_lowers_the_base_for_unpaid_leave(self) -> None:
+    r = self.month([_day("2026-04-10", "unpaid_leave")])
+    assert (r["grossSalary"], r["vacationAccrual"]) == (28571.43, round_ore_double(28571.43 * 0.12))
+
+  def test_keeps_the_full_salary_in_the_base_for_sick_days_karens_and_day_15_plus_included(self) -> None:
+    r = self.month([_day(f"2026-04-{6 + i:02d}", "sick") for i in range(16)])
+    assert r["grossSalary"] < 30000
+    assert r["vacationAccrual"] == 3600
+
+  def test_keeps_parental_leave_within_the_cap_and_lowers_the_base_for_the_dates_past_it(self) -> None:
+    leave = [_day("2026-04-10", "parental")]
+    assert self.month(leave, parental_days_pregnancy_ytd=0)["vacationAccrual"] == 3600
+    assert self.month(leave, parental_days_pregnancy_ytd=120)["vacationAccrual"] == round_ore_double(28571.43 * 0.12)
+
+  def test_gives_semesterersattning_the_same_base(self) -> None:
+    vab = self.month([_day("2026-04-10", "vab")], "semesterersattning")
+    unpaid = self.month([_day("2026-04-10", "unpaid_leave")], "semesterersattning")
+    assert (vab["vacationCompensation"], vab["vacationAccrual"]) == (3600, 0)
+    assert unpaid["vacationCompensation"] == round_ore_double(28571.43 * 0.12)
+
+  def test_adds_no_breakdown_step(self) -> None:
+    assert step(self.month([_day("2026-04-10", "vab")]), lambda s: s["label"].startswith(ABSENCE_STEP)) is None
+    # A caller passing hours for monthly pay changes nothing either.
+    with_hours = calc(basic(monthlySalary=30000, lineItems=[base_line(30000)], qualifyingAbsenceHours=40))
+    assert with_hours["vacationAccrual"] == 3600
+    assert step(with_hours, lambda s: s["label"].startswith(ABSENCE_STEP)) is None
+
+
+class TestProcentregelnBaseWithAbsenceHourlyPay:
+  """200 kr/h, 120 worked hours = 24 000 kr."""
+
+  SICK_3 = (_day("2026-04-06", "sick"), _day("2026-04-07", "sick"), _day("2026-04-08", "sick"))
+  HOURLY: dict[str, Any] = {"salaryType": "hourly", "monthlySalary": 0, "hourlyRate": 200, "hoursWorked": 120}
+
+  def month(self, *period_days: dict[str, Any], vacation_rule: str = "procentregeln", **over: Any) -> dict[str, Any]:
+    params = {"monthly_salary": 0, "salary_type": "hourly", "hourly_rate": 200, "hours_per_day": 8, "hours_per_week": 40, "workdays_per_week": 5, **over}
+    derived = _derived(list(period_days), **params)
+    lines = [base_line(24000, "hourly_salary"), *_engine_lines(derived)]
+    return calc(basic(**self.HOURLY, vacationRule=vacation_rule, lineItems=lines, qualifyingAbsenceHours=derived["qualifyingAbsenceHours"] or None))
+
+  def test_puts_the_hours_at_full_timlon_in_the_base_not_the_80_percent_sjuklon(self) -> None:
+    r = self.month(*self.SICK_3)
+    # Paid: 24 000 + 3 840 sjuklön - 1 280 karens. Base: 24 000 + 24 h x 200.
+    assert r["grossSalary"] == 26560
+    assert r["vacationAccrual"] == round_ore_double(28800 * 0.12)
+    absence = step(r, lambda s: s["label"] == "Semesterlönegrundande frånvaro (Semesterlagen 16 b §)")
+    assert matches(absence, {"input": {"hourly_rate": 200, "hours": 24}, "output": 4800})
+    assert r["vacationAccrual"] != round_ore_double(27840 * 0.12)
+
+  def test_adds_the_vab_hours_within_the_cap_and_nothing_past_it(self) -> None:
+    vab = _day("2026-04-10", "vab", 6)
+    assert self.month(vab)["vacationAccrual"] == round_ore_double(25200 * 0.12)
+    assert self.month(vab, vab_days_ytd=120)["vacationAccrual"] == 2880
+
+  def test_adds_the_parental_hours_within_the_cap(self) -> None:
+    assert self.month(_day("2026-04-10", "parental"))["vacationAccrual"] == round_ore_double(25600 * 0.12)
+
+  def test_adds_nothing_for_unpaid_leave(self) -> None:
+    r = self.month(_day("2026-04-10", "unpaid_leave"))
+    assert r["vacationAccrual"] == 2880
+    assert step(r, lambda s: s["label"].startswith(ABSENCE_STEP)) is None
+
+  def test_gives_semesterersattning_the_same_base_with_the_step_before_it(self) -> None:
+    r = self.month(*self.SICK_3, vacation_rule="semesterersattning")
+    assert r["vacationCompensation"] == round_ore_double(28800 * 0.12)
+    labels = [s["label"] for s in r["steps"]]
+    paid = next(i for i, label in enumerate(labels) if label.startswith("Semesterersättning ("))
+    assert labels[paid - 1] == "Semesterlönegrundande frånvaro (Semesterlagen 16 b §)"
+
+  def test_leaves_sammaloneregeln_and_no_vacation_rule_untouched(self) -> None:
+    none = self.month(*self.SICK_3, vacation_rule="none")
+    assert none["vacationAccrual"] == 0
+    for r in (none, self.month(*self.SICK_3, vacation_rule="sammaloneregeln")):
+      assert step(r, lambda s: s["label"].startswith(ABSENCE_STEP)) is None
+
+  def test_reads_exactly_as_before_without_absence(self) -> None:
+    without = self.month()
+    assert without == calc(basic(**self.HOURLY, lineItems=[base_line(24000, "hourly_salary")]))
+    assert without["vacationAccrual"] == 2880

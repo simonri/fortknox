@@ -11,7 +11,9 @@ from typing import Any
 
 from api.money import to_double
 from api.salary.deviation_period import has_custom_deviation_window, run_deviation_window
+from api.salary.effective_figures import effective_row
 from api.salary.personnummer import decrypt_personnummer, mask_personnummer
+from api.salary.text_rows import is_text_row, payslip_line_order
 from api.salary.vaxa_stod import VAXA_STOD_REFUND_STEP_LABEL
 
 EMPLOYMENT_LABELS = {"employee": "Anställd", "company_owner": "Företagsledare", "board_member": "Styrelseledamot"}
@@ -27,6 +29,16 @@ def parse_payslip_audience_param(value: str | None) -> str | None:
     return "employer"
   if value == "employee":
     return "employee"
+  return None
+
+
+def parse_payslip_preview_param(value: str | None) -> bool | None:
+  """`?preview=`: the employer looking at the employee copy before handing it out, which never issues the run. Absent
+  is no preview; anything but the listed values is None, so the route can refuse it."""
+  if value is None or value in ("", "0", "false"):
+    return False
+  if value in ("1", "true"):
+    return True
   return None
 
 
@@ -75,9 +87,11 @@ def build_payslip_data(
   emp = employee
   sections = payslip_sections_for(audience, run)
 
-  items = sorted(sre.get("line_items") or [], key=lambda li: li.get("sort_order") or 0)
+  items = sorted(sre.get("line_items") or [], key=payslip_line_order)
   line_items = [
-    {
+    {"description": li.get("description"), "amount": 0, "text": True}
+    if is_text_row(li)
+    else {
       # A line taxed at a flat engångsskatt says so: the breakdown's "Engångsskatt (x %)" step explains the total.
       "description": f"{li['description']} (engångsskatt {_js_number(li['one_off_tax_percent'])} %)"
       if li.get("one_off_tax_percent") is not None
@@ -97,26 +111,20 @@ def build_payslip_data(
   base_steps = [s for s in ((breakdown or {}).get("steps") or []) if s.get("label") != VAXA_STOD_REFUND_STEP_LABEL]
   override_steps: list[dict[str, Any]] = []
   reason = sre.get("override_reason") or "manuell justering"
-  for column, label in (
-    ("tax_withheld_override", "Manuell justering: Skatteavdrag"),
-    ("avgifter_basis_override", "Manuell justering: Avgiftsunderlag"),
-    ("avgifter_amount_override", "Manuell justering: Arbetsgivaravgifter"),
+  # The figures the booking, the AGI and the bank file use: the employee sees what was booked and declared.
+  effective = effective_row({**sre, "employee": {"f_skatt_status": emp.get("f_skatt_status")}})
+  for column, label, applies in (
+    ("tax_withheld_override", "Manuell justering: Skatteavdrag", effective.tax_overridden),
+    ("avgifter_basis_override", "Manuell justering: Avgiftsunderlag", sre.get("avgifter_basis_override") is not None),
+    ("avgifter_amount_override", "Manuell justering: Arbetsgivaravgifter", effective.avgifter_overridden),
   ):
-    if sre.get(column) is not None:
+    if applies:
       override_steps.append({"label": label, "formula": reason, "output": to_double(sre[column])})
   breakdown_steps = [*base_steps, *override_steps] if sections["breakdown"] and (base_steps or override_steps) else None
 
   bank_account = None
   if emp.get("clearing_number") and emp.get("bank_account_number"):
     bank_account = f"{emp['clearing_number']}-****{emp['bank_account_number'][-4:]}"
-
-  gross = _num(sre.get("gross_salary"))
-  tax = _num(sre.get("tax_withheld"))
-  effective_tax = _num(sre["tax_withheld_override"]) if sre.get("tax_withheld_override") is not None else tax
-  effective_avgifter = _num(sre["avgifter_amount_override"]) if sre.get("avgifter_amount_override") is not None else _num(sre.get("avgifter_amount"))
-  effective_net = _num(sre.get("net_salary")) + (tax - effective_tax)
-  vacation_accrual = _num(sre.get("vacation_accrual"))
-  vacation_accrual_avgifter = _num(sre.get("vacation_accrual_avgifter"))
 
   window = run_deviation_window(run)
   return {
@@ -131,16 +139,18 @@ def build_payslip_data(
     # Only printed when the deductions come from another month than the salary.
     "deviationPeriodLabel": f"{window.start} - {window.end}" if has_custom_deviation_window(run) else None,
     "lineItems": line_items,
-    "grossSalary": gross,
-    "taxWithheld": effective_tax,
-    "netSalary": effective_net,
+    "grossSalary": effective.gross_salary,
+    "taxWithheld": effective.tax_withheld,
+    # The requested förhöjt skatteavdrag frozen on the row at calculation; 0 under an override.
+    "extraTaxWithheld": effective.extra_tax_withheld,
+    "netSalary": effective.net_salary,
     "taxReference": tax_reference,
     "employerCost": {
       "avgifterRate": _num(sre.get("avgifter_rate")),
-      "avgifterAmount": effective_avgifter,
-      "vacationAccrual": vacation_accrual,
-      "vacationAccrualAvgifter": vacation_accrual_avgifter,
-      "totalEmployerCost": gross + effective_avgifter + vacation_accrual + vacation_accrual_avgifter,
+      "avgifterAmount": effective.avgifter_amount,
+      "vacationAccrual": effective.vacation_accrual,
+      "vacationAccrualAvgifter": to_double(sre.get("vacation_accrual_avgifter") or 0),
+      "totalEmployerCost": effective.employer_cost,
     }
     if sections["employerCost"]
     else None,

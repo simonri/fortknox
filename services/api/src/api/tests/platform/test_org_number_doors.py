@@ -18,6 +18,7 @@ import pytest
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.invariants.org_number import FilingIdentityError, format_org_number_display, normalize_org_number, org_number_key, to_redovisare12
+from api.salary.fora.file import build_fora_file
 from api.tests.platform.org_number_owner_rules import install_owner_rules, luhn_check_digit
 from api.tests.port_manifest import behind_pin
 
@@ -36,9 +37,6 @@ YOUNG = with_check("081275011")
 BIRTHDAY_AHEAD = with_check("261275011")
 """Born 1926-12-15: the two-digit year equals this year's and the birthday is still ahead."""
 
-AGI_AT_PIN = behind_pin(
-  "files", "src/lib/salary/agi/xml-generator.ts", "the AGI generator names the filing identity through to_redovisare12, find_missing_company_data"
-)
 PEPPOL_AT_PIN = behind_pin("files", "src/lib/invoices/peppol-registration.ts", "the participant check reads swedish_number_kind")
 TAX_SRU = pytest.mark.needs_stub("api.tax.service.generate_sru_submission, api.tax.service.generate_ne_sru_submission")
 
@@ -73,7 +71,7 @@ def generate_agi(company: dict[str, Any]) -> str:
 def find_missing_company_data(company: dict[str, Any]) -> Any:
   from api.salary.agi import xml_generator
 
-  return xml_generator.find_missing_company_data(company)  # type: ignore[attr-defined]
+  return xml_generator.find_missing_company_data(company)
 
 
 def ink2_declaration(org_number: str) -> dict[str, Any]:
@@ -141,13 +139,11 @@ def _get(obj: Any, key: str) -> Any:
 
 
 class TestTheIdentityAFilingCarries:
-  @AGI_AT_PIN
   def test_a_sole_trader_stored_in_10_digit_form_files_an_agi_under_the_birth_century(self) -> None:
     xml = generate_agi(agi_company(PERSON, "enskild_firma"))
     assert f"<gem:Organisationsnummer>19{PERSON}</gem:Organisationsnummer>" in xml
     assert f"<gem:Arendeagare>19{PERSON}</gem:Arendeagare>" in xml
 
-  @AGI_AT_PIN
   def test_the_staging_pre_check_refuses_what_generation_would_refuse_and_passes_what_it_accepts(self) -> None:
     assert find_missing_company_data(agi_company(PERSON, "enskild_firma")) is None
     assert find_missing_company_data(agi_company(LEGAL, "aktiebolag")) is None
@@ -155,7 +151,6 @@ class TestTheIdentityAFilingCarries:
     with pytest.raises(Exception, match="(?i)organisationsnummer"):
       generate_agi(agi_company(PERSON, "aktiebolag"))
 
-  @AGI_AT_PIN
   def test_no_agi_refusal_asks_a_sole_trader_for_a_12_digit_number_the_settings_door_cannot_store(self) -> None:
     refusal = find_missing_company_data(agi_company(f"16{PERSON}", "enskild_firma"))
     assert "12-siffrigt" not in str(refusal)
@@ -313,17 +308,15 @@ class TestOneTenDigitKey:
     assert normalize_org_number(OTHER_PREFIX) is None
     assert format_org_number_display(OTHER_PREFIX) == OTHER_PREFIX
 
-  @pytest.mark.needs_stub("api.salary.service.build_fora_file, api.reports.service.build_eskd_file")
-  def test_a_12_digit_value_without_a_century_is_not_cut_at_the_fora_and_eskd_doors(self) -> None:
-    from api.reports import service as reports_service
-    from api.salary import service as salary_service
+  def test_a_12_digit_value_without_a_century_is_not_cut_at_the_fora_door(self) -> None:
+    result = build_fora_file(org_number=OTHER_PREFIX, year=2026, month=3, employees=[], name_key=str)
+    assert result["ok"] is False
+    assert [issue["code"] for issue in result["issues"]] == ["FORA_ORG_NUMBER_MISSING"]
 
-    assert org_number_key(OTHER_PREFIX) is None
-    assert normalize_org_number(OTHER_PREFIX) is None
-    result = salary_service.build_fora_file({"orgNumber": OTHER_PREFIX, "year": 2026, "month": 3, "employees": []})
-    assert _get(result, "ok") is False
-    assert any(_get(issue, "code") == "FORA_ORG_NUMBER_MISSING" for issue in _get(result, "issues"))
-    assert format_org_number_display(OTHER_PREFIX) == OTHER_PREFIX
+  @pytest.mark.needs_stub("api.reports.service.build_eskd_file")
+  def test_a_12_digit_value_without_a_century_is_not_cut_at_the_eskd_door(self) -> None:
+    from api.reports import service as reports_service
+
     with pytest.raises(Exception, match="(?i)organisationsnummer"):
       reports_service.build_eskd_file({}, {"orgNumber": OTHER_PREFIX, "periodEnd": "2026-03-31"})
 

@@ -6,37 +6,62 @@ Computed on the TS's doubles; each line's amounts are the öre-rounded Decimal o
 credit_natural, or from_double of a roundOre / Math.round(x*100)/100), which js_stringify writes as the TS's number.
 """
 
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.accounts.bas_reference import get_bas_reference
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
+from api.accounts.chart_of_accounts_service import activate_accounts
+from api.accounts.ops import LedgerOperationContext
+from api.bookkeeping import posting_port
 from api.bookkeeping.engine import find_fiscal_period
-from api.bookkeeping.journal_entry_batch import create_journal_entries
 from api.bookkeeping.line_side import credit_natural, debit_natural
+from api.bookkeeping.link_basis import LinkBasisColumns
+from api.bookkeeping.posting_categories import category_for_template_group
+from api.bookkeeping.posting_types import BusinessEventDraft
+from api.bookkeeping.service import AccountsNotInChartError
 from api.bookkeeping.settlement_account import resolve_primary_bank_account
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.js_json import js_number, utf16_sort_key
 from api.dimensions.resolver import coerce_dimensions_bag, dimensions_bag_key, normalize_line_dimensions
 from api.dimensions.rules import apply_dimension_rules, fetch_active_dimension_rules, is_dimension_rule_exempt_source
 from api.money import from_double, js_math_round, js_round2, round_ore_double, to_double
-from api.salary.account_mapping import SALARY_ACCOUNTS, get_line_item_account, is_tax_free_reimbursement_type
+from api.salary.account_mapping import (
+  SALARY_ACCOUNTS,
+  SalaryAccountContext,
+  is_tax_free_reimbursement_type,
+  line_item_account,
+  net_deduction_account,
+  vacation_liability_change_account,
+)
+from api.salary.benefit_payments import is_benefit_item_type
 from api.salary.declared_avgifter import compute_declared_avgifter_with_overrides, is_f_skatt_status, resolve_declared_avgifter_params
 from api.salary.lonevaxling import calculate_lone_vaxling_pension_provision
-from api.salary.rows import attempt, db_message, insert_many_returning, json_rows
-
-BENEFIT_TYPES = ("benefit_car", "benefit_housing", "benefit_meals", "benefit_wellness", "benefit_bike", "benefit_other")
+from api.salary.regional_support import compute_regional_support, regional_support_enabled
+from api.salary.rows import attempt, db_message, json_rows
+from api.salary.text_rows import is_text_row
+from api.salary.vacation_liability_method import run_remeasures_vacation_liability
+from api.salary.vacation_liability_remeasure import link_run_remeasurement, plan_vacation_liability_remeasure, upsert_run_remeasurement
 
 _ACCOUNT_LABELS = {
+  "7010": "Löner kollektivanställda",
+  "7081": "Sjuklöner kollektivanställda",
+  "7082": "Semesterlöner kollektivanställda",
   "7210": "Löner tjänstemän",
   "7220": "Löner företagsledare",
   "7240": "Styrelsearvoden",
   "7281": "Sjuklöner",
+  "7282": "Sjuklöner företagsledare",
   "7285": "Semesterlöner",
+  "7286": "Semesterlöner företagsledare",
   "7321": "Traktamenten skattefria",
   "7322": "Traktamenten skattepliktiga",
+  resolve_account_role(PINNED_JURISDICTION, "foreign_per_diem_tax_free"): "Traktamenten skattefria, utlandet",
+  resolve_account_role(PINNED_JURISDICTION, "foreign_per_diem_taxable"): "Traktamenten skattepliktiga, utlandet",
   "7331": "Bilersättningar skattefria",
   "7332": "Bilersättningar skattepliktiga",
   "7385": "Kostnader för fri bil",
@@ -60,12 +85,8 @@ def account_label(account: str) -> str:
   return _ACCOUNT_LABELS.get(account, f"Konto {account}")
 
 
-def get_employee_salary_account(employment_type: str) -> str:
-  if employment_type == "company_owner":
-    return SALARY_ACCOUNTS["SALARY_OWNER"]
-  if employment_type == "board_member":
-    return SALARY_ACCOUNTS["SALARY_BOARD"]
-  return SALARY_ACCOUNTS["SALARY_EMPLOYEE"]
+def _account_context(emp: Mapping[str, Any]) -> SalaryAccountContext:
+  return SalaryAccountContext(emp["employment_type"], emp.get("personnel_category"))
 
 
 def salary_run_description(run: dict[str, Any]) -> str:
@@ -76,7 +97,9 @@ def salary_run_description(run: dict[str, Any]) -> str:
 def salary_run_data_from_rows(run: dict[str, Any], roster: list[dict[str, Any]]) -> dict[str, Any]:
   """The stored run + roster as the engine input: the tax override replaces tax_withheld (the net moves by the same
   amount); F-skatt payees carry no avgifter override and a zero basis; the amount override is flagged so the 2731
-  split mirrors the AGI's override path."""
+  split mirrors the AGI's override path. The dimensions bag and the personnel category are read live from the employee
+  row, so preview and booking show the same split and the same wage accounts (book_run stamps the category it read on
+  the roster row before it posts)."""
   employees = []
   for sre in roster:
     emp = sre.get("employee") or {}
@@ -88,6 +111,7 @@ def salary_run_data_from_rows(run: dict[str, Any], roster: list[dict[str, Any]])
       {
         "employee_id": sre["employee_id"],
         "employment_type": emp.get("employment_type") or "employee",
+        "personnel_category": emp.get("personnel_category"),
         "gross_salary": _d(sre.get("gross_salary")),
         "tax_withheld": tax_withheld,
         "net_salary": _d(sre.get("net_salary")) + (tax - tax_withheld),
@@ -106,6 +130,7 @@ def salary_run_data_from_rows(run: dict[str, Any], roster: list[dict[str, Any]])
             "account_number": li.get("account_number"),
             "is_net_deduction": li.get("is_net_deduction"),
             "is_gross_deduction": li.get("is_gross_deduction"),
+            **({"benefit_type": li["benefit_type"]} if li.get("benefit_type") else {}),
           }
           for li in sre.get("line_items") or []
         ],
@@ -117,6 +142,7 @@ def salary_run_data_from_rows(run: dict[str, Any], roster: list[dict[str, Any]])
     "period_month": run["period_month"],
     "payment_date": run["payment_date"],
     "voucher_series": run.get("voucher_series"),
+    "total_gross": _d(run.get("total_gross")),
     # The payroll-rate snapshot approved with the run, never the current config.
     "calculation_params": run.get("calculation_params"),
     "employees": employees,
@@ -171,20 +197,23 @@ def _build_salary_lines(run: dict[str, Any], desc: str, bank_account: str) -> li
   net_deductions: dict[str, float] = {}
 
   for emp in run["employees"]:
-    salary_account = get_employee_salary_account(emp["employment_type"])
+    # Lines without an override and the base salary remainder book on the account the resolver gives this employee.
+    ctx = _account_context(emp)
     dimensions = coerce_dimensions_bag(emp.get("default_dimensions"))
     line_item_total = 0.0
     for li in emp["line_items"]:
       item_type = li["item_type"]
+      if is_text_row(li):
+        continue  # words on the payslip, no money
       if item_type == "oresavrundning":
-        add_expense(li.get("account_number") or get_line_item_account("oresavrundning", emp["employment_type"]), dimensions, li["amount"])
+        add_expense(li.get("account_number") or line_item_account("oresavrundning", ctx), dimensions, li["amount"])
         continue
       if li.get("is_net_deduction"):
-        account = li.get("account_number") or get_line_item_account(item_type, emp["employment_type"])
+        account = li.get("account_number") or net_deduction_account(item_type, li.get("benefit_type"), ctx)
         net_deductions[account] = net_deductions.get(account, 0.0) + li["amount"]
         continue
       if is_tax_free_reimbursement_type(item_type):
-        account = li.get("account_number") or get_line_item_account(item_type, emp["employment_type"])
+        account = li.get("account_number") or line_item_account(item_type, ctx)
         if item_type == "expense_reimbursement":
           net_deductions[account] = net_deductions.get(account, 0.0) + li["amount"]
         else:
@@ -192,18 +221,19 @@ def _build_salary_lines(run: dict[str, Any], desc: str, bank_account: str) -> li
         continue
       if li.get("is_gross_deduction"):
         continue
-      if item_type in BENEFIT_TYPES:
-        continue  # förmånsvärden have no cash flow
-      add_expense(li.get("account_number") or get_line_item_account(item_type, emp["employment_type"]), dimensions, li["amount"])
+      if is_benefit_item_type(item_type):
+        continue  # a förmånsvärde raises tax and avgifter but is no cost or payment
+      add_expense(li.get("account_number") or line_item_account(item_type, ctx), dimensions, li["amount"])
       line_item_total += li["amount"]
     # The debit side always equals gross_salary: the remainder books on the default salary account.
     base_remainder = float(js_round2(emp["gross_salary"] - line_item_total))
     if base_remainder != 0:
-      add_expense(salary_account, dimensions, base_remainder)
+      add_expense(line_item_account("monthly_salary", ctx), dimensions, base_remainder)
 
   for bucket in expense.values():
     amount = bucket["amount"]
-    if amount == 0:
+    # On the rounded amount: rows that cancel to float noise would otherwise post a 0,00 line.
+    if round_ore_double(amount) == 0:
       continue
     label = f"{desc}: {account_label(bucket['account'])}"
     if amount > 0:
@@ -230,15 +260,18 @@ def _build_salary_lines(run: dict[str, Any], desc: str, bank_account: str) -> li
   return lines
 
 
-def _bucket_by_employee_dimensions(employees: list[dict[str, Any]], amount_of: Any) -> list[dict[str, Any]]:
+def _bucket_by_employee_dimensions(
+  employees: list[dict[str, Any]], amount_of: Callable[[dict[str, Any]], Any], account_of: Callable[[dict[str, Any]], str]
+) -> list[dict[str, Any]]:
   buckets: dict[str, dict[str, Any]] = {}
   for emp in employees:
     amount = amount_of(emp)
     if not amount:
       continue
     dimensions = coerce_dimensions_bag(emp.get("default_dimensions"))
-    key = dimensions_bag_key(dimensions)
-    bucket = buckets.get(key) or {"dimensions": dimensions, "amount": 0.0}
+    account = account_of(emp)
+    key = f"{account}\u0000{dimensions_bag_key(dimensions)}"
+    bucket = buckets.get(key) or {"account": account, "dimensions": dimensions, "amount": 0.0}
     bucket["amount"] += amount
     buckets[key] = bucket
   out = [{**b, "amount": round_ore_double(b["amount"])} for b in buckets.values()]
@@ -258,36 +291,56 @@ def split_avgifter_liability(run: dict[str, Any], rounded_avgifter: float) -> tu
   if rounded_avgifter <= 0:
     return rounded_avgifter, 0.0
   employees = run["employees"]
-  if not all(e.get("avgifter_amount_overridden") is True or isinstance(e.get("avgifter_basis"), int | float | Decimal) for e in employees):
+  if not _has_avgifter_basis(employees):
     return rounded_avgifter, 0.0
-  declared = compute_declared_avgifter_with_overrides(
-    [
-      {
-        "basis": e.get("avgifter_basis") or 0.0,
-        "rate": e["avgifter_rate"],
-        "category": e.get("avgifter_category"),
-        "overrideAmount": e["avgifter_amount"] if e.get("avgifter_amount_overridden") is True else None,
-      }
-      for e in employees
-    ],
-    resolve_declared_avgifter_params(run.get("calculation_params")),
-  )
+  declared = compute_declared_avgifter_with_overrides(_declared_rows(employees), resolve_declared_avgifter_params(run.get("calculation_params")))
   remainder = round_ore_double(rounded_avgifter - declared.total_amount)
   if remainder < 0 or remainder >= len(employees) + 2:
     return rounded_avgifter, 0.0
   return declared.total_amount, remainder
 
 
+def regional_support_deduction(run: Mapping[str, Any]) -> float:
+  """The regionalt stöd avdrag (FK476) the run's AGI subtracts from the avgift, from the booking's own roster rows: 0
+  unless the run was calculated with the setting on, or when the roster lacks the underlag columns."""
+  if not regional_support_enabled(run.get("calculation_params")):
+    return 0.0
+  employees = run["employees"]
+  if not _has_avgifter_basis(employees):
+    return 0.0
+  support = compute_regional_support(_declared_rows(employees))
+  return support.deduction if support is not None else 0.0
+
+
+def _has_avgifter_basis(employees: list[dict[str, Any]]) -> bool:
+  return all(e.get("avgifter_amount_overridden") is True or isinstance(e.get("avgifter_basis"), int | float | Decimal) for e in employees)
+
+
+def _declared_rows(employees: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  return [
+    {
+      "basis": e.get("avgifter_basis") or 0.0,
+      "rate": e["avgifter_rate"],
+      "category": e.get("avgifter_category"),
+      "overrideAmount": e["avgifter_amount"] if e.get("avgifter_amount_overridden") is True else None,
+    }
+    for e in employees
+  ]
+
+
 def _build_avgifter_lines(run: dict[str, Any], desc: str) -> list[dict[str, Any]]:
-  buckets = _bucket_by_employee_dimensions(run["employees"], lambda e: e["avgifter_amount"])
+  buckets = _bucket_by_employee_dimensions(run["employees"], lambda e: e["avgifter_amount"], lambda _: SALARY_ACCOUNTS["AVGIFTER_EXPENSE"])
   if not buckets:
     return []
   rounded = _sum(buckets)
-  liability, utjamning = split_avgifter_liability(run, rounded)
+  gross_liability, utjamning = split_avgifter_liability(run, rounded)
+  # The FK476 avdrag lowers both the cost and 2731, so 2731 equals the FK487 the AGI files; never more than the liability.
+  regional_deduction = min(regional_support_deduction(run), max(gross_liability, 0.0))
+  liability = round_ore_double(gross_liability - regional_deduction)
   label = f"{desc}: Arbetsgivaravgifter"
   lines = [
     {
-      "account_number": SALARY_ACCOUNTS["AVGIFTER_EXPENSE"],
+      "account_number": b["account"],
       **debit_natural(b["amount"]),
       "line_description": label,
       **({"dimensions": b["dimensions"]} if b["dimensions"] is not None else {}),
@@ -298,15 +351,21 @@ def _build_avgifter_lines(run: dict[str, Any], desc: str) -> list[dict[str, Any]
     lines.append({"account_number": SALARY_ACCOUNTS["AVGIFTER_LIABILITY"], **credit_natural(liability), "line_description": label})
   if utjamning > 0:
     lines.append(_line(SALARY_ACCOUNTS["ORESUTJAMNING"], 0, from_double(utjamning), f"{desc}: Öres- och kronutjämning"))
+  if regional_deduction > 0:
+    lines.append(_line(SALARY_ACCOUNTS["AVGIFTER_EXPENSE"], 0, from_double(regional_deduction), f"{desc}: Avdrag regionalt stöd"))
   return lines
 
 
-def _cost_and_liability(employees: list[dict[str, Any]], amount_of: Any, expense: str, liability: str, label: str) -> list[dict[str, Any]]:
-  buckets = _bucket_by_employee_dimensions(employees, amount_of)
+def _cost_and_liability(
+  employees: list[dict[str, Any]], amount_of: Callable[[dict[str, Any]], Any], expense: str | Callable[[dict[str, Any]], str], liability: str, label: str
+) -> list[dict[str, Any]]:
+  """One debit per (cost account, dimensions) bucket, one credit for their sum. `expense` is the cost account, or the
+  rule that gives each employee's."""
+  buckets = _bucket_by_employee_dimensions(employees, amount_of, expense if callable(expense) else lambda _: expense)
   credit = _sum(buckets)
   lines = [
     {
-      "account_number": expense,
+      "account_number": b["account"],
       **debit_natural(b["amount"]),
       "line_description": label,
       **({"dimensions": b["dimensions"]} if b["dimensions"] is not None else {}),
@@ -323,7 +382,7 @@ def _build_vacation_lines(run: dict[str, Any], desc: str, total_vacation: float,
     lines += _cost_and_liability(
       run["employees"],
       lambda e: e["vacation_accrual"],
-      SALARY_ACCOUNTS["VACATION_ACCRUAL_EXPENSE"],
+      lambda e: vacation_liability_change_account(_account_context(e)),
       SALARY_ACCOUNTS["VACATION_ACCRUAL_LIABILITY"],
       f"{desc}: Semesteravsättning",
     )
@@ -357,9 +416,31 @@ def _build_pension_lines(run: dict[str, Any], desc: str, total_slp: float) -> li
   return lines
 
 
-def build_salary_run_entry_lines(run: dict[str, Any], desc: str, bank_account: str) -> dict[str, list[dict[str, Any]]]:
+def vacation_voucher_description(desc: str, remeasure: bool) -> str:
+  """The vacation verifikat's text: the accrual, or the remeasurement under 'remeasure'."""
+  return f"{desc}: Semesterlöneskuld" if remeasure else f"{desc}: Semesteravsättning"
+
+
+async def plan_run_vacation_remeasure(session: AsyncSession, company_id: Any, run: Mapping[str, Any]) -> dict[str, Any]:
+  """The remeasurement a run calculated under 'remeasure' books: as of its payment date, counting the run itself as
+  booked. Shared by the booking and the journal preview route, so the previewed vacation verifikat is the one that posts
+  on unchanged books."""
+  planned = await plan_vacation_liability_remeasure(session, company_id, run["payment_date"], in_flight_run_id=run["id"])
+  if not planned["ok"]:
+    raise SalaryEntriesError(
+      f"Ingen räkenskapsperiod täcker {run['payment_date']}, så semesterlöneskulden kan inte räknas om."
+      if planned["code"] == "VALIDATION_ERROR"
+      else "Semesterlöneskulden kunde inte räknas om. Försök igen."
+    )
+  return planned["data"]
+
+
+def build_salary_run_entry_lines(
+  run: dict[str, Any], desc: str, bank_account: str, vacation_remeasure_lines: list[dict[str, Any]] | None = None
+) -> dict[str, list[dict[str, Any]]]:
   """The four salary vouchers' lines: salary (on `bank_account`, the company's resolved bank account), avgifter,
-  vacation and pension (each empty when it has nothing to post)."""
+  vacation and pension (each empty when it has nothing to post). `vacation_remeasure_lines` are the remeasurement's
+  lines under 'remeasure' (plan_run_vacation_remeasure); absent, the vacation voucher books the accrual."""
   posting = _resolve_lone_vaxling_pension(run)
   employees = posting["employees"]
 
@@ -376,7 +457,11 @@ def build_salary_run_entry_lines(run: dict[str, Any], desc: str, bank_account: s
   return {
     "salaryLines": _build_salary_lines(posting, desc, bank_account),
     "avgifterLines": _build_avgifter_lines(posting, desc),
-    "vacationLines": _build_vacation_lines(posting, desc, total_vacation, total_vacation_avgifter) if total_vacation > 0 or total_vacation_avgifter > 0 else [],
+    "vacationLines": vacation_remeasure_lines
+    if vacation_remeasure_lines is not None
+    else _build_vacation_lines(posting, desc, total_vacation, total_vacation_avgifter)
+    if total_vacation > 0 or total_vacation_avgifter > 0
+    else [],
     "pensionLines": _build_pension_lines(posting, desc, total_slp) if total_pension > 0 else [],
   }
 
@@ -411,12 +496,39 @@ class SalaryRunPartiallyBookedError(Exception):
     self.details = {"voucher_numbers": [format_voucher(entry) for entry in entries], "entry_ids": [entry["id"] for entry in entries]}
 
 
+def salary_run_business_event(run: Mapping[str, Any], link_basis: LinkBasisColumns) -> BusinessEventDraft:
+  """The business event of a salary run (kind payroll.salary_paid): ONE event for the run's 1-4 verifikat, dated the
+  payment date. A run of one employee names that employee as party (type and id only), a run of several names none. The
+  amount is the run's bruttolön (salary_runs.total_gross); nothing per employee goes into the evidence. The idempotency
+  key is the run's own, so a resumed booking links its vouchers to the event the first attempt recorded."""
+  amount = from_double(abs(to_double(run["total_gross"])))
+  employees = run["employees"]
+  evidence = link_basis["link_evidence"]
+  return {
+    "kind": "payroll.salary_paid",
+    "category": category_for_template_group("personnel"),
+    "occurredOn": run["payment_date"],
+    "subject": {"type": "salary_run", "id": str(run["id"])},
+    "party": {"type": "employee", "id": str(employees[0]["employee_id"])} if len(employees) == 1 else None,
+    "currency": "SEK",
+    "amount": amount,
+    "amountSek": amount,
+    "evidence": {"link_basis": link_basis["link_basis"], "link_evidence": evidence},
+    "pendingOperationId": (evidence or {}).get("pending_operation_id"),
+    "mappingVersion": posting_port.mapping_version("salaryRun"),
+    "jurisdiction": "SE",
+    "idempotencyKey": f"payroll.salary_paid:salary_run:{run['id']}",
+  }
+
+
 async def create_salary_run_entries(session: AsyncSession, company_id: Any, user_id: Any, run: dict[str, Any]) -> dict[str, Any]:
-  """The run's 1-4 vouchers (salary; avgifter, vacation and pension when they have anything to post), all with
-  source_type 'salary_payment' and source_id = the run id, posted through create_journal_entries: every voucher
-  passes the engine's checks before the first is numbered. Retry-safe: a posted voucher of the run that is exactly
+  """The run's 1-4 vouchers (each only when it has lines: a run whose only amount is a förmånsvärde has no salary
+  voucher), all with source_type 'salary_payment' and source_id = the run id, posted as one set through the posting
+  port: every voucher passes the engine's checks before the first is numbered, and while POSTING_EVENTS is on every
+  draft is linked to the run's one event (salary_run_business_event). Retry-safe: a posted voucher of the run that is exactly
   the one this booking would post is adopted, never posted again; one that matches nothing stops the booking with
-  SalaryRunPartiallyBookedError. Returns {salaryEntry, avgifterEntry, vacationEntry, pensionEntry}."""
+  SalaryRunPartiallyBookedError. A run calculated under 'remeasure' books the semesterlöneskuld remeasurement instead of
+  the accrual and stores the frozen calculation as its underlag. Returns {salaryEntry, avgifterEntry, vacationEntry, pensionEntry}."""
   posting_run = _resolve_lone_vaxling_pension(run)
   entry_date = run["payment_date"]
   fiscal_period_id = await find_fiscal_period(session, company_id, entry_date)
@@ -426,20 +538,32 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   desc = salary_run_description(run)
   # The company's primary cash account, the resolver the preview calls (#3097).
   bank_account = await resolve_primary_bank_account(session, company_id, log)
-  await _ensure_salary_accounts_exist(session, company_id, user_id, posting_run, bank_account)
+  # Under 'remeasure' the vacation voucher is the remeasurement as of the payment date, the run's own posted vouchers
+  # left out of the starting balance, so a resumed booking computes the same.
+  remeasure = await plan_run_vacation_remeasure(session, company_id, run) if run_remeasures_vacation_liability(run.get("calculation_params")) else None
 
   # The line sets come from the builder the preview renders, so what the user approved on screen is what posts.
-  built = build_salary_run_entry_lines(posting_run, desc, bank_account)
-  vouchers: list[dict[str, Any]] = [{"slot": "salary", "description": desc, "lines": built["salaryLines"]}]
+  built = build_salary_run_entry_lines(posting_run, desc, bank_account, remeasure["lines"] if remeasure is not None else None)
+  await _activate_salary_accounts(session, company_id, user_id, built)
+
+  vouchers: list[dict[str, Any]] = []
+  if built["salaryLines"]:
+    vouchers.append({"slot": "salary", "description": desc, "lines": built["salaryLines"]})
   if built["avgifterLines"]:
     vouchers.append({"slot": "avgifter", "description": f"{desc}: Arbetsgivaravgifter", "lines": built["avgifterLines"]})
   if built["vacationLines"]:
-    vouchers.append({"slot": "vacation", "description": f"{desc}: Semesteravsättning", "lines": built["vacationLines"]})
+    vouchers.append({"slot": "vacation", "description": vacation_voucher_description(desc, remeasure is not None), "lines": built["vacationLines"]})
   if built["pensionLines"]:
     vouchers.append({"slot": "pension", "description": f"{desc}: Pensionsavsättning", "lines": built["pensionLines"]})
+  # A nollkörning is booked without coming here, so no voucher means the run's totals and its rows disagree.
+  if not vouchers:
+    raise SalaryEntriesError("Lönekörningen har belopp men inga rader att bokföra. Beräkna om körningen och försök igen.")
 
   adopted = await _adopt_posted_run_vouchers(session, company_id, run["id"], entry_date, vouchers)
   pending = [v for v in vouchers if v["slot"] not in adopted]
+  # The remeasurement's underlag exists before its verifikat does.
+  if remeasure is not None:
+    await upsert_run_remeasurement(session, company_id=company_id, salary_run_id=run["id"], plan=remeasure)
   inputs = []
   for voucher in pending:
     log.info(f'Creating salary run entry "{voucher["description"]}": {len(voucher["lines"])} lines')
@@ -454,18 +578,27 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
         "lines": voucher["lines"],
       }
     )
-  created = await create_journal_entries(session, company_id, user_id, inputs)
+  created = await posting_port.post_journal_entry_set(
+    session, company_id, user_id, event=lambda: salary_run_business_event(run, posting_port.link_basis_columns("user_created")), inputs=inputs
+  )
 
   by_slot = dict(adopted)
   for index, voucher in enumerate(pending):
     by_slot[voucher["slot"]] = created[index]
-  salary_entry = by_slot.get("salary")
-  if not salary_entry:
-    raise SalaryEntriesError("Lönekörningens verifikationer kunde inte bokföras.")
+  vacation_entry = by_slot.get("vacation")
+  if remeasure is not None and vacation_entry is not None:
+    link_error = await link_run_remeasurement(session, company_id=company_id, salary_run_id=run["id"], journal_entry_id=vacation_entry["id"])
+    if link_error is not None:
+      log.warning(
+        "semesterlöneskuld remeasurement stored but not linked to its verifikat",
+        salaryRunId=str(run["id"]),
+        journalEntryId=str(vacation_entry["id"]),
+        message=link_error,
+      )
   return {
-    "salaryEntry": salary_entry,
+    "salaryEntry": by_slot.get("salary"),
     "avgifterEntry": by_slot.get("avgifter"),
-    "vacationEntry": by_slot.get("vacation"),
+    "vacationEntry": vacation_entry,
     "pensionEntry": by_slot.get("pension"),
   }
 
@@ -546,72 +679,19 @@ def _lines_fingerprint(lines: list[Any]) -> str:
   return "\u0001".join(sorted(parts, key=utf16_sort_key))
 
 
-async def _ensure_salary_accounts_exist(session: AsyncSession, company_id: Any, user_id: Any, run: dict[str, Any], bank_account: str) -> None:
-  """Every BAS account the run references exists in chart_of_accounts: a company seeded with the minimal chart is
-  missing many 7xxx/29xx accounts, so they are created from the BAS reference on the first salary booking."""
-  needed: dict[str, None] = dict.fromkeys(SALARY_ACCOUNTS.values())
-  needed[bank_account] = None
-  for emp in run["employees"]:
-    needed[get_employee_salary_account(emp["employment_type"])] = None
-    for li in emp["line_items"]:
-      account = li.get("account_number") or get_line_item_account(li["item_type"], emp["employment_type"])
-      if account:
-        needed[account] = None
-
-  existing = await attempt(
-    session,
-    "SELECT account_number FROM chart_of_accounts WHERE company_id = :c AND account_number = ANY(CAST(:n AS text[]))",
-    {"c": company_id, "n": list(needed)},
+async def _activate_salary_accounts(session: AsyncSession, company_id: Any, user_id: Any, built: dict[str, list[dict[str, Any]]]) -> None:
+  """Every account the built lines post to, usable before the engine resolves it: missing BAS accounts are created and
+  deactivated ones reactivated through activate_accounts. A number neither in the chart nor in BAS 2026 is refused."""
+  needed = list(dict.fromkeys(line["account_number"] for lines in built.values() for line in lines))
+  outcome = await activate_accounts(
+    LedgerOperationContext(session=session, company_id=UUID(str(company_id)), log=log, user_id=UUID(str(user_id))),
+    needed,
   )
-  if existing.error is not None:
-    raise SalaryEntriesError(f"Kunde inte läsa kontoplanen: {db_message(existing.error)}")
-  existing_set = {r["account_number"] for r in existing.rows}
-  missing = [n for n in needed if n not in existing_set]
-  if not missing:
-    return
-
-  inserts: list[dict[str, Any]] = []
-  for account_number in missing:
-    ref = get_bas_reference(account_number)
-    if ref:
-      inserts.append(
-        {
-          "user_id": str(user_id),
-          "company_id": str(company_id),
-          "account_number": account_number,
-          "account_name": ref["account_name"],
-          "account_class": ref["account_class"],
-          "account_group": ref["account_group"],
-          "account_type": ref["account_type"],
-          "normal_balance": ref["normal_balance"],
-          "sru_code": ref.get("sru_code"),
-          "k2_excluded": ref.get("k2_excluded"),
-          "plan_type": "full_bas",
-          "is_active": True,
-          "is_system_account": False,
-        }
-      )
-      continue
-    # Fallback: should not happen for salary accounts.
-    class_num = int(account_number[0]) if account_number[:1].isdigit() else None
-    inserts.append(
-      {
-        "user_id": str(user_id),
-        "company_id": str(company_id),
-        "account_number": account_number,
-        "account_name": f"Konto {account_number}",
-        "account_class": class_num,
-        "account_group": account_number[:2],
-        "account_type": "expense" if class_num is not None and class_num >= 4 else "liability" if class_num == 2 else "asset",
-        "normal_balance": "debit" if class_num is not None and (class_num <= 1 or class_num >= 4) else "credit",
-        "plan_type": "full_bas",
-        "is_active": True,
-        "is_system_account": False,
-      }
-    )
-  # supabase-js writes a key one row lacks as null (defaultToNull), so every row carries the union of keys.
-  keys = list(dict.fromkeys(k for row in inserts for k in row))
-  inserted = await insert_many_returning(session, "chart_of_accounts", [{k: row.get(k) for k in keys} for row in inserts], returning="id")
-  if inserted.error is not None and "duplicate" not in db_message(inserted.error):
-    raise SalaryEntriesError(f"Kunde inte skapa saknade konton: {db_message(inserted.error)}")
-  log.info(f"Auto-created {len(missing)} missing salary accounts: {', '.join(missing)}")
+  if not outcome.ok:
+    raise SalaryEntriesError(f"Kunde inte aktivera lönekontona ({outcome.code})")
+  data = outcome.data
+  if data["unknown"]:
+    raise AccountsNotInChartError(data["unknown"])
+  if data["activated"] + data["reactivated"] > 0:
+    numbers = ", ".join(account["account_number"] for account in data["accounts"])
+    log.info(f"Activated {data['activated']} and reactivated {data['reactivated']} salary accounts: {numbers}")

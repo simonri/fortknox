@@ -7,6 +7,8 @@ statement the database refuses: `refuse`). Owner-module stubs the routes reach a
 """
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from itertools import count
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,15 +19,20 @@ from api.common import fetch as fetch_module
 from api.common.route_context import request_user
 from api.events.bus import event_bus
 from api.models.user import User
+from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
+from api.public_v1 import service as public_v1
 from api.reports import service as reports_service
 from api.salary import book_run, tax_tables
 from api.salary.personnummer import encrypt_personnummer
+from api.tax import agi_period_filed, agi_period_runs
+from api.tests.invoicing.owner_fakes import is_sandbox_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.salary import owner_fakes as salary_fakes
 from api.tests.salary.owner_fakes import validate_swedish_account_checksum
 from api.tests.tenancy.conftest import make_company
 from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
+from api.transactions.payments import payments_door
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +50,22 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   # reports: src/lib/reports/salary-journal.ts toSalaryJournalRow / salaryJournalTotals (the run underlag's rows).
   fake_if_stubbed(monkeypatch, reports_service, "to_salary_journal_row", salary_fakes.to_salary_journal_row)
   fake_if_stubbed(monkeypatch, reports_service, "salary_journal_totals", salary_fakes.salary_journal_totals)
+  # public_api: src/lib/api/v1/check-period-lock.ts, an open period (test_book_run.py sets the locked verdict).
+  fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", _open_period)
+  # tax: src/lib/deadlines/agi-period-filed.ts and agi-period-runs.ts (the AGI generator's reads of its month).
+  fake_if_stubbed(monkeypatch, agi_period_filed, "agi_period_filed", salary_fakes.agi_period_filed)
+  fake_if_stubbed(monkeypatch, agi_period_runs, "read_other_runs_paid_in_period", salary_fakes.read_other_runs_paid_in_period)
+  fake_if_stubbed(monkeypatch, agi_period_runs, "agi_period_conflict_details", salary_fakes.agi_period_conflict_details)
+  # banking: src/lib/payments/orders/switched-on.ts openPaymentsDoor, a company that may pay through the bank.
+  fake_if_stubbed(monkeypatch, payments_door, "open_payments_door", salary_fakes.open_payments_door)
+  # banking: src/lib/sandbox/guard.ts isSandboxCompany.
+  fake_if_stubbed(monkeypatch, onboarding_service, "is_sandbox_company", is_sandbox_company)
+  # reports: generateBookedVacationSpec, no employee's share known: the whole 2920/2940 balance is the unexplained rest.
+  fake_if_stubbed(monkeypatch, reports_service, "generate_booked_vacation_spec", salary_fakes.generate_booked_vacation_spec)
+
+
+async def _open_period(session: AsyncSession, company_id: Any, day: str) -> dict[str, Any]:
+  return {"locked": False}
 
 
 @pytest.fixture(autouse=True)
@@ -123,14 +146,32 @@ async def as_viewer(session: AsyncSession, company_id: UUID, user: User) -> None
   await session.execute(text("UPDATE company_members SET role = 'viewer' WHERE company_id = :c AND user_id = :u"), {"c": company_id, "u": user.id})
 
 
-async def refuse(session: AsyncSession, table: str, when: str = "BEFORE UPDATE OR INSERT OR DELETE", message: str = "boom", errcode: str | None = None) -> None:
-  """Make the database refuse every write to `table` (Accounted's queued `{ error: { code, message } }`)."""
-  using = f" USING ERRCODE = '{errcode}'" if errcode else ""
+async def refuse(
+  session: AsyncSession,
+  table: str,
+  when: str = "BEFORE UPDATE OR INSERT OR DELETE",
+  message: str = "boom",
+  errcode: str | None = None,
+  hint: str | None = None,
+) -> None:
+  """Make the database refuse every write to `table` (Accounted's queued `{ error: { code, message, hint } }`)."""
+  options = ", ".join(f"{key} = '{value}'" for key, value in (("ERRCODE", errcode), ("HINT", hint)) if value)
+  using = f" USING {options}" if options else ""
   name = f"refuse_{table}_{uuid4().hex[:8]}"
   await session.execute(
     text(f"CREATE OR REPLACE FUNCTION pg_temp.{name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '{message}'{using}; END $$")
   )
   await session.execute(text(f"CREATE TRIGGER {name} {when} ON {table} FOR EACH ROW EXECUTE FUNCTION pg_temp.{name}()"))
+
+
+_FIRST_CREATED_AT = datetime(2026, 1, 1, 8, tzinfo=UTC)
+_created = count()
+
+
+def next_created_at() -> datetime:
+  """A created_at after every one handed out before. A test's rows share one transaction, so their default (now()) ties,
+  and ctid does not break the tie by insertion order: Postgres reuses the space of rolled-back rows on earlier pages."""
+  return _FIRST_CREATED_AT + timedelta(seconds=next(_created))
 
 
 async def insert_row(session: AsyncSession, table: str, values: dict[str, Any]) -> UUID:
@@ -181,6 +222,24 @@ async def insert_run(session: AsyncSession, company_id: UUID, user_id: UUID, *, 
   )
 
 
+async def insert_cash_account(session: AsyncSession, company_id: UUID, **values: Any) -> UUID:
+  """A cash_accounts row; the seeded primary 1930 without an IBAN of its own unless given (makePayingCashAccount)."""
+  return await insert_row(
+    session,
+    "cash_accounts",
+    {
+      "company_id": company_id,
+      "name": "Företagskonto (SEK)",
+      "ledger_account": "1930",
+      "currency": "SEK",
+      "enabled": True,
+      "is_primary": True,
+      "source": "manual",
+      **values,
+    },
+  )
+
+
 async def insert_run_employee(session: AsyncSession, company_id: UUID, run_id: UUID, employee_id: UUID, **values: Any) -> UUID:
   """A salary_run_employees row (monthly 30 000, full time unless given)."""
   return await insert_row(
@@ -193,6 +252,7 @@ async def insert_run_employee(session: AsyncSession, company_id: UUID, run_id: U
       "employment_degree": 100,
       "monthly_salary": 30000,
       "salary_type": "monthly",
+      "created_at": next_created_at(),
       **values,
     },
   )

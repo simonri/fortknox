@@ -48,7 +48,7 @@ _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 
 def mileage_taxfree_account() -> str:
   """BAS 7331: skattefria bilersättningar (the TS's module-level MILEAGE_TAXFREE_ACCOUNT, read when used)."""
-  return salary.get_line_item_account("mileage_taxfree")
+  return salary.base_line_item_account("mileage_taxfree")
 
 
 def rate_per_mil(config: dict[str, Any], vehicle_type: str) -> float:

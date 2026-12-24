@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/vacation-category.test.ts (16 cases): line validation, the as-of default and the
+"""Port of src/lib/salary/__tests__/vacation-category.test.ts (21 cases): line validation, the as-of default and the
 category split the ledger recomputes from booked runs."""
 
 from dataclasses import asdict
@@ -122,6 +122,64 @@ class TestSplitVacationTaken:
     split = _split([{"vacation_days_taken": 1, "line_items": [vacation(2, "unpaid")]}], {}, "2025")
     assert split["paid"] == 0
     assert split["unpaid"] == 2
+
+
+class TestSplitVacationTakenShortWeek:
+  """A short week (Semesterlagen 12 a §): days off count as paid days at the run's factor."""
+
+  def test_uses_up_all_25_paid_days_with_20_days_off_at_four_days_a_week(self) -> None:
+    split = _split(
+      [
+        {"vacation_days_taken": 15, "vacation_paid_days_per_day_off": 1.25, "line_items": [vacation(15)]},
+        {"vacation_days_taken": 5, "vacation_paid_days_per_day_off": 1.25, "line_items": [vacation(5)]},
+      ],
+      {},
+      "2025",
+    )
+    assert split == {"paid": 25, "unpaid": 0, "advance": 0, "savedByYear": {}}
+
+  def test_converts_every_pool_saved_days_included_at_the_factor_of_the_run_that_booked_them(self) -> None:
+    split = _split(
+      [
+        {
+          "vacation_days_taken": 8,
+          "vacation_paid_days_per_day_off": 1.25,
+          "line_items": [vacation(4), vacation(2, "saved", "2024"), vacation(1, "unpaid"), vacation(1, "advance")],
+        }
+      ],
+      {"2024": 5},
+      "2025",
+    )
+    assert split == {"paid": 5, "unpaid": 1.25, "advance": 1.25, "savedByYear": {"2024": 2.5}}
+
+  def test_keeps_each_run_at_its_own_factor_when_the_schedule_changed_between_runs(self) -> None:
+    # Ten days off on a five-day week, then twelve on a four-day week.
+    split = _split(
+      [
+        {"vacation_days_taken": 10, "vacation_paid_days_per_day_off": 1, "line_items": [vacation(10)]},
+        {"vacation_days_taken": 12, "vacation_paid_days_per_day_off": 1.25, "line_items": [vacation(12)]},
+      ],
+      {},
+      "2025",
+    )
+    assert split["paid"] == 25
+
+  def test_counts_a_row_without_a_factor_one_for_one(self) -> None:
+    split = _split(
+      [
+        {"vacation_days_taken": 3, "vacation_paid_days_per_day_off": None, "line_items": [vacation(3)]},
+        {"vacation_days_taken": 2, "line_items": [vacation(2)]},
+      ],
+      {},
+      "2025",
+    )
+    assert split["paid"] == 5
+
+  def test_sums_single_days_off_at_an_uneven_factor_back_to_the_year(self) -> None:
+    # 3.5 days a week: 18 days off.
+    runs = [{"vacation_days_taken": 1, "vacation_paid_days_per_day_off": 25 / 18, "line_items": [vacation(1)]} for _ in range(18)]
+    split = _split(runs, {}, "2025")
+    assert abs(split["paid"] - 25) < 0.001
 
 
 class TestRemainingSavedDaysAndSumDays:

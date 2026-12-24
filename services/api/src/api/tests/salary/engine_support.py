@@ -52,7 +52,9 @@ _ALIASES = {"mock_old_person": "193501011234", "mock_young_person": "20030101123
 
 def mock_decrypt_personnummer(encrypted: str) -> str:
   """calculation-engine.test.ts's decryptPersonnummer mock: fixed aliases, 'mock_born_YYYY' as a Jan-1 birth in YYYY,
-  otherwise born 1990."""
+  'mock_unreadable' as a value the key cannot open, otherwise born 1990."""
+  if encrypted == "mock_unreadable":
+    raise ValueError("Unsupported state or unable to authenticate data")
   if encrypted in _ALIASES:
     return _ALIASES[encrypted]
   m = re.fullmatch(r"mock_born_(\d{4})", encrypted)

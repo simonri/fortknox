@@ -12,3 +12,4 @@ tests,src/lib/calendar/__tests__/utils.test.ts,dropped,deleted upstream at f55bc
 files,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 chunks,tax.web.02,dropped,every file deleted upstream at f55bc8614
+files,src/lib/deadlines/agi-reporting-period.ts,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)

@@ -15,6 +15,8 @@ import json
 import math
 import re
 import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any, Literal, cast
 from urllib.parse import urlencode
 
@@ -22,8 +24,7 @@ from api.common import fetch as fetch_module
 from api.common.abort import AbortSignal
 from api.common.logger import create_logger
 from api.common.zod import js_trim
-from api.money import js_math_round
-from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLE_YEARS, FALLBACK_TAX_TABLES
+from api.money import js_math_round, to_double, whole_krona_percentage
 
 log = create_logger("tax-tables")
 
@@ -48,14 +49,6 @@ class TaxTableUnavailableError(Exception):
     self.message = message
     self.context = context
     self.name = "TaxTableUnavailableError"
-
-
-async def lookup_tax_from_api(table_number: int, column: int, monthly_income: float, year: int | None = None) -> dict[str, Any]:
-  """The tax amount for a monthly income and the data source used."""
-  if year is None:
-    year = time.localtime().tm_year
-  result = await fetch_tax_table_rates(year, table_number, column)
-  return {"taxAmount": lookup_tax_amount(table_number, column, monthly_income, result["rates"]), "source": result["source"]}
 
 
 def lookup_tax_amount(table_number: int, column: int, monthly_income: float, rates: list[TaxTableRate]) -> float:
@@ -109,6 +102,10 @@ def _tax_for_rate(rate: TaxTableRate, rounded_income: float) -> float:
 
 
 def _fallback_rates(year: int, table_number: int, column: int) -> list[TaxTableRate] | None:
+  """The bundled rows of a year/table/column, or None when absent. The fallback module (thousands of table rows) loads
+  here, when the API has failed, rather than with every module that reaches this one."""
+  from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES
+
   year_tables = FALLBACK_TAX_TABLES.get(year)
   if not year_tables:
     return None
@@ -211,10 +208,34 @@ def _api_rates(year: int, table_number: int, column: int, amount_rows: list[dict
   ]
 
 
-async def fetch_tax_table_rates(year: int, table_number: int, column: int) -> dict[str, Any]:
-  """`{rates, source}` for one year/table/column. Both sections of the table are fetched (krona rows alone would
-  clamp high incomes); any API failure falls back to the bundled data, and a year with neither raises
-  TaxTableUnavailableError. Cached for an hour."""
+@dataclass(frozen=True, slots=True)
+class _ApiTaxTable:
+  """Both sections of one table as the API returns them: every row carries all six columns."""
+
+  amount_rows: list[dict[str, Any]]
+  percent_rows: list[dict[str, Any]]
+
+
+async def _fetch_api_table(year: int, table_number: int) -> _ApiTaxTable:
+  """Both sections of a table: "30B" (krona amounts, incomes up to 80 000 kr) and "30%" (percent of the whole income,
+  above). The krona rows alone would clamp high incomes to the last bracket and under-withhold."""
+  # Promise.all: both sections are requested before either failure is seen.
+  sections = await asyncio.gather(_fetch_api_rows(year, table_number, "30B"), _fetch_api_rows(year, table_number, "30%"), return_exceptions=True)
+  for section in sections:
+    if isinstance(section, BaseException):
+      raise section
+  amount_rows, percent_rows = cast(list[list[dict[str, Any]]], sections)
+  if len(amount_rows) == 0 or len(percent_rows) == 0:
+    raise RuntimeError(f"Skatteverket API returned no {'amount' if len(amount_rows) == 0 else 'percent'} rows for table {table_number} year {year}")
+  return _ApiTaxTable(amount_rows, percent_rows)
+
+
+async def fetch_tax_table_rates(
+  year: int, table_number: int, column: int, load_api_table: Callable[[], Awaitable[_ApiTaxTable]] | None = None
+) -> dict[str, Any]:
+  """`{rates, source}` for one year/table/column. Any API failure falls back to the bundled data, and a year with
+  neither raises TaxTableUnavailableError. Cached for an hour. A run that needs several columns of one table passes a
+  shared `load_api_table`, so the table is fetched once; each column is still parsed, and falls back, on its own."""
   cache_key = f"{year}-{table_number}-{column}"
   cached = _rate_cache.get(cache_key)
   if cached is not None and time.monotonic() - cached[2] < _CACHE_TTL_S:
@@ -222,15 +243,8 @@ async def fetch_tax_table_rates(year: int, table_number: int, column: int) -> di
 
   try:
     log.info(f"Fetching tax table {table_number} col {column} for {year} from Skatteverket API")
-    # Promise.all: both sections are requested before either failure is seen.
-    sections = await asyncio.gather(_fetch_api_rows(year, table_number, "30B"), _fetch_api_rows(year, table_number, "30%"), return_exceptions=True)
-    for section in sections:
-      if isinstance(section, BaseException):
-        raise section
-    amount_rows, percent_rows = cast(list[list[dict[str, Any]]], sections)
-    if len(amount_rows) == 0 or len(percent_rows) == 0:
-      raise RuntimeError(f"Skatteverket API returned no {'amount' if len(amount_rows) == 0 else 'percent'} rows for table {table_number} year {year}")
-    rates = _api_rates(year, table_number, column, amount_rows, percent_rows)
+    table = await (load_api_table() if load_api_table is not None else _fetch_api_table(year, table_number))
+    rates = _api_rates(year, table_number, column, table.amount_rows, table.percent_rows)
     _rate_cache[cache_key] = (rates, "api", time.monotonic())
     log.info(f"Fetched {len(rates)} tax brackets for table {table_number} col {column} ({year})")
     return {"rates": rates, "source": "api"}
@@ -241,6 +255,8 @@ async def fetch_tax_table_rates(year: int, table_number: int, column: int) -> di
       log.warn(f"Skatteverket API unavailable ({api_err}): using bundled fallback for table {table_number} col {column} ({year})")
       _rate_cache[cache_key] = (fallback, "fallback", time.monotonic())
       return {"rates": fallback, "source": "fallback"}
+    from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLE_YEARS
+
     supported = ", ".join(str(y) for y in sorted(FALLBACK_TAX_TABLE_YEARS)) or "none"
     raise TaxTableUnavailableError(
       f"Kunde inte hämta skattetabell {table_number} kolumn {column} för {year} från Skatteverket "
@@ -250,25 +266,34 @@ async def fetch_tax_table_rates(year: int, table_number: int, column: int) -> di
 
 
 async def fetch_all_tax_table_rates_for_run(year: int, table_numbers: list[int], columns: list[int]) -> dict[str, Any]:
-  """Every rate a salary run needs: `{rates, source}` with source 'api', 'fallback' or 'mixed' (a partial outage)."""
-  all_rates: list[TaxTableRate] = []
-  seen: set[str] = set()
-  saw_api = False
-  saw_fallback = False
-  for table in table_numbers:
-    for col in columns:
-      key = f"{table}-{col}"
-      if key in seen:
-        continue
-      seen.add(key)
-      result = await fetch_tax_table_rates(year, table, col)
-      all_rates += result["rates"]
-      if result["source"] == "api":
-        saw_api = True
-      elif result["source"] == "fallback":
-        saw_fallback = True
-  source = "mixed" if saw_api and saw_fallback else "fallback" if saw_fallback else "api"
-  return {"rates": all_rates, "source": source}
+  """Every rate a salary run needs: `{rates, source}` with source 'api', 'fallback' or 'mixed' (a partial outage).
+
+  One API fetch per table, shared by every column of it, and the tables in parallel. The rates come in
+  table-then-column order, and the first failure in that order is the one raised."""
+  unique_columns = list(dict.fromkeys(columns))
+
+  async def table_rates(table: int) -> list[dict[str, Any]]:
+    api_table: asyncio.Task[_ApiTaxTable] | None = None
+
+    def load_api_table() -> Awaitable[_ApiTaxTable]:
+      nonlocal api_table
+      if api_table is None:
+        api_table = asyncio.create_task(_fetch_api_table(year, table))
+      return api_table
+
+    return [await fetch_tax_table_rates(year, table, column, load_api_table) for column in unique_columns]
+
+  per_table = await asyncio.gather(*(table_rates(table) for table in dict.fromkeys(table_numbers)), return_exceptions=True)
+  results: list[dict[str, Any]] = []
+  for settled in per_table:
+    if isinstance(settled, BaseException):
+      raise settled
+    results += settled
+  sources = {result["source"] for result in results}
+  return {
+    "rates": [rate for result in results for rate in result["rates"]],
+    "source": "mixed" if sources >= {"api", "fallback"} else "fallback" if "fallback" in sources else "api",
+  }
 
 
 async def fetch_kommun_tax_rates(year: int) -> list[dict[str, Any]]:
@@ -328,24 +353,14 @@ def _normalize_kommun_name(raw: str) -> str:
   return "".join(out)
 
 
-def _whole_krona_percentage_tax(monthly_income: float, percentage: float) -> float:
-  """Percentage skatteavdrag in whole kronor with öretal dropped (SFF 2011:1261 22 kap. 1 §), computed in integer öre
-  and hundredths of a percent so float noise cannot lose a krona (1000 x 0.007 is 6.999999999999999); truncated
-  toward zero so a negative taxable income gains no extra negative krona."""
-  income_ore = js_math_round(monthly_income * 100)
-  percentage_hundredths = js_math_round(percentage * 100)
-  whole_kronor = math.trunc((income_ore * percentage_hundredths) / 1_000_000)
-  return 0 if whole_kronor == 0 else whole_kronor
-
-
 def calculate_jamkning_tax(monthly_income: float, jamkning_percentage: float) -> float:
   """Tax under jämkning (a custom percentage from Skatteverket's decision)."""
-  return _whole_krona_percentage_tax(monthly_income, jamkning_percentage)
+  return to_double(whole_krona_percentage(monthly_income, jamkning_percentage))
 
 
 def calculate_sidoinkomst_tax(monthly_income: float) -> float:
   """Tax for sidoinkomst (flat 30 %)."""
-  return _whole_krona_percentage_tax(monthly_income, 30)
+  return to_double(whole_krona_percentage(monthly_income, 30))
 
 
 def clear_tax_table_cache() -> None:
