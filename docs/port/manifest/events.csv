@@ -36,7 +36,7 @@ document.accessed,documents,done,"services/api/src/api/events/types.py payload m
 document.classified,documents,done,"services/api/src/api/events/types.py payload model; emitted by api.documents.classify.classify (test_classify.py, test_arkiv_routes.py)"
 document.deleted,documents,done,"services/api/src/api/events/types.py payload model; emitted by delete_document (api.bookkeeping.document_service), services/api/src/api/tests/documents/test_document_routes.py test_deletes_the_row_and_emits_document_deleted_on_an_unlinked_doc"
 document.uploaded,documents,done,"services/api/src/api/events/types.py payload model; emitted by bookkeeping's upload_document (api.bookkeeping.document_service, services/api/src/api/tests/bookkeeping/test_document_service.py); subscribers events/handlers/document_read.py and documents/extraction_extension.py"
-employee.created,salary,todo,
+employee.created,salary,done,emitted by services/api/src/api/salary/employee_commands.py create_employee through api.events.bus
 invoice.cancelled,invoicing,todo,
 invoice.created,invoicing,done,"services/api/src/api/events/types.py InvoiceCreated; emitted through api.events.bus by invoices/endpoints.py (POST /invoices), collection_endpoints.py, convert_to_invoice.py, self_billed_sale.py and recurring_schedule_service.py"
 invoice.draft_deleted,invoicing,done,services/api/src/api/events/types.py InvoiceDraftDeleted; emitted through api.events.bus by invoices/drafts.py (DELETE /invoices/{id} of an unnumbered draft)
