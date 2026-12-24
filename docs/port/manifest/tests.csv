@@ -1109,7 +1109,7 @@ src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,40,
 src/components/invoices/__tests__/line-vat-rates.test.ts,test,invoicing,22,249,done,delta b0b481b9d..f55bc8614: +79/-0; apps/web/src/components/invoices/line-vat-rates.test.ts; cases 22/22; brought to head early by invoicing.delta.05
 src/components/invoices/__tests__/link-voucher-amount.test.ts,test,invoicing,12,101,done,apps/web/src/components/invoices/link-voucher-amount.test.ts; cases 12/12 (ported early by invoicing.delta.05)
 src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,invoicing,3,44,done,"services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py; cases 3/3 (against GET /invoices/{id}, the route web.06's copy load uses)"
-src/components/invoices/__tests__/pdf-canvas-preview.test.ts,test,invoicing,11,111,todo,
+src/components/invoices/__tests__/pdf-canvas-preview.test.ts,test,invoicing,11,111,done,apps/web/src/components/invoices/pdf-canvas-preview.test.ts; cases 11/11 (connect-src read from apps/web/scripts/write-serve-config.mjs)
 src/components/kpi/__tests__/kpi-panes-order.test.ts,test,reports,2,25,todo,
 src/components/kpi/__tests__/load-preferences.test.ts,test,reports,13,201,todo,
 src/components/kpi/__tests__/month-values.test.ts,test,reports,13,106,todo,

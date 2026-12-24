@@ -180,6 +180,11 @@ function makeOrder(overrides: Partial<WebshopOrder>): WebshopOrder {
     customer_email: "anna@example.se",
     customer_orgnr: null,
     customer_country: "SE",
+    customer_address_line1: null,
+    customer_address_line2: null,
+    customer_postal_code: null,
+    customer_city: null,
+    ships_nothing: false,
     payment_method: "swish",
     payment_method_title: "Swish",
     gateway_reference: null,
@@ -208,6 +213,7 @@ const SETTINGS: WebshopStoreSettings = {
     swish: { mode: "book", account: "1930" },
     faktura: { mode: "invoice" },
   },
+  country_account_rules: [],
   created_at: "2026-10-01T00:00:00Z",
   updated_at: "2026-10-01T00:00:00Z",
 };
@@ -321,6 +327,83 @@ describe("BulkOrderBookingDialog", () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(await screen.findByText("Perioden är låst")).toBeTruthy();
   });
+
+  it("routes Shopify orders on the store's country rules: abroad on their own accounts, uncovered and unknown ones skipped", async () => {
+    routes["/webshop-orders/bulk-book"] = () =>
+      json({ data: { results: [], booked_count: 2, failed_count: 0 } });
+    const shopify = (overrides: Partial<WebshopOrder>) =>
+      makeOrder({ platform: "shopify", ...overrides });
+    renderSv(
+      <BulkOrderBookingDialog
+        open
+        onOpenChange={vi.fn()}
+        orders={[
+          shopify({ id: "o-se", order_number: "2001" }),
+          shopify({
+            id: "o-de",
+            order_number: "2002",
+            customer_country: "DE",
+            vat_breakdown: [{ rate: 19, net: 100, tax: 19 }],
+          }),
+          shopify({
+            id: "o-no",
+            order_number: "2003",
+            customer_country: "NO",
+          }),
+          shopify({
+            id: "o-unknown",
+            order_number: "2004",
+            customer_country: null,
+          }),
+        ]}
+        settingsFor={() => ({
+          ...SETTINGS,
+          platform: "shopify",
+          country_account_rules: [
+            {
+              country: "EU",
+              vat_rate: null,
+              mode: "accounts",
+              revenue_account: "3106",
+              vat_account: "2670",
+            },
+            {
+              country: "SE",
+              vat_rate: 25,
+              mode: "swedish",
+              revenue_account: "3011",
+            },
+          ],
+        })}
+        onBooked={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Konton per land")).toBeTruthy();
+    expect(screen.getByText("Tyskland").parentElement?.textContent).toContain(
+      "3106 / 2670",
+    );
+    expect(screen.getByText("Sverige").parentElement?.textContent).toContain(
+      "3011 med svensk moms",
+    );
+    // Both bookable orders sit on a rule's own account: no templated rate is left.
+    expect(screen.queryByText("Försäljning 25 % moms")).toBeNull();
+    expect(
+      screen.getByText(/Hoppas över \(land utan valda konton.*: 2003$/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Hoppas över (leveransland saknas, bokför enskilt): 2004",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Bokför 2 / }));
+    await waitFor(() =>
+      expect(sentBody("/webshop-orders/bulk-book")).toEqual({
+        order_ids: ["o-se", "o-de"],
+      }),
+    );
+  });
 });
 
 describe("CreateInvoiceFromOrderDialog", () => {
@@ -382,6 +465,32 @@ describe("MarkOrderBookedDialog", () => {
     expect(sentBody("/webshop-orders/order-1/mark-booked")).toEqual({
       journal_entry_id: "je-1",
     });
+  });
+});
+
+describe("MarkOrderBookedDialog's failed read", () => {
+  it("says the candidates could not be read, with a retry, instead of none found", async () => {
+    let failing = true;
+    apiFetch.mockImplementation(async (path: string) =>
+      path.startsWith("/bookkeeping/journal-entries?") && !failing
+        ? json({ data: [] })
+        : json({ error: "nere" }, 500),
+    );
+    renderSv(
+      <MarkOrderBookedDialog
+        open
+        onOpenChange={vi.fn()}
+        order={makeOrder({})}
+        onMarked={vi.fn()}
+      />,
+    );
+    const retry = await screen.findByRole("button", { name: "Försök igen" });
+    expect(screen.queryByText(sv.webshop_orders.mark_link_empty)).toBeNull();
+    failing = false;
+    fireEvent.click(retry);
+    expect(
+      await screen.findByText(sv.webshop_orders.mark_link_empty),
+    ).toBeTruthy();
   });
 });
 

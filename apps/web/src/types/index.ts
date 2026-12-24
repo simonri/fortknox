@@ -5532,8 +5532,23 @@ export interface WebshopOrder {
    * null for a local pickup or when the store withholds addresses.
    */
   customer_country: string | null;
-  // Fortknox web copy: held at b0b481b9d until webshops' booking-lines.ts row brings the web copy's tests to the pin:
-  // customer_address_line1/2, customer_postal_code, customer_city and ships_nothing are left out.
+  /**
+   * The billing address the store sent with the order, on WooCommerce order
+   * rows (null on the other platforms' rows and on refund rows). A customer
+   * that the create-invoice route creates from the order gets it.
+   */
+  customer_address_line1: string | null;
+  customer_address_line2: string | null;
+  customer_postal_code: string | null;
+  customer_city: string | null;
+  /**
+   * Shopify: true when the store reported that no line of the order needs
+   * shipping (digital products, services), on the order row and its refund
+   * rows. The country rules then book a sale abroad as services
+   * (country-routing.ts). False when a line ships, when that is not known,
+   * and for every other platform.
+   */
+  ships_nothing: boolean;
   payment_method: string | null;
   payment_method_title: string | null;
   gateway_reference: string | null;
@@ -5599,8 +5614,7 @@ export interface WebshopStoreSettings {
   platform: WebshopPlatform;
   store_scope: string;
   payment_method_account_map: Record<string, WebshopPaymentMethodPolicy>;
-  // Fortknox web copy: held at b0b481b9d until webshops' booking-lines.ts row brings the web copy's tests
-  // (booking-lines.test.ts, orders-web07.render.test.tsx) to the pin: country_account_rules is left out.
+  country_account_rules: WebshopCountryAccountRule[];
   created_at: string;
   updated_at: string;
 }

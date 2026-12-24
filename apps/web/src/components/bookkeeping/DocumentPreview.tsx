@@ -1,8 +1,8 @@
 "use client";
 
 // Port of Accounted's src/components/bookkeeping/DocumentPreview.tsx. Fortknox: the surfaces hand it a blob: URL (the
-// inline proxy takes the bearer token) or a signed URL, which readPdfForDrawing reads alike. The drawing itself waits
-// for invoicing.web.09's PdfCanvasPreview: until then useDrawsPdfInPage answers false and a PDF is the <object>.
+// inline proxy takes the bearer token) or a signed URL, which readPdfForDrawing reads alike where
+// the page policy lets it (connect-src has no blob:, FOLLOWUPS invoicing.delta.06 part 2); else the fallback link shows.
 
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { type ReactNode, useEffect, useState } from "react";

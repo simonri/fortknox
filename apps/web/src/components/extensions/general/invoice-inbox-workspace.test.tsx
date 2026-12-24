@@ -448,6 +448,11 @@ describe("InvoiceInboxWorkspace", () => {
   });
 
   it("shows the selected document from an object URL over the inline bytes, revoking the previous one", async () => {
+    // Chrome's viewer shows the <object>; jsdom's own user agent reads as Safari, where the page draws the PDF.
+    const userAgent = vi.spyOn(navigator, "userAgent", "get");
+    userAgent.mockReturnValue(
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    );
     api.items = [
       item({ id: "item-1", document_id: "doc-1", email_subject: "Första" }),
       item({ id: "item-2", document_id: "doc-2", email_subject: "Andra" }),
@@ -476,6 +481,7 @@ describe("InvoiceInboxWorkspace", () => {
     );
     expect(revoked).toContain("blob:test/1");
     expect(revoked).not.toContain("blob:test/2");
+    userAgent.mockRestore();
   });
 
   it("revokes the shown object URL on unmount", async () => {
