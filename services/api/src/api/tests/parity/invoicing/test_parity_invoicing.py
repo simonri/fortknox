@@ -30,10 +30,6 @@ from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
 from api.tests.parity.conftest import UNDEFINED
 
-# The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
-# pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
-# amounts on a half öre. invoicing re-records it at its delta (FOLLOWUPS).
-
 
 def _int(n: Any) -> int:
   # A JSON integer comes back as int; the TS took a number.
