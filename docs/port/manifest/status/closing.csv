@@ -108,3 +108,20 @@ files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/clos
 files,src/lib/bokslut/assets/asset-service.ts,todo,partly ported by closing.api.02: closing/service.py list_assets (tests/closing/test_pg_list_assets.py); left: every other function
 stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
 files,src/lib/bokslut/pagaende-arbeten/methods.ts,done,services/api/src/api/closing/contract_revenue_methods.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/capabilities.ts,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities
+files,src/lib/bokslut/arsredovisning/cash-flow-omission.ts,done,services/api/src/api/annual_report/cash_flow_omission.py; parity tests/parity/closing/cash_flow_omission
+files,src/lib/bokslut/arsredovisning/completeness.ts,done,services/api/src/api/annual_report/completeness.py; parity tests/parity/closing/completeness and ixbrl_statements
+files,src/lib/bokslut/arsredovisning/compliance-types.ts,done,services/api/src/api/annual_report/compliance_types.py
+files,src/lib/bokslut/arsredovisning/eligibility.ts,done,services/api/src/api/annual_report/eligibility.py; parity tests/parity/closing/eligibility
+files,src/lib/bokslut/arsredovisning/k3-release.ts,done,services/api/src/api/annual_report/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities
+files,src/lib/bokslut/ixbrl/k3-release.ts,done,services/api/src/api/annual_report/ixbrl/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities
+files,src/lib/bokslut/arsredovisning/dividend-equity.ts,done,services/api/src/api/annual_report/dividend_equity.py; ported early by closing.api.02; parity tests/parity/closing/completeness
+files,src/lib/bokslut/arsredovisning/model.ts,todo,partly ported by closing.api.02: annual_report/model.py holds applyCashFlowOmission; left: the rest
+files,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_capabilities.py; 12 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_capabilities.py; 12 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)

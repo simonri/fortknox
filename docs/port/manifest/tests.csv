@@ -2257,12 +2257,12 @@ src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,cl
 src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
 src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,todo,
 src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,closing,12,193,todo,
-src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,closing,10,107,todo,
-src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,closing,16,218,todo,
-src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,closing,44,803,todo,
+src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,closing,10,107,done,cases 10/10 (tests/annual_report/test_capabilities.py; 12 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,closing,16,218,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,closing,44,803,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,closing,4,23,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,closing,12,183,todo,
-src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,closing,22,371,todo,
+src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,closing,22,371,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,closing,5,212,todo,
 src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,closing,23,413,todo,
 src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
