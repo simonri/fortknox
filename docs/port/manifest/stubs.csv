@@ -1426,8 +1426,8 @@ api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,import_export,platform.delta
 api.supplier_invoices.purchase_categories.PURCHASE_CATEGORY_CODES,purchasing,platform.delta.03,src/lib/categories/purchase-categories.ts:PURCHASE_CATEGORY_CODES,todo,
 api.expenses.expense_claim_vat.EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,purchasing,platform.delta.03,src/lib/expenses/expense-claim-vat.ts:EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,todo,
 api.expenses.mileage_counter_accounts.MILEAGE_COUNTER_ACCOUNTS,purchasing,platform.delta.03,src/lib/mileage/counter-accounts.ts:MILEAGE_COUNTER_ACCOUNTS (mileage_service still has the previous pin's three),todo,
-api.salary.extra_tax.validate_extra_tax,salary,platform.delta.03,"src/lib/salary/extra-tax.ts:validateExtraTax, isStorableExtraTaxPercentage and the range messages (TS bodies)",todo,
-api.salary.fora_markup.validate_fora_markup,salary,platform.delta.03,"src/lib/salary/fora/markup.ts:validateForaMarkup, FORA_FOK_ID_PATTERN, FORA_FOK_ID_FORMAT (TS bodies)",todo,
+api.salary.extra_tax.validate_extra_tax,salary,platform.delta.03,"src/lib/salary/extra-tax.ts:validateExtraTax, isStorableExtraTaxPercentage and the range messages (TS bodies)",done,ported by salary.api.11
+api.salary.fora_markup.validate_fora_markup,salary,platform.delta.03,"src/lib/salary/fora/markup.ts:validateForaMarkup, FORA_FOK_ID_PATTERN, FORA_FOK_ID_FORMAT (TS bodies)",done,ported by salary.api.11
 api.salary.employee_update_rules.vacation_days_below_minimum,salary,platform.delta.03,"src/lib/salary/employee-update-rules.ts:vacationDaysBelowMinimum, VACATION_DAYS_MINIMUM (validate_employee_update does not apply it yet)",todo,
 api.salary.recurring_lines.validate_recurring_line_amount,salary,platform.delta.03,src/lib/salary/recurring-lines.ts:RECURRING_LINE_ITEM_TYPES with 'text' and the text-row rule; text-rows.ts:TEXT_ROW_AMOUNT_MESSAGE in api.salary.text_rows,todo,
 api.invoices.line_quantity.line_quantity_issue,invoicing,platform.delta.03,"src/lib/invoices/line-quantity.ts:lineQuantityIssue, LINE_QUANTITY_MESSAGES (TS bodies)",todo,
@@ -1476,7 +1476,7 @@ api.customers.personal_number_shape.expand_personnummer_to_12,parties,platform.d
 api.tax.service.generate_sru_submission,tax,platform.delta.07,src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission (tests only),todo,
 api.tax.service.generate_ne_sru_submission,tax,platform.delta.07,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission (tests only),todo,
 api.reports.service.build_eskd_file,reports,platform.delta.07,src/lib/reports/vat-eskd-file.ts:buildESkdFile (tests only),todo,
-api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/file.ts:buildForaFile (tests only),todo,
+api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/file.ts:buildForaFile (tests only),done,api.salary.fora.file.build_fora_file by salary.api.11; the stub is gone
 api.invoices.service.beslut_file_is_for_company,invoicing,platform.delta.07,src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany (tests only),todo,
 api.arkiv.service.settings_mismatches,arkiv,platform.delta.07,src/lib/arkiv/lint/checks.ts:settingsMismatches (tests only),todo,
 api.migration_providers.service.classify_customer,import_export,platform.delta.07,src/lib/import/shared/classify.ts:classifyCustomer (tests only),todo,
@@ -1841,7 +1841,7 @@ api.invoices.late_payment_interest.has_referensranta_for,invoicing,salary.delta.
 api.transactions.payments.payments_door.open_payments_door,banking,salary.api.11,src/lib/payments/orders/switched-on.ts:openPaymentsDoor (api.salary.payment.pay_via_bank; faked by tests/salary/owner_fakes.py),todo,
 api.reports.service.generate_booked_vacation_spec,reports,salary.api.11,src/lib/reports/vacation-liability.ts:generateBookedVacationSpec (api.salary.vacation_liability_remeasure; faked by tests/salary/owner_fakes.py),todo,
 api.agent.preview_token,agent,salary.api.11,"src/lib/operations/preview-token.ts:computePreviewToken and canonicalJson (real bodies ported ahead, pinned in tests/salary/test_vacation_liability_routes.py; agent adds the header, the malformed-token sentence and previewStaleFailure)",todo,
-api.salary.fora.monthly_report.generate_fora_monthly_report,salary,salary.api.11,src/lib/salary/fora/monthly-report.ts:generateForaMonthlyReport (GET /salary/fora; part 2 of salary.api.11 replaces the body),todo,
+api.salary.fora.monthly_report.generate_fora_monthly_report,salary,salary.api.11,src/lib/salary/fora/monthly-report.ts:generateForaMonthlyReport (GET /salary/fora; part 2 of salary.api.11 replaces the body),done,ported by salary.api.11
 api.auth.service.generate_invite_token,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:generateInviteToken (auth.api.01 ports it as api.auth.invite_tokens),done,"implemented by auth.api.01 (api.auth.invite_tokens, re-exported by api.auth.service)"
 api.auth.service.get_invite_expiry,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:getInviteExpiry,done,"implemented by auth.api.01 (api.auth.invite_tokens, re-exported by api.auth.service)"
 api.auth.service.provision_invited_user,auth,tenancy.api.01,"@supabase/auth-js auth.admin.inviteUserByEmail (invite provisioning with signups off, via Auth0; with the ProvisionError class)",done,implemented by the auth gate: api.auth.service.provision_invited_user (Auth0 account + password-change ticket + the invite mail; tests/auth/test_invite_provisioning.py)

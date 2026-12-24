@@ -726,7 +726,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,,185,done,POST /salary/employees/{employee_id}/worked-hours/batch; at f55bc8614 by salary.delta.02
 /api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,,164,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours; at f55bc8614 by salary.delta.02
 /api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,,59,done,GET/POST /salary/employees; at f55bc8614 by salary.delta.02
-/api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,done,GET /salary/fora (fora_endpoints.py); the report is the stub salary.fora.monthly_report until part 2
+/api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,done,GET /salary/fora (fora_endpoints.py)
 /api/salary/payment-account,GET,src/app/api/salary/payment-account/route.ts,salary,,route_context,,31,done,GET /salary/payment-account (payment_endpoints.py)
 /api/salary/premium-rules/[id],DELETE PATCH,src/app/api/salary/premium-rules/[id]/route.ts,salary,,route_context,,49,done,PATCH DELETE /salary/premium-rules/{rule_id} (premium_rule_endpoints.py)
 /api/salary/premium-rules,GET POST,src/app/api/salary/premium-rules/route.ts,salary,,route_context,,45,done,GET POST /salary/premium-rules (premium_rule_endpoints.py)

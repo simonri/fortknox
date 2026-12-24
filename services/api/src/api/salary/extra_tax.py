@@ -1,8 +1,13 @@
-"""Förhöjt skatteavdrag, SFL 11 kap. 22 § (lib/salary/extra-tax.ts, salary.api.11).
+"""Förhöjt skatteavdrag: extra preliminary tax the employee asked for, SFL 11 kap. 22 § (port of
+src/lib/salary/extra-tax.ts). The payer "ska" make the higher deduction from the main income (huvudinkomsten), no later
+than from the first payment two weeks after the request; no decision from Skatteverket is needed.
 
-Ported early: what lib/api/schemas.ts reads (platform.delta.03, stubs/platform.csv) and what the employee update rules
-and commands read (salary.delta.01), and what the engine withholds (compute_extra_tax, salary.delta.06). The employee
-form's extraTaxPatch is web only.
+Two forms on the employee row, at most one set (employees_extra_tax_one_form_check): extra_tax_amount, whole kronor on
+top of the statutory tax every run, or extra_tax_percentage, a requested total: the higher of the statutory tax and this
+share of the taxable income. The engine adds the extra in the table and jämkning branches only and caps it at the cash
+pay left, so it never comes out of tax-free reimbursements.
+
+The employee form's extraTaxPatch is web only (apps/web/src/lib/salary/extra-tax.ts).
 """
 
 import math
@@ -64,9 +69,10 @@ def extra_tax_issue_from_db_error(error: Any) -> ExtraTaxIssue | None:
   fields = database_error_fields(error)
   code = fields["code"] if fields is not None else prop(error, "code")
   message = fields["message"] if fields is not None else prop(error, "message")
-  if code != "23514" or not isinstance(message, str) or f'"{EXTRA_TAX_CHECK_CONSTRAINT}"' not in message:
+  if code != "23514":
     return None
-  return ExtraTaxIssue("extra_tax_percentage", EXTRA_TAX_ONE_FORM)
+  named = prop(error, "constraint") == EXTRA_TAX_CHECK_CONSTRAINT or (isinstance(message, str) and f'"{EXTRA_TAX_CHECK_CONSTRAINT}"' in message)
+  return ExtraTaxIssue("extra_tax_percentage", EXTRA_TAX_ONE_FORM) if named else None
 
 
 # Which statutory branch the engine's Step 6 ran.

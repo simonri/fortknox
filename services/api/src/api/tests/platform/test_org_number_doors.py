@@ -18,6 +18,7 @@ import pytest
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.invariants.org_number import FilingIdentityError, format_org_number_display, normalize_org_number, org_number_key, to_redovisare12
+from api.salary.fora.file import build_fora_file
 from api.tests.platform.org_number_owner_rules import install_owner_rules, luhn_check_digit
 from api.tests.port_manifest import behind_pin
 
@@ -307,17 +308,15 @@ class TestOneTenDigitKey:
     assert normalize_org_number(OTHER_PREFIX) is None
     assert format_org_number_display(OTHER_PREFIX) == OTHER_PREFIX
 
-  @pytest.mark.needs_stub("api.salary.service.build_fora_file, api.reports.service.build_eskd_file")
-  def test_a_12_digit_value_without_a_century_is_not_cut_at_the_fora_and_eskd_doors(self) -> None:
-    from api.reports import service as reports_service
-    from api.salary import service as salary_service
+  def test_a_12_digit_value_without_a_century_is_not_cut_at_the_fora_door(self) -> None:
+    result = build_fora_file(org_number=OTHER_PREFIX, year=2026, month=3, employees=[], name_key=str)
+    assert result["ok"] is False
+    assert [issue["code"] for issue in result["issues"]] == ["FORA_ORG_NUMBER_MISSING"]
 
-    assert org_number_key(OTHER_PREFIX) is None
-    assert normalize_org_number(OTHER_PREFIX) is None
-    result = salary_service.build_fora_file({"orgNumber": OTHER_PREFIX, "year": 2026, "month": 3, "employees": []})
-    assert _get(result, "ok") is False
-    assert any(_get(issue, "code") == "FORA_ORG_NUMBER_MISSING" for issue in _get(result, "issues"))
-    assert format_org_number_display(OTHER_PREFIX) == OTHER_PREFIX
+  @pytest.mark.needs_stub("api.reports.service.build_eskd_file")
+  def test_a_12_digit_value_without_a_century_is_not_cut_at_the_eskd_door(self) -> None:
+    from api.reports import service as reports_service
+
     with pytest.raises(Exception, match="(?i)organisationsnummer"):
       reports_service.build_eskd_file({}, {"orgNumber": OTHER_PREFIX, "periodEnd": "2026-03-31"})
 

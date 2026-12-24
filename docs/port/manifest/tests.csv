@@ -3325,7 +3325,7 @@ src/lib/intake/__tests__/backfill.test.ts,test,documents,6,159,done,services/api
 src/lib/intake/__tests__/sources.test.ts,test,documents,28,240,done,cases 28/28: services/api/src/api/tests/documents/test_intake_sources.py and apps/web/src/lib/intake/sources.test.ts
 src/lib/invariants/__tests__/formats.test.ts,test,platform,10,94,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
 src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,5,150,done,"delta b0b481b9d..f55bc8614: +5/-43; services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 5/5 at f55bc8614 (the two KU10 cases and KU10 in the rest dropped upstream); all 5 needs_stub (skatteverket formatRedovisare, salary AGI generator, closing iXBRL preflight)"
-src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,"new at f55bc8614; services/api/src/api/tests/platform/test_org_number_doors.py; cases 27/27: 6 live, 4 behind_pin (salary xml-generator.ts x3, invoicing peppol-registration.ts), 17 needs_stub (tax SRU, skatteverket OCR, tenancy org-number/org-number-rule, reports eSKD, salary Fora, invoicing beslutsfil, arkiv lint, import_export classify/skattekonto, corporate); 4 mixed cases split, their org_number halves live; clock frozen at 2026-11-01 as the TS"
+src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,"new at f55bc8614; services/api/src/api/tests/platform/test_org_number_doors.py; cases 27/27: 6 live and the salary Fora half since salary.api.11, 4 behind_pin (salary xml-generator.ts x3, invoicing peppol-registration.ts), 17 needs_stub (tax SRU, skatteverket OCR, tenancy org-number/org-number-rule, reports eSKD, invoicing beslutsfil, arkiv lint, import_export classify/skattekonto, corporate); 4 mixed cases split, their org_number halves live; clock frozen at 2026-11-01 as the TS"
 src/lib/invariants/__tests__/org-number.test.ts,test,platform,36,306,done,"delta b0b481b9d..f55bc8614: +134/-4; services/api/src/api/tests/platform/test_invariants.py; cases 36/36; the owner rules (Luhn, entity type, personnummer century) stood in by the TS rules while a stub (tests/platform/org_number_owner_rules.py)"
 src/lib/invariants/__tests__/personal-number-shape.test.ts,test,parties,23,195,done,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); cases 23/23; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts; at the pin (parties.delta.03 part 1)"
 src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
@@ -4341,14 +4341,14 @@ src/lib/salary/__tests__/employer-switches.test.ts,test,salary,9,102,done,cases 
 src/lib/salary/__tests__/employment-degree.test.ts,test,salary,12,176,done,cases 12/12 (test_employment_degree.py; the absence pin reads the derive_employee_absence call); at f55bc8614 by salary.delta.06
 src/lib/salary/__tests__/expense-claim-lines.test.ts,test,salary,15,268,done,"cases 15/15 (test_expense_claim_lines.py; the diff only mocks invalidate-calculation, which runs for real here); at f55bc8614 by salary.delta.06"
 src/lib/salary/__tests__/expense-claim-payout-state.test.ts,test,salary,13,174,done,"cases 12/13 (test_expense_claim_payout_state.py, real rows; the one-row-array embed is PostgREST's wire shape and has no counterpart); ported early by salary.delta.13"
-src/lib/salary/__tests__/extra-tax.test.ts,test,salary,17,165,todo,
+src/lib/salary/__tests__/extra-tax.test.ts,test,salary,17,165,done,"cases 17/17: 14 in services/api/src/api/tests/salary/test_extra_tax.py, extraTaxPatch's 3 in apps/web/src/lib/salary/extra-tax.test.ts"
 src/lib/salary/__tests__/franvaro-specnummer.pg.test.ts,pg_test,platform,4,202,done,services/api/src/api/tests/integrity/test_pg_franvaro_specnummer.py; cases 4/4
-src/lib/salary/__tests__/invalidate-calculation.test.ts,test,salary,17,393,todo,
+src/lib/salary/__tests__/invalidate-calculation.test.ts,test,salary,17,393,done,cases 17/17; services/api/src/api/tests/salary/test_invalidate_calculation.py
 src/lib/salary/__tests__/jamkning-patch.test.ts,test,salary,7,101,done,cases 7/7 (apps/web/src/lib/salary/jamkning-patch.test.ts)
 src/lib/salary/__tests__/jamkning-rules.test.ts,test,salary,16,174,done,cases 16/16 (test_jamkning_rules.py)
 src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,salary,12,195,done,cases 12/12 (test_kontrollera_schemas.py; plus 3 strictness cases); at f55bc8614 by salary.delta.06
-src/lib/salary/__tests__/late-days.test.ts,test,salary,21,285,todo,
-src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,todo,
+src/lib/salary/__tests__/late-days.test.ts,test,salary,21,285,done,cases 21/21; services/api/src/api/tests/salary/test_late_days.py
+src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,done,"cases 10/10: 2 in services/api/src/api/tests/salary/test_line_account_override.py, the forms' 8 in apps/web/src/lib/salary/line-account-override.test.ts"
 src/lib/salary/__tests__/line-item-roles.test.ts,test,salary,16,444,todo,
 src/lib/salary/__tests__/list-runs.test.ts,test,salary,9,131,done,cases 9/9 (test_list_runs.py)
 src/lib/salary/__tests__/lonevaxling.test.ts,test,salary,2,19,done,cases 2/2 (test_lonevaxling.py); at f55bc8614 by salary.delta.07
@@ -4435,11 +4435,11 @@ src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,done,c
 src/lib/salary/__tests__/work-schedule.test.ts,test,salary,15,146,done,cases 15/15 (test_work_schedule.py)
 src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,done,cases 38/38 (test_worked_days.py; real rows and the database's own refusals)
 src/lib/salary/__tests__/ytd.test.ts,test,salary,23,477,done,cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)
-src/lib/salary/fora/__tests__/employee-schema.test.ts,test,salary,5,55,todo,
-src/lib/salary/fora/__tests__/file.test.ts,test,salary,14,185,todo,
-src/lib/salary/fora/__tests__/markup.test.ts,test,salary,6,58,todo,
-src/lib/salary/fora/__tests__/monthly-report.test.ts,test,salary,7,196,todo,
-src/lib/salary/fora/__tests__/pay.test.ts,test,salary,8,69,todo,
+src/lib/salary/fora/__tests__/employee-schema.test.ts,test,salary,5,55,done,cases 5/5; services/api/src/api/tests/salary/test_fora_markup.py
+src/lib/salary/fora/__tests__/file.test.ts,test,salary,14,185,done,cases 14/14; services/api/src/api/tests/salary/test_fora_file.py
+src/lib/salary/fora/__tests__/markup.test.ts,test,salary,6,58,done,cases 6/6; services/api/src/api/tests/salary/test_fora_markup.py
+src/lib/salary/fora/__tests__/monthly-report.test.ts,test,salary,7,196,done,cases 7/7; services/api/src/api/tests/salary/test_fora_monthly_report.py
+src/lib/salary/fora/__tests__/pay.test.ts,test,salary,8,69,done,cases 8/8; services/api/src/api/tests/salary/test_fora_pay.py
 src/lib/salary/payment/__tests__/bank-list.test.ts,test,salary,11,218,done,"cases 11/11 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database); at f55bc8614 by salary.delta.14"
 src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,salary,19,215,done,cases 19/19 (test_bg_lb_generator.py; +1 pinning the Ogiltigt datum guard that build-payment-file.test.ts asserted)
 src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,salary,12,154,done,cases 12/12 (test_bg_lb_tax_payment.py); at f55bc8614 by salary.delta.14

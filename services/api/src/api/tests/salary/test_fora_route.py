@@ -1,5 +1,5 @@
-"""Port of src/app/api/salary/fora/__tests__/route.test.ts (6 cases). As in the TS, the report service is mocked (it is
-part 2 of salary.api.11, with its own suite)."""
+"""Port of src/app/api/salary/fora/__tests__/route.test.ts (6 cases). As in the TS, the report service is mocked (its
+own suite is test_fora_monthly_report.py)."""
 
 from typing import Any
 from uuid import UUID

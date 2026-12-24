@@ -1,7 +1,8 @@
-"""Which accounts a payslip or recurring row may name (src/lib/salary/line-account-override.ts, salary.api.11).
+"""Which accounts a payslip or recurring row may name (port of src/lib/salary/line-account-override.ts).
 
-Only what the recurring-line commands read so far, ported early by salary.delta.01: the refusal of the run's own tax
-accounts. lineAccountOverride and isAllowedOverrideAccount come with salary.api.11.
+The write doors refuse the run's own tax accounts, 2710-2739. Which row types offer a picker, and the class 7 limit on
+pay rows, are the forms' rule alone, as in Accounted: lineAccountOverride and isAllowedOverrideAccount are web only
+(apps/web/src/lib/salary/line-account-override.ts).
 """
 
 from api.salary.agi.run_tax_accounts import is_run_computed_tax_account

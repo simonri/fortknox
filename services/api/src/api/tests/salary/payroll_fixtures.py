@@ -223,6 +223,10 @@ class PayrollDb:
     self._names[stored] = name
     return stored
 
+  def id_of(self, name: str) -> str:
+    """The stored id of a row the fixture named."""
+    return self._stored_id(name)
+
   def named(self, value: Any) -> Any:
     """The value with every id the fixture named spelled as the fixture spells it."""
     return json.loads(_UUID.sub(lambda m: self._names.get(m[0], m[0]), json.dumps(value)))

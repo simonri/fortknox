@@ -1,14 +1,17 @@
-"""Fora uppmärkning: the FOK code an employee is reported to Fora under (lib/salary/fora/markup.ts, salary.api.11).
+"""Fora uppmärkning (port of src/lib/salary/fora/markup.ts): the FOK code an employee is reported to Fora under and the
+date it applies from (employees.fora_fok_id and fora_fok_start_date).
 
-Ported early: what lib/api/schemas.ts reads (platform.delta.03, stubs/platform.csv) and what the employee update rules
-read (salary.delta.01).
+Since 2024-01-01 employees covered by Avtalspension SAF-LO (usually arbetare) are marked up with a FOK code and a start
+date, and their pay is reported to Fora every month (Fora's file specification v1.37, section 2). The rules are checked on
+the row as it would be stored, on every door, and backed by CHECK constraints: the code is 'FOK' plus six digits, the code
+and its start date are set together or not at all, and only employment_type 'employee' carries a code.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from api.common.zod import compile_js_regex
+from api.common.zod import compile_js_regex, js_trim
 
 # JS regex source, matched with api.common.zod.compile_js_regex.
 FORA_FOK_ID_PATTERN = r"^FOK\d{6}$"
@@ -29,6 +32,11 @@ class ForaMarkupIssue:
 def _field(row: Any, key: str) -> Any:
   """A row dict's key, or a request model's attribute (the request schemas validate themselves)."""
   return row.get(key) if isinstance(row, Mapping) else getattr(row, key, None)
+
+
+def normalize_fora_fok_id(value: str | None) -> str | None:
+  """Upper-cases and trims a typed code ("fok306834 " is FOK306834); empty is None."""
+  return js_trim(value or "").upper() or None
 
 
 def touches_fora_markup(patch: Mapping[str, Any]) -> bool:

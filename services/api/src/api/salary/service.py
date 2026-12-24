@@ -1,9 +1,5 @@
-"""Salary services other modules import: the ported functions re-exported from their submodules, and stubs for the
-parts not ported yet (PLAN 4.10)."""
+"""Salary services other modules import: the ported functions re-exported from their submodules."""
 
-from typing import Any
-
-from api.common.port_stub import PortStub
 from api.salary.account_mapping import base_line_item_account
 from api.salary.agi.xml_generator import generate_agi_xml
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
@@ -69,9 +65,3 @@ __all__ = [
   "validate_jamkning",
   "validate_personnummer",
 ]
-
-
-def build_fora_file(input_: Any) -> Any:
-  """src/lib/salary/fora/file.ts buildForaFile: the Fora premium report file, {ok: false, issues} when the
-  organisationsnummer has no key (FORA_ORG_NUMBER_MISSING). Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/salary/fora/file.ts:buildForaFile")
