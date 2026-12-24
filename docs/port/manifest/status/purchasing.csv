@@ -870,3 +870,13 @@ files,src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,done,po
 files,src/lib/supplier-invoices/__tests__/register-booked.test.ts,done,ported: services/api/src/api/tests/purchasing/test_register_booked.py; cases 34/34
 tests,src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,done,ported: services/api/src/api/tests/purchasing/test_reference_reuse_notice.py; cases 5/5
 tests,src/lib/supplier-invoices/__tests__/register-booked.test.ts,done,ported: services/api/src/api/tests/purchasing/test_register_booked.py; cases 34/34
+files,src/lib/supplier-invoices/registration-first.ts,done,services/api/src/api/supplier_invoices/registration_first.py
+files,src/lib/supplier-invoices/registration-reversal.ts,done,services/api/src/api/supplier_invoices/registration_reversal.py
+files,src/lib/supplier-invoices/reverse-charge-rate.ts,done,"web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/reverse-charge-rate.ts, whole file; the booking's own rule is resolve_reverse_charge_rate"
+files,src/lib/supplier-invoices/__tests__/registration-first.test.ts,done,ported: services/api/src/api/tests/purchasing/test_registration_first.py; cases 30/30
+tests,src/lib/supplier-invoices/__tests__/registration-first.test.ts,done,ported: services/api/src/api/tests/purchasing/test_registration_first.py; cases 30/30
+files,src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,done,ported: services/api/src/api/tests/purchasing/test_registration_reversal.py; cases 12/12
+tests,src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,done,ported: services/api/src/api/tests/purchasing/test_registration_reversal.py; cases 12/12
+stubs,api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible,done,ported: services/api/src/api/supplier_invoices/registration_reversal.py
+stubs,api.supplier_invoices.registration_reversal.release_supplier_invoice_registration_after_reversal,done,ported: services/api/src/api/supplier_invoices/registration_reversal.py
+stubs,web:apps/web/src/lib/supplier-invoices/reverse-charge-rate.ts,done,"the copy is the port (web only), read against f55bc8614"

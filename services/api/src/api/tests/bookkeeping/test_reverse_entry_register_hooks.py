@@ -31,7 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 # The payment hook hands a correction's storno to payment-sync with {requirePaymentRow: true}.
-REGISTRATION = pytest.mark.needs_stub("api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible")
 INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
 CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal.assert_customer_loss_reversible")
 SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
@@ -210,7 +209,6 @@ BOTH = pytest.mark.parametrize("how", ["original", "correction"])
 
 
 class TestASupplierInvoiceRegistrationVerifikat:
-  @REGISTRATION
   @BOTH
   async def test_generic_storno_of_an_unpaid_invoice_posts_and_the_invoice_reads_not_booked(self, reg: Register, record_id: str, how: str) -> None:
     entry_id = await reg.book(how, "supplier_invoice_registered", record_id)
@@ -218,7 +216,6 @@ class TestASupplierInvoiceRegistrationVerifikat:
     await reg.reverse()
     assert await reg.registration_of(record_id) is None
 
-  @REGISTRATION
   @BOTH
   async def test_generic_storno_while_the_invoice_has_a_payment_is_refused(self, reg: Register, record_id: str, how: str) -> None:
     entry_id = await reg.book(how, "supplier_invoice_registered", record_id)
@@ -226,14 +223,12 @@ class TestASupplierInvoiceRegistrationVerifikat:
     await reg.supplier_payment(record_id)
     await reg.assert_refused("SupplierInvoiceRegistrationHasPaymentsError", "SI_REGISTRATION_STORNO_HAS_PAYMENTS")
 
-  @REGISTRATION
   @BOTH
   async def test_generic_storno_while_the_invoice_is_credited_is_refused(self, reg: Register, record_id: str, how: str) -> None:
     entry_id = await reg.book(how, "supplier_invoice_registered", record_id)
     await reg.supplier_invoice(record_id, registration=entry_id, status="credited", is_credit_note=False)
     await reg.assert_refused("SupplierInvoiceRegistrationCreditedError", "SI_REGISTRATION_STORNO_CREDITED")
 
-  @REGISTRATION
   async def test_the_create_flow_undoing_a_failed_registration_passes_and_no_invoice_moves(self, reg: Register, record_id: str) -> None:
     """undoFailedRegistration (lib/supplier-invoices/create.ts) stornos the registration before the link was written,
     or after the link failed: the invoice never pointed at it."""
@@ -241,7 +236,6 @@ class TestASupplierInvoiceRegistrationVerifikat:
     await reg.supplier_invoice(record_id, registration=None, status="registered")
     await reg.assert_passes_untouched()
 
-  @REGISTRATION
   async def test_a_correction_no_invoice_points_at_passes_and_no_invoice_moves(self, reg: Register, record_id: str) -> None:
     """The pointer stayed on the original."""
     await reg.corrected("supplier_invoice_registered", record_id)

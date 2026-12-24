@@ -10546,8 +10546,8 @@ src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,api,107,purchasing
 src/lib/supplier-invoices/__tests__/reading-rows.test.ts,test,api,1006,purchasing,purchasing.api.10,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/reading-rows.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 81/81"
 src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,test,api,110,purchasing,purchasing.api.10,done,ported: services/api/src/api/tests/purchasing/test_reference_reuse_notice.py; cases 5/5
 src/lib/supplier-invoices/__tests__/register-booked.test.ts,test,api,899,purchasing,purchasing.api.10,done,ported: services/api/src/api/tests/purchasing/test_register_booked.py; cases 34/34
-src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,api,434,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,api,160,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,api,434,purchasing,purchasing.api.10,done,ported: services/api/src/api/tests/purchasing/test_registration_first.py; cases 30/30
+src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,api,160,purchasing,purchasing.api.10,done,ported: services/api/src/api/tests/purchasing/test_registration_reversal.py; cases 12/12
 src/lib/supplier-invoices/__tests__/released-underlag.test.ts,test,api,396,purchasing,purchasing.api.10,done,ported early by purchasing.delta.11: services/api/src/api/tests/purchasing/test_released_underlag.py; cases 32/32 (against real rows)
 src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,test,api,40,purchasing,purchasing.api.10,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/remembered-kind.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 5/5"
 src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,api,137,purchasing,purchasing.api.10,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
@@ -10608,12 +10608,12 @@ src/lib/supplier-invoices/planted-rows.ts,lib,api,59,purchasing,purchasing.api.0
 src/lib/supplier-invoices/reading-rows.ts,lib,api,358,purchasing,purchasing.api.10,done,ported early by purchasing.delta.04: web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/reading-rows.ts
 src/lib/supplier-invoices/reference-reuse-notice.ts,lib,api,95,purchasing,purchasing.api.10,done,services/api/src/api/supplier_invoices/reference_reuse_notice.py
 src/lib/supplier-invoices/register-booked.ts,lib,api,838,purchasing,purchasing.api.10,done,services/api/src/api/supplier_invoices/register_booked.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api10.py
-src/lib/supplier-invoices/registration-first.ts,lib,api,445,purchasing,purchasing.api.10,todo,
-src/lib/supplier-invoices/registration-reversal.ts,lib,api,103,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/registration-first.ts,lib,api,445,purchasing,purchasing.api.10,done,services/api/src/api/supplier_invoices/registration_first.py
+src/lib/supplier-invoices/registration-reversal.ts,lib,api,103,purchasing,purchasing.api.10,done,services/api/src/api/supplier_invoices/registration_reversal.py
 src/lib/supplier-invoices/released-underlag.ts,lib,api,434,purchasing,purchasing.api.10,done,"ported early by purchasing.delta.02, purchasing.delta.10 and purchasing.delta.11: services/api/src/api/supplier_invoices/released_underlag.py at f55bc8614, whole file"
 src/lib/supplier-invoices/remembered-kind.ts,lib,api,36,purchasing,purchasing.api.10,done,ported early by purchasing.delta.04: web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/remembered-kind.ts
 src/lib/supplier-invoices/reported-status.ts,lib,api,135,purchasing,purchasing.api.10,done,ported early by purchasing.delta.03: services/api/src/api/supplier_invoices/reported_status.py
-src/lib/supplier-invoices/reverse-charge-rate.ts,lib,api,40,purchasing,purchasing.api.10,todo,
+src/lib/supplier-invoices/reverse-charge-rate.ts,lib,api,40,purchasing,purchasing.api.10,done,"web only (its readers are the supplier-invoice editor's): apps/web/src/lib/supplier-invoices/reverse-charge-rate.ts, whole file; the booking's own rule is resolve_reverse_charge_rate"
 src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,api,101,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 7/7
 src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,api,157,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 11/11
 src/lib/supplier-invoices/self-billing/archive.ts,lib,api,100,purchasing,purchasing.api.10,done,ported early by purchasing.delta.10: services/api/src/api/supplier_invoices/self_billing/archive.py

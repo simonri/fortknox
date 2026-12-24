@@ -4595,8 +4595,8 @@ src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,purchasing,12,107,
 src/lib/supplier-invoices/__tests__/reading-rows.test.ts,test,purchasing,81,1006,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/reading-rows.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 81/81"
 src/lib/supplier-invoices/__tests__/reference-reuse-notice.test.ts,test,purchasing,5,110,done,ported: services/api/src/api/tests/purchasing/test_reference_reuse_notice.py; cases 5/5
 src/lib/supplier-invoices/__tests__/register-booked.test.ts,test,purchasing,34,899,done,ported: services/api/src/api/tests/purchasing/test_register_booked.py; cases 34/34
-src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,purchasing,30,434,todo,
-src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,purchasing,12,160,todo,
+src/lib/supplier-invoices/__tests__/registration-first.test.ts,test,purchasing,30,434,done,ported: services/api/src/api/tests/purchasing/test_registration_first.py; cases 30/30
+src/lib/supplier-invoices/__tests__/registration-reversal.test.ts,test,purchasing,12,160,done,ported: services/api/src/api/tests/purchasing/test_registration_reversal.py; cases 12/12
 src/lib/supplier-invoices/__tests__/released-underlag.test.ts,test,purchasing,32,396,done,ported early by purchasing.delta.11: services/api/src/api/tests/purchasing/test_released_underlag.py; cases 32/32 (against real rows)
 src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,test,purchasing,5,40,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/remembered-kind.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 5/5"
 src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,purchasing,17,137,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
