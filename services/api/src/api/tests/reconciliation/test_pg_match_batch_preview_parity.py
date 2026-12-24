@@ -9,8 +9,7 @@ konto, debet and kredit.
 
 Each bank-leg case is split in two: the posting and the resolver run now (match_batch_allocate, resolve_settlement_
 account); the preview equality runs invoicing's build_batch_allocation_preview (ported by invoicing.api.03), the same
-scenario run end to end. The fee-row cases are split the same way; their preview half waits for the pin's
-batch-allocation-preview.ts, which reads `fees` (behind_pin). The salary cases run resolve_primary_bank_account against the schema; banking's
+scenario run end to end. The fee-row cases are split the same way. The salary cases run resolve_primary_bank_account against the schema; banking's
 primary_ineligible_reason is installed from its TS (fake_if_stubbed) and set_cash_account_primary (banking,
 python_service) is its two UPDATEs. Accounted's asServiceRole + p_user_id is a backend session passing user_id.
 """
@@ -29,7 +28,6 @@ from api.invoices.service import build_batch_allocation_preview
 from api.reconciliation.service import match_batch_allocate
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -394,9 +392,6 @@ async def fees(session: AsyncSession, world: World) -> FeeWorld:
   return fee_world
 
 
-preview_at_pin = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the preview reads fees")
-
-
 class TestFeeRowsRpcAndStagedPreviewAgree:
   """Issue #131, step 1 (20261028231700): fee rows on a split row. A payout net of the provider's fee settles every
   customer invoice in full and books the fee on 6570; a supplier payment the bank charged a fee on top of does the
@@ -417,7 +412,6 @@ class TestFeeRowsRpcAndStagedPreviewAgree:
     )
     assert [tuple(row) for row in settled] == [("paid", 0), ("paid", 0)]
 
-  @preview_at_pin
   async def test_a_payout_of_8500_preview_equals_the_posting(self, fees: FeeWorld) -> None:
     allocations = [await fees.customer_invoice(6000), await fees.customer_invoice(4000)]
     built = await fees.preview(await fees.row(8500), allocations, list(self.STRIPE))
@@ -431,7 +425,6 @@ class TestFeeRowsRpcAndStagedPreviewAgree:
     assert posted == list(self.PAYMENT)
     assert fee_text == "Avgift betaltjänst"
 
-  @preview_at_pin
   async def test_a_supplier_payment_the_bank_added_50_to_preview_equals_the_posting(self, fees: FeeWorld) -> None:
     allocations = [await fees.supplier_invoice(300), await fees.supplier_invoice(700)]
     built = await fees.preview(await fees.row(-1050), allocations, [{"account": "6570", "amount": 50}])

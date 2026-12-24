@@ -16,9 +16,6 @@ from api.invoices.apply_invoice_payment import plan_invoice_payment
 from api.invoices.apply_supplier_payment import plan_supplier_payment
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.money import to_double
-from api.tests.port_manifest import behind_pin
-
-BATCH_PREVIEW_HEAD = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the row currency is optional at head")
 
 INSIDE = [(100, 99.01), (100, 100.99), (100, 100.5), (533.75, 534)]
 OUTSIDE = [(100, 99), (100, 98.99)]
@@ -61,7 +58,6 @@ class TestInsideTheBand:
   def test_the_definition(self, owed: float, bank: float) -> None:
     assert ore_settlement_residual(owed, bank) != 0
 
-  @BATCH_PREVIEW_HEAD
   @pytest.mark.parametrize(("owed", "bank"), INSIDE)
   def test_the_batch_preview(self, owed: float, bank: float) -> None:
     assert any(line["account_number"] == "3740" for line in preview_rows(owed, bank))
@@ -95,7 +91,6 @@ class TestOutsideTheBand:
   def test_the_definition(self, owed: float, bank: float) -> None:
     assert ore_settlement_residual(owed, bank) == 0
 
-  @BATCH_PREVIEW_HEAD
   @pytest.mark.parametrize(("owed", "bank"), OUTSIDE)
   def test_the_batch_preview(self, owed: float, bank: float) -> None:
     assert not any(line["account_number"] == "3740" for line in preview_rows(owed, bank))
@@ -112,7 +107,6 @@ class TestOutsideTheBand:
 
 
 class TestAForeignInvoiceNeverRoundsOn3740:
-  @BATCH_PREVIEW_HEAD
   def test_the_batch_preview_books_the_gap_as_a_kursdifferens(self) -> None:
     lines = build_batch_allocation_preview(
       {

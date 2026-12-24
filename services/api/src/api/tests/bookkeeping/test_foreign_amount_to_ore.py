@@ -6,8 +6,7 @@ wrong side of; `sek` is what SELECT round(a * b, 2) answers.
 
 The doors are other chunks' ports. The accrual hint is a web component (resolveAccrualAmountSek): its case is
 apps/web/src/components/bookkeeping/accrual-k2-hint-foreign-ore.test.ts. invoiceTotalSek (purchasing.api.09) is
-not ported yet, and sekBookedSettlement (invoicing.delta.18) is a PortStub: their cases are needs_stub. The
-single-match and batch doors whose old-pin port still rounds on the double are strict xfails behind the delta chunk that brings them to f55bc8614.
+not ported yet, and sekBookedSettlement (invoicing.delta.18) is a PortStub: their cases are needs_stub.
 """
 
 from decimal import Decimal
@@ -20,11 +19,9 @@ from api.currency.supplier_invoice_rate import supplier_invoice_sek_amounts
 from api.invoices.apply_supplier_payment import plan_supplier_bank_match
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.money import js_math_round, multiply_ore
-from api.tests.port_manifest import behind_pin
 
 INVOICE_TOTAL_SEK = "api.supplier_invoices.attest_policy.invoice_total_sek"
 SEK_BOOKED_SETTLEMENT = "api.invoices.sek_booked_settlement.sek_booked_settlement"
-BATCH_PREVIEW_HEAD = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "an optional row currency, 1510 at sekOfForeign")
 
 PAIRS: list[tuple[float, float, float]] = [
   (1630, 11.1465, 18168.8),
@@ -43,9 +40,8 @@ PAIRS: list[tuple[float, float, float]] = [
 ]
 
 
-def pairs(behind: pytest.MarkDecorator | None = None, failing: frozenset[int] = frozenset()) -> list[Any]:
-  """The pairs, those at the indexes in `failing` marked `behind` (the old-pin port rounds them on the double)."""
-  return [pytest.param(*pair, id=f"{pair[0]}x{pair[1]}", marks=behind if behind and i in failing else ()) for i, pair in enumerate(PAIRS)]
+def pairs() -> list[Any]:
+  return [pytest.param(*pair, id=f"{pair[0]}x{pair[1]}") for pair in PAIRS]
 
 
 def ore(value: Any) -> Decimal | None:
@@ -124,7 +120,7 @@ class TestAForeignAmountInOre:
     assert booking["kind"] == "clearing"
     assert ore(booking["paymentAmount"]) == ore(sek)
 
-  @pytest.mark.parametrize(("amount", "rate", "sek"), pairs(BATCH_PREVIEW_HEAD, frozenset(range(len(PAIRS)))))
+  @pytest.mark.parametrize(("amount", "rate", "sek"), pairs())
   def test_in_the_batch_preview(self, amount: float, rate: float, sek: float) -> None:
     preview = build_batch_allocation_preview(
       {

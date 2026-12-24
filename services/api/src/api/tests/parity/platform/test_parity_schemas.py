@@ -44,12 +44,9 @@ def _options(values: tuple[str, ...]) -> str:
 
 
 _ENTITY_TYPES_PIN = ("enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening")
-_VAT_OVERRIDES_PIN = ("standard", "export", "reverse_charge", "reverse_charge_domestic", "outside_scope")
 _OWNER_LAG: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
   # ENTITY_TYPES (tenancy.delta.07)
   ("src/lib/company/entity-type.ts", "message", _options(_ENTITY_TYPES_PIN), _options(_ENTITY_TYPES_PIN[:-1]), ("bostadsrattsforening",)),
-  # INVOICE_VAT_TREATMENT_OVERRIDES (invoicing.delta.15)
-  ("src/lib/invoices/invoice-vat-override.ts", "message", _options(_VAT_OVERRIDES_PIN), _options(_VAT_OVERRIDES_PIN[:3]), _VAT_OVERRIDES_PIN[3:]),
   # SalaryCalculationPolicySchema's new defaulted key (salary's delta of calculation-policy.ts)
   ("src/lib/salary/calculation-policy.ts", "data", ',"vacation_day_value":"daily_divisor"', "", ("vacation_day_value",)),
 )
@@ -298,7 +295,6 @@ def _owner_constants() -> dict[str, Any]:
 # Owner values whose owner port is still at b0b481b9d (_OWNER_LAG): each is required to match once its delta closes.
 _OWNER_CONSTANT_LAG = {
   "ENTITY_TYPES": "src/lib/company/entity-type.ts",
-  "INVOICE_VAT_TREATMENT_OVERRIDES": "src/lib/invoices/invoice-vat-override.ts",
 }
 
 

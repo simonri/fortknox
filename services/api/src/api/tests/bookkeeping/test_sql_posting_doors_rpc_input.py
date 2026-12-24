@@ -225,6 +225,7 @@ async def bulk_link(books: Books) -> Any:
 
 
 async def match_two(books: Books) -> Any:
+  await books.put("company_settings", accounting_method="accrual")
   await bank_rows(books, (TX_1, 1750, "Inbetalning"))
   await invoice(books, INVOICE_1, currency="SEK", remaining_amount=1250, total=1250)
   await invoice(books, INVOICE_2, currency="SEK", remaining_amount=500, total=500)

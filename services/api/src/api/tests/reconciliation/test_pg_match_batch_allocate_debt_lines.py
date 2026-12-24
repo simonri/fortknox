@@ -7,8 +7,7 @@ split could settle the two and send the rest to a fee row on class 6, a bank cos
 244x account (debt_lines), no VAT, not a fee: it may be larger than the invoices, and the bank leg is the invoices plus
 the debt rows.
 
-The first case's preview half runs on its own: invoicing's build_batch_allocation_preview reads supplierDebts only at the
-pin (behind_pin). Accounted's asServiceRole + p_user_id is a backend session passing user_id.
+The first case's preview half runs on its own. Accounted's asServiceRole + p_user_id is a backend session passing user_id.
 """
 
 from decimal import Decimal
@@ -19,7 +18,6 @@ import pytest_asyncio
 from api.bookkeeping.supplier_debt_lines import supplier_debt_lines
 from api.invoices.service import build_batch_allocation_preview
 from api.tests.fixtures.pg import scalar
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
 from api.tests.reconciliation.match_batch_rows import SplitWorld, line_shapes, one, seed_tenant
 from sqlalchemy import text
@@ -79,7 +77,6 @@ class TestSupplierDebtRows:
     assert payments.scalars().all() == [4000, 6000]
     assert await world.bank_row_links(tx_id) == (entry_id, None)
 
-  @behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the preview reads supplierDebts")
   async def test_two_invoices_and_an_old_debt_the_staged_preview_names_what_is_posted(self, world: SplitWorld) -> None:
     allocations = [await world.supplier_invoice(6000), await world.supplier_invoice(4000)]
     built = build_batch_allocation_preview(
