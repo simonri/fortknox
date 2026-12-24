@@ -1012,18 +1012,18 @@ src/components/agent-picture/__tests__/picture-address.test.ts,test,agent,10,83,
 src/components/agent-picture/__tests__/picture-card-ink.test.ts,test,agent,5,83,todo,
 src/components/agent-picture/__tests__/waiting-line.test.ts,test,agent,12,157,todo,
 src/components/arkiv/__tests__/arkiv-layout.test.ts,test,arkiv,3,25,todo,
-src/components/bank-feed/__tests__/account-selection.test.ts,test,banking,21,248,todo,
-src/components/bank-feed/__tests__/bank-help.test.ts,test,banking,10,101,todo,
+src/components/bank-feed/__tests__/account-selection.test.ts,test,banking,21,248,done,banking.web.08 part 2: cases 21/21 (vitest: apps/web/src/components/bank-feed/account-selection.test.ts)
+src/components/bank-feed/__tests__/bank-help.test.ts,test,banking,10,101,done,banking.web.08 part 2: cases 10/10 (vitest: apps/web/src/components/bank-feed/bank-help.test.ts)
 src/components/bank-feed/__tests__/bank-id-step.test.ts,test,banking,10,165,todo,
 src/components/bank-feed/__tests__/bank-pick-step.test.ts,test,banking,4,98,todo,
-src/components/bank-feed/__tests__/bank-search-results.test.ts,test,banking,16,145,todo,
+src/components/bank-feed/__tests__/bank-search-results.test.ts,test,banking,16,145,done,banking.web.08 part 2: cases 16/16 (vitest: apps/web/src/components/bank-feed/bank-search-results.test.ts)
 src/components/bank-feed/__tests__/closed-renewal.test.ts,test,banking,5,52,done,ported early by banking.delta.03: cases 5/5 (vitest: apps/web/src/components/bank-feed/closed-renewal.test.ts)
-src/components/bank-feed/__tests__/connect-flow-reducer.test.ts,test,banking,60,703,todo,
-src/components/bank-feed/__tests__/connection-kind.test.ts,test,banking,6,55,todo,
-src/components/bank-feed/__tests__/flow-steps.test.ts,test,banking,10,75,todo,
-src/components/bank-feed/__tests__/ledger-rows.test.ts,test,banking,4,70,todo,
+src/components/bank-feed/__tests__/connect-flow-reducer.test.ts,test,banking,60,703,done,banking.web.08 part 2: cases 60/60 (vitest: apps/web/src/components/bank-feed/connect-flow-reducer.test.ts)
+src/components/bank-feed/__tests__/connection-kind.test.ts,test,banking,6,55,done,banking.web.08 part 2: cases 6/6 (vitest: apps/web/src/components/bank-feed/connection-kind.test.ts)
+src/components/bank-feed/__tests__/flow-steps.test.ts,test,banking,10,75,done,banking.web.08 part 2: cases 10/10 (vitest: apps/web/src/components/bank-feed/flow-steps.test.ts)
+src/components/bank-feed/__tests__/ledger-rows.test.ts,test,banking,4,70,done,banking.web.08 part 2: cases 4/4 (vitest: apps/web/src/components/bank-feed/ledger-rows.test.ts)
 src/components/bank-feed/__tests__/open-payments-client.test.ts,test,banking,11,157,done,ported early by banking.delta.03: cases 11/11 (vitest: apps/web/src/components/bank-feed/open-payments-client.test.ts)
-src/components/bank-feed/__tests__/personal-number.test.ts,test,banking,3,28,todo,
+src/components/bank-feed/__tests__/personal-number.test.ts,test,banking,3,28,done,banking.web.08 part 2: cases 3/3 (vitest: apps/web/src/components/bank-feed/personal-number.test.ts)
 src/components/bank-feed/__tests__/poll-loop.test.ts,test,banking,10,152,todo,
 src/components/bank-feed/__tests__/return-link.test.ts,test,banking,9,90,todo,
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,todo,

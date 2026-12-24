@@ -2727,32 +2727,32 @@ src/components/bank-feed/OpenPaymentsBankSection.tsx,component,web,45,banking,ba
 src/components/bank-feed/OpenPaymentsConnectionRows.tsx,component,web,151,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/OpenPaymentsConnectionRows.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
 src/components/bank-feed/SignatoryConnectPage.tsx,component,web,265,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/SignatoryConnectPage.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
 src/components/bank-feed/SignatoryLinkDialog.tsx,component,web,182,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/SignatoryLinkDialog.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
-src/components/bank-feed/__tests__/account-selection.test.ts,test,web,248,banking,banking.web.08,todo,
-src/components/bank-feed/__tests__/bank-help.test.ts,test,web,101,banking,banking.web.08,todo,
+src/components/bank-feed/__tests__/account-selection.test.ts,test,web,248,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/account-selection.test.ts (vitest)
+src/components/bank-feed/__tests__/bank-help.test.ts,test,web,101,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/bank-help.test.ts (vitest)
 src/components/bank-feed/__tests__/bank-id-step.test.ts,test,web,165,banking,banking.web.09,todo,
 src/components/bank-feed/__tests__/bank-pick-step.test.ts,test,web,98,banking,banking.web.09,todo,
-src/components/bank-feed/__tests__/bank-search-results.test.ts,test,web,145,banking,banking.web.08,todo,
+src/components/bank-feed/__tests__/bank-search-results.test.ts,test,web,145,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/bank-search-results.test.ts (vitest)
 src/components/bank-feed/__tests__/closed-renewal.test.ts,test,web,52,banking,banking.web.08,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/closed-renewal.test.ts (vitest)
-src/components/bank-feed/__tests__/connect-flow-reducer.test.ts,test,web,703,banking,banking.web.08,todo,
-src/components/bank-feed/__tests__/connection-kind.test.ts,test,web,55,banking,banking.web.08,todo,
-src/components/bank-feed/__tests__/flow-steps.test.ts,test,web,75,banking,banking.web.08,todo,
-src/components/bank-feed/__tests__/ledger-rows.test.ts,test,web,70,banking,banking.web.08,todo,
+src/components/bank-feed/__tests__/connect-flow-reducer.test.ts,test,web,703,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/connect-flow-reducer.test.ts (vitest)
+src/components/bank-feed/__tests__/connection-kind.test.ts,test,web,55,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/connection-kind.test.ts (vitest)
+src/components/bank-feed/__tests__/flow-steps.test.ts,test,web,75,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/flow-steps.test.ts (vitest)
+src/components/bank-feed/__tests__/ledger-rows.test.ts,test,web,70,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/ledger-rows.test.ts (vitest)
 src/components/bank-feed/__tests__/open-payments-client.test.ts,test,web,157,banking,banking.web.08,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.test.ts (vitest)
-src/components/bank-feed/__tests__/personal-number.test.ts,test,web,28,banking,banking.web.08,todo,
+src/components/bank-feed/__tests__/personal-number.test.ts,test,web,28,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/personal-number.test.ts (vitest)
 src/components/bank-feed/__tests__/poll-loop.test.ts,test,web,152,banking,banking.web.08,todo,
 src/components/bank-feed/__tests__/return-link.test.ts,test,web,90,banking,banking.web.09,todo,
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,web,144,banking,banking.web.09,todo,
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,web,25,banking,banking.web.09,todo,
-src/components/bank-feed/account-selection.ts,component,web,202,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/account-selection.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-src/components/bank-feed/bank-help.ts,component,web,154,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/bank-help.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-src/components/bank-feed/bank-search-results.ts,component,web,79,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/bank-search-results.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/account-selection.ts,component,web,202,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/account-selection.ts; verbatim against the pin
+src/components/bank-feed/bank-help.ts,component,web,154,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/bank-help.ts; verbatim against the pin
+src/components/bank-feed/bank-search-results.ts,component,web,79,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/bank-search-results.ts; verbatim against the pin
 src/components/bank-feed/closed-renewal.ts,component,web,31,banking,banking.web.08,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/closed-renewal.ts
-src/components/bank-feed/connect-flow-reducer.ts,component,web,604,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/connect-flow-reducer.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-src/components/bank-feed/connection-kind.ts,component,web,51,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/connection-kind.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-src/components/bank-feed/flow-steps.ts,component,web,78,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/flow-steps.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-src/components/bank-feed/ledger-rows.ts,component,web,93,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/ledger-rows.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/connect-flow-reducer.ts,component,web,604,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/connect-flow-reducer.ts; verbatim against the pin
+src/components/bank-feed/connection-kind.ts,component,web,51,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/connection-kind.ts; verbatim against the pin
+src/components/bank-feed/flow-steps.ts,component,web,78,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/flow-steps.ts; verbatim against the pin
+src/components/bank-feed/ledger-rows.ts,component,web,93,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/ledger-rows.ts; verbatim against the pin
 src/components/bank-feed/open-payments-client.ts,component,web,425,banking,banking.web.08,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.ts
-src/components/bank-feed/personal-number.ts,component,web,22,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/personal-number.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/personal-number.ts,component,web,22,banking,banking.web.08,done,banking.web.08 part 2: apps/web/src/components/bank-feed/personal-number.ts; verbatim against the pin
 src/components/bank-feed/poll-loop.ts,component,web,91,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/poll-loop.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bank-feed/return-link.ts,component,web,93,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/return-link.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bank-feed/signatory-client.ts,component,web,119,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/signatory-client.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
