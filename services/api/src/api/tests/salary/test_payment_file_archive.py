@@ -77,7 +77,14 @@ async def generate(session: AsyncSession, company: UUID, user: User, run_id: UUI
   the newest-first order is observable inside one transaction."""
   with pytest.MonkeyPatch.context() as patch:
     patch.setattr(build_payment_file, "_now_iso", lambda: at.isoformat())
-    result = await build_payment_file.build_salary_payment_file(session, company_id=company, run_id=str(run_id), user_id=user.id, file_format=file_format, **options)  # type: ignore[arg-type]
+    result = await build_payment_file.build_salary_payment_file(
+      session,
+      company_id=company,
+      run_id=str(run_id),
+      user_id=user.id,
+      file_format=file_format,  # type: ignore[arg-type]
+      **options,
+    )
   assert result["ok"] is True
   return result
 

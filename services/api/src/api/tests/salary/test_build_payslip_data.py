@@ -387,9 +387,7 @@ class TestTextRows:
   """lib/salary/text-rows.ts."""
 
   def build(self, line_items: list[dict[str, Any]]) -> dict[str, Any]:
-    return build_payslip_data(
-      run=RUN, sre=sre(line_items=line_items), employee=EMPLOYEE, company={"name": "Bolaget AB", "org_number": None}, audience=EMPLOYER
-    )
+    return build_payslip_data(run=RUN, sre=sre(line_items=line_items), employee=EMPLOYEE, company={"name": "Bolaget AB", "org_number": None}, audience=EMPLOYER)
 
   def test_orders_base_salary_recurring_text_manual_text_then_the_rest_by_sort_order(self) -> None:
     data = self.build(

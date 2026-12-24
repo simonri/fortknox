@@ -16,7 +16,10 @@ from api.salary.rows import attempt, json_rows, select_rows
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Explicit projection: never SELECT *.
-ARCHIVE_COLUMNS = "id, format, filename, content_type, charset, sha256, byte_size, payment_date, employee_count, total_amount, generated_at, version, previous_not_approved_confirmed, content"
+ARCHIVE_COLUMNS = (
+  "id, format, filename, content_type, charset, sha256, byte_size, payment_date, "
+  + "employee_count, total_amount, generated_at, version, previous_not_approved_confirmed, content"
+)
 
 
 async def list_salary_payment_files(session: AsyncSession, *, company_id: Any, salary_run_id: str, limit: int, cursor: str | None = None) -> dict[str, Any]:
