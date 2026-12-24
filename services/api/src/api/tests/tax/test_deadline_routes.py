@@ -78,7 +78,9 @@ class TestPage:
     self, client: httpx.AsyncClient, db: Database, user: User, company: UUID, clock: Clock
   ) -> None:
     customer = await db.customer(company)
-    document = await db.insert("document_attachments", company_id=company, user_id=user.id, file_name="avtal.pdf", storage_path="a/avtal.pdf", sha256_hash="0" * 64)
+    document = await db.insert(
+      "document_attachments", company_id=company, user_id=user.id, file_name="avtal.pdf", storage_path="a/avtal.pdf", sha256_hash="0" * 64
+    )
     later = await db.deadline(company, due_date="2026-12-20", customer_id=customer, source_document_id=document)
     done = await db.system_deadline(company, "f_skatt", "2026-12", "2026-12-14", is_completed=True)
     await db.deadline(company, dismissed_at=FILED_AT)
@@ -101,7 +103,16 @@ class TestPage:
       nonlocal number
       number += 1
       row = {"user_id": user.id, "customer_id": customer, "invoice_number": f"F{number}", "invoice_date": "2026-10-01", "due_date": "2026-11-16"}
-      row |= {"status": "sent", "document_type": "invoice", "currency": "SEK", "subtotal": 100, "vat_amount": 25, "total": 125, "total_sek": None, "remaining_amount": 125}
+      row |= {
+        "status": "sent",
+        "document_type": "invoice",
+        "currency": "SEK",
+        "subtotal": 100,
+        "vat_amount": 25,
+        "total": 125,
+        "total_sek": None,
+        "remaining_amount": 125,
+      }
       return await db.insert("invoices", company_id=in_company, **{**row, **values})
 
     await invoice()
