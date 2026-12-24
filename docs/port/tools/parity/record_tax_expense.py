@@ -53,7 +53,7 @@ def record(export: str, cases: list[str], name: str, tmp: Path) -> None:
 
 
 def main() -> None:
-  names = re.findall(r"^\s*(\w+): [\"']", SOURCE.read_text(), re.MULTILINE)
+  names = re.findall(r"^\s*(\w+): [\"']", SOURCE.read_text().partition("const names")[2], re.MULTILINE)
   with tempfile.TemporaryDirectory() as tmp:
     record("keywords", keyword_cases(), "expense_keywords", Path(tmp))
     record("displayName", [*names, "expense_representation", ""], "expense_display_names", Path(tmp))
