@@ -10111,10 +10111,10 @@ src/lib/salary/__tests__/text-rows.test.ts,test,api,169,salary,salary.api.12,don
 src/lib/salary/__tests__/update-run.test.ts,test,api,144,salary,salary.delta.11,done,services/api/src/api/tests/salary/test_update_run.py; ported early by salary.delta.02
 src/lib/salary/__tests__/vacation-balance.test.ts,test,api,88,salary,salary.api.12,done,services/api/src/api/tests/salary/test_vacation_balance.py
 src/lib/salary/__tests__/vacation-category.test.ts,test,api,263,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_category.py; at f55bc8614 by salary.delta.11
-src/lib/salary/__tests__/vacation-days-pay.test.ts,test,api,394,salary,salary.api.13,todo,
+src/lib/salary/__tests__/vacation-days-pay.test.ts,test,api,394,salary,salary.api.13,done,services/api/src/api/tests/salary/test_vacation_days_pay.py
 src/lib/salary/__tests__/vacation-ledger.test.ts,test,api,584,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_ledger.py; at f55bc8614 by salary.delta.11 and salary.delta.12
-src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,api,234,salary,salary.api.13,todo,
-src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,api,573,salary,salary.api.13,todo,
+src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,api,234,salary,salary.api.13,done,services/api/src/api/tests/salary/test_vacation_liability_reconcile.py
+src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,api,573,salary,salary.api.13,done,services/api/src/api/tests/salary/test_vacation_liability_remeasure.py
 src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,api,465,salary,salary.api.13,todo,
 src/lib/salary/__tests__/vacation-net-days.test.ts,test,api,87,salary,salary.api.13,todo,
 src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,api,144,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_pay_rate.py; the form helpers in apps/web/src/lib/salary/vacation-pay-rate.test.ts
@@ -10270,13 +10270,13 @@ src/lib/salary/text-rows.ts,lib,api,181,salary,salary.api.12,done,"ported early 
 src/lib/salary/update-run.ts,lib,api,247,salary,salary.api.10,done,"services/api/src/api/salary/update_run.py; at f55bc8614, ported early by salary.delta.02"
 src/lib/salary/vacation-balance.ts,lib,api,165,salary,salary.api.12,done,services/api/src/api/salary/vacation_balance.py (read by public_api.api.02 and the MCP tool)
 src/lib/salary/vacation-category.ts,lib,api,215,salary,salary.api.10,done,"services/api/src/api/salary/vacation_category.py; also web: apps/web/src/lib/salary/vacation-category.ts (since salary.delta.03); whole at f55bc8614, ported early by salary.delta.11"
-src/lib/salary/vacation-days-pay.ts,lib,api,645,salary,salary.api.13,done,services/api/src/api/salary/vacation_days_pay.py; ported early by salary.delta.08; its tests are open in salary.api.13
+src/lib/salary/vacation-days-pay.ts,lib,api,645,salary,salary.api.13,done,services/api/src/api/salary/vacation_days_pay.py; ported early by salary.delta.08
 src/lib/salary/vacation-ledger.ts,lib,api,438,salary,salary.api.10,done,"services/api/src/api/salary/vacation_ledger.py; ported early by salary.api.01; whole at f55bc8614, ported early by salary.delta.11"
 src/lib/salary/vacation-liability-days.ts,lib,api,189,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_days.py
 src/lib/salary/vacation-liability-method.ts,lib,api,32,salary,salary.api.13,done,"services/api/src/api/salary/vacation_liability_method.py; web copy apps/web/src/lib/salary/vacation-liability-method.ts; at f55bc8614, ported early by salary.delta.03"
 src/lib/salary/vacation-liability-plan.ts,lib,api,221,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py
-src/lib/salary/vacation-liability-reconcile.ts,lib,api,277,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py; its tests are open
-src/lib/salary/vacation-liability-remeasure.ts,lib,api,194,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10); its tests are open
+src/lib/salary/vacation-liability-reconcile.ts,lib,api,277,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py
+src/lib/salary/vacation-liability-remeasure.ts,lib,api,194,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10)
 src/lib/salary/vacation-liability-valuation.ts,lib,api,342,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_valuation.py
 src/lib/salary/vacation-net-days.ts,lib,api,71,salary,salary.api.13,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/vacation_net_days.py (its test vacation-net-days.test.ts is open)
 src/lib/salary/vacation-pay-rate.ts,lib,api,119,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*); at f55bc8614 ported early by salary.delta.12; also web: apps/web/src/lib/salary/vacation-pay-rate.ts (vacationDaysFromInput and the semestertillägg helpers only there)

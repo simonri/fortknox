@@ -4420,10 +4420,10 @@ src/lib/salary/__tests__/text-rows.test.ts,test,salary,16,169,done,cases 16/16 (
 src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,done,"cases 8/8 (test_update_run.py, with the cases Fortknox had before the TS test existed)"
 src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,done,cases 4/4 (services/api/src/api/tests/salary/test_vacation_balance.py)
 src/lib/salary/__tests__/vacation-category.test.ts,test,salary,21,263,done,cases 21/21 (test_vacation_category.py); at f55bc8614 by salary.delta.11
-src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,todo,
+src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,done,"cases 31/31 (services/api/src/api/tests/salary/test_vacation_days_pay.py; parity fixtures salary/vacation_days_pay, procentregeln_day_value)"
 src/lib/salary/__tests__/vacation-ledger.test.ts,test,salary,28,584,done,"cases 28/28 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows; the paging case on 1,001 booked payslips)"
-src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,todo,
-src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,todo,
+src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,salary,12,234,done,cases 12/12 (services/api/src/api/tests/salary/test_vacation_liability_reconcile.py)
+src/lib/salary/__tests__/vacation-liability-remeasure.test.ts,test,salary,33,573,done,"cases 33/33 (services/api/src/api/tests/salary/test_vacation_liability_remeasure.py; parity fixtures salary/vacation_liability_days, procentregeln_liability_*, remeasure_plan)"
 src/lib/salary/__tests__/vacation-liability-valuation.test.ts,test,salary,16,465,todo,
 src/lib/salary/__tests__/vacation-net-days.test.ts,test,salary,9,87,todo,
 src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,salary,19,144,done,"cases 19/19 (8 in test_vacation_pay_rate.py, all 19 in the web copy's vacation-pay-rate.test.ts; vacationDaysFromInput and the semestertillägg field helpers are web only)"
