@@ -345,7 +345,7 @@ api.transactions.payments.order_availability.get_payments_readiness,banking,bank
 api.transactions.payments.order_availability.get_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:getCompanyPaymentVerification,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
 api.transactions.payments.order_availability.start_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:startCompanyPaymentVerification,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
 api.transactions.payments.order_sync.sync_payment_order_statuses,banking,banking.api.10,src/lib/payments/orders/sync.ts:syncPaymentOrderStatuses,todo,
-api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments,todo,
+api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_outcome_notify.py
 api.transactions.payments.order_verification_sweep.sweep_payment_verifications,banking,banking.api.10,src/lib/payments/orders/verification-sweep.ts:sweepPaymentVerifications,todo,
 api.transactions.bank_return_bounce.is_return_bounce_target,mcp,banking.api.10,src/lib/connect/return-bounce.ts (the whole file as a value copy; core may not import api.mcp: mcp.api.08 closes the row on it),todo,
 api.transactions.payments.initiation_provider.get_payment_initiation_provider,banking,banking.api.10,src/lib/payments/initiation/provider.ts:getPaymentInitiationProvider,done,ported by banking.api.14: services/api/src/api/transactions/payments/initiation_provider.py
@@ -355,10 +355,10 @@ api.transactions.payments.bankgiro_lookup.lookup_company_giro_numbers,banking,ba
 api.transactions.payments.usage.get_bank_payments_usage,banking,banking.api.10,src/lib/payments/usage.ts:getBankPaymentsUsage,done,ported by banking.api.13: services/api/src/api/transactions/payments/usage.py
 api.transactions.payments.order_prepare.prepare_payment_orders,banking,banking.api.10,src/lib/payments/orders/prepare.ts:preparePaymentOrders,todo,
 api.transactions.payments.order_prepare_skattekonto.prepare_skattekonto_payment_order,banking,banking.api.10,src/lib/payments/orders/prepare-skattekonto.ts:prepareSkattekontoPaymentOrder,todo,
-api.transactions.payments.order_lifecycle.approve_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:approvePaymentOrders,todo,
-api.transactions.payments.order_lifecycle.unapprove_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:unapprovePaymentOrders,todo,
-api.transactions.payments.order_lifecycle.cancel_payment_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:cancelPaymentOrder,todo,
-api.transactions.payments.order_lifecycle.resolve_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:resolvePaymentOrder,todo,
+api.transactions.payments.order_lifecycle.approve_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:approvePaymentOrders,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+api.transactions.payments.order_lifecycle.unapprove_payment_orders,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:unapprovePaymentOrders,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+api.transactions.payments.order_lifecycle.cancel_payment_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:cancelPaymentOrder,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+api.transactions.payments.order_lifecycle.resolve_order,banking,banking.api.10,src/lib/payments/orders/lifecycle.ts:resolvePaymentOrder,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
 api.transactions.payments.order_signing.start_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:startPaymentSigning,todo,
 api.transactions.payments.order_signing.start_second_signature,banking,banking.api.10,src/lib/payments/orders/signing.ts:startSecondSignature,todo,
 api.transactions.payments.order_signing.poll_payment_signing,banking,banking.api.10,src/lib/payments/orders/signing.ts:pollPaymentSigning,todo,
@@ -374,6 +374,7 @@ api.billing.service.read_open_consents,billing,banking.api.13,src/lib/usage/cons
 api.billing.service.USAGE_PRICES,billing,banking.api.13,"src/lib/usage/kinds.ts:USAGE_PRICES, isPricedKind and formatOre, and src/lib/usage/consent.ts:consentCovers (values and two pure functions, RULINGS ruling 1; pinned by tests/banking/test_payments_usage.py and test_payments_allowance.py)",todo,
 api.mcp.service.payments_connector_mode,mcp,banking.api.14,src/lib/connect/instance/upstreams.ts:paymentsConnectorMode (initiation_connect.register_connect_payments_provider reads the stub as no key; bankgiro_lookup),todo,
 api.mcp.service.PAYMENTS_OPERATIONS,mcp,banking.api.14,"packages/connect-contract/src/index.ts:PAYMENTS_OPERATIONS and PAYMENTS_WRITE_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)",todo,
+api.notifications.service.resolve_member_emails,channels,banking.api.15,src/lib/notifications/member-email.ts:resolveMemberEmails (the mail about a payment the bank did not carry out),todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -1827,7 +1828,7 @@ api.transactions.payments.order_signing.claim_payment_orders_for_signing,banking
 api.transactions.payments.order_signing.rebatch_payment_orders_for_signing,banking,platform.tests.10,function:rebatch_payment_orders_for_signing (RPC; src/lib/payments/orders/signing.ts; tests/pg/payment-orders),todo,
 api.transactions.payments.order_release.release_payment_order,banking,platform.tests.10,function:release_payment_order (RPC; src/lib/payments/orders/release.ts; tests/pg/payment-orders),todo,
 api.transactions.payments.order_sync.sweep_stale_payment_order_claims,banking,platform.tests.10,function:sweep_stale_payment_order_claims (RPC; src/lib/payments/orders/sync.ts; tests/pg/payment-orders),todo,
-api.transactions.payments.order_lifecycle.resolve_payment_order,banking,platform.tests.10,function:resolve_payment_order (RPC; src/lib/payments/orders/lifecycle.ts; tests/pg/payment-orders),todo,
+api.transactions.payments.order_lifecycle.resolve_payment_order,banking,platform.tests.10,function:resolve_payment_order (RPC; src/lib/payments/orders/lifecycle.ts; tests/pg/payment-orders),done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
 route:POST /api/v1/companies/[companyId]/service-accounts,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/service-accounts/route.ts (public_api.api.14; the service is api.api_keys.service_accounts),todo,
 route:POST /api/v1/companies/[companyId]/service-accounts/[id]/keys,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/service-accounts/[id]/keys/route.ts (public_api.api.14; the service is api.api_keys.service_accounts),todo,
 route:GET /api/v1/companies/[companyId]/capabilities,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/capabilities/route.ts,todo,

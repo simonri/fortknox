@@ -1,14 +1,16 @@
-"""Ports of src/lib/payments/orders/__tests__/payment-accounts.test.ts (7) and the resolveDebtor half of payee-debtor.test.ts (9 of its
-15): the account a bank payment leaves from and its bank. The list every surface shows and the read every prepare makes decide by the
+"""Ports of src/lib/payments/orders/__tests__/payment-accounts.test.ts (7) and payee-debtor.test.ts (15): the account a bank payment leaves
+from and its bank, the account it goes to, and the signer's personnummer. The list every surface shows and the read every prepare makes decide by the
 same rule, so an account the list calls payable also prepares (crm#1314)."""
 
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.auth.bankid_signer import normalize_signer_personal_number
 from api.models.user import User
 from api.tests.banking.conftest import insert_bank_connection, insert_cash_account
 from api.transactions.payments.order_debtor import bic_from_swedish_iban, load_debtor, payment_account_context, resolve_debtor
+from api.transactions.payments.order_payee import resolve_order_payee
 from api.transactions.payments.order_payment_accounts import read_payment_accounts
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +27,43 @@ def refused(reason: str) -> dict[str, Any]:
 def snapshot(**fields: Any) -> dict[str, Any]:
   base = {"iban": "SE3550000000054910000003", "bban": None, "bic": "ESSESESS", "name": "Företagskonto", "currency": "SEK"}
   return {"ok": True, "debtor": {**base, "bank_name": None, "affiliated_aspsp_id": None, "psu_type": None, **fields}}
+
+
+CARD_BG = {"bankgiro": "5050-1055", "plusgiro": None, "bank_account": None}
+NO_CARD = {"bankgiro": None, "plusgiro": None, "bank_account": None}
+CARD_PAYEE = {"type": "bankgiro", "bankgiro": "50501055"}
+STATED_PAYEE = {"type": "bankgiro", "bankgiro": "54020102"}
+
+
+class TestResolveOrderPayee:
+  def paid(self, payee: dict[str, str], source: str, alternative: dict[str, str] | None = None) -> dict[str, Any]:
+    return {"ok": True, "payee": payee, "source": source, "alternative": alternative}
+
+  def test_pays_the_card_account_when_the_invoice_states_the_same_one(self) -> None:
+    assert resolve_order_payee({"payee_bankgiro": "5050-1055"}, CARD_BG) == self.paid(CARD_PAYEE, "supplier")
+
+  def test_defaults_to_the_card_and_names_the_different_account_the_invoice_states(self) -> None:
+    assert resolve_order_payee({"payee_bankgiro": "5402-0102"}, CARD_BG) == self.paid(CARD_PAYEE, "supplier", STATED_PAYEE)
+
+  def test_pays_the_invoice_account_only_when_a_person_chooses_it_naming_the_card_account_as_the_other(self) -> None:
+    result = resolve_order_payee({"payee_bankgiro": "5402-0102"}, CARD_BG, use_stated_payee=True)
+    assert result == self.paid(STATED_PAYEE, "invoice", CARD_PAYEE)
+    # The only account there is needs no choice.
+    assert resolve_order_payee({"payee_bankgiro": "5402-0102"}, NO_CARD) == self.paid(STATED_PAYEE, "invoice")
+
+  def test_uses_the_card_alone_when_the_invoice_states_nothing(self) -> None:
+    assert resolve_order_payee({}, CARD_BG) == self.paid(CARD_PAYEE, "supplier")
+
+  def test_refuses_when_neither_source_resolves_naming_what_can_be_fixed(self) -> None:
+    assert resolve_order_payee({}, NO_CARD) == refused("payee_missing")
+    assert resolve_order_payee({"payee_bankgiro": "1234-5678"}, NO_CARD) == refused("payee_invalid")
+    assert resolve_order_payee({}, {**NO_CARD, "bankgiro": "1234-5678"}) == refused("payee_invalid")
+
+
+class TestNormalizeSignerPersonalNumber:
+  def test_accepts_10_or_12_digits_with_a_valid_check_digit_and_returns_12(self) -> None:
+    assert [normalize_signer_personal_number(n) for n in ("19900101-1239", "900101-1239")] == ["199001011239"] * 2
+    assert [normalize_signer_personal_number(n) for n in ("199001011238", "", None)] == [None] * 3
 
 
 class TestResolveDebtor:

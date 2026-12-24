@@ -1,6 +1,6 @@
 """The cases of payments/__tests__/routes.test.ts that drive the bank payment libraries through their routes (42 with the
-parametrized ones): approving, cancelling and resolving orders (lifecycle.ts, banking.api.15), the readiness, the
-verification and the refusals of a dark installation (availability.ts and prepare.ts, banking.api.14; signing.ts,
+parametrized ones): approving, cancelling and resolving orders (lifecycle.ts), the readiness, the
+verification and the refusals of a dark installation (availability.ts; prepare.ts, banking.api.15; signing.ts,
 banking.api.16) and the month's usage (usage.ts).
 
 The cases of the libraries still stubbed wait for their owners (needs_stub). The orders are real rows and the bank is
@@ -32,10 +32,6 @@ BATCH = "44444444-4444-4444-8444-444444444444"
 IBAN = "SE3550000000054910000003"
 
 _PAYMENTS = "api.transactions.payments"
-approve_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.approve_payment_orders")
-unapprove_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.unapprove_payment_orders")
-cancel_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.cancel_payment_order")
-resolve_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_lifecycle.resolve_order")
 prepare_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_prepare.prepare_payment_orders")
 signing_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_signing.start_payment_signing")
 
@@ -131,12 +127,10 @@ class TestDarkInstallation:
 
 
 class TestBeforeTheBankHasThem:
-  @approve_stub
   async def test_approve_answers_404_for_an_order_that_is_not_the_company(self, world: World) -> None:
     stranger = await create_order(world.session, await seed_supplier_invoice(world.session), "737.5")
     assert code(await world.client.post("/payments/orders/approve", json={"order_ids": [str(stranger.id)]})) == (404, "PAYMENT_ORDER_NOT_FOUND")
 
-  @approve_stub
   async def test_approve_stops_on_a_changed_payee_until_a_person_confirms_it(self, world: World) -> None:
     order = await world.order()
     await world.session.execute(text("UPDATE payment_orders SET payee_check = 'changed' WHERE id = :id"), {"id": order})
@@ -144,7 +138,6 @@ class TestBeforeTheBankHasThem:
     assert code(res) == (409, "PAYMENT_ORDERS_PAYEE_CONFIRMATION_REQUIRED")
     assert (await world.row(order))["status"] == "draft"
 
-  @approve_stub
   async def test_approves_a_draft_no_provider_needed_nothing_reaches_a_bank(self, world: World) -> None:
     order = await world.order()
     res = await world.client.post("/payments/orders/approve", json={"order_ids": [order]})
@@ -152,7 +145,6 @@ class TestBeforeTheBankHasThem:
     row = await world.row(order)
     assert (row["status"], row["approved_by"]) == ("approved", world.user.id)
 
-  @unapprove_stub
   async def test_unapproves_an_approved_order_back_to_draft(self, world: World) -> None:
     order = await world.order("approved")
     res = await world.client.post("/payments/orders/unapprove", json={"order_ids": [order]})
@@ -160,11 +152,9 @@ class TestBeforeTheBankHasThem:
     row = await world.row(order)
     assert (row["status"], row["approved_by"], row["approved_at"]) == ("draft", None, None)
 
-  @cancel_stub
   async def test_cancel_answers_404_for_an_unknown_order(self, world: World) -> None:
     assert code(await world.cancel(ORDER)) == (404, "PAYMENT_ORDER_NOT_FOUND")
 
-  @cancel_stub
   async def test_cancels_a_draft_here_without_asking_a_bank(self, world: World) -> None:
     order = await world.order()
     res = await world.cancel(order)
@@ -174,7 +164,6 @@ class TestBeforeTheBankHasThem:
     assert (row["status"], row["cancelled_by"], row["provider_status"], row["provider_status_at"]) == ("cancelled", world.user.id, None, None)
 
 
-@cancel_stub
 class TestCancellingAnOrderTheBankMayHold:
   async def test_leaves_a_payment_whose_outcome_is_unknown_to_a_person_who_checked_the_online_bank(self, world: World) -> None:
     order = await world.order("submitted", provider_payment_id=None, outcome_unknown=True)
@@ -266,7 +255,6 @@ class TestCancellingAnOrderTheBankMayHold:
     assert (row["status"], row["cancelled_by"], row["provider_status"]) == ("cancelled", world.user.id, "CANC")
 
 
-@resolve_stub
 class TestAPersonResolvingWhatTheBankCannot:
   async def test_answers_404_for_an_unknown_order(self, world: World) -> None:
     assert code(await world.resolve(ORDER)) == (404, "PAYMENT_ORDER_NOT_FOUND")

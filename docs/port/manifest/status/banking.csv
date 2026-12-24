@@ -1549,6 +1549,31 @@ tests,src/lib/payments/orders/__tests__/verification-state.test.ts,done,ported e
 stubs,api.transactions.payments.order_availability.get_payments_readiness,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
 stubs,api.transactions.payments.order_availability.get_company_payment_verification,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
 stubs,api.transactions.payments.order_availability.start_company_payment_verification,done,ported by banking.api.14: services/api/src/api/transactions/payments/order_availability.py
-files,src/lib/payments/orders/__tests__/payee-debtor.test.ts,todo,cases 9/15 by banking.api.14 (resolveDebtor: services/api/src/api/tests/banking/test_payments_order_debtor.py); resolveOrderPayee and normalizeSignerPersonalNumber with banking.api.15
-tests,src/lib/payments/orders/__tests__/payee-debtor.test.ts,todo,cases 9/15 by banking.api.14 (resolveDebtor: services/api/src/api/tests/banking/test_payments_order_debtor.py); resolveOrderPayee and normalizeSignerPersonalNumber with banking.api.15
+files,src/lib/payments/orders/__tests__/payee-debtor.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 15/15
+tests,src/lib/payments/orders/__tests__/payee-debtor.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 15/15
 chunks,banking.api.14,done,all file rows closed in two parts; readiness.ts and payment-accounts.ts of banking.api.15 and verification-record.ts and verification-state.ts of banking.api.17 ported early with their suites
+files,src/lib/payments/orders/invoice-document.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_invoice_document.py
+files,src/lib/payments/orders/lifecycle.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py (with the resolve_payment_order RPC)
+files,src/lib/payments/orders/outcome-notify.ts,done,"banking.api.15 part 1: services/api/src/api/transactions/payments/order_outcome_notify.py and order_failed_payment_texts_sv.py (the Swedish texts, a copy of the web catalog held to it by a test)"
+files,src/lib/payments/orders/page-path.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_page_path.py
+files,src/lib/payments/orders/party.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_party.py
+files,src/lib/payments/orders/payee.ts,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_payee.py
+files,src/lib/payments/orders/__tests__/invoice-document.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_invoice_document.py; cases 16/16
+tests,src/lib/payments/orders/__tests__/invoice-document.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_invoice_document.py; cases 16/16
+files,src/lib/payments/orders/__tests__/outcome-notify.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_outcome_notify.py; cases 11/11
+tests,src/lib/payments/orders/__tests__/outcome-notify.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_outcome_notify.py; cases 11/11
+files,src/lib/payments/orders/__tests__/psu-authoriser-party.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_party.py; cases 4/4 (the organisationsnummer refusal parametrized)
+tests,src/lib/payments/orders/__tests__/psu-authoriser-party.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_party.py; cases 4/4 (the organisationsnummer refusal parametrized)
+files,src/lib/payments/orders/__tests__/psu-continuity.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_party.py; cases 5/5
+tests,src/lib/payments/orders/__tests__/psu-continuity.test.ts,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_party.py; cases 5/5
+files,src/lib/payments/orders/__tests__/cancel-answer.test.ts,done,"banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_cancel.py; cases 36/36 it blocks, the parametrized ones as parametrized cases"
+tests,src/lib/payments/orders/__tests__/cancel-answer.test.ts,done,"banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_cancel.py; cases 36/36 it blocks, the parametrized ones as parametrized cases"
+files,src/lib/payments/orders/__tests__/prepare-lifecycle.test.ts,todo,cases 8/29 by banking.api.15 part 1 (the approvePaymentOrders describe: services/api/src/api/tests/banking/test_payments_order_approve.py); preparePaymentOrders with part 2
+tests,src/lib/payments/orders/__tests__/prepare-lifecycle.test.ts,todo,cases 8/29 by banking.api.15 part 1 (the approvePaymentOrders describe: services/api/src/api/tests/banking/test_payments_order_approve.py); preparePaymentOrders with part 2
+files,src/lib/payments/orders/skattekonto-day.ts,todo,"refusal half ported early by banking.api.15 part 1 (services/api/src/api/transactions/payments/order_skattekonto_day.py: skattekonto_day_refusal, day_taken_refusal, is_day_taken_error); the rest with banking.api.16"
+stubs,api.transactions.payments.order_outcome_notify.notify_failed_payments,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_outcome_notify.py
+stubs,api.transactions.payments.order_lifecycle.approve_payment_orders,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+stubs,api.transactions.payments.order_lifecycle.unapprove_payment_orders,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+stubs,api.transactions.payments.order_lifecycle.cancel_payment_order,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+stubs,api.transactions.payments.order_lifecycle.resolve_order,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py
+stubs,api.transactions.payments.order_lifecycle.resolve_payment_order,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py

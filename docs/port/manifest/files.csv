@@ -9085,24 +9085,24 @@ src/lib/payments/nordea.ts,lib,api,103,banking,banking.api.14,done,ported early 
 src/lib/payments/orders/__tests__/apply-state.test.ts,test,api,71,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_apply_state.py; cases 4/4
 src/lib/payments/orders/__tests__/auto-settle.test.ts,test,api,570,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_auto_settle.py; cases 22/23 (a service writer that cannot be made dropped: Fortknox has one session)
 src/lib/payments/orders/__tests__/availability.test.ts,test,api,191,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_availability.py; cases 9/9
-src/lib/payments/orders/__tests__/cancel-answer.test.ts,test,api,526,banking,banking.api.15,todo,
+src/lib/payments/orders/__tests__/cancel-answer.test.ts,test,api,526,banking,banking.api.15,done,"banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_cancel.py; cases 36/36 it blocks, the parametrized ones as parametrized cases"
 src/lib/payments/orders/__tests__/connection-row.test.ts,test,api,45,banking,banking.api.14,done,apps/web/src/lib/payments/orders/connection-row.test.ts; cases 5/5
 src/lib/payments/orders/__tests__/debit-match.test.ts,test,api,157,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/tests/banking/test_payments_order_debit_match.py
 src/lib/payments/orders/__tests__/events.test.ts,test,api,38,banking,banking.api.17,todo,
 src/lib/payments/orders/__tests__/failed-payment-reason.test.ts,test,api,26,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_failed.py; cases 3/3
 src/lib/payments/orders/__tests__/failed-payments.test.ts,test,api,100,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_failed.py; cases 6/6
 src/lib/payments/orders/__tests__/fixtures.ts,test,api,471,banking,banking.api.14,done,"services/api/src/api/tests/fixtures/payment_order_rows.py (rows), services/api/src/api/tests/fixtures/payment_orders.py (real rows) and services/api/src/api/tests/banking/payment_provider_fake.py (fakeProvider)"
-src/lib/payments/orders/__tests__/invoice-document.test.ts,test,api,161,banking,banking.api.15,todo,
+src/lib/payments/orders/__tests__/invoice-document.test.ts,test,api,161,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_invoice_document.py; cases 16/16
 src/lib/payments/orders/__tests__/link-by-debit.test.ts,test,api,324,banking,banking.api.14,done,services/api/src/api/tests/banking/test_payments_order_debit_match.py (8) and test_payments_order_auto_settle.py (11); cases 19/19
-src/lib/payments/orders/__tests__/outcome-notify.test.ts,test,api,260,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/payee-debtor.test.ts,test,api,146,banking,banking.api.15,todo,cases 9/15 by banking.api.14 (resolveDebtor: services/api/src/api/tests/banking/test_payments_order_debtor.py); resolveOrderPayee and normalizeSignerPersonalNumber with banking.api.15
+src/lib/payments/orders/__tests__/outcome-notify.test.ts,test,api,260,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_outcome_notify.py; cases 11/11
+src/lib/payments/orders/__tests__/payee-debtor.test.ts,test,api,146,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 15/15
 src/lib/payments/orders/__tests__/payment-accounts.test.ts,test,api,109,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_debtor.py; cases 7/7
-src/lib/payments/orders/__tests__/prepare-lifecycle.test.ts,test,api,522,banking,banking.api.15,todo,
+src/lib/payments/orders/__tests__/prepare-lifecycle.test.ts,test,api,522,banking,banking.api.15,todo,cases 8/29 by banking.api.15 part 1 (the approvePaymentOrders describe: services/api/src/api/tests/banking/test_payments_order_approve.py); preparePaymentOrders with part 2
 src/lib/payments/orders/__tests__/prepare-skattekonto-due-date.test.ts,test,api,338,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto-source.test.ts,test,api,294,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/prepare-skattekonto.test.ts,test,api,327,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/psu-authoriser-party.test.ts,test,api,76,banking,banking.api.15,todo,
-src/lib/payments/orders/__tests__/psu-continuity.test.ts,test,api,95,banking,banking.api.15,todo,
+src/lib/payments/orders/__tests__/psu-authoriser-party.test.ts,test,api,76,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_party.py; cases 4/4 (the organisationsnummer refusal parametrized)
+src/lib/payments/orders/__tests__/psu-continuity.test.ts,test,api,95,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/tests/banking/test_payments_order_party.py; cases 5/5
 src/lib/payments/orders/__tests__/readiness.test.ts,test,api,111,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/tests/banking/test_payments_order_verification.py; cases 12/12
 src/lib/payments/orders/__tests__/return-url.test.ts,test,api,49,banking,banking.api.15,todo,
 src/lib/payments/orders/__tests__/signed-payment.test.ts,test,api,309,banking,banking.api.15,todo,
@@ -9130,12 +9130,12 @@ src/lib/payments/orders/debtor.ts,lib,api,140,banking,banking.api.14,done,servic
 src/lib/payments/orders/failed-payment-reason.ts,lib,api,19,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payment_reason.py
 src/lib/payments/orders/failed-payments.ts,lib,api,125,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payments.py
 src/lib/payments/orders/ingest-matcher.ts,lib,api,142,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_ingest_matcher.py
-src/lib/payments/orders/invoice-document.ts,lib,api,193,banking,banking.api.15,todo,
-src/lib/payments/orders/lifecycle.ts,lib,api,644,banking,banking.api.15,todo,
-src/lib/payments/orders/outcome-notify.ts,lib,api,301,banking,banking.api.15,todo,
-src/lib/payments/orders/page-path.ts,lib,api,7,banking,banking.api.15,todo,
-src/lib/payments/orders/party.ts,lib,api,87,banking,banking.api.15,todo,
-src/lib/payments/orders/payee.ts,lib,api,96,banking,banking.api.15,todo,
+src/lib/payments/orders/invoice-document.ts,lib,api,193,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_invoice_document.py
+src/lib/payments/orders/lifecycle.ts,lib,api,644,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_lifecycle.py (with the resolve_payment_order RPC)
+src/lib/payments/orders/outcome-notify.ts,lib,api,301,banking,banking.api.15,done,"banking.api.15 part 1: services/api/src/api/transactions/payments/order_outcome_notify.py and order_failed_payment_texts_sv.py (the Swedish texts, a copy of the web catalog held to it by a test)"
+src/lib/payments/orders/page-path.ts,lib,api,7,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_page_path.py
+src/lib/payments/orders/party.ts,lib,api,87,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_party.py
+src/lib/payments/orders/payee.ts,lib,api,96,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_payee.py
 src/lib/payments/orders/payment-accounts.ts,lib,api,66,banking,banking.api.15,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_payment_accounts.py
 src/lib/payments/orders/pilot.ts,lib,api,43,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_pilot.py
 src/lib/payments/orders/prepare-skattekonto.ts,lib,api,455,banking,banking.api.15,todo,
@@ -9150,7 +9150,7 @@ src/lib/payments/orders/signing-link-expiry.ts,lib,api,11,banking,banking.api.15
 src/lib/payments/orders/signing-link-route.ts,lib,api,107,banking,banking.api.15,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_link_route.py
 src/lib/payments/orders/signing-links.ts,lib,api,643,banking,banking.api.16,done,ported early by banking.api.10: services/api/src/api/transactions/payments/order_signing_links.py
 src/lib/payments/orders/signing.ts,lib,api,1558,banking,banking.api.16,todo,
-src/lib/payments/orders/skattekonto-day.ts,lib,api,206,banking,banking.api.16,todo,
+src/lib/payments/orders/skattekonto-day.ts,lib,api,206,banking,banking.api.16,todo,"refusal half ported early by banking.api.15 part 1 (services/api/src/api/transactions/payments/order_skattekonto_day.py: skattekonto_day_refusal, day_taken_refusal, is_day_taken_error); the rest with banking.api.16"
 src/lib/payments/orders/skattekonto-sources.ts,lib,api,541,banking,banking.api.16,todo,"banking.api.10 ported SKATTEKONTO_SOURCE_FIELDS, refineSkattekontoSource and toSkattekontoSource early (services/api/src/api/transactions/payments/order_skattekonto_sources.py); banking.api.16 ports the resolvers"
 src/lib/payments/orders/skattekonto-underway.ts,lib,api,83,banking,banking.api.16,todo,
 src/lib/payments/orders/status.ts,lib,api,226,banking,banking.api.16,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/order_status.py

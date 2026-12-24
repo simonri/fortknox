@@ -48,7 +48,6 @@ CLAIM = "api.transactions.payments.order_signing.claim_payment_orders_for_signin
 REBATCH = "api.transactions.payments.order_signing.rebatch_payment_orders_for_signing"
 RELEASE = "api.transactions.payments.order_release.release_payment_order"
 SWEEP = "api.transactions.payments.order_sync.sweep_stale_payment_order_claims"
-RESOLVE = "api.transactions.payments.order_lifecycle.resolve_payment_order"
 
 DEBTOR = {"iban": DEBTOR_IBAN, "bic": "ESSESESS", "name": "Företagskonto", "currency": "SEK", "bank_name": "SEB"}
 E2E = r"^ACC[0-9a-f]{32}$"
@@ -1122,7 +1121,7 @@ async def payment_row(session: AsyncSession, world: InvoiceWorld, invoice_id: UU
 
 
 class TestResolvePaymentOrder:
-  @pytest.mark.needs_stub(f"{CLAIM}, {RESOLVE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_lets_a_person_cancel_an_order_whose_bank_outcome_is_unknown_never_one_whose_create_may_still_answer(self, session: AsyncSession) -> None:
     world, order_id, _ = await claimed_order(session, None)
     await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=order_id)
@@ -1138,7 +1137,7 @@ class TestResolvePaymentOrder:
     )
     assert events == [{"actor_user_id": world.user_id, "detail": {"resolution": "not_at_bank", "by": "person", "bank_answer": "outcome_unknown"}}]
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {RESOLVE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_cancels_a_stranded_payment_only_when_the_bank_does_not_know_it_or_cannot_be_asked(self, session: AsyncSession) -> None:
     world, order_id, _ = await claimed_order(session, "op-pay-s1")
     await set_status(session, order_id, "accepted")
@@ -1150,7 +1149,7 @@ class TestResolvePaymentOrder:
     row = await rows(session, "SELECT status, provider_payment_id FROM payment_orders WHERE id = :id", id=order_id)
     assert row == [{"status": "cancelled", "provider_payment_id": "op-pay-s1"}]
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {RESOLVE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_settles_an_order_a_person_confirms_paid_against_the_payment_row_on_its_invoice(self, session: AsyncSession) -> None:
     world, order_id, _ = await claimed_order(session, None)
     await run(session, "UPDATE payment_orders SET outcome_unknown_at = now() WHERE id = :id", id=order_id)
@@ -1173,7 +1172,7 @@ class TestResolvePaymentOrder:
     matched = detail_of(await events_of(session, order_id), "matched") or {}
     assert subset(matched, {"by": 0, "resolution": 0}) == {"by": "person", "resolution": "paid"}
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {RESOLVE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_is_for_a_member_who_may_write(self, session: AsyncSession) -> None:
     """The write-role half of 'is for a member who may write, through the server only'; its EXECUTE grants are
     dropped (module docstring)."""
