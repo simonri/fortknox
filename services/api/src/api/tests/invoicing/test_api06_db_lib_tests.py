@@ -1,6 +1,6 @@
-"""Ports of three src/lib/invoices/__tests__ files whose subjects were ported early by invoicing.api.01/02:
-invoice-payee.test.ts (10), invoice-payment-row.test.ts (10) and invoice-register-coverage.test.ts (9). The subjects
-are api.invoices.payee, api.invoices.invoice_payment_row and api.invoices.register_coverage.
+"""Ports of two src/lib/invoices/__tests__ files whose subjects were ported early by invoicing.api.01/02:
+invoice-payee.test.ts (20) and invoice-payment-row.test.ts (10). The subjects are api.invoices.payee and
+api.invoices.invoice_payment_row.
 
 The TS queued PostgREST results on a mocked client and read the builder calls back (findCalls). Here the cash
 accounts, invoices, payment rows and verifikat are rows of the company and the subjects run their own SQL; a queued
@@ -14,7 +14,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -30,16 +29,10 @@ from api.invoices.payee import (
   resolve_invoice_settlement_account,
   snapshot_invoice_payee,
 )
-from api.invoices.register_coverage import (
-  INVOICE_ENGINE_SOURCE_TYPES,
-  NO_INVOICE_REGISTER_COVERAGE,
-  fetch_invoice_register_coverage,
-  has_pre_register_ar_in_period,
-)
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, tx
 from api.tests.invoicing.conftest import insert_invoice
-from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.ledger.conftest import insert_period
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -508,107 +501,3 @@ class TestRemoveInvoicePaymentRow:
   async def test_is_a_no_op_without_a_row_id(self, session: AsyncSession, company: UUID, statements: Statements) -> None:
     assert await remove_invoice_payment_row(session, company, None) is True
     assert statements.count("invoice_payments") == 0
-
-
-# ============================================================
-# invoice-register-coverage.test.ts
-# ============================================================
-
-
-class Register:
-  def __init__(self, session: AsyncSession, company: UUID, user: User) -> None:
-    self.session, self.company, self.user = session, company, user
-    self.period: UUID | None = None
-
-  async def invoice(self, invoice_date: date, status: str = "sent", **columns: Any) -> None:
-    await insert_invoice(self.session, self.company, self.user.id, status=status, invoice_number=f"F-{uuid4().hex[:6]}", invoice_date=invoice_date, **columns)
-
-  async def ar_debit(self, entry_date: date, *, source_type: str = "manual", period: UUID | None = None, account: str = "1510", debit: bool = True) -> None:
-    if period is None:
-      if self.period is None:
-        self.period = await insert_period(self.session, self.company, self.user.id)
-      period = self.period
-    lines = [(account, 1000, 0), ("3001", 0, 1000)] if debit else [("1930", 1000, 0), (account, 0, 1000)]
-    await insert_entry(self.session, self.company, self.user.id, period, lines, entry_date=entry_date, source_type=source_type)
-
-
-@pytest.fixture
-def register(session: AsyncSession, company: UUID, user: User) -> Register:
-  return Register(session, company, user)
-
-
-@pytest.mark.asyncio
-class TestFetchInvoiceRegisterCoverage:
-  async def test_returns_no_coverage_when_the_register_is_empty_without_probing_the_journal(
-    self, session: AsyncSession, company: UUID, register: Register, statements: Statements
-  ) -> None:
-    # Drafts must not anchor the boundary, and only fakturor count.
-    await register.invoice(date(2026, 1, 5), status="draft")
-    await register.invoice(date(2026, 1, 6), document_type="proforma")
-    assert await fetch_invoice_register_coverage(session, company) == NO_INVOICE_REGISTER_COVERAGE
-    assert statements.count("journal_entries") == 0
-
-  async def test_flags_pre_register_invoices_when_a_non_engine_ar_debit_predates_the_first_invoice(
-    self, session: AsyncSession, company: UUID, register: Register
-  ) -> None:
-    await register.invoice(date(2026, 7, 19))
-    # Neither engine writes nor credits of 1510 count; only the manual debit does.
-    await register.ar_debit(date(2026, 3, 1), source_type="invoice_created")
-    await register.ar_debit(date(2026, 3, 2), source_type="storno")
-    await register.ar_debit(date(2026, 3, 3), debit=False)
-    assert await fetch_invoice_register_coverage(session, company) == {"covers_from": "2026-07-19", "has_pre_register_invoices": False}
-    await register.ar_debit(date(2026, 3, 4), account="1513")
-    assert await fetch_invoice_register_coverage(session, company) == {"covers_from": "2026-07-19", "has_pre_register_invoices": True}
-
-  async def test_reports_full_coverage_when_no_ar_debit_predates_the_first_invoice(self, session: AsyncSession, company: UUID, register: Register) -> None:
-    await register.invoice(date(2026, 1, 2))
-    await register.ar_debit(date(2026, 3, 1))
-    assert await fetch_invoice_register_coverage(session, company) == {"covers_from": "2026-01-02", "has_pre_register_invoices": False}
-
-  async def test_degrades_to_unknown_when_the_ar_probe_errors(self, session: AsyncSession, company: UUID, register: Register, statements: Statements) -> None:
-    await register.invoice(date(2026, 7, 19))
-    with statements.refuse(r"FROM journal_entries", "statement timeout"):
-      assert await fetch_invoice_register_coverage(session, company) == NO_INVOICE_REGISTER_COVERAGE
-
-  async def test_degrades_to_unknown_when_the_register_lookup_errors(
-    self, session: AsyncSession, company: UUID, register: Register, statements: Statements
-  ) -> None:
-    await register.invoice(date(2026, 7, 19))
-    with statements.refuse(r"FROM invoices", "connection reset"):
-      assert await fetch_invoice_register_coverage(session, company) == NO_INVOICE_REGISTER_COVERAGE
-
-
-@pytest.mark.asyncio
-class TestHasPreRegisterArInPeriod:
-  async def test_requires_pre_register_ar_activity_inside_the_given_period(self, session: AsyncSession, company: UUID, user: User, register: Register) -> None:
-    await register.invoice(date(2026, 7, 19))
-    earlier = await insert_period(session, company, user.id, start=date(2025, 1, 1), end=date(2025, 12, 31))
-    current = await insert_period(session, company, user.id)
-    await register.ar_debit(date(2025, 6, 1), period=earlier)
-    assert await has_pre_register_ar_in_period(session, company, str(current)) is False
-
-  async def test_is_true_when_flagged_activity_exists_inside_the_period(self, session: AsyncSession, company: UUID, user: User, register: Register) -> None:
-    await register.invoice(date(2026, 7, 19))
-    current = await insert_period(session, company, user.id)
-    await register.ar_debit(date(2026, 3, 1), period=current)
-    assert await has_pre_register_ar_in_period(session, company, str(current)) is True
-
-  async def test_skips_the_period_probe_entirely_when_the_company_is_not_flagged(
-    self, session: AsyncSession, company: UUID, user: User, register: Register, statements: Statements
-  ) -> None:
-    await register.invoice(date(2026, 1, 2))
-    current = await insert_period(session, company, user.id)
-    assert await has_pre_register_ar_in_period(session, company, str(current)) is False
-    assert statements.count(r"fiscal_period_id = CAST") == 0
-
-
-class TestInvoiceEngineSourceTypes:
-  def test_covers_every_source_type_the_invoice_engine_writes(self) -> None:
-    """Scans the Python writers (the ports of invoice-entries.ts, rot-rut-entries.ts and
-    storno-service.ts) instead of trusting the list."""
-    root = Path(__file__).resolve().parents[2] / "bookkeeping"
-    written: set[str] = set()
-    for name in ("invoice_entries.py", "rot_rut_entries.py", "storno_service.py"):
-      written.update(re.findall(r"\"source_type\": \"([a-z_]+)\"", (root / name).read_text()))
-    assert written
-    assert sorted(t for t in written if t not in INVOICE_ENGINE_SOURCE_TYPES) == []

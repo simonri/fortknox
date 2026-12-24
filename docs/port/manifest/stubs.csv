@@ -1724,8 +1724,8 @@ api.parties.reskontra_reads.get_supplier_ledger_invoices,parties,platform.tests.
 api.reports.kpi.fetch_payment_days_in_range,reports,platform.tests.11,src/lib/reports/kpi.ts:fetchPaymentDaysInRange (over get_paid_invoice_days),todo,
 api.reports.kpi.fetch_top_supplier_invoices,reports,platform.tests.11,src/lib/reports/kpi.ts:fetchTopSupplierInvoices (over get_kpi_supplier_invoices),todo,
 api.reports.kpi.aggregate_top_suppliers,reports,platform.tests.11,src/lib/reports/kpi.ts:aggregateTopSuppliers,todo,
-api.reports.invoice_register_coverage.fetch_invoice_register_coverage,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:fetchInvoiceRegisterCoverage (over get_invoice_register_coverage),todo,
-api.reports.invoice_register_coverage.has_pre_register_ar_in_period,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:hasPreRegisterArInPeriod,todo,
+api.reports.invoice_register_coverage.fetch_invoice_register_coverage,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:fetchInvoiceRegisterCoverage (over get_invoice_register_coverage),done,implemented by invoicing.delta.15
+api.reports.invoice_register_coverage.has_pre_register_ar_in_period,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:hasPreRegisterArInPeriod,done,implemented by invoicing.delta.15
 api.agent.service.list_removed_inbox_items,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:listRemovedInboxItems,todo,
 api.agent.service.restore_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:restoreInboxItem,todo,
 api.agent.service.propose_bank_match_for_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem (the restore's match on arrival's look; replaced by a recorder in suggestion-log-removed-item),todo,
@@ -1824,7 +1824,7 @@ api.transactions.stale_bank_anchor,banking,reconciliation.delta.05,"src/lib/tran
 api.cash_accounts.twins.superseded_twins,banking,reconciliation.delta.05,src/lib/cash-accounts/twins.ts:supersededTwins (banking.api.13; whole body ported ahead; accounts.py),todo,
 api.bookkeeping.posting_port.mapping_version,bookkeeping,reconciliation.delta.05,src/lib/posting/mapping-version.ts:mappingVersion (residual_business_event; built only while POSTING_EVENTS is on),done,ported: services/api/src/api/bookkeeping/mapping_version.py
 api.reports.general_ledger.generate_general_ledger,reports,reconciliation.api.05,src/lib/reports/general-ledger.ts:generateGeneralLedger (the unexplained reskontra checks' explanation),todo,
-api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,reports,reconciliation.api.05,"src/lib/reports/invoice-register-coverage.ts:INVOICE_ENGINE_SOURCE_TYPES (owner-value stub, RULINGS 1, pinned by tests/reconciliation/test_owner_stub_values.py)",todo,
+api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,reports,reconciliation.api.05,"src/lib/reports/invoice-register-coverage.ts:INVOICE_ENGINE_SOURCE_TYPES (owner-value stub, RULINGS 1, pinned by tests/reconciliation/test_owner_stub_values.py)",done,implemented by invoicing.delta.15
 api.reports.measures.explain.ties_out,reports,reconciliation.api.05,src/lib/measures/explain.ts:tiesOut (whole body ported ahead; the unexplained checks),todo,
 api.reports.measures.params.fiscal_period_containing,reports,reconciliation.api.05,src/lib/measures/params.ts:fiscalPeriodContaining (whole body ported ahead; the unexplained checks),todo,
 api.reports.vat_settlement.build_vat_settlement_proposal,reports,reconciliation.api.06,src/lib/reports/vat-settlement.ts:buildVatSettlementProposal (reports.api.09; the unexplained VAT check),todo,

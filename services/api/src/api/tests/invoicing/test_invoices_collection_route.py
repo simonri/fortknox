@@ -127,8 +127,13 @@ class TestList:
     assert res.status_code == 200
     assert res.json()["invoice_register_coverage"] == {"covers_from": "2026-07-19", "has_pre_register_invoices": True}
 
-  async def test_degrades_to_no_coverage_instead_of_failing_the_list(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    # Only a draft: the coverage lookups find nothing.
+  async def test_degrades_to_no_coverage_instead_of_failing_the_list(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def failed(*_a: Any, **_k: Any) -> Any:
+      raise RuntimeError("statement timeout")
+
+    monkeypatch.setattr(collection_endpoints, "fetch_invoice_register_coverage", failed)
     await insert_invoice(session, company, user.id)
     res = await client.get("/invoices")
     assert res.status_code == 200

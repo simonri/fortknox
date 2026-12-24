@@ -10,7 +10,7 @@ const {
   fetchInvoiceRegisterFacts,
 } = await import("./list-reads");
 const { fetchInvoiceRegisterCoverage, NO_INVOICE_REGISTER_COVERAGE } =
-  await import("./invoice-register-coverage");
+  await import("@/lib/reports/invoice-register-coverage");
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });

@@ -42,9 +42,9 @@ from api.invoices.numbering import (
   generate_quote_number,
   invoice_numbering_failure,
 )
-from api.invoices.register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_invoice_with_customer_and_items, select_one
 from api.parties.rpc import RpcError
+from api.reports.invoice_register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
 
 _SALES_ORDER_ID = js_re(r"^[0-9a-f-]{36}$", "i")
 

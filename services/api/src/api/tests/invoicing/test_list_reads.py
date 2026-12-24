@@ -299,8 +299,8 @@ class TestCollectionCases:
 
 
 class TestRegisterCoverage:
-  async def test_an_empty_register_has_no_boundary(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.get("/invoices/register-coverage")).json() == {"data": {"covers_from": None, "has_pre_register_invoices": False}}
+  async def test_an_empty_register_is_complete_from_no_date_yet(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.get("/invoices/register-coverage")).json() == {"data": {"covers_from": today_iso_stockholm(), "has_pre_register_invoices": False}}
 
   async def test_returns_the_first_real_invoice_date(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await insert_invoice(session, company, user.id, status="sent", invoice_number="F1", invoice_date=date(2026, 3, 2))

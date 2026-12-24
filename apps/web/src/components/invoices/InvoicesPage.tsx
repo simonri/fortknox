@@ -4,7 +4,7 @@
 // invoice list, and the quote list in its quotes variant (/quotes renders it inside InvoiceListVariantProvider). It is a
 // component module that the /invoices and /quotes routes both mount. Fortknox: the supabase-js reads are the routes of
 // api.invoices.list_reads through lib/invoices/list-reads (rows, deduction facts, register facts, collection cases) and
-// lib/invoices/invoice-register-coverage, fetch('/api/...') goes through apiFetch (the API path minus /api),
+// lib/reports/invoice-register-coverage, fetch('/api/...') goes through apiFetch (the API path minus /api),
 // next/navigation's router and search params are useAppRouter and lib/navigation/use-search-params, next/link is the
 // router's Link, next/dynamic is lib/dynamic and next-intl is use-intl.
 
@@ -135,7 +135,7 @@ import {
   fetchInvoiceRegisterCoverage,
   type InvoiceRegisterCoverage,
   NO_INVOICE_REGISTER_COVERAGE,
-} from "@/lib/invoices/invoice-register-coverage";
+} from "@/lib/reports/invoice-register-coverage";
 import { matchesInvoiceSearch } from "@/lib/invoices/invoice-search";
 import {
   isInvoiceTypeEnabled,

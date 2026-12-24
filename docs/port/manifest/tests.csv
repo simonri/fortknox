@@ -4208,7 +4208,7 @@ src/lib/reports/__tests__/imbalance-diagnosis.test.ts,test,reports,8,165,todo,
 src/lib/reports/__tests__/income-definitions.test.ts,test,reports,7,70,todo,
 src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,test,reports,2,169,todo,
 src/lib/reports/__tests__/income-statement.test.ts,test,reports,22,541,todo,
-src/lib/reports/__tests__/invoice-register-coverage.test.ts,test,reports,15,246,todo,
+src/lib/reports/__tests__/invoice-register-coverage.test.ts,test,reports,15,246,done,"cases 14/15 (test_invoice_register_coverage.py; dropped 1: 'reads a null boundary as unknown' tests the answer of the SQL function before 20261110100000, which Fortknox never had); ported early by invoicing.delta.15"
 src/lib/reports/__tests__/journal-register.test.ts,test,reports,10,389,todo,
 src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,test,reports,9,327,todo,
 src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,reports,3,146,todo,
@@ -5760,7 +5760,7 @@ src/lib/import/__tests__/sie-import-resync-series.test.ts,test,import_export,3,1
 src/lib/import/__tests__/sie-import-resync.test.ts,test,import_export,17,486,dropped,deleted upstream at f55bc8614
 src/lib/import/__tests__/sie-import.account-names.test.ts,test,import_export,12,357,dropped,deleted upstream at f55bc8614
 src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,test,invoicing,10,210,dropped,"cases 0/0; deleted upstream with its subject by f55bc8614; the Python port, its tests and the parity fixtures invoice_payment_backfill and settlement_sek_from_lines are removed"
-src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,dropped,"deleted upstream: moved to src/lib/reports/__tests__/invoice-register-coverage.test.ts (reports.api.13, todo); the 9 cases in test_api06_db_lib_tests.py stay while GET /invoices and the list reads still use api.invoices.register_coverage, and go with it (FOLLOWUPS)"
+src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,dropped,"deleted upstream: moved to src/lib/reports/__tests__/invoice-register-coverage.test.ts, ported in services/api/src/api/tests/reports/test_invoice_register_coverage.py (invoicing.delta.15); the 9 old cases are gone"
 src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,invoicing,4,173,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
 src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,invoicing,2,146,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11
 src/lib/invoices/__tests__/reminder-processor.test.ts,test,invoicing,21,320,dropped,deleted upstream (d1fdf1559) with reminder-processor.ts; its cases went with test_reminder_processor.py; invoicing.delta.11

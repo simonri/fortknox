@@ -51,7 +51,7 @@ from api.invoices.collection_reads import collection_open_invoice_ids
 
 # The routes register on the invoices router (api.py imports this module; the OpenAPI checks read endpoints.py).
 from api.invoices.endpoints import router
-from api.invoices.register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
+from api.reports.invoice_register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
 
 _LIST_ROWS_SQL = """
   SELECT i.id, i.customer_id, i.invoice_number, i.external_invoice_number, i.is_self_billed, i.document_type, i.status,
