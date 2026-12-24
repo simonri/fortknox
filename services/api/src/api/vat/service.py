@@ -1,13 +1,11 @@
 """VAT services: the names other modules call. What is still a PortStub (PLAN 4.10) says which TS export it stands for."""
 
 from collections.abc import Mapping
-from datetime import date
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.vat.account_vat_box import ACCOUNT_VAT_BOXES, AccountVatBox, is_vat_box_account
 from api.vat.account_vat_treatment import (
   ACCOUNT_VAT_TREATMENTS,
@@ -30,7 +28,7 @@ from api.vat.country_codes import (
   normalize_country_code,
   vat_number_country_prefix,
 )
-from api.vat.declaration_totals_rpc import get_vat_declaration_totals
+from api.vat.declaration_totals_rpc import get_vat_declaration_totals, get_vat_ruta_source_lines
 from api.vat.filed_period_for_date import filed_vat_periods_of_dates
 from api.vat.period_defaults import current_vat_period, most_recent_ended_vat_period
 from api.vat.supplier_invoice_line_checks import default_vat_rate_for_treatment, treatment_deducts_input_vat
@@ -93,27 +91,6 @@ async def list_vat_filings(session: AsyncSession, company_id: UUID | str) -> "li
   from api.vat.filing_record_store import list_vat_filings as impl
 
   return await impl(session, company_id)
-
-
-async def get_vat_ruta_source_lines(
-  session: AsyncSession,
-  company_id: UUID,
-  start: date,
-  end: date,
-  accounts: list[str],
-  ruta_accounts: list[str],
-  net_accounts: list[str],
-  cursor_date: date | None = None,
-  cursor_voucher_number: int | None = None,
-  cursor_entry_id: UUID | None = None,
-  cursor_line_id: UUID | None = None,
-  limit: int = 501,
-) -> list[dict[str, Any]]:
-  """The `get_vat_ruta_source_lines(...)` RPC (db_objects: vat, python_service): the momsdeklaration ruta drill-down,
-  keyset-paged by (entry_date, voucher_number, journal_entry_id, line_id), each row with line_id, journal_entry_id,
-  voucher_number, voucher_series, entry_date, description, debit_amount and credit_amount; settlement-shaped entries
-  (ruta_accounts/net_accounts, 20260828172003) are dropped as in the filed figure."""
-  raise PortStub("function:get_vat_ruta_source_lines")
 
 
 async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID | str, before: str | None, after: str | None) -> list[dict[str, Any]]:

@@ -1,6 +1,6 @@
-"""get_vat_declaration_totals (db_objects: vat, python_service) and its helper vat_declaration_special_entries: the
-momsdeklaration figure read off the ledger. Accounted's SQL functions as one statement, so every section of the answer
-reads the same snapshot.
+"""get_vat_declaration_totals and get_vat_ruta_source_lines (db_objects: vat, python_service) with their helper
+vat_declaration_special_entries: the momsdeklaration figure read off the ledger, and the lines behind a ruta. Accounted's
+SQL functions as one statement each, so every section of an answer reads the same snapshot.
 
 Two helpers belong to other modules and are read first: skattekonto_shape_accounts (tax) and vat_invoice_deferral_shares
 (invoicing). ledger_account_days_ready is inlined, as in every port that reads the day summaries. The functions were
@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, Date, Numeric, Text, Uuid, bindparam, text
+from sqlalchemy import ARRAY, Date, Integer, Numeric, Text, Uuid, bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _COMPANY = """
@@ -497,3 +497,163 @@ async def get_vat_declaration_totals(
     "source_type_counts": row.source_type_counts,
     "counted_opening_balances": row.counted_opening_balances,
   }
+
+
+_RUTA_SOURCE_LINES = text(f"""
+  WITH {_COMPANY},
+  {_SPECIAL_ENTRIES},
+  -- The days a line on the ruta's accounts can be on: once the company is built, the days on which they moved; until then
+  -- every day of the period.
+  ruta_days AS MATERIALIZED (
+    SELECT DISTINCT d.entry_date AS day
+    FROM public.ledger_account_days d
+    WHERE (SELECT indexed FROM ready)
+      AND d.company_id = (SELECT id FROM company)
+      AND d.entry_date >= :start
+      AND d.entry_date <= :end
+      AND d.account_number = ANY (:accounts)
+      AND d.line_count > 0
+    UNION ALL
+    SELECT g::date
+    FROM generate_series(CAST(:start AS timestamp), CAST(:end AS timestamp), interval '1 day') g
+    WHERE NOT (SELECT indexed FROM ready)
+  ),
+  -- The ruta's lines: those on its accounts, and the interim lines (17xx and 29xx) read as a sale on one of them
+  -- (vat_invoice_deferral_shares, crm#1919), each at the parts of its interim class the figure sums, every part rounded to
+  -- öre as the figure rounds it.
+  read_lines AS (
+    SELECT l.id AS line_id, je.id AS entry_id, je.voucher_number AS voucher, je.voucher_series AS series,
+           je.entry_date AS day, je.description AS text, je.status AS entry_status, je.source_type AS entry_source,
+           l.debit_amount AS debit, l.credit_amount AS credit
+    FROM public.journal_entries je
+    JOIN public.journal_entry_lines l ON l.journal_entry_id = je.id
+    WHERE je.company_id = (SELECT id FROM company)
+      AND je.entry_date = ANY (ARRAY(SELECT day FROM ruta_days))
+      AND l.account_number = ANY (:accounts)
+    UNION ALL
+    SELECT d.line_id, je.id, je.voucher_number, je.voucher_series, je.entry_date, je.description,
+           je.status, je.source_type, d.debit, d.credit
+    FROM (
+      SELECT ds.journal_entry_id,
+             dl.id AS line_id,
+             sum(round(COALESCE(dl.debit_amount, 0) * dp.part, 2)) AS debit,
+             sum(round(COALESCE(dl.credit_amount, 0) * dp.part, 2)) AS credit
+      FROM unnest(:deferral_entries, :deferral_targets, :deferral_shares, :deferral_accrued_shares)
+        AS ds(journal_entry_id, target_account, share, accrued_share)
+      -- The period first, so only its verifikat's lines are read and grouped.
+      JOIN public.journal_entries dj
+        ON dj.id = ds.journal_entry_id
+       AND dj.company_id = (SELECT id FROM company)
+       AND dj.entry_date >= :start
+       AND dj.entry_date <= :end
+      JOIN public.journal_entry_lines dl
+        ON dl.journal_entry_id = ds.journal_entry_id
+       AND dl.account_number ~ '^(17|29)[0-9]{{2}}$'
+      -- A 17xx line takes the 17xx part, a 29xx line the 29xx part; a line with no part on the ruta's accounts is not
+      -- listed.
+      CROSS JOIN LATERAL (
+        SELECT CASE WHEN left(dl.account_number, 2) = '17' THEN ds.accrued_share ELSE ds.share END AS part
+      ) dp
+      WHERE ds.target_account = ANY (:accounts)
+        AND dp.part <> 0
+      GROUP BY ds.journal_entry_id, dl.id
+    ) d
+    JOIN public.journal_entries je ON je.id = d.journal_entry_id
+    WHERE je.company_id = (SELECT id FROM company)
+  )
+  SELECT r.line_id,
+         r.entry_id AS journal_entry_id,
+         r.voucher AS voucher_number,
+         COALESCE(r.series, 'A') AS voucher_series,
+         r.day AS entry_date,
+         COALESCE(r.text, '') AS description,
+         r.debit AS debit_amount,
+         r.credit AS credit_amount
+  FROM read_lines r
+  WHERE r.entry_status IN ('posted', 'reversed')
+    AND r.day >= :start
+    AND r.day <= :end
+    AND NOT (
+      r.entry_status = 'posted'
+      AND EXISTS (SELECT 1 FROM closing_entries c WHERE c.id = r.entry_id)
+    )
+    AND r.entry_source IS DISTINCT FROM 'vat_settlement'
+    -- Left out (cut-off reversal, carried opening balance) or shaped; a counted chain member stays.
+    AND NOT EXISTS (
+      SELECT 1 FROM special x
+      WHERE x.id = r.entry_id
+        AND x.reason <> 'counted_opening_balance'
+    )
+    AND (
+      :cursor_date IS NULL
+      OR (r.day, r.voucher, r.entry_id, r.line_id) > (
+        :cursor_date,
+        :cursor_voucher_number,
+        COALESCE(:cursor_entry_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid),
+        COALESCE(:cursor_line_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)
+      )
+    )
+  ORDER BY r.day, r.voucher, r.entry_id, r.line_id
+  LIMIT LEAST(GREATEST(COALESCE(:limit, 501), 1), 501)
+""").bindparams(
+  bindparam("start", type_=Date()),
+  bindparam("end", type_=Date()),
+  *(bindparam(name, type_=ARRAY(Text())) for name in ("accounts", "ruta", "net", "shape_ruta", "shape_net", "tax", "deferral_targets")),
+  bindparam("deferral_entries", type_=ARRAY(Uuid())),
+  bindparam("deferral_shares", type_=ARRAY(Numeric())),
+  bindparam("deferral_accrued_shares", type_=ARRAY(Numeric())),
+  bindparam("cursor_date", type_=Date()),
+  bindparam("cursor_voucher_number", type_=Integer()),
+  bindparam("cursor_entry_id", type_=Uuid()),
+  bindparam("cursor_line_id", type_=Uuid()),
+  bindparam("limit", type_=Integer()),
+)
+
+
+async def get_vat_ruta_source_lines(
+  session: AsyncSession,
+  company_id: UUID,
+  start: date,
+  end: date,
+  accounts: list[str],
+  ruta_accounts: list[str],
+  net_accounts: list[str],
+  cursor_date: date | None = None,
+  cursor_voucher_number: int | None = None,
+  cursor_entry_id: UUID | None = None,
+  cursor_line_id: UUID | None = None,
+  limit: int | None = 501,
+) -> list[dict[str, Any]]:
+  """The momsdeklaration ruta drill-down: exactly the lines get_vat_declaration_totals sums on `accounts`, in
+  (entry_date, voucher_number, journal_entry_id, line_id) order, which is also the keyset cursor: pass the last row's four
+  values for the next page. Each row has line_id, journal_entry_id, voucher_number, voucher_series, entry_date,
+  description, debit_amount and credit_amount as the database types them (UUID, date, Decimal). At most 501 rows."""
+  from api.invoices.service import vat_invoice_deferral_shares
+  from api.tax.service import skattekonto_shape_accounts
+
+  shares = await vat_invoice_deferral_shares(session, company_id)
+  rows = await session.execute(
+    _RUTA_SOURCE_LINES,
+    {
+      "company_id": company_id,
+      "start": start,
+      "end": end,
+      "accounts": accounts,
+      "ruta": ruta_accounts,
+      "net": net_accounts,
+      # Both shapes on the drill-down's own lists.
+      "shape_ruta": ruta_accounts,
+      "shape_net": net_accounts,
+      "tax": await skattekonto_shape_accounts(session, company_id),
+      "deferral_entries": [s["journal_entry_id"] for s in shares],
+      "deferral_targets": [s["target_account"] for s in shares],
+      "deferral_shares": [s["share"] for s in shares],
+      "deferral_accrued_shares": [s["accrued_share"] for s in shares],
+      "cursor_date": cursor_date,
+      "cursor_voucher_number": cursor_voucher_number,
+      "cursor_entry_id": cursor_entry_id,
+      "cursor_line_id": cursor_line_id,
+      "limit": limit,
+    },
+  )
+  return [dict(row) for row in rows.mappings()]

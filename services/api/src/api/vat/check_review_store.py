@@ -73,8 +73,12 @@ async def insert_vat_check_review_row(
   source: VatCheckReviewSource,
   actor: UUID | str,
 ) -> str:
-  """insertVatCheckReviewRow: append one row; answers its created_at."""
-  row = await VatCheckReviewRepository(session, company_id).insert(
+  """insertVatCheckReviewRow: append one row; answers its created_at. The INSERT policy held a browser session to its active
+  company, a writing role and its own name; an approved agent proposal was written as the service role, past it."""
+  repository = VatCheckReviewRepository(session, company_id)
+  if source == "web" and not await repository.caller_may_insert(actor):
+    raise PermissionError('new row violates row-level security policy for table "vat_check_reviews"')
+  row = await repository.insert(
     period_type=period["type"],
     period_start=period["start"],
     period_end=period["end"],

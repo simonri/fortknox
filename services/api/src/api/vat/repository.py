@@ -6,11 +6,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import insert, or_, select, update
+from sqlalchemy import insert, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.companies.permissions import caller_can_write_company
 from api.models.auth import Profile
 from api.models.banking import Transaction
 from api.models.bookkeeping import FiscalPeriod, JournalEntry
@@ -165,6 +166,14 @@ class VatCheckReviewRepository:
   async def list_profiles(self, user_ids: Sequence[str]) -> Sequence[RowMapping]:
     statement = select(Profile.id, Profile.email, Profile.full_name).where(Profile.id.in_([UUID(user_id) for user_id in user_ids]))
     return (await self.session.execute(statement)).mappings().all()
+
+  async def caller_may_insert(self, actor: UUID | str) -> bool:
+    """The vat_check_reviews_insert policy: the active company, a writing member and the member's own name. A session
+    without a user is the server itself."""
+    caller, active = (await self.session.execute(text("SELECT app.current_user_id(), app.current_company_id()"))).one()
+    if caller is None:
+      return True
+    return caller == UUID(str(actor)) and active in (None, self.company_id) and await caller_can_write_company(self.session, self.company_id)
 
   async def insert(self, *, period_start: str, period_end: str, actor: UUID | str, **values: Any) -> RowMapping:
     statement = (

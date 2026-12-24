@@ -9,7 +9,7 @@ the settlement proposal: per-account totals, settlement-shaped entries and per-s
 - a plain 2650 payment (no declaration account) is NOT shaped;
 - source_type_counts covers all posted/reversed entries in the period, tagged settlements included.
 
-Accounted's own SQL runs beside the port as pg_temp twins (accounted_vat_totals.sql, generated verbatim by
+Accounted's own SQL runs beside the port as pg_temp twins (twins.py; accounted_vat_totals.sql, generated verbatim by
 docs/port/tools/parity/extract_vat_totals_sql.py): every answer the suite reads is compared with it, with the company's
 ledger summaries built (a new company starts built) and not built. The two helpers other modules own, tax's
 skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares, answer from the same twins while they are stubs
@@ -18,14 +18,10 @@ skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares, answer f
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-import pytest_asyncio
-from api.invoices import service as invoices_service
-from api.tax import service as tax_service
 from api.tests.fixtures.kontantmetod_carry import carry_customer_invoice, insert_customer_invoice, seed_cash_company, storno_entry
 from api.tests.fixtures.pg import (
   Line,
@@ -41,12 +37,13 @@ from api.tests.fixtures.pg import (
   insert_user,
   seed_company,
 )
-from api.tests.parties.owner_fakes import fake_if_stubbed
+from api.tests.vat import twins
+from api.tests.vat.twins import balances
 from api.vat.service import get_vat_declaration_totals
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("accounted_sql")]
 
 # A representative slice of ACCOUNT_RUTA, as the TS call site passes it: the list is a parameter, never baked in.
 RUTA_ACCOUNTS = ["2611", "2618", "2621", "2641", "2645", "2648", "3001"]
@@ -59,54 +56,11 @@ START, END = date(2026, 1, 1), date(2026, 12, 31)
 type Row = tuple[str, int, int]
 
 
-TWINS = (Path(__file__).parent / "accounted_vat_totals.sql").read_text()
-
-
-async def skattekonto_shape_accounts(session: AsyncSession, company_id: UUID) -> list[str]:
-  return (await session.execute(text("SELECT pg_temp.skattekonto_shape_accounts(:c)"), {"c": company_id})).scalar_one()
-
-
-async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  rows = await session.execute(text("SELECT * FROM pg_temp.vat_invoice_deferral_shares(:c)"), {"c": company_id})
-  return [dict(row) for row in rows.mappings()]
-
-
-@pytest_asyncio.fixture(autouse=True)
-async def accounted_sql(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-  connection = await session.connection()
-  for statement in TWINS.split("-- @@statement"):
-    await connection.exec_driver_sql(statement)
-  fake_if_stubbed(monkeypatch, tax_service, "skattekonto_shape_accounts", skattekonto_shape_accounts)
-  fake_if_stubbed(monkeypatch, invoices_service, "vat_invoice_deferral_shares", vat_invoice_deferral_shares)
-
-
-async def accounted_totals(session: AsyncSession, company_id: UUID, start: date, end: date) -> dict[str, Any]:
-  result = await session.execute(
-    text("SELECT pg_temp.get_vat_declaration_totals(:c, :start, :end, CAST(:all AS text[]), CAST(:ruta AS text[]), CAST(:net AS text[]))"),
-    {"c": company_id, "start": start, "end": end, "all": ALL_ACCOUNTS, "ruta": RUTA_ACCOUNTS, "net": NET_ACCOUNTS},
-  )
-  payload: dict[str, Any] = result.scalar_one()
-  payload["totals"] = [{**t, "debit": Decimal(str(t["debit"])), "credit": Decimal(str(t["credit"]))} for t in payload["totals"]]
-  return payload
-
-
 async def totals_of(session: AsyncSession, company_id: UUID, start: date = START, end: date = END) -> dict[str, Any]:
-  """The port's answer, equal to Accounted's SQL on both paths: the ledger summaries, and the journal lines."""
-  ready = text("SELECT EXISTS (SELECT 1 FROM ledger_account_days_companies WHERE company_id = :c)")
-  assert (await session.execute(ready, {"c": company_id})).scalar_one()
-  answers = []
-  for built in (True, False):
-    if not built:
-      await session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": company_id})
-    answers.append(await get_vat_declaration_totals(session, company_id, start, end, ALL_ACCOUNTS, RUTA_ACCOUNTS, NET_ACCOUNTS))
-    assert answers[-1] == await accounted_totals(session, company_id, start, end)
-  await session.execute(text("INSERT INTO ledger_account_days_companies (company_id) VALUES (:c)"), {"c": company_id})
-  assert answers[0] == answers[1]
-  return answers[0]
-
-
-def by_account(payload: dict[str, Any]) -> dict[str, tuple[Decimal, Decimal]]:
-  return {t["account_number"]: (t["debit"], t["credit"]) for t in payload["totals"]}
+  """The figure, after checking that the ruta drill-down lists exactly what it sums."""
+  payload = await twins.totals_of(session, company_id, start, end, ALL_ACCOUNTS, RUTA_ACCOUNTS, NET_ACCOUNTS)
+  await twins.drill_down_agrees(session, company_id, payload, start, end, ALL_ACCOUNTS, RUTA_ACCOUNTS, NET_ACCOUNTS)
+  return payload
 
 
 async def entry(
@@ -157,7 +111,7 @@ class TestGetVatDeclarationTotals:
 
     payload = await totals_of(session, s.company_id)
     # Non-VAT accounts (1930, 6110) never appear: they are outside the accounts asked for.
-    assert by_account(payload) == {"2611": (0, 2500), "2641": (250, 0), "3001": (0, 10000)}
+    assert balances(payload) == {"2611": (0, 2500), "2641": (250, 0), "3001": (0, 10000)}
     assert payload["settlement_shaped_entries"] == []
     assert payload["source_type_counts"] == {"invoice_created": 1, "bank_transaction": 1}
 
@@ -170,7 +124,7 @@ class TestGetVatDeclarationTotals:
     await entry(session, s, 3, [("2611", 0, 100), (BALANCING, 100, 0)], on=date(2026, 6, 30))
 
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload)["2611"] == (0, 100)
+    assert balances(payload)["2611"] == (0, 100)
     assert payload["source_type_counts"] == {"manual": 1}
 
   async def test_excludes_tagged_vat_settlement_entries_from_totals_without_shaping_them(self, session: AsyncSession) -> None:
@@ -180,7 +134,7 @@ class TestGetVatDeclarationTotals:
     await entry(session, s, 2, [("2611", 2500, 0), ("2650", 0, 2500)], source_type="vat_settlement")
 
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload)["2611"] == (0, 2500)
+    assert balances(payload)["2611"] == (0, 2500)
     assert payload["settlement_shaped_entries"] == []
     # The metadata scan always counted tagged settlements: preserved.
     assert payload["source_type_counts"] == {"invoice_created": 1, "vat_settlement": 1}
@@ -194,7 +148,7 @@ class TestGetVatDeclarationTotals:
 
     payload = await totals_of(session, s.company_id)
     # Without the shape exclusion every ruta reads 0 after the settlement. Its 2650 line is excluded with the rest of it.
-    assert by_account(payload) == {"2611": (0, 2500), "2641": (1000, 0), "3001": (0, 10000)}
+    assert balances(payload) == {"2611": (0, 2500), "2641": (1000, 0), "3001": (0, 10000)}
     assert payload["settlement_shaped_entries"] == [
       {"id": str(shaped), "status": "posted", "entry_date": "2026-03-31", "source_type": "manual", "voucher_series": "A", "voucher_number": 2}
     ]
@@ -206,7 +160,7 @@ class TestGetVatDeclarationTotals:
     await entry(session, s, 2, [("2611", 0, 100), ("2650", 100, 0)], source_type="storno")
 
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload)["2611"] == (0, 100)
+    assert balances(payload)["2611"] == (0, 100)
     assert [e["source_type"] for e in payload["settlement_shaped_entries"]] == ["storno"]
 
   async def test_leaves_an_opening_balance_on_the_periods_first_day_out(self, session: AsyncSession) -> None:
@@ -216,7 +170,7 @@ class TestGetVatDeclarationTotals:
     await entry(session, s, 1, [("2641", 500, 0), ("2650", 0, 300), ("1930", 0, 200)], source_type="opening_balance", on=START)
 
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload) == {}
+    assert balances(payload) == {}
     assert payload["settlement_shaped_entries"] == []
     # Still a verifikat of the period.
     assert payload["source_type_counts"] == {"opening_balance": 1}
@@ -228,7 +182,7 @@ class TestGetVatDeclarationTotals:
     await entry(session, s, 2, [("2650", 75, 0), ("1930", 0, 75)], source_type="bank_transaction")
 
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload) == {"2611": (0, 100), "2650": (75, 0)}
+    assert balances(payload) == {"2611": (0, 100), "2650": (75, 0)}
     assert payload["settlement_shaped_entries"] == []
 
   async def test_includes_the_cash_method_cut_off_but_excludes_the_vandning_its_marker_names(self, session: AsyncSession) -> None:
@@ -242,7 +196,7 @@ class TestGetVatDeclarationTotals:
     await mark_cutoff_entry(session, s, "receivable_reversal", reversal)
 
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload)["2618"] == (0, 250)
+    assert balances(payload)["2618"] == (0, 250)
     assert payload["source_type_counts"] == {"year_end": 2}
 
   async def test_counts_an_unmarked_year_end_entry_even_with_the_old_cut_off_wording(self, session: AsyncSession) -> None:
@@ -257,7 +211,7 @@ class TestGetVatDeclarationTotals:
       source_id=s.fiscal_period_id,
       description="Vändning kundfordringar bokslut (kontantmetoden)",
     )
-    assert by_account(await totals_of(session, s.company_id))["2618"] == (250, 0)
+    assert balances(await totals_of(session, s.company_id))["2618"] == (250, 0)
 
   async def test_counts_a_per_invoice_kontantmetod_carry_and_its_storno_nets_it_out(self, session: AsyncSession) -> None:
     """Årsomföring (20261018131100, #3440): the carry is the invoice's booking in the final period of the closed year, so
@@ -265,14 +219,14 @@ class TestGetVatDeclarationTotals:
     company = await seed_cash_company(session)
     kept = await insert_customer_invoice(session, company)
     await carry_customer_invoice(session, company, kept)
-    totals = by_account(await totals_of(session, company.company_id))
+    totals = balances(await totals_of(session, company.company_id))
     assert totals["3001"] == (0, 1000)
     assert totals["2611"] == (0, 250)
 
     undone = await insert_customer_invoice(session, company)
     carry = await carry_customer_invoice(session, company, undone)
     await storno_entry(session, company, carry)
-    assert by_account(await totals_of(session, company.company_id))["2611"] == (250, 500)
+    assert balances(await totals_of(session, company.company_id))["2611"] == (250, 500)
 
   async def test_scopes_everything_to_the_requested_company(self, session: AsyncSession) -> None:
     a = await seed_company(session)
@@ -281,7 +235,7 @@ class TestGetVatDeclarationTotals:
     await entry(session, b, 1, [("2611", 0, 999), (BALANCING, 999, 0)])
 
     payload = await totals_of(session, a.company_id)
-    assert by_account(payload)["2611"] == (0, 100)
+    assert balances(payload)["2611"] == (0, 100)
     assert payload["source_type_counts"] == {"manual": 1}
 
   async def test_returns_empty_sections_for_a_company_without_entries(self, session: AsyncSession) -> None:
@@ -334,7 +288,7 @@ class TestAgreesWithAccountedsSql:
     await session.execute(mark, {"c": s.company_id, "je": marked, "a": "not_momsredovisning", "u": s.user_id, "at": datetime(2026, 4, 1, tzinfo=UTC)})
     payload = await totals_of(session, s.company_id)
     assert payload["settlement_shaped_entries"] == []
-    assert by_account(payload)["2611"] == (100, 100)
+    assert balances(payload)["2611"] == (100, 100)
     await session.execute(mark, {"c": s.company_id, "je": marked, "a": "withdrawn", "u": s.user_id, "at": datetime(2026, 4, 2, tzinfo=UTC)})
     assert (await totals_of(session, s.company_id))["settlement_shaped_entries"] == before
 
@@ -343,12 +297,12 @@ class TestAgreesWithAccountedsSql:
     ib = await entry(session, s, 1, [("2641", 500, 0), ("2650", 0, 500)], source_type="opening_balance", on=date(2026, 5, 1))
     payload = await totals_of(session, s.company_id)
     assert payload["counted_opening_balances"] == [{"id": str(ib), "status": "posted", "entry_date": "2026-05-01"}]
-    assert by_account(payload) == {"2641": (500, 0), "2650": (0, 500)}
+    assert balances(payload) == {"2641": (500, 0), "2650": (0, 500)}
 
     await entry(session, s, 2, [("2611", 0, 100), (BALANCING, 100, 0)], on=date(2026, 3, 1))
     payload = await totals_of(session, s.company_id)
     assert payload["counted_opening_balances"] == []
-    assert by_account(payload) == {"2611": (0, 100)}
+    assert balances(payload) == {"2611": (0, 100)}
 
   async def test_leaves_the_posted_bokslut_out(self, session: AsyncSession) -> None:
     s = await seed_company(session)
@@ -356,7 +310,7 @@ class TestAgreesWithAccountedsSql:
     closing = await entry(session, s, 2, [("3001", 1000, 0), (BALANCING, 0, 1000)], source_type="year_end", on=END)
     await session.execute(text("UPDATE fiscal_periods SET closing_entry_id = :je WHERE id = :fp"), {"je": closing, "fp": s.fiscal_period_id})
     payload = await totals_of(session, s.company_id)
-    assert by_account(payload) == {"3001": (0, 1000)}
+    assert balances(payload) == {"3001": (0, 1000)}
     assert payload["source_type_counts"] == {"manual": 1}
 
   async def test_reads_a_sale_an_invoice_deferred_with_moms_as_the_sale(self, session: AsyncSession) -> None:
@@ -388,7 +342,7 @@ class TestAgreesWithAccountedsSql:
       """),
       {"u": company.user_id, "c": company.company_id, "invoice": invoice, "item": item, "origin": origin},
     )
-    assert by_account(await totals_of(session, company.company_id)) == {"2611": (0, 75), "3001": (0, 300)}
+    assert balances(await totals_of(session, company.company_id)) == {"2611": (0, 75), "3001": (0, 300)}
 
   async def test_a_signed_in_user_reads_only_a_company_of_theirs(self, session: AsyncSession) -> None:
     """The SQL was SECURITY INVOKER: under RLS an outsider got an empty answer."""
@@ -400,5 +354,5 @@ class TestAgreesWithAccountedsSql:
       own = await get_vat_declaration_totals(session, s.company_id, *arguments)
     async with as_user(session, outsider.user_id, outsider.company_id):
       foreign = await get_vat_declaration_totals(session, s.company_id, *arguments)
-    assert by_account(own) == {"2611": (0, 100)}
+    assert balances(own) == {"2611": (0, 100)}
     assert (foreign["totals"], foreign["source_type_counts"]) == ([], {})

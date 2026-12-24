@@ -1,7 +1,7 @@
 """Shared fixtures for the VAT tests: a company in the migrated database with the settings, räkenskapsår and deadlines a test
 names, where Accounted's tests queued a mocked Supabase client."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -11,11 +11,15 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.common.route_context import request_user
+from api.invoices import service as invoices_service
 from api.models.user import User
 from api.onboarding import service as onboarding
+from api.tax import service as tax_service
+from api.tests.fixtures.scratch import scratch_database
 from api.tests.ledger.owner_fakes import guard_sandbox
 from api.tests.parties.owner_fakes import fake_if_stubbed
 from api.tests.tenancy.conftest import make_company
+from api.tests.vat import twins
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -116,6 +120,22 @@ async def broken(make_filer: MakeFiler) -> Filer:
 @pytest.fixture(autouse=True)
 def _sandbox_guard(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, onboarding, "guard_sandbox", guard_sandbox)
+
+
+@pytest_asyncio.fixture
+async def accounted_sql(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  """Accounted's VAT functions as pg_temp twins (twins.py). The two helpers other modules own, tax's
+  skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares, answer from them while they are stubs."""
+  await twins.create_twins(session)
+  fake_if_stubbed(monkeypatch, tax_service, "skattekonto_shape_accounts", twins.skattekonto_shape_accounts)
+  fake_if_stubbed(monkeypatch, invoices_service, "vat_invoice_deferral_shares", twins.vat_invoice_deferral_shares)
+
+
+@pytest.fixture(scope="module")
+def scratch_url(worker_id: str) -> Iterator[str]:
+  """A database of the module's own, for transactions that really commit and overlap."""
+  with scratch_database(worker_id, "vat") as url:
+    yield url
 
 
 async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
