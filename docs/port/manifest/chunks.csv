@@ -731,7 +731,7 @@ salary.delta.11,salary,delta,3,14,3398,src/lib/salary/__tests__/scenarios/law-ba
 salary.delta.12,salary,delta,3,17,3450,src/lib/salary/__tests__/vacation-ledger.test.ts,src/lib/salary/calculated-line-items.ts,done,"all 17 rows closed over three parts (16 done, absence-calculator.ts dropped with upstream)"
 salary.delta.13,salary,delta,3,19,3444,src/lib/salary/calculation-engine.ts,src/lib/salary/mark-paid.ts,done,"all 19 rows closed (part 1: 6, part 2: 7, part 3: 6); expense-claim-payout-state.ts and its test (salary.api.11) ported early"
 salary.delta.14,salary,delta,3,31,3155,src/lib/salary/next-run-period.ts,src/lib/salary/recurring-lines.ts,done,"all 31 rows closed (part 1: 10, part 2: 21)"
-salary.delta.15,salary,delta,3,6,3192,src/lib/salary/register-locks.ts,src/lib/salary/salary-entries.ts,todo,
+salary.delta.15,salary,delta,3,6,3192,src/lib/salary/register-locks.ts,src/lib/salary/salary-entries.ts,done,"all 6 rows closed (part 1: 1, part 2: 4, part 3: 1)"
 salary.delta.16,salary,delta,3,15,1769,src/lib/salary/semesterberedning.ts,agi.submitted,todo,
 import_export.delta.01,import_export,delta,5,1,6,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,todo,
 mcp.delta.01,mcp,delta,6,1,22,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,todo,

@@ -33,6 +33,7 @@ from api.money import to_double
 from api.salary import salary_entries
 from api.salary.benefit_payments import BENEFIT_ITEM_TYPES
 from api.salary.salary_entries import (
+  MissingSlpRateError,
   SalaryEntriesError,
   SalaryRunPartiallyBookedError,
   build_salary_run_entry_lines,
@@ -687,6 +688,13 @@ class TestDimensionsPropagation:
     assert amount(lines_on(pension, "7533")[0]["debit_amount"]) == 513.34
     assert amount(lines_on(pension, "2514")[0]["credit_amount"]) == 513.34
     assert_balanced(pension)
+
+  @pytest.mark.asyncio
+  async def test_a_lonevaxling_run_without_a_frozen_slp_rate_is_refused_before_the_period_is_looked_up(self, booking: Booking) -> None:
+    run = booking.run([make_employee(line_items=[item("gross_deduction_pension", -2000, "7218", gross=True)])])
+    with pytest.raises(MissingSlpRateError, match="missing the SLP rate"):
+      await booking.book({**run, "calculation_params": None, "payment_date": "1999-06-25"})
+    assert booking.drafted == []
 
   @pytest.mark.asyncio
   async def test_rejects_an_invalid_bag_coerce_gate_rather_than_booking_junk_keys(self, booking: Booking) -> None:

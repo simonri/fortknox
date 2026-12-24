@@ -529,6 +529,7 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   the one this booking would post is adopted, never posted again; one that matches nothing stops the booking with
   SalaryRunPartiallyBookedError. A run calculated under 'remeasure' books the semesterlöneskuld remeasurement instead of
   the accrual and stores the frozen calculation as its underlag. Returns {salaryEntry, avgifterEntry, vacationEntry, pensionEntry}."""
+  posting_run = _resolve_lone_vaxling_pension(run)
   entry_date = run["payment_date"]
   fiscal_period_id = await find_fiscal_period(session, company_id, entry_date)
   if not fiscal_period_id:
@@ -542,7 +543,7 @@ async def create_salary_run_entries(session: AsyncSession, company_id: Any, user
   remeasure = await plan_run_vacation_remeasure(session, company_id, run) if run_remeasures_vacation_liability(run.get("calculation_params")) else None
 
   # The line sets come from the builder the preview renders, so what the user approved on screen is what posts.
-  built = build_salary_run_entry_lines(run, desc, bank_account, remeasure["lines"] if remeasure is not None else None)
+  built = build_salary_run_entry_lines(posting_run, desc, bank_account, remeasure["lines"] if remeasure is not None else None)
   await _activate_salary_accounts(session, company_id, user_id, built)
 
   vouchers: list[dict[str, Any]] = []
