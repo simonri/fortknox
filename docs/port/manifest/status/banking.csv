@@ -852,7 +852,7 @@ files,src/lib/cash-accounts/twins.ts,done,ported early by banking.delta.09: serv
 stubs,web:apps/web/src/lib/cash-accounts/primary.ts paymentBankRow,done,ported by banking.delta.09
 files,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_attest.py
 tests,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py)
-files,src/lib/payments/bank-days.ts,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
+files,src/lib/payments/bank-days.ts,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py; also web: apps/web/src/lib/payments/bank-days.ts with its suite (banking.web.10)
 files,src/lib/payments/__tests__/bank-days.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_payments_bank_days.py
 tests,src/lib/payments/__tests__/bank-days.test.ts,done,ported early by banking.delta.09: cases 10/10 (test_payments_bank_days.py)
 files,src/lib/transactions/invoice-match-side.ts,done,ported early by banking.delta.09: services/api/src/api/transactions/invoice_match_side.py
@@ -1819,3 +1819,12 @@ stubs,web:apps/web/src/components/payments/BankPaymentsAllowance.tsx,done,bankin
 stubs,web:apps/web/src/components/banks/BankMark.tsx,done,banking.web.09 part 2: checked against the pin
 stubs,web:apps/web/src/lib/payments/orders/status.ts paymentOrderWaitsFor,done,"banking.web.09 part 2: kept as the web copy, with the statuses beside it"
 chunks,banking.web.09,done,all file rows closed in two parts
+files,src/components/payments/PayDeclarationViaBankButton.tsx,done,"banking.web.10 part 1: apps/web/src/components/payments/PayDeclarationViaBankButton.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; cases in pay-via-bank.test.tsx"
+files,src/components/payments/PaySkattekontoViaBankDialog.tsx,done,"banking.web.10 part 1: apps/web/src/components/payments/PaySkattekontoViaBankDialog.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; cases in pay-via-bank.test.tsx"
+files,src/components/payments/PayViaBankDialog.tsx,done,"banking.web.10 part 1: apps/web/src/components/payments/PayViaBankDialog.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's; cases in pay-via-bank.test.tsx"
+files,src/components/payments/PaymentAccountPicker.tsx,done,"banking.web.10 part 1 (listed for part 2; the dialogs need it): apps/web/src/components/payments/PaymentAccountPicker.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/payments/PaymentsVerificationLine.tsx,done,"banking.web.10 part 1 (listed for part 2; the dialogs need it): apps/web/src/components/payments/PaymentsVerificationLine.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/payments/bank-payment-dialog.tsx,done,"ported early by banking.web.10: apps/web/src/components/payments/bank-payment-dialog.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/payments/payment-account-choice.ts,done,"ported early by banking.web.10: apps/web/src/components/payments/payment-account-choice.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/payments/__tests__/payment-account-choice.test.ts,done,ported early by banking.web.10: apps/web/src/components/payments/payment-account-choice.test.ts (vitest)
+tests,src/components/payments/__tests__/payment-account-choice.test.ts,done,ported early by banking.web.10: apps/web/src/components/payments/payment-account-choice.test.ts (vitest); cases 7/7

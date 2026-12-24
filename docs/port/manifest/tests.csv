@@ -1125,7 +1125,7 @@ src/components/payments/__tests__/bank-held-payments-client.test.ts,test,banking
 src/components/payments/__tests__/bank-silent.test.ts,test,banking,5,46,done,ported early by banking.web.09: cases 5/5 (vitest: apps/web/src/components/payments/bank-silent.test.ts)
 src/components/payments/__tests__/follow-up-delay.test.ts,test,banking,2,19,done,ported early by banking.web.09: cases 2/2 (vitest: apps/web/src/components/payments/follow-up-delay.test.ts)
 src/components/payments/__tests__/invoice-document-preview.test.ts,test,banking,4,111,done,ported early by banking.web.09: cases 4/4 (vitest: apps/web/src/components/payments/invoice-document-preview.test.ts)
-src/components/payments/__tests__/payment-account-choice.test.ts,test,banking,7,52,todo,
+src/components/payments/__tests__/payment-account-choice.test.ts,test,banking,7,52,done,ported early by banking.web.10: apps/web/src/components/payments/payment-account-choice.test.ts (vitest); cases 7/7
 src/components/payments/__tests__/provider-code-text.test.ts,test,banking,5,83,done,ported early by banking.web.09: cases 5/5 (vitest: apps/web/src/components/payments/provider-code-text.test.ts)
 src/components/payments/__tests__/refused-start.test.ts,test,banking,3,32,done,ported early by banking.web.09: cases 3/3 (vitest: apps/web/src/components/payments/refused-start.test.ts)
 src/components/payments/__tests__/sign-again.test.ts,test,banking,4,28,done,ported early by banking.web.09: cases 4/4 (vitest: apps/web/src/components/payments/sign-again.test.ts)
