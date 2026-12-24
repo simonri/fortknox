@@ -43,7 +43,7 @@ def _blanketter_sru(declaration: Mapping[str, Any], now: datetime, identity12: s
   end = declaration["fiscalYear"]["end"]
   ink2, ink2s = declaration["ink2"], declaration["ink2s"]
   blocks: list[tuple[str, Mapping[str, Any], list[str]]] = [
-    ("INK2", ink2, _fields(ink2, _INK2_FIELDS)),
+    ("INK2", ink2, _fields(ink2, [code for code in _INK2_FIELDS if ink2[code] > 0])),
     ("INK2R", ink2, _fields(declaration["ink2r"], (*INK2R_ASSET_CODES, *INK2R_EQUITY_LIABILITY_CODES, *INK2R_INCOME_CODES))),
     ("INK2S", ink2s, _fields(ink2s, _INK2S_FIELDS)),
   ]

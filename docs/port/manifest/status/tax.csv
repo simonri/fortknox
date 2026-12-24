@@ -130,3 +130,8 @@ stubs,api.reports.service.sru_amount,done,ported by tax.api.01: api.tax.sru.form
 stubs,api.tax.service.build_info_sru,done,ported by tax.api.01: api.tax.sru.envelope.build_info_sru
 stubs,api.tax.service.generate_sru_submission,done,ported by tax.api.01: api.tax.ink2.sru_generator.generate_sru_submission
 chunks,tax.api.01,done,
+files,src/lib/reports/ink2/official-ink2s-fields.json,done,services/api/src/api/tax/ink2/official_ink2s_fields.json (same data)
+files,src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
+files,src/lib/reports/ink2/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
+tests,src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
+tests,src/lib/reports/ink2/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)

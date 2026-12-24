@@ -4283,12 +4283,12 @@ src/lib/reports/__tests__/zip-writer.test.ts,test,reports,10,143,todo,
 src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,tax,52,1142,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
 src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,tax,53,413,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
 src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,tax,5,123,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
-src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,tax,3,116,todo,
+src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,tax,3,116,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
 src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,tax,14,166,todo,
 src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,tax,4,47,todo,
 src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,test,tax,6,65,todo,
 src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,tax,14,168,todo,
-src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,tax,26,418,todo,
+src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,tax,26,418,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
 src/lib/reports/ink3/__tests__/account-mapping.test.ts,test,reports,7,116,todo,
 src/lib/reports/ink3/__tests__/field-table.test.ts,test,reports,16,182,todo,
 src/lib/reports/ink3/__tests__/generate.test.ts,test,reports,9,200,todo,

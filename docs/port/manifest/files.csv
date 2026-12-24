@@ -9872,17 +9872,17 @@ src/lib/reports/income-statement.ts,lib,api,274,reports,reports.api.05,todo,
 src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,api,1142,tax,tax.api.01,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
 src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,api,413,tax,tax.api.01,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
 src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,api,123,tax,tax.api.01,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
-src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,api,116,tax,tax.api.02,todo,
+src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,test,api,116,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
 src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,test,api,166,tax,tax.api.04,todo,
 src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,test,api,47,tax,tax.api.04,todo,
 src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,test,api,65,tax,tax.api.04,todo,
 src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,api,168,tax,tax.api.04,todo,
-src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,api,418,tax,tax.api.02,todo,
+src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,api,418,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
 src/lib/reports/ink2/account-mappings.ts,lib,api,788,tax,tax.api.01,done,services/api/src/api/tax/ink2/account_mappings.py; parity fixture tax/ink2_tables
 src/lib/reports/ink2/corporate-tax.ts,lib,api,21,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/ink2/corporate_tax.py
 src/lib/reports/ink2/ink2-engine.ts,lib,api,707,tax,tax.api.01,done,services/api/src/api/tax/ink2/engine.py (reads in ink2/repository.py); parity fixture tax/ink2_declaration
 src/lib/reports/ink2/official-ink2r-coupling.json,lib,api,721,tax,tax.api.02,done,ported early by tax.api.01: services/api/src/api/tax/ink2/official_ink2r_coupling.json (same data
-src/lib/reports/ink2/official-ink2s-fields.json,lib,api,263,tax,tax.api.02,todo,
+src/lib/reports/ink2/official-ink2s-fields.json,lib,api,263,tax,tax.api.02,done,services/api/src/api/tax/ink2/official_ink2s_fields.json (same data)
 src/lib/reports/ink2/periodiseringsfond-cohort.ts,lib,api,18,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/ink2/periodiseringsfond_cohort.py
 src/lib/reports/ink2/periodiseringsfond-uppraekning.ts,lib,api,239,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/ink2/periodiseringsfond_uppraekning.py (load_tax_year_spans is Ink2Repository.tax_year_spans); parity fixture tax/ink2_declaration
 src/lib/reports/ink2/prior-year-deficit.ts,lib,api,54,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/ink2/prior_year_deficit.py; parity fixture tax/ink2_declaration
