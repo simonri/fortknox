@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  paymentsConnectionRow,
   type PaymentsConnectionAnswer,
   type PaymentsConnectionRow,
+  paymentsConnectionRow,
 } from "./connection-row";
 
 type Reason = NonNullable<PaymentsConnectionAnswer["reason"]>;
@@ -27,31 +27,44 @@ describe("paymentsConnectionRow", () => {
   });
 
   it("keeps the row, pointing at the subscription, when a paid plan is all that is missing", () => {
-    expect(paymentsConnectionRow({ available: false, reason: "subscription" })).toBe(
-      "subscription",
-    );
+    expect(
+      paymentsConnectionRow({ available: false, reason: "subscription" }),
+    ).toBe("subscription");
   });
 
   it.each(REASONS)("reads %s as the row its reason leads to", (reason) => {
-    expect(paymentsConnectionRow({ available: false, reason })).toBe(ROW_BY_REASON[reason]);
+    expect(paymentsConnectionRow({ available: false, reason })).toBe(
+      ROW_BY_REASON[reason],
+    );
   });
 
   it("is hidden when the answer could not be read or carries no reason", () => {
     expect(paymentsConnectionRow(null)).toBe("hidden");
-    expect(paymentsConnectionRow({ available: false, reason: null })).toBe("hidden");
+    expect(paymentsConnectionRow({ available: false, reason: null })).toBe(
+      "hidden",
+    );
   });
 
   it("never points a self-host at a subscription: its plan is the connector, not a card", () => {
     expect(
-      paymentsConnectionRow({ available: false, reason: "subscription" }, { selfHosted: true }),
+      paymentsConnectionRow(
+        { available: false, reason: "subscription" },
+        { selfHosted: true },
+      ),
     ).toBe("hidden");
-    expect(paymentsConnectionRow({ available: true, reason: null }, { selfHosted: true })).toBe(
-      "on",
-    );
+    expect(
+      paymentsConnectionRow(
+        { available: true, reason: null },
+        { selfHosted: true },
+      ),
+    ).toBe("on");
     for (const reason of REASONS) {
-      expect(paymentsConnectionRow({ available: false, reason }, { selfHosted: true })).toBe(
-        "hidden",
-      );
+      expect(
+        paymentsConnectionRow(
+          { available: false, reason },
+          { selfHosted: true },
+        ),
+      ).toBe("hidden");
     }
   });
 });

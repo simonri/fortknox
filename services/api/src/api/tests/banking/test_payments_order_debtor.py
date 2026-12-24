@@ -68,6 +68,7 @@ class TestResolveDebtor:
     assert self.bic(outside, {"bank_name": "Sparbanken Test", "bic": " testses1 "}) == "TESTSES1"
     assert self.bic(outside, {"bank_name": "Sparbanken Test", "bic": "NOT A BIC"}) == "SWEDSESS"
     assert self.bic(ACCOUNT, {"bank_name": "SEB", "bic": "ESSESESS"}) == "ESSESESS"
+    assert self.bic(ACCOUNT, {"bank_name": "SEB", "bic": "TESTSES1"}) == "TESTSES1"
 
   def test_refuses_an_account_at_a_bank_the_provider_does_not_pay_from_by_its_connections_bic(self) -> None:
     svea = {**ACCOUNT, "iban": SVEA_IBAN}
