@@ -10050,7 +10050,7 @@ src/lib/salary/__tests__/pain001.test.ts,test,api,434,salary,salary.api.05,done,
 src/lib/salary/__tests__/payout-date.test.ts,test,api,82,salary,salary.api.12,todo,
 src/lib/salary/__tests__/payroll-config.test.ts,test,api,62,salary,salary.api.05,done,services/api/src/api/tests/salary/test_payroll_config.py
 src/lib/salary/__tests__/payroll-fake-db.ts,test,api,446,salary,salary.delta.07,replaced,"an in-memory stand-in for Supabase, no cases of its own: the suites that use it run on real Postgres rows (api.tests.salary.conftest)"
-src/lib/salary/__tests__/payroll-fixtures.ts,test,api,223,salary,salary.delta.07,replaced,"builders of rows for the in-memory Supabase, no cases of its own: the suites that use it insert real rows (api.tests.salary.conftest) and read the seeded 2026 salary_payroll_config row; its Skatteverket answer is the bundled 2026 tables, which the offline fetch falls back to"
+src/lib/salary/__tests__/payroll-fixtures.ts,test,api,223,salary,salary.delta.07,done,"services/api/src/api/tests/salary/payroll_fixtures.py (builders, the Skatteverket stand-in serving the bundled tables, and PayrollDb: real Postgres rows under the names the fixtures give)"
 src/lib/salary/__tests__/payslip-calendar.test.ts,test,api,131,salary,salary.api.05,done,apps/web/src/lib/salary/payslip-calendar.test.ts (vitest) + services/api/src/api/tests/salary/test_web_salary_contract.py
 src/lib/salary/__tests__/payslip-line-flags.test.ts,test,api,168,salary,salary.delta.07,done,services/api/src/api/tests/salary/test_payslip_line_flags.py
 src/lib/salary/__tests__/payslip-line-sign.test.ts,test,api,174,salary,salary.delta.07,done,services/api/src/api/tests/salary/test_payslip_line_sign.py
@@ -10067,10 +10067,10 @@ src/lib/salary/__tests__/recurring-lines.test.ts,test,api,107,salary,salary.api.
 src/lib/salary/__tests__/regional-support.test.ts,test,api,98,salary,salary.api.12,todo,
 src/lib/salary/__tests__/register-locks.test.ts,test,api,1265,salary,salary.api.06,done,services/api/src/api/tests/salary/test_register_locks.py; at f55bc8614 by salary.delta.08
 src/lib/salary/__tests__/run-calculation-effective.test.ts,test,api,386,salary,salary.delta.08,done,services/api/src/api/tests/salary/test_run_calculation_effective.py
-src/lib/salary/__tests__/run-calculation-golden.test.ts,test,api,846,salary,salary.delta.08,todo,expected values ready: tests/parity/salary/run_calculation_golden.expected.json.gz (salary.delta.04)
-src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,api,126,salary,salary.delta.08,todo,
-src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,api,181,salary,salary.delta.08,todo,
-src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,api,548,salary,salary.delta.08,todo,
+src/lib/salary/__tests__/run-calculation-golden.test.ts,test,api,846,salary,salary.delta.08,done,services/api/src/api/tests/salary/test_run_calculation_golden.py
+src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,api,126,salary,salary.delta.08,done,services/api/src/api/tests/salary/test_run_calculation_hourly_sick.py
+src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,api,181,salary,salary.delta.08,done,services/api/src/api/tests/salary/test_run_calculation_hourly_total.py
+src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,api,548,salary,salary.delta.08,done,services/api/src/api/tests/salary/test_run_calculation_late_days.py
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,api,64,salary,salary.api.07,done,services/api/src/api/tests/salary/test_run_calculate_route.py (ported early by salary.api.01)
 src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,test,api,175,salary,salary.delta.09,todo,
 src/lib/salary/__tests__/run-calculation-procentregel-absence.test.ts,test,api,155,salary,salary.delta.09,todo,
@@ -10103,7 +10103,7 @@ src/lib/salary/__tests__/semesterberedning.engine-input.json,test,api,152,salary
 src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,api,269,salary,salary.delta.11,todo,
 src/lib/salary/__tests__/semesterberedning.test.ts,test,api,670,salary,salary.api.08,delta,delta b0b481b9d..f55bc8614: +233/-3; services/api/src/api/tests/salary/test_semesterberedning.py
 src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,api,516,salary,salary.delta.11,todo,
-src/lib/salary/__tests__/shift-premium-engine.test.ts,test,api,423,salary,salary.api.08,delta,delta b0b481b9d..f55bc8614: +6/-0; services/api/src/api/tests/salary/test_shift_premium_engine.py
+src/lib/salary/__tests__/shift-premium-engine.test.ts,test,api,423,salary,salary.api.08,done,services/api/src/api/tests/salary/test_shift_premium_engine.py; at f55bc8614 by salary.delta.08
 src/lib/salary/__tests__/shift-premium-rules.test.ts,test,api,354,salary,salary.api.12,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,api,57,salary,salary.api.08,done,services/api/src/api/tests/salary/test_tax_column.py
 src/lib/salary/__tests__/tax-tables.test.ts,test,api,474,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +54/-0; services/api/src/api/tests/salary/test_tax_tables.py (ported early by salary.api.01)
@@ -10152,7 +10152,7 @@ src/lib/salary/correct-run.ts,lib,api,705,salary,salary.api.03,done,ported early
 src/lib/salary/create-run.ts,lib,api,249,salary,salary.api.03,done,"services/api/src/api/salary/create_run.py; at f55bc8614, ported early by salary.delta.03"
 src/lib/salary/declared-avgifter.ts,lib,api,354,salary,salary.api.03,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines); also web at f55bc8614: apps/web/src/lib/salary/declared-avgifter.ts; ported early by salary.delta.05 at f55bc8614 (declared_avgifter_for_run, declared_avgifter_rows_for_run)"
 src/lib/salary/delete-run.ts,lib,api,87,salary,salary.api.11,done,ported early by salary.delta.02: services/api/src/api/salary/delete_run.py
-src/lib/salary/derive-absence-line-items.ts,lib,api,1221,salary,salary.api.04,delta,"delta b0b481b9d..f55bc8614: +658/-183; ported early by salary.api.01: services/api/src/api/salary/derive_absence_line_items.py (parity: derive_absence, sjukloneperioder); pure derivation at f55bc8614 since salary.delta.06 (loadRunAbsence, deriveEmployeeAbsence, lateAbsenceRefusal open)"
+src/lib/salary/derive-absence-line-items.ts,lib,api,1221,salary,salary.api.04,done,"services/api/src/api/salary/derive_absence_line_items.py; ported early by salary.api.01; pure derivation at f55bc8614 since salary.delta.06, loadRunAbsence, lateAbsenceRefusal and deriveEmployeeAbsence since salary.delta.08"
 src/lib/salary/deviation-period.ts,lib,api,291,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/deviation_period.py; also web: apps/web/src/lib/salary/deviation-period.ts (monthWindow, runDeviationWindow, hasCustomDeviationWindow); at f55bc8614 by salary.delta.06"
 src/lib/salary/effective-figures-schema.ts,lib,api,23,salary,salary.api.11,todo,
 src/lib/salary/effective-figures.ts,lib,api,150,salary,salary.api.11,todo,partly ported early by salary.delta.02: services/api/src/api/salary/effective_figures.py; open: declaredAvgifterNote
@@ -10251,7 +10251,7 @@ src/lib/salary/recurring-lines.ts,lib,api,69,salary,salary.api.06,done,"services
 src/lib/salary/refresh-run-totals.ts,lib,api,65,salary,salary.api.12,done,services/api/src/api/salary/refresh_run_totals.py; ported early by salary.delta.02
 src/lib/salary/regional-support.ts,lib,api,111,salary,salary.api.12,done,"ported early by salary.delta.05: services/api/src/api/salary/regional_support.py; also web: apps/web/src/lib/salary/regional-support.ts (salary.delta.04, RunEmployeesTable)"
 src/lib/salary/register-locks.ts,lib,api,973,salary,salary.api.06,delta,delta b0b481b9d..f55bc8614: +911/-130; ported early by salary.api.01: services/api/src/api/salary/register_locks.py; the head port is in place (salary.delta.01); the previous pin's lock removed by salary.delta.08; nothing known open
-src/lib/salary/run-calculation.ts,lib,api,1767,salary,salary.api.07,delta,"delta b0b481b9d..f55bc8614: +1087/-398; ported early by salary.api.01: services/api/src/api/salary/run_calculation.py; salary.delta.02 added message_sv/message_en to its result; the rest of the diff is open; salary.delta.06 added the pay-type switch (crm#1337) and premiumPayBasis; salary.delta.07 added the flags by type (manual and recurring rows, stored right again) and the recurring text rows; salary.delta.08 added the effective avgifter and employer cost, the unreadable personnummer and salary_type on the row write, now last"
+src/lib/salary/run-calculation.ts,lib,api,1767,salary,salary.api.07,done,services/api/src/api/salary/run_calculation.py; ported early by salary.api.01; whole at f55bc8614 since salary.delta.08
 src/lib/salary/run-employees.ts,lib,api,603,salary,salary.api.07,done,services/api/src/api/salary/run_employees.py; at f55bc8614; ported early by salary.delta.02
 src/lib/salary/run-row-vacation.ts,lib,api,36,salary,salary.api.12,done,ported early by salary.delta.04: apps/web/src/lib/salary/run-row-vacation.ts (only RunEmployeesTable reads it)
 src/lib/salary/run-status-display.ts,lib,api,27,salary,salary.api.12,todo,
@@ -10261,7 +10261,7 @@ src/lib/salary/run-verifikat-reversal.ts,lib,api,84,salary,salary.api.12,todo,
 src/lib/salary/salary-entries.ts,lib,api,1287,salary,salary.api.07,delta,delta b0b481b9d..f55bc8614: +297/-128; ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch); salary.delta.02 skips text rows in the salary lines; salary.delta.03 books the remeasurement lines under 'remeasure' (not the stored underlag); the rest of the diff is open
 src/lib/salary/sammaloneregeln-kollektivavtal-record.ts,lib,api,155,salary,salary.api.12,done,ported early by salary.delta.01: services/api/src/api/salary/sammaloneregeln_kollektivavtal_record.py
 src/lib/salary/semesterberedning.ts,lib,api,811,salary,salary.api.08,delta,delta b0b481b9d..f55bc8614: +259/-99; services/api/src/api/salary/semesterberedning.py (dayValueSek ported early by salary.api.04; preview/commit year close and bookedVacationBalances here); dayValueSek at f55bc8614 by salary.delta.06 (the year close passes no day-value policy yet)
-src/lib/salary/shift-premium-engine.ts,lib,api,535,salary,salary.api.08,delta,delta b0b481b9d..f55bc8614: +279/-63; ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso); premiumPayBasis ported early by salary.delta.06
+src/lib/salary/shift-premium-engine.ts,lib,api,535,salary,salary.api.08,done,services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso); ported early by salary.api.01; at f55bc8614 since salary.delta.08 (parity: compute_premium_lines)
 src/lib/salary/shift-premium-rules.ts,lib,api,435,salary,salary.api.12,todo,
 src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); also web: apps/web/src/lib/salary/tax-column.ts (salary.web.01, EmployeeTaxCard)"
 src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables_fallback.py, generated by docs/port/tools/gen_salary_tax_tables_fallback.py (parity: tax_tables_fallback, the whole table)"
@@ -10270,7 +10270,7 @@ src/lib/salary/text-rows.ts,lib,api,181,salary,salary.api.12,done,"ported early 
 src/lib/salary/update-run.ts,lib,api,247,salary,salary.api.10,done,"services/api/src/api/salary/update_run.py; at f55bc8614, ported early by salary.delta.02"
 src/lib/salary/vacation-balance.ts,lib,api,165,salary,salary.api.12,todo,
 src/lib/salary/vacation-category.ts,lib,api,215,salary,salary.api.10,delta,"delta b0b481b9d..f55bc8614: +34/-17; ported early by salary.api.01: services/api/src/api/salary/vacation_category.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/vacation-category.ts (keep ""also web"" when closing)"
-src/lib/salary/vacation-days-pay.ts,lib,api,645,salary,salary.api.13,todo,
+src/lib/salary/vacation-days-pay.ts,lib,api,645,salary,salary.api.13,done,services/api/src/api/salary/vacation_days_pay.py; ported early by salary.delta.08; its tests are open in salary.api.13
 src/lib/salary/vacation-ledger.ts,lib,api,438,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +180/-166; ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
 src/lib/salary/vacation-liability-days.ts,lib,api,189,salary,salary.api.13,todo,
 src/lib/salary/vacation-liability-method.ts,lib,api,32,salary,salary.api.13,done,"services/api/src/api/salary/vacation_liability_method.py; web copy apps/web/src/lib/salary/vacation-liability-method.ts; at f55bc8614, ported early by salary.delta.03"
@@ -10281,7 +10281,7 @@ src/lib/salary/vacation-liability-valuation.ts,lib,api,342,salary,salary.api.13,
 src/lib/salary/vacation-net-days.ts,lib,api,71,salary,salary.api.13,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/vacation_net_days.py (its test vacation-net-days.test.ts is open)
 src/lib/salary/vacation-pay-rate.ts,lib,api,119,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +53/-8; ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*); also web: apps/web/src/lib/salary/vacation-pay-rate.ts (salary.web.01); web copy at f55bc8614 since salary.delta.01
 src/lib/salary/vacation-year.ts,lib,api,134,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +54/-2; ported early by salary.api.01: services/api/src/api/salary/vacation_year.py; also web: apps/web/src/lib/salary/vacation-year.ts (replaces the tenancy.web.01 stub)
-src/lib/salary/variable-vacation-pay.ts,lib,api,560,salary,salary.api.13,todo,
+src/lib/salary/variable-vacation-pay.ts,lib,api,560,salary,salary.api.13,done,services/api/src/api/salary/variable_vacation_pay.py; ported early by salary.delta.08 (first helpers by salary.delta.06); its tests are open in salary.api.13
 src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vaxa_stod.py
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,done,"ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it); also web: apps/web/src/lib/salary/work-schedule.ts (salary.web.01, SalaryCalendar)"
 src/lib/salary/worked-days.ts,lib,api,525,salary,salary.api.10,done,"services/api/src/api/salary/worked_days.py; at f55bc8614, ported early by salary.delta.02"

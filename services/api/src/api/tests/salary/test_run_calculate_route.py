@@ -178,7 +178,7 @@ class TestCalculateRoute:
     rows = await line_items(session, sre)
     vab = [li for li in rows if li["item_type"] == "vab"]
     # One VAB day at 30 000 / 21 = 1 428,57.
-    assert [(li["description"], float(li["amount"]), li["sort_order"], li["account_number"]) for li in vab] == [("VAB (1 dagar)", -1428.57, 100, "7210")]
+    assert [(li["description"], float(li["amount"]), li["sort_order"], li["account_number"]) for li in vab] == [("VAB (1 dagar)", -1428.57, 100, None)]
     emp = await row(session, "salary_run_employees", sre)
     assert float(emp["gross_salary"]) == 28571.43
     assert emp["vab_days"] == 1

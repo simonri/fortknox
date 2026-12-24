@@ -4379,10 +4379,10 @@ src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,9,107,done,cases 9/
 src/lib/salary/__tests__/regional-support.test.ts,test,salary,8,98,todo,
 src/lib/salary/__tests__/register-locks.test.ts,test,salary,69,1265,done,"cases 69/69 (test_register_locks.py; real rows per scenario; the TS's call assertions are the tables read, a failed read a temp view raising 'boom')"
 src/lib/salary/__tests__/run-calculation-effective.test.ts,test,salary,11,386,done,"cases 11/11 (test_run_calculation_effective.py; the engine mocked as in the TS, real rows)"
-src/lib/salary/__tests__/run-calculation-golden.test.ts,test,salary,4,846,todo,
-src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,salary,2,126,todo,
-src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,salary,4,181,todo,
-src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,salary,18,548,todo,
+src/lib/salary/__tests__/run-calculation-golden.test.ts,test,salary,4,846,done,cases 4/4 (test_run_calculation_golden.py; real rows through payroll_fixtures.py; expected values: tests/parity/salary/run_calculation_golden.expected.json.gz)
+src/lib/salary/__tests__/run-calculation-hourly-sick.test.ts,test,salary,2,126,done,"cases 2/2 (test_run_calculation_hourly_sick.py; real rows through payroll_fixtures.py; the row without hours loses them after the read, as the table's CHECK refuses 0)"
+src/lib/salary/__tests__/run-calculation-hourly-total.test.ts,test,salary,4,181,done,cases 4/4 (test_run_calculation_hourly_total.py; real rows through payroll_fixtures.py)
+src/lib/salary/__tests__/run-calculation-late-days.test.ts,test,salary,18,548,done,cases 18/18 (test_run_calculation_late_days.py; real rows through payroll_fixtures.py)
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,salary,2,64,done,cases 2/2 (test_run_calculate_route.py TestRunCalculationWithoutThePaymentYearsRates)
 src/lib/salary/__tests__/run-calculation-premium-rules.test.ts,test,salary,2,175,todo,
 src/lib/salary/__tests__/run-calculation-procentregel-absence.test.ts,test,salary,3,155,todo,
@@ -4412,7 +4412,7 @@ src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,salary,8,104,todo,
 src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,salary,5,269,todo,
 src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,20,670,delta,"delta b0b481b9d..f55bc8614: +233/-3; cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS)"
 src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,salary,19,516,todo,
-src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,423,delta,"delta b0b481b9d..f55bc8614: +6/-0; cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py)"
+src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,423,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py); at f55bc8614 by salary.delta.08"
 src/lib/salary/__tests__/shift-premium-rules.test.ts,test,salary,22,354,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,done,cases 10/10 (test_tax_column.py)
 src/lib/salary/__tests__/tax-tables.test.ts,test,salary,34,474,delta,delta b0b481b9d..f55bc8614: +54/-0; cases 31/31 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch)

@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.dates import add_days_iso
 from api.common.js_json import js_stringify, to_js_value
 from api.money import js_math_round
 from api.salary.deviation_period import run_deviation_window
@@ -255,14 +256,19 @@ def compute_entitled_days(basis: str, year_start: str, vacation_days_per_year: f
   if basis != "statutory_apr_mar":
     return vacation_days_per_year
   semester = get_vacation_year_bounds(year_start)
-  earning_start = _shift_year(semester["start"], -1)
-  earning_end = semester["start"]
-  if employment_start >= earning_end:
+  return paid_days_earned_in(_shift_year(semester["start"], -1), semester["start"], vacation_days_per_year, employment_start)
+
+
+def paid_days_earned_in(start: str, end: str, vacation_days_per_year: float, employment_start: str, employment_end: str | None = None) -> float:
+  """The paid semesterdagar an intjänandeår [start, end) earns (Semesterlagen 7 §): employed days / days of the year x
+  semesterdagar, rounded up to a whole day. Unpaid full-day absence is not subtracted (no source), which can only
+  overstate the entitlement."""
+  if employment_start >= end or (employment_end and employment_end < start):
     return 0
-  total = _days_between(earning_start, earning_end)
+  total = _days_between(start, end)
   if total <= 0:
     return vacation_days_per_year
-  employed_from = employment_start if employment_start > earning_start else earning_start
-  employed = _days_between(employed_from, earning_end)
-  quota = (employed / total) * vacation_days_per_year
+  employed_from = max(employment_start, start)
+  employed_to = min(add_days_iso(employment_end, 1), end) if employment_end else end
+  quota = (_days_between(employed_from, employed_to) / total) * vacation_days_per_year
   return min(vacation_days_per_year, math.ceil(quota))

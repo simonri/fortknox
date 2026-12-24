@@ -1,5 +1,5 @@
 """Payroll line items derived from the per-day absence records (port of src/lib/salary/derive-absence-line-items.ts,
-ported early by salary.api.01).
+ported early by salary.api.01, at f55bc8614 since salary.delta.08).
 
 The bridge between salary_absence_days and the payslip: it walks the dated rows and classifies them by the Swedish
 rules, which depend on actual dates.
@@ -30,8 +30,10 @@ karens or Försäkringskassan. Computed on the TS's doubles; `_r` is its Math.ro
 """
 
 import math
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,8 +41,9 @@ from api.common.dates import days_between_iso
 from api.common.js_json import js_number
 from api.money import js_math_round, to_double
 from api.salary.calendar_leave import calendar_leave_deduction
+from api.salary.late_days import CALENDAR_PRICED_ABSENCE_TYPES, FRANVARO_ABSENCE_TYPES
 from api.salary.line_item_roles import payslip_line_flags
-from api.salary.rows import attempt, db_message
+from api.salary.rows import DbResult, attempt, db_message, json_rows
 from api.salary.work_schedule import scheduled_hours_per_day
 from api.tax import service as tax_service
 
@@ -542,85 +545,208 @@ class AbsenceLoadError(Exception):
   pass
 
 
-def _days(result: Any) -> list[dict[str, Any]]:
-  return [
-    {"absence_date": str(r["absence_date"]), "absence_type": r["absence_type"], "hours": to_double(r["hours"]) if r["hours"] is not None else None}
-    for r in result.rows
-  ]
+@dataclass(slots=True)
+class EmployeeAbsenceRows:
+  """One employee's absence rows, as a salary calculation reads them.
+
+  period_days are the rows the run deducts, by date: its window's own rows and its late_days (rows from an earlier,
+  already paid or declared period carried to this run, api.salary.late_days). context_days lie within a month either
+  side of the window (calendar convention only), lookback_sick_days in the 365 days before it; the two counts run from
+  the start of the intjänandeår to the window start."""
+
+  period_days: list[dict[str, Any]] = field(default_factory=list)
+  late_days: list[dict[str, Any]] = field(default_factory=list)
+  context_days: list[dict[str, Any]] = field(default_factory=list)
+  lookback_sick_days: list[dict[str, Any]] = field(default_factory=list)
+  vab_days_ytd: int = 0
+  parental_days_pregnancy_ytd: int = 0
 
 
-async def load_and_derive_absence(
+def _absence_day(row: dict[str, Any]) -> dict[str, Any]:
+  return {"absence_date": row["absence_date"], "absence_type": row["absence_type"], "hours": row["hours"]}
+
+
+async def load_run_absence(
   session: AsyncSession,
   *,
   company_id: Any,
-  employee_id: str,
+  employee_ids: Sequence[str],
+  period_start: str,
+  period_end: str,
+  with_context: bool,
+  reader_run_ids: Sequence[str],
+  earning_year_start: str | None = None,
+) -> dict[str, EmployeeAbsenceRows]:
+  """The absence rows of every employee on a run in four reads: the deviation window (a month wider on each side
+  `with_context`), the late days carried to `reader_run_ids` (the run and the runs it corrects), the 365-day sick
+  lookback and the intjänandeår's VAB and parental dates before the window (SemL 17 a §; 1 January when no
+  earning_year_start is given).
+
+  A row carried to another run is never one of this window's days. A row carried here is deducted here whatever its
+  date, so it is left out of the lookback and the year to date; one carried elsewhere still counts there. A failed
+  window, late-day or lookback read raises; a failed year-to-date read counts as no earlier dates."""
+  by_employee: dict[str, EmployeeAbsenceRows] = {}
+  if not employee_ids:
+    return by_employee
+
+  def for_employee(row: dict[str, Any]) -> EmployeeAbsenceRows:
+    return by_employee.setdefault(row["employee_id"], EmployeeAbsenceRows())
+
+  def carried_here(row: dict[str, Any]) -> bool:
+    return bool(row["carried_to_run_id"]) and row["carried_to_run_id"] in reader_run_ids
+
+  async def read(where: str, **params: Any) -> DbResult:
+    return await attempt(
+      session,
+      "SELECT employee_id, absence_date, absence_type, hours, carried_to_run_id FROM salary_absence_days "
+      + f"WHERE company_id = :c AND {where} ORDER BY employee_id, absence_date, absence_type",
+      {"c": company_id, **params},
+    )
+
+  async def read_or_raise(label: str, where: str, **params: Any) -> list[dict[str, Any]]:
+    result = await read(where, **params)
+    if result.error is not None:
+      raise AbsenceLoadError(f"{label}: {db_message(result.error)}")
+    return json_rows(result)
+
+  on_roster = "employee_id = ANY(CAST(CAST(:e AS text[]) AS uuid[]))"
+  before = "absence_date >= CAST(:s AS text)::date AND absence_date < CAST(:t AS text)::date"
+  employees = list(employee_ids)
+  window_rows = await read_or_raise(
+    "Failed to load absence days",
+    f"{on_roster} AND absence_date >= CAST(:s AS text)::date AND absence_date <= CAST(:t AS text)::date",
+    e=employees,
+    s=_add_days(period_start, -31) if with_context else period_start,
+    t=_add_days(period_end, 31) if with_context else period_end,
+  )
+  # Every employee's, not only the roster's: a day carried here for an employee no longer on the run has no other
+  # reader, and the calculation refuses it by name.
+  late_rows = await read_or_raise(
+    "Failed to load late absence days", "carried_to_run_id = ANY(CAST(CAST(:runs AS text[]) AS uuid[]))", runs=list(reader_run_ids)
+  )
+  lookback_rows = await read_or_raise(
+    "Failed to load absence lookback", f"{on_roster} AND absence_type = 'sick' AND {before}", e=employees, s=_add_days(period_start, -365), t=period_start
+  )
+  ytd = await read(
+    f"{on_roster} AND absence_type IN ('vab', 'parental') AND {before}", e=employees, s=earning_year_start or f"{period_start[:4]}-01-01", t=period_start
+  )
+
+  for row in window_rows:
+    # A late day of this run arrives with the late read; one carried to another run is only context outside the window.
+    if carried_here(row):
+      continue
+    rows = for_employee(row)
+    if not period_start <= row["absence_date"] <= period_end:
+      rows.context_days.append(_absence_day(row))
+    elif not row["carried_to_run_id"]:
+      rows.period_days.append(_absence_day(row))
+  for row in late_rows:
+    rows = for_employee(row)
+    rows.period_days.append(_absence_day(row))
+    rows.late_days.append(_absence_day(row))
+  for rows in by_employee.values():
+    rows.period_days.sort(key=lambda d: (d["absence_date"], d["absence_type"]))
+  for row in lookback_rows:
+    if not carried_here(row):
+      for_employee(row).lookback_sick_days.append(_absence_day(row))
+  for row in json_rows(ytd):
+    if carried_here(row):
+      continue
+    if row["absence_type"] == "vab":
+      for_employee(row).vab_days_ytd += 1
+    else:
+      for_employee(row).parental_days_pregnancy_ytd += 1
+  return by_employee
+
+
+def late_absence_refusal(
+  rows: EmployeeAbsenceRows, *, calendar_long_leave: bool, workdays_per_week: Any = None, no_deduction: Literal["hourly", "no_salary"] | None = None
+) -> str | None:
+  """Why the late days among `rows` cannot be priced as the run's own days, in Swedish for the person running payroll,
+  or None when they can:
+
+  - the calendar convention prices an episode from its full length within one window, which an earlier day cannot join;
+  - a late VAB or parental day the run deducts nothing for (`no_deduction`: hourly pay, or no monthly salary) would
+    file a frånvarouppgift for a pay it did not affect;
+  - a late sick day before a sick day an earlier run already priced in the same sjuklöneperiod: that run decided
+    karensavdrag and day numbers without it."""
+  if not rows.late_days:
+    return None
+
+  def span(types: Sequence[str]) -> str | None:
+    dates = sorted({d["absence_date"] for d in rows.late_days if d["absence_type"] in types})
+    if not dates:
+      return None
+    return f"{dates[0]} till {dates[-1]}" if len(dates) > 1 else dates[0]
+
+  if calendar_long_leave and (priced := span(CALENDAR_PRICED_ABSENCE_TYPES)):
+    return (
+      f"Frånvaro från en tidigare period ({priced}) "
+      + "kan inte räknas i den här körningen när företaget drar lång frånvaro per kalenderdag. "
+      + "Ta bort de sena dagarna och lägg in avdraget som en egen rad på lönebeskedet."
+    )
+  if no_deduction and (reported := span(FRANVARO_ABSENCE_TYPES)):
+    return (
+      f"VAB och föräldraledighet från en tidigare period ({reported}) "
+      + f"drar inget från lönen i den här körningen, eftersom {'den anställde har timlön' if no_deduction == 'hourly' else 'månadslönen är 0 kr'}. "
+      + "En frånvarouppgift lämnas bara för en lön som frånvaron påverkar: ta bort de sena dagarna från körningen."
+    )
+  late_sick = sorted(d["absence_date"] for d in rows.late_days if d["absence_type"] == "sick")
+  if not late_sick:
+    return None
+  priced_sick = sorted(d["absence_date"] for d in rows.lookback_sick_days)
+  period_sick = [d["absence_date"] for d in rows.period_days if d["absence_type"] == "sick"]
+  for segment in build_sjukloneperioder([*priced_sick, *period_sick], workdays_per_week):
+    first_late = next((d for d in late_sick if segment["startDate"] <= d <= segment["endDate"]), None)
+    if first_late is None:
+      continue
+    priced_after = next((d for d in priced_sick if first_late < d <= segment["endDate"]), None)
+    if priced_after is not None:
+      return (
+        f"Sjukdagen {first_late} är registrerad i efterhand men ligger före sjukdagen {priced_after} "
+        + "i samma sjuklöneperiod, som en tidigare lönekörning redan har räknat. Karensavdrag och sjuklön för "
+        + "perioden kan då inte räknas om här: ta bort den sena dagen och lägg in skillnaden som en egen rad på lönebeskedet."
+      )
+  return None
+
+
+def derive_employee_absence(
+  rows: EmployeeAbsenceRows | None,
+  *,
   monthly_salary: float,
   payroll_config: dict[str, Any],
   period_start: str,
   period_end: str,
+  salary_type: str = "monthly",
+  hourly_rate: Any = None,
   karens_periods_adjustment: float | None = None,
   daily_divisor: float | None = None,
   hours_per_day: Any = None,
   hours_per_week: Any = None,
   workdays_per_week: Any = None,
   calculation_policy: dict[str, str] | None = None,
-  salary_type: str = "monthly",
-  hourly_rate: Any = None,
 ) -> dict[str, Any]:
-  """Load every DB input of the derivation and derive (the calculate route's entry point). A failed period, context
-  or lookback read raises; the VAB and parental YTD counts read as 0 when their query fails, as in the TS."""
-  params = {"c": company_id, "e": employee_id}
-  base = "SELECT absence_date, absence_type, hours FROM salary_absence_days WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid)"
-
-  period = await attempt(
-    session,
-    f"{base} AND absence_date >= CAST(:s AS text)::date AND absence_date <= CAST(:t AS text)::date ORDER BY absence_date",
-    {**params, "s": period_start, "t": period_end},
+  """One employee's absence lines from the rows load_run_absence read (none: nothing derived). Late days are priced as
+  the run's own; the ones that cannot be raise an AbsenceInputError naming them."""
+  rows = rows or EmployeeAbsenceRows()
+  refusal = late_absence_refusal(
+    rows,
+    calendar_long_leave=(calculation_policy or {}).get("long_leave") == "calendar_after_five_workdays",
+    workdays_per_week=workdays_per_week,
+    no_deduction="hourly" if salary_type == "hourly" else None if monthly_salary > 0 else "no_salary",
   )
-  if period.error is not None:
-    raise AbsenceLoadError(f"Failed to load absence days: {db_message(period.error)}")
-  period_days = _days(period)
-
-  # The surrounding month on each side, only under the calendar convention: it decides whether an episode touching
-  # the window edge is longer than five working days.
-  context_days: list[dict[str, Any]] = []
-  if (calculation_policy or {}).get("long_leave") == "calendar_after_five_workdays":
-    context = await attempt(
-      session,
-      f"{base} AND absence_date >= CAST(:s AS text)::date AND absence_date <= CAST(:t AS text)::date ORDER BY ctid",
-      {**params, "s": _add_days(period_start, -31), "t": _add_days(period_end, 31)},
-    )
-    if context.error is not None:
-      raise AbsenceLoadError(f"Failed to load absence context: {db_message(context.error)}")
-    context_days = [d for d in _days(context) if d["absence_date"] < period_start or d["absence_date"] > period_end]
-
-  lookback = await attempt(
-    session,
-    f"{base} AND absence_type = 'sick' AND absence_date >= CAST(:s AS text)::date AND absence_date < CAST(:t AS text)::date ORDER BY ctid",
-    {**params, "s": _add_days(period_start, -365), "t": period_start},
-  )
-  if lookback.error is not None:
-    raise AbsenceLoadError(f"Failed to load absence lookback: {db_message(lookback.error)}")
-  lookback_sick_days = _days(lookback)
-
-  year_start = f"{period_start[:4]}-01-01"
-  ytd_sql = (
-    "SELECT count(*) AS n FROM salary_absence_days WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid) "
-    + "AND absence_type = :type AND absence_date >= CAST(:s AS text)::date AND absence_date < CAST(:t AS text)::date"
-  )
-  vab = await attempt(session, ytd_sql, {**params, "type": "vab", "s": year_start, "t": period_start})
-  parental = await attempt(session, ytd_sql, {**params, "type": "parental", "s": year_start, "t": period_start})
-
+  if refusal:
+    raise AbsenceInputError(refusal)
   return derive_absence_line_items(
     monthly_salary=monthly_salary,
     salary_type=salary_type,
     hourly_rate=hourly_rate,
     payroll_config=payroll_config,
-    period_days=period_days,
-    lookback_sick_dates=[d["absence_date"] for d in lookback_sick_days],
-    lookback_sick_days=lookback_sick_days,
-    vab_days_ytd=vab.rows[0]["n"] if vab.error is None else 0,
-    parental_days_pregnancy_ytd=parental.rows[0]["n"] if parental.error is None else 0,
+    period_days=rows.period_days,
+    lookback_sick_dates=[d["absence_date"] for d in rows.lookback_sick_days],
+    lookback_sick_days=rows.lookback_sick_days,
+    vab_days_ytd=rows.vab_days_ytd,
+    parental_days_pregnancy_ytd=rows.parental_days_pregnancy_ytd,
     karens_periods_adjustment=karens_periods_adjustment,
     daily_divisor=daily_divisor,
     hours_per_day=hours_per_day,
@@ -629,5 +755,5 @@ async def load_and_derive_absence(
     calculation_policy=calculation_policy,
     period_start=period_start,
     period_end=period_end,
-    context_days=context_days,
+    context_days=rows.context_days,
   )

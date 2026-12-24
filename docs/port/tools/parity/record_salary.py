@@ -290,6 +290,41 @@ def premium_cases(rng: random.Random, n: int) -> list[list[object]]:
   return out
 
 
+def priced_rule(rng: random.Random, i: int, employee_ids: list[str]) -> dict[str, object]:
+  """A rule in one of the three amount forms (f55bc8614), some valid only part of the date range."""
+  form = rng.choice(["percent_of_hourly", "monthly_divisor", "sek_per_hour"])
+  bounds = sorted((HOLIDAY_FROM + timedelta(days=rng.randint(0, (HOLIDAY_TO - HOLIDAY_FROM).days))).isoformat() for _ in range(2))
+  return {
+    **rule(rng, i, employee_ids),
+    "amount_form": form,
+    "premium_percent": rng.choice([25, 50, 70, 33.3]) if form == "percent_of_hourly" else None,
+    "monthly_divisor": rng.choice([94, 72, 600, 400, 150.5]) if form == "monthly_divisor" else None,
+    "sek_per_hour": rng.choice([25, 62.55, 117.215]) if form == "sek_per_hour" else None,
+    "hourly_divisor": rng.choice([None, 175, 173.33]) if form == "percent_of_hourly" else None,
+    "valid_from": rng.choice([None, bounds[0]]),
+    "valid_to": rng.choice([None, bounds[1]]),
+  }
+
+
+def priced_premium_cases(rng: random.Random, n: int) -> list[list[object]]:
+  employee_ids = ["emp-1", "emp-2", "emp-3"]
+  out: list[list[object]] = []
+  while len(out) < n:
+    full_time = rng.choice([28_000, 35_750, 41_333.33])
+    out.append(
+      [
+        {
+          "employeeId": rng.choice(employee_ids),
+          "baseHourlyRate": rng.choice([150, 187.5, 212.34]),
+          "monthlySalary": rng.choice([None, {"fullTime": full_time, "actual": rng.choice([full_time, full_time / 2])}]),
+          "workedDays": [worked_day(rng) for _ in range(rng.randint(1, 10))],
+          "rules": [priced_rule(rng, i, employee_ids) for i in range(rng.randint(1, 6))],
+        }
+      ]
+    )
+  return out
+
+
 def pnr_corpus(rng: random.Random, n: int) -> list[str]:
   out = ["", "199001011234", "19900101-1234", "900101-1234", "9001011234", "199001611234", "abc", "1990-01-01 12 34", "12345678"]
   while len(out) < n:
@@ -387,7 +422,14 @@ def pain001_cases(rng: random.Random, n: int) -> list[list[object]]:
     for emp in emps:
       if rng.random() < 0.4:
         emp["city"] = rng.choice(["Arboga", "Åre", None, "  ", "Łódź"])
-    out.append([rng.choice(nows), company, emps, {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-04-27", "2026-04-07", "2026-12-28", "2027-01-04"]), "periodLabel": "2026-04"}])
+    out.append(
+      [
+        rng.choice(nows),
+        company,
+        emps,
+        {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-04-27", "2026-04-07", "2026-12-28", "2027-01-04"]), "periodLabel": "2026-04"},
+      ]
+    )
   return out
 
 
@@ -655,9 +697,12 @@ def main() -> None:
     record(one_off, "groupOneOffBasesByRate", group_cases(rng, 800), SALARY / "group_one_off_bases_by_rate.expected.json.gz", t)
     record(one_off, "oneOffTaxForGroup", tax_group_cases(rng, 2_000), SALARY / "one_off_tax_for_group.expected.json.gz", t)
     record("src/lib/salary/benefits.ts", "calculateBikeBenefit", bike_cases(rng, 1_500), SALARY / "calculate_bike_benefit.expected.json.gz", t)
-    days = [(HOLIDAY_FROM + timedelta(days=i)).isoformat() for i in range((HOLIDAY_TO - HOLIDAY_FROM).days + 1)]
+    # One day past the range: a shift over midnight is judged on the next day too.
+    days = [(HOLIDAY_FROM + timedelta(days=i)).isoformat() for i in range((HOLIDAY_TO - HOLIDAY_FROM).days + 2)]
     record("src/lib/tax/swedish-holidays.ts", "isSwedishHolidayISO", [[d] for d in days], SALARY / "is_swedish_holiday_iso.expected.json.gz", t)
-    record("src/lib/salary/shift-premium-engine.ts", "computePremiumLines", premium_cases(rng, 1_500), SALARY / "compute_premium_lines.expected.json.gz", t)
+    # The amount forms draw from a generator of their own, so the fixtures below keep their cases.
+    premiums = [*premium_cases(rng, 1_500), *priced_premium_cases(random.Random(SEED + 1), 1_000)]
+    record("src/lib/salary/shift-premium-engine.ts", "computePremiumLines", premiums, SALARY / "compute_premium_lines.expected.json.gz", t)
 
     fmt = "src/lib/salary/personnummer-format.ts"
     corpus = pnr_corpus(rng, 2_000)

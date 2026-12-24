@@ -105,9 +105,14 @@ def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], a
   monkeypatch.setattr(tax, "is_swedish_holiday_iso", lambda iso: lookup[iso])
 
   def call(args: dict[str, Any]) -> Any:
+    monthly = args.get("monthlySalary")
     return _decimals(
       shift_premium_engine.compute_premium_lines(
-        employee_id=args["employeeId"], base_hourly_rate=args["baseHourlyRate"], worked_days=args["workedDays"], rules=args["rules"]
+        employee_id=args["employeeId"],
+        base_hourly_rate=args["baseHourlyRate"],
+        worked_days=args["workedDays"],
+        rules=args["rules"],
+        monthly_salary=shift_premium_engine.PremiumMonthlySalary(full_time=monthly["fullTime"], actual=monthly["actual"]) if monthly else None,
       )
     )
 

@@ -116,8 +116,8 @@ class TestSourcePins:
   RUN_CALCULATION = inspect.getsource(run_calculation)
 
   def test_the_absence_derivation_is_fed_the_degree_adjusted_salary(self) -> None:
-    call = re.search(r"load_and_derive_absence\([\s\S]*?\n\s*\)", self.RUN_CALCULATION)
-    assert call is not None, "load_and_derive_absence call not found"
+    call = re.search(r"derive_employee_absence\([\s\S]*?\n\s*\)", self.RUN_CALCULATION)
+    assert call is not None, "derive_employee_absence call not found"
     assert 'monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(run_monthly_salary, emp.get("employment_degree"))' in call.group(0)
     # run_monthly_salary: the row's monthly salary, or the employee's after a switch of pay type (crm#1337).
     assert not re.search(r"monthly_salary=(sre(\.get\(\"monthly_salary\"\)|\[\"monthly_salary\"\])|run_monthly_salary\b)", call.group(0))
