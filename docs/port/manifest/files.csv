@@ -1583,13 +1583,13 @@ src/app/api/salary/employees/[id]/worked-hours/route.ts,route,api,164,salary,sal
 src/app/api/salary/employees/__tests__/route.test.ts,test,api,409,salary,salary.api.01,done,services/api/src/api/tests/salary/test_employees_route.py; at f55bc8614 by salary.delta.02
 src/app/api/salary/employees/route.ts,route,api,59,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET/POST /salary/employees); at f55bc8614 by salary.delta.02
 src/app/api/salary/fora/__tests__/route.test.ts,test,api,133,salary,salary.api.11,todo,
-src/app/api/salary/fora/route.ts,route,api,49,salary,salary.api.11,todo,
+src/app/api/salary/fora/route.ts,route,api,49,salary,salary.api.11,done,GET /salary/fora (fora_endpoints.py); the report is the stub salary.fora.monthly_report until part 2
 src/app/api/salary/payment-account/__tests__/route.test.ts,test,api,157,salary,salary.api.11,todo,
-src/app/api/salary/payment-account/route.ts,route,api,31,salary,salary.api.11,todo,
+src/app/api/salary/payment-account/route.ts,route,api,31,salary,salary.api.11,done,GET /salary/payment-account (payment_endpoints.py)
 src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,test,api,196,salary,salary.api.11,todo,
-src/app/api/salary/premium-rules/[id]/route.ts,route,api,49,salary,salary.api.11,todo,
+src/app/api/salary/premium-rules/[id]/route.ts,route,api,49,salary,salary.api.11,done,PATCH DELETE /salary/premium-rules/{rule_id} (premium_rule_endpoints.py)
 src/app/api/salary/premium-rules/__tests__/route.test.ts,test,api,238,salary,salary.api.11,todo,
-src/app/api/salary/premium-rules/route.ts,route,api,45,salary,salary.api.11,todo,
+src/app/api/salary/premium-rules/route.ts,route,api,45,salary,salary.api.11,done,GET POST /salary/premium-rules (premium_rule_endpoints.py)
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,611,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py; at f55bc8614 by salary.delta.02
 src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,60,salary,salary.api.01,done,"services/api/src/api/salary/declaration_endpoints.py (GET /salary/runs/{run_id}/agi/xml, through file_response); at f55bc8614 by salary.delta.02"
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_approve_route.py
@@ -1622,7 +1622,7 @@ src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,route,api,100,salary,salary.
 src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,api,371,salary,salary.api.01,done,services/api/src/api/tests/salary/test_payment_routes.py; at f55bc8614 by salary.delta.02
 src/app/api/salary/runs/[id]/payment/pain001/route.ts,route,api,142,salary,salary.api.01,done,"services/api/src/api/salary/payment_endpoints.py (GET/POST /salary/runs/{run_id}/payment/pain001); at f55bc8614, ported early by salary.delta.02 (its tests are in that chunk)"
 src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts,test,api,118,salary,salary.api.11,todo,
-src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,route,api,51,salary,salary.api.11,todo,
+src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,route,api,51,salary,salary.api.11,done,POST /salary/runs/{run_id}/payment/pay-via-bank (payment_endpoints.py)
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,api,513,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py; at f55bc8614 by salary.delta.03
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,route,api,121,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; WeasyPrint templates/salary/payslip.html); at f55bc8614 by salary.delta.03
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,api,673,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py; at f55bc8614 by salary.delta.03
@@ -1644,8 +1644,8 @@ src/app/api/salary/tax-tables/kommuner/route.ts,route,api,45,salary,salary.api.0
 src/app/api/salary/tax-tables/status/__tests__/route.test.ts,test,api,61,salary,salary.delta.03,done,services/api/src/api/tests/salary/test_tax_table_routes.py; at f55bc8614 by salary.delta.03
 src/app/api/salary/tax-tables/status/route.ts,route,api,39,salary,salary.api.02,done,services/api/src/api/salary/tax_table_endpoints.py (GET /salary/tax-tables/status); at f55bc8614 by salary.delta.03
 src/app/api/salary/vacation-liability/__tests__/routes.test.ts,test,api,158,salary,salary.api.11,todo,
-src/app/api/salary/vacation-liability/method/route.ts,route,api,64,salary,salary.api.11,todo,
-src/app/api/salary/vacation-liability/reconcile/route.ts,route,api,51,salary,salary.api.11,todo,
+src/app/api/salary/vacation-liability/method/route.ts,route,api,64,salary,salary.api.11,done,GET POST /salary/vacation-liability/method (vacation_liability_endpoints.py)
+src/app/api/salary/vacation-liability/reconcile/route.ts,route,api,51,salary,salary.api.11,done,POST /salary/vacation-liability/reconcile (vacation_liability_endpoints.py)
 src/app/api/sales-orders/[id]/create-invoice/route.ts,route,api,48,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/create-invoice)
 src/app/api/sales-orders/[id]/deliver/route.ts,route,api,21,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/deliver)
 src/app/api/sales-orders/[id]/route.ts,route,api,93,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +10/-6; services/api/src/api/sales_orders/endpoints.py (GET/PATCH/DELETE /sales-orders/{order_id})
@@ -10128,7 +10128,7 @@ src/lib/salary/__tests__/worked-days.test.ts,test,api,790,salary,salary.api.10,d
 src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,done,services/api/src/api/tests/salary/test_ytd.py
 src/lib/salary/absence.ts,lib,api,417,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/absence.py; at f55bc8614 by salary.delta.01
 src/lib/salary/account-mapping.ts,lib,api,269,salary,salary.api.02,done,"ported early by salary.api.01: services/api/src/api/salary/account_mapping.py; at f55bc8614 by salary.delta.04 and salary.delta.12 (get_line_item_account and the unread SALARY_ACCOUNTS removed; parity: line_item_account, split_vacation_liability_change); also web: apps/web/src/lib/salary/account-mapping.ts"
-src/lib/salary/agi/avgifter-liability-account.ts,lib,api,124,salary,salary.api.11,todo,
+src/lib/salary/agi/avgifter-liability-account.ts,lib,api,124,salary,salary.api.11,done,services/api/src/api/salary/agi/avgifter_liability_account.py
 src/lib/salary/agi/generate-declaration.ts,lib,api,1283,salary,salary.api.02,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/agi/generate_declaration.py (the period reads are tax stubs: agi_period_runs, agi_period_filed)"
 src/lib/salary/agi/kontrollera-schemas.ts,lib,api,124,salary,salary.api.02,done,"ported early by salary.delta.06 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/agi/kontrollera_schemas.py"
 src/lib/salary/agi/reporting-period.ts,lib,api,13,salary,salary.api.02,done,"services/api/src/api/salary/agi/reporting_period.py, a re-export of services/api/src/api/tax/agi_reporting_period.py as at f55bc8614 (parity: tests/parity/salary/agi_reporting_period and agi_period_*); also web: apps/web/src/lib/salary/agi/reporting-period.ts"
@@ -10137,7 +10137,7 @@ src/lib/salary/agi/xml-generator.ts,lib,api,840,salary,salary.api.02,done,"porte
 src/lib/salary/agi-submission-state.ts,lib,api,260,salary,salary.api.02,done,"ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/agi_submission_state.py; also web: apps/web/src/lib/salary/agi-submission-state.ts (without agiFiledForRun, which only the server calls)"
 src/lib/salary/approve-run.ts,lib,api,204,salary,salary.api.11,done,services/api/src/api/salary/approve_run.py; ported early by salary.delta.02
 src/lib/salary/avgift-tier.ts,lib,api,27,salary,salary.api.11,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/avgift_tier.py (its test avgift-tier.test.ts is open)
-src/lib/salary/avgifter-basis.ts,lib,api,155,salary,salary.api.11,todo,
+src/lib/salary/avgifter-basis.ts,lib,api,155,salary,salary.api.11,done,services/api/src/api/salary/avgifter_basis.py; parity salary/avgifter_basis
 src/lib/salary/base-salary-line.ts,lib,api,100,salary,salary.api.11,done,services/api/src/api/salary/base_salary_line.py; ported early by salary.delta.02
 src/lib/salary/benefit-payments.ts,lib,api,340,salary,salary.api.02,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits); also web: apps/web/src/lib/salary/benefit-payments.ts"
 src/lib/salary/benefits.ts,lib,api,61,salary,salary.api.02,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/benefits.py (bike only; parity calculate_bike_benefit; the car, meal and wellness calculators left with upstream)"
@@ -10154,7 +10154,7 @@ src/lib/salary/declared-avgifter.ts,lib,api,354,salary,salary.api.03,done,"porte
 src/lib/salary/delete-run.ts,lib,api,87,salary,salary.api.11,done,ported early by salary.delta.02: services/api/src/api/salary/delete_run.py
 src/lib/salary/derive-absence-line-items.ts,lib,api,1221,salary,salary.api.04,done,"services/api/src/api/salary/derive_absence_line_items.py; ported early by salary.api.01; pure derivation at f55bc8614 since salary.delta.06, loadRunAbsence, lateAbsenceRefusal and deriveEmployeeAbsence since salary.delta.08, checked against head by salary.delta.13 (parity: derive_absence, sjukloneperioder)"
 src/lib/salary/deviation-period.ts,lib,api,291,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/deviation_period.py; also web: apps/web/src/lib/salary/deviation-period.ts (monthWindow, runDeviationWindow, hasCustomDeviationWindow); at f55bc8614 by salary.delta.06, checked against head by salary.delta.13"
-src/lib/salary/effective-figures-schema.ts,lib,api,23,salary,salary.api.11,todo,
+src/lib/salary/effective-figures-schema.ts,lib,api,23,salary,salary.api.11,done,services/api/src/api/salary/effective_figures_schema.py
 src/lib/salary/effective-figures.ts,lib,api,150,salary,salary.api.11,done,"ported early by salary.delta.02, declaredAvgifterNote by salary.delta.09: services/api/src/api/salary/effective_figures.py; its test file comes with salary.api.11"
 src/lib/salary/employee-benefits.ts,lib,api,554,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 src/lib/salary/employee-command-response.ts,lib,api,45,salary,salary.api.11,done,ported early by salary.delta.01: services/api/src/api/salary/employee_command_response.py
@@ -10162,7 +10162,7 @@ src/lib/salary/employee-commands.ts,lib,api,485,salary,salary.api.04,done,"servi
 src/lib/salary/employee-recurring-lines.ts,lib,api,574,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/employee_recurring_lines.py; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 src/lib/salary/employee-soft-delete.ts,lib,api,94,salary,salary.api.04,done,"services/api/src/api/salary/employee_soft_delete.py; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 src/lib/salary/employee-update-rules.ts,lib,api,194,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/employee_update_rules.py; also web, the sammalöneregeln check: apps/web/src/lib/salary/employee-update-rules.ts; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
-src/lib/salary/employer-switches.ts,lib,api,66,salary,salary.api.11,todo,
+src/lib/salary/employer-switches.ts,lib,api,66,salary,salary.api.11,done,web only: apps/web/src/lib/salary/employer-switches.ts (its only caller is SalarySettingsContent)
 src/lib/salary/employment-rules.ts,lib,api,39,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employment_rules.py
 src/lib/salary/expense-claim-lines.ts,lib,api,387,salary,salary.api.04,done,services/api/src/api/salary/expense_claim_lines.py; ported early by salary.api.01; at f55bc8614 by salary.delta.13 (the open claims come from expense_claim_payout_state.py; settleExpenseClaimsForBookedRun calls purchasing's settle_expense_claims_via_salary_run)
 src/lib/salary/expense-claim-payout-state.ts,lib,api,188,salary,salary.api.11,done,ported early by salary.delta.13 at f55bc8614: services/api/src/api/salary/expense_claim_payout_state.py
@@ -10206,11 +10206,11 @@ src/lib/salary/payment/bg-lb-generator.ts,lib,api,312,salary,salary.api.05,done,
 src/lib/salary/payment/build-payment-file.ts,lib,api,835,salary,salary.api.05,done,services/api/src/api/salary/payment/build_payment_file.py over banking's paying account (api.transactions.payments.paying_account); at f55bc8614 by salary.delta.14
 src/lib/salary/payment/effective-net.ts,lib,api,22,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/effective_net.py (parity: effective_net_payout); also web: apps/web/src/lib/salary/payment/effective-net.ts
 src/lib/salary/payment/in-bank-payment.ts,lib,api,15,salary,salary.api.11,done,ported early by salary.delta.02: services/api/src/api/salary/payment/in_bank_payment.py
-src/lib/salary/payment/instruction-bank.ts,lib,api,50,salary,salary.api.12,todo,
+src/lib/salary/payment/instruction-bank.ts,lib,api,50,salary,salary.api.12,done,ported early by salary.api.11: services/api/src/api/salary/payment/instruction_bank.py; its tests are open
 src/lib/salary/payment/pain001-generator.ts,lib,api,309,salary,salary.api.05,done,"ported early by salary.delta.07 at f55bc8614: services/api/src/api/salary/payment/pain001_generator.py over banking's api.transactions.payments helpers (parity: tests/parity/salary/pain001.expected.json.gz, re-recorded with the bank forms)"
-src/lib/salary/payment/pay-via-bank.ts,lib,api,396,salary,salary.api.12,todo,
+src/lib/salary/payment/pay-via-bank.ts,lib,api,396,salary,salary.api.12,done,ported early by salary.api.11: services/api/src/api/salary/payment/pay_via_bank.py; its tests are open
 src/lib/salary/payment/payable.ts,lib,api,223,salary,salary.api.12,done,"ported early by salary.delta.02: services/api/src/api/salary/payment/payable.py; also web: apps/web/src/lib/salary/payment/payable.ts (salary.delta.04, the OverpaidEmployee shape)"
-src/lib/salary/payment/payment-account.ts,lib,api,93,salary,salary.api.12,todo,
+src/lib/salary/payment/payment-account.ts,lib,api,93,salary,salary.api.12,done,ported early by salary.api.11: services/api/src/api/salary/payment/payment_account.py; also web: apps/web/src/lib/salary/payment/payment-account.ts (the view type)
 src/lib/salary/payment/payment-file-archive.ts,lib,api,132,salary,salary.api.05,done,services/api/src/api/salary/payment/payment_file_archive.py (no TS test file; 6 cases in test_payment_file_archive.py); at f55bc8614 by salary.delta.14
 src/lib/salary/payment/payment-format.ts,lib,api,33,salary,salary.api.05,done,"server half by salary.api.01 (SALARY_PAYMENT_FILE_FORMATS, parse_salary_payment_format in api.salary.payment.build_payment_file); whole file for the web: apps/web/src/lib/salary/payment-format.ts (salaryBankListUrl answers the Fortknox path without /api)"
 src/lib/salary/payout-date.ts,lib,api,65,salary,salary.api.12,done,services/api/src/api/salary/payout_date.py; ported early by salary.delta.02
@@ -10262,7 +10262,7 @@ src/lib/salary/salary-entries.ts,lib,api,1287,salary,salary.api.07,done,"ported 
 src/lib/salary/sammaloneregeln-kollektivavtal-record.ts,lib,api,155,salary,salary.api.12,done,ported early by salary.delta.01: services/api/src/api/salary/sammaloneregeln_kollektivavtal_record.py
 src/lib/salary/semesterberedning.ts,lib,api,811,salary,salary.api.08,done,"services/api/src/api/salary/semesterberedning.py; whole at f55bc8614, ported early by salary.delta.11"
 src/lib/salary/shift-premium-engine.ts,lib,api,535,salary,salary.api.08,done,services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso); ported early by salary.api.01; at f55bc8614 since salary.delta.08 (parity: compute_premium_lines)
-src/lib/salary/shift-premium-rules.ts,lib,api,435,salary,salary.api.12,todo,
+src/lib/salary/shift-premium-rules.ts,lib,api,435,salary,salary.api.12,done,ported early by salary.api.11: services/api/src/api/salary/shift_premium_rules.py; its tests are open
 src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); also web: apps/web/src/lib/salary/tax-column.ts (salary.web.01, EmployeeTaxCard)"
 src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables_fallback.py, generated by docs/port/tools/gen_salary_tax_tables_fallback.py (parity: tax_tables_fallback, the whole table)"
 src/lib/salary/tax-tables.ts,lib,api,579,salary,salary.api.10,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables.py (parity: tax_lookup_grid, tax_lookup_rates, tax_percentage); at f55bc8614, ported early by salary.delta.09 (one fetch per table, whole_krona_percentage, lookupTaxFromApi gone upstream); the bundled fallback imported on first use since salary.delta.16"
@@ -10275,8 +10275,8 @@ src/lib/salary/vacation-ledger.ts,lib,api,438,salary,salary.api.10,done,"service
 src/lib/salary/vacation-liability-days.ts,lib,api,189,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_days.py
 src/lib/salary/vacation-liability-method.ts,lib,api,32,salary,salary.api.13,done,"services/api/src/api/salary/vacation_liability_method.py; web copy apps/web/src/lib/salary/vacation-liability-method.ts; at f55bc8614, ported early by salary.delta.03"
 src/lib/salary/vacation-liability-plan.ts,lib,api,221,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_plan.py
-src/lib/salary/vacation-liability-reconcile.ts,lib,api,277,salary,salary.api.13,todo,
-src/lib/salary/vacation-liability-remeasure.ts,lib,api,194,salary,salary.api.13,todo,
+src/lib/salary/vacation-liability-reconcile.ts,lib,api,277,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py; its tests are open
+src/lib/salary/vacation-liability-remeasure.ts,lib,api,194,salary,salary.api.13,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10); its tests are open
 src/lib/salary/vacation-liability-valuation.ts,lib,api,342,salary,salary.api.13,done,ported early by salary.delta.11 at f55bc8614: services/api/src/api/salary/vacation_liability_valuation.py
 src/lib/salary/vacation-net-days.ts,lib,api,71,salary,salary.api.13,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/vacation_net_days.py (its test vacation-net-days.test.ts is open)
 src/lib/salary/vacation-pay-rate.ts,lib,api,119,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*); at f55bc8614 ported early by salary.delta.12; also web: apps/web/src/lib/salary/vacation-pay-rate.ts (vacationDaysFromInput and the semestertillägg helpers only there)

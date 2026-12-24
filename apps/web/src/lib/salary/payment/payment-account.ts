@@ -1,8 +1,7 @@
 /**
- * Type stub of Accounted's src/lib/salary/payment/payment-account.ts (salary.api.12): the answer of GET
- * /api/salary/payment-account that usePaymentFileAccount reads (web_shell.web.06). The view's shape is the TS's own,
- * with payments' PayingAccountSummary and PayingAccountMissing and salary's SalaryInstructionBank inlined until their
- * owners port them; the loader is server code and comes with the route.
+ * The view type of Accounted's src/lib/salary/payment/payment-account.ts: the answer of GET /api/salary/payment-account
+ * that usePaymentFileAccount reads. The loader is server code (api.salary.payment.payment_account). The view's shape is
+ * the TS's own, with payments' PayingAccountSummary and PayingAccountMissing and salary's SalaryInstructionBank inlined.
  */
 export interface PaymentFileAccountView {
   account: {

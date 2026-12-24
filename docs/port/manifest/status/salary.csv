@@ -754,3 +754,46 @@ tests,src/lib/salary/pdf/__tests__/payslip-template-text-rows.test.ts,done,cases
 chunks,salary.delta.14,done,"all 31 rows closed (part 1: 10, part 2: 21)"
 chunks,salary.delta.15,done,"all 6 rows closed (part 1: 1, part 2: 4, part 3: 1)"
 chunks,salary.delta.16,done,all 15 rows closed (13 done; traktamente.ts and agi.submitted dropped with upstream)
+files,src/app/api/salary/fora/route.ts,done,GET /salary/fora (fora_endpoints.py); the report is the stub salary.fora.monthly_report until part 2
+routes,src/app/api/salary/fora/route.ts,done,GET /salary/fora (fora_endpoints.py); the report is the stub salary.fora.monthly_report until part 2
+files,src/app/api/salary/payment-account/route.ts,done,GET /salary/payment-account (payment_endpoints.py)
+routes,src/app/api/salary/payment-account/route.ts,done,GET /salary/payment-account (payment_endpoints.py)
+files,src/app/api/salary/premium-rules/[id]/route.ts,done,PATCH DELETE /salary/premium-rules/{rule_id} (premium_rule_endpoints.py)
+routes,src/app/api/salary/premium-rules/[id]/route.ts,done,PATCH DELETE /salary/premium-rules/{rule_id} (premium_rule_endpoints.py)
+files,src/app/api/salary/premium-rules/route.ts,done,GET POST /salary/premium-rules (premium_rule_endpoints.py)
+routes,src/app/api/salary/premium-rules/route.ts,done,GET POST /salary/premium-rules (premium_rule_endpoints.py)
+files,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,done,POST /salary/runs/{run_id}/payment/pay-via-bank (payment_endpoints.py)
+routes,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,done,POST /salary/runs/{run_id}/payment/pay-via-bank (payment_endpoints.py)
+files,src/app/api/salary/vacation-liability/method/route.ts,done,GET POST /salary/vacation-liability/method (vacation_liability_endpoints.py)
+routes,src/app/api/salary/vacation-liability/method/route.ts,done,GET POST /salary/vacation-liability/method (vacation_liability_endpoints.py)
+files,src/app/api/salary/vacation-liability/reconcile/route.ts,done,POST /salary/vacation-liability/reconcile (vacation_liability_endpoints.py)
+routes,src/app/api/salary/vacation-liability/reconcile/route.ts,done,POST /salary/vacation-liability/reconcile (vacation_liability_endpoints.py)
+files,src/lib/salary/agi/avgifter-liability-account.ts,done,services/api/src/api/salary/agi/avgifter_liability_account.py
+files,src/lib/salary/avgifter-basis.ts,done,services/api/src/api/salary/avgifter_basis.py; parity salary/avgifter_basis
+files,src/lib/salary/effective-figures-schema.ts,done,services/api/src/api/salary/effective_figures_schema.py
+files,src/lib/salary/employer-switches.ts,done,web only: apps/web/src/lib/salary/employer-switches.ts (its only caller is SalarySettingsContent)
+files,src/lib/salary/shift-premium-rules.ts,done,ported early by salary.api.11: services/api/src/api/salary/shift_premium_rules.py; its tests are open
+files,src/lib/salary/payment/instruction-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/instruction_bank.py; its tests are open
+files,src/lib/salary/payment/payment-account.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/payment_account.py; also web: apps/web/src/lib/salary/payment/payment-account.ts (the view type)
+files,src/lib/salary/payment/pay-via-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/pay_via_bank.py; its tests are open
+files,src/lib/salary/vacation-liability-reconcile.ts,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py; its tests are open
+files,src/lib/salary/vacation-liability-remeasure.ts,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10); its tests are open
+db_objects,function:create_salary_payment_orders,done,services/api/src/api/salary/payment/salary_payment_orders.py by salary.api.11; tests/pg/payment-orders-salary.pg.test.ts is open
+tests,src/app/api/salary/fora/__tests__/route.test.ts,done,cases 6/6 (test_fora_route.py)
+tests,src/app/api/salary/payment-account/__tests__/route.test.ts,done,"cases 6/6 (test_payment_account_route.py, real rows)"
+tests,src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,done,"cases 12/12 (test_premium_rules_routes.py, real rows)"
+tests,src/app/api/salary/premium-rules/__tests__/route.test.ts,done,"cases 13/13 (test_premium_rules_routes.py, real rows)"
+tests,src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts,done,cases 7/7 (test_pay_via_bank_route.py; the service and the function on real rows beside them)
+tests,src/app/api/salary/vacation-liability/__tests__/routes.test.ts,done,cases 12/12 (test_vacation_liability_routes.py; the service on real rows beside them)
+tests,src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,done,cases 13/13 (test_agi_avgifter_liability_account.py)
+tests,src/lib/salary/__tests__/approve-run.test.ts,done,"cases 15/15 (test_approve_run.py, real rows)"
+tests,src/lib/salary/__tests__/avgift-tier.test.ts,done,cases 3/3 (test_avgift_tier.py)
+tests,src/lib/salary/__tests__/avgifter-basis.test.ts,done,cases 8/8 (test_avgifter_basis.py)
+tests,src/lib/salary/__tests__/base-salary-line.test.ts,done,"cases 8/8 (test_base_salary_line.py, real rows)"
+tests,src/lib/salary/__tests__/calculation-state.test.ts,done,cases 9/9 (test_calculation_state.py)
+tests,src/lib/salary/__tests__/effective-figures.test.ts,done,cases 14/14 (test_effective_figures.py)
+tests,src/lib/salary/__tests__/employer-switches.test.ts,done,cases 9/9 (apps/web/src/lib/salary/employer-switches.test.ts)
+stubs,web:apps/web/src/lib/salary/employer-switches.ts,done,the copy is the port; its suite runs beside it (salary.api.11)
+stubs,route:GET /api/salary/payment-account,done,GET /salary/payment-account by salary.api.11
+stubs,web:apps/web/src/lib/salary/payment/payment-account.ts,done,the view type stands; the loader is services/api/src/api/salary/payment/payment_account.py (salary.api.11)
+stubs,api.salary.vacation_liability_remeasure.plan_vacation_liability_remeasure,done,ported by salary.api.11

@@ -726,10 +726,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,,185,done,POST /salary/employees/{employee_id}/worked-hours/batch; at f55bc8614 by salary.delta.02
 /api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,,164,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours; at f55bc8614 by salary.delta.02
 /api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,,59,done,GET/POST /salary/employees; at f55bc8614 by salary.delta.02
-/api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,todo,
-/api/salary/payment-account,GET,src/app/api/salary/payment-account/route.ts,salary,,route_context,,31,todo,
-/api/salary/premium-rules/[id],DELETE PATCH,src/app/api/salary/premium-rules/[id]/route.ts,salary,,route_context,,49,todo,
-/api/salary/premium-rules,GET POST,src/app/api/salary/premium-rules/route.ts,salary,,route_context,,45,todo,
+/api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,done,GET /salary/fora (fora_endpoints.py); the report is the stub salary.fora.monthly_report until part 2
+/api/salary/payment-account,GET,src/app/api/salary/payment-account/route.ts,salary,,route_context,,31,done,GET /salary/payment-account (payment_endpoints.py)
+/api/salary/premium-rules/[id],DELETE PATCH,src/app/api/salary/premium-rules/[id]/route.ts,salary,,route_context,,49,done,PATCH DELETE /salary/premium-rules/{rule_id} (premium_rule_endpoints.py)
+/api/salary/premium-rules,GET POST,src/app/api/salary/premium-rules/route.ts,salary,,route_context,,45,done,GET POST /salary/premium-rules (premium_rule_endpoints.py)
 /api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,,60,done,GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated); at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,,53,done,POST /salary/runs/{run_id}/approve (emits salary_run.approved); at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,,62,done,POST /salary/runs/{run_id}/book (emits salary_run.booked); at f55bc8614 by salary.delta.02
@@ -745,7 +745,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,done,GET /salary/runs/{run_id}/payment/bank-list
 /api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,,100,done,GET /salary/runs/{run_id}/payment/bg-lb; at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/payment/pain001,GET POST,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,,142,done,"GET/POST /salary/runs/{run_id}/payment/pain001; at f55bc8614, ported early by salary.delta.02 (its tests are in that chunk)"
-/api/salary/runs/[id]/payment/pay-via-bank,POST,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,salary,,route_context,,51,todo,
+/api/salary/runs/[id]/payment/pay-via-bank,POST,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,salary,,route_context,,51,done,POST /salary/runs/{run_id}/payment/pay-via-bank (payment_endpoints.py)
 /api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,,121,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; at f55bc8614 by salary.delta.03
 /api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,,81,done,POST /salary/runs/{run_id}/payslips/send; at f55bc8614 by salary.delta.03
 /api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,,152,done,GET /salary/runs/{run_id}/preview; at f55bc8614 by salary.delta.03
@@ -757,8 +757,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs,GET POST,src/app/api/salary/runs/route.ts,salary,,route_context,,199,done,GET/POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py); at f55bc8614 by salary.delta.03
 /api/salary/tax-tables/kommuner,GET,src/app/api/salary/tax-tables/kommuner/route.ts,salary,,route_context,,45,done,GET /salary/tax-tables/kommuner; at f55bc8614 by salary.delta.03
 /api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,39,done,GET /salary/tax-tables/status; at f55bc8614 by salary.delta.03
-/api/salary/vacation-liability/method,GET POST,src/app/api/salary/vacation-liability/method/route.ts,salary,,route_context,,64,todo,
-/api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,todo,
+/api/salary/vacation-liability/method,GET POST,src/app/api/salary/vacation-liability/method/route.ts,salary,,route_context,,64,done,GET POST /salary/vacation-liability/method (vacation_liability_endpoints.py)
+/api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,done,POST /salary/vacation-liability/reconcile (vacation_liability_endpoints.py)
 /api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
 /api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
 /api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,delta,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}
