@@ -489,7 +489,7 @@ db_objects,function:finish_invoice_completion,delta,delta b0b481b9d..f55bc8614: 
 stubs,api.invoices.service.get_contrast_ratio,done,ported: services/api/src/api/invoices/contrast_check.py (service re-export)
 stubs,api.invoices.service.clear_settled_batch_allocation_suggestions,done,ported: services/api/src/api/invoices/clear_settled.py (service delegates)
 chunks,invoicing.api.04,done,
-files,src/lib/invoices/supplier-settlement-side.ts,delta,delta b0b481b9d..f55bc8614: +159/-1; ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
+files,src/lib/invoices/supplier-settlement-side.ts,done,delta b0b481b9d..f55bc8614: +159/-1; services/api/src/api/invoices/supplier_settlement_side.py at f55bc8614; ported early by invoicing.delta.12
 files,src/lib/invoices/duplicate-payment-detection.ts,done,delta b0b481b9d..f55bc8614: +222/-212; services/api/src/api/invoices/duplicate_payment_detection.py (the three service stubs delegate to it); brought to head early by invoicing.delta.08; voucher_label via format_voucher
 files,src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,done,delta b0b481b9d..f55bc8614: +5/-5; services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py; cases 27/27 (the recorded builder calls read as the SQL and bound values the sweeps sent); at head by invoicing.delta.08
 tests,src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,done,delta b0b481b9d..f55bc8614: +5/-5; cases 27/27 (test_duplicate_payment_candidates.py; the recorded builder calls read as the SQL and bound values the sweeps sent); at head by invoicing.delta.08
@@ -772,17 +772,17 @@ files,src/lib/bookkeeping/__tests__/rot-rut-rules.test.ts,done,"delta b0b481b9d.
 files,src/lib/invoices/__tests__/rot-rut-service.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_service.py
 files,src/lib/invoices/__tests__/rot-rut-settle.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_settle.py at f55bc8614; invoicing.delta.11
 files,src/lib/invoices/__tests__/seller-vat-number.test.ts,done,services/api/src/api/tests/invoicing/test_seller_vat_number.py at f55bc8614; invoicing.delta.11
-files,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,delta,delta b0b481b9d..f55bc8614: +660/-50; services/api/src/api/tests/invoicing/test_settle_invoice_payment.py
+files,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment.py at f55bc8614; invoicing.delta.12
 files,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_invoice_matching.py at f55bc8614; ported early by invoicing.delta.11
-files,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/invoicing/test_supplier_settlement_side.py
+files,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_settlement_side.py at f55bc8614; invoicing.delta.12
 tests,src/lib/bookkeeping/__tests__/rot-rut-rules-gron-teknik.test.ts,done,"delta b0b481b9d..f55bc8614: +14/-2; renamed upstream from src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts (b0b481b9d..f55bc8614, similarity 96%); cases 33/33 (test_rot_rut_rules_gron_teknik.py)"
 tests,src/lib/bookkeeping/__tests__/rot-rut-rules.test.ts,done,"delta b0b481b9d..f55bc8614: +116/-5; renamed upstream from src/lib/invoices/__tests__/rot-rut-rules.test.ts (b0b481b9d..f55bc8614, similarity 79%); cases 72/72 (test_rot_rut_rules.py)"
 tests,src/lib/invoices/__tests__/rot-rut-service.test.ts,done,"cases 15/15 (test_rot_rut_service.py; real invoices, items and begäran rows; the 'queued' status is outside the CHECK, so that case rewrites the read)"
 tests,src/lib/invoices/__tests__/rot-rut-settle.test.ts,done,"cases 29/29 (test_rot_rut_settle.py; voucher writers, match log, hint sweep and öre rounding faked, request/item/bank rows real); invoicing.delta.11"
 tests,src/lib/invoices/__tests__/seller-vat-number.test.ts,done,cases 3/3 (test_seller_vat_number.py); invoicing.delta.11
-tests,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,delta,"delta b0b481b9d..f55bc8614: +660/-50; cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
+tests,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,done,"cases 43/43 (test_settle_invoice_payment.py; voucher helpers, cancel, hint sweep and the guard-bypass record faked, invoice_payments, the CAS update and what 1510 carries real); invoicing.delta.12"
 tests,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,done,cases 31/31 (test_supplier_invoice_matching.py); ported early by invoicing.delta.11
-tests,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-1; cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
+tests,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,done,"cases 7/7 (test_supplier_settlement_side.py, plus vouchers_booking_purchase over real verifikat); invoicing.delta.12"
 stubs,api.invoices.service.find_supplier_invoice_match,done,ported: services/api/src/api/invoices/supplier_invoice_matching.py (service delegate); needs_stub markers removed in banking/test_ingest_pipeline.py and bookkeeping/test_supplier_invoice_handler.py
 chunks,invoicing.api.12,done,"18/18 file rows closed (9 source, 8 of them ported early; 9 tests; cases 184/184); ported at the pin b0b481b9d (DECISIONS invoicing.api.12)"
 stubs,api.invoices.service.DEDUCTION_TYPES,done,"ported: owner values in services/api/src/api/invoices/service.py, re-exported by rot_rut_rules.py (invoicing.api.12)"
@@ -796,7 +796,7 @@ files,src/lib/invoices/units.ts,delta,delta b0b481b9d..f55bc8614: +36/-3; servic
 files,src/lib/invoices/transports/connector.ts,delta,delta b0b481b9d..f55bc8614: +15/-14; services/api/src/api/invoices/transports/connector.py (contract schemas and connector mode through api.mcp.service stubs)
 files,src/lib/invoices/transports/index.ts,done,services/api/src/api/invoices/transports/__init__.py (called by api.common.init.ensure_initialized); at head by invoicing.delta.10
 files,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,services/api/src/api/tests/invoicing/test_link_voucher_currency.py
-files,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,delta,delta b0b481b9d..f55bc8614: +150/-2; services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py
+files,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py at f55bc8614; invoicing.delta.12
 files,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,delta,delta b0b481b9d..f55bc8614: +156/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
 files,src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,delta,delta b0b481b9d..f55bc8614: +317/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
 files,src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,delta,delta b0b481b9d..f55bc8614: +133/-5; services/api/src/api/tests/invoicing/test_sync_draft_vat_headers.py
@@ -809,7 +809,7 @@ files,src/lib/invoices/transports/__tests__/connector.test.ts,delta,delta b0b481
 files,src/lib/invoices/transports/__tests__/index.test.ts,delta,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
 files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +102/-3; services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10; the connector-label case landed with invoicing.api.13)
 tests,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,cases 15/15 (test_link_voucher_currency.py; the 6 link_supplier_invoice_to_voucher cases needs_stub on purchasing's RPC)
-tests,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,delta,delta b0b481b9d..f55bc8614: +150/-2; cases 5/5 (test_supplier_voucher_link_parity.py; needs_stub on purchasing's RPC and settlement-side function)
+tests,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,done,cases 8/8 (test_supplier_voucher_link_parity.py; the 3 shared-verifikat cases behind_pin on supplier-voucher-matching.ts (invoicing.delta.17) and link_supplier_invoice_to_voucher's p_amount (purchasing.delta.11)); invoicing.delta.12
 tests,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,delta,"delta b0b481b9d..f55bc8614: +156/-1; cases 15/15 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
 tests,src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,delta,delta b0b481b9d..f55bc8614: +317/-1; cases 26/26 (test_supplier_voucher_matching.py)
 tests,src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,delta,"delta b0b481b9d..f55bc8614: +133/-5; cases 13/13 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
@@ -1356,3 +1356,6 @@ stubs,api.invoices.service.beslut_file_is_for_company,done,services/api/src/api/
 files,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_sale_first.py at f55bc8614; invoicing.delta.11
 tests,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,"cases 16/16 (test_settle_invoice_payment_sale_first.py; the Bokför step, period lock and engine run for real, the öre cases give Bokför's answers from a rounded sale); invoicing.delta.11"
 chunks,invoicing.delta.11,done,"25/25 delta rows closed: 8 by part 1, 16 by part 2, 1 by part 3 (settle-invoice-payment-sale-first)"
+files,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,done,"services/api/src/api/tests/invoicing/fixtures/settle_invoice_payment.engine-input.json, copied verbatim; invoicing.delta.12"
+files,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_engine_input.py; invoicing.delta.12
+tests,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,done,"cases 5/5 (test_settle_invoice_payment_engine_input.py; the engine recorded, invoices, payment rows and business_events real); invoicing.delta.12"

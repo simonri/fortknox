@@ -1,12 +1,14 @@
-"""Port of src/lib/invoices/__tests__/settle-invoice-payment.test.ts (23): settle_invoice_payment over real invoices,
+"""Port of src/lib/invoices/__tests__/settle-invoice-payment.test.ts (43): settle_invoice_payment over real invoices,
 invoice_payments and verifikat rows.
 
-The TS mocked the voucher helpers (createInvoicePaymentJournalEntry, createInvoiceCashEntry, createJournalEntry,
-findFiscalPeriod), cancelOrphanedPaymentEntry and clearSettledInvoiceSuggestions, and queued the invoice_payments
+The TS mocked the voucher helpers (createInvoicePaymentJournalEntry, createInvoiceCashEntry, createInvoiceCashPartialEntry,
+checkPriorCashRecognition, createJournalEntry, findFiscalPeriod), cancelOrphanedPaymentEntry,
+clearSettledInvoiceSuggestions and recordInvoiceDuplicateGuardBypass, and queued the invoice_payments
 insert and the CAS update. Here those collaborators are recording fakes (a voucher helper posts a real 1930/1510
 verifikat, which invoice_payments' foreign key needs); the payment row and the CAS update run against the database. A
 CAS that "matched nothing" is a concurrent settle the fake helper makes while booking, and a refused statement is
-conftest's `refuse`. Where the TS asserted a captured insert or update, the case reads the row back.
+conftest's `refuse`. Where the TS asserted a captured insert or update, the case reads the row back, and where it asserted
+the CAS filter, another payment moves paid_amount while the voucher is booked.
 """
 
 from collections.abc import Awaitable, Callable
@@ -20,6 +22,7 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping import engine, invoice_entries
 from api.bookkeeping.booking_mode import cash_partial_block_reason
+from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
 from api.bookkeeping.propose_payment_lines import resolve_invoice_payment_source_type
 from api.bookkeeping.rows import pg_row
 from api.events.bus import event_bus
@@ -27,6 +30,7 @@ from api.invoices import invoice_payable
 from api.invoices import settle_invoice_payment as settle_module
 from api.invoices.settle_invoice_payment import settle_invoice_payment
 from api.models.user import User
+from api.settings import settings
 from api.tests.invoicing.conftest import insert_invoice, refuse
 from api.tests.ledger.conftest import insert_entry, insert_period
 from sqlalchemy import text
@@ -43,7 +47,11 @@ class World:
   period: UUID
   payment_calls: list[tuple[Any, ...]] = field(default_factory=list)
   cash_calls: list[tuple[Any, ...]] = field(default_factory=list)
+  partial_calls: list[tuple[Any, ...]] = field(default_factory=list)
+  prior_checks: list[tuple[Any, ...]] = field(default_factory=list)
+  prior_result: dict[str, Any] = field(default_factory=lambda: {"ok": True})
   created: list[dict[str, Any]] = field(default_factory=list)
+  bypasses: list[dict[str, Any]] = field(default_factory=list)
   cancelled: list[tuple[Any, ...]] = field(default_factory=list)
   cleared: list[tuple[Any, ...]] = field(default_factory=list)
   events: list[Any] = field(default_factory=list)
@@ -56,6 +64,12 @@ class World:
   async def voucher(self) -> str:
     entry, _ = await insert_entry(self.session, self.company, self.user.id, self.period, [("1930", 1, 0), ("1510", 0, 1)], entry_date=date(2026, 7, 12))
     return str(entry)
+
+  async def registration(self, receivable: Any, **columns: Any) -> UUID:
+    """The issue verifikat, with `receivable` on 1510."""
+    lines = [("1510", Decimal(str(receivable)), 0), ("3001", 0, Decimal(str(receivable)))]
+    entry, _ = await insert_entry(self.session, self.company, self.user.id, self.period, lines, entry_date=date(2026, 5, 1), source_type="invoice_created")
+    return entry
 
   async def invoice(self, **columns: Any) -> dict[str, Any]:
     """payableInvoice: makeInvoice's row sent for 1 250 kr SEK, nothing paid, with Kund AB as its customer."""
@@ -86,6 +100,12 @@ class World:
       text("UPDATE invoices SET status = 'paid', paid_amount = total, remaining_amount = 0 WHERE id = :id"), {"id": UUID(invoice["id"])}
     )
 
+  async def pay_concurrently(self, invoice: dict[str, Any], paid: int) -> None:
+    await self.session.execute(
+      text("UPDATE invoices SET status = 'partially_paid', paid_amount = :p, remaining_amount = total - :p WHERE id = :id"),
+      {"id": UUID(invoice["id"]), "p": Decimal(paid)},
+    )
+
   def paid_events(self) -> list[Any]:
     return [e for e in self.events if e.type == "invoice.paid"]
 
@@ -109,6 +129,17 @@ async def w(session: AsyncSession, company: UUID, user: User, monkeypatch: pytes
     world.cash_calls.append(args)
     return await posted()
 
+  async def partial(*args: Any) -> Any:
+    world.partial_calls.append(args)
+    return await posted() if world.payment_result == "post" else None
+
+  async def check_prior(_session: Any, *args: Any) -> dict[str, Any]:
+    world.prior_checks.append(args)
+    return world.prior_result
+
+  async def record_bypass(_session: Any, **kwargs: Any) -> None:
+    world.bypasses.append(kwargs)
+
   async def create(_session: Any, company_id: Any, user_id: Any, entry_input: dict[str, Any], *rest: Any, **kw: Any) -> Any:
     world.created.append(entry_input)
     return await posted()
@@ -127,6 +158,9 @@ async def w(session: AsyncSession, company: UUID, user: User, monkeypatch: pytes
 
   monkeypatch.setattr(invoice_entries, "create_invoice_payment_journal_entry", payment)
   monkeypatch.setattr(invoice_entries, "create_invoice_cash_entry", cash)
+  monkeypatch.setattr(invoice_entries, "create_invoice_cash_partial_entry", partial)
+  monkeypatch.setattr(invoice_entries, "check_prior_cash_recognition", check_prior)
+  monkeypatch.setattr(settle_module, "record_invoice_duplicate_guard_bypass", record_bypass)
   monkeypatch.setattr(engine, "create_journal_entry", create)
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
   monkeypatch.setattr(settle_module, "cancel_orphaned_payment_entry", cancel)
@@ -152,7 +186,7 @@ def custom(*specs: tuple[str, Any, Any]) -> list[dict[str, Any]]:
 
 
 def no_voucher_helper_called(w: World) -> bool:
-  return w.payment_calls == [] and w.cash_calls == [] and w.created == []
+  return w.payment_calls == [] and w.cash_calls == [] and w.partial_calls == [] and w.created == []
 
 
 class TestSettleInvoicePayment:
@@ -162,6 +196,51 @@ class TestSettleInvoicePayment:
     assert await settle(w, invoice) == {"ok": False, "code": "INVOICE_PAID_NOT_PAYABLE", "details": {"reason": "credit_note"}}
     assert no_voucher_helper_called(w)
     assert (await w.invoice_row(invoice))["status"] == "sent"
+
+  # The doors are thin on purpose: a door that forgets to ask still gets the answer.
+  @pytest.mark.parametrize(
+    ("columns", "payment_date", "code"),
+    [
+      pytest.param({"document_type": "quote"}, "2026-03-30", "INVOICE_QUOTE_NOT_PAYABLE", id="a quote"),
+      pytest.param({"document_type": "delivery_note"}, "2026-03-30", "INVOICE_PAID_NOT_PAYABLE", id="a följesedel"),
+      pytest.param({"status": "paid"}, "2026-03-30", "INVOICE_PAID_NOT_PAYABLE", id="a paid invoice"),
+      pytest.param({}, "2099-01-01", "PAYMENT_DATE_IN_FUTURE", id="a payment date ahead of today"),
+    ],
+  )
+  async def test_refuses_what_a_door_did_not_ask_before_anything_is_written(self, w: World, columns: dict[str, Any], payment_date: str, code: str) -> None:
+    invoice = await w.invoice(**columns)
+    result = await settle(w, invoice, payment_date=payment_date)
+    assert (result["ok"], result["code"]) == (False, code)
+    assert no_voucher_helper_called(w)
+    assert await w.payment_rows(invoice) == []
+    assert (await w.invoice_row(invoice))["paid_amount"] == 0
+
+  async def test_refuses_an_invoice_with_an_active_credit_note_whichever_door_came(self, w: World) -> None:
+    invoice = await w.invoice()
+    await w.invoice(invoice_number="K-1", status="draft", credited_invoice_id=UUID(invoice["id"]))
+    result = await settle(w, invoice, payment_source="collections")
+    assert result == {"ok": False, "code": "INVOICE_PAID_NOT_PAYABLE", "details": {"reason": "active_credit_note"}}
+    assert no_voucher_helper_called(w)
+
+  async def test_records_an_overridden_duplicate_guard_with_the_voucher_it_produced_on_every_door(self, w: World) -> None:
+    invoice = await w.invoice()
+    actor = {"user_id": str(w.user.id), "actor_type": "user"}
+    result = await settle(w, invoice, settlement_account_number="1931", duplicate_guard_bypass=actor)
+    assert result["ok"] is True
+    [bypass] = w.bypasses
+    assert {k: bypass["invoice"][k] for k in ("id", "invoice_number", "customer_name")} == {
+      "id": invoice["id"],
+      "invoice_number": "F-1001",
+      "customer_name": "Kund AB",
+    }
+    assert {k: v for k, v in bypass.items() if k != "invoice"} == {
+      "company_id": w.company,
+      "payment_amount": 1250,
+      "payment_date": "2026-07-12",
+      "payment_account": "1931",
+      "journal_entry_id": w.posted_ids[0],
+      "actor": actor,
+    }
 
   async def test_books_via_the_payment_entry_and_forwards_the_settlement_account(self, w: World) -> None:
     invoice = await w.invoice(journal_entry_id=UUID(await w.voucher()))
@@ -174,21 +253,6 @@ class TestSettleInvoicePayment:
     assert args[-1]() == {"link_basis": {"link_basis": "user_created", "link_evidence": None}, "settled_amount": 1250}
     assert result["journalEntryId"] == str((await w.payment_rows(invoice))[0]["journal_entry_id"])
 
-  async def test_rejects_a_cash_method_partial_payment_on_a_never_booked_invoice_before_booking_anything(self, w: World) -> None:
-    invoice = await w.invoice()
-    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500)
-    assert (result["ok"], result["code"], result["details"]["reason"]) == (False, "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", "partial_payment")
-    # The full-invoice cash entry must never book against a partial receipt, and no invoice state may change.
-    assert no_voucher_helper_called(w)
-    assert (await w.invoice_row(invoice))["status"] == "sent"
-
-  async def test_rejects_completing_a_previously_part_paid_never_booked_cash_invoice(self, w: World) -> None:
-    # It would double-book the total.
-    invoice = await w.invoice(status="partially_paid", remaining_amount=750, paid_amount=500)
-    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=750)
-    assert (result["ok"], result["code"], result["details"]["reason"]) == (False, "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", "previously_partially_paid")
-    assert no_voucher_helper_called(w)
-
   async def test_uses_the_cash_entry_for_unbooked_kontantmetoden_invoices(self, w: World) -> None:
     invoice = await w.invoice()
     result = await settle(w, invoice, accounting_method="cash", settlement_account_number="1686")
@@ -200,7 +264,7 @@ class TestSettleInvoicePayment:
 
   async def test_absorbs_a_sub_krona_oresavrundning_overshoot_on_sek_custom_lines(self, w: World) -> None:
     # Invoice total 1234.75, PDF "Att betala" 1235.00: the customer pays the rounded amount, 3740 carries the residual.
-    invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"), journal_entry_id=UUID(await w.voucher()))
+    invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"), journal_entry_id=await w.registration(1234.75))
     result = await settle(w, invoice, payment_amount_in_invoice_currency=1235, custom_lines=custom(("1930", 1235, 0), ("1510", 0, 1234.75), ("3740", 0, 0.25)))
     assert {k: result[k] for k in ("ok", "newStatus", "newPaidAmount", "newRemaining")} == {
       "ok": True,
@@ -214,7 +278,7 @@ class TestSettleInvoicePayment:
 
   async def test_keeps_a_sub_krona_short_partial_without_a_3740_line_partially_paid(self, w: World) -> None:
     # Deliberate partial: both legs lowered, no 3740. Absorbing would flip the invoice to paid while 1510 keeps 0.75.
-    invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"), journal_entry_id=UUID(await w.voucher()))
+    invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"), journal_entry_id=await w.registration(1234.75))
     result = await settle(w, invoice, payment_amount_in_invoice_currency=1234, custom_lines=custom(("1930", 1234, 0), ("1510", 0, 1234)))
     assert {k: result[k] for k in ("ok", "newStatus", "newPaidAmount", "newRemaining")} == {
       "ok": True,
@@ -222,6 +286,35 @@ class TestSettleInvoicePayment:
       "newPaidAmount": 1234,
       "newRemaining": 0.75,
     }
+
+  async def test_settles_in_full_when_the_issue_verifikat_booked_the_oresavrundning_and_the_lines_clear_what_1510_carries(self, w: World) -> None:
+    # The issue verifikat put 1510 at the rounded 1235 and Cr 3740 0.25.
+    invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"), journal_entry_id=await w.registration(1235))
+    result = await settle(w, invoice, payment_amount_in_invoice_currency=1235, custom_lines=custom(("1930", 1235, 0), ("1510", 0, 1235)))
+    assert {k: result[k] for k in ("ok", "newStatus", "newPaidAmount", "newRemaining", "journalEntryId")} == {
+      "ok": True,
+      "newStatus": "paid",
+      "newPaidAmount": 1234.75,
+      "newRemaining": 0,
+      "journalEntryId": w.posted_ids[0],
+    }
+
+  @pytest.mark.parametrize(
+    ("total", "left"),
+    [
+      pytest.param(999.75, 0.25, id="rounded up, lines at the reskontra figure"),
+      pytest.param(1000.4, -0.4, id="rounded down, lines at the öre total"),
+    ],
+  )
+  async def test_refuses_lines_that_settle_in_full_but_leave_ore_on_1510_booking_nothing(self, w: World, total: float, left: float) -> None:
+    # 1510 carries the rounded "Att betala".
+    amount = Decimal(str(total))
+    invoice = await w.invoice(total=amount, remaining_amount=amount, journal_entry_id=await w.registration(1000))
+    result = await settle(w, invoice, payment_amount_in_invoice_currency=total, custom_lines=custom(("1930", total, 0), ("1510", 0, total)))
+    assert result == {"ok": False, "code": "INVOICE_PAID_ORE_LEFT", "details": {"carried": 1000, "cleared": amount, "left": Decimal(str(left))}}
+    assert w.created == []
+    assert await w.payment_rows(invoice) == []
+    assert (await w.invoice_row(invoice))["status"] == "sent"
 
   async def test_rejects_a_sub_krona_custom_line_overshoot_without_a_3740_line(self, w: World) -> None:
     invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"))
@@ -291,6 +384,204 @@ class TestSettleInvoicePayment:
     assert (await w.invoice_row(invoice))["paid_at"] == datetime(2026, 7, 12, 12, tzinfo=UTC)
 
 
+def booked_lines(installment: dict[str, Any]) -> list[tuple[str, Any, Any]]:
+  return [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in installment["lines"]]
+
+
+class TestKontantmetodenPartialPaymentsSwitchUnset:
+  """Off is the behaviour before the pro-rata rule: refused with the same details, nothing booked, and the whole payment's
+  update as it was."""
+
+  @pytest.fixture(autouse=True)
+  def _off(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "CASH_PARTIAL_PAYMENTS_ENABLED", "")
+
+  async def test_refuses_a_first_part_payment_exactly_as_before_booking_nothing(self, w: World) -> None:
+    invoice = await w.invoice()
+    result = await settle(
+      w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500, settlement_account_number="1689", payment_source="collections"
+    )
+    assert result == {
+      "ok": False,
+      "code": "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED",
+      "details": {"reason": "partial_payment", "payment_amount": 500, "paid_amount": 0, "invoice_total": 1250},
+    }
+    assert no_voucher_helper_called(w)
+    assert await w.payment_rows(invoice) == []
+    assert (await w.invoice_row(invoice))["status"] == "sent"
+
+  async def test_refuses_the_completion_of_an_earlier_part_payment_without_reading_the_ledger(self, w: World) -> None:
+    invoice = await w.invoice(status="partially_paid", remaining_amount=750, paid_amount=500)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=750, payment_source="stripe")
+    assert result == {
+      "ok": False,
+      "code": "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED",
+      "details": {"reason": "previously_partially_paid", "payment_amount": 750, "paid_amount": 500, "invoice_total": 1250},
+    }
+    assert w.prior_checks == []
+    assert no_voucher_helper_called(w)
+
+  async def test_books_a_whole_payment_with_the_whole_invoice_entry_and_the_update_it_always_had(self, w: World) -> None:
+    invoice = await w.invoice()
+    # The update looks at the status alone: a paid_amount moved meanwhile does not stop it.
+    w.during_booking = lambda: w.pay_concurrently(invoice, 500)
+    result = await settle(w, invoice, accounting_method="cash")
+    assert (result["ok"], result["newStatus"], result["journalEntryId"]) == (True, "paid", w.posted_ids[0])
+    assert (len(w.cash_calls), w.partial_calls) == (1, [])
+
+
+class TestKontantmetodenPartialPaymentsSwitchSet:
+  """A never-booked invoice is booked one pro-rata installment at a time (build_invoice_cash_partial_lines), never with the
+  whole-invoice cash entry against a smaller receipt. 1 000 + 250 moms = 1 250 (the builder's header fallback)."""
+
+  @pytest.fixture(autouse=True)
+  def _on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "CASH_PARTIAL_PAYMENTS_ENABLED", "1")
+
+  async def test_keeps_a_kontantfaktura_under_faktureringsmetoden_full_amount_only(self, w: World) -> None:
+    result = await settle(w, await w.invoice(), payment_amount_in_invoice_currency=500, recognize_sale_at_payment=True)
+    assert (result["ok"], result["code"]) == (False, "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED")
+    assert "unsupported" not in result["details"]
+    assert no_voucher_helper_called(w)
+
+  async def test_books_a_first_installment_pro_rata_never_the_whole_invoice_entry(self, w: World) -> None:
+    invoice = await w.invoice()
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500, settlement_account_number="1689")
+    assert {k: result[k] for k in ("ok", "newStatus", "newPaidAmount", "journalEntryId")} == {
+      "ok": True,
+      "newStatus": "partially_paid",
+      "newPaidAmount": 500,
+      "journalEntryId": w.posted_ids[0],
+    }
+    [args] = w.partial_calls
+    assert args[1:4] == (w.company, w.user.id, invoice["id"])
+    assert args[4]["description"] == "Kontant delbetalning kundfaktura F-1001, Kund AB"
+    assert booked_lines(args[4]) == [("1689", 500, 0), ("3001", 0, 400), ("2611", 0, 100)]
+    assert args[5] == "2026-07-12"
+    assert callable(args[6])
+    # Nothing was paid before, so there is nothing in the ledger to check.
+    assert w.prior_checks == []
+    assert w.cash_calls == []
+    [row] = await w.payment_rows(invoice)
+    assert (row["amount"], str(row["journal_entry_id"])) == (500, w.posted_ids[0])
+    stored = await w.invoice_row(invoice)
+    assert (stored["status"], stored["paid_amount"], stored["remaining_amount"]) == ("partially_paid", 500, 750)
+
+  async def test_a_first_installment_only_lands_if_no_other_payment_got_there_first(self, w: World) -> None:
+    # The TS pinned the CAS filter of the case above: the share was computed from paid_amount 0.
+    invoice = await w.invoice()
+    w.during_booking = lambda: w.pay_concurrently(invoice, 250)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500)
+    assert result == {"ok": False, "code": "INVOICE_PAID_RACE"}
+
+  @pytest.mark.parametrize("prior_paid", [None, 0])
+  async def test_an_unpaid_invoice_with_or_without_a_stored_paid_amount_takes_its_first_installment(self, w: World, prior_paid: int | None) -> None:
+    invoice = await w.invoice(paid_amount=prior_paid)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500)
+    assert (result["ok"], result["newStatus"]) == (True, "partially_paid")
+
+  async def test_loses_the_race_when_another_payment_moved_paid_amount_cancelling_its_voucher(self, w: World) -> None:
+    invoice = await w.invoice(status="partially_paid", remaining_amount=750, paid_amount=500)
+    w.during_booking = lambda: w.pay_concurrently(invoice, 600)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=250)
+    assert result == {"ok": False, "code": "INVOICE_PAID_RACE"}
+    assert await w.payment_rows(invoice) == []
+    assert [c[:3] for c in w.cancelled] == [(w.company, w.user.id, w.posted_ids[0])]
+
+  async def test_guards_a_whole_cash_payment_on_an_unpaid_invoice_the_same_way(self, w: World) -> None:
+    # An installment that landed between the read and this update has already recognised part of the invoice: the whole
+    # entry must lose the race, not book the same revenue and moms a second time.
+    invoice = await w.invoice()
+    w.during_booking = lambda: w.pay_concurrently(invoice, 500)
+    result = await settle(w, invoice, accounting_method="cash")
+    assert len(w.cash_calls) == 1
+    assert result == {"ok": False, "code": "INVOICE_PAID_RACE"}
+    assert [c[:3] for c in w.cancelled] == [(w.company, w.user.id, w.posted_ids[0])]
+
+  async def test_leaves_the_cas_of_a_payment_that_clears_a_booked_fordran_as_it_was(self, w: World) -> None:
+    invoice = await w.invoice(journal_entry_id=await w.registration(1250))
+    w.during_booking = lambda: w.pay_concurrently(invoice, 250)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500)
+    assert result["ok"] is True
+    assert len(w.payment_calls) == 1
+
+  async def test_completes_a_part_paid_invoice_with_the_rest_once_the_ledger_shows_the_earlier_installment(self, w: World) -> None:
+    invoice = await w.invoice(status="partially_paid", remaining_amount=750, paid_amount=500)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=750)
+    assert {k: result[k] for k in ("ok", "newStatus", "newPaidAmount", "newRemaining")} == {
+      "ok": True,
+      "newStatus": "paid",
+      "newPaidAmount": 1250,
+      "newRemaining": 0,
+    }
+    assert w.prior_checks == [(w.company, invoice["id"], 500, {"3001": 400, "2611": 100})]
+    [args] = w.partial_calls
+    assert args[4]["description"] == "Kontant slutbetalning kundfaktura F-1001, Kund AB"
+    assert booked_lines(args[4]) == [("1930", 750, 0), ("3001", 0, 600), ("2611", 0, 150)]
+    assert w.cash_calls == []
+
+  async def test_refuses_the_next_installment_when_the_earlier_ones_are_not_pro_rata_in_the_ledger(self, w: World) -> None:
+    # E.g. a payment from before the guard that booked the whole invoice on its first installment: booking the rest would
+    # count it twice.
+    accounts = [{"account": "3001", "expected": 400, "booked": 1000}]
+    w.prior_result = {"ok": False, "reason": "prior_payments_not_pro_rata", "details": {"accounts": accounts}}
+    invoice = await w.invoice(status="partially_paid", remaining_amount=750, paid_amount=500)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=750)
+    assert (result["ok"], result["code"]) == (False, "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED")
+    assert {k: result["details"][k] for k in ("reason", "unsupported", "accounts")} == {
+      "reason": "previously_partially_paid",
+      "unsupported": "prior_payments_not_pro_rata",
+      "accounts": accounts,
+    }
+    assert no_voucher_helper_called(w)
+    assert await w.payment_rows(invoice) == []
+    assert (await w.invoice_row(invoice))["paid_amount"] == 500
+
+  async def test_still_refuses_a_partial_with_custom_lines_they_carry_the_whole_invoice_shape(self, w: World) -> None:
+    lines = custom(("1930", 500, 0), ("3001", 0, 400), ("2611", 0, 100))
+    result = await settle(w, await w.invoice(), accounting_method="cash", payment_amount_in_invoice_currency=500, custom_lines=lines)
+    assert (result["code"], result["details"]["reason"], result["details"]["unsupported"]) == (
+      "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED",
+      "partial_payment",
+      "custom_lines",
+    )
+    assert no_voucher_helper_called(w)
+
+  @pytest.mark.parametrize(
+    ("columns", "unsupported"),
+    [
+      pytest.param({"deduction_total": 300, "remaining_amount": 950}, "tax_deduction", id="a ROT/RUT invoice"),
+      pytest.param({"currency": "EUR", "exchange_rate": Decimal("11.5")}, "foreign_currency", id="a foreign-currency invoice"),
+      pytest.param({"subtotal": 900}, "lines_do_not_match_total", id="lines that do not add up to the total"),
+    ],
+  )
+  async def test_still_refuses_a_partial_the_builder_cannot_split(self, w: World, columns: dict[str, Any], unsupported: str) -> None:
+    result = await settle(w, await w.invoice(**columns), accounting_method="cash", payment_amount_in_invoice_currency=500)
+    assert (result["code"], result["details"]["reason"], result["details"]["unsupported"]) == (
+      "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED",
+      "partial_payment",
+      unsupported,
+    )
+    assert no_voucher_helper_called(w)
+
+  async def test_refuses_when_remaining_amount_and_paid_amount_disagree_on_what_is_owed(self, w: World) -> None:
+    # The plan reads remaining_amount (500: this payment settles), the builder total minus paid_amount (750: it does not).
+    # Flipping the invoice to paid would leave the rest unrecognised for good.
+    invoice = await w.invoice(status="partially_paid", remaining_amount=500, paid_amount=500)
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500)
+    assert (result["code"], result["details"]["unsupported"]) == ("INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", "remaining_mismatch")
+    assert no_voucher_helper_called(w)
+
+  async def test_fails_closed_when_no_open_period_takes_the_installment(self, w: World) -> None:
+    w.payment_result = None
+    invoice = await w.invoice()
+    result = await settle(w, invoice, accounting_method="cash", payment_amount_in_invoice_currency=500)
+    assert result == {"ok": False, "code": "INVOICE_PAID_BOOK_FAILED", "details": {"reason": "no_journal_entry_created"}}
+    assert len(w.partial_calls) == 1
+    assert await w.payment_rows(invoice) == []
+    assert (await w.invoice_row(invoice))["status"] == "sent"
+
+
 class TestInvoicePaymentsRow:
   """Issue #2019: the manual and Stripe flows never wrote the AR sub-ledger row, so the kontantmetod cut-off (which
   reads invoice_payments only) booked a paid invoice as a fordran with vilande moms at bokslut."""
@@ -302,7 +593,10 @@ class TestInvoicePaymentsRow:
     [row] = await w.payment_rows(invoice)
     assert {
       k: row[k]
-      for k in ("user_id", "company_id", "invoice_id", "payment_date", "amount", "currency", "exchange_rate", "journal_entry_id", "transaction_id", "notes")
+      for k in (
+        *("user_id", "company_id", "invoice_id", "payment_date", "amount", "currency", "exchange_rate", "journal_entry_id", "transaction_id"),
+        *("notes", "source", "external_ref", "link_basis", "link_evidence"),
+      )
     } == {
       "user_id": w.user.id,
       "company_id": w.company,
@@ -314,8 +608,36 @@ class TestInvoicePaymentsRow:
       "journal_entry_id": UUID(result["journalEntryId"]),
       "transaction_id": None,
       "notes": None,
+      "source": None,
+      "external_ref": None,
+      # "Markera som betald": the payment voucher was created from the person's statement.
+      "link_basis": "user_created",
+      "link_evidence": None,
     }
     assert w.cancelled == []
+
+  async def test_carries_the_payment_source_and_outside_reference_to_the_row(self, w: World) -> None:
+    invoice = await w.invoice(journal_entry_id=UUID(await w.voucher()), exchange_rate=1)
+    await settle(w, invoice, payment_source="stripe", external_ref="evt_123")
+    [row] = await w.payment_rows(invoice)
+    # A payment sync pairs nothing by choice: system_derived, with its reference.
+    assert (row["source"], row["external_ref"], row["link_basis"], row["link_evidence"]) == (
+      "stripe",
+      "evt_123",
+      "system_derived",
+      {"source_system": "stripe", "reference": "evt_123"},
+    )
+
+  async def test_clears_what_1510_carries_on_a_foreign_invoice_read_as_the_entry_books(self, w: World) -> None:
+    total = Decimal("176.7")
+    # 176.70 EUR at 11.123 is 1 965.43; the issue verifikat's rows rounded to 1 965.44.
+    invoice = await w.invoice(
+      total=total, remaining_amount=total, currency="EUR", exchange_rate=Decimal("11.123"), journal_entry_id=await w.registration(1965.44)
+    )
+    result = await settle(w, invoice, payment_amount_in_invoice_currency=176.7)
+    assert result["ok"] is True
+    [args] = w.payment_calls
+    assert args[3]["carried_sek"] == Decimal("1965.44")
 
   async def test_stores_a_partial_in_invoice_currency_not_the_sek_line_total(self, w: World) -> None:
     invoice = await w.invoice(total=1000, remaining_amount=1000, currency="EUR", exchange_rate=Decimal("11.5"), journal_entry_id=UUID(await w.voucher()))
@@ -340,6 +662,28 @@ class TestInvoicePaymentsRow:
     assert (result["ok"], result["code"]) == (False, "INVOICE_PAID_RACE")
     assert await w.payment_rows(invoice) == []
     assert len(w.cancelled) == 1
+
+  @pytest.mark.parametrize("update_fails", [False, True], ids=["the CAS update loses the race", "the invoice update fails"])
+  async def test_cancels_the_voucher_before_it_removes_the_row(self, w: World, monkeypatch: pytest.MonkeyPatch, update_fails: bool) -> None:
+    # A row the collections provider collected may only go once its voucher is cancelled (block_delete_collected_payment),
+    # so here the real cancel runs.
+    invoice = await w.invoice()
+    rows_when_cancelled: list[int] = []
+
+    async def cancel(*args: Any) -> bool:
+      rows_when_cancelled.append(len(await w.payment_rows(invoice)))
+      return await cancel_orphaned_payment_entry(*args)
+
+    monkeypatch.setattr(settle_module, "cancel_orphaned_payment_entry", cancel)
+    collections = {"payment_source": "collections", "external_ref": "pay-1"}
+    if update_fails:
+      async with refuse(w.session, "invoices", "UPDATE", message="update failed"):
+        await settle(w, invoice, **collections)
+    else:
+      w.during_booking = lambda: w.settle_concurrently(invoice)
+      await settle(w, invoice, **collections)
+    assert rows_when_cancelled == [1]
+    assert await w.payment_rows(invoice) == []
 
   async def test_removes_the_row_when_the_invoice_update_itself_fails(self, w: World) -> None:
     invoice = await w.invoice()

@@ -3560,15 +3560,15 @@ src/lib/invoices/__tests__/send-order-rollout.test.ts,test,invoicing,4,27,todo,
 src/lib/invoices/__tests__/send-order.test.ts,test,invoicing,23,193,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,test,invoicing,5,196,done,cases 5/5 (test_settle_invoice_payment_paid_at_issue.py
 src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,invoicing,16,523,done,"cases 16/16 (test_settle_invoice_payment_sale_first.py; the Bokför step, period lock and engine run for real, the öre cases give Bokför's answers from a rounded sale); invoicing.delta.11"
-src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,invoicing,5,406,todo,
-src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,43,1235,delta,"delta b0b481b9d..f55bc8614: +660/-50; cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
+src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,invoicing,5,406,done,"cases 5/5 (test_settle_invoice_payment_engine_input.py; the engine recorded, invoices, payment rows and business_events real); invoicing.delta.12"
+src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,43,1235,done,"cases 43/43 (test_settle_invoice_payment.py; voucher helpers, cancel, hint sweep and the guard-bypass record faked, invoice_payments, the CAS update and what 1510 carries real); invoicing.delta.12"
 src/lib/invoices/__tests__/settle-supplier-payment.test.ts,test,invoicing,28,425,todo,
 src/lib/invoices/__tests__/status-display.test.ts,test,invoicing,15,152,todo,
 src/lib/invoices/__tests__/supplier-invoice-handler.test.ts,test,bookkeeping,7,265,done,delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 3): services/api/src/api/tests/bookkeeping/test_supplier_invoice_handler.py; cases 10/10 (the three request modes as the emitting transaction's actor; +1 tie-break case with the scorer replaced)
 src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,31,473,done,cases 31/31 (test_supplier_invoice_matching.py); ported early by invoicing.delta.11
 src/lib/invoices/__tests__/supplier-invoice-payment-row.test.ts,test,invoicing,5,109,todo,
-src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,7,95,delta,delta b0b481b9d..f55bc8614: +60/-1; cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
-src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,8,382,delta,delta b0b481b9d..f55bc8614: +150/-2; cases 5/5 (test_supplier_voucher_link_parity.py; needs_stub on purchasing's RPC and settlement-side function)
+src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,7,95,done,"cases 7/7 (test_supplier_settlement_side.py, plus vouchers_booking_purchase over real verifikat); invoicing.delta.12"
+src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,8,382,done,cases 8/8 (test_supplier_voucher_link_parity.py; the 3 shared-verifikat cases behind_pin on supplier-voucher-matching.ts (invoicing.delta.17) and link_supplier_invoice_to_voucher's p_amount (purchasing.delta.11)); invoicing.delta.12
 src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,invoicing,22,523,delta,"delta b0b481b9d..f55bc8614: +156/-1; cases 15/15 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
 src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,test,invoicing,27,666,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,36,1219,delta,delta b0b481b9d..f55bc8614: +317/-1; cases 26/26 (test_supplier_voucher_matching.py)

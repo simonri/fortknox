@@ -8311,16 +8311,16 @@ src/lib/invoices/__tests__/send-order-rollout.test.ts,test,api,27,invoicing,invo
 src/lib/invoices/__tests__/send-order.test.ts,test,api,193,invoicing,invoicing.api.26,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,test,api,196,invoicing,invoicing.delta.11,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_paid_at_issue.py at f55bc8614; invoicing.delta.11
 src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,api,523,invoicing,invoicing.delta.11,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_sale_first.py at f55bc8614; invoicing.delta.11
-src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,test,api,297,invoicing,invoicing.delta.12,todo,
-src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,api,406,invoicing,invoicing.delta.12,todo,
-src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,api,1235,invoicing,invoicing.api.12,delta,delta b0b481b9d..f55bc8614: +660/-50; services/api/src/api/tests/invoicing/test_settle_invoice_payment.py
+src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,test,api,297,invoicing,invoicing.delta.12,done,"services/api/src/api/tests/invoicing/fixtures/settle_invoice_payment.engine-input.json, copied verbatim; invoicing.delta.12"
+src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,api,406,invoicing,invoicing.delta.12,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_engine_input.py; invoicing.delta.12
+src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,api,1235,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment.py at f55bc8614; invoicing.delta.12
 src/lib/invoices/__tests__/settle-supplier-payment.test.ts,test,api,425,invoicing,invoicing.api.27,todo,
 src/lib/invoices/__tests__/status-display.test.ts,test,api,152,invoicing,invoicing.api.27,todo,
 src/lib/invoices/__tests__/supplier-invoice-handler.test.ts,test,api,265,bookkeeping,bookkeeping.api.06,done,delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 3): services/api/src/api/tests/bookkeeping/test_supplier_invoice_handler.py; cases 10/10 (the three request modes as the emitting transaction's actor; +1 tie-break case with the scorer replaced)
 src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,api,473,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_supplier_invoice_matching.py at f55bc8614; ported early by invoicing.delta.11
 src/lib/invoices/__tests__/supplier-invoice-payment-row.test.ts,test,api,109,invoicing,invoicing.api.27,todo,
-src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,api,95,invoicing,invoicing.api.12,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/invoicing/test_supplier_settlement_side.py
-src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,api,382,invoicing,invoicing.api.13,delta,delta b0b481b9d..f55bc8614: +150/-2; services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py
+src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,api,95,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_supplier_settlement_side.py at f55bc8614; invoicing.delta.12
+src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,api,382,invoicing,invoicing.api.13,done,services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py at f55bc8614; invoicing.delta.12
 src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,api,523,invoicing,invoicing.api.13,delta,delta b0b481b9d..f55bc8614: +156/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
 src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,test,api,666,invoicing,invoicing.delta.12,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,api,1219,invoicing,invoicing.api.13,delta,delta b0b481b9d..f55bc8614: +317/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
@@ -8619,7 +8619,7 @@ src/lib/invoices/supplier-invoice-handler.ts,lib,api,150,bookkeeping,bookkeeping
 src/lib/invoices/supplier-invoice-ingest-matcher.ts,lib,api,64,invoicing,invoicing.api.27,todo,
 src/lib/invoices/supplier-invoice-matching.ts,lib,api,246,invoicing,invoicing.api.12,done,"delta b0b481b9d..f55bc8614: +21/-48; services/api/src/api/invoices/supplier_invoice_matching.py (service delegate find_supplier_invoice_match) at f55bc8614, ported early by invoicing.delta.11; parity supplier_invoice_match.expected.json.gz re-recorded at the pin with counterparty accounts and stated giros"
 src/lib/invoices/supplier-invoice-payment-row.ts,lib,api,91,invoicing,invoicing.api.27,todo,
-src/lib/invoices/supplier-settlement-side.ts,lib,api,246,invoicing,invoicing.api.12,delta,delta b0b481b9d..f55bc8614: +159/-1; ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
+src/lib/invoices/supplier-settlement-side.ts,lib,api,246,invoicing,invoicing.api.12,done,delta b0b481b9d..f55bc8614: +159/-1; services/api/src/api/invoices/supplier_settlement_side.py at f55bc8614; ported early by invoicing.delta.12
 src/lib/invoices/supplier-voucher-matching.ts,lib,api,994,invoicing,invoicing.api.13,delta,delta b0b481b9d..f55bc8614: +477/-425; services/api/src/api/invoices/supplier_voucher_matching.py (findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04; validateVoucherForSupplierInvoiceLink by invoicing.api.13)
 src/lib/invoices/supplier-voucher-unlink.ts,lib,api,182,invoicing,invoicing.api.27,todo,
 src/lib/invoices/sync-draft-vat-headers.ts,lib,api,240,invoicing,invoicing.api.13,delta,delta b0b481b9d..f55bc8614: +119/-10; services/api/src/api/invoices/sync_draft_vat_headers.py (service.sync_draft_vat_headers_for_customer delegates to it)
