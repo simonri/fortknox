@@ -48,12 +48,10 @@ MOVES_AND_RESTORES: dict[str, tuple[int, str]] = {
 # never add.
 NOT_YET_STAMPED: dict[str, tuple[int, str]] = {
   "documents/inbox_convert.py": (1, "agent"),
-  "expenses/payout_batch_rpc.py": (1, "purchasing"),
   "invoices/invoice_payment_row.py": (1, "invoicing"),
   "invoices/issue_and_book.py": (1, "invoicing"),
   "invoices/rot_rut_settle.py": (1, "invoicing"),
   "invoices/voucher_matching.py": (1, "invoicing"),
-  "supplier_invoices/voucher_settlement_rpc.py": (2, "purchasing"),
   "transactions/bulk_book.py": (3, "banking"),
   "transactions/categorize_core.py": (1, "banking"),
   "transactions/document_attach.py": (1, "banking"),

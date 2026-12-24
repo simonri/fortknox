@@ -9,6 +9,7 @@ statement the case patches in.
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
@@ -25,7 +26,6 @@ from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import replica
 from api.tests.banking.test_payments_batch_service import insert_active_batch
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.si_fakes import (
   DOCUMENT_UUID,
   EMPLOYEE_UUID,
@@ -50,7 +50,6 @@ pytestmark = pytest.mark.asyncio
 __all__ = ["seams"]
 
 BASE = "/supplier-invoices"
-AWAITS_CREATE = behind_pin("files", "src/lib/supplier-invoices/create.ts", "the registration service is at the old pin")
 
 
 def body(**overrides: Any) -> dict[str, Any]:
@@ -426,7 +425,6 @@ def _again_body(document_id: str) -> dict[str, Any]:
   return body(document_id=document_id, supplier_invoice_number="LF-AGAIN", items=items)
 
 
-@AWAITS_CREATE
 async def test_the_underlag_of_a_credited_invoice_is_registered_again_and_the_new_verifikat_gets_a_copy(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -439,7 +437,7 @@ async def test_the_underlag_of_a_credited_invoice_is_registered_again_and_the_ne
 
   async def copy(*args: Any, **kwargs: Any) -> Any:
     copies.append((args, kwargs))
-    return {"ok": True, "document": {"id": copy_id}, "source_document_id": document_id, "reused": False}
+    return SimpleNamespace(ok=True, document={"id": copy_id}, source_document_id=document_id, reused=False)
 
   monkeypatch.setattr(link_document, "link_document_copy_to_voucher", copy)
   res = await client.post(BASE, json=_again_body(document_id))
@@ -454,7 +452,6 @@ async def test_the_underlag_of_a_credited_invoice_is_registered_again_and_the_ne
   assert [str(r["document_id"]) for r in again] == [copy_id]
 
 
-@AWAITS_CREATE
 async def test_a_live_invoice_on_the_same_document_still_refuses_it_as_used(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -859,7 +856,6 @@ def decisions(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
   return calls
 
 
-@AWAITS_CREATE
 async def test_a_privately_paid_inbox_document_records_its_decision_with_the_checks_it_passed(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, decisions: list[tuple[Any, ...]]
 ) -> None:
@@ -876,7 +872,6 @@ async def test_a_privately_paid_inbox_document_records_its_decision_with_the_che
   assert list(checks) == [{"id": check, "result": "pass", "detail": None} for check in ("already_booked", "document_reuse", "period_lock", "payee_alert")]
 
 
-@AWAITS_CREATE
 async def test_records_the_representation_vat_cap_on_an_inbox_registration_as_a_warning_among_its_checks(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, decisions: list[tuple[Any, ...]]
 ) -> None:

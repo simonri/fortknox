@@ -62,3 +62,8 @@ api.salary.invalidate_calculation.invalidate_run_calculation,salary,purchasing.d
 api.salary.line_item_roles.payslip_line_flags,salary,purchasing.delta.09,"src/lib/salary/line-item-roles.ts:payslipLineFlags (behaving copy of port/salary's own file, push_mileage_to_salary_run)"
 api.vat.document_vat.allocate_document_vat,vat,purchasing.delta.10,"src/lib/vat/document-vat.ts:allocateDocumentVat and statedVatTolerance (behaving stub, the TS body)"
 api.transactions.payments.payment_details,banking,purchasing.delta.10,"src/lib/payments/payment-details.ts:isValidIban, isValidBic, cleanSupplierPaymentDetails, statedPayeeColumns (behaving stub, the whole TS file)"
+api.transactions.payments.payee_registration,banking,purchasing.delta.11,src/lib/payments/payee-registration.ts:assessRegisteredPayee (behaving stub: states the payee and compares nothing) and payeeAlertWarning (the TS body)
+api.agent.service.reject_superseded_inbox_conversions,agent,purchasing.delta.11,src/lib/pending-operations/supersede.ts:rejectSupersededInboxConversions (behaving stub: rejects none; agent.api.24)
+api.agent.service.load_entry_lines,agent,purchasing.delta.11,src/lib/suggestion-log/inbox.ts:loadEntryLines (behaving stub: no lines; agent.api.26)
+api.agent.service.warned,agent,purchasing.delta.11,"src/lib/suggestion-log/checks.ts:warned (value stub, the TS body; agent.api.26)"
+api.agent.service.result_accounts,agent,purchasing.delta.11,"src/lib/suggestion-log/inbox-classify.ts:resultAccounts (value stub, the TS body; agent.api.26)"

@@ -1,5 +1,6 @@
 """Agent services. Stubs for the parts other modules need before agent is ported (PLAN 4.10)."""
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, NoReturn, TypedDict
@@ -651,6 +652,33 @@ def passed(id: str, detail: str | None = None) -> dict[str, Any]:  # noqa: A002 
   """src/lib/suggestion-log/checks.ts passed: a guard the door ran, which passed. A value stub with its TS body
   (RULINGS ruling 1), needed by documents.delta.01 (deleteInboxItem's decision row); agent.api.26 replaces it."""
   return {"id": id, "result": "pass", "detail": detail}
+
+
+def warned(id: str, detail: str) -> dict[str, Any]:  # noqa: A002 - the TS parameter name
+  """src/lib/suggestion-log/checks.ts warned: a guard the door ran, which let the booking through with a warning. A value
+  stub with its TS body (RULINGS ruling 1), needed by purchasing.delta.11 (create_supplier_invoice); agent.api.26
+  replaces it."""
+  return {"id": id, "result": "warn", "detail": detail}
+
+
+def result_accounts(accounts: Sequence[str | None]) -> list[str]:
+  """src/lib/suggestion-log/inbox-classify.ts resultAccounts: the result accounts (3xxx-8xxx) a booking used, each once
+  and sorted. A value stub with its TS body (RULINGS ruling 1), needed by purchasing.delta.11; agent.api.26 replaces it."""
+  return sorted({a for a in accounts if a and re.fullmatch(r"[3-8][0-9]{3}", a)})
+
+
+async def load_entry_lines(session: AsyncSession, company_id: Any, journal_entry_id: str | None) -> list[dict[str, Any]]:
+  """src/lib/suggestion-log/inbox.ts loadEntryLines: the posted lines of a verifikat ({account, debit, credit}) for a
+  decision row. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.11: answers no lines, the TS's answer when they
+  cannot be read, while record_inbox_decision records nothing; agent.api.26 ports it."""
+  return []
+
+
+async def reject_superseded_inbox_conversions(session: AsyncSession, company_id: Any, inbox_item_id: Any, supplier_invoice_id: str) -> int:
+  """src/lib/pending-operations/supersede.ts rejectSupersededInboxConversions: the staged conversions of an inbox item that
+  was registered another way stop looking approvable. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.11: rejects
+  none, the TS's answer when they cannot be rejected (it never throws); agent.api.24 ports it."""
+  return 0
 
 
 async def snapshot_inbox_extraction(session: AsyncSession, company_id: Any, item: Mapping[str, Any]) -> dict[str, Any]:

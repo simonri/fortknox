@@ -13,7 +13,6 @@ from uuid import UUID
 import pytest
 import structlog
 from api.supplier_invoices import create as create_service
-from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.si_fakes import INBOX_UUID, VALID_UUID, Seams, insert_si, put, rows, seams, stub_registration
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,7 +20,6 @@ pytestmark = pytest.mark.asyncio
 __all__ = ["seams"]
 
 log = structlog.get_logger("test")
-payee_check = behind_pin("files", "src/lib/supplier-invoices/create.ts", "the payee check at registration (lib/payments/payee-registration.ts)")
 
 EMPTY_CARD = {"bankgiro": None, "plusgiro": None, "iban": None, "bic": None}
 
@@ -63,7 +61,6 @@ async def card_of(session: AsyncSession) -> dict[str, Any]:
 
 
 class TestTheAccountTheDocumentStates:
-  @payee_check
   async def test_keeps_a_changed_account_on_the_invoice_and_leaves_the_supplier_card_alone(self, session: AsyncSession, company: UUID, seams: Seams) -> None:
     invoice = await register(session, company, seams, {"bankgiro": "5050-1055"})
     assert invoice == {"payee_bankgiro": "9020-0007", "paid_with_private_funds": True}
@@ -73,7 +70,7 @@ class TestTheAccountTheDocumentStates:
     await register(session, company, seams, {})
     assert await card_of(session) == {**EMPTY_CARD, "bankgiro": "9020-0007"}
 
-  @payee_check
+  @pytest.mark.needs_stub("api.transactions.payments.payee_registration.assess_registered_payee")
   async def test_leaves_an_empty_card_alone_for_a_supplier_paid_before(self, session: AsyncSession, company: UUID, seams: Seams) -> None:
     # That account waits for a person.
     invoice = await register(session, company, seams, {}, paid_before=True)

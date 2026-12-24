@@ -98,7 +98,7 @@ FUNCTIONS: dict[str, tuple[tuple[Any, str], ...]] = {
   "create_expense_payout_batch": ((payout_batch_rpc, "create_expense_payout_batch"),),
 }
 # The parameters the doors name only when they send them (Accounted's bodies leave them out otherwise).
-OPTIONAL = {"p_event_ids", "p_event_mode", "p_amount", "p_fee_lines", "p_cash_lines", "p_debt_lines"}
+OPTIONAL = {"p_event_ids", "p_event_mode", "p_amount", "p_link_basis", "p_fee_lines", "p_cash_lines", "p_debt_lines"}
 # A parameter the Python function names otherwise.
 RENAMED = {"match_batch_allocate": {"transaction_id": "tx_id"}}
 
@@ -143,7 +143,8 @@ def sql(monkeypatch: pytest.MonkeyPatch) -> Sql:
       request = {f"p_{RENAMED.get(name, {}).get(key, key)}": plain(value) for key, value in bound.arguments.items() if key != "session"}
       actor = get_actor()
       request |= {"p_actor_type": actor.type if actor else None, "p_actor_label": actor.label if actor else None}
-      recorded.requests.append([name, {key: value for key, value in request.items() if value is not None or key not in OPTIONAL}])
+      unnamed = {key for key in OPTIONAL & request.keys() if request[key] == signature.parameters[key.removeprefix("p_")].default}
+      recorded.requests.append([name, {key: value for key, value in request.items() if key not in unnamed}])
       return recorded.answers[name]
 
     return call
@@ -328,8 +329,9 @@ AHEAD: dict[str, tuple[set[str], set[str]]] = {
   "link_invoice_to_voucher": (set(), {"saleJournalEntryId", "voucherRemaining"}),
   "link_supplier_invoice_to_voucher": (set(), {"registrationJournalEntryId", "voucherRemaining"}),
 }
-# supplier_share states an amount, which the supplier link takes with purchasing.delta.11.
-PORTED = [pytest.param(i, id=producer.__name__) for i, (producer, _) in enumerate(SCENARIOS) if producer is not supplier_share]
+DOORS = [pytest.param(i, id=producer.__name__) for i, (producer, _) in enumerate(SCENARIOS)]
+# supplier_share states an amount, which its producer (invoicing's supplier-voucher-matching.ts) takes with its delta.
+PORTED = [param for param in DOORS if param.id != "supplier_share"]
 
 
 def answer_of(outcome: Any) -> Any:
@@ -367,7 +369,7 @@ class TestTheSqlPostingDoorsThroughThePort:
     assert await events_of(books.session, COMPANY) == []
 
   @pytest.mark.parametrize("mode", ["", "shadow", "strict"])
-  @pytest.mark.parametrize("index", PORTED)
+  @pytest.mark.parametrize("index", DOORS)
   async def test_the_port_the_adapter_and_the_door_hand_the_function_the_recorded_request(
     self, sql: Sql, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, index: int, mode: str
   ) -> None:

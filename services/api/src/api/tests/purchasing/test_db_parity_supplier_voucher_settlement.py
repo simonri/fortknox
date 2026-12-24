@@ -10,7 +10,8 @@ the same rows and compares: the result envelope (new ids aside), the invoice's p
 company, and the FX residual verifikat (header, lines, texts, amounts, dimensions, series and number). The cases cover
 both accounting methods and the missing settings row, a registration verifikat, SEK and foreign invoices with rates
 inside and outside the 10 % band and missing, labelled bank lines, rows other invoices already left on the voucher,
-dimension bags, locked periods, partial payments, stated shares, purchases the owner paid (2018, 2893) and owner deposits, refused shapes (refund, storno, draft) and attach's dry run.
+dimension bags, locked periods, partial payments, stated shares, purchases the owner paid (2018, 2893) and owner
+deposits, refused shapes (refund, storno, draft) and attach's dry run.
 
 Not compared, as recorded in DECISIONS (reconciliation.tests.01, purchasing.tests.01): account_id (the SQL left it
 NULL, the engine resolves it) and the engine's account dimension rules (none seeded). The cases run on the service path
@@ -92,7 +93,9 @@ def generate(rng: random.Random, index: int) -> Case:
   # A share is stated as the invoice's currency counts it: of the remainder, of the voucher, more than either, or nothing.
   share = None
   if op == "link" and rng.random() < 0.35:
-    share = rng.choice([money(float(remaining) * rng.choice([0.25, 0.5, 1, 1.1])), money(float(sek) * rng.choice([0.4, 1, 1.05])), Decimal("0.004"), Decimal(-5)])
+    share = rng.choice(
+      [money(float(remaining) * rng.choice([0.25, 0.5, 1, 1.1])), money(float(sek) * rng.choice([0.4, 1, 1.05])), Decimal("0.004"), Decimal(-5)]
+    )
   return Case(
     index=index,
     op=op,
@@ -320,10 +323,15 @@ async def snapshot(session: AsyncSession, s: Seeded, invoice_id: UUID, voucher_i
 async def run_sql(session: AsyncSession, case: Case, s: Seeded, invoice_id: UUID, voucher_id: UUID) -> Any:
   params: dict[str, Any] = {"si": str(invoice_id), "je": str(voucher_id), "u": str(s.user_id), "c": str(s.company_id)}
   if case.op == "link":
-    sql = "SELECT pg_temp.link_supplier_invoice_to_voucher(CAST(:si AS uuid), CAST(:je AS uuid), CAST(:u AS uuid), CAST(:c AS uuid), NULL, CAST(:share AS numeric), p_link_basis => :basis)"
+    sql = """
+      SELECT pg_temp.link_supplier_invoice_to_voucher(
+        CAST(:si AS uuid), CAST(:je AS uuid), CAST(:u AS uuid), CAST(:c AS uuid), NULL, CAST(:share AS numeric), p_link_basis => :basis)
+    """
     params["share"] = case.share
   else:
-    sql = "SELECT pg_temp.attach_supplier_invoice_settlement_voucher(CAST(:si AS uuid), CAST(:je AS uuid), CAST(:u AS uuid), CAST(:c AS uuid), NULL, :dry, :basis)"
+    sql = (
+      "SELECT pg_temp.attach_supplier_invoice_settlement_voucher(CAST(:si AS uuid), CAST(:je AS uuid), CAST(:u AS uuid), CAST(:c AS uuid), NULL, :dry, :basis)"
+    )
     params["dry"] = case.dry_run
   params["basis"] = case.link_basis
   return (await session.execute(text(sql), params)).scalar_one()

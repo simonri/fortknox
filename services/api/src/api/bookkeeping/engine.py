@@ -854,16 +854,10 @@ async def commit_supplier_invoice_voucher_link(session: AsyncSession, company_id
   """commitSupplierInvoiceVoucherLink: link_supplier_invoice_to_voucher, kursdifferens verifikat included."""
   from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher
 
+  # A share and a basis only when the producer states one: left out, the function records a person's.
+  stated = {key: input_[key] for key in ("amount", "link_basis") if input_.get(key) is not None}
   return await link_supplier_invoice_to_voucher(
-    session,
-    input_["supplier_invoice_id"],
-    input_["journal_entry_id"],
-    user_id,
-    company_id,
-    input_.get("notes"),
-    input_.get("amount"),
-    link_basis=input_.get("link_basis") or "user_confirmed",
-    **_event_link_args(input_),
+    session, input_["supplier_invoice_id"], input_["journal_entry_id"], user_id, company_id, input_.get("notes"), **stated, **_event_link_args(input_)
   )
 
 

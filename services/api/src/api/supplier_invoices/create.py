@@ -5,8 +5,8 @@ The one implementation behind every door that creates one from a request body (t
 route). Returns a result instead of an HTTP response so the doors keep their own error envelopes while sharing the
 codes. Owner functions are called through their modules so a test can stand in for them, as the TS tests mocked them.
 
-At f55bc8614 (purchasing.delta.10) but for what purchasing.delta.11 brings: an underlag released by a credit, the payee
-check at registration, the superseded staged conversions and the inbox decision log.
+At f55bc8614. The payee comparison (banking.api.17), the superseded staged conversions (agent.api.24) and the inbox
+decision log (agent.api.26) are their owners' behaving stubs.
 """
 
 import re
@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import UUID
 
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as accounts
@@ -53,13 +54,16 @@ from api.expenses.payer import owner_fallback_name, resolve_expense_liability_ac
 from api.logging import Logger
 from api.money import round_ore, sum_ore, to_double
 from api.public_v1 import service as public_v1
+from api.supplier_invoices import released_underlag
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.due_date import resolve_supplier_invoice_due_date
 from api.supplier_invoices.duplicate_lookup import read_duplicate_number_holder
+from api.supplier_invoices.payment_details_backfill import inbox_stated_payment_details
 from api.supplier_invoices.rows import insert_rows, update_rows
 from api.supplier_invoices.self_billing import archive as self_billing_archive
 from api.supplier_invoices.self_billing.snapshot import SelfBillingSnapshot, build_self_billing_snapshot
 from api.suppliers.default_dimensions import invoice_default_dimensions
+from api.transactions.payments import payee_registration
 from api.vat import service as vat
 from api.vat.document_vat import allocate_document_vat
 
@@ -270,25 +274,25 @@ async def create_supplier_invoice(
     inbox_item = {"id": item["id"], "document_id": item.get("document_id"), "extracted_data": item.get("extracted_data")}
   document_id = inbox_item["document_id"] if inbox_item is not None else (str(body["document_id"]) if body.get("document_id") else None)
 
+  # The model's original reading of the inbox underlag, before anything is written.
+  extraction_snapshot = await agent.snapshot_inbox_extraction(session, company_id, inbox_item) if inbox_item is not None and not dry_run else None
+
+  # The document is free, or it is the underlag of an invoice that was credited (or reversed): released, and the new
+  # registration gets its own copy when the old verifikat keeps the document (released_underlag.py). An utlägg links its
+  # document inside the claims writer, which takes no copy, so it still needs a document nothing holds.
+  copy_underlag = False
   if document_id:
-    document, document_error = await _one(
-      session,
-      "SELECT id, journal_entry_id FROM document_attachments WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)",
-      id=document_id,
-      c=company,
-    )
-    if document_error is not None or document is None or document.get("journal_entry_id"):
-      return _invalid("document_unavailable")
-    existing_use = await attempt(
-      session,
-      "SELECT id FROM supplier_invoices WHERE company_id = CAST(:c AS uuid) AND document_id = CAST(CAST(:d AS text) AS uuid) LIMIT 1",
-      {"c": company, "d": document_id},
-    )
-    if existing_use.error is not None:
-      log.error("supplier invoice document usage lookup failed", error=str(existing_use.error))
+    try:
+      async with session.begin_nested():
+        usable = await released_underlag.document_for_registration(session, company, str(document_id))
+    except DBAPIError as err:
+      log.error("supplier invoice document usage lookup failed", error=str(err))  # noqa: TRY400 -- the TS logged the error object
       return _fail("SI_CREATE_FAILED", {"step": "document_lookup"})
-    if existing_use.first is not None:
-      return _invalid("document_already_used")
+    if usable.reason is not None:
+      return _invalid(usable.reason)
+    if usable.copy and paid_privately:
+      return _invalid("document_unavailable")
+    copy_underlag = usable.copy
 
   # Supplier, scoped to the company; an archived supplier takes no new invoices.
   supplier, supplier_error = await _one(
@@ -591,9 +595,14 @@ async def create_supplier_invoice(
       },
     )
 
-  # The scan read the supplier's giro or IBAN; a supplier that lacks them takes them now.
-  scanned_supplier = ((inbox_item or {}).get("extracted_data") or {}).get("supplier") if isinstance((inbox_item or {}).get("extracted_data"), dict) else None
-  if scanned_supplier:
+  # The scan read the supplier's giro or IBAN; a supplier that lacks them takes them now, so the invoice can go into a
+  # betalfil. Compared with the card first: an account the card does not have is an alert, and the card stays as it is until
+  # a person approves the new one.
+  scanned_supplier = inbox_stated_payment_details(inbox_item["extracted_data"] if inbox_item is not None else None)
+  payee = await payee_registration.assess_registered_payee(session, company, str(supplier["id"]), scanned_supplier)
+  if payee.alert is not None:
+    log.info("supplier invoice states bank details the supplier card lacks", supplierId=supplier["id"], alert=payee.alert)
+  if scanned_supplier is not None and payee.backfill:
     written = await purchasing.backfill_supplier_payment_details(session, company, str(supplier["id"]), scanned_supplier)
     if written:
       log.info("supplier payment details filled from the scanned invoice", supplierId=supplier["id"], fields=list(written))
@@ -613,6 +622,9 @@ async def create_supplier_invoice(
   # Representation (BAS 6070-6079): ingående moms is deductible on a base of at most 300 SEK excl. moms per person and
   # occasion (ML 2023:200 13 kap. 24-25 §§), and a meal lost its income-tax deduction in 2017 (IL 16 kap. 2 §).
   warnings: list[dict[str, str]] = []
+  # Only an invoice someone will pay: a privately paid one is settled here.
+  if payee.alert is not None and not paid_privately:
+    warnings.append(payee_registration.payee_alert_warning(payee.alert))
   if not reverse_charge and any(_REPRESENTATION_ACCOUNT.match(i["account_number"]) and to_double(i["vat_amount"]) > 0 for i in items):
     warnings.append(
       {
@@ -646,6 +658,8 @@ async def create_supplier_invoice(
       "reverse_charge": reverse_charge,
       "reverse_charge_kind": reverse_charge_kind,
       "payment_reference": body.get("payment_reference") or None,
+      # What the document itself says to pay to, validated: a payment compares it with the supplier card.
+      **payee.stated,
       "paid_with_private_funds": paid_privately,
       "subtotal": subtotal,
       "subtotal_sek": sek["subtotal_sek"],
@@ -759,6 +773,7 @@ async def create_supplier_invoice(
         "id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
         {"id": str(inbox_item["id"]), "c": company},
       )
+      await agent.reject_superseded_inbox_conversions(session, company_id, inbox_item["id"], invoice_id)
   elif books_on_registration:
     # Faktureringsmetoden: the registration verifikat (debit expense + 2641 / credit 2440) is posted with the row.
     try:
@@ -816,7 +831,24 @@ async def create_supplier_invoice(
 
   # The utlägg path links the document inside the claims writer.
   primary_journal_entry_id = payment_journal_entry_id or registration_journal_entry_id
-  if document_id and primary_journal_entry_id and not paid_privately:
+  # A released underlag the old verifikat keeps: the invoice's own copy, on its verifikat now or anchored by its booking
+  # later.
+  copied_document_id: str | None = None
+  if document_id and copy_underlag and not paid_privately:
+    try:
+      async with session.begin_nested():
+        copied_document_id = await released_underlag.copy_released_underlag(
+          session,
+          company,
+          user_id,
+          source_document_id=str(document_id),
+          supplier_invoice_id=invoice_id,
+          journal_entry_id=primary_journal_entry_id,
+        )
+    except Exception as err:
+      log.warning("supplier invoice got no copy of its released underlag", documentId=document_id, journalEntryId=primary_journal_entry_id, error=str(err))
+      warnings.append({**released_underlag.RELEASED_UNDERLAG_COPY_FAILED_WARNING})
+  elif document_id and primary_journal_entry_id and not paid_privately:
     try:
       await document_service.link_to_journal_entry(session, company, document_id, primary_journal_entry_id, link_basis_columns("user_created"))
     except Exception as err:
@@ -864,6 +896,7 @@ async def create_supplier_invoice(
     "registration_journal_entry_id": registration_journal_entry_id,
     "payment_journal_entry_id": payment_journal_entry_id or invoice.get("payment_journal_entry_id"),
     **({"document_id": self_billing_document_id} if self_billing_document_id else {}),
+    **({"document_id": copied_document_id} if copied_document_id else {}),
   }
 
   try:
@@ -874,6 +907,42 @@ async def create_supplier_invoice(
       )
   except Exception as err:
     log.warning("supplier_invoice.registered event emission failed", error=str(err))
+
+  if extraction_snapshot is not None:
+    # The guards this registration ran: the underlag unbooked and its document free, the period open when a verifikat was
+    # posted now, the payee compared with the supplier card, and the representation VAT cap.
+    codes = [w["code"] for w in warnings]
+    payee_code = next((code for code in codes if code in ("SUPPLIER_PAYEE_CHANGED", "SUPPLIER_PAYEE_NEW")), None)
+    checks = [
+      agent.passed("already_booked"),
+      *([agent.passed("document_reuse")] if document_id else []),
+      *([agent.passed("period_lock")] if books_on_registration or paid_privately else []),
+      agent.warned("payee_alert", payee_code) if payee_code else agent.passed("payee_alert"),
+      *([agent.warned("representation_vat_cap", "REPRESENTATION_VAT_CAP")] if "REPRESENTATION_VAT_CAP" in codes else []),
+    ]
+    await agent.record_inbox_decision(
+      session,
+      extraction_snapshot,
+      {
+        "supplier_invoice_id": invoice_id,
+        "journal_entry_id": primary_journal_entry_id,
+        "fields": {
+          "supplier_name": supplier.get("name"),
+          "supplier_org_number": supplier.get("org_number"),
+          "invoice_number": body.get("supplier_invoice_number"),
+          "invoice_date": invoice_date,
+          "due_date": due_date,
+          "payment_reference": body.get("payment_reference"),
+          "currency": invoice.get("currency"),
+          "total": total,
+          "vat_amount": vat_amount,
+          "accounts": agent.result_accounts([line["account_number"] for line in items]),
+        },
+        "lines": await agent.load_entry_lines(session, company_id, primary_journal_entry_id),
+      },
+      user_id,
+      checks,
+    )
 
   return CreateSupplierInvoiceResult(
     ok=True,
