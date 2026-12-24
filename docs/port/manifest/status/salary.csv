@@ -413,7 +413,7 @@ files,src/lib/salary/update-run.ts,done,"services/api/src/api/salary/update_run.
 files,src/lib/salary/worked-days.ts,done,"services/api/src/api/salary/worked_days.py; at f55bc8614, ported early by salary.delta.02"
 files,src/lib/salary/__tests__/cutover-parity.test.ts,done,services/api/src/api/tests/salary/test_cutover_parity.py; at f55bc8614 by salary.delta.06
 files,src/lib/salary/__tests__/traktamente.test.ts,dropped,deleted upstream with its subject: test_traktamente.py removed by salary.delta.11
-files,src/lib/salary/__tests__/vacation-category.test.ts,delta,delta b0b481b9d..f55bc8614: +64/-0; services/api/src/api/tests/salary/test_vacation_category.py
+files,src/lib/salary/__tests__/vacation-category.test.ts,done,services/api/src/api/tests/salary/test_vacation_category.py; at f55bc8614 by salary.delta.11
 files,src/lib/salary/__tests__/vacation-ledger.test.ts,delta,"delta b0b481b9d..f55bc8614: +99/-7; services/api/src/api/tests/salary/test_vacation_ledger.py; salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
 files,src/lib/salary/__tests__/vacation-pay-rate.test.ts,delta,delta b0b481b9d..f55bc8614: +77/-0; services/api/src/api/tests/salary/test_vacation_pay_rate.py
 files,src/lib/salary/__tests__/vacation-year.test.ts,delta,delta b0b481b9d..f55bc8614: +48/-1; services/api/src/api/tests/salary/test_vacation_year.py
@@ -423,7 +423,7 @@ files,src/lib/salary/__tests__/worked-days.test.ts,done,services/api/src/api/tes
 files,src/lib/salary/__tests__/ytd.test.ts,done,services/api/src/api/tests/salary/test_ytd.py
 tests,src/lib/salary/__tests__/cutover-parity.test.ts,done,"cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure); at f55bc8614 by salary.delta.06"
 tests,src/lib/salary/__tests__/traktamente.test.ts,dropped,deleted upstream with its subject: test_traktamente.py removed by salary.delta.11
-tests,src/lib/salary/__tests__/vacation-category.test.ts,delta,delta b0b481b9d..f55bc8614: +64/-0; cases 16/16 (test_vacation_category.py)
+tests,src/lib/salary/__tests__/vacation-category.test.ts,done,cases 21/21 (test_vacation_category.py); at f55bc8614 by salary.delta.11
 tests,src/lib/salary/__tests__/vacation-ledger.test.ts,delta,"delta b0b481b9d..f55bc8614: +99/-7; cases 21/21 (test_vacation_ledger.py; real company_settings, employee, opening, ledger and booked-run rows); salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
 tests,src/lib/salary/__tests__/vacation-pay-rate.test.ts,delta,delta b0b481b9d..f55bc8614: +77/-0; cases 8/8 (test_vacation_pay_rate.py)
 tests,src/lib/salary/__tests__/vacation-year.test.ts,delta,delta b0b481b9d..f55bc8614: +48/-1; cases 7/7 (test_vacation_year.py)
@@ -711,6 +711,7 @@ files,src/lib/salary/__tests__/salary-entries.engine-input.test.ts,done,services
 tests,src/lib/salary/__tests__/salary-entries.engine-input.test.ts,done,"cases 6/6 (test_salary_entries_engine_input.py; real chart, cash account, adopted verifikat and business_events)"
 chunks,salary.delta.09,done,"all 9 rows closed (part 1: 7, part 2: 2); salary-entries.ts brought to f55bc8614 but for the stored remeasurement underlag, ahead of salary.delta.15"
 chunks,salary.delta.10,done,
+chunks,salary.delta.11,done,"all 14 rows closed over three parts (13 done, traktamente.test.ts dropped with upstream)"
 files,src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,done,services/api/src/api/tests/salary/test_sammaloneregeln_kollektivavtal.py
 tests,src/lib/salary/__tests__/sammaloneregeln-kollektivavtal.test.ts,done,cases 10/10 (test_sammaloneregeln_kollektivavtal.py on real rows; 1 of its own on the variable vacation pay record)
 files,src/lib/salary/__tests__/scenarios/PROCESS.md,done,"services/api/src/api/tests/salary/scenarios/PROCESS.md (references mapped to the Fortknox files, or to the chunk that brings them)"

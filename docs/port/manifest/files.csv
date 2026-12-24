@@ -10110,7 +10110,7 @@ src/lib/salary/__tests__/tax-tables.test.ts,test,api,474,salary,salary.api.10,do
 src/lib/salary/__tests__/text-rows.test.ts,test,api,169,salary,salary.api.12,todo,
 src/lib/salary/__tests__/update-run.test.ts,test,api,144,salary,salary.delta.11,done,services/api/src/api/tests/salary/test_update_run.py; ported early by salary.delta.02
 src/lib/salary/__tests__/vacation-balance.test.ts,test,api,88,salary,salary.api.12,todo,
-src/lib/salary/__tests__/vacation-category.test.ts,test,api,263,salary,salary.api.10,delta,delta b0b481b9d..f55bc8614: +64/-0; services/api/src/api/tests/salary/test_vacation_category.py
+src/lib/salary/__tests__/vacation-category.test.ts,test,api,263,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_category.py; at f55bc8614 by salary.delta.11
 src/lib/salary/__tests__/vacation-days-pay.test.ts,test,api,394,salary,salary.api.13,todo,
 src/lib/salary/__tests__/vacation-ledger.test.ts,test,api,584,salary,salary.api.10,delta,"delta b0b481b9d..f55bc8614: +99/-7; services/api/src/api/tests/salary/test_vacation_ledger.py; salary.delta.11 ports the short-week factor, calendar pro-rating and computeEntitledDays cases, the paging case is open"
 src/lib/salary/__tests__/vacation-liability-reconcile.test.ts,test,api,234,salary,salary.api.13,todo,
