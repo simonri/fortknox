@@ -182,9 +182,7 @@ class TestSalaryRunPayoutsRoute:
 
     assert res.status_code == 200
     assert res.json() == {
-      "data": {
-        str(tx): {"journal_entry_id": str(entry), "salary_run_id": str(run), "voucher": "L12", "entry_date": "2026-10-25", "period": "2026-10"}
-      }
+      "data": {str(tx): {"journal_entry_id": str(entry), "salary_run_id": str(run), "voucher": "L12", "entry_date": "2026-10-25", "period": "2026-10"}}
     }
 
   async def test_answers_no_links_without_rows(self, client: httpx.AsyncClient, company: UUID) -> None:
