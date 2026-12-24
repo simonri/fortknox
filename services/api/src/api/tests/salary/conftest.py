@@ -137,9 +137,17 @@ async def as_viewer(session: AsyncSession, company_id: UUID, user: User) -> None
   await session.execute(text("UPDATE company_members SET role = 'viewer' WHERE company_id = :c AND user_id = :u"), {"c": company_id, "u": user.id})
 
 
-async def refuse(session: AsyncSession, table: str, when: str = "BEFORE UPDATE OR INSERT OR DELETE", message: str = "boom", errcode: str | None = None) -> None:
-  """Make the database refuse every write to `table` (Accounted's queued `{ error: { code, message } }`)."""
-  using = f" USING ERRCODE = '{errcode}'" if errcode else ""
+async def refuse(
+  session: AsyncSession,
+  table: str,
+  when: str = "BEFORE UPDATE OR INSERT OR DELETE",
+  message: str = "boom",
+  errcode: str | None = None,
+  hint: str | None = None,
+) -> None:
+  """Make the database refuse every write to `table` (Accounted's queued `{ error: { code, message, hint } }`)."""
+  options = ", ".join(f"{key} = '{value}'" for key, value in (("ERRCODE", errcode), ("HINT", hint)) if value)
+  using = f" USING {options}" if options else ""
   name = f"refuse_{table}_{uuid4().hex[:8]}"
   await session.execute(
     text(f"CREATE OR REPLACE FUNCTION pg_temp.{name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '{message}'{using}; END $$")
@@ -200,6 +208,24 @@ async def insert_run(session: AsyncSession, company_id: UUID, user_id: UUID, *, 
       "period_year": period_year,
       "period_month": period_month,
       "payment_date": _date(values.pop("payment_date", f"{period_year}-{period_month:02d}-25")),
+      **values,
+    },
+  )
+
+
+async def insert_cash_account(session: AsyncSession, company_id: UUID, **values: Any) -> UUID:
+  """A cash_accounts row; the seeded primary 1930 without an IBAN of its own unless given (makePayingCashAccount)."""
+  return await insert_row(
+    session,
+    "cash_accounts",
+    {
+      "company_id": company_id,
+      "name": "Företagskonto (SEK)",
+      "ledger_account": "1930",
+      "currency": "SEK",
+      "enabled": True,
+      "is_primary": True,
+      "source": "manual",
       **values,
     },
   )

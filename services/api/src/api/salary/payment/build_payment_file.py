@@ -10,7 +10,7 @@ Preconditions, in the order they are checked (and the order the queries run):
   2. run status is approved, paid or booked
   3. company row exists
   4. company_settings row (pain.001) / bankgiro (LB) present and valid
-  5. the paying account (pain.001, api.cash_accounts.paying_account): the cash account the salary verifikat credits (a
+  5. the paying account (pain.001, api.transactions.payments.paying_account): the cash account the salary verifikat credits (a
      booked run's posted entry, else the primary bank account), with an IBAN and a BIC saved or derivable, and the
      ids a Swedbank or Nordea debtor's bank requires
   6. the run has employees
@@ -37,7 +37,6 @@ payee amounts are the Decimals of those doubles.
 """
 
 import hashlib
-import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -45,30 +44,14 @@ from uuid import uuid4
 
 import structlog
 from api.cash_accounts.nordea import NORDEA_AGREEMENT_ID_MISSING_SV, NORDEA_SIGNER_ID_MISSING_SV
-from api.cash_accounts.paying_account import (
-  derived_bic_warning_sv,
-  paying_account_missing_en,
-  paying_account_missing_sv,
-  paying_account_summary,
-  resolve_paying_account,
-)
 from api.common.error_messages import get_error_message
 from api.common.format import format_currency
 from api.common.invariants.org_number import format_org_number_display, org_number_key
-from api.common.port_stub import PortStub
 from api.companies.branding_config import get_branding
 from api.companies.org_number import bank_file_id_org, effective_org_number
 from api.money import from_double, js_math_round
 from api.payment_files import service as payment_files
-from api.salary.payment.bank_account import (
-  check_employee_account_checksum,
-  describe_payee_account_problems,
-  lookup_bic_by_bank_name,
-  lookup_bic_by_clearing,
-  mask_payee_account,
-  normalize_bank_number,
-  payee_account_problem,
-)
+from api.salary.payment.bank_account import check_employee_account_checksum, describe_payee_account_problems, mask_payee_account, payee_account_problem
 from api.salary.payment.bg_lb_generator import generate_bg_lb, utbetalningsnummer
 from api.salary.payment.in_bank_payment import is_salary_in_bank_payment_error
 from api.salary.payment.pain001_generator import generate_pain001, pain001_transaction_id
@@ -76,6 +59,13 @@ from api.salary.payment.payable import CORRECTION_DIFFERENCE_ONLY_SV, load_corre
 from api.salary.posted_run_entries import booked_net_pay_account
 from api.salary.rows import attempt, insert_returning, json_row, json_rows, update_returning
 from api.transactions.payments.initiating_party import resolve_bank_file_ids
+from api.transactions.payments.paying_account import (
+  derived_bic_warning_sv,
+  paying_account_missing_en,
+  paying_account_missing_sv,
+  paying_account_summary,
+  resolve_paying_account,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 log = structlog.get_logger("salary/payment/build-payment-file")
@@ -108,9 +98,6 @@ _MISSING_BANK_DETAILS = (
   "BANKGIRO_MISSING",
   "BANKGIRO_INVALID",
 )
-
-# ECMAScript \s for String.prototype.replace(/\s/g, '').
-_JS_SPACE = re.compile("[\t\n\v\f\r    -     　﻿]")
 
 
 def parse_salary_payment_format(value: Any) -> SalaryPaymentFileFormat | None:
@@ -219,8 +206,6 @@ async def _pain001_debtor(session: AsyncSession, company_id: Any, run: dict[str,
   try:
     booked_ledger_account = await booked_net_pay_account(session, company_id, run)
     paying = await resolve_paying_account(session, company_id, log, settings=settings, booked_ledger_account=booked_ledger_account)
-  except PortStub:
-    return _settings_debtor(settings, warnings)
   except Exception as err:
     return _fail("DB_ERROR", fmt, stage="account", cause=err)
   account = paying["account"]
@@ -239,33 +224,11 @@ async def _pain001_debtor(session: AsyncSession, company_id: Any, run: dict[str,
   if account["bic_derived"]:
     warnings.append(derived_bic_warning_sv(account))
 
-  return _with_file_ids(account["iban"], account["bic"], paying_account_summary(account), settings)
-
-
-def _with_file_ids(iban: str, bic: str, cash_account: Any, settings: dict[str, Any]) -> dict[str, Any]:
-  file_ids = resolve_bank_file_ids(bic, settings)
+  file_ids = resolve_bank_file_ids(account["bic"], settings)
   if not file_ids["ok"]:
     code, message = _FILE_ID_REFUSALS[file_ids["missing"]]
-    return _fail(code, "pain001", {"fields": file_ids["fields"], "message": message})
-  return {"ok": True, "iban": iban, "bic": bic, "cashAccount": cash_account, "ids": file_ids["ids"]}
-
-
-def _settings_debtor(settings: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
-  """The debtor from company_settings, the rule before crm#1483, while banking's resolve_paying_account is a stub.
-  Delete with the PortStub branch above once it lands (stubs/salary.csv)."""
-  fmt = "pain001"
-  iban = _JS_SPACE.sub("", settings.get("iban") or "").upper()
-  if not iban:
-    message = "Företagets IBAN saknas i företagsinställningar. Fyll i det under Inställningar → Fakturor för att skapa betalfil (ISO 20022)."
-    return _fail("IBAN_MISSING", fmt, {"field": "iban", "message": message})
-  saved_bic = (settings.get("bic") or "").strip() or None
-  bic = saved_bic or lookup_bic_by_clearing(normalize_bank_number(settings.get("clearing_number"))) or lookup_bic_by_bank_name(settings.get("bank_name"))
-  if not bic:
-    message = "Företagsbankens BIC saknas och kunde inte härledas. Fyll i BIC under Inställningar → Fakturor för att skapa betalfil."
-    return _fail("BIC_MISSING", fmt, {"field": "bic", "message": message})
-  if not saved_bic:
-    warnings.append(f"BIC ({bic}) härleddes från företagets clearingnummer eller banknamn. Spara BIC under Inställningar → Fakturor om banken avvisar filen.")
-  return _with_file_ids(iban, bic, None, settings)
+    return _fail(code, fmt, {"fields": file_ids["fields"], "message": message})
+  return {"ok": True, "iban": account["iban"], "bic": account["bic"], "cashAccount": paying_account_summary(account), "ids": file_ids["ids"]}
 
 
 async def build_salary_payment_file(
@@ -311,7 +274,7 @@ async def build_salary_payment_file(
   # 4. Settings: the sender's name, town, bankgiro and bank-assigned file ids live here, not on companies.
   settings_result = await attempt(
     session,
-    "SELECT company_name, org_number, iban, bic, clearing_number, bank_name, bankgiro, preferred_payment_format, city, swedbank_signer_id, "
+    "SELECT company_name, org_number, iban, bic, bankgiro, preferred_payment_format, city, swedbank_signer_id, "
     + "swedbank_corporate_pay_id, nordea_signer_id, nordea_agreement_id FROM company_settings WHERE company_id = :c",
     {"c": company_id},
   )

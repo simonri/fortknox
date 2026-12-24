@@ -7,6 +7,7 @@ of shapes through every surface. Every number in it is invented.
 """
 
 import re
+from functools import partial
 from typing import Any
 
 import pytest
@@ -22,6 +23,8 @@ LB_COMPANY: Any = {"name": "Testbolaget AB", "senderBankgiro": "123-4567"}
 LB_OPTIONS: Any = {"paymentDate": "2026-09-25", "periodLabel": "2026-09"}
 PAIN_COMPANY: Any = {"name": "Testbolaget AB", "orgNumber": "556677-8899", "iban": "SE3550000000054910000003", "bic": "ESSESESS"}
 PAIN_OPTIONS: Any = {"messageId": "TEST-5566778899-2026-09", "paymentDate": "2026-09-25", "periodLabel": "2026-09"}
+# A debtor bank that reads the clearing inside the BBAN (creditor_account).
+FULL_BBAN_BANK = {"iban": "SE7212000000012200111878", "bic": "DABASESX"}
 SUPPLIER_DEBTOR = {"name": "Testbolaget AB", "org_number": "556677-8899", "iban": "SE3550000000054910000003", "bic": "ESSESESS"}
 SUPPLIER_OPTIONS = {"message_id": "TEST-5566778899-B1", "created_at": "2026-09-21T08:00:00.000Z"}
 
@@ -32,13 +35,15 @@ def run_bg_lb(clearing: str, account: str) -> dict[str, Any]:
   )
 
 
-def run_salary_pain001(clearing: str, account: str) -> str:
-  return generate_pain001(PAIN_COMPANY, [{"name": PAYEE_NAME, "clearingNumber": clearing, "bankAccountNumber": account, "netSalary": 25000}], PAIN_OPTIONS)
+def run_salary_pain001(clearing: str, account: str, **bank: str) -> str:
+  return generate_pain001(
+    {**PAIN_COMPANY, **bank}, [{"name": PAYEE_NAME, "clearingNumber": clearing, "bankAccountNumber": account, "netSalary": 25000}], PAIN_OPTIONS
+  )
 
 
-def run_supplier_pain001(clearing: str, account: str) -> str:
+def run_supplier_pain001(clearing: str, account: str, **bank: str) -> str:
   return generate_supplier_pain001(
-    SUPPLIER_DEBTOR,
+    {**SUPPLIER_DEBTOR, **bank},
     [
       {
         "payee": {"type": "bank_account", "clearing": clearing, "account": account},
@@ -53,7 +58,13 @@ def run_supplier_pain001(clearing: str, account: str) -> str:
   )
 
 
-GENERATORS = (("Bankgirot LB (salary)", run_bg_lb), ("pain.001 (salary)", run_salary_pain001), ("pain.001 (supplier)", run_supplier_pain001))
+GENERATORS = (
+  ("Bankgirot LB (salary)", run_bg_lb),
+  ("pain.001 (salary)", run_salary_pain001),
+  ("pain.001 (supplier)", run_supplier_pain001),
+  ("pain.001 (salary, full BBAN)", partial(run_salary_pain001, **FULL_BBAN_BANK)),
+  ("pain.001 (supplier, full BBAN)", partial(run_supplier_pain001, **FULL_BBAN_BANK)),
+)
 
 
 def caught(fn: Any) -> BaseException | None:
@@ -75,6 +86,24 @@ def expect_no_numbers_in(message: str, clearing: str, account: str) -> None:
   if len(_digits(clearing)) >= 4:
     assert _digits(clearing) not in message
   assert not re.search(r"\d{4,}", message.replace("ISO 20022", ""))
+
+
+def expect_full_bban(xml: str, clearing: str, resolved: dict[str, Any]) -> None:
+  """The same parts, joined: clearing + account, or for an 8xxx clearing the 15 digits 8CCCC + zero-filled account (the
+  fifth digit the resolver carried in front of the account, or the check digit of a 4-digit 8xxx)."""
+  clearing4, account_digits = resolved["clearing4"], resolved["account_digits"]
+  assert f"<MmbId>{clearing4}</MmbId>" in xml
+  match = re.search(r"<CdtrAcct>\s*<Id>\s*<Othr>\s*<Id>(\d+)</Id>", xml)
+  assert match is not None
+  bban = match[1]
+  if not clearing4.startswith("8"):
+    assert bban == f"{clearing4}{account_digits}"
+    return
+  assert re.fullmatch(r"8\d{14}", bban)
+  assert bban[:4] == clearing4
+  # The account itself, zero-filled to ten digits after the 5-digit clearing.
+  account_only = account_digits[1:] if len(_digits(clearing)) == 5 else account_digits
+  assert bban[5:] == account_only.rjust(10, "0")
 
 
 # Clearings: ordinary 4-digit ranges, a 4-digit 8xxx, 5-digit 8xxxx, and the malformed ones. Accounts: every length
@@ -138,6 +167,8 @@ class TestPayableAccountContract:
       assert f"<MmbId>{resolved['clearing4']}</MmbId>" in xml
       assert f"<Id>{resolved['account_digits']}</Id>" in xml
 
+    expect_full_bban(run_salary_pain001(clearing, account, **FULL_BBAN_BANK), clearing, resolved)
+
     # The LB file: TK40 carries the 4-digit clearing and the account in the 12-wide field, the TK14 after it the
     # amount.
     lines = [line for line in run_bg_lb(clearing, account)["content"].split("\r\n") if line]
@@ -147,6 +178,12 @@ class TestPayableAccountContract:
     assert lines[1][12:16] == resolved["clearing4"]
     assert lines[1][16:28] == resolved["account_digits"].rjust(12, "0")
     assert lines[2][:2] == "14"
+
+  @pytest.mark.needs_stub("api.transactions.payments.pain001_supplier at f55bc8614 (banking.delta.10)")
+  @pytest.mark.parametrize("shape", [s for s in SHAPES if resolve_domestic_bank_account(*s)["ok"]], ids=_label)
+  def test_the_supplier_file_carries_the_full_bban_too(self, shape: tuple[str, str]) -> None:
+    clearing, account = shape
+    expect_full_bban(run_supplier_pain001(clearing, account, **FULL_BBAN_BANK), clearing, resolve_domestic_bank_account(clearing, account))
 
 
 class TestSupportTicket:

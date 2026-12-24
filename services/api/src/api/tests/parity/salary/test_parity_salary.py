@@ -9,10 +9,12 @@ shortest digits, the value the TS printed, so a drift of one ulp still fails.
 
 import re
 from collections.abc import Callable
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.money import from_double, to_double
 from api.salary import (
   account_mapping,
@@ -182,7 +184,7 @@ def test_pain001(parity_fixture: Callable[[str], ParityFixture], assert_parity: 
 
 def test_bg_lb(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], luhn: None) -> None:
   def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], options: dict[str, Any]) -> Any:
-    return _decimals(bg_lb_generator.generate_bg_lb(company, employees, options, today=lambda: now_iso[:10]))  # type: ignore[arg-type]
+    return _decimals(bg_lb_generator.generate_bg_lb(company, employees, options, today=lambda: today_iso_stockholm(datetime.fromisoformat(now_iso))))  # type: ignore[arg-type]
 
   fixture = parity_fixture("salary/bg_lb.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "content" in case.result) > 250
@@ -191,9 +193,11 @@ def test_bg_lb(parity_fixture: Callable[[str], ParityFixture], assert_parity: Ca
 
 def test_bg_lb_tax_payment(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   def call(now_iso: str, company: dict[str, Any], payment: dict[str, Any], options: dict[str, Any]) -> Any:
-    return bg_lb_generator.generate_bankgiro_payment_bg_lb(company, payment, options, today=lambda: now_iso[:10])  # type: ignore[arg-type]
+    return bg_lb_generator.generate_bankgiro_payment_bg_lb(company, payment, options, today=lambda: today_iso_stockholm(datetime.fromisoformat(now_iso)))  # type: ignore[arg-type]
 
-  assert_parity(call, parity_fixture("salary/bg_lb_tax_payment.expected.json.gz"))
+  fixture = parity_fixture("salary/bg_lb_tax_payment.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "content" in case.result) > 40
+  assert_parity(call, fixture)
 
 
 def test_utbetalningsnummer(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], luhn: None) -> None:

@@ -4440,17 +4440,17 @@ src/lib/salary/fora/__tests__/file.test.ts,test,salary,14,185,todo,
 src/lib/salary/fora/__tests__/markup.test.ts,test,salary,6,58,todo,
 src/lib/salary/fora/__tests__/monthly-report.test.ts,test,salary,7,196,todo,
 src/lib/salary/fora/__tests__/pay.test.ts,test,salary,8,69,todo,
-src/lib/salary/payment/__tests__/bank-list.test.ts,test,salary,11,218,delta,"delta b0b481b9d..f55bc8614: +45/-4; cases 10/10 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database)"
+src/lib/salary/payment/__tests__/bank-list.test.ts,test,salary,11,218,done,"cases 11/11 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database); at f55bc8614 by salary.delta.14"
 src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,salary,19,215,done,cases 19/19 (test_bg_lb_generator.py; +1 pinning the Ogiltigt datum guard that build-payment-file.test.ts asserted)
-src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,salary,12,154,delta,delta b0b481b9d..f55bc8614: +15/-5; cases 11/11 (test_bg_lb_tax_payment.py)
-src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,51,1183,delta,delta b0b481b9d..f55bc8614: +750/-22; cases 22/22 (test_build_payment_file.py; real rows; the query-order asserts become the stored archive row and stamp; COMPANY_NOT_FOUND via a shadowing temp table; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026'; its 'Ogiltigt datum' message is pinned in test_bg_lb_generator.py)
+src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,salary,12,154,done,cases 12/12 (test_bg_lb_tax_payment.py); at f55bc8614 by salary.delta.14
+src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,51,1183,done,"cases 50/51 (test_build_payment_file.py; real rows, the query-order asserts become the stored archive row and stamp; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026'; not ported: the settings re-read without nordea_agreement_id, tolerateMissingNordeaAgreementId is not ported); at f55bc8614 by salary.delta.14"
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,salary,4,29,done,cases 4/4 (test_effective_net.py)
 src/lib/salary/payment/__tests__/instruction-bank.test.ts,test,salary,5,53,todo,
 src/lib/salary/payment/__tests__/pay-via-bank.test.ts,test,salary,18,479,todo,
-src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,250,delta,delta b0b481b9d..f55bc8614: +28/-5; cases 5/5 (test_payable_account_contract.py; the it.each over the 221 shapes is one parametrized case per shape)
+src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,250,done,"cases 4/4 (test_payable_account_contract.py; one parametrized case per shape; the supplier file's full BBAN is needs_stub until banking.delta.10's generate_supplier_pain001 lands, checked against it on origin/port/banking 4e5feebc8); at f55bc8614 by salary.delta.14"
 src/lib/salary/payment/__tests__/payable.test.ts,test,salary,13,175,done,cases 13/13 (test_payable.py; the chain reads run over real rows)
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,salary,5,30,done,cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)
-src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,test,salary,4,51,todo,
+src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,test,salary,4,51,done,cases 8/8 (apps/web/src/lib/salary/payment/seb-bank-instructions.test.ts; the messages were at head already)
 src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,36,576,delta,delta b0b481b9d..f55bc8614: +147/-0; cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)
 src/lib/salary/payslips/__tests__/channel-options.test.ts,test,salary,6,44,todo,
 src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 11/11 (test_payslip_links.py; real salary_payslip_links rows)

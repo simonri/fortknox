@@ -433,9 +433,12 @@ def pain001_cases(rng: random.Random, n: int) -> list[list[object]]:
   return out
 
 
+# The second is the next day on the Swedish calendar, which dates the file.
+LB_NOWS = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z"]
+
+
 def bg_lb_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
-  nows = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z"]
   while len(out) < n:
     company = {
       "name": "Testbolaget AB",
@@ -445,7 +448,7 @@ def bg_lb_cases(rng: random.Random, n: int) -> list[list[object]]:
     if emps and rng.random() < 0.05:
       emps.append({**emps[0], "name": "Dubblett"})
     date = rng.choice(["2026-04-24", "2026-09-25", "2026-4-24", "20260424"]) if rng.random() < 0.1 else rng.choice(["2026-04-24", "2026-09-25"])
-    out.append([rng.choice(nows), company, emps, {"paymentDate": date, "periodLabel": rng.choice(["2026-04", "2026-09", "Q3 år 2026 ÅÄÖ 😀"])}])
+    out.append([rng.choice(LB_NOWS), company, emps, {"paymentDate": date, "periodLabel": rng.choice(["2026-04", "2026-09", "Q3 år 2026 ÅÄÖ 😀"])}])
   return out
 
 
@@ -455,12 +458,12 @@ def tax_payment_cases(rng: random.Random, n: int) -> list[list[object]]:
     company = {"name": "Testbolaget AB", "senderBankgiro": rng.choice(["5050-1055", "123-4567", "12"])}
     payment: dict[str, object] = {
       "receiverBankgiro": rng.choice(["5050-1055", "50501055", "1"]),
-      "ocr": rng.choice(["16556000000012", "1234-5678", "", "1" * 26, "abc123"]),
+      "ocr": rng.choice(["16556000000012", "1234-5678", "0055", "", "1" * 25, "1" * 26, "abc123"]),
       "amount": rng.choice([12345.67, 0.1, 1.005, 100000, 0, rng.randint(1, 10**8) / 100]),
     }
     if rng.random() < 0.5:
       payment["receiverName"] = rng.choice(["Skatteverket", "Ett väldigt långt mottagarnamn", "😀"])
-    out.append(["2026-04-24T08:15:30.123Z", company, payment, {"paymentDate": "2026-04-12", "periodLabel": "2026-04"}])
+    out.append([rng.choice(LB_NOWS), company, payment, {"paymentDate": "2026-04-12", "periodLabel": "2026-04"}])
   return out
 
 
@@ -737,10 +740,8 @@ def main() -> None:
       SALARY / "expand_personnummer_to_12.expected.json.gz",
       t,
     )
-    oracle = "parity:salary_payment_oracle.ts"
     record_pain001(t)
-    record(oracle, "bgLbAt", bg_lb_cases(rng, 600), SALARY / "bg_lb.expected.json.gz", t)
-    record(oracle, "bankgiroPaymentBgLbAt", tax_payment_cases(rng, 200), SALARY / "bg_lb_tax_payment.expected.json.gz", t)
+    record_bg_lb(t)
     payee_numbers: list[list[object]] = [[v] for v in (1, 7, 18, 99999, 100000, 0, -1, 1.5, 12345, {"$num": "NaN"}, 5e-324)]
     payee_numbers += [[rng.randint(1, 99999)] for _ in range(300)]
     record("src/lib/salary/payment/bg-lb-generator.ts", "utbetalningsnummer", payee_numbers, SALARY / "utbetalningsnummer.expected.json.gz", t)
@@ -805,6 +806,15 @@ def record_pain001(t: Path) -> None:
   and Danske Bank's full BBAN."""
   cases = pain001_cases(random.Random(f"{SEED}:pain001"), 600)
   record("parity:salary_payment_oracle.ts", "pain001At", cases, SALARY / "pain001.expected.json.gz", t)
+
+
+def record_bg_lb(t: Path) -> None:
+  """The Bankgirot LB files (re-recorded at f55bc8614 by salary.delta.14): the write date on the Swedish calendar, the tax
+  payment's OCR left-justified and blank-filled."""
+  oracle = "parity:salary_payment_oracle.ts"
+  record(oracle, "bgLbAt", bg_lb_cases(random.Random(f"{SEED}:bg-lb"), 600), SALARY / "bg_lb.expected.json.gz", t)
+  taxes = tax_payment_cases(random.Random(f"{SEED}:bg-lb-tax"), 200)
+  record(oracle, "bankgiroPaymentBgLbAt", taxes, SALARY / "bg_lb_tax_payment.expected.json.gz", t)
 
 
 def record_agi(t: Path) -> None:

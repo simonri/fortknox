@@ -5,8 +5,7 @@ The TS tests queued the builder's reads and, for the downloads, stubbed the gene
 the run, company, settings and employees are rows and the real generators run (their bytes are pinned by
 tests/parity/salary). Where a TS case asserted the stubbed generator's arguments, the case reads the file it wrote.
 
-The cases marked needs_stub wait for banking's paying account and file ids; TestDebtorRefusals pins what the routes do
-with their answers meanwhile.
+TestDebtorRefusals pins what the routes do with every answer of the paying account and the file ids.
 """
 
 from typing import Any
@@ -46,8 +45,6 @@ async def set_company(session: AsyncSession, company: UUID, *, org_number: str |
 NORDEA_IDS = {"nordea_signer_id": "NB10000123456", "nordea_agreement_id": "NB123456"}
 
 NOTHING_TO_PAY = "Rättelsen ger ingen skillnad att betala ut jämfört med den tidigare körningen."
-
-PAYING_ACCOUNT = "api.cash_accounts.paying_account.resolve_paying_account"
 
 
 async def two_accounts(session: AsyncSession, company: UUID, savings_iban: str) -> UUID:
@@ -136,7 +133,6 @@ class TestBankList:
     assert "Anna Test" in body["error"]["message"]
     assert "123456789" not in res.text
 
-  @pytest.mark.needs_stub(PAYING_ACCOUNT)
   async def test_refuses_naming_the_paying_account_in_both_languages_when_it_has_no_iban(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -232,7 +228,7 @@ class TestBankListPdf:
 
 
 class TestDebtorRefusals:
-  """What the routes answer for each verdict of banking's stubs: not TS cases, the TS ones wait for the stubs."""
+  """What the routes answer for each verdict of the paying account and the file ids: not TS cases."""
 
   ACCOUNT = {"cash_account_id": None, "name": "Företagskonto", "ledger_account": "1930", "iban_last4": None}
 
@@ -382,7 +378,6 @@ class TestPain001:
     assert "Inställningar → Fakturor" in error
     assert await archived(session, run_id) == 0
 
-  @pytest.mark.needs_stub(PAYING_ACCOUNT)
   async def test_names_the_paying_account_and_where_its_iban_is_filled_when_it_has_none(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
