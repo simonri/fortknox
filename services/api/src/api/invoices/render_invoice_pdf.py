@@ -7,7 +7,8 @@ the branding or the payment QR code:
   2. resolve_invoice_payment_qr: the ONE QR code this invoice prints, from that same company;
   3. the QR image: a PNG data URL for Swish and the payment link, a vector path for the bank-app code, each with a
      quiet zone of 4 modules;
-  4. the template rendered to PDF bytes (pdf_template.render_invoice_pdf_document, off the event loop).
+  4. the template rendered to PDF bytes (pdf_template.render_invoice_pdf_document, off the event loop), and once more when
+     a long fine print pushed the payment area off the page the summary ends on.
 
 The PNG codes are drawn from node-qrcode's matrix for a single byte segment (api.invoices.qr_code), where
 `QRCode.toDataURL(text)` let node-qrcode split the text into numeric/alphanumeric/byte segments: both encode the same

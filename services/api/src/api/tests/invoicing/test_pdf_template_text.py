@@ -13,11 +13,21 @@ Where the TS read InvoicePDF()'s element tree (treeText), these read the rendere
 (tests/invoicing/pdf_doc.py); where it read the PDF bytes, the PDF.
 """
 
+import re
 from typing import Any
 
 from api.invoices.pdf_parts import InvoiceBranding, branding_from_company_settings, format_pdf_currency, localize_vat_notice
 from api.invoices.pdf_template import build_pdf_vat_breakdown
-from api.invoices.vat_rules import EU_REVERSE_CHARGE_NOTICE, EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV, LEGACY_EXPORT_NOTICE_SV, get_vat_rules
+from api.invoices.vat_rules import (
+  DOMESTIC_REVERSE_CHARGE_NOTICE,
+  EU_REVERSE_CHARGE_NOTICE,
+  EXPORT_GOODS_NOTICE_SV,
+  EXPORT_SERVICES_NOTICE_SV,
+  LEGACY_EXPORT_NOTICE_SV,
+  OUTSIDE_SCOPE_NOTICE_SV,
+  get_vat_rules,
+  resolve_invoice_vat_rules,
+)
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
 from api.tests.invoicing.pdf_doc import pdf_page_texts, pdf_props, render, tree_text
 from api.tests.parties.owner_fakes import encrypt_personnummer
@@ -261,6 +271,84 @@ class TestStatutoryNoticesFollowTheDocumentLanguage:
   def test_stamps_the_shared_constants_at_create_time_so_the_pdf_match_cannot_drift(self) -> None:
     assert get_vat_rules("non_eu_business").reverse_charge_text == EXPORT_SERVICES_NOTICE_SV
     assert get_vat_rules("eu_business", True, "DE").reverse_charge_text == EU_REVERSE_CHARGE_NOTICE
+
+
+def domestic_reverse_charge_text(language: str) -> str:
+  """A SEK invoice to a Swedish construction business, stamped as resolve_invoice_vat_rules writes it."""
+  invoice = make_invoice(
+    id="inv-1",
+    status="sent",
+    document_type="invoice",
+    currency="SEK",
+    subtotal=2500,
+    vat_rate=0,
+    vat_amount=0,
+    total=2500,
+    vat_treatment="reverse_charge_domestic",
+    moms_ruta="41",
+    reverse_charge_text=DOMESTIC_REVERSE_CHARGE_NOTICE,
+  )
+  buyer = make_customer(language=language, country="SE", customer_type="swedish_business", vat_number="SE556677889901")
+  return tree_text(pdf_props(invoice, buyer, NOTICE_ITEMS, NOTICE_COMPANY)).replace("\u00a0", " ")
+
+
+class TestDomesticReverseChargeForConstructionServices:
+  def test_prints_omvand_betalningsskyldighet_and_the_buyer_vat_number_on_a_swedish_pdf(self) -> None:
+    text = domestic_reverse_charge_text("sv")
+    assert DOMESTIC_REVERSE_CHARGE_NOTICE in text
+    assert "SE556677889901" in text
+
+  def test_prints_the_english_notation_skatteverket_accepts_on_an_english_pdf(self) -> None:
+    text = domestic_reverse_charge_text("en")
+    assert "Reverse charge, construction services" in text
+    assert DOMESTIC_REVERSE_CHARGE_NOTICE not in text
+    assert "SE556677889901" in text
+
+  def test_stamps_the_shared_constant_at_create_time_so_the_pdf_match_cannot_drift(self) -> None:
+    resolved = resolve_invoice_vat_rules(
+      {"customer_type": "swedish_business", "vat_number": "SE556677889901", "country": "SE"},
+      {"vat_treatment": "reverse_charge_domestic", "delivery_country": None},
+    )
+    assert resolved.ok and resolved.rules is not None and resolved.rules.reverse_charge_text == DOMESTIC_REVERSE_CHARGE_NOTICE
+    assert localize_vat_notice(DOMESTIC_REVERSE_CHARGE_NOTICE, "sv") == DOMESTIC_REVERSE_CHARGE_NOTICE
+
+
+def interest_text(language: str, **overrides: Any) -> str:
+  """A räntefaktura: interest on a late payment, outside the scope of VAT."""
+  invoice = make_invoice(
+    **{
+      "id": "inv-rf",
+      "status": "sent",
+      "currency": "SEK",
+      "subtotal": 68.49,
+      "vat_rate": 0,
+      "vat_amount": 0,
+      "total": 68.49,
+      "vat_treatment": "outside_scope",
+      "moms_ruta": None,
+      "reverse_charge_text": OUTSIDE_SCOPE_NOTICE_SV,
+      **overrides,
+    }
+  )
+  items = [{**NOTICE_ITEMS[0], "description": "Dröjsmålsränta faktura 1042", "unit_price": 68.49, "line_total": 68.49, "revenue_account": "8313"}]
+  buyer = make_customer(language=language, customer_type="swedish_business", country="SE")
+  return tree_text(pdf_props(invoice, buyer, items, NOTICE_COMPANY)).replace("\u00a0", " ")
+
+
+class TestOutsideTheScopeOfSwedishVat:
+  def test_prints_the_notice_not_the_exemption_notice_and_no_vat_rate_not_even_0_percent(self) -> None:
+    text = interest_text("sv")
+    assert OUTSIDE_SCOPE_NOTICE_SV in text
+    assert "Undantag från skatteplikt" not in text
+    assert re.search(r"Moms 0\s?%", text) is None
+    # The same lines as a momsfri sale do print the 0 % row.
+    assert re.search(r"Moms 0\s?%", interest_text("sv", vat_treatment="exempt", reverse_charge_text=None)) is not None
+
+  def test_prints_the_notice_in_english_on_an_english_pdf(self) -> None:
+    text = interest_text("en")
+    assert "Outside the scope of Swedish VAT" in text
+    assert OUTSIDE_SCOPE_NOTICE_SV not in text
+    assert localize_vat_notice(OUTSIDE_SCOPE_NOTICE_SV, "sv") == OUTSIDE_SCOPE_NOTICE_SV
 
 
 # ── pdf-template-deduction.test.ts ───────────────────────────────────────────────────────────────────────────────

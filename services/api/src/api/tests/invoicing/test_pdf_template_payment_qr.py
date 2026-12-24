@@ -6,7 +6,7 @@ in the payment area's right column with its caption, and the payment rows from t
 (api.invoices.payment_rows) in the middle column, clear of the code.
 
 The TS found the payment area by calling its react-pdf `render` callback; here it is the `payment-area` element of the
-HTML and its laid-out box (the area is laid out in flow, DECISIONS.md invoicing.api.01).
+HTML and its laid-out box.
 """
 
 from typing import Any
@@ -128,6 +128,24 @@ class TestTheOnePaymentQrCode:
     assert (round(box.width * PX_TO_PT, 3), round(box.height * PX_TO_PT, 3)) == (PAYMENT_QR_PT, PAYMENT_QR_PT)
     assert "Skanna för att betala med Swish" in "\n".join(element_leaves(dom(p)))
 
+  def test_draws_no_code_for_a_company_with_only_a_bank_account_and_prints_the_account_as_text(self) -> None:
+    bank_only = qr_company(
+      bankgiro=None, swish=None, bank_name="Handelsbanken", clearing_number="6000", account_number="658159712", iban="SE4560000000000658159712"
+    )
+    resolved = resolve_invoice_payment_qr(invoice=sent_invoice(), company=bank_only, customer=business, lang="sv")
+    assert (resolved.kind, resolved.mode, resolved.reason) == (None, "auto", "bank_account_only")
+    payment_qr = qr_for(sent_invoice(), bank_only, business)
+    assert payment_qr is None
+    p = props(sent_invoice(), bank_only, payment_qr)
+    assert codes(p) == []
+    assert [el for el in dom(p).iter() if local_name(el) == "path"] == []
+    texts = element_leaves(payment_area(p))
+    assert "Skanna med din bankapp" not in "\n".join(texts)
+    # The page still tells the payer where to pay: the account, the IBAN and the invoice number as the message.
+    assert "Handelsbanken, 6000-658159712" in texts
+    assert "SE45 6000 0000 0006 5815 9712" in "\n".join(texts)
+    assert "Meddelande" in texts
+
   def test_prints_exactly_one_code_whatever_its_kind(self) -> None:
     for customer in (business, private_person):
       payment_qr = qr_for(sent_invoice(), qr_company(), customer)
@@ -217,3 +235,53 @@ class TestPaymentQrGeometry:
   def test_renders_a_real_pdf_with_the_bank_app_code_drawn_as_a_vector_path(self) -> None:
     payment_qr = qr_for(sent_invoice(), qr_company(), make_customer())
     assert render(props(sent_invoice(), qr_company(), payment_qr))[:5] == b"%PDF-"
+
+  def test_renders_a_real_pdf_without_a_code_for_a_company_that_has_only_a_bank_account(self) -> None:
+    bank_only = qr_company(bankgiro=None, swish=None, clearing_number="8169-5", account_number="9139876057")
+    payment_qr = qr_for(sent_invoice(), bank_only, make_customer())
+    assert payment_qr is None
+    p = props(sent_invoice(), bank_only, payment_qr)
+    pages = lay_out(p)
+    assert len(pages) == 1
+    [area] = [b for b in walk(pages[0]) if "payment-area" in classes(b)]
+    # No box of the code's size.
+    assert [
+      b
+      for b in walk(area)
+      if all(isinstance(size, (int, float)) and abs(size * PX_TO_PT - PAYMENT_QR_PT) < 0.5 for size in (getattr(b, "width", None), getattr(b, "height", None)))
+    ] == []
+    assert render(p)[:5] == b"%PDF-"
+
+
+class TestAutogiroInvoice:
+  invoice = sent_invoice(autogiro_payer_number="556677", payment_link_url="https://pay.example.test/x")
+
+  def test_draws_no_code_and_prints_the_autogiro_heading_the_sentence_and_the_payer_number_instead_of_payment_rows(self) -> None:
+    payment_qr = qr_for(self.invoice, qr_company(), business)
+    assert payment_qr is None
+    p = props(self.invoice, qr_company(), payment_qr)
+    assert codes(p) == []
+    texts = element_leaves(payment_area(p))
+    heading = texts.index("Autogiro")
+    sentence = texts.index("Beloppet dras från ditt konto via Autogiro på förfallodagen.")
+    assert heading < sentence < texts.index("Betalarnummer")
+    assert "556677" in texts
+    # The amount and the due date still print.
+    assert "Att betala" in texts
+    assert "Förfallodatum" in texts
+    for manual in ("Bankgiro", "OCR/Referens", "Meddelande", "Betala online", "Swish"):
+      assert manual not in texts, manual
+    assert "Skanna" not in "\n".join(texts)
+
+  def test_fits_the_block_inside_the_fixed_payment_area_and_the_real_pdf_carries_the_words(self) -> None:
+    p = props(self.invoice, qr_company())
+    pages = lay_out(p)
+    assert len(pages) == 1
+    [area] = [b for b in walk(pages[0]) if "payment-area" in classes(b)]
+    area_top = (area.position_y + area.margin_top) * PX_TO_PT
+    for placed in placed_texts([area]):
+      assert placed.bottom - area_top <= PAYMENT_AREA_HEIGHT_PT + 0.5, f"{placed.text[:30]!r} spills out of the payment area"
+    [page] = pdf_page_texts(render(p))
+    assert "Autogiro" in page
+    assert "556677" in page
+    assert "5050-1055" not in page

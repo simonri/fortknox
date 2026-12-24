@@ -142,6 +142,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "yourReference": "Er referens:",
     "ourReference": "Vår referens:",
     "invoiceMarking": "Märkning:",
+    "deliveryAddress": "Leveransadress:",
     "custNo": "Kundnr:",
     "orgNo": "Org.nr:",
     "vat": "VAT:",
@@ -190,6 +191,8 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "outsideScopeNotice": OUTSIDE_SCOPE_NOTICE_SV,
     "notVatRegisteredNotice": "Företaget är inte momsregistrerat. Mervärdesskatt redovisas ej.",
     "orgNoLong": "Org.nr:",
+    # Säte of a legal person (seller_registered_office, crm#1604).
+    "registeredOffice": "Säte:",
     "vatRegNo": "Momsreg.nr:",
     "fSkatt": "Godkänd för F-skatt",
   },
@@ -223,6 +226,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "yourReference": "Your reference:",
     "ourReference": "Our reference:",
     "invoiceMarking": "Buyer reference:",
+    "deliveryAddress": "Delivery address:",
     "custNo": "Customer no.:",
     "orgNo": "Reg. no.:",
     "vat": "VAT:",
@@ -269,6 +273,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "outsideScopeNotice": "Outside the scope of Swedish VAT: no supply in Sweden.",
     "notVatRegisteredNotice": "The seller is not VAT-registered. No VAT is charged on this invoice.",
     "orgNoLong": "Reg. no.:",
+    "registeredOffice": "Registered office:",
     "vatRegNo": "VAT reg. no.:",
     "fSkatt": "Approved for F-tax (Godkänd för F-skatt)",
   },
@@ -439,6 +444,14 @@ def keep_together_line_cap(font_family: str, font_size_pt: float, chrome_pt: flo
 
 
 MAX_KEEP_TOGETHER_LINES = 12
+
+# How long the fine print (the payment terms, 8pt across the page) may be and still travel as one unit with the payment
+# area's reservation, or with the summary when there is none, so it is never stranded alone on a page (crm#242). Past
+# this it is ordinary text that follows the summary and may break across pages, while the reservation stays one unit of
+# its own (crm#1787): a long text, such as the statutory information an electricity invoice must carry, otherwise dragged
+# the whole unit to a fresh page and left the page above it mostly empty. Counted with estimate_lines at
+# FULL_WIDTH_BOX_PT, which overstates 8pt text: 4 estimated lines come to two or three printed ones.
+FINE_PRINT_KEEP_TOGETHER_LINES = 4
 
 # JS \s: the ECMAScript WhiteSpace and LineTerminator sets.
 _JS_WS = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"

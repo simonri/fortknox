@@ -3484,14 +3484,14 @@ src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,test,invoicing,19,502,d
 src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,done,"delta b0b481b9d..f55bc8614: +2/-2; cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 3 port-only guards: a fitting word or statutory part never breaks at its hyphen or slash (2), and the payment area columns sit where react-pdf puts them; at head by invoicing.delta.09: a comment-only change; the summary leaving the payment area behind on its page comes with pdf-template-zones.test.ts (invoicing.delta.10)"
 src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,invoicing,1,30,done,cases 1/1 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,invoicing,2,134,done,cases 2/2 (test_pdf_template_logo.py; placement from pypdfium2's image object)
-src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,invoicing,13,225,delta,delta b0b481b9d..f55bc8614: +136/-11; cases 6/6 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,invoicing,13,225,done,cases 13/13 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-ocr.test.ts,test,invoicing,3,60,done,cases 3/3 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-paid.test.ts,test,invoicing,13,238,done,cases 13/13 (test_pdf_template_paid.py)
-src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,14,397,delta,delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py)
-src/lib/invoices/__tests__/pdf-template-quantity.test.ts,test,invoicing,9,92,todo,
+src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,14,397,done,cases 14/14 (test_pdf_template_payment_qr.py)
+src/lib/invoices/__tests__/pdf-template-quantity.test.ts,test,invoicing,9,92,done,cases 9/9 (test_pdf_template_quantity.py)
 src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,done,cases 9/9 (test_pdf_template_text.py)
-src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,test,invoicing,3,60,todo,
-src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,25,520,delta,delta b0b481b9d..f55bc8614: +210/-14; cases 15/15 (test_pdf_template_zones.py)
+src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,test,invoicing,3,60,done,cases 3/3 (test_pdf_template_your_reference.py)
+src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,25,520,done,cases 25/25 (test_pdf_template_zones.py; the row-count loop as parametrize)
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,replaced,helper (0 cases); see the files row
 src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,18,221,done,"cases 18/18 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows; the two failed-count cases are one test, a refused statement here always carries a message)"
 src/lib/invoices/__tests__/peppol-arrival.test.ts,test,invoicing,3,139,done,cases 3/3 (test_peppol_arrival.py; real arrivals and arrival_outputs rows)

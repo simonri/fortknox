@@ -12,7 +12,7 @@
 Counterparts (tests/invoicing/pdf_doc.py): react-pdf's element props become the decisions in invoice_pdf_view and the
 computed style of the laid-out boxes (`wrap={false}` is `break-inside: avoid`, `fixed` a repeated position: fixed box
 or a repeated table header); @react-pdf/layout's laid-out tree is WeasyPrint's; the content-stream checks read the PDF
-with pypdfium2. Where the engines differ by design (the payment area is laid out in flow, DECISIONS.md
+with pypdfium2. Where the engines differ by design (DECISIONS.md
 invoicing.api.01) the case checks what the TS case protects.
 """
 
@@ -480,14 +480,14 @@ class TestPageBreaks:
     pages = lay_out(p)
     rows = [b for page in pages for b in walk(page) if type(b).__name__ == "TableRowBox" and "Konsulttimmar" in page_text(b)]
     assert rows and all(breaks_inside_avoid(row) for row in rows)
-    [totals] = boxes_with_class(pages, "totals-block")
-    assert "Delsumma" in page_text(totals) and breaks_inside_avoid(totals)
+    [summary] = [b for page in pages for b in walk(page) if b.element is not None and b.element.get("id") == "summary" and "BlockBox" in type(b).__name__]
+    assert "Delsumma" in page_text(summary) and breaks_inside_avoid(summary)
     [notice] = boxes_with_class(pages, "notice-slot")
     assert breaks_inside_avoid(notice)
 
   def test_draws_the_payment_area_at_a_fixed_height_above_the_footer(self) -> None:
-    # react-pdf drew the area out of the flow from a fixed `render` frame; the port lays it out in flow at the end of
-    # the totals block (DECISIONS.md, invoicing.api.01). What the TS pins holds: one fixed height, above the footer.
+    # react-pdf drew the area out of the flow from a fixed `render` frame; here it is positioned against the bottom of
+    # the page area, over its reservation. What the TS pins holds: one fixed height, right above the footer's padding.
     for count in (1, 18):
       pages = lay_out(props(sent_invoice(), [make_item(sort_order=i, id=f"item-{i}", description=f"Rad {i + 1}") for i in range(count)]))
       [area] = boxes_with_class(pages, "payment-area")
