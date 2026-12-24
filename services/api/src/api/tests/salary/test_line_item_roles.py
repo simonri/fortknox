@@ -19,12 +19,7 @@ from api.salary.account_mapping import TAX_FREE_REIMBURSEMENT_TYPES
 from api.salary.benefit_payments import BENEFIT_ITEM_TYPES
 from api.salary.calculation_engine import calculate_salary
 from api.salary.line_item_roles import PAYSLIP_LINE_ROLES, is_base_salary_display_line, line_types_with_role
-from api.salary.payslip_lines import (
-  OWN_HOURLY_SALARY_LINE_MESSAGE,
-  OWN_MONTHLY_SALARY_LINE_MESSAGE,
-  create_payslip_line,
-  update_payslip_line,
-)
+from api.salary.payslip_lines import OWN_HOURLY_SALARY_LINE_MESSAGE, OWN_MONTHLY_SALARY_LINE_MESSAGE, create_payslip_line, update_payslip_line
 from api.tests.salary.conftest import count, insert_employee, insert_line_item, insert_run, insert_run_employee, row
 from api.tests.salary.engine_support import CONFIG_2026, mock_personnummer
 from api.tests.salary.payroll_fixtures import PayrollDb, Row, draft_run, employee, hourly_line, line, payroll_db, roster_row, worked
