@@ -1739,7 +1739,7 @@ files,src/components/bank-feed/steps/AffiliatePicker.tsx,done,"banking.web.09 pa
 files,src/components/bank-feed/steps/BankIdStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/BankIdStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 files,src/components/bank-feed/steps/BankPickStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/BankPickStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 files,src/components/bank-feed/steps/QuietSteps.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/QuietSteps.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
-files,src/components/payments/signing-method.ts,done,"copied by banking.web.08: apps/web/src/components/payments/signing-method.ts; the body matches the pin"
+files,src/components/payments/signing-method.ts,done,copied by banking.web.08: apps/web/src/components/payments/signing-method.ts; the body matches the pin
 stubs,web:apps/web/src/components/bank-feed/OpenPaymentsBankSection.tsx,done,banking.web.08 part 1: ported whole
 stubs,web:apps/web/src/components/bank-feed/BankConnectDialog.tsx,done,banking.web.08 part 1: ported whole
 stubs,web:apps/web/src/components/bank-feed/SignatoryLinkDialog.tsx,done,banking.web.08 part 1: ported whole
@@ -1919,3 +1919,28 @@ tests,tests/pg/payment-match-log-unmatched-index.pg.test.ts,done,"services/api/s
 files,tests/pg/transactions-is-booked.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_transactions_is_booked.py
 tests,tests/pg/transactions-is-booked.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_transactions_is_booked.py; cases 8/8 (booked_filter and the page's is_booked column stand in for the PostgREST computed column; its grants and search_path have no counterpart)
 chunks,banking.tests.06,done,"all 4 file rows closed: 27 of 27 cases ported, 3 of them needs_stub on public_api and agent"
+mcp_tools,gnubok_bulk_ignore_transactions,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
+mcp_tools,gnubok_get_transaction,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
+mcp_tools,gnubok_backfill_feed,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/feed-tools.ts tools (mcp, wave 6): defined in feed-tools.ts (mcp.api.07) over the shared feed services (RULINGS 14)"
+mcp_tools,gnubok_list_feed_connections,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/feed-tools.ts tools (mcp, wave 6): defined in feed-tools.ts (mcp.api.07) over the shared feed services (RULINGS 14)"
+mcp_tools,gnubok_bank_feed_overview,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+mcp_tools,gnubok_bank_feed_switch_progress,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+mcp_tools,gnubok_get_bank_feed_bank,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+mcp_tools,gnubok_list_bank_feed_banks,todo,"blocked by open stub agent:src/lib/operations/bank-feed.ts operations (agent, not on master): defined in src/lib/operations/bank-feed.ts (agent.api.17) over banking's ported bank feed services (RULINGS 14)"
+stubs,api.worker.cron_placeholders.transactions_open_payments_sync,todo,blocked by open stubs api.mcp.service.ais_connector_mode and api.mcp.service.call_connector_operation (mcp): run_open_payments_sync is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_sync (*/10 * * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
+stubs,api.worker.cron_placeholders.transactions_open_payments_switch_reminders,todo,blocked by open stubs api.mcp.service.ais_connector_mode (mcp) and api.notifications.service.resolve_company_admin_emails (channels): run_open_payments_switch_reminders is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_switch_reminders (30 6 * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
+stubs,api.worker.cron_placeholders.transactions_open_payments_unended_consents,todo,blocked by open stubs api.mcp.service.ais_connector_mode and api.mcp.service.call_connector_operation (mcp): run_open_payments_unended_consents is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_unended_consents (5 4 * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
+db_objects,function:get_unexplained_bank_legs,done,"disposition=python_service; services/api/src/api/transactions/unexplained_bank_legs.py (banking gate), compared with the SQL body in tests/reconciliation/test_pg_bank_reconciliation_facts.py"
+env,ENABLE_BANKING_APP_ID,done,"FORTKNOX_ENABLE_BANKING_APP_ID (api.settings; api.mcp.service.has_signing_credentials, api.companies.own_credentials)"
+env,ENABLE_BANKING_PRIVATE_KEY,done,"FORTKNOX_ENABLE_BANKING_PRIVATE_KEY (api.settings; api.mcp.service.has_signing_credentials, api.companies.own_credentials)"
+env,ENABLE_BANKING_API_URL,done,"FORTKNOX_ENABLE_BANKING_API_URL (api.settings, api.open_banking.api_client)"
+env,ENABLE_BANKING_PSU_TYPE,done,"FORTKNOX_ENABLE_BANKING_PSU_TYPE (api.settings, api.open_banking.api_client)"
+stubs,api.cash_accounts.primary.payment_bank_row,done,ported: services/api/src/api/cash_accounts/primary.py (banking gate)
+stubs,web:payment-preview-lines.test.ts case waiting on banking.delta.04,done,the case runs: banking.delta.04 closed
+stubs,web:apps/web/src/lib/cash-accounts/card-ledger.ts,done,ported whole: apps/web/src/lib/cash-accounts/card-ledger.ts with its suite (banking gate)
+stubs,web:apps/web/src/lib/cash-accounts/card-ledger.ts suggestCardLedger,done,ported whole: apps/web/src/lib/cash-accounts/card-ledger.ts with its suite (banking gate)
+stubs,files:src/lib/transactions/bulk-book.ts,done,ported at f55bc8614: services/api/src/api/transactions/bulk_book.py (banking.delta.16)
+stubs,api.cash_accounts.twins.superseded_twins,done,ported: services/api/src/api/cash_accounts/twins.py (banking.delta.09)
+stubs,api.transactions.unexplained_bank_legs.get_unexplained_bank_legs,done,ported: services/api/src/api/transactions/unexplained_bank_legs.py (banking gate)
+stubs,api.transactions.payments.payments_door.open_payments_door,done,"api.salary.payment.pay_via_bank calls the port, api.transactions.payments.order_switched_on.open_payments_door; the stub module is gone (banking gate)"
+stubs,web:apps/web/src/lib/cash-accounts/ledger-suggestion-view.ts,done,ported: apps/web/src/lib/cash-accounts/ledger-suggestion-view.ts (banking.api.13)

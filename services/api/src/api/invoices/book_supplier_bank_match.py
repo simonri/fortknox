@@ -30,19 +30,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import account_validation
 from api.accounts.ops import attempt
-from api.bookkeeping import engine, ledger_carried_sek
+from api.bookkeeping import engine, ledger_carried_sek, posting_port
 from api.bookkeeping import supplier_bank_match_entry as bank_match
+from api.bookkeeping.bank_line_business_events import bank_line_storno_business_event
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.line_balance import line_balance
-from api.bookkeeping.link_stamp import link_basis_columns_for
+from api.bookkeeping.link_stamp import link_basis_columns, link_basis_columns_for
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
 from api.bookkeeping.supplier_invoice_underlag import anchor_supplier_invoice_document
 from api.bookkeeping.unattended_ceiling import actor_unattended_ceiling, debit_total, unattended_ceiling_refusal
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
 from api.companies.accounting_method import SettingsRead, check_accounting_method
@@ -253,11 +255,17 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
     return registration
 
   # The row's own categorization, which the person asked to replace: reversed last, once nothing above can refuse. The engine
-  # releases the row with the storno. The posting port (bankLineStornoBusinessEvent) records nothing while POSTING_EVENTS is
-  # off, the only mode until bookkeeping.api.18.
+  # releases the row with the storno. Through the posting port: while POSTING_EVENTS is on, the storno records ledger.storno of
+  # the bank line, user_created as on the uncategorize door, dated the day.
   if replaced:
     try:
-      await engine.reverse_entry(session, company_id, user_id, replaced)
+      await posting_port.reverse_journal_entry(
+        session,
+        company_id,
+        user_id,
+        entry_id=replaced,
+        event=lambda: bank_line_storno_business_event(transaction_id, today_iso_stockholm(), link_basis_columns("user_created")),
+      )
     except PortStub:
       raise
     except Exception as err:

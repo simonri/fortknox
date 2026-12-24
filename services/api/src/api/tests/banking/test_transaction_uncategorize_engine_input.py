@@ -3,8 +3,7 @@ doors (POST /transactions/{id}/uncategorize and its v1 twin) hand the engine, re
 Accounted's committed fixture (uncategorize.engine-input.json beside this file, copied verbatim).
 
 The rows are database rows, so their ids stand in for the fixture's; reverse_entry is replaced by a recorder. Its options
-are recorded under the fixture's camelCase keys. The POSTING_EVENTS cases wait for the posting port (bookkeeping.api.18),
-the v1 scenarios for the v1 route.
+are recorded under the fixture's camelCase keys. The v1 scenarios wait for the v1 route.
 """
 
 import json
@@ -19,9 +18,10 @@ from api.api_keys.service import generate_api_key
 from api.bookkeeping import engine
 from api.bookkeeping.service import CannotReverseNonPostedError
 from api.models.user import User
+from api.settings import settings
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import fetch_row, insert_transaction, refuse, replica
-from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, without_event_links
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,7 +31,6 @@ FIXTURE: list[dict[str, Any]] = json.loads((Path(__file__).parent / "uncategoriz
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 
-POSTING_PORT = pytest.mark.needs_stub("api.bookkeeping.posting_mode.posting_events_mode")
 V1_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/uncategorize")
 
 Door = Literal["session", "v1"]
@@ -69,9 +68,8 @@ def scenarios(client: httpx.AsyncClient, session: AsyncSession, company: UUID, u
     # The ids of this run as the fixture spells them.
     ids = {str(company): COMPANY, str(user.id): USER, str(entry_id): f"00000000-0000-4000-8000-0000000e{index + 1:04d}"}
 
-    async def reverse_entry(*args: Any, **kwargs: Any) -> Any:
-      options = {{"business_event": "businessEvent"}.get(k, k): v for k, v in kwargs.items() if v is not None and v is not False}
-      run.reversals.append(record_engine_call([*(ids.get(str(a), a) for a in args), *([options] if options else [])]))
+    async def reverse_entry(*args: Any) -> Any:
+      run.reversals.append(record_engine_call([ids.get(str(a), a) for a in left_out(args)]))
       if entry == "refused":
         raise CannotReverseNonPostedError("reversed")
       return {"id": str(uuid4()), "status": "posted"}
@@ -118,13 +116,12 @@ class TestUncategorizeEngineInput:
     assert [recorded(run) for run in runs] == [s for s in FIXTURE if s["name"].startswith(f"{door}:")]
     assert [run.events for run in runs] == [[], [], []]
 
-  @POSTING_PORT
   async def test_with_posting_events_shadow_reverses_with_the_same_call_plus_only_the_event_link(
     self, scenarios: Any, door: Door, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await scenarios(door)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     for run, before in zip(await scenarios(door), off, strict=True):
       assert (run.outcome, run.resets) == (before.outcome, before.resets)
       assert [without_event_links(call) for call in run.reversals] == before.reversals
@@ -132,32 +129,29 @@ class TestUncategorizeEngineInput:
       for call, event in zip(run.reversals, run.events, strict=True):
         assert event_links_of(call) == [{"id": str(event["id"]), "role": "reversal", "onFailure": "log"}]
 
-  @POSTING_PORT
   async def test_with_posting_events_shadow_a_refused_event_write_still_reverses_with_exactly_the_off_call(
     self, scenarios: Any, session: AsyncSession, door: Door, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await scenarios(door)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     async with refuse(session, "business_events", "INSERT", "business_events refused", "42501"):
       refused = await scenarios(door)
     assert [recorded(run) for run in refused] == [recorded(run) for run in off]
 
-  @POSTING_PORT
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_uncategorize_before_the_storno(
     self, scenarios: Any, session: AsyncSession, door: Door, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     async with refuse(session, "business_events", "INSERT", "business_events refused", "42501"):
       for run in await scenarios(door):
         assert (run.reversals, run.resets) == ([], [])
         assert run.outcome["status"] >= 400
 
-  @POSTING_PORT
   async def test_records_what_happened_in_business_terms_a_storno_of_the_bank_line_asked_for_by_the_caller(
     self, scenarios: Any, door: Door, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     run = (await scenarios(door))[0]
     [event] = run.events
     storno = {

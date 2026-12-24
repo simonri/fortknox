@@ -236,7 +236,7 @@ def agi_period_conflict_details(*, period_year: int, period_month: int, runs: An
   }
 
 
-async def open_payments_door(session: AsyncSession, company_id: Any) -> dict[str, Any]:
+async def open_payments_door(ctx: Any) -> dict[str, Any]:
   return {"ok": True, "provider": "enable_banking"}
 
 

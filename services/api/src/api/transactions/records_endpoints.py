@@ -26,12 +26,15 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
+from api.bookkeeping.bank_line_business_events import bank_line_storno_business_event
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_code, pg_row
 from api.bookkeeping.service import bookkeeping_error_response
 from api.cash_accounts import service as cash_accounts
 from api.cash_accounts.manage import CashAccountOperationContext
 from api.common.api_schemas.banking import CreateTransactionSchema, UpdateTransactionTitleSchema
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.invariants.iso_date import is_sane_date_string
@@ -350,10 +353,16 @@ async def uncategorize_transaction(ctx: RouteContext, transaction_id: str) -> Re
   if entry["status"] != "posted":
     return JSONResponse({"error": "Journal entry is not posted"}, status_code=400)
 
-  # Storno reversal (legally compliant: never deletes). The posting port records ledger.storno of the bank line
-  # (user_created) while POSTING_EVENTS is on; it is off until bookkeeping.api.18, so the engine is called directly.
+  # Storno reversal (legally compliant: never deletes), through the posting port: while POSTING_EVENTS is on, it records
+  # ledger.storno of the bank line, which the person asked for (user_created), dated the day.
   try:
-    await engine.reverse_entry(ctx.session, ctx.company_id, ctx.user.id, str(transaction["journal_entry_id"]))
+    await posting_port.reverse_journal_entry(
+      ctx.session,
+      ctx.company_id,
+      ctx.user.id,
+      entry_id=str(transaction["journal_entry_id"]),
+      event=lambda: bank_line_storno_business_event(transaction_id, today_iso_stockholm(), link_basis_columns("user_created")),
+    )
   except Exception as err:
     typed = bookkeeping_error_response(err)
     if typed:
