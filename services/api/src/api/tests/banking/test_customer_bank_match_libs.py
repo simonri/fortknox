@@ -1,6 +1,5 @@
 """What POST /transactions/{id}/match-invoice asks through book_customer_bank_match, ported ahead of its owners by
-banking.delta.02: invoiceDocumentRefusal
-(invoice-document-refusal.test.ts), paidLinesOreLeft (apply-invoice-payment.test.ts), the unattended ceiling and filed VAT
+banking.delta.02: paidLinesOreLeft (apply-invoice-payment.test.ts), the unattended ceiling and filed VAT
 refusals of a match, and the befarad kundförlust hook. The owners port the rest of those files' cases.
 """
 
@@ -23,26 +22,10 @@ from api.tests.banking.conftest import fetch_row
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
 from api.tests.banking.test_transaction_match_invoice_route import MI, accrual, mi, tx
 from api.transactions import batch_allocation_events
-from api.transactions.invoice_document_refusal import invoice_document_refusal
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["mi", "recorder"]
-
-
-class TestInvoiceDocumentRefusal:
-  @pytest.mark.parametrize(
-    ("invoice", "refusal"),
-    [
-      ({}, None),
-      ({"document_type": "invoice", "credit_notes": [{"status": "cancelled"}, {"status": "draft", "creation_complete": False}]}, None),
-      ({"document_type": "quote"}, {"code": "MATCH_INVOICE_NOT_INVOICE_TYPE", "details": {"documentType": "quote"}}),
-      ({"credited_invoice_id": "inv-0"}, {"code": "MATCH_INVOICE_CREDIT_NOTE"}),
-      ({"credit_notes": [{"status": "draft"}]}, {"code": "MATCH_INVOICE_CREDIT_NOTE", "details": {"reason": "active_credit_note"}}),
-    ],
-  )
-  def test_refuses_what_carries_no_receivable(self, invoice: dict[str, Any], refusal: Any) -> None:
-    assert invoice_document_refusal(invoice) == refusal
 
 
 def row(account: str, debit: float, credit: float) -> dict[str, Any]:

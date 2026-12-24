@@ -713,7 +713,7 @@ stubs,api.invoices.match_payment_plan.plan_transaction_invoice_match,done,implem
 stubs,api.invoices.apply_invoice_payment.paid_lines_ore_left,done,implemented by banking.delta.02
 stubs,api.bookkeeping.unattended_ceiling,done,implemented by banking.delta.02
 stubs,api.bookkeeping.line_balance,done,implemented by banking.delta.02
-files,src/lib/transactions/invoice-document-refusal.ts,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_customer_bank_match_libs.py)
+files,src/lib/transactions/invoice-document-refusal.ts,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_invoice_document_refusal_lib.py)
 stubs,api.supplier_invoices.registration_first,done,implemented by banking.delta.02
 stubs,api.invoices.book_supplier_bank_match.supplier_bank_match_fx,done,implemented by banking.delta.02
 stubs,api.invoices.apply_supplier_payment.plan_supplier_bank_match,done,implemented by banking.delta.02
@@ -1669,3 +1669,17 @@ stubs,api.transactions.channel_twins.apply_twins,done,banking.api.18: ported
 stubs,api.transactions.bank_link.is_bank_movement_entry,done,banking.api.18: ported
 stubs,api.transactions.bank_link.prepare_bank_link,done,banking.api.18: ported
 stubs,api.transactions.bank_link.write_bank_link,done,banking.api.18: ported
+files,src/lib/transactions/giro-counterparty.ts,done,"banking.api.18: services/api/src/api/transactions/giro_counterparty.py; also web: apps/web/src/lib/transactions/giro-counterparty.ts (the page reading, giroSentence and giroShortLabel live there only)"
+files,src/lib/transactions/giro-register.ts,done,"banking.api.18: services/api/src/api/transactions/giro_register.py (GET /transactions/giro-register serves its reads); also web: apps/web/src/lib/transactions/giro-register.ts"
+files,src/lib/transactions/invoice-combination.ts,done,"banking.api.18: services/api/src/api/transactions/invoice_combination.py (its caller, lib/worklist/categories.ts, is agent.api.13)"
+files,src/lib/transactions/__tests__/giro-counterparty.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only)"
+tests,src/lib/transactions/__tests__/giro-counterparty.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only); cases 22/22"
+files,src/lib/transactions/__tests__/giro-register.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py"
+tests,src/lib/transactions/__tests__/giro-register.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py; cases 2/2"
+files,src/lib/transactions/__tests__/invoice-combination.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py"
+tests,src/lib/transactions/__tests__/invoice-combination.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py; cases 20/20"
+files,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py"
+tests,src/lib/transactions/__tests__/invoice-document-refusal.test.ts,done,"banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py; cases 6/6"
+stubs,api.transactions.giro_counterparty.giro_key,done,banking.api.18: ported
+stubs,api.transactions.giro_counterparty.counterparty_giro_digits,done,banking.api.18: ported
+chunks,banking.api.18,done,all file rows closed in two parts

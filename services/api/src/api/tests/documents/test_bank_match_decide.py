@@ -1,7 +1,7 @@
 """Port of src/lib/documents/bank-match/__tests__/decide.test.ts.
 
 The rules are the ones the callers bind, real, not mocked: invoicing's find_supplier_invoice_match and banking's giro
-reading (api.transactions.giro_counterparty, a behaving stub until banking.api.18). The cases that reach the bank
+reading (api.transactions.giro_counterparty). The cases that reach the bank
 feed's bankgiro pass through the row's counterparty giro (the payee giro on the invoice, the counterparty account or a
 padded BG number in the bank text) need that pass as the pin has it (invoicing.delta.17): the Python matcher still
 compares only the supplier card's giro against the description, so they wait for it.

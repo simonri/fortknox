@@ -4689,8 +4689,8 @@ src/lib/transactions/__tests__/filed-vat-bulk-book.chain.test.ts,test,banking,4,
 src/lib/transactions/__tests__/filed-vat-bulk-book.test.ts,test,banking,8,174,done,ported early by banking.delta.03: cases 9/9 (test_filed_vat_bulk_book_lib.py)
 src/lib/transactions/__tests__/filed-vat-categorize.chain.test.ts,test,banking,3,108,done,"cases 3/3 (test_filed_vat_categorize_chain.py; needs_stub vat's filed_vat_periods_of_dates, plus the dry run they stand on held live)"
 src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,banking,9,198,done,cases 9/9 (test_filed_vat_categorize_lib.py)
-src/lib/transactions/__tests__/giro-counterparty.test.ts,test,banking,22,226,todo,
-src/lib/transactions/__tests__/giro-register.test.ts,test,banking,2,30,todo,
+src/lib/transactions/__tests__/giro-counterparty.test.ts,test,banking,22,226,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only); cases 22/22
+src/lib/transactions/__tests__/giro-register.test.ts,test,banking,2,30,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py; cases 2/2
 src/lib/transactions/__tests__/history-filter.test.ts,test,banking,5,79,done,"cases 5/5 (apps/web/src/lib/transactions/history-filter.test.ts, vitest) (the wayfinding case over lib/errors/structured-errors.ts dropped: that file is the API's)"
 src/lib/transactions/__tests__/ignore.test.ts,test,banking,21,367,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 21/21 (services/api/src/api/tests/banking/test_ignore_lib.py)
 src/lib/transactions/__tests__/inbox-scope.test.ts,test,banking,15,154,done,"cases 15/15 (apps/web/src/lib/transactions/inbox-scope.test.ts, vitest)"
@@ -4704,8 +4704,8 @@ src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,banking,6,95,don
 src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,banking,3,136,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 3/3 (services/api/src/api/tests/banking/test_ingest_redated_entry.py)
 src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,banking,7,104,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 7/7 (services/api/src/api/tests/banking/test_ingest_stored_id_slices.py; the ids are one bound array here, so the request sizes are not ported)"
 src/lib/transactions/__tests__/ingest.test.ts,test,banking,114,3599,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 114/114 (test_ingest_lib.py, test_ingest_pipeline.py, test_ingest_reread_and_split.py; all run at the pin since banking.delta.18)"
-src/lib/transactions/__tests__/invoice-combination.test.ts,test,banking,20,235,todo,
-src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,banking,6,45,todo,
+src/lib/transactions/__tests__/invoice-combination.test.ts,test,banking,20,235,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py; cases 20/20
+src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,banking,6,45,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py; cases 6/6
 src/lib/transactions/__tests__/invoice-match-side.test.ts,test,banking,3,21,done,ported early by banking.delta.09: cases 3/3 (test_invoice_match_side_lib.py)
 src/lib/transactions/__tests__/is-booked.test.ts,test,banking,56,659,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: cases 56/56 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 src/lib/transactions/__tests__/link-journal-entry-sale-first.test.ts,test,banking,12,364,done,ported by banking.delta.14: cases 12/12 (test_link_journal_entry_sale_first.py; the 3 operation cases needs_stub on agent.api.11)

@@ -10728,8 +10728,8 @@ src/lib/transactions/__tests__/filed-vat-bulk-book.chain.test.ts,test,api,143,ba
 src/lib/transactions/__tests__/filed-vat-bulk-book.test.ts,test,api,174,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_filed_vat_bulk_book_lib.py
 src/lib/transactions/__tests__/filed-vat-categorize.chain.test.ts,test,api,108,banking,banking.api.18,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_filed_vat_categorize_chain.py
 src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,api,198,banking,banking.api.18,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_filed_vat_categorize_lib.py
-src/lib/transactions/__tests__/giro-counterparty.test.ts,test,api,226,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/giro-register.test.ts,test,api,30,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/giro-counterparty.test.ts,test,api,226,banking,banking.api.18,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py and apps/web/src/lib/transactions/giro-counterparty.test.ts (all 22; the two message cases on the web only)
+src/lib/transactions/__tests__/giro-register.test.ts,test,api,30,banking,banking.api.18,done,banking.api.18: services/api/src/api/tests/banking/test_giro_counterparty_lib.py
 src/lib/transactions/__tests__/history-filter.test.ts,test,api,79,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/history-filter.test.ts
 src/lib/transactions/__tests__/ignore.test.ts,test,api,367,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ignore_lib.py
 src/lib/transactions/__tests__/inbox-scope.test.ts,test,api,154,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/inbox-scope.test.ts
@@ -10743,8 +10743,8 @@ src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,api,95,banking,b
 src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,api,136,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_redated_entry.py
 src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,api,104,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_stored_id_slices.py
 src/lib/transactions/__tests__/ingest.test.ts,test,api,3599,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.14: services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py, services/api/src/api/tests/banking/test_ingest_reread_and_split.py; cases 114/114"
-src/lib/transactions/__tests__/invoice-combination.test.ts,test,api,235,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,api,45,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/invoice-combination.test.ts,test,api,235,banking,banking.api.18,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_combination_lib.py
+src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,api,45,banking,banking.api.18,done,banking.api.18: services/api/src/api/tests/banking/test_invoice_document_refusal_lib.py
 src/lib/transactions/__tests__/invoice-match-side.test.ts,test,api,21,banking,banking.api.18,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_side_lib.py
 src/lib/transactions/__tests__/is-booked.test.ts,test,api,659,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported by banking.delta.14: services/api/src/api/tests/banking/test_is_booked_lib.py; cases 56/56
 src/lib/transactions/__tests__/link-journal-entry-sale-first.test.ts,test,api,364,banking,banking.delta.14,done,ported by banking.delta.14: services/api/src/api/tests/banking/test_link_journal_entry_sale_first.py
@@ -10815,8 +10815,8 @@ src/lib/transactions/document-attach.ts,lib,api,770,banking,banking.api.08,done,
 src/lib/transactions/external-id.ts,lib,api,572,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/external_id.py (parts of it early by banking.delta.08, 11 and 12); parity tests/parity/banking/test_parity_banking_api08.py"
 src/lib/transactions/filed-vat-bulk-book.ts,lib,api,104,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/transactions/filed_vat_bulk_book.py
 src/lib/transactions/filed-vat-categorize.ts,lib,api,122,banking,banking.api.18,done,ported early by banking.api.01: services/api/src/api/transactions/filed_vat_categorize.py
-src/lib/transactions/giro-counterparty.ts,lib,api,296,banking,banking.api.18,todo,
-src/lib/transactions/giro-register.ts,lib,api,45,banking,banking.api.18,todo,
+src/lib/transactions/giro-counterparty.ts,lib,api,296,banking,banking.api.18,done,"banking.api.18: services/api/src/api/transactions/giro_counterparty.py; also web: apps/web/src/lib/transactions/giro-counterparty.ts (the page reading, giroSentence and giroShortLabel live there only)"
+src/lib/transactions/giro-register.ts,lib,api,45,banking,banking.api.18,done,banking.api.18: services/api/src/api/transactions/giro_register.py (GET /transactions/giro-register serves its reads); also web: apps/web/src/lib/transactions/giro-register.ts
 src/lib/transactions/history-filter.ts,lib,api,38,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/history-filter.ts
 src/lib/transactions/ignore.ts,lib,api,176,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/ignore.py
 src/lib/transactions/inbox-scope.ts,lib,api,91,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/inbox-scope.ts
@@ -10826,8 +10826,8 @@ src/lib/transactions/ingest-feed.ts,lib,api,38,banking,banking.api.18,done,porte
 src/lib/transactions/ingest-matcher.ts,lib,api,190,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_matcher.py
 src/lib/transactions/ingest-package-gate.ts,lib,api,74,banking,banking.api.18,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_package_gate.py (FORTKNOX_INGEST_PACKAGE_GATING)
 src/lib/transactions/ingest.ts,lib,api,1896,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.18: services/api/src/api/transactions/ingest.py (ingest_transactions; behind api.transactions.service.ingest_transactions), over the matchers of api.common.composition.ingest_matchers; the maps by banking.api.07, the dedup half by banking.delta.13; the bank-route RPCs in services/api/src/api/transactions/ingest_route.py"
-src/lib/transactions/invoice-combination.ts,lib,api,262,banking,banking.api.18,todo,
-src/lib/transactions/invoice-document-refusal.ts,lib,api,53,banking,banking.api.18,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_customer_bank_match_libs.py)
+src/lib/transactions/invoice-combination.ts,lib,api,262,banking,banking.api.18,done,"banking.api.18: services/api/src/api/transactions/invoice_combination.py (its caller, lib/worklist/categories.ts, is agent.api.13)"
+src/lib/transactions/invoice-document-refusal.ts,lib,api,53,banking,banking.api.18,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_invoice_document_refusal_lib.py)
 src/lib/transactions/invoice-match-side.ts,lib,api,20,banking,banking.api.18,done,ported early by banking.delta.09: services/api/src/api/transactions/invoice_match_side.py
 src/lib/transactions/is-booked.ts,lib,api,587,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.14: services/api/src/api/transactions/is_booked.py; web: apps/web/src/lib/transactions/is-booked.ts (the pure readers)
 src/lib/transactions/link-journal-entry.ts,lib,api,779,banking,banking.api.09,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/transactions/link_journal_entry.py (the bulk by banking.delta.14, the booking review check here: match_booking_of_rows is bookkeeping.api.13's stub once a company has a rule); tests/banking/test_link_journal_entry_lib.py"

@@ -28,6 +28,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.zod import js_trim
 from api.invoices.service import MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES, OPEN_ROT_RUT_PAYOUT_STATUSES
 from api.transactions.endpoints import router as transactions_router
+from api.transactions.giro_register import load_giro_register_source
 
 router = transactions_router  # registers on the module's one router
 
@@ -230,15 +231,7 @@ async def transactions_giro_register(ctx: RouteContext) -> Response:
   """loadGiroRegister's three reads (src/lib/transactions/giro-register.ts) as buildGiroRegister's source: the
   company's own bankgiro and plusgiro (settings, then every cash account) and the supplier cards that carry a giro.
   A read that fails leaves its part empty: a missing reading is never an error."""
-  params = {"c": ctx.company_id}
-  settings = await _soft(ctx, "SELECT bankgiro, plusgiro FROM company_settings WHERE company_id = :c", params)
-  cash_accounts = await _soft(ctx, "SELECT bankgiro, plusgiro FROM cash_accounts WHERE company_id = :c", params)
-  suppliers = await _soft(
-    ctx,
-    "SELECT id, name, bankgiro, plusgiro FROM suppliers WHERE company_id = :c AND (bankgiro IS NOT NULL OR plusgiro IS NOT NULL) ORDER BY id ASC",
-    params,
-  )
-  return _json({"data": {"own": [*(settings["data"] or []), *(cash_accounts["data"] or [])], "suppliers": suppliers["data"] or []}})
+  return _json({"data": await load_giro_register_source(ctx.session, ctx.company_id)})
 
 
 @router.post("/transactions/potential-matches", summary="The match hints a page of transactions points at", response_model=None)
