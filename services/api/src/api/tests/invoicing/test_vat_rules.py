@@ -5,27 +5,26 @@ invoicing.api.01). The vat module's country helpers run as their TS fakes while 
 from typing import Any
 
 import pytest
+from api.bookkeeping.invoice_line_vat_treatment import get_vat_treatment_for_rate, is_zero_rated_invoice_treatment, resolve_line_vat_treatment
 from api.bookkeeping.service import get_revenue_account
 from api.invoices.vat_rules import (
+  DOMESTIC_REVERSE_CHARGE_NOTICE,
   EU_GOODS_SUPPLY_NOTICE,
   EU_REVERSE_CHARGE_NOTICE,
   EXPORT_GOODS_NOTICE_SV,
+  OUTSIDE_SCOPE_NOTICE_SV,
   ResolvedInvoiceVatRules,
   VatRateOption,
   VatRule,
-  calculate_total,
-  calculate_vat,
+  derive_invoice_vat_header,
   explain_vat_treatment,
-  format_vat_rate,
   get_article_vat_rate_adoption_set,
   get_available_vat_rates,
-  get_moms_ruta_description,
   get_permitted_vat_rates,
   get_vat_rules,
-  get_vat_summary_from_items,
-  get_vat_treatment_for_rate,
   get_vat_treatment_label,
   is_reverse_charge_customer,
+  outside_scope_line_refusal,
   requires_swedish_vat_acknowledgement,
   resolve_invoice_vat_rules,
 )
@@ -148,40 +147,6 @@ class TestGetVatRules:
     assert (rules.rate, rules.treatment, rules.moms_ruta) == (25, "standard_25", "05")
 
 
-class TestCalculateVat:
-  def test_calculates_25_of_10000(self) -> None:
-    assert calculate_vat(10000, 25) == 2500
-
-  def test_calculates_12_of_5000(self) -> None:
-    assert calculate_vat(5000, 12) == 600
-
-  def test_calculates_6_of_3000(self) -> None:
-    assert calculate_vat(3000, 6) == 180
-
-  def test_calculates_0_of_10000(self) -> None:
-    assert calculate_vat(10000, 0) == 0
-
-  def test_rounds_correctly_99_99_at_25(self) -> None:
-    # Math.round(99.99 * 25) / 100 = Math.round(2499.75) / 100 = 25
-    assert calculate_vat(99.99, 25) == 25
-
-
-class TestCalculateTotal:
-  def test_returns_subtotal_plus_vat_rounded(self) -> None:
-    assert calculate_total(10000, 25) == 12500
-
-  def test_handles_0_vat_total_equals_subtotal(self) -> None:
-    assert calculate_total(5000, 0) == 5000
-
-
-class TestFormatVatRate:
-  def test_formats_25(self) -> None:
-    assert format_vat_rate(25) == "25%"
-
-  def test_formats_0(self) -> None:
-    assert format_vat_rate(0) == "0%"
-
-
 class TestGetVatTreatmentLabel:
   def test_returns_correct_swedish_label_for_each_treatment(self) -> None:
     assert get_vat_treatment_label("standard_25") == "25% moms"
@@ -190,34 +155,6 @@ class TestGetVatTreatmentLabel:
     assert get_vat_treatment_label("reverse_charge") == "Omvänd skattskyldighet (0%)"
     assert get_vat_treatment_label("export") == "Export (0%)"
     assert get_vat_treatment_label("exempt") == "Momsfritt"
-
-
-class TestGetVatSummaryFromItems:
-  def test_returns_single_rate_info_when_all_items_have_same_rate(self) -> None:
-    result = get_vat_summary_from_items([{"vat_rate": 25}, {"vat_rate": 25}])
-    assert (result["isMixed"], result["rate"], result["treatment"], result["label"]) == (False, 25, "standard_25", "25% moms")
-
-  def test_returns_is_mixed_true_when_items_have_different_rates(self) -> None:
-    result = get_vat_summary_from_items([{"vat_rate": 25}, {"vat_rate": 12}])
-    assert (result["isMixed"], result["rate"], result["treatment"], result["label"]) == (True, None, None, "Blandade momssatser")
-
-  def test_treats_null_vat_rate_as_0(self) -> None:
-    result = get_vat_summary_from_items([{"vat_rate": None}, {"vat_rate": None}])
-    assert (result["isMixed"], result["rate"], result["treatment"]) == (False, 0, "exempt")
-
-
-class TestGetMomsRutaDescription:
-  def test_maps_ruta_05(self) -> None:
-    assert get_moms_ruta_description("05") == "Utgående moms 25%"
-
-  def test_maps_ruta_39(self) -> None:
-    assert get_moms_ruta_description("39") == "Försäljning av tjänster till annat EU-land"
-
-  def test_maps_ruta_40(self) -> None:
-    assert get_moms_ruta_description("40") == "Export utanför EU"
-
-  def test_returns_the_ruta_string_itself_for_unknown_rutor(self) -> None:
-    assert get_moms_ruta_description("99") == "99"
 
 
 class TestGetArticleVatRateAdoptionSet:
@@ -574,8 +511,9 @@ class TestADeliveryCountryAloneImpliesTheGoodsTreatment:
     (GERMAN_BUSINESS, None),
     (NORWEGIAN_BUSINESS, None),
     (SWEDISH_BUSINESS, {"vat_treatment": "standard", "delivery_country": None}),
+    (SWEDISH_BUSINESS, {"vat_treatment": "reverse_charge_domestic", "delivery_country": None}),
   ],
-  ids=["export-of-goods", "intra-eu-goods", "eu-services", "export-services", "domestic"],
+  ids=["export-of-goods", "intra-eu-goods", "eu-services", "export-services", "domestic", "domestic-reverse-charge"],
 )
 def test_the_header_ruta_and_the_booked_revenue_account_always_agree(customer: dict[str, Any], override: dict[str, Any] | None) -> None:
   # moms_ruta is written from the rule; the momsdeklaration reads the account the booking picks (ACCOUNT_RUTA).
@@ -583,3 +521,122 @@ def test_the_header_ruta_and_the_booked_revenue_account_always_agree(customer: d
   assert resolved.ok and resolved.rules is not None
   account = get_revenue_account(resolved.rules.treatment, "aktiebolag", {"goods": bool((override or {}).get("delivery_country"))})
   assert ACCOUNT_RUTA[account]["box"] == f"ruta{resolved.rules.moms_ruta}"
+
+
+class TestDomesticReverseChargeForConstructionServices:
+  """ML 16 kap. 13 §, crm#1007: the seller invoices without VAT, prints "Omvänd betalningsskyldighet" and the buyer's VAT
+  number (ML 17 kap. 24 §), and reports the sale in ruta 41 (3231)."""
+
+  def test_a_swedish_business_with_a_swedish_vat_number(self) -> None:
+    assert resolve(SWEDISH_BUSINESS, "reverse_charge_domestic", None) == ResolvedInvoiceVatRules(
+      ok=True,
+      rules=VatRule("reverse_charge_domestic", 0, "41", DOMESTIC_REVERSE_CHARGE_NOTICE),
+      permitted_rates=[VatRateOption(0, "0% (omvänd betalningsskyldighet)", "reverse_charge_domestic")],
+      explain_from_customer=False,
+    )
+    assert get_revenue_account("reverse_charge_domestic", "aktiebolag") == "3231"
+    assert get_revenue_account("reverse_charge_domestic", "enskild_firma") == "3231"
+    assert DOMESTIC_REVERSE_CHARGE_NOTICE.startswith("Omvänd betalningsskyldighet")
+
+  def test_reads_the_vat_number_as_people_type_it_and_needs_no_vies_check(self) -> None:
+    typed = {**SWEDISH_BUSINESS, "vat_number": "se 556677-8899 01", "vat_number_validated": False}
+    resolved = resolve(typed, "reverse_charge_domestic", None)
+    assert resolved.ok and resolved.rules is not None and resolved.rules.moms_ruta == "41"
+
+  @pytest.mark.parametrize(
+    ("customer", "reason"),
+    [
+      pytest.param(CONSUMER, "private_person", id="a private person"),
+      pytest.param(GERMAN_BUSINESS, "not_swedish_business", id="an EU business"),
+      pytest.param(NORWEGIAN_BUSINESS, "not_swedish_business", id="a business outside the EU"),
+      pytest.param({**SWEDISH_BUSINESS, "vat_number": None}, "missing", id="without a VAT number"),
+      pytest.param({**SWEDISH_BUSINESS, "vat_number": "  "}, "missing", id="with a blank VAT number"),
+      pytest.param({**SWEDISH_BUSINESS, "vat_number": "556677-8899"}, "not_swedish_vat_number", id="with an org number in the VAT field"),
+      pytest.param({**SWEDISH_BUSINESS, "vat_number": "DE811234567"}, "not_swedish_vat_number", id="with a foreign VAT number"),
+    ],
+  )
+  def test_refuses(self, customer: dict[str, Any], reason: str) -> None:
+    assert resolve(customer, "reverse_charge_domestic", None) == refused(
+      "INVOICE_VAT_TREATMENT_DOMESTIC_BUYER_REQUIRED",
+      {"vat_treatment": "reverse_charge_domestic", "delivery_country": None, "reason": reason, "customer_id": customer["id"]},
+    )
+
+  def test_refuses_a_delivery_country(self) -> None:
+    for country in ("SE", "NO", "DE"):
+      assert resolve(SWEDISH_BUSINESS, "reverse_charge_domestic", country) == refused(
+        "INVOICE_VAT_TREATMENT_DELIVERY_COUNTRY_MISMATCH",
+        {"vat_treatment": "reverse_charge_domestic", "delivery_country": country, "required": "no_delivery_country"},
+      )
+
+  def test_is_never_implied(self) -> None:
+    for resolved in (resolve_invoice_vat_rules(SWEDISH_BUSINESS, None), resolve(SWEDISH_BUSINESS, None, "SE")):
+      assert resolved.ok and resolved.rules is not None and (resolved.rules.treatment, resolved.rules.moms_ruta) == ("standard_25", "05")
+
+  def test_the_header_carries_the_treatment_ruta_41_and_the_notice(self) -> None:
+    resolved = resolve(SWEDISH_BUSINESS, "reverse_charge_domestic", None)
+    assert resolved.rules is not None
+    assert derive_invoice_vat_header(resolved.rules, [0], vat_registered=True) == {
+      "vat_treatment": "reverse_charge_domestic",
+      "moms_ruta": "41",
+      "reverse_charge_text": DOMESTIC_REVERSE_CHARGE_NOTICE,
+    }
+
+
+class TestZeroRatedInvoiceTreatments:
+  def test_reverse_charge_and_export_are_zero_rated_momsfri_and_the_swedish_rates_are_not(self) -> None:
+    for treatment in ("reverse_charge", "reverse_charge_domestic", "export"):
+      assert is_zero_rated_invoice_treatment(treatment) is True
+    for treatment in ("exempt", "standard_25", "reduced_12", "reduced_6", None):
+      assert is_zero_rated_invoice_treatment(treatment) is False
+
+  def test_a_0_line_takes_the_invoice_treatment_any_other_line_its_own_rate(self) -> None:
+    assert resolve_line_vat_treatment(0, "reverse_charge_domestic") == "reverse_charge_domestic"
+    assert resolve_line_vat_treatment(0, "reverse_charge") == "reverse_charge"
+    assert resolve_line_vat_treatment(0, "export") == "export"
+    assert resolve_line_vat_treatment(0, "standard_25") == "exempt"
+    assert resolve_line_vat_treatment(0, None) == "exempt"
+    assert resolve_line_vat_treatment(25, "reverse_charge_domestic") == "standard_25"
+    assert resolve_line_vat_treatment(12, "export") == "reduced_12"
+
+
+class TestOutsideTheScopeOfSwedishVat:
+  """A räntefaktura (ML 8 kap. 2-3 §§): dröjsmålsränta is not consideration for a good or a service, so it is neither
+  taxed nor exempt and no ruta of the momsdeklaration reads it."""
+
+  @pytest.mark.parametrize(
+    "customer", [SWEDISH_BUSINESS, GERMAN_BUSINESS, NORWEGIAN_BUSINESS, CONSUMER], ids=["swedish_business", "eu_business", "non_eu", "individual"]
+  )
+  def test_0_no_ruta_and_the_outside_scope_notice_whoever_the_customer_is(self, customer: dict[str, Any]) -> None:
+    assert resolve(customer, "outside_scope", None) == ResolvedInvoiceVatRules(
+      ok=True,
+      rules=VatRule("outside_scope", 0, None, OUTSIDE_SCOPE_NOTICE_SV),
+      permitted_rates=[VatRateOption(0, "0% (utanför svensk moms)", "outside_scope")],
+      explain_from_customer=False,
+    )
+
+  def test_refuses_a_delivery_country(self) -> None:
+    for country in ("SE", "NL", "HK"):
+      assert resolve(GERMAN_BUSINESS, "outside_scope", country) == refused(
+        "INVOICE_VAT_TREATMENT_DELIVERY_COUNTRY_MISMATCH",
+        {"vat_treatment": "outside_scope", "delivery_country": country, "required": "no_delivery_country"},
+      )
+
+  def test_the_header_carries_the_treatment_no_ruta_and_the_notice_never_the_exemption_notice(self) -> None:
+    resolved = resolve(GERMAN_BUSINESS, "outside_scope", None)
+    assert resolved.rules is not None
+    assert derive_invoice_vat_header(resolved.rules, [0], vat_registered=True) == {
+      "vat_treatment": "outside_scope",
+      "moms_ruta": None,
+      "reverse_charge_text": OUTSIDE_SCOPE_NOTICE_SV,
+    }
+    assert "ML 10 kap" not in OUTSIDE_SCOPE_NOTICE_SV and "undantag" not in OUTSIDE_SCOPE_NOTICE_SV.lower()
+
+  def test_a_0_line_takes_the_treatment_and_keeps_its_own_account(self) -> None:
+    assert is_zero_rated_invoice_treatment("outside_scope") is False
+    assert resolve_line_vat_treatment(0, "outside_scope") == "outside_scope"
+    assert get_revenue_account("outside_scope", "aktiebolag") == "8313"
+    assert "8313" not in ACCOUNT_RUTA
+
+  def test_every_priced_line_must_book_an_interest_income_account(self) -> None:
+    assert outside_scope_line_refusal([{"revenue_account": "8313"}, {"line_type": "text", "revenue_account": None}]) is None
+    assert outside_scope_line_refusal([{"revenue_account": "8313"}, {"revenue_account": None}, {"revenue_account": "3001"}]) == {"rows": [2, 3]}

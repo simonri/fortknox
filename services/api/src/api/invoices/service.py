@@ -791,7 +791,7 @@ async def link_invoice_to_voucher(
 
 def get_vat_treatment_for_rate(rate: float) -> str:
   """src/lib/invoices/vat-rules.ts getVatTreatmentForRate (api.invoices.vat_rules)."""
-  from api.invoices.vat_rules import get_vat_treatment_for_rate as impl
+  from api.bookkeeping.invoice_line_vat_treatment import get_vat_treatment_for_rate as impl
 
   return impl(rate)
 

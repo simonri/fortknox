@@ -3573,14 +3573,14 @@ src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,i
 src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,test,invoicing,27,666,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,36,1219,delta,delta b0b481b9d..f55bc8614: +317/-1; cases 26/26 (test_supplier_voucher_matching.py)
 src/lib/invoices/__tests__/supplier-voucher-unlink.test.ts,test,invoicing,8,160,todo,
-src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,18,354,delta,"delta b0b481b9d..f55bc8614: +133/-5; cases 13/13 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
+src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,18,354,done,"delta b0b481b9d..f55bc8614: +133/-5; cases 18/18 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
 src/lib/invoices/__tests__/uncredit-invoice.test.ts,test,invoicing,26,374,todo,
 src/lib/invoices/__tests__/unit-labels.test.ts,test,invoicing,11,85,done,"delta b0b481b9d..f55bc8614: +44/-0; cases 11/11 (test_units.py TestUnitLabel, TestUnitLabelWithAQuantity); ported early by invoicing.delta.09"
-src/lib/invoices/__tests__/units.test.ts,test,invoicing,30,215,delta,delta b0b481b9d..f55bc8614: +47/-2; cases 22/22 (test_units.py)
-src/lib/invoices/__tests__/vat-notice-citations.test.ts,test,invoicing,5,46,todo,
-src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,151,delta,delta b0b481b9d..f55bc8614: +3/-1; cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)
+src/lib/invoices/__tests__/units.test.ts,test,invoicing,30,215,done,"delta b0b481b9d..f55bc8614: +47/-2; cases 30/30 (test_units.py, plus one port-only UTF-16 case)"
+src/lib/invoices/__tests__/vat-notice-citations.test.ts,test,invoicing,5,46,done,"delta b0b481b9d..f55bc8614: new; cases 5/5 (test_vat_notice_citations.py, plus one port-only parser case)"
+src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,151,done,delta b0b481b9d..f55bc8614: +3/-1; cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)
 src/lib/invoices/__tests__/vat-rules-country.test.ts,test,invoicing,6,64,done,cases 6/6 (test_vat_rules.py)
-src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,31,435,delta,delta b0b481b9d..f55bc8614: +169/-4; cases 18/18 (test_vat_rules.py)
+src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,31,435,done,delta b0b481b9d..f55bc8614: +169/-4; cases 31/31 (test_vat_rules.py)
 src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,44,447,delta,delta b0b481b9d..f55bc8614: +4/-116; cases 60/60 (test_vat_rules.py)
 src/lib/invoices/__tests__/voucher-label.test.ts,test,invoicing,5,46,done,cases 5/5 (test_delta03_early_lib_tests.py; also as vitest on the web copy)
 src/lib/invoices/__tests__/voucher-link-events.test.ts,test,invoicing,2,26,todo,

@@ -75,18 +75,6 @@ def get_permitted_vat_rates(customer_type: str, vat_number_validated: bool = Fal
   ]
 
 
-def get_vat_treatment_for_rate(rate: Any) -> str:
-  return {25: "standard_25", 12: "reduced_12", 6: "reduced_6", 0: "exempt"}.get(rate, "standard_25") if _is_num(rate) else "standard_25"
-
-
-def _is_num(value: Any) -> bool:
-  try:
-    hash(value)
-  except TypeError:
-    return False
-  return not isinstance(value, bool)
-
-
 EU_REVERSE_CHARGE_NOTICE = (
   "Omvänd skattskyldighet / Reverse charge - VAT to be accounted for by the recipient as per Article 196, Council Directive 2006/112/EC"
 )
@@ -401,40 +389,3 @@ def get_vat_treatment_label(treatment: str) -> str:
     "exempt": "Momsfritt",
     "outside_scope": "Utanför svensk moms",
   }.get(treatment, "")
-
-
-def format_vat_rate(rate: float) -> str:
-  return "0%" if rate == 0 else f"{_js_number(rate)}%"
-
-
-def get_moms_ruta_description(ruta: str) -> str:
-  return {
-    "05": "Utgående moms 25%",
-    "06": "Utgående moms 12%",
-    "07": "Utgående moms 6%",
-    "39": "Försäljning av tjänster till annat EU-land",
-    "40": "Export utanför EU",
-  }.get(ruta, ruta)
-
-
-def calculate_vat(subtotal: float, vat_rate: float) -> float:
-  """`Math.round(subtotal * vatRate) / 100`."""
-  from api.money import js_math_round
-
-  return js_math_round(float(subtotal) * float(vat_rate)) / 100
-
-
-def calculate_total(subtotal: float, vat_rate: float) -> float:
-  from api.money import js_math_round
-
-  return js_math_round((float(subtotal) + calculate_vat(subtotal, vat_rate)) * 100) / 100
-
-
-def get_vat_summary_from_items(items: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-  """One rate across the items gives its label and treatment; mixed rates give "Blandade momssatser"."""
-  rates = list(dict.fromkeys(item.get("vat_rate") if item.get("vat_rate") is not None else 0 for item in items))
-  if len(rates) == 1:
-    rate = rates[0]
-    treatment = get_vat_treatment_for_rate(rate)
-    return {"label": get_vat_treatment_label(treatment), "treatment": treatment, "rate": rate, "isMixed": False}
-  return {"label": "Blandade momssatser", "treatment": None, "rate": None, "isMixed": True}

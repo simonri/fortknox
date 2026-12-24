@@ -24,13 +24,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 API = Path(__file__).resolve().parents[2]
 
-# The TS write gates and their Python ports (None: not ported yet, with the chunk that ports it).
+# The TS write gates and their Python ports (None: not ported yet, with the chunk that ports it). Doors that build
+# through build_invoice_write_data (the v1 create and update routes, v1 bulk-create) have no gate of their own.
 WRITE_GATES: dict[str, str | tuple[None, str]] = {
   "lib/invoices/build-invoice-write.ts": "invoices/build_invoice_write.py",
   "lib/invoices/self-billed-sale.ts": "invoices/self_billed_sale.py",
   "lib/invoices/recurring-schedule-service.ts": "invoices/recurring_schedule_service.py",
   "lib/pending-operations/commit.ts": (None, "agent (pending operations)"),
-  "app/api/v1/companies/[companyId]/invoices/bulk-create/route.ts": (None, "public_api.api"),
   "extensions/general/mcp-server/server.ts": (None, "mcp"),
 }
 

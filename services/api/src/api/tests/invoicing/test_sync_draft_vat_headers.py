@@ -1,12 +1,14 @@
-"""src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts (invoicing.api.13): deriveInvoiceVatHeader and
-syncDraftVatHeadersForCustomer. The TS queued Supabase answers; here the customer, the drafts and the settings are
+"""src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts (invoicing.api.13): deriveInvoiceVatHeader,
+syncDraftVatHeadersForCustomer and syncDraftVatHeadersForChangedCustomers. The TS queued Supabase answers; here the customer, the drafts and the settings are
 rows, and the assertions read the invoices back."""
 
+from collections.abc import Iterator
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.invoices.sync_draft_vat_headers import sync_draft_vat_headers_for_customer
+from api.invoices import sync_draft_vat_headers as sync
+from api.invoices.sync_draft_vat_headers import ChangedCustomer, sync_draft_vat_headers_for_changed_customers, sync_draft_vat_headers_for_customer
 from api.invoices.vat_rules import (
   EU_GOODS_SUPPLY_NOTICE,
   EU_REVERSE_CHARGE_NOTICE,
@@ -198,3 +200,120 @@ class TestSyncDraftVatHeadersForCustomer:
     async with refuse(session, "invoices", "UPDATE"):
       assert await sync_draft_vat_headers_for_customer(session, company, customer) == 0
       assert (await invoice_row(session, draft))["vat_treatment"] == "standard_25"
+
+
+class Reads:
+  """The statements of the session, so a case can say what was read; `refuse_lookup` makes the drafts lookup fail."""
+
+  def __init__(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.lookups: list[int] = []
+    self.synced: list[str] = []
+    self.statements = 0
+    self.refuse_lookup = False
+    real = session.execute
+
+    async def execute(statement: Any, params: Any = None, **kwargs: Any) -> Any:
+      self.statements += 1
+      sql = str(statement)
+      if "SELECT DISTINCT i.customer_id" in sql:
+        self.lookups.append(len(params["ids"]))
+        if self.refuse_lookup:
+          return await real(text("SELECT no_such_column FROM invoices"))
+      if "FROM customers" in sql:
+        self.synced.append(params["id"])
+      return await real(statement, params, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
+
+
+@pytest.mark.asyncio
+class TestSyncDraftVatHeadersForChangedCustomers:
+  async def customer_with_draft(self, session: AsyncSession, company: UUID, user: User, **columns: Any) -> tuple[str, UUID]:
+    """A Swedish card the import made a validated EU business: its 25 % draft moves to reverse charge."""
+    customer = await insert_customer(session, company, user.id, "Client SARL", **VALIDATED_FR, vat_number="FR12345678901")
+    draft = await insert_invoice(session, company, user.id, **{"customer_id": customer, "vat_treatment": "standard_25", "moms_ruta": "05", **columns})
+    await add_item(session, draft, vat_rate=0)
+    return str(customer), draft
+
+  def type_change(self, id_: str) -> ChangedCustomer:
+    return ChangedCustomer(id_, {"customer_type": "eu_business"})
+
+  async def test_looks_the_drafts_up_once_per_slice_of_ids_and_syncs_only_the_customers_that_have_one(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await upsert_settings(session, company, user.id, vat_registered=True)
+    first, first_draft = await self.customer_with_draft(session, company, user)
+    last, last_draft = await self.customer_with_draft(session, company, user)
+    # Two drafts of one customer: it is synced once.
+    second_draft = await insert_invoice(session, company, user.id, customer_id=UUID(last), vat_treatment="reverse_charge", moms_ruta="39")
+    # The lookup asks for the drafts the sync re-derives: open, no credit note, not self-billed.
+    issued, _ = await self.customer_with_draft(session, company, user, status="sent", invoice_number="F-1")
+    credit, _ = await self.customer_with_draft(session, company, user, credited_invoice_id=first_draft)
+    self_billed, _ = await self.customer_with_draft(session, company, user, is_self_billed=True, external_invoice_number="SB-1")
+    ids = [str(uuid4()) for _ in range(450)]
+    ids[5], ids[6], ids[7], ids[8], ids[420] = first, issued, credit, self_billed, last
+    await session.execute(
+      text("UPDATE invoices SET reverse_charge_text = :n WHERE id = :id"), {"n": EU_REVERSE_CHARGE_NOTICE, "id": second_draft}
+    )
+    reads = Reads(session, monkeypatch)
+
+    result = await sync_draft_vat_headers_for_changed_customers(session, company, [self.type_change(id_) for id_ in ids])
+
+    assert (result.updated, result.unsynced) == (2, [])
+    assert reads.lookups == [200, 200, 50]
+    assert reads.synced == [first, last]
+    for draft in (first_draft, last_draft):
+      assert (await invoice_row(session, draft))["vat_treatment"] == "reverse_charge"
+
+  async def test_reads_nothing_for_a_change_that_touched_no_field_the_header_is_derived_from(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    customer, _ = await self.customer_with_draft(session, company, user)
+    reads = Reads(session, monkeypatch)
+    result = await sync_draft_vat_headers_for_changed_customers(session, company, [ChangedCustomer(customer, {"phone": None, "name": "Old name"})])
+    assert (result.updated, result.unsynced, reads.statements) == (0, [], 0)
+
+  async def test_starts_nothing_once_the_deadline_has_passed_and_hands_back_what_it_did_not_do(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    c1, c3 = self.type_change(str(uuid4())), self.type_change(str(uuid4()))
+    reads = Reads(session, monkeypatch)
+    result = await sync_draft_vat_headers_for_changed_customers(
+      session, company, [c1, ChangedCustomer(str(uuid4()), {"phone": None}), c3], deadline=sync._now() - 0.001
+    )
+    assert (result.updated, result.unsynced, reads.statements) == (0, [c1, c3], 0)
+
+  async def test_stops_between_two_customers_when_the_deadline_passes_and_the_rest_syncs_when_passed_again(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await upsert_settings(session, company, user.id, vat_registered=True)
+    c1, draft_1 = await self.customer_with_draft(session, company, user)
+    c2, draft_2 = await self.customer_with_draft(session, company, user)
+    # Before the lookup and before the first customer: in time. Every check after: past.
+    clock: Iterator[float] = iter([0.0, 0.0])
+    monkeypatch.setattr(sync, "_now", lambda: next(clock, 2.0))
+
+    first = await sync_draft_vat_headers_for_changed_customers(session, company, [self.type_change(c1), self.type_change(c2)], deadline=1.0)
+
+    assert (first.updated, first.unsynced) == (1, [self.type_change(c2)])
+    assert [(await invoice_row(session, d))["vat_treatment"] for d in (draft_1, draft_2)] == ["reverse_charge", "standard_25"]
+
+    rest = await sync_draft_vat_headers_for_changed_customers(session, company, first.unsynced)
+    assert (rest.updated, rest.unsynced) == (1, [])
+    assert (await invoice_row(session, draft_2))["vat_treatment"] == "reverse_charge"
+
+  async def test_syncs_every_customer_of_a_slice_whose_lookup_failed(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await upsert_settings(session, company, user.id, vat_registered=True)
+    c1, draft = await self.customer_with_draft(session, company, user)
+    # c2 has no draft: its own read finds none and writes nothing.
+    c2 = str(await insert_customer(session, company, user.id, "Utan utkast", **VALIDATED_FR, vat_number="FR12345678901"))
+    reads = Reads(session, monkeypatch)
+    reads.refuse_lookup = True
+
+    result = await sync_draft_vat_headers_for_changed_customers(session, company, [self.type_change(c1), self.type_change(c2)])
+
+    assert (result.updated, result.unsynced) == (1, [])
+    assert reads.synced == [c1, c2]
+    assert (await invoice_row(session, draft))["vat_treatment"] == "reverse_charge"
