@@ -9053,10 +9053,10 @@ src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,api,198,banking,banki
 src/lib/payments/__tests__/initiating-party.test.ts,test,api,147,banking,banking.api.14,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_initiating_party.py
 src/lib/payments/__tests__/pain001-format.test.ts,test,api,29,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_pain001_format.py
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,api,914,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/tests/banking/test_payments_pain001_supplier.py
-src/lib/payments/__tests__/payee-alerts.test.ts,test,api,303,banking,banking.api.17,todo,cases 4/15 by banking.delta.10 (loadPayeeHolds: test_payments_payee_alerts.py); the rest with banking.api.17
+src/lib/payments/__tests__/payee-alerts.test.ts,test,api,303,banking,banking.api.17,done,banking.api.17: services/api/src/api/tests/banking/test_payments_payee_alerts.py; cases 15/15
 src/lib/payments/__tests__/payee-change.test.ts,test,api,158,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_payee_change.py
 src/lib/payments/__tests__/paying-account.test.ts,test,api,245,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_paying_account.py
-src/lib/payments/__tests__/payment-details.test.ts,test,api,65,banking,banking.api.17,todo,
+src/lib/payments/__tests__/payment-details.test.ts,test,api,65,banking,banking.api.17,done,banking.api.17: services/api/src/api/tests/banking/test_payments_payment_details.py; cases 5/5
 src/lib/payments/__tests__/payment-order-row.ts,test,api,9,banking,banking.delta.10,done,"ported by banking.delta.10: a row builder for the TS fake db of usage.test.ts and allowance.test.ts; Fortknox seeds real payment_orders rows (tests/fixtures/payment_orders.py), so it has no file of its own"
 src/lib/payments/__tests__/supplier-payee.test.ts,test,api,229,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_supplier_payee.py
 src/lib/payments/__tests__/swedbank.test.ts,test,api,123,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/tests/banking/test_payments_swedbank.py
@@ -9163,12 +9163,12 @@ src/lib/payments/orders/verification-state.ts,lib,api,116,banking,banking.api.17
 src/lib/payments/orders/verification-sweep.ts,lib,api,101,banking,banking.api.17,done,banking.api.17: services/api/src/api/transactions/payments/order_verification_sweep.py
 src/lib/payments/pain001-format.ts,lib,api,37,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/pain001_format.py
 src/lib/payments/pain001-supplier.ts,lib,api,516,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.10: services/api/src/api/transactions/payments/pain001_supplier.py (byte parity re-recorded at the pin: tests/parity/banking/test_parity_api06.py)
-src/lib/payments/payee-alerts.ts,lib,api,411,banking,banking.api.17,todo,"banking.delta.10 ported loadPaidSuppliers, loadPayeeHolds and holdFor early (services/api/src/api/transactions/payments/payee_alerts.py); banking.api.17 ports the lists, the view and the decision"
+src/lib/payments/payee-alerts.ts,lib,api,411,banking,banking.api.17,done,"banking.api.17: services/api/src/api/transactions/payments/payee_alerts.py (loadPaidSuppliers, loadPayeeHolds and holdFor early by banking.delta.10)"
 src/lib/payments/payee-change.ts,lib,api,218,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/payee_change.py; also web: apps/web/src/lib/payments/payee-change.ts
-src/lib/payments/payee-registration.ts,lib,api,82,banking,banking.api.17,todo,
-src/lib/payments/paying-account-label.ts,lib,api,16,banking,banking.api.17,todo,
+src/lib/payments/payee-registration.ts,lib,api,82,banking,banking.api.17,done,banking.api.17: services/api/src/api/transactions/payments/payee_registration.py
+src/lib/payments/paying-account-label.ts,lib,api,16,banking,banking.api.17,done,"banking.api.17: web only (every importer is a component): apps/web/src/lib/payments/paying-account-label.ts, copied ahead by tenancy.delta.06, matches the pin"
 src/lib/payments/paying-account.ts,lib,api,227,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/transactions/payments/paying_account.py
-src/lib/payments/payment-details.ts,lib,api,81,banking,banking.api.17,todo,
+src/lib/payments/payment-details.ts,lib,api,81,banking,banking.api.17,done,"banking.api.17: services/api/src/api/transactions/payments/payment_details.py (the same functions as purchasing.delta.10's behaving stub on port/purchasing, so the two merge)"
 src/lib/payments/supplier-payee.ts,lib,api,168,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/supplier_payee.py
 src/lib/payments/swedbank.ts,lib,api,137,banking,banking.api.17,done,ported early by banking.delta.10: services/api/src/api/cash_accounts/swedbank.py
 src/lib/payments/swish.ts,lib,api,51,banking,banking.api.06,done,"services/api/src/api/transactions/payments/swish.py (re-exported by api.transactions.service); also web: apps/web/src/lib/payments/swish.ts (verbatim, replaces the tenancy.web.01 stub)"
@@ -10683,7 +10683,7 @@ src/lib/tic-budget/proxy.ts,lib,api,17,company_lookup,company_lookup.api.04,todo
 src/lib/tic-budget/service-client.ts,lib,api,17,company_lookup,company_lookup.api.04,todo,
 src/lib/tic-budget/status.ts,lib,api,134,company_lookup,company_lookup.api.04,todo,
 src/lib/transactions/__tests__/__snapshots__/ingest-characterisation.test.ts.snap,test,api,0,banking,banking.delta.10,done,"services/api/src/api/tests/banking/snapshots/ingest_characterisation.json (the three vitest snapshots as JSON, checked to render back to the .snap text; read by the ingest-characterisation.test.ts port, banking.delta.13)"
-src/lib/transactions/__tests__/announce-synced.test.ts,test,api,75,banking,banking.api.17,todo,
+src/lib/transactions/__tests__/announce-synced.test.ts,test,api,75,banking,banking.api.17,done,banking.api.17: services/api/src/api/tests/banking/test_announce_synced.py; cases 4/4
 src/lib/transactions/__tests__/bank-link.parity.test.ts,test,api,257,banking,banking.delta.10,done,ported by banking.delta.10: services/api/src/api/tests/banking/test_bank_link_parity.py
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,api,235,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,api,139,banking,banking.api.07,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
@@ -10788,7 +10788,7 @@ src/lib/transactions/__tests__/underlag-read.test.ts,test,api,179,banking,bankin
 src/lib/transactions/__tests__/underlag-status.test.ts,test,api,78,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.test.ts (vitest)
 src/lib/transactions/__tests__/voucher-bank-leg.test.ts,test,api,238,banking,banking.api.19,todo,
 src/lib/transactions/announce-synced.ts,lib,api,45,banking,banking.api.17,done,ported early by banking.api.11: services/api/src/api/transactions/announce_synced.py
-src/lib/transactions/assistant-reads.ts,lib,api,27,banking,banking.api.17,todo,
+src/lib/transactions/assistant-reads.ts,lib,api,27,banking,banking.api.17,done,banking.api.17: services/api/src/api/transactions/assistant_reads.py
 src/lib/transactions/bank-link.ts,lib,api,539,banking,banking.api.18,todo,
 src/lib/transactions/bank-sync-chip-state.ts,lib,api,141,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.ts (verbatim; browser-only: BankSyncStatusChip is its importer)
 src/lib/transactions/bank-sync-signal.ts,lib,api,26,banking,banking.api.06,done,"apps/web/src/lib/transactions/bank-sync-signal.ts (verbatim; browser-only CustomEvent: BankSyncStatusChip, BankSyncNowButton, BankingSettingsPanel, the onboarding BankStep)"

@@ -19,6 +19,7 @@ class TestIsValidBic:
     assert is_valid_bic("ESSESESS") is True
     assert is_valid_bic("DEUTDEFF500") is True
     assert is_valid_bic("ESSE") is False
+    assert is_valid_bic("ESSESESSX") is False
 
 
 class TestCleanSupplierPaymentDetails:

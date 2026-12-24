@@ -3822,10 +3822,10 @@ src/lib/payments/__tests__/inbox-payee-parity.test.ts,test,banking,3,198,done,"p
 src/lib/payments/__tests__/initiating-party.test.ts,test,banking,11,147,done,ported early by banking.delta.10: cases 11/11 (test_payments_initiating_party.py)
 src/lib/payments/__tests__/pain001-format.test.ts,test,banking,3,29,done,ported early by banking.delta.10: cases 3/3 (test_payments_pain001_format.py)
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,banking,54,914,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.10: cases 54/54 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 + 400 recorded files: test_parity_api06.py)"
-src/lib/payments/__tests__/payee-alerts.test.ts,test,banking,15,303,todo,cases 4/15 by banking.delta.10 (loadPayeeHolds: test_payments_payee_alerts.py); the rest with banking.api.17
+src/lib/payments/__tests__/payee-alerts.test.ts,test,banking,15,303,done,banking.api.17: services/api/src/api/tests/banking/test_payments_payee_alerts.py; cases 15/15
 src/lib/payments/__tests__/payee-change.test.ts,test,banking,11,158,done,ported early by banking.delta.10: cases 11/11; also web: apps/web/src/lib/payments/payee-change.test.ts (test_payments_payee_change.py)
 src/lib/payments/__tests__/paying-account.test.ts,test,banking,14,245,done,ported early by banking.delta.10: cases 14/14 plus a tenancy case (test_payments_paying_account.py)
-src/lib/payments/__tests__/payment-details.test.ts,test,banking,5,65,todo,
+src/lib/payments/__tests__/payment-details.test.ts,test,banking,5,65,done,banking.api.17: services/api/src/api/tests/banking/test_payments_payment_details.py; cases 5/5
 src/lib/payments/__tests__/payment-order-row.ts,test,banking,0,9,done,"ported by banking.delta.10: a row builder for the TS fake db of usage.test.ts and allowance.test.ts; Fortknox seeds real payment_orders rows (tests/fixtures/payment_orders.py), so it has no file of its own"
 src/lib/payments/__tests__/supplier-payee.test.ts,test,banking,23,229,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_supplier_payee.py)
 src/lib/payments/__tests__/swedbank.test.ts,test,banking,16,123,done,ported early by banking.delta.10: cases 16/16 (test_payments_swedbank.py)
@@ -4644,7 +4644,7 @@ src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,done,apps/web/src/l
 src/lib/tic-budget/__tests__/budget.test.ts,test,company_lookup,13,160,todo,
 src/lib/tic-budget/__tests__/cache.test.ts,test,company_lookup,5,71,todo,
 src/lib/tic-budget/__tests__/status.test.ts,test,company_lookup,7,119,todo,
-src/lib/transactions/__tests__/announce-synced.test.ts,test,banking,4,75,todo,
+src/lib/transactions/__tests__/announce-synced.test.ts,test,banking,4,75,done,banking.api.17: services/api/src/api/tests/banking/test_announce_synced.py; cases 4/4
 src/lib/transactions/__tests__/bank-link.parity.test.ts,test,banking,4,257,done,ported by banking.delta.10: cases 4/4 (13 with the it.each; test_bank_link_parity.py)
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,banking,27,235,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 27/27 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
