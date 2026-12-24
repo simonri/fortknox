@@ -1,3 +1,56 @@
 table,key,status,notes
 files,src/lib/vat/__tests__/country-codes-sql-parity.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/vat/__tests__/country-codes-sql-parity.test.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/vat/validate/route.ts,done,services/api/src/api/vat/endpoints.py
+files,src/lib/vat/account-vat-box.ts,done,services/api/src/api/vat/account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.ts
+files,src/lib/vat/account-vat-treatment.ts,done,services/api/src/api/vat/account_vat_treatment.py; also web: apps/web/src/lib/vat/account-vat-treatment.ts (already the f55bc8614 text)
+files,src/lib/vat/country-codes.ts,done,"services/api/src/api/vat/country_codes.py and services/api/src/api/vat/printed_country_names.json (the Intl.DisplayNames names, recorded by docs/port/tools/parity/record_vat.py); also web: apps/web/src/lib/vat/country-codes.ts, which alone has getCountryOptions (Intl.Collator, forms only)"
+files,src/lib/vat/eu-countries.ts,done,services/api/src/api/vat/eu_countries.py; also web: apps/web/src/lib/vat/eu-countries.ts
+files,src/lib/vat/filed-periods-reopened.ts,done,services/api/src/api/vat/service.py filed_vat_periods_reopened_by (tenancy.delta.02)
+files,src/lib/vat/filing-record-store.ts,done,services/api/src/api/vat/filing_record_store.py and VatFilingRepository in services/api/src/api/vat/repository.py
+files,src/lib/vat/filing-record.ts,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
+files,src/app/api/vat/validate/__tests__/route.test.ts,done,services/api/src/api/tests/vat/test_validate_endpoint.py
+tests,src/app/api/vat/validate/__tests__/route.test.ts,done,cases 10/10 (test_validate_endpoint.py)
+files,src/lib/vat/__tests__/account-vat-box.test.ts,done,services/api/src/api/tests/vat/test_account_vat_box.py
+tests,src/lib/vat/__tests__/account-vat-box.test.ts,done,cases 12/12 (test_account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.test.ts)
+files,src/lib/vat/__tests__/account-vat-treatment.test.ts,done,services/api/src/api/tests/vat/test_account_vat_treatment.py
+tests,src/lib/vat/__tests__/account-vat-treatment.test.ts,done,cases 45/45 (test_account_vat_treatment.py; the inferDomesticSalesRate half of 2 cases waits for reports.api.09 as needs_stub)
+files,src/lib/vat/__tests__/country-codes.test.ts,done,services/api/src/api/tests/vat/test_country_codes.py
+tests,src/lib/vat/__tests__/country-codes.test.ts,done,cases 25/25 (test_country_codes.py; the getCountryOptions case in apps/web/src/lib/vat/country-codes.test.ts)
+files,src/lib/vat/__tests__/eu-countries.test.ts,done,services/api/src/api/tests/vat/test_eu_countries.py
+tests,src/lib/vat/__tests__/eu-countries.test.ts,done,cases 3/3 (test_eu_countries.py)
+files,src/lib/vat/__tests__/filed-periods-reopened.test.ts,done,services/api/src/api/tests/vat/test_filed_periods_reopened.py
+tests,src/lib/vat/__tests__/filed-periods-reopened.test.ts,done,cases 2/2 (test_filed_periods_reopened.py)
+files,src/lib/vat/__tests__/filing-record-store.test.ts,done,services/api/src/api/tests/vat/test_filing_record_store.py
+tests,src/lib/vat/__tests__/filing-record-store.test.ts,done,"cases 57/57 (test_filing_record_store.py, on real Postgres)"
+files,src/lib/vat/__tests__/filing-record-store.tool.test.ts,done,services/api/src/api/tests/vat/test_filing_record_store.py
+tests,src/lib/vat/__tests__/filing-record-store.tool.test.ts,done,"cases 2/2 (test_filing_record_store.py: test_keeps_one_row_through_mark_mark_again_and_undo, test_undoes_a_manual_mark_of_a_quarter)"
+files,src/lib/vat/__tests__/filing-record.test.ts,done,services/api/src/api/tests/vat/test_filing_record.py
+tests,src/lib/vat/__tests__/filing-record.test.ts,done,cases 18/18 (test_filing_record.py; ported early by vat.api.01 part 1)
+routes,src/app/api/vat/validate/route.ts,done,POST /vat/validate: services/api/src/api/vat/endpoints.py
+stubs,api.vat.service.is_account_vat_treatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.resolve_vat_treatment_ruta,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_vat_treatment_allowed_for_account_class,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.default_rate_for_vat_treatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.ACCOUNT_VAT_TREATMENTS,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_vat_box_account,done,ported: services/api/src/api/vat/account_vat_box.py (re-exported by api.vat.service)
+stubs,api.vat.service.ACCOUNT_VAT_BOXES,done,ported: services/api/src/api/vat/account_vat_box.py (re-exported by api.vat.service)
+stubs,api.vat.service.country_permits_reverse_charge,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_eu_goods_destination,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_eu_trade_vat_prefix,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.vat_number_country_prefix,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.get_country_name,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_assigned_country_code,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.normalize_country_code,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.default_country_for_party,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.check_country_consistency,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.COUNTRY_CONSISTENCY_MESSAGES,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.list_vat_filings,done,ported: services/api/src/api/vat/filing_record_store.py (api.vat.service imports it on call)
+stubs,api.vat.service.filed_vat_periods_reopened_by,done,ported: services/api/src/api/vat/service.py
+stubs,api.vat.filing_record.vat_filing_date_problem,done,ported: services/api/src/api/vat/filing_record.py
+stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts class filters,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+stubs,web:apps/web/src/lib/vat/account-vat-box.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts momskod,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts AccountVatTreatment,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+stubs,web:apps/web/src/lib/vat/country-codes.ts countryCodeOfPrintedName,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
+stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)

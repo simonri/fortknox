@@ -100,7 +100,7 @@ def main() -> None:
     tmp = Path(directory)
 
     names = ask("printedNames", tmp)
-    NAMES.write_text(json.dumps(names, ensure_ascii=False, indent=0, sort_keys=True) + "\n")
+    NAMES.write_text(json.dumps(names, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
     def save(name: str, module: str, export: str, cases: list[list[object]]) -> None:
       record(module, export, cases, OUT / f"{name}.expected.json.gz", tmp)

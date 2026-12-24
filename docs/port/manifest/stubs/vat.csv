@@ -1,0 +1,5 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.reports.service.helarsmoms_has_eu_trade,reports,vat.api.01,"src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade (its body, the text port/tax holds; has_eu_trade beside it)"
+api.reports.vat_revenue_accounts.infer_domestic_sales_rate,reports,vat.api.01,src/lib/reports/vat-revenue-accounts.ts:inferDomesticSalesRate (reports.api.09; the declaration half of account-vat-treatment.test.ts)
+api.tax.deadline_config,tax,vat.api.01,"src/lib/tax/deadline-config.ts with annual_report_deadlines.py, fiscal_year_eu_trade.py and swedish_holidays.py: taken as they are on port/tax at 325200d04 so both branches hold one text; take the tax side in a conflict"
+api.deadlines.service.create_linked_report_period,tax,vat.api.01,"src/lib/tax/deadline-generator.ts:createLinkedReportPeriod (its body, over the period string): api.tax.deadline_generator on port/tax has the port; filing_record_store calls that one once both are on master"

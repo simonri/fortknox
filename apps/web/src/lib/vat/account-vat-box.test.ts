@@ -5,10 +5,10 @@
  * (an agent evaluation brief 2026-09-16, F1) books EU-förvärv on
  * 2615, import on 2616 and tjänster utanför EU on 2617.
  */
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  ACCOUNT_VAT_BOXES,
   ACCOUNT_VAT_BOX_CODES,
+  ACCOUNT_VAT_BOXES,
   basVatBox,
   isAccountVatBox,
   isVatBoxAccount,

@@ -965,7 +965,7 @@ src/app/api/v1/companies/__tests__/route.test.ts,test,public_api,9,230,todo,
 src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
-src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
+src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,done,cases 10/10 (test_validate_endpoint.py)
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
@@ -4763,22 +4763,22 @@ src/lib/usage/__tests__/gate.test.ts,test,billing,21,234,todo,
 src/lib/usage/__tests__/kinds.test.ts,test,billing,13,89,todo,
 src/lib/usage/__tests__/paying.test.ts,test,billing,18,184,todo,
 src/lib/usage/__tests__/requests.test.ts,test,billing,5,103,todo,
-src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,todo,
-src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,45,505,todo,
+src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,done,cases 12/12 (test_account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.test.ts)
+src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,45,505,done,cases 45/45 (test_account_vat_treatment.py; the inferDomesticSalesRate half of 2 cases waits for reports.api.09 as needs_stub)
 src/lib/vat/__tests__/check-review-service.test.ts,test,vat,9,191,todo,
 src/lib/vat/__tests__/check-review-store.test.ts,test,vat,4,112,todo,
 src/lib/vat/__tests__/check-reviews.test.ts,test,vat,14,216,todo,
-src/lib/vat/__tests__/country-codes.test.ts,test,vat,25,238,todo,
+src/lib/vat/__tests__/country-codes.test.ts,test,vat,25,238,done,cases 25/25 (test_country_codes.py; the getCountryOptions case in apps/web/src/lib/vat/country-codes.test.ts)
 src/lib/vat/__tests__/document-vat.test.ts,test,vat,19,196,todo,
-src/lib/vat/__tests__/eu-countries.test.ts,test,vat,3,23,todo,
+src/lib/vat/__tests__/eu-countries.test.ts,test,vat,3,23,done,cases 3/3 (test_eu_countries.py)
 src/lib/vat/__tests__/filed-period-chain.test.ts,test,vat,20,367,todo,
 src/lib/vat/__tests__/filed-period-changes.test.ts,test,vat,22,461,todo,
 src/lib/vat/__tests__/filed-period-for-date.test.ts,test,vat,8,103,todo,
 src/lib/vat/__tests__/filed-period-lock.test.ts,test,vat,18,151,todo,
-src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,vat,2,57,todo,
-src/lib/vat/__tests__/filing-record-store.test.ts,test,vat,57,1262,todo,
-src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,vat,2,107,todo,
-src/lib/vat/__tests__/filing-record.test.ts,test,vat,18,240,todo,
+src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,vat,2,57,done,cases 2/2 (test_filed_periods_reopened.py)
+src/lib/vat/__tests__/filing-record-store.test.ts,test,vat,57,1262,done,"cases 57/57 (test_filing_record_store.py, on real Postgres)"
+src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,vat,2,107,done,"cases 2/2 (test_filing_record_store.py: test_keeps_one_row_through_mark_mark_again_and_undo, test_undoes_a_manual_mark_of_a_quarter)"
+src/lib/vat/__tests__/filing-record.test.ts,test,vat,18,240,done,cases 18/18 (test_filing_record.py; ported early by vat.api.01 part 1)
 src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,vat,10,149,todo,
 src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,vat,5,110,todo,
 src/lib/vat/__tests__/landing-step.test.ts,test,vat,5,30,todo,

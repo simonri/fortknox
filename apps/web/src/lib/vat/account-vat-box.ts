@@ -18,8 +18,9 @@
  * clearing account) may carry one; the DB CHECK mirrors ACCOUNT_VAT_BOXES
  * and isVatBoxAccount.
  */
-import { ACCOUNT_TO_BOX, BOX_LABELS, type MomsBox } from "./moms-box-mapping";
+
 import type { AccountVatRutaMapping } from "./account-vat-treatment";
+import { ACCOUNT_TO_BOX, BOX_LABELS, type MomsBox } from "./moms-box-mapping";
 
 /** Boxes a VAT account can feed: output VAT (10-12, 30-32, 60-62) or input VAT (48). */
 export const ACCOUNT_VAT_BOX_CODES = [
