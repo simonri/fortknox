@@ -1,6 +1,7 @@
 """Notification services (the channels module's src/lib/notifications). Stubs for the parts other modules need before
 channels is ported (PLAN 4.10)."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,13 @@ async def resolve_company_admin_emails(session: AsyncSession, company_id: UUID |
   out. Best effort: a failed read logs and answers []. Stub (PLAN 4.10), needed by banking.api.12 (the bank switch
   campaign's mails)."""
   raise PortStub("src/lib/notifications/member-email.ts:resolveCompanyAdminEmails")
+
+
+async def resolve_member_emails(session: AsyncSession, company_id: UUID | str, user_ids: Sequence[UUID]) -> dict[str, str]:
+  """src/lib/notifications/member-email.ts resolveMemberEmails: the trimmed emails of several people by user id (as text), each only
+  while an active member of the company; someone who is not a member, whose account is deleted or who has no profile email is left out.
+  Best effort: a failed read logs and answers {}. Stub (PLAN 4.10), needed by banking.api.15 (the payment failed mail)."""
+  raise PortStub("src/lib/notifications/member-email.ts:resolveMemberEmails")
 
 
 async def join_byra_teams_on_confirmed_email(session: AsyncSession, user_id: UUID) -> None:
