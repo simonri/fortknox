@@ -5,7 +5,8 @@ Delete: never a credit note; only registered/approved/overdue; never an invoice 
 row, an accrual schedule, a payment-batch row, a bank payment that left the app or a match-log row (each lookup fails
 closed), never an issued self-billing invoice. Unsent bank payment drafts go with it.
 Uncredit: the credit note's posted verifikat is cancelled with a storno, the credit note row is kept as 'reversed', and
-the original's status and remaining amount are recomputed from its payments; a not-credited invoice is a no-op.
+the original's status and remaining amount are recomputed from its payments; a not-credited invoice is a no-op. Never once the
+underlag the credit released was registered again (released_underlag.py): the purchase would be booked twice.
 Bank-entered: a mark, not a payment; setting it needs a payable invoice (compare-and-set) without a signed bank payment, clearing is always allowed.
 A dry run reads and checks; it writes nothing.
 """
@@ -24,6 +25,7 @@ from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError, is_bookkeeping_error
 from api.bookkeeping.supplier_invoice_business_events import supplier_invoice_storno_business_event
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import UNDEFINED
@@ -33,6 +35,7 @@ from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
 from api.supplier_invoices.attest_policy_read import load_accounting_method, load_attest_policy_on
 from api.supplier_invoices.lifecycle import can_mark_supplier_invoice_bank_entered, payable_supplier_invoice_statuses, resolve_unsettled_status
+from api.supplier_invoices.released_underlag import registered_again_as
 from api.supplier_invoices.rows import update_rows
 from api.transactions.payments import signed_payment
 
@@ -203,6 +206,35 @@ def restored_after_uncredit(original: Mapping[str, Any], payments: Sequence[Mapp
   return {"status": status, "remaining_amount": remaining}
 
 
+async def _registered_again_refusal(ctx: OperationContext, original: Mapping[str, Any]) -> OperationOutcome | None:
+  """SI_UNCREDIT_REGISTERED_AGAIN while something else books the credited invoice's underlag (a live invoice or verifikat,
+  the details name it); fails closed."""
+  try:
+    async with ctx.session.begin_nested():
+      registered_again = await registered_again_as(ctx.session, ctx.company_id, original)
+  except Exception as err:
+    return _failed(err)
+  return OperationOutcome(ok=False, code="SI_UNCREDIT_REGISTERED_AGAIN", details=dict(registered_again)) if registered_again else None
+
+
+async def _registered_again_after_restore(ctx: OperationContext, original: Mapping[str, Any]) -> None:
+  """A registration of the same underlag that slipped in between the last check and the restore leaves two live invoices
+  for one purchase. The storno is posted, so it is logged with both ids, for a person to credit one of them."""
+  try:
+    async with ctx.session.begin_nested():
+      registered_again = await registered_again_as(ctx.session, ctx.company_id, original)
+  except Exception as err:
+    ctx.log.warning("uncredit: the check after the restore could not run", supplierInvoiceId=original["id"], reason=db_message(err))
+    return
+  if registered_again:
+    ctx.log.error(
+      "uncredit: the underlag was registered again while the credit was undone",
+      error="two live invoices for one underlag",
+      supplierInvoiceId=original["id"],
+      registeredAgainAs=registered_again,
+    )
+
+
 async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str, *, dry_run: bool = False) -> OperationOutcome:
   company = str(ctx.company_id)
   original, fetch_error = await _first(
@@ -234,6 +266,10 @@ async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: 
         preview={"supplier_invoice_id": original["id"], "status": original["status"], "changed": False, "will": "change nothing: the invoice is not credited"},
       )
     return OperationOutcome(ok=True, data={"supplier_invoice": original, "reversal_entry_id": None, "changed": False, "reversed_credit_note_id": None})
+
+  # Asked here, so the dry run refuses too, and again right before the storno.
+  if (refusal := await _registered_again_refusal(ctx, original)) is not None:
+    return refusal
 
   # Only the live (non-reversed) credit note counts.
   credit_note, _ = await _first(
@@ -268,7 +304,7 @@ async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: 
         posts_storno = True
         credit_entry = {
           "entry_date": entry["entry_date"],
-          "voucher": f"{entry.get('voucher_series') or ''}{entry['voucher_number']}" if entry.get("voucher_number") else None,
+          "voucher": format_voucher(entry) if entry.get("voucher_number") else None,
         }
     return OperationOutcome(
       ok=True,
@@ -292,6 +328,11 @@ async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: 
         ),
       },
     )
+
+  # The last read before the first write: a registration of the underlag that landed since the check above still stops
+  # the undo. Nothing locks across the two requests; one that lands after this read is logged below.
+  if (refusal := await _registered_again_refusal(ctx, original)) is not None:
+    return refusal
 
   reversal_entry_id: str | None = None
   if credit_note and credit_note.get("registration_journal_entry_id"):
@@ -347,6 +388,7 @@ async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: 
       details={"reversal_entry_id": reversal_entry_id},
     )
   updated = pg_row(updated_result.first)
+  await _registered_again_after_restore(ctx, original)
 
   try:
     await event_bus.emit(

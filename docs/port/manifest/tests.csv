@@ -4614,9 +4614,9 @@ src/lib/supplier-invoices/__tests__/supplier-invoice-rows-db.ts,test,purchasing,
 src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,purchasing,4,40,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)
 src/lib/supplier-invoices/__tests__/total-first.test.ts,test,purchasing,31,295,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/total-first.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 31/31"
 src/lib/supplier-invoices/__tests__/uncredit-credit-note.test.ts,test,purchasing,6,132,done,services/api/src/api/tests/purchasing/test_supplier_uncredit_credit_note.py; cases 6/6 at f55bc8614 (purchasing.delta.10)
-src/lib/supplier-invoices/__tests__/uncredit-registered-again.test.ts,test,purchasing,3,86,todo,
-src/lib/supplier-invoices/__tests__/uncredit-registered-since.test.ts,test,purchasing,2,61,todo,
-src/lib/supplier-invoices/__tests__/uncredit-restore.test.ts,test,purchasing,8,114,todo,
+src/lib/supplier-invoices/__tests__/uncredit-registered-again.test.ts,test,purchasing,3,86,done,services/api/src/api/tests/purchasing/test_supplier_uncredit_registered_again.py; cases 3/3 at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/uncredit-registered-since.test.ts,test,purchasing,2,61,done,services/api/src/api/tests/purchasing/test_supplier_uncredit_registered_again.py; cases 2/2 at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/uncredit-restore.test.ts,test,purchasing,8,114,done,services/api/src/api/tests/purchasing/test_supplier_uncredit_restore.py; cases 8/8 at f55bc8614 (purchasing.delta.10)
 src/lib/supplier-invoices/__tests__/update-header.test.ts,test,purchasing,17,269,todo,
 src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,purchasing,7,101,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 7/7
 src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,purchasing,11,157,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 11/11
