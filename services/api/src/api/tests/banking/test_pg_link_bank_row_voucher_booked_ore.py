@@ -7,8 +7,8 @@ settlement doors (booked_ore_rounding over carried_sek_of). Everything else plan
 
 The door is api.transactions.link_journal_entry.link_transaction_to_journal_entry, ported at the previous pin, which
 neither has the booked-öre plan nor refuses a row larger than the remainder. Both arrive with its delta row
-(banking.delta.19), so the eight cases that need them are behind_pin on that row until it closes; the one with two
-invoices on the verifikat also needs link_invoice_to_voucher's p_amount (invoicing.delta.18). The part payment runs.
+(banking.delta.19), so the eight cases that need them are behind_pin on that row until it closes. The part
+payment runs.
 """
 
 from datetime import date
@@ -31,7 +31,6 @@ pytestmark = pytest.mark.asyncio
 
 booked_ore = behind_pin("files", "src/lib/transactions/link-journal-entry.ts", "linkTransactionToJournalEntry's booked öre plan")
 plan_refusal = behind_pin("files", "src/lib/transactions/link-journal-entry.ts", "linkTransactionToJournalEntry's MATCH_AMOUNT_EXCEEDS_REMAINING")
-link_amount = behind_pin("db_objects", "function:link_invoice_to_voucher", "link_invoice_to_voucher's p_amount")
 
 PAID_ON = date(2026, 3, 20)
 D = Decimal
@@ -144,7 +143,6 @@ class TestABankRowLinkedToAPaymentVerifikatThatClearsWhat1510CarriesTheInvoiceVe
     assert await balance(session, [issue_id, first_id, last_id], "1510") == 0
 
   @booked_ore
-  @link_amount
   async def test_a_row_that_clears_the_last_of_what_1510_carries_beside_another_invoice_on_the_same_verifikat(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_up(session, b)

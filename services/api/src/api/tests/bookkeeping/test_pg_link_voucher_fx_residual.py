@@ -26,8 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-HEAD_SETTLEMENT_SIDE = pytest.mark.needs_stub("api.invoices.voucher_matching.link_invoice_to_voucher_rpc at f55bc8614 (invoicing.delta.18)")
-
 _seq = 0
 
 
@@ -338,7 +336,6 @@ class TestLinkInvoiceToVoucherFxResidual:
       (voucher_id, Decimal(1000), Decimal("11.5"), Decimal("11.45"))
     ]
 
-  @HEAD_SETTLEMENT_SIDE
   async def test_settles_a_booked_kontantmetod_invoice_on_its_1510_credit_and_books_the_residual(self, session: AsyncSession) -> None:
     # A kontantmetod company can still hold an invoice that reached the ledger (a year-end carry, #3440; a method switch,
     # the explicit Bokför route, migrated data). It has a 1510 balance at the invoice rate, so it is read on the 1510

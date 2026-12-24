@@ -62,7 +62,6 @@ PRODUCERS = ", ".join(
   (
     "files:src/lib/transactions/bulk-book.ts",
     "files:src/lib/transactions/match-batch.ts",
-    "files:src/lib/invoices/voucher-matching.ts",
     "files:src/lib/invoices/supplier-voucher-matching.ts",
     "files:src/lib/expenses/expense-claims-service.ts",
     "api.sie.service.cascade_opening_balance_correction",
@@ -326,7 +325,6 @@ SCENARIOS: list[tuple[Producer, dict[str, Any]]] = [
 AHEAD: dict[str, tuple[set[str], set[str]]] = {
   "bulk_book_transactions": ({"p_commit_method"}, set()),
   "match_batch_allocate": ({"p_user_id"}, set()),
-  "link_invoice_to_voucher": (set(), {"saleJournalEntryId", "voucherRemaining"}),
 }
 # supplier_share states an amount, which the supplier link takes with purchasing.delta.11.
 PORTED = [pytest.param(i, id=producer.__name__) for i, (producer, _) in enumerate(SCENARIOS) if producer is not supplier_share]

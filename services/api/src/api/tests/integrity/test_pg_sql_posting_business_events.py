@@ -13,7 +13,7 @@ What runs now:
 - the five-argument link_supplier_invoice_to_voucher call.
 
 What waits: the cases that pass event ids (shadow, a refused link under shadow, strict) need the ports' event
-parameters (the deltas of the five posting functions, and the posting mode of bookkeeping.api.18); the IB replacement
+parameters (the deltas of the posting functions still behind, and the posting mode of bookkeeping.api.18); the IB replacement
 scenario and the ten-argument call wait for import_export's commit_opening_balance_replacement port.
 
 Not ported, under PLAN 4.1 step 4 (no database roles): the helper's grants case and the grants, SECURITY DEFINER,
@@ -45,11 +45,10 @@ from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
-# The ports' event parameters: the deltas of the five posting functions at this pin, and the posting mode.
+# The ports' event parameters: the deltas of the posting functions still behind at this pin, and the posting mode.
 EVENT_PARAMS = ", ".join(
   (
     "function:bulk_book_transactions",
-    "function:link_invoice_to_voucher",
     "function:link_supplier_invoice_to_voucher",
     "function:create_expense_payout_batch",
     "api.bookkeeping.posting_mode.posting_events_mode",
@@ -340,10 +339,11 @@ SCENARIOS: list[Any] = [
     marks=pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT),
   ),
 ]
-# The calls with the event arguments: match_batch_allocate takes them, the other functions wait for their deltas.
+# The calls with the event arguments: the functions at this pin take them, the others wait for their deltas.
+TAKES_EVENTS = (match_batch, link_invoice_fx, link_invoice_sek)
 EVENT_SCENARIOS: list[Any] = [
   scenario
-  if scenario.values[0] is match_batch
+  if scenario.values[0] in TAKES_EVENTS
   else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
   for scenario in SCENARIOS
 ]

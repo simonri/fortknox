@@ -56,7 +56,7 @@ pytestmark = pytest.mark.asyncio
 BULK_BOOK = "function:bulk_book_transactions (banking.delta.19)"
 MATCH_BATCH = "function:match_batch_allocate (reconciliation.delta.06)"
 PAYOUT = "function:create_expense_payout_batch (purchasing.delta.11)"
-LINK_INVOICE = "function:link_invoice_to_voucher (invoicing.delta.18)"
+PORTED = ""
 LINK_SUPPLIER = "function:link_supplier_invoice_to_voucher (purchasing.delta.11)"
 
 
@@ -115,7 +115,7 @@ async def link_supplier_fx(session: AsyncSession, c: Company) -> Booking:
 DOORS: list[Any] = [
   pytest.param(match_batch, MATCH_BATCH, id="commitMatchBatchAllocation"),
   pytest.param(payout, PAYOUT, id="commitExpensePayoutBatch"),
-  pytest.param(link_invoice_fx, LINK_INVOICE, id="commitInvoiceVoucherLink"),
+  pytest.param(link_invoice_fx, PORTED, id="commitInvoiceVoucherLink"),
   pytest.param(link_supplier_fx, LINK_SUPPLIER, id="commitSupplierInvoiceVoucherLink"),
 ]
 EVENT_DOORS: list[Any] = [pytest.param(bulk_new, BULK_BOOK, id="commitBulkBooking"), *DOORS]
@@ -123,7 +123,7 @@ EVENT_DOORS: list[Any] = [pytest.param(bulk_new, BULK_BOOK, id="commitBulkBookin
 
 def on_the_function_delta(params: list[Any]) -> list[Any]:
   """The doors' cases that need the function's own delta: needs_stub on it."""
-  return [pytest.param(*p.values, id=p.id, marks=pytest.mark.needs_stub(p.values[1])) for p in params]
+  return [pytest.param(*p.values, id=p.id, marks=[pytest.mark.needs_stub(p.values[1])] if p.values[1] else []) for p in params]
 
 
 async def refusal(session: AsyncSession, c: Company, prepare: Prepare) -> tuple[Booking, str]:

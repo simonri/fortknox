@@ -29,7 +29,7 @@ bring them to this one), so the off-mode cases run the eleven flows before the I
 verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written. Left out of the half's comparison but
 still run: the bulk link to a posted verifikat (the previous pin refuses rows dated apart from it,
 BULK_BOOK_DATE_MISMATCH), the three match-batch flows (match_transaction_batch calls match_batch_allocate without the
-user and the service door refuses, FOLLOWUPS), the voucher links' outcomes (no voucherRemaining before the pin) and the
+user and the service door refuses, FOLLOWUPS), the supplier voucher link's outcome (no voucherRemaining before the pin) and the
 bulk calls' bodies (no commit method before the pin, 'bulk_accept' at it). The IB correction flow waits for
 import_export's opening balance services (import_export.api.08) and its replacement function; shadow and strict wait
 for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
@@ -87,7 +87,6 @@ DOORS_AT_PIN = ", ".join(
   (
     "files:src/lib/transactions/bulk-book.ts",
     "files:src/lib/transactions/match-batch.ts",
-    "files:src/lib/invoices/voucher-matching.ts",
     "files:src/lib/invoices/supplier-voucher-matching.ts",
     "files:src/lib/expenses/expense-claims-service.ts",
   )
@@ -144,8 +143,9 @@ def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> Calls:
       bound = _signature.bind(*args, **kwargs)
       bound.apply_defaults()
       body = {f"p_{name}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
-      # Accounted's doors name the event parameters only when they send events, and the link basis only when one is given.
-      body = {k: v for k, v in body.items() if v is not None or k not in ("p_event_ids", "p_event_mode", "p_link_basis")}
+      # Accounted's doors name the event parameters only when they send events, and a stated share or a link basis only
+      # when one is given.
+      body = {k: v for k, v in body.items() if v is not None or k not in ("p_event_ids", "p_event_mode", "p_amount", "p_link_basis")}
       actor = get_actor()
       body["p_actor_type"] = actor.type if actor else None
       body["p_actor_label"] = actor.label if actor else None
@@ -827,8 +827,8 @@ AHEAD_OF_THE_PORT = {
   "match batch: one deposit against a EUR invoice (kursdifferens inside)",
   "match batch: one payment against two supplier invoices",
 }
-# Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
-# voucherRemaining before invoicing's voucher-matching deltas.
+# Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the supplier voucher link
+# answers no voucherRemaining before purchasing's function is at the pin.
 # Flows whose verifikat equal the fixture's but whose call body does not: bulk_book sends no commit method ('bulk_accept'
 # at the pin).
 BODIES_AHEAD_OF_THE_PORT = {
@@ -836,8 +836,6 @@ BODIES_AHEAD_OF_THE_PORT = {
   "bulk book: three bank fees through a company template, one line per row",
 }
 OUTCOMES_AHEAD_OF_THE_PORT = {
-  "voucher link: a EUR customer invoice settled by a SEK voucher (kursdifferens verifikat)",
-  "voucher link: a SEK customer invoice (no verifikat of its own)",
   "voucher link: a EUR supplier invoice paid by a SEK voucher (kursdifferens verifikat)",
 }
 
