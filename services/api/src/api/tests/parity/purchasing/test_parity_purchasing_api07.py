@@ -1,11 +1,14 @@
 """Parity of purchasing.api.07 with Accounted (recorded by docs/port/tools/parity/record_purchasing_api07.py):
-lib/bankgiro/domestic-account.ts, which has no test of its own in Accounted."""
+lib/bankgiro/domestic-account.ts, which has no test of its own in Accounted, and the attest settings' two request bodies,
+copied from lib/operations/supplier-invoice-attest.ts (agent.api.23's) into attest_inputs.py."""
 
 from typing import Any
 
 import pytest
+from api.common.zod import safe_parse, zod_output
 from api.payment_files import domestic_account
 from api.salary.payment import bank_account
+from api.supplier_invoices.attest_inputs import AttestPolicyInput, AttestSubstituteInput
 
 
 def _resolve(clearing: str | None, account: str | None) -> dict[str, Any]:
@@ -28,3 +31,14 @@ def test_domestic_account_matches_ts(name: str, fn: Any, parity_fixture: Any, as
 
 def test_salary_reads_the_kernels_rule() -> None:
   assert bank_account.resolve_domestic_bank_account is domestic_account.resolve_domestic_bank_account
+
+
+def _parse_attest_body(schema: str, body: Any) -> Any:
+  parsed = safe_parse({"policy": AttestPolicyInput, "substitute": AttestSubstituteInput}[schema], body)
+  if parsed.error is None:
+    return {"data": zod_output(parsed.data)}
+  return {"issues": [[".".join(str(p) for p in issue.path), issue.message] for issue in parsed.error.issues]}
+
+
+def test_the_attest_settings_bodies_match_ts(parity_fixture: Any, assert_parity: Any) -> None:
+  assert_parity(_parse_attest_body, parity_fixture("purchasing/parse_attest_body.expected.json.gz"))

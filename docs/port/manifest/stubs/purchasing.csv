@@ -67,3 +67,4 @@ api.agent.service.reject_superseded_inbox_conversions,agent,purchasing.delta.11,
 api.agent.service.load_entry_lines,agent,purchasing.delta.11,src/lib/suggestion-log/inbox.ts:loadEntryLines (behaving stub: no lines; agent.api.26)
 api.agent.service.warned,agent,purchasing.delta.11,"src/lib/suggestion-log/checks.ts:warned (value stub, the TS body; agent.api.26)"
 api.agent.service.result_accounts,agent,purchasing.delta.11,"src/lib/suggestion-log/inbox-classify.ts:resultAccounts (value stub, the TS body; agent.api.26)"
+api.agent.service.recover_stuck_committing_operations,agent,purchasing.api.07,src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations (agent.api.13; the attest mail cron catches it)

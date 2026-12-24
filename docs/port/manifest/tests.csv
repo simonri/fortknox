@@ -95,8 +95,8 @@ src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,10,254,don
 src/app/api/assets/__tests__/tax-plan.test.ts,test,assets,5,79,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
 src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
 src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,done,services/api/src/api/tests/assets/test_asset_value_adjustment_route.py; cases 7/7
-src/app/api/attest/__tests__/batch-routes.test.ts,test,purchasing,14,344,todo,
-src/app/api/attest/__tests__/routes.test.ts,test,purchasing,11,202,todo,
+src/app/api/attest/__tests__/batch-routes.test.ts,test,purchasing,14,344,done,services/api/src/api/tests/purchasing/test_attest_batch_routes.py; cases 13/14 (the maxDuration export has no counterpart)
+src/app/api/attest/__tests__/routes.test.ts,test,purchasing,11,202,done,services/api/src/api/tests/purchasing/test_attest_link_routes.py; cases 11/11
 src/app/api/auth/anonymous/__tests__/route.test.ts,test,auth,4,59,dropped,cases 0/4: the route is replaced (no anonymous sign-in under Auth0)
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (+1 pinning the TS's brand-before-token order; the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
@@ -705,7 +705,7 @@ src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,todo,
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,done,cases 19/19 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py at f55bc8614 (purchasing.delta.02)
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,20,384,done,cases 20/20 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py at f55bc8614 (purchasing.delta.02)
 src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,6,108,done,"cases 6/6 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py at f55bc8614 (purchasing.delta.02); over the real attest service, not a mock"
-src/app/api/supplier-invoices/[id]/attestations/__tests__/route.test.ts,test,purchasing,3,43,todo,
+src/app/api/supplier-invoices/[id]/attestations/__tests__/route.test.ts,test,purchasing,3,43,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 3/3
 src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,16,311,done,cases 16/16 services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py at f55bc8614 (purchasing.delta.02); the it.each rows parametrized
 src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,15,327,done,cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py at f55bc8614 (purchasing.delta.02); plus a reversed registration that does not stand
 src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,10,290,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py at f55bc8614 (purchasing.delta.02)
@@ -717,15 +717,15 @@ src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.t
 src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,39,1470,done,"cases 39/39 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_route.py at f55bc8614 (purchasing.delta.03); the 37 that settle are needs_stub api.invoices.settle_supplier_payment.plan_supplier_settlement, green against a draft of it; 4 more run the door over a faked settlement"
 src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,26,558,done,"cases 26/26 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_preview_route.py at f55bc8614 (purchasing.delta.03); the 22 that plan are needs_stub api.invoices.settle_supplier_payment.plan_supplier_settlement, green against a draft of it; 3 more run the door over a faked plan"
 src/app/api/supplier-invoices/[id]/payee/__tests__/route.test.ts,test,purchasing,8,119,todo,
-src/app/api/supplier-invoices/[id]/reject/__tests__/route.test.ts,test,purchasing,4,64,todo,
+src/app/api/supplier-invoices/[id]/reject/__tests__/route.test.ts,test,purchasing,4,64,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 4/4
 src/app/api/supplier-invoices/[id]/self-billing-pdf/__tests__/route.test.ts,test,purchasing,4,108,todo,
 src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,11,392,done,cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/[id]/unlink-voucher/__tests__/route.test.ts,test,purchasing,6,140,todo,
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,6,119,done,cases 6/6 services/api/src/api/tests/purchasing/test_voucher_link_routes.py at f55bc8614 (purchasing.delta.03); over a faked matcher
 src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,79,2233,done,cases 81/81 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py at f55bc8614 (purchasing.delta.03); 19 of the port's tests are behind_pin create.ts
-src/app/api/supplier-invoices/attest-mail/__tests__/cron-routes.test.ts,test,purchasing,6,95,todo,
-src/app/api/supplier-invoices/attest-policy/__tests__/route.test.ts,test,purchasing,7,136,todo,
-src/app/api/supplier-invoices/attest-policy/__tests__/substitutes.test.ts,test,purchasing,5,95,todo,
+src/app/api/supplier-invoices/attest-mail/__tests__/cron-routes.test.ts,test,purchasing,6,95,done,services/api/src/api/tests/purchasing/test_attest_mail_cron.py; cases 6/6 (the two cron secret cases assert the scheduled actors instead)
+src/app/api/supplier-invoices/attest-policy/__tests__/route.test.ts,test,purchasing,7,136,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 7/7
+src/app/api/supplier-invoices/attest-policy/__tests__/substitutes.test.ts,test,purchasing,5,95,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 5/5
 src/app/api/supplier-invoices/bank-held-payments/__tests__/route.test.ts,test,purchasing,5,124,todo,
 src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,17,292,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,9,212,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py at f55bc8614 (purchasing.delta.03)
@@ -4566,12 +4566,12 @@ src/lib/supabase/__tests__/service-client.test.ts,test,auth,6,85,dropped,"cases 
 src/lib/supabase/__tests__/trace-header.test.ts,test,auth,8,145,done,"services/api/src/api/tests/auth/test_trace_header.py; cases 5/8 (dropped: a fetch's Request input, storage/auth/function URLs and the global fetch of the moment: no fetch between the API and Postgres)"
 src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,test,purchasing,13,205,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_decision_notify_lib.py; cases 13/13
 src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,purchasing,4,79,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
-src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,purchasing,13,214,todo,
-src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,purchasing,24,544,todo,
+src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,purchasing,13,214,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_plan_lib.py; cases 13/13
+src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,purchasing,24,544,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_run_lib.py; cases 22/24 (the two schema_missing cases have no counterpart: the tables always exist)
 src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,purchasing,7,150,todo,
 src/lib/supplier-invoices/__tests__/attest-policy.test.ts,test,purchasing,32,363,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_policy_lib.py; cases 32/32
 src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364,todo,
-src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,todo,
+src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_service_lib.py; cases 33/33
 src/lib/supplier-invoices/__tests__/attest-steps.test.ts,test,purchasing,16,283,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_steps_lib.py; cases 16/16
 src/lib/supplier-invoices/__tests__/create-payee.test.ts,test,purchasing,3,93,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (1 needs_stub on api.transactions.payments.payee_registration.assess_registered_payee, banking.api.17)"
 src/lib/supplier-invoices/__tests__/create.engine-input.test.ts,test,purchasing,5,275,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_supplier_invoice_create_engine_input.py; cases 5/5 (create.ts's registration link basis and undo storno through the posting port are ported with it)

@@ -533,8 +533,8 @@ files,src/lib/supplier-invoices/__tests__/attest-steps.test.ts,done,ported early
 tests,src/lib/supplier-invoices/__tests__/attest-steps.test.ts,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_steps_lib.py; cases 16/16
 files,src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_decision_notify_lib.py; cases 13/13
 tests,src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_decision_notify_lib.py; cases 13/13
-files,src/lib/supplier-invoices/attest-service.ts,todo,"ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/attest_service.py has approveSupplierInvoice and the attest_supplier_invoice RPC; left: reject, the policy and substitute writers, the reads of the pages"
-files,src/lib/supplier-invoices/attest-batches.ts,todo,ported early by purchasing.delta.02: services/api/src/api/supplier_invoices/attest_batches.py has requeueAttestRequest only
+files,src/lib/supplier-invoices/attest-service.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_service.py
+files,src/lib/supplier-invoices/attest-batches.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_batches.py
 files,src/lib/supplier-invoices/released-underlag.ts,done,"ported early by purchasing.delta.02, purchasing.delta.10 and purchasing.delta.11: services/api/src/api/supplier_invoices/released_underlag.py at f55bc8614, whole file"
 db_objects,function:attest_supplier_invoice,replaced,"services/api/src/api/supplier_invoices/attest_service.py attest_supplier_invoice (row lock, the rules of attest_policy.py, the trail row and approved_at in one savepoint)"
 stubs,api.supplier_invoices.attest_policy.invoice_total_sek,done,ported: services/api/src/api/supplier_invoices/attest_policy.py
@@ -736,3 +736,60 @@ files,src/extensions/general/invoice-inbox/__tests__/provider-retry.test.ts,done
 tests,src/extensions/general/invoice-inbox/__tests__/provider-retry.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_provider_retry.py; cases 22/22 (+3)
 files,src/lib/bankgiro/domestic-account.ts,done,services/api/src/api/payment_files/domestic_account.py (salary's bank_account re-exports it); parity tests/parity/purchasing/test_parity_purchasing_api07.py
 stubs,api.supplier_invoices.provider_retry.retry_provider_unavailable_readings,done,ported: services/api/src/api/supplier_invoices/provider_retry.py
+files,src/app/api/attest/[token]/decision/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+routes,src/app/api/attest/[token]/decision/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+files,src/app/api/attest/[token]/document/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+routes,src/app/api/attest/[token]/document/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+files,src/app/api/attest/[token]/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+routes,src/app/api/attest/[token]/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+files,src/app/api/attest/lista/[token]/decisions/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+routes,src/app/api/attest/lista/[token]/decisions/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+files,src/app/api/attest/lista/[token]/document/[invoiceId]/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+routes,src/app/api/attest/lista/[token]/document/[invoiceId]/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+files,src/app/api/attest/lista/[token]/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+routes,src/app/api/attest/lista/[token]/route.ts,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+files,src/app/api/supplier-invoices/[id]/attestations/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/attestations/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+files,src/app/api/supplier-invoices/[id]/reject/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/reject/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+files,src/app/api/supplier-invoices/attest-policy/mail/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+routes,src/app/api/supplier-invoices/attest-policy/mail/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+files,src/app/api/supplier-invoices/attest-policy/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+routes,src/app/api/supplier-invoices/attest-policy/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+files,src/app/api/supplier-invoices/attest-policy/substitutes/[id]/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+routes,src/app/api/supplier-invoices/attest-policy/substitutes/[id]/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+files,src/app/api/supplier-invoices/attest-policy/substitutes/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+routes,src/app/api/supplier-invoices/attest-policy/substitutes/route.ts,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+files,src/app/api/supplier-invoices/attest-mail/cron/route.ts,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
+routes,src/app/api/supplier-invoices/attest-mail/cron/route.ts,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
+files,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
+routes,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
+files,src/lib/supplier-invoices/attest-links.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_links.py
+files,src/lib/supplier-invoices/attest-link-route.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_link_route.py
+files,src/lib/supplier-invoices/attest-batch-route.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_batch_route.py
+files,src/lib/supplier-invoices/attest-settings.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_settings.py
+files,src/lib/supplier-invoices/attest-mail-plan.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_mail_plan.py
+files,src/lib/supplier-invoices/attest-mail-run.ts,done,ported early by purchasing.api.07: services/api/src/api/supplier_invoices/attest_mail_run.py
+files,src/app/api/attest/__tests__/batch-routes.test.ts,done,services/api/src/api/tests/purchasing/test_attest_batch_routes.py; cases 13/14 (the maxDuration export has no counterpart)
+tests,src/app/api/attest/__tests__/batch-routes.test.ts,done,services/api/src/api/tests/purchasing/test_attest_batch_routes.py; cases 13/14 (the maxDuration export has no counterpart)
+files,src/app/api/attest/__tests__/routes.test.ts,done,services/api/src/api/tests/purchasing/test_attest_link_routes.py; cases 11/11
+tests,src/app/api/attest/__tests__/routes.test.ts,done,services/api/src/api/tests/purchasing/test_attest_link_routes.py; cases 11/11
+files,src/app/api/supplier-invoices/[id]/attestations/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 3/3
+tests,src/app/api/supplier-invoices/[id]/attestations/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 3/3
+files,src/app/api/supplier-invoices/[id]/reject/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 4/4
+tests,src/app/api/supplier-invoices/[id]/reject/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 4/4
+files,src/app/api/supplier-invoices/attest-policy/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 7/7
+tests,src/app/api/supplier-invoices/attest-policy/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 7/7
+files,src/app/api/supplier-invoices/attest-policy/__tests__/substitutes.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 5/5
+tests,src/app/api/supplier-invoices/attest-policy/__tests__/substitutes.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_attest_routes.py; cases 5/5
+files,src/app/api/supplier-invoices/attest-mail/__tests__/cron-routes.test.ts,done,services/api/src/api/tests/purchasing/test_attest_mail_cron.py; cases 6/6 (the two cron secret cases assert the scheduled actors instead)
+tests,src/app/api/supplier-invoices/attest-mail/__tests__/cron-routes.test.ts,done,services/api/src/api/tests/purchasing/test_attest_mail_cron.py; cases 6/6 (the two cron secret cases assert the scheduled actors instead)
+files,src/lib/supplier-invoices/__tests__/attest-service.test.ts,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_service_lib.py; cases 33/33
+tests,src/lib/supplier-invoices/__tests__/attest-service.test.ts,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_service_lib.py; cases 33/33
+files,src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_plan_lib.py; cases 13/13
+tests,src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_plan_lib.py; cases 13/13
+files,src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_run_lib.py; cases 22/24 (the two schema_missing cases have no counterpart: the tables always exist)
+tests,src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_run_lib.py; cases 22/24 (the two schema_missing cases have no counterpart: the tables always exist)
+stubs,api.worker.cron_placeholders.supplier_invoices_attest_mail,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
+stubs,api.worker.cron_placeholders.supplier_invoices_attest_mail_follow_up,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
+stubs,api.supplier_invoices.attest_service policy and substitute writers,done,ported: services/api/src/api/supplier_invoices/attest_service.py

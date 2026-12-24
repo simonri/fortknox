@@ -53,12 +53,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/assets/[id]/value-adjustments,POST,src/app/api/assets/[id]/value-adjustments/route.ts,assets,,route_context,,51,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/value-adjustments (assets.value_adjustments.create require_write)
 /api/assets/car-benefits,GET,src/app/api/assets/car-benefits/route.ts,assets,,route_context,,12,done,services/api/src/api/assets/endpoints.py: GET /assets/car-benefits (assets.car-benefits.list)
 /api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,,124,done,"assets.delta.01 b0b481b9d..f55bc8614: +17/-30; services/api/src/api/assets/endpoints.py: GET/POST /assets (assets.list, assets.create require_write)"
-/api/attest/[token]/decision,POST,src/app/api/attest/[token]/decision/route.ts,purchasing,,custom,,53,todo,
-/api/attest/[token]/document,GET,src/app/api/attest/[token]/document/route.ts,purchasing,,custom,,10,todo,
-/api/attest/[token],GET,src/app/api/attest/[token]/route.ts,purchasing,,custom,,11,todo,
-/api/attest/lista/[token]/decisions,POST,src/app/api/attest/lista/[token]/decisions/route.ts,purchasing,,custom,,50,todo,
-/api/attest/lista/[token]/document/[invoiceId],GET,src/app/api/attest/lista/[token]/document/[invoiceId]/route.ts,purchasing,,custom,,18,todo,
-/api/attest/lista/[token],GET,src/app/api/attest/lista/[token]/route.ts,purchasing,,custom,,12,todo,
+/api/attest/[token]/decision,POST,src/app/api/attest/[token]/decision/route.ts,purchasing,,custom,,53,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+/api/attest/[token]/document,GET,src/app/api/attest/[token]/document/route.ts,purchasing,,custom,,10,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+/api/attest/[token],GET,src/app/api/attest/[token]/route.ts,purchasing,,custom,,11,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+/api/attest/lista/[token]/decisions,POST,src/app/api/attest/lista/[token]/decisions/route.ts,purchasing,,custom,,50,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+/api/attest/lista/[token]/document/[invoiceId],GET,src/app/api/attest/lista/[token]/document/[invoiceId]/route.ts,purchasing,,custom,,18,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
+/api/attest/lista/[token],GET,src/app/api/attest/lista/[token]/route.ts,purchasing,,custom,,12,done,services/api/src/api/supplier_invoices/attest_link_endpoints.py
 /api/auth/anonymous,POST,src/app/api/auth/anonymous/route.ts,auth,,custom,,49,replaced,replaced by onboarding's sandbox session: Auth0 has no anonymous sign-in and the API cannot mint a session (DECISIONS and FOLLOWUPS 2026-12-06 auth.api.04)
 /api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,,276,done,delta b0b481b9d..f55bc8614: +5/-9; services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
@@ -825,7 +825,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,314,done,"delta b0b481b9d..f55bc8614; GET/HEAD/PUT/OPTIONS /storage/{path} at the pin; the header token reaches bookkeeping's storage-proxy.ts through the stubs storage_token_from_authorization and resolve_upstream_storage_url_with_token (stubs/platform.csv, bookkeeping.delta.28), so every proxied request raises PortStub until then"
 /api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,68,todo,
 /api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,,34,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
-/api/supplier-invoices/[id]/attestations,GET,src/app/api/supplier-invoices/[id]/attestations/route.ts,purchasing,,route_context,,22,todo,
+/api/supplier-invoices/[id]/attestations,GET,src/app/api/supplier-invoices/[id]/attestations/route.ts,purchasing,,route_context,,22,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 /api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,,42,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
 /api/supplier-invoices/[id]/book,POST,src/app/api/supplier-invoices/[id]/book/route.ts,purchasing,,route_context,,33,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
 /api/supplier-invoices/[id]/credit,POST,src/app/api/supplier-invoices/[id]/credit/route.ts,purchasing,,route_context,,60,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
@@ -834,18 +834,18 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/supplier-invoices/[id]/mark-paid/preview,GET,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,purchasing,,route_context,,183,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py preview_supplier_invoice_payment at f55bc8614 (purchasing.delta.03); plans through invoicing's stub plan_supplier_settlement
 /api/supplier-invoices/[id]/mark-paid,POST,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,purchasing,,route_context,,81,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py mark_supplier_invoice_paid at f55bc8614 (purchasing.delta.03); plans and books through invoicing's stubs in api.invoices.settle_supplier_payment
 /api/supplier-invoices/[id]/payee,GET POST,src/app/api/supplier-invoices/[id]/payee/route.ts,purchasing,,route_context,,58,todo,
-/api/supplier-invoices/[id]/reject,POST,src/app/api/supplier-invoices/[id]/reject/route.ts,purchasing,,route_context,,34,todo,
+/api/supplier-invoices/[id]/reject,POST,src/app/api/supplier-invoices/[id]/reject/route.ts,purchasing,,route_context,,34,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 /api/supplier-invoices/[id],DELETE GET PUT,src/app/api/supplier-invoices/[id]/route.ts,purchasing,,route_context,,118,done,services/api/src/api/supplier_invoices/invoice_endpoints.py get / update / delete_supplier_invoice at f55bc8614 (purchasing.delta.03); can_unlink_voucher from api.invoices.supplier_voucher_unlink
 /api/supplier-invoices/[id]/self-billing-pdf,GET,src/app/api/supplier-invoices/[id]/self-billing-pdf/route.ts,purchasing,,route_context,,38,todo,
 /api/supplier-invoices/[id]/uncredit,POST,src/app/api/supplier-invoices/[id]/uncredit/route.ts,purchasing,,route_context,,27,done,services/api/src/api/supplier_invoices/action_endpoints.py uncredit_supplier_invoice at f55bc8614 (purchasing.delta.03)
 /api/supplier-invoices/[id]/unlink-voucher,POST,src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,purchasing,,route_context,,59,todo,
 /api/supplier-invoices/[id]/voucher-candidates,GET,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,purchasing,,route_context,,89,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py voucher_candidates at f55bc8614 (purchasing.delta.03); the lookup by number waits for invoicing's matcher (stub)
-/api/supplier-invoices/attest-mail/cron,GET,src/app/api/supplier-invoices/attest-mail/cron/route.ts,purchasing,,custom,,52,todo,
-/api/supplier-invoices/attest-mail/follow-up/cron,GET,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,purchasing,,custom,,20,todo,
-/api/supplier-invoices/attest-policy/mail,PUT,src/app/api/supplier-invoices/attest-policy/mail/route.ts,purchasing,,route_context,,19,todo,
-/api/supplier-invoices/attest-policy,GET PUT,src/app/api/supplier-invoices/attest-policy/route.ts,purchasing,,route_context,,34,todo,
-/api/supplier-invoices/attest-policy/substitutes/[id],DELETE,src/app/api/supplier-invoices/attest-policy/substitutes/[id]/route.ts,purchasing,,route_context,,29,todo,
-/api/supplier-invoices/attest-policy/substitutes,POST,src/app/api/supplier-invoices/attest-policy/substitutes/route.ts,purchasing,,route_context,,25,todo,
+/api/supplier-invoices/attest-mail/cron,GET,src/app/api/supplier-invoices/attest-mail/cron/route.ts,purchasing,,custom,,52,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
+/api/supplier-invoices/attest-mail/follow-up/cron,GET,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,purchasing,,custom,,20,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
+/api/supplier-invoices/attest-policy/mail,PUT,src/app/api/supplier-invoices/attest-policy/mail/route.ts,purchasing,,route_context,,19,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+/api/supplier-invoices/attest-policy,GET PUT,src/app/api/supplier-invoices/attest-policy/route.ts,purchasing,,route_context,,34,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+/api/supplier-invoices/attest-policy/substitutes/[id],DELETE,src/app/api/supplier-invoices/attest-policy/substitutes/[id]/route.ts,purchasing,,route_context,,29,done,services/api/src/api/supplier_invoices/attest_endpoints.py
+/api/supplier-invoices/attest-policy/substitutes,POST,src/app/api/supplier-invoices/attest-policy/substitutes/route.ts,purchasing,,route_context,,25,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 /api/supplier-invoices/bank-held-payments,GET,src/app/api/supplier-invoices/bank-held-payments/route.ts,purchasing,,route_context,,45,todo,
 /api/supplier-invoices/exists,GET,src/app/api/supplier-invoices/exists/route.ts,purchasing,,route_context,,57,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists at f55bc8614 (purchasing.delta.03)
 /api/supplier-invoices/lifecycle,GET,src/app/api/supplier-invoices/lifecycle/route.ts,purchasing,,route_context,,28,done,services/api/src/api/supplier_invoices/lookup_endpoints.py

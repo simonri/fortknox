@@ -3,6 +3,7 @@
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Any, Literal, NoReturn, TypedDict
 from uuid import UUID
 
@@ -67,6 +68,15 @@ async def ensure_tic_snapshot(
   only when user_id is owner/admin (the companies_update policy, user_is_company_admin), so a plain member still gets
   the fetched snapshot back but writes nothing."""
   raise PortStub("src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot")
+
+
+async def recover_stuck_committing_operations(
+  session: AsyncSession, *, log: Any = None, now: datetime | None = None, failure_level: Literal["warn", "error"] = "error"
+) -> dict[str, int]:
+  """src/lib/pending-operations/recover-stuck-committing.ts recoverStuckCommittingOperations: resolve the approvals left
+  in 'committing' for more than 15 minutes, across companies. Answers `scanned`, `committed`, `unknown` and `skipped`;
+  `failure_level` is the log level of a row skipped because its probe or write failed."""
+  raise PortStub("src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations")
 
 
 async def check_and_increment_agent_quota(session: AsyncSession, user_id: UUID | str, minute_max: int, day_max: int) -> dict[str, Any]:

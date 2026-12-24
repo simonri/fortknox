@@ -590,3 +590,6 @@ Bugs or improvements noticed in Accounted behavior that were ported as-is (PLAN 
 - DONE (purchasing.delta.11): purchasing.delta.11 part 1, for part 2 (credit.ts): call api.agent.service.reject_superseded_inbox_conversions, a behaving stub until agent.api.24.
 - purchasing.delta.11 part 1, for documents/agent.api.20: api.supplier_invoices.released_underlag.released_for_registration is ported; the inbox conversion must read its item through it.
 - purchasing.delta.11 part 1, for invoicing.delta.17: supplier voucher matching must pass amount, link basis and business events to engine.commit_supplier_invoice_voucher_link; the door and the function take them now, and the supplier_share case of test_sql_posting_doors_rpc_input.py waits for it.
+- purchasing.api.07 part 1, Accounted behavior ported as is: /api/attest/.../document is missing from DOCUMENT_ROUTE_RE (lib/security/csp.ts), so the proxy's page policy replaces the opaque CSP the route sets on active content.
+- purchasing.api.07 part 1, for agent.api.13: the `supplier_invoices.attest_mail` cron calls the stub api.agent.service.recover_stuck_committing_operations after the round and answers `recovery_sweep_failed` until it lands.
+- purchasing.api.07 part 1, for banking.api.11: api/transactions/bank_feed_invites.py has the three token helpers of lib/bank-feed/invites.ts; add the rest there.
