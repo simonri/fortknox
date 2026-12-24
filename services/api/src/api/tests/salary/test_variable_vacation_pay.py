@@ -53,9 +53,7 @@ def stored(item_type: str, amount: float, **over: Any) -> Row:
 
 
 def summary(*lines: Row, breakdown: Any = SAMMALONE_BREAKDOWN, salary_type: str | None = None) -> VariablePayRun:
-  return summarize_payslip(
-    salary_run_id="r", payment_date="2026-01-25", status="booked", calculation_breakdown=breakdown, lines=lines, salary_type=salary_type
-  )
+  return summarize_payslip(salary_run_id="r", payment_date="2026-01-25", status="booked", calculation_breakdown=breakdown, lines=lines, salary_type=salary_type)
 
 
 class TestWhatCountsAsVariablePay:

@@ -224,9 +224,7 @@ class TestAHireDuringTheIntjanandear:
     assert close["sek"]["drift_2920"] == 0
 
 
-async def test_the_close_values_what_a_remeasurement_booked_on_the_year_end_so_its_drift_is_nil(
-  payroll_db: PayrollDb, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_the_close_values_what_a_remeasurement_booked_on_the_year_end_so_its_drift_is_nil(payroll_db: PayrollDb, monkeypatch: pytest.MonkeyPatch) -> None:
   # Born mid-1958: 67 at the start of 2026, the year the 2025 liability settles in.
   emp = staff(born=1958)
   await seed(payroll_db, [emp], [slip(emp, "2025-07", days=15)])
