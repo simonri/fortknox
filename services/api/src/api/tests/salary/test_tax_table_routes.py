@@ -1,24 +1,25 @@
-"""GET /salary/tax-tables/{kommuner,lookup,status} (ports of src/app/api/salary/tax-tables/*/route.ts) and
-src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts (4 cases). lookup and status had no TS test: their
-cases pin the 400, the 503 / 'unavailable' answer and the source mapping.
+"""GET /salary/tax-tables/{kommuner,status} (ports of src/app/api/salary/tax-tables/*/route.ts) and their tests,
+kommuner/__tests__/route.test.ts (5 cases) and status/__tests__/route.test.ts (3 cases). Three more status cases pin
+the fallback, the 'unavailable' answer and the source mapping.
 
 Skatteverket is offline in every test (tests/salary/conftest.py): a 2026 table comes from the bundled fallback.
 """
 
-import time
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import pytest
-from api.common.error_messages import get_error_message
+from api.common.dates import stockholm_year_month
 from api.salary import tax_table_endpoints, tax_tables
-from api.salary.tax_tables import TaxTableUnavailableError
 from api.tests.salary.conftest import anonymous
 from fastapi import FastAPI
 
 pytestmark = pytest.mark.asyncio
 
 KOMMUNER = "/salary/tax-tables/kommuner"
+# 00:30 on 1 January 2027 in Sweden.
+NEW_YEARS_NIGHT = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -41,6 +42,18 @@ def kommun_rates(monkeypatch: pytest.MonkeyPatch) -> list[int]:
   return calls
 
 
+@pytest.fixture
+def api_rates(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int, int]]:
+  calls: list[tuple[int, int, int]] = []
+
+  async def from_api(year: int, table_number: int, column: int) -> dict[str, Any]:
+    calls.append((year, table_number, column))
+    return {"rates": [], "source": "api"}
+
+  monkeypatch.setattr(tax_tables, "fetch_tax_table_rates", from_api)
+  return calls
+
+
 class TestKommuner:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: Any, kommun_rates: list[int]) -> None:
     assert (await anonymous(app, "GET", KOMMUNER, params={"year": "2030"})).status_code == 401
@@ -55,62 +68,23 @@ class TestKommuner:
     assert data["kommuner"][1] == {"kommun": "Stockholm", "totalRate": 29.82, "tableNumber": 30}
 
   async def test_falls_back_to_the_current_year_for_a_non_numeric_year(self, client: httpx.AsyncClient, company: Any, kommun_rates: list[int]) -> None:
-    current = time.localtime().tm_year
+    current = stockholm_year_month()["year"]
     res = await client.get(KOMMUNER, params={"year": "not-a-year"})
     assert res.status_code == 200
     assert res.json()["data"]["year"] == current
     assert kommun_rates == [current]
 
+  async def test_falls_back_to_the_swedish_year_on_new_years_night(
+    self, client: httpx.AsyncClient, company: Any, kommun_rates: list[int], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(tax_table_endpoints, "_now", lambda: NEW_YEARS_NIGHT)
+    await client.get(KOMMUNER)
+    assert kommun_rates == [2027]
+
   async def test_caches_per_year(self, client: httpx.AsyncClient, company: Any, kommun_rates: list[int]) -> None:
     await client.get(KOMMUNER, params={"year": "2032"})
     await client.get(KOMMUNER, params={"year": "2032"})
     assert kommun_rates == [2032]
-
-
-class TestLookup:
-  async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: Any) -> None:
-    assert (await anonymous(app, "GET", "/salary/tax-tables/lookup", params={"table": "33"})).status_code == 401
-
-  async def test_refuses_a_table_outside_29_to_42(self, client: httpx.AsyncClient, company: Any) -> None:
-    for params in ({}, {"table": "28"}, {"table": "43"}, {"table": "abc"}):
-      res = await client.get("/salary/tax-tables/lookup", params=params)
-      assert res.status_code == 400
-      assert res.json() == {"error": "Skattetabell måste vara 29-42"}
-
-  async def test_looks_the_amount_up_in_the_fallback_when_skatteverket_is_down(self, client: httpx.AsyncClient, company: Any) -> None:
-    res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "column": "1", "income": "30000"})
-    assert res.status_code == 200
-    assert res.json() == {"data": {"year": 2026, "tableNumber": 33, "column": 1, "income": 30000, "taxAmount": 5878, "source": "local_fallback"}}
-
-  async def test_names_the_api_as_the_source_when_it_answered(self, client: httpx.AsyncClient, company: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def from_api(table_number: int, column: int, income: float, year: int) -> dict[str, Any]:
-      return {"taxAmount": 6000, "source": "api"}
-
-    monkeypatch.setattr(tax_tables, "lookup_tax_from_api", from_api)
-    res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "income": "30000.5"})
-    assert res.json()["data"] == {"year": 2026, "tableNumber": 33, "column": 1, "income": 30000.5, "taxAmount": 6000, "source": "skatteverket_api"}
-
-  async def test_answers_503_when_neither_source_has_the_year(self, client: httpx.AsyncClient, company: Any) -> None:
-    res = await client.get("/salary/tax-tables/lookup", params={"year": "1999", "table": "33", "income": "30000"})
-    assert res.status_code == 503
-    assert "Kunde inte hämta skattetabell 33 kolumn 1 för 1999" in res.json()["error"]
-
-  async def test_a_non_numeric_column_matches_no_rate(self, client: httpx.AsyncClient, company: Any) -> None:
-    # parseInt('abc') is NaN: the fallback rows carry an undefined amount and no rate matches the column.
-    res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "column": "abc", "income": "30000"})
-    assert res.status_code == 503
-    message = "No tax table rates found for table 33, column NaN. Ensure fetchTaxTableRates succeeded before calling lookupTaxAmount."
-    assert res.json() == {"error": get_error_message(TaxTableUnavailableError(message, {}))}
-
-  async def test_a_non_numeric_year_is_reported_as_nan(self, client: httpx.AsyncClient, company: Any) -> None:
-    res = await client.get("/salary/tax-tables/lookup", params={"year": "abc", "table": "33", "income": "30000"})
-    assert res.status_code == 503
-    assert "för NaN" in res.json()["error"]
-
-  async def test_a_non_numeric_income_withholds_nothing(self, client: httpx.AsyncClient, company: Any) -> None:
-    res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "income": "abc"})
-    assert res.status_code == 200
-    assert res.json()["data"] == {"year": 2026, "tableNumber": 33, "column": 1, "income": None, "taxAmount": 0, "source": "local_fallback"}
 
 
 class TestStatus:
@@ -131,10 +105,17 @@ class TestStatus:
     assert (data["year"], data["source"], data["reachable"]) == (1999, "unavailable", False)
     assert "Ingen lokal reservdata finns för året 1999" in data["message"]
 
-  async def test_reports_the_api_as_reachable(self, client: httpx.AsyncClient, company: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def from_api(year: int, table_number: int, column: int) -> dict[str, Any]:
-      return {"rates": [], "source": "api"}
+  @pytest.mark.parametrize("year", ["2025", None])
+  async def test_answers_for_the_year_asked_for_and_reports_the_api_as_reachable(
+    self, client: httpx.AsyncClient, company: Any, api_rates: list[tuple[int, int, int]], year: str | None
+  ) -> None:
+    data = (await client.get("/salary/tax-tables/status", params={"year": year} if year else {})).json()["data"]
+    expected = int(year) if year else stockholm_year_month()["year"]
+    assert (data["year"], data["source"], data["reachable"]) == (expected, "api", True)
 
-    monkeypatch.setattr(tax_tables, "fetch_tax_table_rates", from_api)
-    data = (await client.get("/salary/tax-tables/status")).json()["data"]
-    assert (data["year"], data["source"], data["reachable"]) == (time.localtime().tm_year, "api", True)
+  async def test_takes_the_swedish_year_when_none_is_given_also_on_new_years_night(
+    self, client: httpx.AsyncClient, company: Any, api_rates: list[tuple[int, int, int]], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(tax_table_endpoints, "_now", lambda: NEW_YEARS_NIGHT)
+    await client.get("/salary/tax-tables/status")
+    assert api_rates == [(2027, 30, 1)]

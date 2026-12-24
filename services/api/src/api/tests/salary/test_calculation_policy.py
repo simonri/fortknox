@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/calculation-policy.test.ts (22 cases): the policy schemas, the one-off tax
+"""Port of src/lib/salary/__tests__/calculation-policy.test.ts (25 cases): the policy schemas, the one-off tax
 helpers, calendarLeaveDeduction (long_leave = calendar_after_five_workdays) and monthlyBaseSalary (partial_month)."""
 
 import math
@@ -29,6 +29,7 @@ class TestSalaryCalculationPolicySchema:
       "leave_context": "all_registered",
       "net_rounding": "up",
       "one_off_tax_rounding": "truncate",
+      "vacation_day_value": "daily_divisor",
     }
     assert DEFAULT_SALARY_CALCULATION_POLICY == parse_policy({})
 
@@ -138,6 +139,23 @@ class TestCalendarLeaveDeduction:
 
   def test_never_charges_a_whole_monthly_salary_for_a_partial_deviation_window(self) -> None:
     assert leave(period_start="2037-07-13", period_end="2037-07-17", days=weekdays("2037-07-13", "2037-07-17")) == 11904.75
+
+  def test_prices_a_window_over_two_months_month_by_month(self) -> None:
+    window = {"period_start": "2037-07-01", "period_end": "2037-08-31"}
+    # Away all of August only, then both months.
+    assert leave(**window, days=weekdays("2037-08-01", "2037-08-31")) == 50000
+    assert leave(**window, days=weekdays("2037-07-01", "2037-08-31")) == 100000
+
+  def test_charges_a_part_that_holds_only_weekend_days_of_an_episode(self) -> None:
+    # 2026-10-31 is a Saturday: the window charges Oct 31 through Nov 6, 7 calendar days.
+    window = {"period_start": "2026-10-31", "period_end": "2026-11-30"}
+    days = [*weekdays("2026-10-26", "2026-10-30"), *weekdays("2026-11-02", "2026-11-06")]
+    assert leave(**window, days=days) == 11506.88
+    assert leave(**window, days=days, calendar_from_start=True) == 11506.88
+
+  def test_prices_a_window_that_starts_mid_month_by_calendar_days_then_the_full_month(self) -> None:
+    # Oct 16-31 is 16 calendar days at 1 643,84; November in full is the monthly salary.
+    assert leave(period_start="2026-10-16", period_end="2026-11-30", days=weekdays("2026-10-16", "2026-11-30")) == 76301.44
 
   def test_prices_sick_day_15_plus_per_calendar_day_from_the_first_day(self) -> None:
     assert leave(days=weekdays("2037-07-13", "2037-07-15", 8, "sick"), calendar_from_start=True) == 4931.52

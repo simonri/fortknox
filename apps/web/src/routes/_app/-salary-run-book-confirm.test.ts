@@ -23,11 +23,17 @@ import { subjectSource, waitingFor } from "./-source-pins";
 const sv: any = svCatalog;
 const en: any = enCatalog;
 const WAITING = waitingFor({
-  "app/(dashboard)/salary/runs/[id]/page.tsx": "salary.delta.01",
   "messages salary_run.*": "web_shell.delta.04/.05",
 });
 
-const page = subjectSource("app/(dashboard)/salary/runs/[id]/page.tsx");
+/** The page as Accounted spells it: single quotes, no semicolons, and no line breaks or trailing commas from the formatter. */
+const page = subjectSource("app/(dashboard)/salary/runs/[id]/page.tsx")
+  .replace(/"/g, "'")
+  .replace(/;/g, "")
+  .replace(/\s+/g, " ")
+  .replace(/,? \)/g, ")")
+  .replace(/\( /g, "(")
+  .replace(/, \}/g, " }");
 
 describe.skipIf(WAITING.length > 0)(
   "salary run Bokför confirms before posting",

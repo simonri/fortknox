@@ -16,7 +16,6 @@ import pytest
 from api.companies.scoping import company_scope
 from api.models.salary import EmployeeVacationBalance
 from api.tests.fixtures.pg import Seeded, refused, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -104,19 +103,18 @@ class TestVacationYearClosuresSchema:
 
 
 class TestSalaryVacationYearBasis:
-  @behind_pin("files", "tests/pg/employee-vacation-balances.pg.test.ts", "company_settings.salary_vacation_year_basis defaults to statutory_apr_mar at the pin")
-  async def test_defaults_to_calendar_and_rejects_unknown_values(self, session: AsyncSession) -> None:
+  async def test_defaults_to_the_statutory_year_and_rejects_unknown_values(self, session: AsyncSession) -> None:
     seeded, _ = await _seed_employee(session)
     await session.execute(
       text("INSERT INTO company_settings (company_id, user_id) VALUES (:c, :u) ON CONFLICT (company_id) DO NOTHING"),
       {"c": seeded.company_id, "u": seeded.user_id},
     )
     basis = "SELECT salary_vacation_year_basis FROM company_settings WHERE company_id = :c"
-    assert await scalar(session, basis, c=seeded.company_id) == "calendar"
+    assert await scalar(session, basis, c=seeded.company_id) == "statutory_apr_mar"
 
     async with refused(session) as refusal:
       await session.execute(text("UPDATE company_settings SET salary_vacation_year_basis = 'anniversary' WHERE company_id = :c"), {"c": seeded.company_id})
     assert refusal.sqlstate == "23514"
 
-    await session.execute(text("UPDATE company_settings SET salary_vacation_year_basis = 'statutory_apr_mar' WHERE company_id = :c"), {"c": seeded.company_id})
-    assert await scalar(session, basis, c=seeded.company_id) == "statutory_apr_mar"
+    await session.execute(text("UPDATE company_settings SET salary_vacation_year_basis = 'calendar' WHERE company_id = :c"), {"c": seeded.company_id})
+    assert await scalar(session, basis, c=seeded.company_id) == "calendar"

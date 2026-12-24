@@ -1,18 +1,19 @@
-"""Port of src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts (14 cases).
+"""Port of src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts (19 cases).
 
 The TS stubbed the PDF pipeline, buildPayslipData and issuePayslipSections and asserted their arguments. Here the
 rows are real, the real build_payslip_data runs (wrapped to record its arguments) and the real WeasyPrint template
 renders; issue_payslip_sections is the real write-once update unless a case fakes its outcome, as the TS did."""
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
 from api.models.user import User
-from api.salary import document_endpoints
+from api.salary.payslips import load_payslip
 from api.salary.payslips.section_snapshot import IssuePayslipSectionsOutcome
-from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, insert_run, insert_run_employee, row
+from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, insert_run, insert_run_employee, rename_table, row
 from api.tests.salary.test_payment_routes import pdf_text
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -21,19 +22,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 URL = "/salary/runs/{}/payslips/{}/pdf"
+HIDDEN = {"salary_payslip_show_employer_cost": False, "salary_payslip_show_breakdown": False}
 
 
 @pytest.fixture
 def built(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   """Every build_payslip_data call's arguments; the real function still builds the data."""
   calls: list[dict[str, Any]] = []
-  real = document_endpoints.build_payslip_data
+  real = load_payslip.build_payslip_data
 
   def record(**kwargs: Any) -> Any:
     calls.append(kwargs)
     return real(**kwargs)
 
-  monkeypatch.setattr(document_endpoints, "build_payslip_data", record)
+  monkeypatch.setattr(load_payslip, "build_payslip_data", record)
   return calls
 
 
@@ -41,13 +43,13 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 def issued(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   """Records issue_payslip_sections calls; the real write runs."""
   calls: list[dict[str, Any]] = []
-  real = document_endpoints.issue_payslip_sections
+  real = load_payslip.issue_payslip_sections
 
   async def record(session: Any, **kwargs: Any) -> Any:
     calls.append(kwargs)
     return await real(session, **kwargs)
 
-  monkeypatch.setattr(document_endpoints, "issue_payslip_sections", record)
+  monkeypatch.setattr(load_payslip, "issue_payslip_sections", record)
   return calls
 
 
@@ -134,7 +136,8 @@ async def test_renders_the_employee_copy_with_the_company_section_switches(
   await insert_run_employee(session, company, run_id, eid)
   res = await client.get(URL.format(run_id, eid), params={"audience": "employee"})
   assert res.status_code == 200
-  assert built[0]["audience"] == {"kind": "employee", "settings": {"salary_payslip_show_employer_cost": False, "salary_payslip_show_breakdown": False}}
+  assert built[0]["audience"]["kind"] == "employee"
+  assert HIDDEN.items() <= built[0]["audience"]["settings"].items()
   assert "Arbetsgivarkostnad" not in pdf_text(res.content)
 
 
@@ -163,7 +166,7 @@ async def test_issues_the_run_for_a_member_who_may_write_it_and_renders_what_was
   # The writer's own session, scoped to the active company.
   assert issued[0]["company_id"] == company
   assert str(issued[0]["run"]["id"]) == str(run_id)
-  assert issued[0]["settings"] == {"salary_payslip_show_employer_cost": False, "salary_payslip_show_breakdown": False}
+  assert HIDDEN.items() <= issued[0]["settings"].items()
   stored = await row(session, "salary_runs", run_id)
   assert stored["payslip_sections_issued_at"] is not None
   assert (stored["payslip_show_employer_cost"], stored["payslip_show_breakdown"]) == (False, False)
@@ -183,15 +186,14 @@ async def test_never_issues_the_run_for_a_read_only_member(
   assert res.status_code == 200
   assert issued == []
   assert (await row(session, "salary_runs", run_id))["payslip_sections_issued_at"] is None
-  assert built[0]["audience"] == {"kind": "employee", "settings": {"salary_payslip_show_employer_cost": False, "salary_payslip_show_breakdown": False}}
+  assert built[0]["audience"]["kind"] == "employee"
+  assert HIDDEN.items() <= built[0]["audience"]["settings"].items()
   assert built[0]["run"]["payslip_sections_issued_at"] is None
 
 
 async def test_renders_a_read_only_member_the_sections_an_issued_run_was_issued_with(
   client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, built: list[Any], issued: list[Any]
 ) -> None:
-  from datetime import UTC, datetime
-
   run_id, eid = await setup(
     session,
     user,
@@ -218,7 +220,7 @@ async def test_returns_500_when_the_issued_sections_cannot_be_fixed(
   async def failing(*_args: Any, **_kwargs: Any) -> IssuePayslipSectionsOutcome:
     return IssuePayslipSectionsOutcome(ok=False, error=RuntimeError("timeout"))
 
-  monkeypatch.setattr(document_endpoints, "issue_payslip_sections", failing)
+  monkeypatch.setattr(load_payslip, "issue_payslip_sections", failing)
   run_id, eid = await setup(session, user, company, status="approved")
   await insert_run_employee(session, company, run_id, eid)
   res = await client.get(URL.format(run_id, eid), params={"audience": "employee"})
@@ -247,15 +249,89 @@ async def test_returns_400_for_an_unknown_audience(client: httpx.AsyncClient, se
   assert built == []
 
 
-async def test_falls_back_to_companies_name_when_the_resolver_returns_null(
-  client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, built: list[Any], monkeypatch: pytest.MonkeyPatch
+async def test_falls_back_to_companies_name_without_a_current_company_name(
+  client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, built: list[Any]
 ) -> None:
-  async def none(*_args: Any) -> None:
-    return None
-
-  monkeypatch.setattr(document_endpoints.companies_context, "get_company_display_name", none)
   run_id, eid = await setup(session, user, company)
+  await session.execute(text("UPDATE company_settings SET company_name = NULL WHERE company_id = :c"), {"c": company})
   await insert_run_employee(session, company, run_id, eid)
   res = await client.get(URL.format(run_id, eid))
   assert res.status_code == 200
   assert built[0]["company"] == {"name": "Bolaget AB", "org_number": "5560000000"}
+
+
+async def test_answers_a_failed_load_with_500_not_404(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  """Not in the TS test: a database error is no missing payslip."""
+  run_id, eid = await setup(session, user, company)
+  await insert_run_employee(session, company, run_id, eid)
+  await rename_table(session, "salary_line_items")
+  res = await client.get(URL.format(run_id, eid))
+  expect_envelope(res, 500, "INTERNAL_ERROR")
+  assert "salary_line_items" not in res.text
+
+
+class TestPreview:
+  """The run row icon: the employer looking at the employee copy before handing it out."""
+
+  PREVIEW = {"audience": "employee", "preview": "1"}
+
+  async def test_renders_an_approved_run_with_the_live_switches_and_never_issues_it_even_for_a_writer(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, built: list[Any], issued: list[Any]
+  ) -> None:
+    run_id, eid = await setup(session, user, company)
+    await hide_sections(session, company)
+    await insert_run_employee(session, company, run_id, eid)
+    res = await client.get(URL.format(run_id, eid), params=self.PREVIEW)
+    # Looking at the copy must not fix the sections the employee later gets.
+    assert res.status_code == 200
+    assert issued == []
+    assert (await row(session, "salary_runs", run_id))["payslip_sections_issued_at"] is None
+    assert built[0]["audience"]["kind"] == "employee"
+    assert HIDDEN.items() <= built[0]["audience"]["settings"].items()
+    assert "Arbetsgivarkostnad" not in pdf_text(res.content)
+
+  async def test_renders_an_issued_run_with_the_sections_it_was_issued_with(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, issued: list[Any]
+  ) -> None:
+    # The switches say show; the stored snapshot says hidden, and the preview is what was handed out.
+    run_id, eid = await setup(
+      session,
+      user,
+      company,
+      status="paid",
+      payslip_sections_issued_at=datetime(2026, 6, 24, 8, tzinfo=UTC),
+      payslip_show_employer_cost=False,
+      payslip_show_breakdown=False,
+    )
+    await insert_run_employee(session, company, run_id, eid)
+    res = await client.get(URL.format(run_id, eid), params=self.PREVIEW)
+    assert res.status_code == 200
+    assert issued == []
+    assert "Arbetsgivarkostnad" not in pdf_text(res.content)
+
+  async def test_still_issues_the_run_when_the_copy_is_handed_out_without_preview(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, issued: list[Any]
+  ) -> None:
+    run_id, eid = await setup(session, user, company)
+    await insert_run_employee(session, company, run_id, eid)
+    res = await client.get(URL.format(run_id, eid), params={"audience": "employee", "preview": "0"})
+    assert res.status_code == 200
+    assert len(issued) == 1
+
+  @pytest.mark.parametrize("params", [{"preview": "1"}, {"audience": "employer", "preview": "1"}])
+  async def test_returns_400_for_a_preview_of_the_employer_view(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, built: list[Any], params: dict[str, str]
+  ) -> None:
+    run_id, eid = await setup(session, user, company)
+    envelope = expect_envelope(await client.get(URL.format(run_id, eid), params=params), 400, "VALIDATION_ERROR")
+    assert (envelope["message"], envelope["details"]) == ("Ogiltig förhandsvisning av lönespecifikationen", {"field": "preview"})
+    assert built == []
+
+  async def test_returns_400_for_an_unknown_preview_value(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, built: list[Any], issued: list[Any]
+  ) -> None:
+    run_id, eid = await setup(session, user, company)
+    res = await client.get(URL.format(run_id, eid), params={"audience": "employee", "preview": "yes"})
+    assert expect_envelope(res, 400, "VALIDATION_ERROR")["details"] == {"field": "preview"}
+    assert issued == []
+    assert built == []

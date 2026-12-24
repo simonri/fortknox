@@ -1,19 +1,210 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
-import type { CompanySettings } from "@/types";
+// Port of Accounted's src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx.
+
+import {
+  DestructiveConfirmDialog,
+  useDestructiveConfirm,
+} from "@fortknox/ui/components/destructive-confirm-dialog";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import {
+  type PremiumRuleEmployeeOption,
+  ShiftPremiumRuleDialog,
+} from "@/components/salary/premium-rules/ShiftPremiumRuleDialog";
+import { ShiftPremiumRulesList } from "@/components/salary/premium-rules/ShiftPremiumRulesList";
+import { SettingsGroup } from "@/components/settings/SettingsRows";
+import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError } from "@/components/ui/empty-state";
+import { useCompany } from "@/contexts/CompanyContext";
+import { todayIsoStockholm } from "@/lib/dates/iso";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useEmployees } from "@/lib/reference-data/hooks";
+import {
+  draftFromRule,
+  emptyPremiumRuleDraft,
+  type PremiumRuleDraft,
+  premiumRuleRequestBody,
+} from "@/lib/salary/premium-rule-draft";
+import type { ShiftPremiumRule } from "@/types";
+
+/** The rules, switched-off ones included; null when the read failed. */
+async function loadRules(): Promise<ShiftPremiumRule[] | null> {
+  const res = await apiFetch("/salary/premium-rules?include_inactive=true");
+  return res.ok ? ((await res.json()).data ?? []) : null;
+}
 
 /**
- * Non-throwing stub of src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx (salary.web.05, row in
- * docs/port/manifest/stubs/tenancy.csv): the OB and overtime rules with their editor dialog. Renders nothing until
- * salary ports the panel and its routes.
+ * OB and overtime rules as a group of the Löner settings section (Fönster,
+ * convention 15). Outside the settings form, so its own load and save never
+ * touch the dirty-form save bar; how the rules work lives behind the group's
+ * "?". The server refuses writes from viewers; the panel mirrors that and
+ * shows them the list without its actions.
  */
-export function ShiftPremiumRulesPanel(_: {
-  settings?: CompanySettings;
-  onSaved?: (updates: Partial<CompanySettings>) => void;
-}) {
-  markPortStub(
-    "src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx:ShiftPremiumRulesPanel",
+export function ShiftPremiumRulesPanel() {
+  const t = useTranslations("premium_rules");
+  const locale = useLocale() === "en" ? "en" : "sv";
+  const { toast } = useToast();
+  const { role } = useCompany();
+  const canWrite = role !== null && role !== "viewer";
+  const { dialogProps, confirm } = useDestructiveConfirm();
+
+  const [today] = useState(todayIsoStockholm);
+  const [rules, setRules] = useState<ShiftPremiumRule[]>([]);
+  const { employees: roster } = useEmployees();
+  const employees = useMemo<PremiumRuleEmployeeOption[]>(
+    () =>
+      roster.map((e) => ({ id: e.id, name: `${e.first_name} ${e.last_name}` })),
+    [roster],
   );
-  return null;
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [editing, setEditing] = useState<{
+    id: string | null;
+    draft: PremiumRuleDraft;
+  } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const applyLoaded = useCallback((loaded: ShiftPremiumRule[] | null) => {
+    if (loaded) setRules(loaded);
+    setLoadFailed(loaded === null);
+    setLoading(false);
+  }, []);
+
+  // The state lands in the .then callback, never synchronously in the
+  // effect, and a response after unmount is dropped.
+  useEffect(() => {
+    let cancelled = false;
+    loadRules().then((loaded) => {
+      if (!cancelled) applyLoaded(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [applyLoaded]);
+
+  async function reload() {
+    applyLoaded(await loadRules());
+  }
+
+  async function failureText(res: Response): Promise<string> {
+    const body = await res.json().catch(() => ({}));
+    return getErrorMessage(body, { statusCode: res.status, locale });
+  }
+
+  async function handleSave() {
+    if (!editing) return;
+    setSaving(true);
+    setServerError(null);
+    const res = await apiFetch(
+      editing.id
+        ? `/salary/premium-rules/${editing.id}`
+        : "/salary/premium-rules",
+      {
+        method: editing.id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(premiumRuleRequestBody(editing.draft)),
+      },
+    );
+    if (res.ok) {
+      setEditing(null);
+      await reload();
+    } else {
+      setServerError(await failureText(res));
+    }
+    setSaving(false);
+  }
+
+  async function handleToggleActive(rule: ShiftPremiumRule) {
+    const res = await apiFetch(`/salary/premium-rules/${rule.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_active: !rule.is_active }),
+    });
+    if (!res.ok)
+      toast({ title: await failureText(res), variant: "destructive" });
+    await reload();
+  }
+
+  async function handleDelete(rule: ShiftPremiumRule) {
+    await confirm(
+      {
+        title: t("delete_title"),
+        description: t("delete_description", { name: rule.name }),
+        confirmLabel: t("delete"),
+      },
+      async () => {
+        const res = await apiFetch(`/salary/premium-rules/${rule.id}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          toast({ title: await failureText(res), variant: "destructive" });
+        } else {
+          const body = (await res.json().catch(() => ({}))) as {
+            data?: { deactivated?: boolean };
+          };
+          if (body.data?.deactivated)
+            toast({ title: t("deactivated_instead") });
+        }
+        await reload();
+      },
+    );
+  }
+
+  return (
+    <SettingsGroup label={t("heading")} help={t("help")}>
+      {/* Nothing loaded yet: the error takes the rows' place. Rules already
+          on screen stay, with one line above them. */}
+      {loadFailed && rules.length > 0 ? (
+        <div className="py-3">
+          <AttnLine
+            action={{ label: t("retry"), onClick: () => void reload() }}
+          >
+            {t("load_failed")}
+          </AttnLine>
+        </div>
+      ) : null}
+      {loadFailed && rules.length === 0 && !loading ? (
+        <LoadError title={t("load_failed")} onRetry={() => void reload()} />
+      ) : (
+        <ShiftPremiumRulesList
+          rules={rules}
+          loading={loading}
+          canWrite={canWrite && !loadFailed}
+          today={today}
+          onNew={() => {
+            setServerError(null);
+            setEditing({ id: null, draft: emptyPremiumRuleDraft(today) });
+          }}
+          onEdit={(rule) => {
+            setServerError(null);
+            setEditing({ id: rule.id, draft: draftFromRule(rule) });
+          }}
+          onToggleActive={(rule) => void handleToggleActive(rule)}
+          onDelete={(rule) => void handleDelete(rule)}
+        />
+      )}
+      <ShiftPremiumRuleDialog
+        open={editing !== null}
+        editing={Boolean(editing?.id)}
+        draft={editing?.draft ?? emptyPremiumRuleDraft(today)}
+        onDraftChange={(draft) =>
+          setEditing((current) => (current ? { ...current, draft } : current))
+        }
+        employees={employees}
+        today={today}
+        saving={saving}
+        serverError={serverError}
+        onSave={() => void handleSave()}
+        onClose={() => {
+          setEditing(null);
+          setServerError(null);
+        }}
+      />
+      <DestructiveConfirmDialog {...dialogProps} />
+    </SettingsGroup>
+  );
 }

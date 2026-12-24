@@ -1,9 +1,13 @@
-"""Port of src/lib/salary/__tests__/kontrollera-schemas.test.ts (5 cases): the växa-stöd fields (FK062/FK063) of
-AGIKontrolleraIUSchema."""
+"""Port of src/lib/salary/__tests__/kontrollera-schemas.test.ts (12 cases): AGIKontrolleraIUSchema's växa-stöd
+fields (FK062/FK063), kostförmån without a field of its own, and an F-skatt payee's IU (FK123-FK128)."""
 
+import re
+from decimal import Decimal
 from typing import Any
 
+import pytest
 from api.common.zod import safe_parse
+from api.salary.agi import xml_generator
 from api.salary.agi.kontrollera_schemas import AGIKontrolleraHUSchema, AGIKontrolleraIUSchema
 
 IU: dict[str, Any] = {
@@ -43,6 +47,132 @@ class TestVaxaStodFields:
     parsed = safe_parse(AGIKontrolleraIUSchema, {**IU, "redovisningsPeriod": "202512", "forstaAnstalld": True, "vaxaStod": True})
     assert parsed.success is False
     assert "ömsesidigt uteslutande" in parsed.error.issues[0].message
+
+
+class TestKostformanHasNoField:
+  """Skatteverket's schema and AGI API define no kostförmån property: kost is summed into FK012 / FK132 (#81)."""
+
+  @pytest.mark.parametrize("field", ["kostformanUlagAG", "kostformanEjUlagSA"])
+  def test_refuses_the_kostforman_fields_locally(self, field: str) -> None:
+    parsed = safe_parse(AGIKontrolleraIUSchema, {**IU, field: 1200})
+    assert parsed.success is False
+    assert parsed.error.issues[0].code == "unrecognized_keys"
+
+  def test_accepts_kost_declared_in_fk012_and_fk132(self) -> None:
+    assert safe_parse(AGIKontrolleraIUSchema, {**IU, "skatteplOvrigaFormanerUlagAG": 1200}).success is True
+    assert safe_parse(AGIKontrolleraIUSchema, {**IU, "skatteplOvrigaFormanerEjUlagSA": 1200}).success is True
+
+
+COMPANY: dict[str, Any] = {
+  "orgNumber": "556123-4567",
+  "entityType": "aktiebolag",
+  "companyName": "Test AB",
+  "periodYear": 2026,
+  "periodMonth": 9,
+  "contactName": "Anna Admin",
+  "contactPhone": "0701234567",
+  "contactEmail": "anna@test.se",
+}
+TOTALS: dict[str, Any] = {"totalTax": 0, "totalAvgifterBasis": 0, "totalAvgifterAmount": 0, "avgifterByCategory": {}}
+KRYSS = {
+  "BostadsformanSmahusUlagAG",
+  "BostadsformanEjSmahusUlagAG",
+  "BostadsformanSmahusUlagEA",
+  "BostadsformanEjSmahusUlagEA",
+  "BostadsformanSmahusEjUlagSA",
+  "BostadsformanEjSmahusEjUlagSA",
+  "FormanHarJusterats",
+  "Borttag",
+}
+IDENTITY_STRINGS = {"AgRegistreradId", "BetalningsmottagarId", "RedovisningsPeriod"}
+
+F_SKATT_PAYEE: dict[str, Any] = {
+  "personnummer": "encrypted",
+  "specificationNumber": 3,
+  "grossSalary": Decimal(15000),
+  "taxWithheld": Decimal(0),
+  "avgifterBasis": Decimal(0),
+  "underlag": "egenavgifter",
+  "benefitCar": Decimal(4000),
+  "benefitFuel": Decimal(600),
+  "housingBenefit": "smahus",
+  "benefitOther": Decimal(5200),
+  "benefitsAdjusted": True,
+}
+
+
+def _generated_iu_payload(employee: dict[str, Any]) -> dict[str, Any]:
+  """A generated IU as its kontrollera JSON: the property is the XML element name with a lower-case first letter
+  (Tjänstebeskrivning 8.2)."""
+  xml = xml_generator.generate_agi_xml(COMPANY, [employee], TOTALS)
+  iu = xml.split("<gem:IU>")[1].split("</gem:IU>")[0]
+  payload: dict[str, Any] = {}
+  for element, value in re.findall(r'<gem:(\w+) faltkod="\d+">([^<]*)</gem:\1>', iu):
+    prop = element[0].lower() + element[1:]
+    payload[prop] = value == "1" if element in KRYSS else value if element in IDENTITY_STRINGS else int(value)
+  return payload
+
+
+@pytest.fixture
+def _decrypt(monkeypatch: pytest.MonkeyPatch) -> None:
+  monkeypatch.setattr(xml_generator, "decrypt_personnummer", lambda _encrypted: "198506159876")
+
+
+@pytest.mark.usefixtures("_decrypt")
+class TestFSkattPayee:
+  """The AGI declares an F-skatt payee's pay in FK125 with benefits in FK126-FK128 and the housing flags FK123/FK124
+  (#82): the pre-check accepts exactly what the generator writes (#91)."""
+
+  def test_accepts_a_generated_iu_with_cash_car_fuel_and_housing(self) -> None:
+    payload = _generated_iu_payload(F_SKATT_PAYEE)
+    assert payload == {
+      "agRegistreradId": "165561234567",
+      "betalningsmottagarId": "198506159876",
+      "redovisningsPeriod": "202609",
+      "specifikationsnummer": 3,
+      "kontantErsattningUlagEA": 15000,
+      "avdrPrelSkatt": 0,
+      "skatteplBilformanUlagEA": 4000,
+      "drivmVidBilformanUlagEA": 600,
+      "bostadsformanSmahusUlagEA": True,
+      "skatteplOvrigaFormanerUlagEA": 5200,
+      "formanHarJusterats": True,
+    }
+    assert safe_parse(AGIKontrolleraIUSchema, payload).success is True
+
+  def test_accepts_the_ej_smahus_flag_and_a_cash_only_iu(self) -> None:
+    ej_smahus = _generated_iu_payload({**F_SKATT_PAYEE, "housingBenefit": "ej_smahus"})
+    benefits = ("benefitCar", "benefitFuel", "housingBenefit", "benefitOther")
+    cash_only = _generated_iu_payload({**{k: v for k, v in F_SKATT_PAYEE.items() if k not in benefits}, "benefitsAdjusted": False})
+    assert safe_parse(AGIKontrolleraIUSchema, ej_smahus).success is True
+    assert safe_parse(AGIKontrolleraIUSchema, cash_only).success is True
+    assert ej_smahus["bostadsformanEjSmahusUlagEA"] is True
+
+  @pytest.mark.parametrize("underlag", ["arbetsgivaravgifter", "egenavgifter", "ej_socialavgifter"])
+  def test_accepts_what_the_generator_writes_in_every_underlag_family(self, underlag: str) -> None:
+    payload = _generated_iu_payload({**F_SKATT_PAYEE, "underlag": underlag, "taxWithheld": Decimal(4500)})
+    assert safe_parse(AGIKontrolleraIUSchema, payload).success is True, payload
+
+  @pytest.mark.parametrize(
+    ("field", "value"),
+    [
+      pytest.param("kontantErsattningUlagEA", 15000.5, id="ore-in-FK125"),
+      pytest.param("skatteplBilformanUlagEA", -4000, id="negative-FK127"),
+      pytest.param("drivmVidBilformanUlagEA", "600", id="FK128-as-string"),
+      pytest.param("bostadsformanSmahusUlagEA", 5200, id="FK123-as-amount"),
+      pytest.param("bostadsformanEjSmahusUlagEA", "ja", id="FK124-as-string"),
+      pytest.param("skatteplOvrigaFormanerUlagEA", 10_000_000_000, id="FK126-above-BELOPP10"),
+    ],
+  )
+  def test_refuses_a_malformed_iu_locally(self, field: str, value: Any) -> None:
+    parsed = safe_parse(AGIKontrolleraIUSchema, {**_generated_iu_payload(F_SKATT_PAYEE), field: value})
+    assert parsed.success is False
+    assert field in [i.path[0] for i in parsed.error.issues if i.path]
+
+  def test_refuses_a_misspelt_ulag_ea_property_as_unknown(self) -> None:
+    parsed = safe_parse(AGIKontrolleraIUSchema, {**IU, "kontantErsattningUlagEa": 15000})
+    assert parsed.success is False
+    assert parsed.error.issues[0].code == "unrecognized_keys"
 
 
 class TestStrictness:

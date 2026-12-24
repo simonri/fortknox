@@ -112,7 +112,9 @@ class TestPostEmployees:
     assert res.status_code == 201
     assert float((await _inserted(session, company))["vacation_pay_rate"]) == 0.135
 
-  async def test_inserts_null_vacation_pay_rate_when_omitted(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_leaves_vacation_pay_rate_to_its_null_column_default_when_omitted(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
     res = await client.post("/salary/employees", json=CREATE_BASE)
     assert res.status_code == 201
     assert (await _inserted(session, company))["vacation_pay_rate"] is None
@@ -127,7 +129,9 @@ class TestPostEmployees:
     assert res.status_code == 400
     assert await _none_inserted(session, company)
 
-  async def test_inserts_null_jamkning_fields_when_omitted(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_leaves_the_jamkning_fields_to_their_null_column_default_when_omitted(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
     res = await client.post("/salary/employees", json=CREATE_BASE)
     assert res.status_code == 201
     stored = await _inserted(session, company)
@@ -135,6 +139,19 @@ class TestPostEmployees:
 
   async def test_returns_401_when_unauthenticated(self, app: FastAPI, company: UUID) -> None:
     assert (await anonymous(app, "POST", "/salary/employees", json=CREATE_BASE)).status_code == 401
+
+  @pytest.mark.parametrize(("extra", "stored"), [({}, "tjansteman"), ({"personnel_category": "arbetare"}, "arbetare")])
+  async def test_inserts_the_personnel_category_tjansteman_when_omitted(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, extra: dict[str, str], stored: str
+  ) -> None:
+    res = await client.post("/salary/employees", json={**CREATE_BASE, **extra})
+    assert res.status_code == 201
+    assert (await _inserted(session, company))["personnel_category"] == stored
+
+  async def test_400_on_an_unknown_personnel_category(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    res = await client.post("/salary/employees", json={**CREATE_BASE, "personnel_category": "kollektiv"})
+    assert res.status_code == 400
+    assert await _none_inserted(session, company)
 
   async def test_400_on_a_personnummer_failing_the_checksum(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     res = await client.post("/salary/employees", json={**CREATE_BASE, "personnummer": "199001019803"})

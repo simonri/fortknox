@@ -4,6 +4,7 @@
  * (api.salary.payment). The Pick over SalaryPaymentFileOk (build-payment-file.ts) is spelled out here, since the
  * builder has no web copy.
  */
+import type { OverpaidEmployee } from "@/lib/salary/payment/payable";
 import type { SalaryPaymentFileFormat } from "@/lib/salary/payment-format";
 
 /**
@@ -33,6 +34,12 @@ export interface SalaryPaymentFilePayer {
   account: string;
 }
 
+/** A correction run's file: what it corrects and whom it overpaid. */
+export interface SalaryPaymentFileCorrection {
+  correctsRunId: string;
+  overpaid: OverpaidEmployee[];
+}
+
 export interface SalaryBankList {
   format: SalaryPaymentFileFormat;
   filename: string;
@@ -47,4 +54,10 @@ export interface SalaryBankList {
   payer: SalaryPaymentFilePayer;
   /** Non-blocking Swedish annotations the caller should surface. */
   warnings: string[];
+  /**
+   * Set for a correction run (rättelsekörning): every amount is the
+   * difference against what the corrected run already paid, and an employee
+   * it overpaid is left out and named with the amount. Null for an ordinary run.
+   */
+  correction: SalaryPaymentFileCorrection | null;
 }

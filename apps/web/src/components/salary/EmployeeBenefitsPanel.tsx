@@ -1,6 +1,5 @@
 // Port of Accounted's src/components/salary/EmployeeBenefitsPanel.tsx.
 "use client";
-
 import { Button } from "@fortknox/ui/components/button";
 import { DetailSection } from "@fortknox/ui/components/detail-section";
 import {
@@ -20,11 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import { LoadError } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -57,7 +58,7 @@ const BENEFIT_LABELS: Record<BenefitType, string> = {
 // values, the hairline underline darkening on hover (same idiom as the
 // invoice detail rows).
 const ROW_ACTION_CLASS =
-  "text-xs text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground disabled:opacity-50";
+  "text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground disabled:opacity-50";
 
 export function EmployeeBenefitsPanel({
   employeeId,
@@ -70,6 +71,9 @@ export function EmployeeBenefitsPanel({
   const { toast } = useToast();
   const [benefits, setBenefits] = useState<EmployeeBenefit[]>([]);
   const [loading, setLoading] = useState(true);
+  // The list could not be read: say so with "Försök igen" rather than
+  // "no benefits", which would be a claim about the employee.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -77,18 +81,19 @@ export function EmployeeBenefitsPanel({
   const [description, setDescription] = useState("");
   const [monthlyValue, setMonthlyValue] = useState("");
   const [annualMarketValue, setAnnualMarketValue] = useState("");
-  const [validFrom, setValidFrom] = useState(() =>
-    new Date().toISOString().slice(0, 10),
-  );
+  const [validFrom, setValidFrom] = useState(() => todayIsoStockholm());
   const [validTo, setValidTo] = useState("");
 
   async function load() {
     setLoading(true);
-    const res = await apiFetch(`/salary/employees/${employeeId}/benefits`);
-    if (res.ok) {
+    const res = await apiFetch(
+      `/salary/employees/${employeeId}/benefits`,
+    ).catch(() => null); // unreachable: loadFailed
+    if (res?.ok) {
       const { data } = await res.json();
       setBenefits(data || []);
     }
+    setLoadFailed(!res?.ok);
     setLoading(false);
   }
 
@@ -102,7 +107,7 @@ export function EmployeeBenefitsPanel({
     setDescription("");
     setMonthlyValue("");
     setAnnualMarketValue("");
-    setValidFrom(new Date().toISOString().slice(0, 10));
+    setValidFrom(todayIsoStockholm());
     setValidTo("");
     setAdding(false);
   }
@@ -182,7 +187,6 @@ export function EmployeeBenefitsPanel({
         canWrite ? (
           <Button
             type="button"
-            size="sm"
             variant="outline"
             className="-my-1"
             onClick={() => setAdding(true)}
@@ -193,10 +197,12 @@ export function EmployeeBenefitsPanel({
       }
     >
       {loading ? (
-        <div className="space-y-3">
+        <LateReveal className="space-y-3">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />
-        </div>
+        </LateReveal>
+      ) : loadFailed && benefits.length === 0 ? (
+        <LoadError onRetry={() => void load()} />
       ) : benefits.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("benefits_empty")}</p>
       ) : (
@@ -257,7 +263,7 @@ export function EmployeeBenefitsPanel({
           if (!open && !submitting) reset();
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="form">
           <DialogHeader>
             <DialogTitle>{t("benefits_add")}</DialogTitle>
             <DialogDescription>{t("benefits_help")}</DialogDescription>

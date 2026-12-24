@@ -14,7 +14,6 @@ from api.common.api_schemas.salary import CreateEmployeeSchema, CreateSalaryLine
 from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.common.zod import parse, safe_parse
 from api.tests.platform.api_schemas_helpers import VALID_UUID, data, invoice, invoice_item, issues, journal_entry_line, ok, supplier_invoice_item
-from api.tests.port_manifest import behind_pin
 
 JAMKNING_STUB = "api.salary.service.validate_jamkning"
 HOUSEWORK_STUB = "api.invoices.service.normalize_housework_type"
@@ -344,7 +343,6 @@ class TestHouseworkTypeSchema:
 
 
 class TestSalaryCalculationPolicyAndEngangsskattShapes:
-  @behind_pin("files", "src/lib/salary/calculation-policy.ts", "vacation_day_value in the full policy object")
   def test_update_settings_schema_stores_the_full_policy_object_with_defaults_filled(self) -> None:
     assert data(UpdateSettingsSchema, {"salary_calculation_policy": {"sick_rate": "annual_hourly"}})["salary_calculation_policy"] == {
       "partial_month": "workdays",

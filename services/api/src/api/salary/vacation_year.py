@@ -1,14 +1,40 @@
 """Vacation year (semesterår) boundary helpers (port of src/lib/salary/vacation-year.ts, ported early by
 salary.api.01).
 
-Two bases (company_settings.salary_vacation_year_basis): 'calendar' (Jan 1 - Dec 31, the default) and
-'statutory_apr_mar' (Semesterlagen 3 §, Apr 1 - Mar 31).
+Two bases (company_settings.salary_vacation_year_basis): 'statutory_apr_mar' (Semesterlagen 3 §, Apr 1 - Mar 31), the
+column default a new company starts on, and 'calendar' (sammanfallande intjänande- och semesterår, Jan 1 - Dec 31),
+which rests on a kollektivavtal. A row saved before that default keeps the basis it stores, and payroll reads a company
+without a settings row as calendar.
+
+vacationBasisAgreementPrompt, what the settings page says about the agreement, is only in the web copy.
 """
 
 from datetime import date, timedelta
 from typing import Any, Literal
 
 type VacationYearBasis = Literal["calendar", "statutory_apr_mar"]
+
+
+def vacation_year_basis_needs_agreement(basis: str) -> bool:
+  """Whether a basis needs a kollektivavtal behind it: only one concluded or approved by a central employee organisation
+  may move the semesterår from Semesterlagen 3 §'s 1 April to 31 March (2 a § andra stycket)."""
+  return basis != "statutory_apr_mar"
+
+
+def vacation_year_agreement_warnings(requested: str | None) -> list[dict[str, str]]:
+  """The warning a settings save over the API or MCP carries when it sets a basis that needs a kollektivavtal: those
+  doors have no confirmation to ask, so the answer says it instead."""
+  if requested is None or not vacation_year_basis_needs_agreement(requested):
+    return []
+  return [
+    {
+      "code": "VACATION_YEAR_NEEDS_COLLECTIVE_AGREEMENT",
+      "message_sv": "Ett annat semesterår än 1 april till 31 mars kräver ett kollektivavtal som tillåter det (semesterlagen 2 a §). "
+      + "Utan kollektivavtal gäller semesterlagens semesterår, 1 april till 31 mars (3 §).",
+      "message_en": "A vacation year other than 1 April to 31 March needs a collective agreement that allows it (semesterlagen 2 a §). "
+      + "Without one, the Annual Leave Act's vacation year applies: 1 April to 31 March (3 §).",
+    }
+  ]
 
 
 def get_vacation_year_start(date_iso: str, basis: str) -> str:

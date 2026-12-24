@@ -1,4 +1,4 @@
-"""Port of src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts (11 cases).
+"""Port of src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts (12 cases).
 
 The TS queued the run, the roster and the journal_entries read; here they are rows (a booked run's vouchers are
 real salary_payment entries of the run) and the real builder and bank-account resolver run."""
@@ -10,6 +10,7 @@ from uuid import UUID
 import httpx
 import pytest
 from api.models.user import User
+from api.salary import salary_entries
 from api.tests.salary.conftest import anonymous, insert_employee, insert_line_item, insert_run, insert_run_employee, rename_table, salary_entry
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -60,9 +61,20 @@ async def test_returns_404_for_an_unknown_run(client: httpx.AsyncClient, company
   assert (await client.get(URL.format("00000000-0000-0000-0000-000000000001"))).status_code == 404
 
 
-async def test_returns_400_when_the_run_has_no_calculated_employees(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+async def test_returns_an_empty_preview_for_a_run_without_employees(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
   run_id = await calculated_run(session, user, company)
-  assert (await client.get(URL.format(run_id))).status_code == 400
+  res = await client.get(URL.format(run_id))
+  assert res.status_code == 200
+  # The shape the page renders as "no vouchers are posted".
+  assert res.json()["data"] == {"balanced": True, "salaryEntry": None, "avgifterEntry": None, "vacationEntry": None, "pensionEntry": None}
+
+
+async def test_returns_500_not_an_empty_preview_when_the_roster_read_fails(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  run_id = await calculated_run(session, user, company)
+  await rename_table(session, "salary_line_items")
+  res = await client.get(URL.format(run_id))
+  assert res.status_code == 500
+  assert res.json() == {"error": "Kunde inte läsa lönekörningens anställda"}
 
 
 async def test_returns_500_when_the_posted_voucher_lookup_fails_for_a_booked_run(
@@ -109,10 +121,10 @@ async def test_returns_the_actual_posted_verifikat_for_a_booked_run(client: http
   assert res.status_code == 200
   data = res.json()["data"]
   assert data["booked"] is True
-  assert (data["salaryEntry"]["description"], data["salaryEntry"]["voucher"], data["salaryEntry"]["journal_entry_id"]) == ("Lön 2026-07", "A-214", str(salary))
+  assert (data["salaryEntry"]["description"], data["salaryEntry"]["voucher"], data["salaryEntry"]["journal_entry_id"]) == ("Lön 2026-07", "A214", str(salary))
   assert (data["avgifterEntry"]["description"], data["avgifterEntry"]["voucher"], data["avgifterEntry"]["journal_entry_id"]) == (
     "Lön 2026-07: Arbetsgivaravgifter",
-    "A-215",
+    "A215",
     str(avgifter),
   )
   assert find(data["avgifterEntry"]["lines"], "2731")["credit_amount"] == 16073.84
@@ -194,3 +206,35 @@ class TestPreviewsTheBookingBuilder:
     assert data["avgifterEntry"] is None
     assert data["salaryEntry"]["balanced"] is True
     assert data["balanced"] is True
+
+
+async def test_previews_the_remeasurement_for_a_run_calculated_under_remeasure(
+  client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """Not in the TS test: the plan (salary.api.13) is faked, the route books its lines as the vacation voucher."""
+  asked: list[Any] = []
+  lines = [
+    {"account_number": "7290", "debit_amount": Decimal("1200.50"), "credit_amount": Decimal(0)},
+    {"account_number": "2920", "debit_amount": Decimal(0), "credit_amount": Decimal("1200.50")},
+  ]
+
+  async def plan(_session: Any, _company: Any, as_of: str, *, in_flight_run_id: str) -> dict[str, Any]:
+    asked.append((as_of, in_flight_run_id))
+    return {"ok": True, "data": {"lines": lines}}
+
+  monkeypatch.setattr(salary_entries, "plan_vacation_liability_remeasure", plan)
+  run_id = await calculated_run(session, user, company, payment_date="2026-07-24")
+  await session.execute(
+    text("UPDATE salary_runs SET calculation_params = calculation_params || CAST(:p AS jsonb) WHERE id = :r"),
+    {"p": '{"salary_vacation_liability_method": "remeasure"}', "r": run_id},
+  )
+  # The accrual on the row is not what a remeasure run books.
+  await roster(session, user, company, run_id, vacation_accrual=6000)
+  data = (await client.get(URL.format(run_id))).json()["data"]
+  assert asked == [("2026-07-24", str(run_id))]
+  assert (data["vacationEntry"]["description"], data["vacationEntry"]["balanced"]) == ("Lön 2026-07: Semesterlöneskuld", True)
+  assert [(li["account_number"], li["debit_amount"], li["credit_amount"]) for li in data["vacationEntry"]["lines"]] == [
+    ("7290", 1200.5, 0),
+    ("2920", 0, 1200.5),
+  ]
+  assert data["balanced"] is True

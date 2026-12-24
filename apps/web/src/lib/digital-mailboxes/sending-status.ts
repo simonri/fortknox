@@ -1,6 +1,13 @@
 // Web stub (PLAN 4.10, RULINGS 1) of Accounted's src/lib/digital-mailboxes/sending-status.ts (channels,
 // channels.api.06): DigitalMailboxSendingState and sendingStateOf, verbatim, for the Inkorg's mailbox row
-// (documents.api.06), pinned by sending-status.test.ts. The owner's port replaces it.
+// (documents.api.06), pinned by sending-status.test.ts, and the active senders for the salary run page
+// (salary.delta.01; the read goes through apiFetch). The owner's port replaces it.
+
+import {
+  DIGITAL_MAILBOX_PROVIDERS,
+  type DigitalMailboxProviderId,
+} from "@/lib/digital-mailboxes/types";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
  * Where the company's sending through a provider stands: active; pending,
@@ -33,3 +40,52 @@ export const DIGITAL_MAILBOX_PROVIDER_NAMES: Record<"kivra" | "billo", string> =
     kivra: "Kivra",
     billo: "Billo",
   };
+
+interface ProviderStatusEntry {
+  available?: { send?: unknown } | null;
+  connection?: { send_state?: unknown } | null;
+}
+
+/**
+ * The providers this company sends through: the deployment can send through
+ * the provider (available.send) and the company activated itself as a sender
+ * (connection.send_state 'active'). In provider order. Anything that is not
+ * the route's answer reads as none, so a failed read offers no mailbox
+ * channel instead of one the server would refuse.
+ */
+export function activeSendingProviders(
+  body: unknown,
+): DigitalMailboxProviderId[] {
+  if (!body || typeof body !== "object") return [];
+  const providers = (body as { data?: { providers?: unknown } }).data
+    ?.providers;
+  if (!providers || typeof providers !== "object") return [];
+  return DIGITAL_MAILBOX_PROVIDERS.filter((id) => {
+    const entry = (
+      providers as Record<string, ProviderStatusEntry | undefined>
+    )[id];
+    return (
+      entry?.available?.send === true &&
+      entry.connection?.send_state === "active"
+    );
+  });
+}
+
+type FetchLike = (input: string) => Promise<Response>;
+
+/**
+ * Read GET /digital-mailboxes once. Never throws: a refused or failed
+ * read (offline, a role without access) is no active provider, and email
+ * stays the channel.
+ */
+export async function fetchActiveSendingProviders(
+  fetchImpl: FetchLike = apiFetch,
+): Promise<DigitalMailboxProviderId[]> {
+  try {
+    const response = await fetchImpl("/digital-mailboxes");
+    if (!response.ok) return [];
+    return activeSendingProviders(await response.json());
+  } catch {
+    return [];
+  }
+}

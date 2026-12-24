@@ -10,8 +10,6 @@ POST   /salary/runs/{id}/lines      add a manual payslip line (lines/route.ts)
 PATCH  /salary/runs/{id}/lines/{line_id}, DELETE the same: edit or remove a manual line (lines/[lineId]/route.ts)
 """
 
-import re
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -24,26 +22,31 @@ from api.accounts.ops import LedgerOperationContext
 from api.agent import service as operations
 from api.common.api_schemas.salary import CreateSalaryLineItemSchema, UpdateSalaryLineItemSchema
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response_from_code
+from api.common.js_error import UNDEFINED
 from api.common.js_json import json_parse
-from api.common.observability.redact import iso_string
-from api.common.port_stub import PortStub
 from api.common.route_context import RouteContext, with_route_context
 from api.common.sparse_patch import sparse_patch_body
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
+from api.companies.org_number import company_redovisare
 from api.money import from_double, to_double
 from api.salary import payslip_lines, run_status_recall
+from api.salary.calculation_state import roster_rows_without_calculation, run_calculation_state
+from api.salary.delete_run import delete_draft_salary_run
+from api.salary.mark_paid import mark_salary_run_paid
+from api.salary.payment_endpoints import payment_date_ahead_confirmed
 from api.salary.personnummer import mask_employee_for_response
 from api.salary.router import router
 from api.salary.rows import attempt, json_row, json_rows, update_returning
-from api.skatteverket import service as skatteverket
+from api.salary.update_run import update_draft_salary_run
 
 RUN_NOT_FOUND = "Lönekörning hittades inte"
-ONLY_DRAFTS = "Kan bara redigera utkast"
+NOT_DRAFT = "Lönekörningen måste vara i utkaststatus"
 
-_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_SERIES = re.compile(r"[A-Z]")
+_RUN_ID = {"run_id": "SALARY_RUN_NOT_FOUND"}
+_RUN_LINE = {**_RUN_ID, "line_id": "SALARY_LINE_NOT_FOUND"}
 
 
 def _error(message: Any, status: int) -> JSONResponse:
@@ -52,13 +55,16 @@ def _error(message: Any, status: int) -> JSONResponse:
 
 async def _run_employees_with_embeds(ctx: RouteContext, run_id: str) -> Any:
   """`salary_run_employees.select('*, employee:employees(id, first_name, last_name, personnummer, employment_type,
-  default_dimensions), line_items:salary_line_items(*)')` ordered by created_at."""
+  default_dimensions, f_skatt_status, salary_type, monthly_salary, hourly_rate, employment_degree, fora_fok_id),
+  line_items:salary_line_items(*)')` ordered by created_at."""
   return await attempt(
     ctx.session,
     """
       SELECT to_jsonb(sre) || jsonb_build_object(
         'employee', (SELECT jsonb_build_object('id', e.id, 'first_name', e.first_name, 'last_name', e.last_name,
-                       'personnummer', e.personnummer, 'employment_type', e.employment_type, 'default_dimensions', e.default_dimensions)
+                       'personnummer', e.personnummer, 'employment_type', e.employment_type, 'default_dimensions', e.default_dimensions,
+                       'f_skatt_status', e.f_skatt_status, 'salary_type', e.salary_type, 'monthly_salary', e.monthly_salary,
+                       'hourly_rate', e.hourly_rate, 'employment_degree', e.employment_degree, 'fora_fok_id', e.fora_fok_id)
                      FROM employees e WHERE e.id = sre.employee_id),
         'line_items', coalesce((SELECT jsonb_agg(to_jsonb(li) ORDER BY li.sort_order, li.created_at, li.id)
                                 FROM salary_line_items li WHERE li.salary_run_employee_id = sre.id), '[]'::jsonb)
@@ -72,7 +78,7 @@ async def _run_employees_with_embeds(ctx: RouteContext, run_id: str) -> Any:
 
 
 @router.get("/salary/runs/{run_id}", summary="One salary run with its employees", response_model=None)
-@with_route_context("salary.runs.get")
+@with_route_context("salary.runs.get", uuid_params=_RUN_ID)
 async def get_run(ctx: RouteContext, run_id: str) -> Response:
   found = await attempt(
     ctx.session, "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
@@ -82,7 +88,13 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
   run = json_row(found.rows[0])
 
   employees_result = await _run_employees_with_embeds(ctx, run_id)
-  settings_result = await attempt(ctx.session, "SELECT org_number, entity_type FROM company_settings WHERE company_id = :c", {"c": ctx.company_id})
+  # Skatteverket's arbetsgivare id for the AGI. A number that does not convert leaves the page without one, logged: the
+  # AGI answers that itself.
+  arbetsgivare: str | None = None
+  try:
+    arbetsgivare = await company_redovisare(ctx.session, ctx.company_id)
+  except Exception as err:
+    ctx.log.warning("arbetsgivare id unavailable", error=str(err))
 
   previous_run: dict[str, Any] | None = None
   prev = await attempt(
@@ -126,16 +138,6 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
 
   if employees_result.error is not None:
     return _error(f"Kunde inte läsa anställda för lönekörningen: {get_error_message(employees_result.error)}", 500)
-
-  settings = json_row(settings_result.rows[0]) if settings_result.error is None and settings_result.rows else None
-  arbetsgivare: str | None = None
-  if settings and settings.get("org_number") and settings.get("entity_type"):
-    try:
-      arbetsgivare = skatteverket.format_redovisare(settings["org_number"], settings["entity_type"])
-    except PortStub:
-      raise
-    except Exception:
-      arbetsgivare = None
 
   delivery_rows = json_rows(deliveries) if deliveries.error is None else []
   latest_by_employee: dict[str, str] = {}
@@ -185,97 +187,120 @@ def _jsonb_row(value: Any) -> dict[str, Any]:
 
 
 @router.patch("/salary/runs/{run_id}", summary="Update a draft salary run", response_model=None)
-@with_route_context("salary.runs.update", require_write=True)
+@with_route_context("salary.runs.update", require_write=True, uuid_params=_RUN_ID)
 async def update_run(request: Request, ctx: RouteContext, run_id: str) -> Response:
-  found = await attempt(
-    ctx.session,
-    "SELECT id, status, payment_date, period_year, period_month FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
-    {"id": run_id, "c": ctx.company_id},
-  )
-  if found.error is not None or len(found.rows) != 1:
-    return _error(RUN_NOT_FOUND, 404)
-  if found.rows[0]["status"] != "draft":
-    return _error(ONLY_DRAFTS, 400)
-
-  # request.json() throwing on a malformed body: the wrapper's generic envelope, as in the TS.
-  body = json_parse(await request.body())
+  try:
+    body = json_parse(await request.body())
+  except ValueError:
+    body = None
   if not isinstance(body, dict):
     return _error("Ogiltig förfrågan", 400)
-  updates = {field: body[field] for field in ("payment_date", "voucher_series", "notes") if field in body}
-  if "payment_date" in updates and (not isinstance(updates["payment_date"], str) or not _ISO_DATE.fullmatch(updates["payment_date"])):
-    return _error("Ogiltigt datum (ÅÅÅÅ-MM-DD)", 400)
-  if "voucher_series" in updates and (not isinstance(updates["voucher_series"], str) or not _SERIES.fullmatch(updates["voucher_series"])):
-    return _error("Verifikationsserie måste vara en bokstav A-Z", 400)
-  notes = updates.get("notes")
-  if "notes" in updates and notes is not None and (not isinstance(notes, str) or len(notes.encode("utf-16-le")) // 2 > 2000):
-    return _error("Anteckningen får vara högst 2000 tecken", 400)
-
-  updated = await update_returning(ctx.session, "salary_runs", updates, {"id": run_id, "company_id": ctx.company_id, "status": "draft"})
-  if updated.error is not None:
-    return _error(get_error_message(updated.error), 500)
-  if not updated.rows:
-    return _error(ONLY_DRAFTS, 400)
-
-  if "payment_date" in updates:
-    # A changed payment date changes the tax table year and the payment-date rules: the calculations are stale.
-    cleared = await attempt(
-      ctx.session,
-      "UPDATE salary_run_employees SET calculation_breakdown = NULL WHERE salary_run_id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
-      {"id": run_id, "c": ctx.company_id},
-    )
-    if cleared.error is not None:
-      return _error(get_error_message(cleared.error), 500)
-
-  return JSONResponse({"data": json_rows(updated)[0]})
+  # Only these three fields reach the service, which holds the value rules, the draft-only guard, the optimistic lock
+  # and the calculation clear, shared with the v1 PATCH and the MCP update tool.
+  patch = {field: body[field] for field in ("payment_date", "voucher_series", "notes") if field in body}
+  result = await update_draft_salary_run(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, patch=patch, columns="*")
+  if result["ok"]:
+    return JSONResponse({"data": result["data"]["row"]})
+  details = result.get("details")
+  if result["code"] == "INTERNAL_ERROR":
+    ctx.log.error("salary run update failed", error=(details or {}).get("message"), salaryRunId=run_id)
+    return _error("Lönekörningen kunde inte uppdateras", 500)
+  message_sv = (details or {}).get("message_sv")
+  return error_response_from_code(
+    result["code"],
+    ctx.log,
+    request_id=ctx.request_id,
+    details=UNDEFINED if details is None else details,
+    message_sv=message_sv,
+    message_en=details["message"] if details and message_sv else None,
+  )
 
 
 @router.delete("/salary/runs/{run_id}", summary="Delete a draft salary run", response_model=None)
-@with_route_context("salary.runs.delete", require_write=True)
+@with_route_context("salary.runs.delete", require_write=True, uuid_params=_RUN_ID)
 async def delete_run(ctx: RouteContext, run_id: str) -> Response:
-  found = await attempt(
-    ctx.session, "SELECT id, status FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
-  )
-  if found.error is not None or len(found.rows) != 1:
-    return _error(RUN_NOT_FOUND, 404)
-  if found.rows[0]["status"] != "draft":
-    return _error("Bara utkast kan raderas. En bokförd lönekörning måste vändas (storno).", 400)
-  deleted = await attempt(
-    ctx.session, "DELETE FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
-  )
-  if deleted.error is not None:
-    return _error(get_error_message(deleted.error), 500)
-  return JSONResponse({"data": {"id": run_id, "deleted": True}})
+  result = await delete_draft_salary_run(ctx.session, company_id=ctx.company_id, salary_run_id=run_id)
+  if result["ok"]:
+    return JSONResponse({"data": {"id": run_id, "deleted": True}})
+  match result["code"]:
+    case "SALARY_RUN_NOT_FOUND":
+      return _error(RUN_NOT_FOUND, 404)
+    case "DB_ERROR":
+      return _error(get_error_message(result["error"]), 500)
+    case _:
+      # Not a draft, or it left draft (or got a verifikat) after the check.
+      return _error("Bara utkast kan raderas. En bokförd lönekörning måste vändas (storno).", 400)
 
 
 @router.post("/salary/runs/{run_id}/review", summary="Send a draft run to review", response_model=None)
 @with_route_context("salary.run.review", require_write=True)
 async def review_run(ctx: RouteContext, run_id: str) -> Response:
-  # The TS read relied on RLS for the company; here the read is scoped explicitly (PLAN §4.2). The error was not read.
-  employees = await attempt(
+  """draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,
+  the rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one
+  would be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal."""
+  scope = {"id": run_id, "c": ctx.company_id}
+  drafts = await attempt(
     ctx.session,
-    "SELECT e.first_name, e.last_name, e.f_skatt_status FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
-    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.company_id = :c",
-    {"id": run_id, "c": ctx.company_id},
+    "SELECT id, status, calculation_params FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND status = 'draft'",
+    scope,
   )
+  if drafts.error is not None or not drafts.rows:
+    return _error(NOT_DRAFT, 400)
+
+  # The error was not read: a failed roster read is an empty roster.
+  roster_result = await attempt(
+    ctx.session,
+    "SELECT sre.employee_id::text AS employee_id, sre.calculation_breakdown, e.first_name, e.last_name, e.f_skatt_status "
+    + "FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
+    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.company_id = :c ORDER BY sre.created_at, sre.ctid",
+    scope,
+  )
+  roster = [dict(r) for r in roster_result.rows] if roster_result.error is None else []
+
+  state = run_calculation_state(drafts.rows[0], roster)
+  if state == "not_calculated":
+    return error_response_from_code(
+      "SALARY_RUN_NOT_CALCULATED",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv="Lönekörningen är inte beräknad: beräkna den innan den skickas till granskning.",
+      message_en="The run has not been calculated: calculate it before sending it for review.",
+    )
+  if state == "stale":
+    names = [f"{r['first_name'] or ''} {r['last_name'] or ''}".strip() or r["employee_id"] for r in roster_rows_without_calculation(roster)]
+    listed = ", ".join(names)
+    return error_response_from_code(
+      "SALARY_RUN_NOT_CALCULATED",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv=f"Beräkningen är inte aktuell för {listed}: beräkna om lönekörningen innan den skickas till granskning.",
+      message_en=f"The calculation is out of date for {listed}: recalculate the run before sending it for review.",
+      details={"employees": names},
+    )
+
   warnings = [
-    f"{emp['first_name']} {emp['last_name']}: F-skatt ej verifierad: 30% skatteavdrag och fulla avgifter tillämpas (f-skatt.md)"
-    for emp in (employees.rows if employees.error is None else [])
-    if emp.get("f_skatt_status") == "not_verified"
+    f"{r['first_name']} {r['last_name']}: F-skatt ej verifierad: 30% skatteavdrag och fulla avgifter tillämpas (f-skatt.md)"
+    for r in roster
+    if r["f_skatt_status"] == "not_verified"
   ]
+  # Optimistic lock on status='draft': a concurrent step that advanced the run since the read fails this write.
   updated = await update_returning(ctx.session, "salary_runs", {"status": "review"}, {"id": run_id, "company_id": ctx.company_id, "status": "draft"})
   if updated.error is not None or len(updated.rows) != 1:
-    return _error("Lönekörningen måste vara i utkaststatus", 400)
+    return _error(NOT_DRAFT, 400)
   body: dict[str, Any] = {"data": json_rows(updated)[0]}
   if warnings:
     body["warnings"] = warnings
   return JSONResponse(body)
 
 
-def _registry_failure(code: str) -> JSONResponse:
+def _line_failure(result: dict[str, Any]) -> JSONResponse:
+  """A line rule names its own Swedish reason (details.message); the registry text alone only says the request was
+  invalid."""
+  code = result["code"]
   entry = get_error_entry(code)
-  return JSONResponse(
-    {"error": entry.message_sv if entry is not None else "Något gick fel", "code": code}, status_code=entry.http_status if entry is not None else 500
-  )
+  reason = (result.get("details") or {}).get("message")
+  fallback = entry.message_sv if entry is not None else "Något gick fel"
+  return JSONResponse({"error": reason if isinstance(reason, str) else fallback, "code": code}, status_code=entry.http_status if entry is not None else 500)
 
 
 @router.post("/salary/runs/{run_id}/lines", summary="Add a manual payslip line", response_model=None)
@@ -290,12 +315,12 @@ async def create_line(request: Request, ctx: RouteContext, run_id: str) -> Respo
     ctx.session, company_id=ctx.company_id, salary_run_id=run_id, target={"salaryRunEmployeeId": sre_id}, body=body
   )
   if not result["ok"]:
-    return _registry_failure(result["code"])
+    return _line_failure(result)
   return JSONResponse({"data": result["data"]}, status_code=201)
 
 
 @router.patch("/salary/runs/{run_id}/lines/{line_id}", summary="Update a manual payslip line", response_model=None)
-@with_route_context("salary.run.line.update", require_write=True)
+@with_route_context("salary.run.line.update", require_write=True, uuid_params=_RUN_LINE)
 async def update_line(request: Request, ctx: RouteContext, run_id: str, line_id: str) -> Response:
   try:
     patch = await validate_body(request, sparse_patch_body(UpdateSalaryLineItemSchema), log=ctx.log, operation="salary.run.line.update")
@@ -305,16 +330,16 @@ async def update_line(request: Request, ctx: RouteContext, run_id: str, line_id:
     return _error("Inget att uppdatera", 400)
   result = await payslip_lines.update_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, line_id=line_id, patch=patch)
   if not result["ok"]:
-    return _registry_failure(result["code"])
+    return _line_failure(result)
   return JSONResponse({"data": result["data"]})
 
 
 @router.delete("/salary/runs/{run_id}/lines/{line_id}", summary="Delete a manual payslip line", response_model=None)
-@with_route_context("salary.run.line.delete", require_write=True)
+@with_route_context("salary.run.line.delete", require_write=True, uuid_params=_RUN_LINE)
 async def delete_line(ctx: RouteContext, run_id: str, line_id: str) -> Response:
   result = await payslip_lines.delete_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, line_id=line_id)
   if not result["ok"]:
-    return _registry_failure(result["code"])
+    return _line_failure({"code": result["code"]})
   return JSONResponse({"data": {"deleted": True}})
 
 
@@ -346,13 +371,12 @@ async def unapprove_run(ctx: RouteContext, run_id: str) -> Response:
 
 @router.post("/salary/runs/{run_id}/paid", summary="Mark an approved run as paid", response_model=None)
 @with_route_context("salary.run.paid", require_write=True)
-async def mark_run_paid(ctx: RouteContext, run_id: str) -> Response:
-  updated = await update_returning(
-    ctx.session,
-    "salary_runs",
-    {"status": "paid", "paid_at": iso_string(datetime.now(UTC))},
-    {"id": run_id, "company_id": ctx.company_id, "status": "approved"},
+async def mark_run_paid(request: Request, ctx: RouteContext, run_id: str) -> Response:
+  """approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run
+  page's answer to "Har lönen redan betalats ut?" when the payment date has not come yet (crm#1216)."""
+  outcome = await mark_salary_run_paid(
+    ctx.session, company_id=ctx.company_id, salary_run_id=run_id, confirm_payment_date_ahead=await payment_date_ahead_confirmed(request)
   )
-  if updated.error is not None or len(updated.rows) != 1:
-    return _error("Lönekörningen måste vara godkänd", 400)
-  return JSONResponse({"data": json_rows(updated)[0]})
+  if not outcome["ok"]:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return JSONResponse({"data": outcome["data"]})

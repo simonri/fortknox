@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/book-run.test.ts (22 cases): the shared salary-run booking orchestration (the
+"""Port of src/lib/salary/__tests__/book-run.test.ts (46 cases): the shared salary-run booking orchestration (the
 book route's core) and the advance-walk of the book_salary_run pending-operation executor (MCP
 gnubok_book_salary_run).
 
@@ -16,10 +16,22 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
+from api.common.dates import today_iso_stockholm
 from api.models.user import User
 from api.salary import book_run
 from api.salary.rows import sqlstate
-from api.tests.salary.conftest import insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, journal_entry_ids, refuse, row
+from api.tests.salary.conftest import (
+  insert_employee,
+  insert_line_item,
+  insert_row,
+  insert_run,
+  insert_run_employee,
+  journal_entry_ids,
+  make_company,
+  refuse,
+  row,
+  salary_entry,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -171,6 +183,10 @@ async def book(session: AsyncSession, user: User, company: UUID, run_id: UUID, l
   return await book_run.book_paid_salary_run(session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=log)
 
 
+async def preview(session: AsyncSession, company: UUID, run_id: UUID) -> dict[str, Any]:
+  return await book_run.preview_paid_salary_run_booking(session, company_id=company, salary_run_id=str(run_id))
+
+
 async def advance(session: AsyncSession, user: User, company: UUID, run_id: UUID, log: RecordingLog) -> dict[str, Any]:
   return await book_run.advance_and_book_salary_run(session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=log)
 
@@ -239,14 +255,40 @@ class TestAdvanceAndBookSalaryRun:
     assert posting["calls"] == []
     assert "salary_run.booked" in types(emitted)
 
+  async def test_needs_no_bank_details_for_an_employee_with_nothing_to_pay_out(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], entries: list[str]
+  ) -> None:
+    run_id = await make_run(session, user, company)
+    await add_employee(session, user, company, run_id, {"clearing_number": None, "bank_account_number": None}, net_salary=0, tax_withheld=0)
+    result = await advance(session, user, company, run_id, log)
+    assert result["ok"] is True, result
+    assert result["data"]["warnings"] == []
+
+  async def test_announces_the_approval_once_the_run_is_booked_before_salary_run_booked(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], entries: list[str], emitted: list[dict[str, Any]]
+  ) -> None:
+    run_id = await make_run(session, user, company)
+    await add_employee(session, user, company, run_id)
+    result = await advance(session, user, company, run_id, log)
+    assert result["ok"] is True, result
+    assert types(emitted) == ["salary_run.approved", "salary_run.booked"]
+
 
 class TestBookPaidSalaryRun:
-  async def test_requires_the_run_to_be_in_paid_status(
+  async def test_answers_not_paid_with_the_current_status(
     self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any]
   ) -> None:
     run_id = await make_run(session, user, company, status="approved")
     result = await book(session, user, company, run_id, log)
-    assert (result["ok"], result["code"], result["details"]) == (False, "SALARY_RUN_NOT_CALCULATED", {"reason": "must_be_paid_status"})
+    assert (result["ok"], result["code"], result["details"]) == (False, "SALARY_RUN_BOOK_NOT_PAID", {"current_status": "approved"})
+
+  async def test_answers_not_found_for_a_run_outside_the_company(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    other_company = await make_company(session, user, name="Annat AB", active=False)
+    result = await book(session, user, other_company, run_id, log)
+    assert (result["ok"], result["code"]) == (False, "SALARY_RUN_NOT_FOUND")
 
   async def test_books_a_paid_run_and_returns_the_entry_ids(
     self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], entries: list[str]
@@ -260,6 +302,66 @@ class TestBookPaidSalaryRun:
     assert fakes["ytd"] == [{"company_id": company, "salary_run_id": str(run_id)}]
     assert len(posting["calls"]) == 1
     assert posting["calls"][0]["calculation_params"] == {"slpRate": 0.2426}
+
+
+class TestPreviewPaidSalaryRunBooking:
+  async def test_previews_the_verifikationer_the_booking_would_post(
+    self, session: AsyncSession, user: User, company: UUID, fakes: dict[str, Any], posting: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    await add_employee(session, user, company, run_id)
+    result = await preview(session, company, run_id)
+    assert result["ok"] is True, result
+    assert {k: v for k, v in result["data"].items() if k != "note"} == {
+      "id": str(run_id),
+      "would_advance_status_from": "paid",
+      "would_advance_status_to": "booked",
+      "nollkorning": False,
+      "would_post_entries": ["salary (gross + tax withholding + net payment)", "arbetsgivaravgifter"],
+    }
+    assert (fakes["claims"], posting["calls"]) == ([], [])
+    assert (await row(session, "salary_runs", run_id))["status"] == "paid"
+
+  async def test_answers_not_paid_like_the_booking_does(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await make_run(session, user, company)
+    result = await preview(session, company, run_id)
+    assert result == {"ok": False, "code": "SALARY_RUN_BOOK_NOT_PAID", "details": {"current_status": "review"}}
+
+  async def test_previews_the_vacation_accrual_and_the_pension_provision(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    _, sre = await add_employee(session, user, company, run_id, vacation_accrual=3600)
+    await insert_line_item(session, company, sre, item_type="gross_deduction_pension", amount=-1000, is_gross_deduction=True)
+    assert (await preview(session, company, run_id))["data"]["would_post_entries"][-2:] == ["vacation accrual", "pension provision and SLP"]
+
+  async def test_previews_a_nollkorning_without_verifikat(self, session: AsyncSession, user: User, company: UUID) -> None:
+    result = await preview(session, company, await make_run(session, user, company, status="paid", **ZERO))
+    assert (result["data"]["nollkorning"], result["data"]["would_post_entries"]) == (True, [])
+
+
+class TestARunWhoseOnlyAmountIsAFormansvarde:
+  """crm#1596: nothing is paid, withheld or expensed, so there is no salary voucher, but the avgifter on the benefit
+  are booked and the run is no nollkörning."""
+
+  async def _run(self, session: AsyncSession, user: User, company: UUID) -> UUID:
+    run_id = await make_run(session, user, company, status="paid", total_gross=0, total_tax=0, total_net=0, total_avgifter=Decimal("93.95"))
+    _, sre = await add_employee(session, user, company, run_id, gross_salary=0, tax_withheld=0, net_salary=0, avgifter_amount=Decimal("93.95"))
+    await insert_line_item(session, company, sre, item_type="benefit_other", amount=299)
+    return run_id
+
+  async def test_books_the_avgifter_voucher_alone_and_leaves_salary_entry_id_unset(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], entries: list[str]
+  ) -> None:
+    run_id = await self._run(session, user, company)
+    posting["result"] = {"salaryEntry": None, "avgifterEntry": {"id": entries[1]}, "vacationEntry": None, "pensionEntry": None}
+    result = await book(session, user, company, run_id, log)
+    assert result["ok"] is True, result
+    assert (result["data"]["entryIds"], result["data"]["nollkorning"], result["data"]["salaryVoucherNumber"]) == ([entries[1]], False, None)
+    stored = await row(session, "salary_runs", run_id)
+    assert (stored["status"], str(stored["avgifter_entry_id"]), stored["salary_entry_id"]) == ("booked", entries[1], None)
+
+  async def test_previews_only_the_arbetsgivaravgifter_verifikat(self, session: AsyncSession, user: User, company: UUID) -> None:
+    result = await preview(session, company, await self._run(session, user, company))
+    assert (result["data"]["nollkorning"], result["data"]["would_post_entries"]) == (False, ["arbetsgivaravgifter"])
 
 
 class TestBookPaidSalaryRunUtlagg:
@@ -480,3 +582,214 @@ class TestSalaryRunBookingClaim:
     result = await advance(session, user, company, run_id, log)
     assert result == {"ok": False, "code": "SALARY_RUN_BOOKING_IN_PROGRESS"}
     assert posting["calls"] == []
+
+
+class TestAdvanceWalkThatDoesNotComplete:
+  """book-run.test.ts "a booking that does not complete" (4 cases): the walk is undone unless the ledger holds the run."""
+
+  async def _state(self, session: AsyncSession, run_id: UUID) -> tuple[Any, ...]:
+    stored = await row(session, "salary_runs", run_id)
+    return stored["status"], stored["paid_at"], stored["approved_by"], stored["booking_claim_id"]
+
+  async def test_hands_a_walked_run_back_to_review_and_announces_no_approval(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], emitted: list[dict[str, Any]]
+  ) -> None:
+    run_id = await make_run(session, user, company)
+    await add_employee(session, user, company, run_id)
+    posting["error"] = RuntimeError("Journal entry is not balanced")
+    with pytest.raises(RuntimeError, match="not balanced"):
+      await advance(session, user, company, run_id, log)
+    assert await self._state(session, run_id) == ("review", None, None, None)
+    assert "salary_run.approved" not in types(emitted)
+
+  async def test_hands_an_approved_run_back_to_approved_keeping_its_approver(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="approved", approved_by=user.id, total_net=23500)
+    eid, sre = await add_employee(session, user, company, run_id, net_salary=23500)
+    await link_claim(session, user, company, eid, sre, Decimal(500), status="paid")
+    result = await advance(session, user, company, run_id, log)
+    assert (result["ok"], result["code"]) == (False, "SALARY_RUN_EXPENSE_CLAIM_NOT_OPEN")
+    assert posting["calls"] == []
+    assert await self._state(session, run_id) == ("approved", None, user.id, None)
+
+  async def test_keeps_the_run_paid_when_a_voucher_of_it_is_in_the_ledger(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="approved")
+    await add_employee(session, user, company, run_id)
+
+    async def post_then_fail(s: AsyncSession, run: dict[str, Any]) -> None:
+      await salary_entry(s, company, user.id, run_id, [("7210", 30000, 0), ("1930", 0, 30000)])
+
+    posting["hook"] = post_then_fail
+    posting["error"] = RuntimeError("transient")
+    with pytest.raises(RuntimeError, match="transient"):
+      await advance(session, user, company, run_id, log)
+    assert (await self._state(session, run_id))[0] == "paid"
+
+  async def test_never_moves_a_run_that_was_already_paid(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    await add_employee(session, user, company, run_id)
+    posting["error"] = RuntimeError("period locked")
+    with pytest.raises(RuntimeError, match="period locked"):
+      await advance(session, user, company, run_id, log)
+    assert (await self._state(session, run_id))[0] == "paid"
+
+
+class TestBookingRefusalsBeforeAnyWrite:
+  LOCKED = {"locked": True, "reason": "period_is_closed", "fiscal_period_id": "fp-1"}
+
+  @pytest.fixture
+  def locked(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    asked: list[str] = []
+
+    async def fake(session: AsyncSession, company_id: Any, day: str) -> dict[str, Any]:
+      asked.append(day)
+      return self.LOCKED
+
+    monkeypatch.setattr(book_run.public_v1, "check_period_lock", fake)
+    return asked
+
+  async def test_refuses_a_locked_payment_date_for_both_doors_before_any_status_moves(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], locked: list[str]
+  ) -> None:
+    details = {"reason": "period_is_closed", "fiscal_period_id": "fp-1", "payment_date": "2026-06-25"}
+    paid = await make_run(session, user, company, status="paid")
+    review = await make_run(session, user, company, period_year=2025, payment_date="2026-06-25")
+    await add_employee(session, user, company, review)
+    for result in (await book(session, user, company, paid, log), await advance(session, user, company, review, log)):
+      assert (result["ok"], result["code"], result["details"]) == (False, "PERIOD_LOCKED", details)
+    assert (await row(session, "salary_runs", review))["status"] == "review"
+    assert (fakes["claims"], posting["calls"]) == ([], [])
+
+  async def test_books_a_nollkorning_without_asking_about_the_period(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], locked: list[str]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid", **ZERO)
+    result = await book(session, user, company, run_id, log)
+    assert (result["ok"], result["data"]["nollkorning"], result["data"]["salaryVoucherNumber"]) == (True, True, None)
+    assert locked == []
+
+  async def test_refuses_a_draft_that_was_never_calculated(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any]
+  ) -> None:
+    run_id = await insert_run(session, company, user.id, status="draft")
+    result = await advance(session, user, company, run_id, log)
+    assert (result["ok"], result["code"], result["details"]) == (False, "SALARY_RUN_NOT_CALCULATED", {"employees": []})
+
+
+class TestPaymentDateStillAhead:
+  """crm#1216: the salary verifikat credits the net pay to the bank account on the payment date, so a date still ahead
+  needs the caller's confirmation at every door before anything moves."""
+
+  AHEAD = "2999-12-31"
+
+  async def test_book_refuses_without_the_confirmation_before_claiming_or_posting(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid", payment_date=self.AHEAD)
+    result = await book(session, user, company, run_id, log)
+    details = {"payment_date": self.AHEAD, "today": today_iso_stockholm()}
+    assert result == {"ok": False, "code": "SALARY_RUN_PAYMENT_DATE_AHEAD_UNCONFIRMED", "details": details}
+    assert (fakes["claims"], posting["calls"]) == ([], [])
+
+  async def test_the_preview_answers_the_same_refusal(self, session: AsyncSession, user: User, company: UUID) -> None:
+    result = await preview(session, company, await make_run(session, user, company, status="paid", payment_date=self.AHEAD))
+    assert (result["ok"], result["code"]) == (False, "SALARY_RUN_PAYMENT_DATE_AHEAD_UNCONFIRMED")
+
+  async def test_books_a_confirmed_run_on_its_payment_date(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], entries: list[str]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid", payment_date=self.AHEAD)
+    await add_employee(session, user, company, run_id)
+    result = await book_run.book_paid_salary_run(
+      session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=log, confirm_payment_date_ahead=True
+    )
+    assert result["ok"] is True, result
+    assert [call["payment_date"] for call in posting["calls"]] == [self.AHEAD]
+
+  async def test_needs_no_confirmation_for_a_run_with_nothing_paid_out(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid", payment_date=self.AHEAD, **ZERO)
+    result = await book(session, user, company, run_id, log)
+    assert (result["ok"], result["data"]["nollkorning"]) == (True, True)
+
+  async def test_the_walk_refuses_without_the_confirmation_before_any_status_moves(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any]
+  ) -> None:
+    run_id = await make_run(session, user, company, payment_date=self.AHEAD)
+    await add_employee(session, user, company, run_id)
+    result = await advance(session, user, company, run_id, log)
+    assert (result["ok"], result["code"]) == (False, "SALARY_RUN_PAYMENT_DATE_AHEAD_UNCONFIRMED")
+    assert (await row(session, "salary_runs", run_id))["status"] == "review"
+    assert posting["calls"] == []
+
+  async def test_the_walk_takes_a_confirmed_run_through_to_booked(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], entries: list[str]
+  ) -> None:
+    run_id = await make_run(session, user, company, payment_date=self.AHEAD)
+    await add_employee(session, user, company, run_id)
+    result = await book_run.advance_and_book_salary_run(
+      session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=log, confirm_payment_date_ahead=True
+    )
+    assert result["ok"] is True, result
+    assert len(posting["calls"]) == 1
+    assert (await row(session, "salary_runs", run_id))["status"] == "booked"
+
+
+class TestPersonnelCategoryStamp:
+  """The booking stamps each roster row with the category it posts with, before anything is posted, so a booked run's
+  Lönejournal keeps the category its verifikat was booked with."""
+
+  async def test_stamps_every_roster_row_then_posts_with_the_same_category(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], entries: list[str]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    categories = ["arbetare", "tjansteman", "arbetare"]
+    pnrs = ["190203040000", "199001011234", "198506159876"]
+    rows = [
+      (await add_employee(session, user, company, run_id, {"personnel_category": c, "personnummer": p}))[1] for c, p in zip(categories, pnrs, strict=True)
+    ]
+    seen: list[str] = []
+
+    async def observe(s: AsyncSession, run: dict[str, Any]) -> None:
+      seen.extend([(await row(s, "salary_run_employees", sre))["personnel_category"] for sre in rows])
+
+    posting["hook"] = observe
+    assert (await book(session, user, company, run_id, log))["ok"] is True
+    assert seen == categories
+    assert [e["personnel_category"] for e in posting["calls"][0]["employees"]] == categories
+
+  async def test_stops_before_posting_when_the_stamp_fails_and_hands_the_claim_back(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], posting: dict[str, Any], emitted: list[dict[str, Any]]
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    await add_employee(session, user, company, run_id)
+    await refuse(session, "salary_run_employees", "BEFORE UPDATE", "stamp failed")
+    result = await book(session, user, company, run_id, log)
+    assert (result["ok"], result["code"]) == (False, "SALARY_RUN_BOOK_FAILED")
+    assert (posting["calls"], emitted) == ([], [])
+    stored = await row(session, "salary_runs", run_id)
+    assert (stored["status"], stored["booking_claim_id"], stored["booking_claimed_at"]) == ("paid", None, None)
+
+  async def test_stamps_a_roster_row_whose_employee_has_no_category_as_tjansteman(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any], entries: list[str], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    run_id = await make_run(session, user, company, status="paid")
+    _, sre = await add_employee(session, user, company, run_id, {"personnel_category": "arbetare"})
+    load_roster = book_run._load_roster
+
+    # employees.personnel_category is NOT NULL: the roster read is where a missing one can come from.
+    async def without_category(s: AsyncSession, company_id: Any, salary_run_id: str) -> dict[str, Any]:
+      loaded = await load_roster(s, company_id, salary_run_id)
+      for loaded_row in loaded["data"]:
+        loaded_row["employee"]["personnel_category"] = None
+      return loaded
+
+    monkeypatch.setattr(book_run, "_load_roster", without_category)
+    assert (await book(session, user, company, run_id, log))["ok"] is True
+    assert (await row(session, "salary_run_employees", sre))["personnel_category"] == "tjansteman"

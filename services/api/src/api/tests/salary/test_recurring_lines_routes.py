@@ -1,4 +1,4 @@
-"""Ports of src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts (13 cases) and
+"""Ports of src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts (20 cases) and
 recurring-lines/[lineId]/__tests__/route.test.ts (13 cases).
 
 Queued answers become rows; a queued write error is a trigger raising that SQLSTATE (the real NO ACTION foreign key
@@ -122,6 +122,69 @@ class TestCreateRecurringLine:
     eid = await insert_employee(session, company, user.id)
     await refuse(session, "employee_recurring_lines", when="BEFORE INSERT", message="connection failure", errcode="08006")
     assert (await client.post(f"/salary/employees/{eid}/recurring-lines", json=VALID_LINE)).status_code == 500
+
+  async def test_a_malformed_id_is_the_route_s_404(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id)
+    assert (await client.get("/salary/employees/emp-1/recurring-lines")).status_code == 404
+    assert (await client.post("/salary/employees/emp-1/recurring-lines", json=VALID_LINE)).status_code == 404
+    assert (await client.patch(f"/salary/employees/{eid}/recurring-lines/nope", json={"amount": -700})).status_code == 404
+    assert (await client.delete(f"/salary/employees/{eid}/recurring-lines/nope")).status_code == 404
+
+
+class TestCreateRecurringTextRow:
+  """item_type 'text' (api.salary.text_rows): a standing row of words on every payslip, no amount and no account."""
+
+  TEXT_LINE = {"item_type": "text", "description": "Grundlön 40 000 kr + personligt tillägg 2 000 kr", "valid_from": "2026-01-01"}
+
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id)
+    assert (await anonymous(app, "POST", f"/salary/employees/{eid}/recurring-lines", json=self.TEXT_LINE)).status_code == 401
+
+  async def test_creates_a_text_row_with_amount_0_no_account_and_the_words_normalised(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    eid = await insert_employee(session, company, user.id)
+    res = await client.post(
+      f"/salary/employees/{eid}/recurring-lines",
+      json={**self.TEXT_LINE, "description": " Grundlön 40 000 kr\n + personligt tillägg 2 000 kr ", "account_number": "7210"},
+    )
+    assert res.status_code == 201
+    stored = await row(session, "employee_recurring_lines", res.json()["data"]["id"])
+    assert (stored["employee_id"], stored["company_id"], stored["item_type"]) == (eid, company, "text")
+    assert (stored["description"], stored["amount"], stored["account_number"]) == (self.TEXT_LINE["description"], 0, None)
+
+  async def test_accepts_an_explicit_0(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id)
+    assert (await client.post(f"/salary/employees/{eid}/recurring-lines", json={**self.TEXT_LINE, "amount": 0})).status_code == 201
+
+  @pytest.mark.parametrize("amount", [500, -500])
+  async def test_returns_a_field_level_400_for_an_amount_before_any_database_call(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, amount: int
+  ) -> None:
+    eid = await insert_employee(session, company, user.id)
+    await rename_table(session, "employees")
+    res = await client.post(f"/salary/employees/{eid}/recurring-lines", json={**self.TEXT_LINE, "amount": amount})
+    assert res.status_code == 400
+    assert any(e["field"] == "amount" and "textrad har inget belopp" in e["message"] for e in res.json()["errors"])
+
+  async def test_returns_400_for_no_words(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id)
+    await rename_table(session, "employees")
+    res = await client.post(f"/salary/employees/{eid}/recurring-lines", json={**self.TEXT_LINE, "description": " \n "})
+    assert res.status_code == 400
+    assert res.json()["error"] == "En textrad måste ha en text."
+
+  async def test_returns_400_for_a_deduction_without_an_amount(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id)
+    await rename_table(session, "employees")
+    res = await client.post(
+      f"/salary/employees/{eid}/recurring-lines", json={"item_type": "gross_deduction_other", "description": "Bruttolöneavdrag", "valid_from": "2026-01-01"}
+    )
+    assert res.status_code == 400
+
+  async def test_returns_404_for_an_employee_outside_the_company(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    assert (await client.post(f"/salary/employees/{UNKNOWN}/recurring-lines", json=self.TEXT_LINE)).status_code == 404
+    assert await count(session, "SELECT count(*) FROM employee_recurring_lines WHERE company_id = :c", c=company) == 0
 
 
 class TestPatchRecurringLine:

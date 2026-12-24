@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from api.money import round_ore_double, to_double
+from api.salary.vacation_net_days import round_paid_days, stored_paid_days_per_day_off
 
 VACATION_CATEGORIES = ("paid", "extra_paid", "saved", "unpaid", "advance")
 
@@ -68,50 +69,53 @@ class VacationTakenSplit:
 
 
 def split_vacation_taken(runs: list[dict[str, Any]], seed_saved: dict[str, Any], fallback_year: str) -> VacationTakenSplit:
-  """The booked runs' vacation days (chronological) split by category: paid is vacation_days_taken minus the
-  categorized non-paid lines; unnamed saved lines take the oldest seeded year first."""
+  """The booked runs' vacation days (chronological) split by category, in paid days: a run's days off count at the
+  factor it was calculated with (vacation_paid_days_per_day_off: 1.25 at four days a week; absent counts one for one,
+  Semesterlagen 12 a §). paid is vacation_days_taken minus the categorized non-paid lines; unnamed saved lines take the
+  oldest seeded year first. Sums keep four decimals (round_paid_days)."""
   split = VacationTakenSplit()
   seed_years = sorted(year for year in seed_saved if _num(seed_saved[year]) > 0)
 
   def consume_saved(year: str, days: float) -> None:
-    split.saved_by_year[year] = round_ore_double(split.saved_by_year.get(year, 0.0) + days)
+    split.saved_by_year[year] = round_paid_days(split.saved_by_year.get(year, 0.0) + days)
 
   def allocate_oldest_first(days: float) -> None:
     left = days
     for year in seed_years:
       if left <= 0:
         break
-      available = round_ore_double(_num(seed_saved[year]) - split.saved_by_year.get(year, 0.0))
+      available = round_paid_days(_num(seed_saved[year]) - split.saved_by_year.get(year, 0.0))
       if available <= 0:
         continue
       take = min(available, left)
       consume_saved(year, take)
-      left = round_ore_double(left - take)
+      left = round_paid_days(left - take)
     if left > 0:
       consume_saved(seed_years[0] if seed_years else fallback_year, left)
 
   for run in runs:
+    factor = stored_paid_days_per_day_off(run.get("vacation_paid_days_per_day_off"))
     non_paid = 0.0
     lines = [li for li in (run.get("line_items") or []) if li.get("item_type") == "vacation" and _num(li.get("quantity")) > 0]
     unnamed_saved = 0.0
     for li in lines:
-      days = _num(li.get("quantity"))
+      days = round_paid_days(_num(li.get("quantity")) * factor)
       category = li.get("vacation_category")
       if category == "saved":
-        non_paid = round_ore_double(non_paid + days)
+        non_paid = round_paid_days(non_paid + days)
         if li.get("vacation_saved_year"):
           consume_saved(li["vacation_saved_year"], days)
         else:
-          unnamed_saved = round_ore_double(unnamed_saved + days)
+          unnamed_saved = round_paid_days(unnamed_saved + days)
       elif category == "unpaid":
-        non_paid = round_ore_double(non_paid + days)
-        split.unpaid = round_ore_double(split.unpaid + days)
+        non_paid = round_paid_days(non_paid + days)
+        split.unpaid = round_paid_days(split.unpaid + days)
       elif category == "advance":
-        non_paid = round_ore_double(non_paid + days)
-        split.advance = round_ore_double(split.advance + days)
+        non_paid = round_paid_days(non_paid + days)
+        split.advance = round_paid_days(split.advance + days)
     if unnamed_saved > 0:
       allocate_oldest_first(unnamed_saved)
-    split.paid = round_ore_double(split.paid + max(0.0, round_ore_double(_num(run.get("vacation_days_taken")) - non_paid)))
+    split.paid = round_paid_days(split.paid + max(0.0, round_paid_days(round_paid_days(_num(run.get("vacation_days_taken")) * factor) - non_paid)))
   return split
 
 

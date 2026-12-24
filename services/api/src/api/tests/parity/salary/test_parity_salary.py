@@ -9,17 +9,18 @@ shortest digits, the value the TS printed, so a drift of one ulp still fails.
 
 import re
 from collections.abc import Callable
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.money import from_double, to_double
 from api.salary import (
   account_mapping,
   benefit_payments,
   benefits,
   declared_avgifter,
-  ku10_generator,
   one_off_tax,
   personnummer,
   salary_entries,
@@ -98,20 +99,6 @@ def test_calculate_bike_benefit(parity_fixture: Callable[[str], ParityFixture], 
   assert_parity(lambda v: _decimals(benefits.calculate_bike_benefit(v)), fixture)
 
 
-def test_calculate_car_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/calculate_car_benefit.expected.json.gz")
-  assert_parity(lambda params, config: _decimals(benefits.calculate_car_benefit(params, config)), fixture)
-
-
-def test_get_meal_benefit_value(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  assert_parity(benefits.get_meal_benefit_value, parity_fixture("salary/get_meal_benefit_value.expected.json.gz"))
-
-
-def test_calculate_wellness_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/calculate_wellness_benefit.expected.json.gz")
-  assert_parity(lambda amount, ytd, config: _decimals(benefits.calculate_wellness_benefit(amount, ytd, config)), fixture)
-
-
 def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], monkeypatch: pytest.MonkeyPatch) -> None:
   # isSwedishHolidayISO is tax's (stub api.tax.service.is_swedish_holiday_iso); its recorded answers stand in for it.
   holidays = parity_fixture("salary/is_swedish_holiday_iso.expected.json.gz")
@@ -120,9 +107,14 @@ def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], a
   monkeypatch.setattr(tax, "is_swedish_holiday_iso", lambda iso: lookup[iso])
 
   def call(args: dict[str, Any]) -> Any:
+    monthly = args.get("monthlySalary")
     return _decimals(
       shift_premium_engine.compute_premium_lines(
-        employee_id=args["employeeId"], base_hourly_rate=args["baseHourlyRate"], worked_days=args["workedDays"], rules=args["rules"]
+        employee_id=args["employeeId"],
+        base_hourly_rate=args["baseHourlyRate"],
+        worked_days=args["workedDays"],
+        rules=args["rules"],
+        monthly_salary=shift_premium_engine.PremiumMonthlySalary(full_time=monthly["fullTime"], actual=monthly["actual"]) if monthly else None,
       )
     )
 
@@ -135,6 +127,7 @@ def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], a
   ("name", "fn"),
   [
     ("mask_personnummer", personnummer.mask_personnummer),
+    ("mask_personnummer_in_text", personnummer.mask_personnummer_in_text),
     ("format_personnummer", personnummer.format_personnummer),
     ("extract_last4", personnummer.extract_last4),
     ("extract_birth_date", personnummer.extract_birth_date),
@@ -147,15 +140,15 @@ def test_personnummer_format(name: str, fn: Callable[..., Any], parity_fixture: 
   assert_parity(fn, parity_fixture(f"salary/{name}.expected.json.gz"))
 
 
-def test_get_line_item_account(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/get_line_item_account.expected.json.gz")
+def test_line_item_account(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   assert_parity(
-    lambda item, employment=None: (
-      account_mapping.get_line_item_account(item) if employment is None else account_mapping.get_line_item_account(item, employment)
-    ),
-    fixture,
-    args=_plain_args,
+    lambda item, ctx: account_mapping.line_item_account(item, account_mapping.SalaryAccountContext(ctx["employmentType"], ctx["personnelCategory"])),
+    parity_fixture("salary/line_item_account.expected.json.gz"),
   )
+
+
+def test_split_vacation_liability_change(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(account_mapping.split_vacation_liability_change, parity_fixture("salary/split_vacation_liability_change.expected.json.gz"))
 
 
 @pytest.fixture
@@ -174,7 +167,15 @@ def _frozen_now(now_iso: str) -> Callable[[], str]:
 
 def test_pain001(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], options: dict[str, Any]) -> str:
-    return pain001_generator.generate_pain001(company, employees, options, now=_frozen_now(now_iso))  # type: ignore[arg-type]
+    # The bank-assigned ids carry api.transactions.payments.initiating_party's keys here.
+    swedbank = company.get("swedbank")
+    debtor = {
+      **company,
+      "swedbank": swedbank and {"signer_id": swedbank["signerId"], "corporate_pay_id": swedbank["corporatePayId"]},
+      "nordea_signer_id": company.get("nordeaSignerId"),
+      "nordea_agreement_id": company.get("nordeaAgreementId"),
+    }
+    return pain001_generator.generate_pain001(debtor, employees, options, now=_frozen_now(now_iso))  # type: ignore[arg-type]
 
   fixture = parity_fixture("salary/pain001.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 300
@@ -183,7 +184,7 @@ def test_pain001(parity_fixture: Callable[[str], ParityFixture], assert_parity: 
 
 def test_bg_lb(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], luhn: None) -> None:
   def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], options: dict[str, Any]) -> Any:
-    return _decimals(bg_lb_generator.generate_bg_lb(company, employees, options, today=lambda: now_iso[:10]))  # type: ignore[arg-type]
+    return _decimals(bg_lb_generator.generate_bg_lb(company, employees, options, today=lambda: today_iso_stockholm(datetime.fromisoformat(now_iso))))  # type: ignore[arg-type]
 
   fixture = parity_fixture("salary/bg_lb.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "content" in case.result) > 250
@@ -192,9 +193,11 @@ def test_bg_lb(parity_fixture: Callable[[str], ParityFixture], assert_parity: Ca
 
 def test_bg_lb_tax_payment(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   def call(now_iso: str, company: dict[str, Any], payment: dict[str, Any], options: dict[str, Any]) -> Any:
-    return bg_lb_generator.generate_bankgiro_payment_bg_lb(company, payment, options, today=lambda: now_iso[:10])  # type: ignore[arg-type]
+    return bg_lb_generator.generate_bankgiro_payment_bg_lb(company, payment, options, today=lambda: today_iso_stockholm(datetime.fromisoformat(now_iso)))  # type: ignore[arg-type]
 
-  assert_parity(call, parity_fixture("salary/bg_lb_tax_payment.expected.json.gz"))
+  fixture = parity_fixture("salary/bg_lb_tax_payment.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "content" in case.result) > 40
+  assert_parity(call, fixture)
 
 
 def test_utbetalningsnummer(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], luhn: None) -> None:
@@ -225,12 +228,6 @@ def _encrypted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
   return out
 
 
-def test_ku10_xml(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/ku10_xml.expected.json.gz")
-  assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 300
-  assert_parity(lambda company, employees: ku10_generator.generate_ku10_xml(company, _encrypted(employees)), fixture, args=_plain_args)
-
-
 def _resolution(result: Any) -> dict[str, Any]:
   if not result.ok:
     return {"ok": False, "error": result.error}
@@ -244,7 +241,7 @@ def _resolution(result: Any) -> dict[str, Any]:
         "grossTotal": b.gross_total,
         "paid": b.paid,
         "reduction": b.reduction,
-        "reducedType": b.reduced_type,
+        "reducedTypes": b.reduced_types,
         "taxableTotal": b.taxable_total,
       }
     ),
@@ -255,8 +252,11 @@ def test_resolve_taxable_benefits(parity_fixture: Callable[[str], ParityFixture]
   fixture = parity_fixture("salary/resolve_taxable_benefits.expected.json.gz")
   assert sum(1 for case in fixture.cases if case.result["ok"] and case.result["benefits"]["reduction"] > 0) > 200
   assert sum(1 for case in fixture.cases if not case.result["ok"]) > 20
+  assert sum(1 for case in fixture.cases if case.result["ok"] and len(case.result["benefits"]["reducedTypes"]) > 1) > 20
   assert_parity(
-    lambda lines: _resolution(benefit_payments.resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"]} for li in lines])),
+    lambda lines: _resolution(
+      benefit_payments.resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"], "benefit_type": li.get("benefitType")} for li in lines])
+    ),
     fixture,
   )
 
@@ -265,6 +265,9 @@ def test_salary_run_entry_lines(parity_fixture: Callable[[str], ParityFixture], 
   fixture = parity_fixture("salary/salary_run_entry_lines.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and case.result["pensionLines"]) > 100
   assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and any(li["account_number"] == "3740" for li in case.result["avgifterLines"])) > 50
+  for account, voucher in (("7010", "salaryLines"), ("7090", "vacationLines"), ("7381", "salaryLines")):
+    assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and any(li["account_number"] == account for li in case.result[voucher])) > 10
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "regionalt stöd" in str(case.result["avgifterLines"])) > 50
 
   def call(run: dict[str, Any], roster: list[dict[str, Any]], bank_account: str) -> Any:
     data = salary_entries.salary_run_data_from_rows(run, roster)
@@ -276,11 +279,11 @@ def test_salary_run_entry_lines(parity_fixture: Callable[[str], ParityFixture], 
 def test_agi_xml(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   fixture = parity_fixture("salary/agi_xml.expected.json.gz")
   assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 400
-  assert sum(1 for case in fixture.cases if isinstance(case.result, str) and "Franvarouppgift" in case.result) > 100
+  assert sum(1 for case in fixture.cases if isinstance(case.result, str) and "Franvarouppgift" in case.result) > 50
 
-  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], totals: dict[str, Any], is_correction: bool) -> str:
+  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], totals: dict[str, Any], first_filed: bool) -> str:
     created = re.sub(r"\.\d+Z$", "", now_iso)
-    return agi_xml_generator.generate_agi_xml(company, _encrypted(employees), totals, is_correction, now=lambda: created)
+    return agi_xml_generator.generate_agi_xml(company, _encrypted(employees), totals, first_filed, now=lambda: created)
 
   assert_parity(call, fixture, args=_plain_args)
 

@@ -310,3 +310,15 @@ class TestPatchBenefit:
     res = await client.patch(f"/salary/employees/{eid}/benefits/{bid}", json={"monthly_value": 100})
     assert res.status_code == 500
     assert "hittades inte" not in res.json()["error"]
+
+
+@pytest.mark.asyncio
+async def test_a_malformed_id_answers_404_before_the_database_reads_it(client: httpx.AsyncClient, company: UUID) -> None:
+  """withRouteContext's uuidParams (at f55bc8614 on the employee and benefit routes): no 22P02 reaches the client."""
+  for method, path in (
+    ("GET", "/salary/employees/x"),
+    ("DELETE", "/salary/employees/x"),
+    ("GET", "/salary/employees/x/benefits"),
+    ("DELETE", "/salary/employees/x/benefits/y"),
+  ):
+    assert (await client.request(method, path)).status_code == 404, path

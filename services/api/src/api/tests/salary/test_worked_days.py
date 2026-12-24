@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/worked-days.test.ts (35 cases): the range span helper, the natural-key bulk upsert
+"""Port of src/lib/salary/__tests__/worked-days.test.ts (38 cases): the range span helper, the natural-key bulk upsert
 (one statement on the unique index), the single-day replace, the 24h-trigger mapping, range deletes with counts, and
 the register lock (a run in review/approved/paid/booked that already read the dates refuses the write, dry runs
 included).
@@ -24,10 +24,11 @@ from api.salary.worked_days import (
   list_worked_days,
   map_worked_days_write_error,
   replace_worked_day,
+  to_worked_day_resource,
   upsert_worked_days,
   worked_days_range_span,
 )
-from api.tests.salary.conftest import count, insert_employee, insert_run, refuse, rename_table
+from api.tests.salary.conftest import count, insert_employee, insert_run, insert_run_employee, refuse, rename_table, row
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -123,7 +124,10 @@ class TestMapWorkedDaysWriteError:
 class TestAssertWorkedDaysEmployee:
   async def test_scopes_the_lookup_to_the_company_and_returns_the_id(self, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await insert_employee(session, company, user.id)
-    assert await assert_worked_days_employee(session, company, str(eid)) == {"ok": True, "data": {"id": str(eid)}}
+    assert await assert_worked_days_employee(session, company, str(eid)) == {
+      "ok": True,
+      "data": {"id": str(eid), "hours_per_week": 40, "workdays_per_week": 5},
+    }
 
   async def test_returns_employee_not_found_when_the_employee_is_in_another_company(self, session: AsyncSession, user: User, company: UUID) -> None:
     other = await make_company(session, user)
@@ -200,7 +204,14 @@ class TestUpsertWorkedDays:
     result = await upsert_worked_days(session, company_id=company, employee_id=str(eid), days=DAYS, dry_run=True)
     assert result["ok"] is True
     assert result["data"]["count"] == 2
-    assert result["data"]["days"][0] == {"work_date": "2026-03-02", "hours": 8, "start_time": "22:00", "end_time": "06:00", "notes": None}
+    assert result["data"]["days"][0] == {
+      "work_date": "2026-03-02",
+      "hours": 8,
+      "start_time": "22:00",
+      "end_time": "06:00",
+      "notes": None,
+      "carried_to_run_id": None,
+    }
     assert await stored(session, eid) == []
 
   async def test_refuses_dates_a_booked_run_has_already_read_through_its_stored_window_without_writing(
@@ -221,6 +232,10 @@ class TestUpsertWorkedDays:
       "deviation_period_start": "2026-03-01",
       "deviation_period_end": "2026-03-31",
       "locked_dates": ["2026-03-31"],
+      # A booked run's day not registered yet is a late day: it goes to the next run, which the company does not have yet.
+      "settled": True,
+      "reason": "late_day_needs_later_run",
+      "later_salary_run": None,
     }
     assert await stored(session, eid) == []
 
@@ -340,6 +355,7 @@ class TestReplaceWorkedDay:
     result = await replace_worked_day(session, company_id=company, employee_id=str(eid), day={"work_date": "2026-03-02", "hours": 8})
     assert (result["ok"], result["code"]) == (False, "SALARY_REGISTER_DATES_LOCKED_BY_RUN")
     assert (result["details"]["salary_run_id"], result["details"]["locked_dates"]) == (str(run_id), ["2026-03-02"])
+    assert result["details"]["reason"] == "read_by_settled_run"
     assert [(r["id"], r["hours"]) for r in await stored(session, eid)] == [(previous, 2)]
 
 
@@ -374,14 +390,98 @@ class TestDeleteWorkedDaysRange:
     assert result == {"ok": False, "code": "EMPLOYEE_NOT_FOUND"}
     assert await count(session, "SELECT count(*) FROM salary_worked_days WHERE employee_id = :e", e=stranger) == 1
 
-  async def test_refuses_a_range_delete_that_overlaps_a_locked_window_computed_from_the_range_in_one_query(
+  async def test_refuses_a_range_delete_when_a_row_in_it_was_read_by_a_booked_run_naming_those_dates(
     self, session: AsyncSession, user: User, company: UUID
   ) -> None:
     eid = await insert_employee(session, company, user.id)
     await worked_day(session, company, eid, "2026-03-30")
+    await worked_day(session, company, eid, "2026-03-31")
     await worked_day(session, company, eid, "2026-04-02")
     run_id = await booked_run_april_reads_march(session, company, user)
     result = await delete_worked_days_range(session, company_id=company, employee_id=str(eid), from_="2026-03-30", to="2026-04-02")
     assert (result["ok"], result["code"]) == (False, "SALARY_REGISTER_DATES_LOCKED_BY_RUN")
     assert (result["details"]["salary_run_id"], result["details"]["locked_dates"]) == (str(run_id), ["2026-03-30", "2026-03-31"])
-    assert len(await stored(session, eid)) == 2
+    assert len(await stored(session, eid)) == 3
+
+
+@pytest.mark.asyncio
+class TestLateHours:
+  """Worked days known after their run was paid."""
+
+  async def _march_booked_april_draft(self, session: AsyncSession, company: UUID, user: User, employee_id: UUID) -> tuple[UUID, UUID]:
+    await insert_run(
+      session, company, user.id, period_month=3, status="booked", deviation_period_start=date(2026, 3, 1), deviation_period_end=date(2026, 3, 31)
+    )
+    april = await insert_run(session, company, user.id, period_month=4, deviation_period_start=date(2026, 4, 1), deviation_period_end=date(2026, 4, 30))
+    slip = await insert_run_employee(session, company, april, employee_id, salary_type="hourly")
+    await session.execute(text("UPDATE salary_run_employees SET calculation_breakdown = '{\"steps\": []}'::jsonb WHERE id = :id"), {"id": slip})
+    return april, slip
+
+  async def _carried(self, session: AsyncSession, employee_id: UUID) -> list[tuple[str, float, str | None]]:
+    rows = await session.execute(text("SELECT work_date, hours, carried_to_run_id FROM salary_worked_days WHERE employee_id = :e"), {"e": employee_id})
+    return [(d.isoformat(), float(h), str(r) if r else None) for d, h, r in rows]
+
+  async def test_registers_hours_a_booked_run_did_not_have_carried_to_the_next_draft_run(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id, salary_type="hourly", hourly_rate=200)
+    april, slip = await self._march_booked_april_draft(session, company, user, eid)
+    result = await upsert_worked_days(
+      session, company_id=company, employee_id=str(eid), days=[{"work_date": "2026-03-30", "hours": 6}], carried_to_run_id=str(april)
+    )
+    assert result["ok"] is True
+    assert result["data"]["days"][0]["carried_to_run_id"] == str(april)
+    assert await self._carried(session, eid) == [("2026-03-30", 6, str(april))]
+    # The run that takes the day has to be calculated again.
+    assert (await row(session, "salary_run_employees", slip))["calculation_breakdown"] is None
+
+  async def test_refuses_them_without_a_later_run_naming_the_run_they_go_to(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id, salary_type="hourly", hourly_rate=200)
+    april, _ = await self._march_booked_april_draft(session, company, user, eid)
+    result = await upsert_worked_days(session, company_id=company, employee_id=str(eid), days=[{"work_date": "2026-03-30", "hours": 6}])
+    assert (result["ok"], result["code"]) == (False, "SALARY_REGISTER_DATES_LOCKED_BY_RUN")
+    assert result["details"]["reason"] == "late_day_needs_later_run"
+    later = result["details"]["later_salary_run"]
+    assert (later["salary_run_id"], later["status"]) == (str(april), "draft")
+
+  async def test_a_replaced_day_keeps_the_run_it_is_carried_to(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id, salary_type="hourly", hourly_rate=200)
+    april, slip = await self._march_booked_april_draft(session, company, user, eid)
+    day = await worked_day(session, company, eid, "2026-03-30")
+    await session.execute(text("UPDATE salary_worked_days SET carried_to_run_id = :r WHERE id = :id"), {"r": april, "id": day})
+    result = await replace_worked_day(session, company_id=company, employee_id=str(eid), day={"work_date": "2026-03-30", "hours": 7})
+    assert result["ok"] is True
+    assert await self._carried(session, eid) == [("2026-03-30", 7, str(april))]
+    assert (await row(session, "salary_run_employees", slip))["calculation_breakdown"] is None
+
+  async def test_deleting_a_carried_day_clears_the_calculation_that_read_it(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await insert_employee(session, company, user.id, salary_type="hourly", hourly_rate=200)
+    april, slip = await self._march_booked_april_draft(session, company, user, eid)
+    day = await worked_day(session, company, eid, "2026-03-30")
+    await session.execute(text("UPDATE salary_worked_days SET carried_to_run_id = :r WHERE id = :id"), {"r": april, "id": day})
+    result = await delete_worked_days_range(session, company_id=company, employee_id=str(eid), from_="2026-03-30", to="2026-03-30")
+    assert result == {"ok": True, "data": {"deleted_count": 1}}
+    assert (await row(session, "salary_run_employees", slip))["calculation_breakdown"] is None
+
+
+def test_to_worked_day_resource_qualifies_the_id_and_leaves_the_dashboards_run_link_out() -> None:
+  stored_row = {
+    "id": "wd-1",
+    "work_date": "2026-03-02",
+    "hours": "7.50",
+    "start_time": None,
+    "end_time": None,
+    "notes": None,
+    "salary_run_employee_id": "sre-1",
+    "created_at": "c",
+    "updated_at": "u",
+  }
+  assert to_worked_day_resource(stored_row) == {
+    "salary_worked_day_id": "wd-1",
+    "work_date": "2026-03-02",
+    "hours": 7.5,
+    "start_time": None,
+    "end_time": None,
+    "notes": None,
+    "carried_to_run_id": None,
+    "created_at": "c",
+    "updated_at": "u",
+  }

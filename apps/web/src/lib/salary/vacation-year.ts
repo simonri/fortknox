@@ -3,9 +3,14 @@
  * src/lib/salary/vacation-year.ts; the server twin is api.salary.vacation_year.
  *
  * Two bases exist (company_settings.salary_vacation_year_basis):
+ *   'statutory_apr_mar' : the Semesterlagen 3 § semesterår, Apr 1 to Mar 31.
+ *                         A new company starts on it (the column default).
  *   'calendar'          : sammanfallande intjänande- och semesterår, Jan 1 to
- *                         Dec 31. The small-company norm and our default.
- *   'statutory_apr_mar' : the Semesterlagen 3 § default, Apr 1 to Mar 31.
+ *                         Dec 31. It rests on a kollektivavtal
+ *                         (vacationYearBasisNeedsAgreement). A settings row
+ *                         saved before that default keeps the basis it
+ *                         stores, and payroll reads a company with no
+ *                         settings row as calendar.
  */
 
 export type VacationYearBasis = "calendar" | "statutory_apr_mar";
