@@ -39,3 +39,19 @@ async def regenerate_tax_deadlines_for_user(session: AsyncSession, company_id: U
 
 async def generate_tax_deadlines_for_user(session: AsyncSession, company_id: UUID | str, settings: Any) -> Any:
   raise PortStub("src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser")
+
+
+def create_linked_report_period(period: str) -> dict[str, int] | None:
+  """src/lib/tax/deadline-generator.ts createLinkedReportPeriod (of an instance's `period`): the linked report period of a
+  deadline row, for navigation. Ported ahead of tax.api.03 by vat.api.01 (stubs/vat.csv): the VAT filing record builds the
+  period's deadline row itself when the company has none and must build it the same way."""
+  if "-Q" in period:
+    year, quarter = period.split("-Q")
+    return {"year": int(year), "quarter": int(quarter)}
+  if "-" in period and len(period) == 7:
+    year, month = period.split("-")
+    return {"year": int(year), "month": int(month)}
+  if "/" in period:
+    start_year, end_year = period.split("/")
+    return {"startYear": int(start_year), "endYear": int(end_year)}
+  return {"year": int(period)} if len(period) == 4 and period.isascii() and period.isdigit() else None

@@ -56,6 +56,7 @@ from api.transactions import records_endpoints as transaction_records_endpoints 
 from api.transactions import supplier_match_endpoints as transaction_supplier_match_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions.endpoints import router as transactions_router
 from api.users.endpoints import router as users_router
+from api.vat.endpoints import router as vat_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
 from api.webhooks.endpoints import router as webhooks_router
@@ -102,3 +103,4 @@ router.include_router(sales_orders_router)
 router.include_router(parties_router)
 router.include_router(salary_router)
 router.include_router(assets_router)
+router.include_router(vat_router)

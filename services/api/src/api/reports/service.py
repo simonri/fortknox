@@ -386,6 +386,14 @@ def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
   raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
 
 
+def helarsmoms_has_eu_trade(setting: bool | None, books_show_eu_trade: bool) -> bool:
+  """src/lib/reports/eu-trade.ts helarsmomsHasEuTrade: whether a helårsmoms period has the earlier EU-trade due date: the
+  company says it trades with other EU countries (vat_has_eu_trade), or the räkenskapsår's own rutor show it. The deadline
+  list, the payment day and the VAT close check all read this one rule (crm#1171). A wrong yes only moves the date earlier; a
+  wrong no makes the filing late. Ported ahead of reports.api.12 by vat.api.01 (stubs/vat.csv)."""
+  return setting is True or books_show_eu_trade
+
+
 async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
   """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
   realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise

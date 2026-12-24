@@ -71,6 +71,40 @@ _ACCOUNTS_BY_BOX: dict[str, tuple[str, ...]] = {
 _BOX_BY_ACCOUNT: dict[str, str] = {account: box for box, accounts in _ACCOUNTS_BY_BOX.items() for account in accounts}
 
 
+# BOX_LABELS: the momsdeklaration label per box.
+BOX_LABELS: dict[str, str] = {
+  "05": "Momspliktig försäljning",
+  "06": "Momspliktiga uttag",
+  "07": "Vinstmarginalbeskattning",
+  "08": "Hyresinkomster (frivillig beskattning)",
+  "10": "Utgående moms 25%",
+  "11": "Utgående moms 12%",
+  "12": "Utgående moms 6%",
+  "20": "Inköp varor från EU",
+  "21": "Inköp tjänster från EU",
+  "22": "Inköp tjänster utanför EU",
+  "23": "Inköp varor Sverige (omvänd skattskyldighet)",
+  "24": "Inköp tjänster Sverige (omvänd skattskyldighet)",
+  "30": "Utgående moms på inköp 25%",
+  "31": "Utgående moms på inköp 12%",
+  "32": "Utgående moms på inköp 6%",
+  "35": "Varuförsäljning till annat EU-land",
+  "36": "Varuförsäljning utanför EU (export)",
+  "37": "Mellanmans inköp vid trepartshandel",
+  "38": "Mellanmans försäljning vid trepartshandel",
+  "39": "Tjänsteförsäljning till EU (huvudregeln)",
+  "40": "Övrig försäljning av tjänster utomlands",
+  "41": "Försäljning med omvänd skattskyldighet (Sverige)",
+  "42": "Övrig försäljning m.m.",
+  "48": "Ingående moms att dra av",
+  "49": "Moms att betala eller få tillbaka",
+  "50": "Beskattningsunderlag vid import",
+  "60": "Importmoms 25%",
+  "61": "Importmoms 12%",
+  "62": "Importmoms 6%",
+}
+
+
 def get_box_for_account(account: str) -> str | None:
   """getBoxForAccount: the momsdeklaration box ("10", "48", ...) the account reports in by its number; None for any other."""
   return _BOX_BY_ACCOUNT.get(account)
