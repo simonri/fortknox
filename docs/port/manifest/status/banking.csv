@@ -770,6 +770,7 @@ tests,src/components/transactions/__tests__/proposal-why-vat-dispute.test.ts,don
 files,src/components/transactions/__tests__/underlag-controller.test.ts,done,apps/web/src/components/transactions/underlag-controller.test.ts; cases 15/15 blocks; ported early by banking.delta.05
 tests,src/components/transactions/__tests__/underlag-controller.test.ts,done,apps/web/src/components/transactions/underlag-controller.test.ts; cases 15/15 blocks; ported early by banking.delta.05
 stubs,web:source-pin suites waiting on banking.delta.05,done,the SkattekontoInboxCard allowance of row-select-checkbox.test.ts no longer applies; the suite runs
+stubs,web:source-pin suites waiting on banking.delta.06,done,dialog-escape and row-select-checkbox run; the TransactionDrawer pin of fab-clearance.test.ts holds and its case still waits on reports.web.02
 chunks,banking.delta.05,done,7 of 7 file rows closed in two parts
 files,src/components/transactions/HeldUnderlagRows.tsx,done,apps/web/src/components/transactions/HeldUnderlagRows.tsx; ported early by banking.delta.06
 files,src/components/transactions/TransactionPartsSection.tsx,done,apps/web/src/components/transactions/TransactionPartsSection.tsx; the SWR read is a TanStack query; ported early by banking.delta.06

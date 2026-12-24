@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
+from api.common.zod import safe_parse
 from api.mailer import send_payment_signing_request
 from api.mailer import service as email
 from api.models.user import User
@@ -43,6 +44,7 @@ from api.transactions.payments import (
   order_signing_links,
   usage,
 )
+from api.transactions.payments.schemas import PrepareSkattekontoSchema, SigningMethodSchema
 from fastapi import FastAPI
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -730,3 +732,17 @@ class TestAllowanceRequests:
     res = await client.post(self.URL, json={"monthly_payments_wanted": 40})
     assert code(res) == (503, "BANK_PAYMENTS_ALLOWANCE_REQUEST_NOT_SENT")
     assert await self.requests(session) == []
+
+
+class TestRefusalOrder:
+  """A refusal names the fields in the TS schema's order: the first three make the Swedish summary."""
+
+  def test_the_skattekonto_orders_own_fields_come_before_the_sources(self) -> None:
+    parsed = safe_parse(PrepareSkattekontoSchema, {"month": 13, "amount": 0, "source": "agi"})
+    assert parsed.error is not None
+    assert [i.path for i in parsed.error.issues] == [["cash_account_id"], ["amount"], ["month"]]
+
+  def test_the_signing_method_comes_first(self) -> None:
+    parsed = safe_parse(SigningMethodSchema, {"personal_number": 1, "psu_authoriser_id": 1})
+    assert parsed.error is not None
+    assert [i.path for i in parsed.error.issues] == [["method"], ["personal_number"], ["psu_authoriser_id"]]

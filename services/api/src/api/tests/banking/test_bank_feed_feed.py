@@ -20,6 +20,7 @@ from api.tests.banking.bank_feed_fakes import AsyncSpy
 from api.tests.banking.conftest import insert_transaction, replica, set_role
 from api.tests.banking.enable_banking_harness import RecordingLog
 from api.tests.banking.test_enable_banking_trigger_sync import Bus
+from api.tests.fixtures.pg import insert_user
 from api.transactions import (
   announce_synced,
   bank_feed_feed,
@@ -398,6 +399,8 @@ class TestRunOpenPaymentsSync:
 
   async def test_reads_every_enabled_account_through_the_route_persists_emits_and_answers_the_window(self, world: World) -> None:
     await set_role(world.session, world.company, world.user, "member")
+    owner = await insert_user(world.session)
+    await world.connection(user_id=owner)
     result = await world.run(trigger="manual", signer=PRESENT)
     synced_at = result.pop("last_synced_at")
     assert isinstance(synced_at, str)
@@ -415,7 +418,8 @@ class TestRunOpenPaymentsSync:
     # No enrichment reported: the connection's last_enriched_at is left alone.
     assert await world.enriched_at() is None
     assert await world.lease() == NOW + SYNC_COOLDOWN_MS
-    assert matches(world.party.last[1], bic="SWEDSESS", affiliatedAspspId=None, psuType="business", userId=str(world.user), signer=PRESENT)
+    # The PSU is the connection's owner, whoever pressed Synka nu.
+    assert matches(world.party.last[1], bic="SWEDSESS", affiliatedAspspId=None, psuType="business", userId=str(owner), signer=PRESENT)
     # The bank reaches the account sync, which reads Nordea's card holds by it (crm#2076).
     assert matches(world.reads[0], connectionId=world.id, fromDate="2026-10-05", toDate="2026-10-12", options={}, bankName="Swedbank")
     assert matches(world.persist_result.last[1], connectionId=world.id, sessionId="consent-1", completedAt=synced_at, initialSync=None)
@@ -604,10 +608,12 @@ class TestRunOpenPaymentsSync:
 
   async def test_skips_the_membership_check_for_the_cron_and_refuses_a_stranger_otherwise(self, world: World) -> None:
     await world.session.execute(text("DELETE FROM company_members WHERE company_id = :c"), {"c": world.company})
+    owner = await insert_user(world.session)
+    await world.connection(user_id=owner)
     assert matches(await world.run(**CRON), ok=True)
     # Unattended, but never anonymous: the PSU-ID the consent was created with (by connection), else the owner's number on
     # file.
-    assert matches(world.party.last[1], userId=str(world.user), connectionId=world.id, signer=UNATTENDED)
+    assert matches(world.party.last[1], userId=str(owner), connectionId=world.id, signer=UNATTENDED)
     await world.connection()
     assert await world.run() == {"ok": False, "code": "NOT_FOUND", "connection_id": world.id}
 
