@@ -298,21 +298,21 @@ class InboxPurchaseCategorySchema(ZodModel):
     PurchaseCategoryCode,
     Field(
       description='What was bought: a stable taxonomy code, e.g. "expense.software.saas". Its first two segments are the '
-      'business-event category it belongs to (expense.software).'
+      + 'business-event category it belongs to (expense.software).'
     ),
   ]
   source: Annotated[
     PurchaseCategorySource,
     Field(
       description="The evidence it rests on: a person's choice for this item, a person's instruction for the matched supplier (set with every_time), "
-      "the counterparty's booked history, a suggested account, the merchant kind or the document's lines."
+      + "the counterparty's booked history, a suggested account, the merchant kind or the document's lines."
     ),
   ]
   level: Annotated[
     PurchaseCategoryLevel,
     Field(
       description="Ditt val = a person chose it, for this item or for every item from the supplier; "
-      "Stark = clean booked history, alone or agreeing with the document; Trolig = the document or one account points to it."
+      + "Stark = clean booked history, alone or agreeing with the document; Trolig = the document or one account points to it."
     ),
   ]
   version: Annotated[
