@@ -294,6 +294,15 @@ class TestCreditNoteNotPaid:
       await session.execute(text("UPDATE invoices SET status = :s WHERE id = :id"), {"s": status, "id": credit_note_id})
     assert refusal.sqlstate == "23514"
 
+  async def test_lets_a_sent_credit_note_carry_its_refund_in_paid_amount_and_paid_at(self, session: AsyncSession) -> None:
+    # A refund of the credit (lib/invoices/refund-credit-note.ts) is recorded in paid_amount and paid_at while the
+    # status stays out of the payment states.
+    _, credit_note_id = await seed_customer_invoice_pair(session)
+
+    await session.execute(text("UPDATE invoices SET paid_amount = -1000, paid_at = '2026-07-15T12:00:00Z' WHERE id = :id"), {"id": credit_note_id})
+    row = (await session.execute(text("SELECT status, paid_amount FROM invoices WHERE id = :id"), {"id": credit_note_id})).one()
+    assert tuple(row) == ("sent", -1000)
+
   async def test_allows_an_ordinary_customer_invoice_to_be_marked_paid(self, session: AsyncSession) -> None:
     original_id, _ = await seed_customer_invoice_pair(session)
 

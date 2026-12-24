@@ -139,10 +139,10 @@ class TestCreditNotesAndOreToRound:
 
 class TestCustomerGreetingName:
   def test_uses_the_contact_person_first_name_when_one_is_set(self) -> None:
-    assert customer_greeting_name(customer(name="Eminos Bygg AB", contact_person="Anna Svensson")) == "Anna"
+    assert customer_greeting_name(customer(name="Exempel Bygg AB", contact_person="Anna Svensson")) == "Anna"
 
   def test_never_truncates_a_company_name_to_its_first_word(self) -> None:
-    assert customer_greeting_name(customer(name="Eminos Bygg AB")) == "Eminos Bygg AB"
+    assert customer_greeting_name(customer(name="Exempel Bygg AB")) == "Exempel Bygg AB"
 
   def test_greets_a_private_individual_by_first_name(self) -> None:
     assert customer_greeting_name(customer(name="Erik Andersson", customer_type="individual")) == "Erik"

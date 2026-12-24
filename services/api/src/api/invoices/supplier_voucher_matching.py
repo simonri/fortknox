@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines
 from api.bookkeeping.ledger_line_amount import document_currency, ledger_line_side_amount_in
+from api.bookkeeping.link_basis import ScopeFreeLinkBasis
 from api.bookkeeping.rows import pg_error_message
 from api.bookkeeping.supplier_invoice_underlag import anchor_supplier_invoice_document
 from api.common.format import format_amount
@@ -534,15 +535,29 @@ async def validate_voucher_for_supplier_invoice_link(
 
 
 async def link_supplier_invoice_to_voucher(
-  session: AsyncSession, user_id: Any, company_id: Any, *, supplier_invoice_id: str, journal_entry_id: str, notes: str | None = None
+  session: AsyncSession,
+  user_id: Any,
+  company_id: Any,
+  *,
+  supplier_invoice_id: str,
+  journal_entry_id: str,
+  notes: str | None = None,
+  registration_in_ledger: bool = False,
+  link_basis: ScopeFreeLinkBasis | None = None,
 ) -> LinkOutcome:
   """Atomically link an existing posted verifikat as payment for a supplier invoice (purchasing's
   link_supplier_invoice_to_voucher RPC), then emit supplier_invoice.paid when the link settled it in full, anchor the
   retained document, auto-reconcile the bank row and retire stale suggestions. `result` carries paymentId,
-  invoiceStatus, paidAmount, remainingAmount, paymentAmount, journalEntryId and reconciledTransactionId."""
+  invoiceStatus, paidAmount, remainingAmount, paymentAmount, journalEntryId and reconciledTransactionId.
+
+  `registration_in_ledger` says the invoice's registration is already in the imported journal, so the link never books
+  it first; the registration-first step it switches off comes with invoicing.delta.17."""
+  basis = {"link_basis": link_basis} if link_basis is not None else {}
   try:
     async with session.begin_nested():
-      result = await supplier_invoices_service.link_supplier_invoice_to_voucher(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes)
+      result = await supplier_invoices_service.link_supplier_invoice_to_voucher(
+        session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, **basis
+      )
   except DBAPIError as e:
     message = pg_error_message(e)
     log.error(

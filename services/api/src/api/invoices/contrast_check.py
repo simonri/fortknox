@@ -30,7 +30,3 @@ def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:
   l1 = _relative_luminance(hex_fg)
   l2 = _relative_luminance(hex_bg)
   return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
-
-
-def is_wcag_aa_compliant(fg: str, bg: str) -> bool:
-  return get_contrast_ratio(fg, bg) >= 4.5

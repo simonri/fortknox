@@ -1,4 +1,4 @@
-"""Ports of src/lib/invoices/__tests__/build-invoice-write.test.ts (32 cases), build-invoice-write-fx.test.ts (9),
+"""Ports of src/lib/invoices/__tests__/build-invoice-write.test.ts (43 cases), build-invoice-write-fx.test.ts (9),
 build-invoice-write-gron-teknik.test.ts (8), build-invoice-write-vat-override.test.ts (22),
 build-invoice-write-accrual.test.ts (10), build-invoice-write-article-type.test.ts (7) and
 build-invoice-write-deduction-document-type.test.ts (6): buildInvoiceWriteData against the migrated database.
@@ -23,6 +23,7 @@ from api.common import fetch as fetch_module
 from api.currency import riksbanken
 from api.invoices.build_invoice_write import BuildResult, build_invoice_write_data
 from api.invoices.rot_rut_rules import DEDUCTION_INVOICE_ONLY_ERROR, GRON_TEKNIK_INVOICE_ERRORS
+from api.invoices.rounding import get_amount_to_pay
 from api.invoices.service import DEDUCTION_LINE_ERRORS
 from api.invoices.vat_rules import DOMESTIC_REVERSE_CHARGE_NOTICE, EU_GOODS_SUPPLY_NOTICE, EXPORT_GOODS_NOTICE_SV, OUTSIDE_SCOPE_NOTICE_SV
 from api.models.user import User
@@ -257,6 +258,29 @@ class TestBuildInvoiceWriteData:
     assert result.invoice_fields["vat_amount"] == 250
     matches(result.items[0], {"line_type": "text", "line_total": 0, "vat_amount": 0})
 
+  async def test_stores_ore_exact_line_and_header_amounts_for_a_three_decimal_unit_price(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # The line used to store 99.999 and the header total 124.999, which no payment of 125.00 could match.
+    item = line("Deposition", 3, "st", 33.333, 25)
+    result = ok(await build(session, company, user, make_customer(customer_type="individual"), {**BASE_HEADER, "items": [item]}))
+    matches(result.items[0], {"line_total": 100, "vat_amount": 25})
+    matches(result.invoice_fields, {"subtotal": 100, "vat_amount": 25, "total": 125, "total_sek": 125, "remaining_amount": 125})
+
+  async def test_rounds_an_exact_half_ore_of_line_vat_up_on_the_row_and_in_the_header(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # crm#1343: 5713 st x 0,10 kr = 571,30 kr at 25 % is exactly 142,825 kr VAT, which the row used to store as 142,82
+    # while the Peppol readiness check expected 142,83.
+    result = ok(await build(session, company, user, make_customer(), {**BASE_HEADER, "items": [line("Etikett", 5713, "st", 0.1, 25)]}))
+    matches(result.items[0], {"line_total": 571.3, "vat_amount": 142.83})
+    matches(
+      result.invoice_fields,
+      {
+        "subtotal": 571.3,
+        "vat_amount": 142.83,
+        "total": 714.13,
+        "vat_amount_sek": 142.83,
+        "remaining_amount": 714.13,
+      },
+    )
+
 
 RUT_ITEM = line("Städning", 10, "tim", 500, 25, deduction_type="rut", work_type="STAD", labor_hours=10)
 STORED = {"encrypted": "stored-ciphertext", "last4": "1234"}
@@ -283,6 +307,26 @@ class TestStoredRotRutPersonnummer:
     )
     assert result.invoice_fields["deduction_personnummer_encrypted"] is None
     assert result.invoice_fields["deduction_personnummer_last4"] is None
+
+
+class TestWholeKronaDeduction:
+  async def write(self, session: AsyncSession, company: UUID, user: User, *unit_prices: float) -> BuildResult:
+    customer = make_customer(customer_type="individual", personal_number=salary_service.encrypt_personnummer("199001019802"))
+    items = [line("Städning", 1, "st", price, 25, deduction_type="rut", work_type="STAD", labor_hours=1) for price in unit_prices]
+    return ok(await build(session, company, user, customer, {**BASE_HEADER, "items": items}))
+
+  async def test_stores_the_418_kr_skatteverket_pays_not_418_75_so_att_betala_is_420(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await self.write(session, company, user, 670)
+    matches(result.invoice_fields, {"total": 837.5, "deduction_total": 418})
+    assert result.items[0]["deduction_amount"] == 418
+    # 837,50 rounds to 838 (öresavrundning); 838 - 418 = 420, a whole-krona amount within the öre band of the 419,50
+    # the books expect.
+    assert get_amount_to_pay({**result.invoice_fields, "ore_rounding": True}, None).to_pay == 420
+
+  async def test_stores_per_line_amounts_that_add_up_to_the_whole_krona_header(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await self.write(session, company, user, 670, 100)
+    assert [i["deduction_amount"] for i in result.items] == [418.5, 62.5]
+    assert result.invoice_fields["deduction_total"] == 481
 
 
 class TestKundkortPersonnummerFallback:
@@ -432,6 +476,26 @@ class TestArticleCompanyScope:
     assert result.db_error is not None
     assert result.code is None
 
+  async def test_copies_each_articles_number_onto_its_lines_and_leaves_free_text_and_text_rows_without_one(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """crm#1084."""
+    article_a = await insert_article(session, company, user.id)
+    article_b = await insert_article(session, company, user.id)
+    await session.execute(text("UPDATE articles SET article_number = ' A-100 ' WHERE id = :i"), {"i": UUID(article_a)})
+    await session.execute(text("UPDATE articles SET article_number = NULL WHERE id = :i"), {"i": UUID(article_b)})
+    article_reads = record_article_reads(session, monkeypatch)
+    items = [
+      line("Rad 1", 1, "st", 100, 25, article_id=article_a),
+      line("Rad 2", 1, "st", 100, 25, article_id=article_b),
+      line("Fri rad", 1, "st", 100, 25),
+      {"line_type": "text", "description": "Avser oktober", "quantity": 0, "unit": "", "unit_price": 0},
+    ]
+    result = ok(await build(session, company, user, make_customer(), {**BASE_HEADER, "items": items}))
+    assert [i["article_number"] for i in result.items] == ["A-100", None, None, None]
+    # Read from the same company-scoped select as the tenancy check.
+    assert article_reads == [[article_a, article_b]]
+
 
 def record_article_reads(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
   """The ids each articles select asked for (the TS's findCall('articles', 'in'))."""
@@ -485,6 +549,67 @@ class TestVatTreatmentWarnings:
     assert unregistered.warnings == []
     delivery_note = ok(await build(session, company, user, eu_unvalidated(), {**BASE_HEADER, "items": [line("Konsult", 1, "tim", 1000)]}, "delivery_note"))
     assert delivery_note.warnings == []
+
+
+class TestLoanInvoiceRows:
+  """Amortization and interest accounts (PH 246)."""
+
+  async def test_accepts_a_0_amortization_row_on_1385_and_a_0_interest_row_on_8251(
+    self, session: AsyncSession, company: UUID, user: User, statements: list[tuple[str, dict[str, Any]]]
+  ) -> None:
+    for number in ("1385", "8251"):
+      await insert_account(session, company, user.id, number)
+    items = [
+      line("Amortering", 1, "st", 10000, 0, revenue_account="1385"),
+      line("Ränta", 1, "st", 500, 0, revenue_account="8251"),
+    ]
+    result = ok(await build(session, company, user, make_customer(), {**BASE_HEADER, "items": items}))
+    assert [i["revenue_account"] for i in result.items] == ["1385", "8251"]
+    assert result.invoice_fields["vat_amount"] == 0
+    assert [params["a"] for params in reads(statements, "chart_of_accounts")] == [["1385", "8251"]]
+
+  async def test_refuses_an_interest_row_that_carries_vat(self, session: AsyncSession, company: UUID, user: User) -> None:
+    items = [line("Ränta", 1, "st", 500, 25, revenue_account="8251")]
+    result = await build(session, company, user, make_customer(), {**BASE_HEADER, "items": items})
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_POSTING_ACCOUNT_VAT_CONFLICT")
+
+  async def test_refuses_an_active_cost_or_other_class_8_account_even_when_the_shape_check_was_skipped(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    for number in ("8410", "4010"):
+      await insert_account(session, company, user.id, number)
+    items = [line("Fel", 1, "st", 500, 0, revenue_account="8410"), line("Fel", 1, "st", 500, 0, revenue_account="4010")]
+    result = await build(session, company, user, make_customer(), {**BASE_HEADER, "items": items})
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_REVENUE_ACCOUNT_INVALID")
+    assert result.details == {"invalidAccounts": ["8410", "4010"]}
+
+
+class TestKonsumentkreditlagen:
+  """2026:1011."""
+
+  LINE = line("Trädgårdsarbete", 1, "st", 1000, 25)
+  FEE = line("Fakturaavgift", 1, "st", 49, 25)
+  HEADER = {**BASE_HEADER, "invoice_date": "2026-12-01"}
+
+  async def test_refuses_an_invoice_to_a_private_person_that_falls_due_later_than_50_days(self, session: AsyncSession, company: UUID, user: User) -> None:
+    customer = make_customer(customer_type="individual")
+    result = await build(session, company, user, customer, {**self.HEADER, "due_date": "2027-01-30", "items": [self.LINE]})
+    assert (result.ok, result.code) == (False, "INVOICE_CONSUMER_CREDIT_TERMS_TOO_LONG")
+    assert result.details is not None
+    matches(result.details, {"latestDueDate": "2027-01-20", "countedFrom": "2026-12-01"})
+
+  async def test_refuses_an_invoice_fee_line_on_an_invoice_to_a_private_person(self, session: AsyncSession, company: UUID, user: User) -> None:
+    customer = make_customer(customer_type="individual")
+    result = await build(session, company, user, customer, {**self.HEADER, "due_date": "2026-12-31", "items": [self.LINE, self.FEE]})
+    assert (result.ok, result.code) == (False, "INVOICE_CONSUMER_CREDIT_FEE")
+    assert result.details == {"lines": ["Fakturaavgift"]}
+
+  async def test_lets_the_same_terms_and_fee_through_to_a_business_and_a_private_invoice_within_50_days(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    ok(await build(session, company, user, make_customer(), {**self.HEADER, "due_date": "2027-03-01", "items": [self.LINE, self.FEE]}))
+    consumer = make_customer(customer_type="individual")
+    ok(await build(session, company, user, consumer, {**self.HEADER, "due_date": "2027-01-20", "items": [self.LINE]}))
 
 
 # ── build-invoice-write-fx.test.ts ──────────────────────────────────────────────────────────────────────────────────

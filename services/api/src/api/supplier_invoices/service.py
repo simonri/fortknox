@@ -184,10 +184,14 @@ async def link_supplier_invoice_to_voucher(
   user_id: UUID | str | None,
   company_id: UUID | str,
   notes: str | None = None,
+  link_basis: str | None = None,
 ) -> dict[str, Any]:
   """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
   p_notes)` RPC: settle the supplier invoice against a posted voucher's settlement side and write the
-  supplier_invoice_payments row (api.supplier_invoices.voucher_settlement_rpc, purchasing.tests.01)."""
+  supplier_invoice_payments row (api.supplier_invoices.voucher_settlement_rpc, purchasing.tests.01). `link_basis`
+  (p_link_basis, f55bc8614) is a stub until purchasing.delta.11 brings the RPC to head."""
+  if link_basis is not None:
+    raise PortStub("function:link_supplier_invoice_to_voucher:p_link_basis")
   from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher as link
 
   return await link(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes)
