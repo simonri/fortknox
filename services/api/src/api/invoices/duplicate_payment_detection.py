@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.invoices.duplicate_payment_candidates import _date_ms, _iso_day
 from api.money import from_double, js_math_round, round_ore, round_ore_double, to_double
 from api.reconciliation.covering_set import find_exact_covering_set
@@ -250,12 +251,6 @@ async def _is_claimed_voucher(session: AsyncSession, company_id: str, journal_en
   return any(reads)
 
 
-def _voucher_label(entry: Mapping[str, Any]) -> str:
-  series = entry.get("voucher_series")
-  number = entry.get("voucher_number")
-  return f"{'A' if series is None else series}{'' if number is None else number}"
-
-
 # ── Explaining voucher SET: one bank row, one or several vouchers ──
 
 
@@ -337,7 +332,7 @@ def _collect_set_candidates(legs: Sequence[Mapping[str, Any]], target: _SetTarge
     by_entry[entry["id"]] = {
       "id": entry["id"],
       "journal_entry_id": entry["id"],
-      "voucher_label": _voucher_label(entry),
+      "voucher_label": format_voucher(entry),
       "voucher_series": entry["voucher_series"],
       "voucher_number": entry["voucher_number"],
       "entry_date": entry["entry_date"],

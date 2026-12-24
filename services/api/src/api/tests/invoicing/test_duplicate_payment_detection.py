@@ -581,6 +581,33 @@ class TestDetectExplainingVoucherSet:
     assert found is None
 
 
+# ── voucher_label (formatVoucher) ──
+
+
+@pytest.mark.parametrize("batch", [False, True], ids=["single", "batch"])
+async def test_labels_the_explaining_vouchers_with_format_voucher(session: AsyncSession, ledger: Ledger, batch: bool) -> None:
+  # Only all three sum to 700. A series is uppercased and falls back to A; number 0 reads '-' (the column is NOT NULL).
+  stored = {"lowercase": ("b", 7), "empty": ("", 8), "zero": ("A", 0)}
+  for (name, (series, number)), amount in zip(stored.items(), (100, 200, 400), strict=True):
+    entry = await ledger.voucher_entry(name, date_="2026-07-31", debit=amount, source_type="invoice_paid")
+    async with replica(session):
+      await session.execute(
+        text("UPDATE journal_entries SET voucher_series = :s, voucher_number = :n WHERE id = CAST(:id AS uuid)"), {"s": series, "n": number, "id": entry}
+      )
+
+  if batch:
+    found = (await run(session, ledger, [row(uid(1), "2026-07-31", 700)])).get(uid(1))
+  else:
+    found = await detect_explaining_voucher_set(session, set_args(ledger, transactionAmount=700, bankAccountNumber="1930"))
+
+  assert found is not None
+  assert {ledger.name(v["journal_entry_id"]): v["voucher_label"] for v in found["vouchers"]} == {
+    "lowercase": "B7",
+    "empty": "A8",
+    "zero": "-",
+  }
+
+
 # ── detectExplainingVoucherSetForTransaction ──
 
 
