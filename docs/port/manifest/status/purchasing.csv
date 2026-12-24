@@ -625,7 +625,7 @@ files,src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,done
 tests,src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
 files,src/lib/receipt-hunt/company-portals.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/expenses/receipt_hunt/company_portals.py
 files,src/lib/receipt-hunt/company-portals-read.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/expenses/receipt_hunt/company_portals_read.py
-files,src/lib/operations/inbox-bank-match.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_bank_match.py (wrapped by agent/service.py; its test file stays agent.api.20)
+files,src/lib/operations/inbox-bank-match.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_bank_match.py (all four rules bound with peppol_reader; wrapped by agent/service.py; its test file stays agent.api.20)
 files,src/lib/operations/inbox-pairings.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_pairings.py (its test file stays agent.api.20)
 files,src/lib/categories/inbox-purchase-category.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/inbox_purchase_category.py (its test file stays purchasing.api.07)
 files,src/lib/categories/invoice-words-account.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/supplier_invoices/invoice_words_account.py (its test file stays purchasing.api.07)

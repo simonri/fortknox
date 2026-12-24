@@ -19,15 +19,18 @@ from api.common.js_error import error_message
 from api.common.logger import create_logger
 from api.common.pdf.number_text import js_date_parse_ms
 from api.documents import repository
-from api.documents.bank_match.decide import BankMatchRules
-from api.documents.bank_match.refresh import refresh_inbox_bank_matches_for_transactions, refresh_inbox_item_bank_match
+from api.documents.bank_match.refresh import BankMatchRefreshRules, refresh_inbox_bank_matches_for_transactions, refresh_inbox_item_bank_match
 from api.documents.inbox_bank_match import BANK_MATCH_RULES_VERSION, bank_match_rules_of
 from api.documents.inbox_item_state import WHERE_INBOX_ITEM_OPEN, is_open_inbox_item
+from api.invoices.peppol_reading import peppol_reader
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
 from api.transactions.giro_counterparty import counterparty_giro_digits, giro_key
 
-INBOX_BANK_MATCH_RULES = BankMatchRules(
-  match_supplier_invoice=find_supplier_invoice_match, counterparty_giro_digits=counterparty_giro_digits, giro_key=giro_key
+INBOX_BANK_MATCH_RULES = BankMatchRefreshRules(
+  match_supplier_invoice=find_supplier_invoice_match,
+  counterparty_giro_digits=counterparty_giro_digits,
+  giro_key=giro_key,
+  peppol_reader=peppol_reader,
 )
 
 _default_log = create_logger("inbox.bank-match")
