@@ -242,9 +242,10 @@ async def _list_skattekonto_payment_due(session: AsyncSession, company_id: Any, 
   return {"due": due, "charge": charge, "balance": balance, "amount": amount, "count": len(charged), "ocr": None, "bankgiro": "5050-1055"}
 
 
-def _get_agi_payment_due_date(year: int, month: int, _settings: Any) -> str:
+def _get_agi_payment_due_date(year: int, month: int, settings: Mapping[str, Any]) -> str:
   year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-  return next_bank_day_iso(f"{year}-{month:02d}-{17 if month in (1, 8) else 12}")
+  over_40m = settings["vat_registered"] and settings["vat_taxable_base_over_40m"]
+  return next_bank_day_iso(f"{year}-{month:02d}-{17 if month in ((1,) if over_40m else (1, 8)) else 12}")
 
 
 async def _read_agi_payment_period_conflict(session: AsyncSession, company_id: Any, declaration: Mapping[str, Any]) -> dict[str, Any] | None:
