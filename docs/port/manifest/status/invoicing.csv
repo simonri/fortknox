@@ -1353,3 +1353,6 @@ files,src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,do
 tests,src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,done,cases 5/5 (test_settle_invoice_payment_paid_at_issue.py, 9 runs; the engine posts and the verifikat is read back); invoicing.delta.11
 files,src/lib/invoices/rot-rut-beslut-file.ts,todo,"beslutFileIsForCompany ported early by invoicing.delta.11 part 2 (services/api/src/api/invoices/rot_rut_beslut_import.py), the schema is RotRutBeslutFileSchema in api/common/api_schemas/invoices.py; left: readBeslutFile and the web copy"
 stubs,api.invoices.service.beslut_file_is_for_company,done,services/api/src/api/invoices/rot_rut_beslut_import.py beslut_file_is_for_company; invoicing.delta.11 part 2
+files,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_sale_first.py at f55bc8614; invoicing.delta.11
+tests,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,"cases 16/16 (test_settle_invoice_payment_sale_first.py; the Bokför step, period lock and engine run for real, the öre cases give Bokför's answers from a rounded sale); invoicing.delta.11"
+chunks,invoicing.delta.11,done,"25/25 delta rows closed: 8 by part 1, 16 by part 2, 1 by part 3 (settle-invoice-payment-sale-first)"

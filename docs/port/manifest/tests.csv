@@ -3559,7 +3559,7 @@ src/lib/invoices/__tests__/seller-vat-number.test.ts,test,invoicing,3,46,done,ca
 src/lib/invoices/__tests__/send-order-rollout.test.ts,test,invoicing,4,27,todo,
 src/lib/invoices/__tests__/send-order.test.ts,test,invoicing,23,193,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,test,invoicing,5,196,done,cases 5/5 (test_settle_invoice_payment_paid_at_issue.py
-src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,invoicing,16,523,todo,
+src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,invoicing,16,523,done,"cases 16/16 (test_settle_invoice_payment_sale_first.py; the Bokför step, period lock and engine run for real, the öre cases give Bokför's answers from a rounded sale); invoicing.delta.11"
 src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,invoicing,5,406,todo,
 src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,43,1235,delta,"delta b0b481b9d..f55bc8614: +660/-50; cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
 src/lib/invoices/__tests__/settle-supplier-payment.test.ts,test,invoicing,28,425,todo,

@@ -8310,7 +8310,7 @@ src/lib/invoices/__tests__/seller-vat-number.test.ts,test,api,46,invoicing,invoi
 src/lib/invoices/__tests__/send-order-rollout.test.ts,test,api,27,invoicing,invoicing.api.26,todo,
 src/lib/invoices/__tests__/send-order.test.ts,test,api,193,invoicing,invoicing.api.26,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,test,api,196,invoicing,invoicing.delta.11,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_paid_at_issue.py at f55bc8614; invoicing.delta.11
-src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,api,523,invoicing,invoicing.delta.11,todo,
+src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,api,523,invoicing,invoicing.delta.11,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_sale_first.py at f55bc8614; invoicing.delta.11
 src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,test,api,297,invoicing,invoicing.delta.12,todo,
 src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,api,406,invoicing,invoicing.delta.12,todo,
 src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,api,1235,invoicing,invoicing.api.12,delta,delta b0b481b9d..f55bc8614: +660/-50; services/api/src/api/tests/invoicing/test_settle_invoice_payment.py
