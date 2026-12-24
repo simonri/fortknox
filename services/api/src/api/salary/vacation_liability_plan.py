@@ -1,6 +1,7 @@
 """The verifikat of a semesterlöneskuld remeasurement, from a valuation, the booked specification per employee and the
 booked balances (port of src/lib/salary/vacation-liability-plan.ts, ported early by salary.delta.11). Pure:
-vacation_liability_remeasure reads the inputs, ranks the dimension bags (dimension_bag_order) and posts. Computed on the TS's doubles; the lines carry Decimals."""
+vacation_liability_remeasure reads the inputs, ranks the dimension bags (dimension_bag_order) and posts. Computed on the
+TS's doubles; the lines carry Decimals."""
 
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict

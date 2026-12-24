@@ -57,9 +57,7 @@ class TestRemeasureLineOrder:
     plan = build_remeasure_plan(valuation, [], booked_2920=0, booked_2940=0, bag_order=await dimension_bag_order(session, valuation))
 
     amounts = {code: 1000 * (n + 1) for n, code in enumerate(codes)}
-    assert [
-      (li["account_number"], li.get("dimensions", {}).get("1"), to_double(li["debit_amount"] - li["credit_amount"])) for li in plan["lines"]
-    ] == [
+    assert [(li["account_number"], li.get("dimensions", {}).get("1"), to_double(li["debit_amount"] - li["credit_amount"])) for li in plan["lines"]] == [
       *(("7290", code, amounts[code]) for code in expected),
       ("2920", None, -total),
       *(("7519", code, amounts[code] / 2) for code in expected),
