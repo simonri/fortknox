@@ -386,6 +386,20 @@ def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
   raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
 
 
+def has_eu_trade(rutor: dict[str, Any]) -> bool:
+  """src/lib/reports/eu-trade.ts hasEuTrade (behaving stub until reports.api.12, over eu_trade_in_rutor): True when any
+  EU-trade box carries an amount. For tax.api.01 (the nightly helårsmoms pass)."""
+  found = eu_trade_in_rutor(rutor)
+  return bool(found["purchases"] or found["sales"])
+
+
+def helarsmoms_has_eu_trade(setting: bool | None, books_show_eu_trade: bool) -> bool:
+  """src/lib/reports/eu-trade.ts helarsmomsHasEuTrade (behaving stub until reports.api.12): whether a helårsmoms period
+  has the earlier EU-trade due date: the company says it trades with other EU countries (vat_has_eu_trade), or the
+  räkenskapsår's own rutor show it. For tax.api.01 (the deadline schedule)."""
+  return setting is True or books_show_eu_trade
+
+
 async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
   """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
   realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise

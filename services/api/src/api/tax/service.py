@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.tax.swedish_holidays import is_swedish_holiday_iso as is_swedish_holiday_iso
 
 
 def suggest_category(description: str) -> str | None:
@@ -15,12 +16,6 @@ def suggest_category(description: str) -> str | None:
   education, office, bank fees, card fees, currency exchange), else None. Stub (PLAN 4.10) for banking.api.02
   (category-suggestions.ts getSuggestedCategories)."""
   raise PortStub("src/lib/tax/expense-warnings.ts:suggestCategory")
-
-
-def is_swedish_holiday_iso(iso_date: str) -> bool:
-  """src/lib/tax/swedish-holidays.ts isSwedishHolidayISO: whether a YYYY-MM-DD date is a Swedish public holiday
-  (helgdag). Stub (PLAN 4.10) for salary.api.01 (lib/salary/shift-premium-engine.ts computePremiumLines)."""
-  raise PortStub("src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO")
 
 
 def build_info_sru(submitter: Any, now: Any) -> str:

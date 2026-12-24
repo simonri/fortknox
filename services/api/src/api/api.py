@@ -13,6 +13,7 @@ from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.currency.endpoints import router as currency_router
 from api.customers.endpoints import router as customers_router
+from api.deadlines.endpoints import router as deadlines_router
 from api.dimensions.endpoints import router as dimensions_router
 from api.documents import inkorg_endpoints  # noqa: F401 - registers the Inkorg routes on the documents router
 from api.documents.endpoints import router as documents_router
@@ -44,6 +45,8 @@ from api.sales_orders.endpoints import router as sales_orders_router
 from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
+from api.tax.assessment_notice_endpoints import router as tax_assessment_notices_router
+from api.tax.calendar_feed_endpoints import router as calendar_feed_router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
 from api.teams import task_endpoints as teams_task_endpoints  # noqa: F401 - registers the /byra/tasks routes on the teams router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
@@ -102,3 +105,6 @@ router.include_router(sales_orders_router)
 router.include_router(parties_router)
 router.include_router(salary_router)
 router.include_router(assets_router)
+router.include_router(deadlines_router)
+router.include_router(tax_assessment_notices_router)
+router.include_router(calendar_feed_router)

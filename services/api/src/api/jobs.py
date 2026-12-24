@@ -7,6 +7,7 @@ from api.bookkeeping import jobs as _bookkeeping_jobs  # noqa: F401
 from api.common import jobs as _common_jobs  # noqa: F401
 from api.companies import jobs as _companies_jobs  # noqa: F401
 from api.customers import jobs as _customers_jobs  # noqa: F401
+from api.deadlines import jobs as _deadlines_jobs  # noqa: F401
 from api.documents import jobs as _documents_jobs  # noqa: F401
 from api.events import jobs as _events_jobs  # noqa: F401
 from api.expenses import jobs as _expenses_jobs  # noqa: F401
