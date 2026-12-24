@@ -43,10 +43,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-CREATE = "api.transactions.payments.create_orders.create_payment_orders"
 CLAIM = "api.transactions.payments.order_signing.claim_payment_orders_for_signing"
 REBATCH = "api.transactions.payments.order_signing.rebatch_payment_orders_for_signing"
-RELEASE = "api.transactions.payments.order_release.release_payment_order"
 SWEEP = "api.transactions.payments.order_sync.sweep_stale_payment_order_claims"
 
 DEBTOR = {"iban": DEBTOR_IBAN, "bic": "ESSESESS", "name": "Företagskonto", "currency": "SEK", "bank_name": "SEB"}
@@ -207,7 +205,6 @@ def _json(value: Any) -> str:
 
 
 class TestCreatePaymentOrders:
-  @pytest.mark.needs_stub(CREATE)
   async def test_creates_a_draft_order_with_a_generated_end_to_end_id_and_a_created_event(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     order = await create_one_order(session, world)
@@ -216,7 +213,6 @@ class TestCreatePaymentOrders:
     events = await rows(session, "SELECT event_type, to_status FROM payment_order_events WHERE payment_order_id = :id", id=order["id"])
     assert events == [{"event_type": "created", "to_status": "draft"}]
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_a_sandbox_company_even_when_called_directly(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     await run(
@@ -232,7 +228,6 @@ class TestCreatePaymentOrders:
     assert outcome(result) == (False, "sandbox")
     assert await count_orders(session, world.company_id) == 0
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_returns_the_existing_order_when_an_idempotency_key_is_replayed(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     payload = order_payload(world, idempotency_key="op-replay-1")
@@ -244,13 +239,11 @@ class TestCreatePaymentOrders:
     assert second["orders"][0]["id"] == first["orders"][0]["id"]
     assert await count_orders(session, world.company_id) == 1
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_an_amount_above_what_remains_on_the_invoice(self, session: AsyncSession) -> None:
     world = await seed_payable(session, remaining="100")
     result = await create_orders(session, world, [order_payload(world, amount="737.5")])
     assert outcome(result) == (False, "amount_exceeds_remaining")
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_paid_invoices_and_credit_notes(self, session: AsyncSession) -> None:
     paid = await seed_payable(session, status="paid", remaining="0")
     paid_result = await create_orders(session, paid, [order_payload(paid, amount="1")])
@@ -263,13 +256,11 @@ class TestCreatePaymentOrders:
     assert outcome(credit_result) == (False, "ineligible")
     assert "credit_note" in _json(credit_result.get("details"))
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_paying_in_another_currency_than_the_invoice(self, session: AsyncSession) -> None:
     world = await seed_payable(session, currency="EUR")
     result = await create_orders(session, world, [order_payload(world, currency="SEK")])
     assert outcome(result) == (False, "currency_mismatch")
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_a_second_open_order_for_the_same_invoice(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     await create_one_order(session, world)
@@ -283,7 +274,6 @@ class TestCreatePaymentOrders:
     async with refused(session, "fk_payment_orders_cash_account"):
       await create_order(session, replace(world, cash_account_id=foreign_account), "737.5")
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_a_viewer_and_a_non_member(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     viewer = await insert_user(session)
@@ -294,7 +284,6 @@ class TestCreatePaymentOrders:
     with pytest.raises(Exception, match="no write role"):
       await create_orders(session, world, [order_payload(world)], stranger)
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_an_idempotency_key_reused_for_another_invoice_and_a_key_used_twice_in_one_call(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     second_invoice = await insert_invoice(session, world)
@@ -313,7 +302,6 @@ class TestCreatePaymentOrders:
 
 
 class TestThePayeeOfAnOrder:
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_an_account_its_source_does_not_name_whatever_check_the_caller_claims(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     # The supplier card says 5050-1055; the caller claims 9999-9999 from the card and calls it known.
@@ -324,7 +312,6 @@ class TestThePayeeOfAnOrder:
     assert outcome(from_invoice) == (False, "payee_mismatch")
     assert await count_orders(session, world.company_id) == 0
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_calls_an_account_known_only_once_a_person_approved_an_order_to_it_that_reached_the_bank(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     first = await create_one_order(session, world)
@@ -341,7 +328,6 @@ class TestThePayeeOfAnOrder:
     third = await create_one_order(session, replace(world, invoice_id=await insert_invoice(session, world)))
     assert await payee_check(session, third["id"]) == "known"
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_never_calls_an_account_known_from_an_order_no_person_approved_whatever_reached_the_bank(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     first = await create_one_order(session, world)
@@ -350,7 +336,6 @@ class TestThePayeeOfAnOrder:
     second = await create_one_order(session, replace(world, invoice_id=await insert_invoice(session, world)))
     assert await payee_check(session, second["id"]) == "new"
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_never_calls_an_account_known_from_a_payment_file_a_file_records_no_person_who_confirmed_it(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     earlier_invoice = await insert_invoice(session, world)
@@ -358,7 +343,6 @@ class TestThePayeeOfAnOrder:
     order = await create_one_order(session, world)
     assert await payee_check(session, order["id"]) == "new"
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_calls_it_changed_when_the_invoice_states_another_account_than_the_card_whichever_is_paid(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     await run(session, "UPDATE supplier_invoices SET payee_bankgiro = '5402-0102' WHERE id = :id", id=world.invoice_id)
@@ -374,14 +358,12 @@ class TestThePayeeOfAnOrder:
 
 
 class TestAFileBatchAndABankPaymentNeverCoverTheSameInvoice:
-  @pytest.mark.needs_stub(CREATE)
   async def test_refuses_an_order_for_an_invoice_in_an_open_file_batch(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     await insert_file_batch(session, world, world.invoice_id)
     result = await create_orders(session, world, [order_payload(world)])
     assert outcome(result) == (False, "in_payment_file")
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_allows_an_order_once_the_file_batch_is_cancelled(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     batch_id = await insert_file_batch(session, world, world.invoice_id)
@@ -485,7 +467,6 @@ class TestPaymentOrderLifecycle:
     await run(session, "UPDATE payment_orders SET supplier_invoice_payment_id = :p, matched_at = now() WHERE id = :id", id=order_id, p=payment_row_id)
     assert await scalar(session, "SELECT supplier_invoice_payment_id FROM payment_orders WHERE id = :id", id=order_id) == payment_row_id
 
-  @pytest.mark.needs_stub(CREATE)
   async def test_an_executed_unmatched_order_still_blocks_a_new_one(self, session: AsyncSession) -> None:
     world = await seed_payable(session)
     order = await create_one_order(session, world)
@@ -999,7 +980,7 @@ def detail_of(events: list[dict[str, Any]], event_type: str) -> dict[str, Any] |
 
 
 class TestReleasePaymentOrder:
-  @pytest.mark.needs_stub(f"{CLAIM}, {RELEASE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_lets_go_of_an_order_whose_payment_the_bank_cancelled_recording_the_cancel_with_the_release(self, session: AsyncSession) -> None:
     world, order_id, batch_id = await claimed_order(session, "op-pay-r1")
     result = await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-r1", "CANC", "SIGNING_STOPPED", None, world.user_id)
@@ -1012,7 +993,7 @@ class TestReleasePaymentOrder:
     released = detail_of(events, "released") or {}
     assert subset(released, {"reason": 0, "cancelled_payment_id": 0}) == {"reason": "SIGNING_STOPPED", "cancelled_payment_id": "op-pay-r1"}
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {RELEASE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_cancels_instead_of_approving_an_order_whose_invoice_no_longer_needs_paying(self, session: AsyncSession) -> None:
     world, order_id, batch_id = await claimed_order(session, "op-pay-r2")
     await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=world.invoice_id)
@@ -1027,7 +1008,7 @@ class TestReleasePaymentOrder:
     assert {"provider_cancelled", "released", "cancelled"} <= {e["event_type"] for e in events}
     assert detail_of(events, "cancelled") == {"reason": "invoice_paid"}
 
-  @pytest.mark.needs_stub(f"{CLAIM}, {RELEASE}")
+  @pytest.mark.needs_stub(CLAIM)
   async def test_refuses_an_order_that_moved_on_and_a_create_in_flight_without_the_bank_answer(self, session: AsyncSession) -> None:
     world, order_id, batch_id = await claimed_order(session, "op-pay-r3")
     assert await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-other", None, "SIGNING_STOPPED") == {

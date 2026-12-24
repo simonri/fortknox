@@ -268,13 +268,11 @@ class TestUndoingTheMatchThatSettledAnOrder:
     ).all()
     assert len(unmatched) == 1
 
-  @pytest.mark.needs_stub("api.transactions.payments.create_orders.create_payment_orders")
   async def test_opens_the_order_again_blocking_a_second_payment_until_it_is_matched(self, session: AsyncSession) -> None:
     world, _ = await undone_match(session)
     answer = await create_ten_kronor(session, world)
     assert (answer["ok"], answer["code"]) == (False, "already_in_payment")
 
-  @pytest.mark.needs_stub("api.transactions.payments.create_orders.create_payment_orders")
   async def test_answers_an_order_created_while_a_match_is_undone_with_a_refusal_never_an_error(self, scratch_engine: AsyncEngine) -> None:
     world, payment = await committed_settled_order(scratch_engine)
     async with AsyncSession(scratch_engine) as undo, AsyncSession(scratch_engine) as creating:
@@ -317,7 +315,6 @@ class TestUndoingTheMatchThatSettledAnOrder:
       "supplier_invoice_payment_id": again,
     }
 
-  @pytest.mark.needs_stub("api.transactions.payments.create_orders.create_payment_orders")
   async def test_scenario_b_creates_no_third_order_for_money_that_left_unmatched_even_after_b_is_gone(self, session: AsyncSession) -> None:
     world, _, _, b_id = await scenario_b(session)
     await b_gone(session, world, b_id)

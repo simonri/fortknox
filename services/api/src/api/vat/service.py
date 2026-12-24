@@ -345,3 +345,10 @@ def swedish_vat_number_abroad(identity: dict[str, Any] | None) -> str | None:
   from api.vat.seller_country import swedish_vat_number_abroad as answer
 
   return answer(identity)  # type: ignore[arg-type]
+
+
+async def vat_period_deadline(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/vat/filing-record-store.ts vatPeriodDeadline over {periodType, year, period}: VatPeriodDeadline {tax_period, due_date
+  (YYYY-MM-DD, None when no date can be placed), filed, ...the period's placement}: the period's deadline row when there is one, else the
+  day the generator would give it. Stub (PLAN 4.10) for banking.api.15 (order_skattekonto_sources)."""
+  raise PortStub("src/lib/vat/filing-record-store.ts:vatPeriodDeadline")

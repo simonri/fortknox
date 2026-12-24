@@ -32,7 +32,6 @@ BATCH = "44444444-4444-4444-8444-444444444444"
 IBAN = "SE3550000000054910000003"
 
 _PAYMENTS = "api.transactions.payments"
-prepare_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_prepare.prepare_payment_orders")
 signing_stub = pytest.mark.needs_stub(f"{_PAYMENTS}.order_signing.start_payment_signing")
 
 
@@ -113,7 +112,7 @@ class TestDarkInstallation:
   @pytest.mark.parametrize(
     ("method", "url", "body"),
     [
-      pytest.param("POST", "/payments/orders", {"supplier_invoice_ids": [ORDER], "cash_account_id": BATCH}, marks=prepare_stub),
+      pytest.param("POST", "/payments/orders", {"supplier_invoice_ids": [ORDER], "cash_account_id": BATCH}),
       pytest.param("POST", "/payments/signing", {"order_ids": [ORDER], "method": "qr"}, marks=signing_stub),
       pytest.param("POST", f"/payments/signing/{BATCH}/poll", {}, marks=signing_stub),
       pytest.param("POST", f"/payments/signing/{BATCH}/restart", {"method": "qr"}, marks=signing_stub),
@@ -373,7 +372,6 @@ class TestWithAProvider:
     data = await self.availability(world)
     assert (data["available"], data["readiness"], data["verification"]) == (True, "verification_unknown", None)
 
-  @prepare_stub
   async def test_availability_answers_reason_subscription_for_a_company_without_the_paid_plan_and_prepare_refuses(self, world: World) -> None:
     world.bank()
     world.paid = False
@@ -401,9 +399,9 @@ class TestWithAProvider:
     assert (str(party["companyId"]), party["companyOrgNumber"]) == (str(world.company), "5566778899")
     assert await self.stored(world) == ("valid", "2027-10-03")
 
-  @prepare_stub
   async def test_refuses_to_prepare_bank_payments_in_a_sandbox_company(self, world: World) -> None:
     world.bank()
-    await world.session.execute(text("UPDATE company_settings SET is_sandbox = true WHERE company_id = :c"), {"c": world.company})
+    sandbox = "INSERT INTO company_settings (user_id, company_id, is_sandbox) VALUES (:u, :c, true) ON CONFLICT (company_id) DO UPDATE SET is_sandbox = true"
+    await world.session.execute(text(sandbox), {"u": world.user.id, "c": world.company})
     res = await world.client.post("/payments/orders", json={"supplier_invoice_ids": [ORDER], "cash_account_id": BATCH})
     assert code(res) == (403, "PAYMENTS_UNAVAILABLE")

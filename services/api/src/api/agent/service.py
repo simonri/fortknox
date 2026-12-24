@@ -767,3 +767,11 @@ async def get_booking_why_data(session: AsyncSession, company_id: UUID, journal_
   Accounted's profilesClient (the service client past `profiles` RLS) has no counterpart: the port reads the names itself.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/suggestion-log/receipt-display-data.ts:getBookingWhyData")
+
+
+async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID | str, today: str) -> dict[str, Any] | None:
+  """src/lib/worklist/categories.ts listSkattekontoPaymentDue: the next skattekonto charge on or after `today` that the synced saldo does
+  not cover, less the bank payments already on their way: SkattekontoPaymentDue {due, charge, balance (None without a snapshot), amount
+  (always above 0), count, ocr (None when no reference can be derived), bankgiro}, or None when nothing is to be paid in. Never raises: a
+  failed read is logged and answers None. Stub (PLAN 4.10) for banking.api.15 (preparing a skattekonto payment)."""
+  raise PortStub("src/lib/worklist/categories.ts:listSkattekontoPaymentDue")
