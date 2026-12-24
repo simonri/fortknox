@@ -15,12 +15,7 @@ from api.events.bus import EventBus
 from api.events.consumers import subscribe_event_consumers
 from api.events.types import SupplierInvoiceRegistered, event
 from api.supplier_invoices import attest_links, attest_notify, attest_policy_read
-from api.supplier_invoices.attest_notify import (
-  ATTEST_NOTIFY_CONSUMER,
-  AttestNotifyResult,
-  ask_attesters_of_invoice,
-  notify_attesters_of_invoice,
-)
+from api.supplier_invoices.attest_notify import ATTEST_NOTIFY_CONSUMER, AttestNotifyResult, ask_attesters_of_invoice, notify_attesters_of_invoice
 from api.tests.banking.categorize_fakes import set_settings
 from api.tests.events.conftest import capture_log
 from api.tests.purchasing.attest_fakes import AttestCompany, fail_reads, make_attest_company
