@@ -505,7 +505,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/autogiro/settle,POST,src/app/api/invoices/autogiro/settle/route.ts,invoicing,,route_context,,45,done,POST /invoices/autogiro/settle
 /api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,,33,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/bulk-book
 /api/invoices/late-payment-interest/invoices,POST,src/app/api/invoices/late-payment-interest/invoices/route.ts,invoicing,,route_context,,47,done,POST /invoices/late-payment-interest/invoices
-/api/invoices/late-payment-interest,GET,src/app/api/invoices/late-payment-interest/route.ts,invoicing,,route_context,,22,todo,
+/api/invoices/late-payment-interest,GET,src/app/api/invoices/late-payment-interest/route.ts,invoicing,,route_context,,22,done,GET /invoices/late-payment-interest in services/api/src/api/invoices/late_interest_endpoints.py
 /api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,71,done,delta b0b481b9d..f55bc8614: +24/-8; GET /invoices/next-number
 /api/invoices/paid-at-issue-accounts,GET,src/app/api/invoices/paid-at-issue-accounts/route.ts,invoicing,,route_context,,40,done,GET /invoices/paid-at-issue-accounts (services/api/src/api/invoices/editor_reads.py) (ported early by invoicing.delta.05)
 /api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
@@ -630,12 +630,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reconciliation/bank/mark-opening-balance,POST,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,reconciliation,,route_context,,58,done,POST /reconciliation/bank/mark-opening-balance (services/api/src/api/reconciliation/endpoints.py)
 /api/reconciliation/bank/run,POST,src/app/api/reconciliation/bank/run/route.ts,reconciliation,,route_context,,146,done,POST /reconciliation/bank/run (services/api/src/api/reconciliation/bank_endpoints.py)
 /api/reconciliation/bank/unmatched-entries,GET,src/app/api/reconciliation/bank/unmatched-entries/route.ts,reconciliation,,route_context,,254,done,GET /reconciliation/bank/unmatched-entries (services/api/src/api/reconciliation/bank_endpoints.py)
-/api/reminders/automatic,GET POST,src/app/api/reminders/automatic/route.ts,invoicing,,route_context,,44,todo,
-/api/reminders/batch/cron,GET,src/app/api/reminders/batch/cron/route.ts,invoicing,,custom,,47,todo,
-/api/reminders/ladder,GET,src/app/api/reminders/ladder/route.ts,invoicing,,route_context,,31,todo,
-/api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,todo,
-/api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,todo,
-/api/reminders/send,POST,src/app/api/reminders/send/route.ts,invoicing,,route_context,,75,todo,
+/api/reminders/automatic,GET POST,src/app/api/reminders/automatic/route.ts,invoicing,,route_context,,44,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+/api/reminders/batch/cron,GET,src/app/api/reminders/batch/cron/route.ts,invoicing,,custom,,47,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
+/api/reminders/ladder,GET,src/app/api/reminders/ladder/route.ts,invoicing,,route_context,,31,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+/api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+/api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+/api/reminders/send,POST,src/app/api/reminders/send/route.ts,invoicing,,route_context,,75,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 /api/reports/ar-ledger/customer/[customerId]/invoices,GET,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,reports,,route_context,,177,todo,
 /api/reports/ar-ledger/pdf,GET,src/app/api/reports/ar-ledger/pdf/route.ts,reports,,route_context,,100,todo,
 /api/reports/ar-ledger,GET,src/app/api/reports/ar-ledger/route.ts,reports,,route_context,,26,todo,

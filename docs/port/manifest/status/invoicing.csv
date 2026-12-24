@@ -1571,3 +1571,34 @@ tests,src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,don
 files,src/lib/collections/start-step.ts,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
 files,src/lib/collections/__tests__/start-step.test.ts,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
 tests,src/lib/collections/__tests__/start-step.test.ts,done,cases 3/3
+files,src/app/api/reminders/automatic/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+routes,src/app/api/reminders/automatic/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+files,src/app/api/reminders/automatic/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+tests,src/app/api/reminders/automatic/__tests__/route.test.ts,done,"cases 6/6 (TestAutomatic, TestTheDoor)"
+files,src/app/api/reminders/ladder/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+routes,src/app/api/reminders/ladder/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+files,src/app/api/reminders/ladder/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+tests,src/app/api/reminders/ladder/__tests__/route.test.ts,done,"cases 4/4 (TestLadder, TestTheDoor)"
+files,src/app/api/reminders/overview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+routes,src/app/api/reminders/overview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+files,src/app/api/reminders/overview/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+tests,src/app/api/reminders/overview/__tests__/route.test.ts,done,"cases 4/4 (TestOverview, TestTheDoor)"
+files,src/app/api/reminders/preview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+routes,src/app/api/reminders/preview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+files,src/app/api/reminders/preview/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+tests,src/app/api/reminders/preview/__tests__/route.test.ts,done,"cases 4/4 (TestPreview, TestTheDoor)"
+files,src/app/api/reminders/send/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+routes,src/app/api/reminders/send/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+files,src/app/api/reminders/send/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+tests,src/app/api/reminders/send/__tests__/route.test.ts,done,"cases 4/4 (TestSend, TestTheDoor)"
+files,src/app/api/reminders/batch/cron/route.ts,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub (invoicing.api.28)"
+routes,src/app/api/reminders/batch/cron/route.ts,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
+stubs,api.worker.cron_placeholders.invoices_reminders_batch,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
+files,src/app/api/reminders/batch/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+tests,src/app/api/reminders/batch/cron/__tests__/route.test.ts,done,"cases 4/4 (TestTheBatchCron; the cron secret has no counterpart, PLAN 4.5)"
+files,src/app/api/invoices/late-payment-interest/route.ts,done,GET /invoices/late-payment-interest in services/api/src/api/invoices/late_interest_endpoints.py
+routes,src/app/api/invoices/late-payment-interest/route.ts,done,GET /invoices/late-payment-interest in services/api/src/api/invoices/late_interest_endpoints.py
+files,src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py
+tests,src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,done,"cases 4/4 (TestReportRoute, over the real report)"
+stubs,api.vat.service.is_eu_vat_area_country,done,"ported by vat.api.01, exported from api.vat.service"
+stubs,api.vat.document_vat,done,vat.api.02 owns the module since the vat merge

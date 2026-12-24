@@ -457,7 +457,7 @@ src/app/api/invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,invoic
 src/app/api/invoices/__tests__/route.test.ts,test,invoicing,37,1272,done,cases 37/37 (test_invoices_collection_route.py; the builder and numbering run for real; the GET's DB error is a uuid cast refusal)
 src/app/api/invoices/autogiro/__tests__/routes.test.ts,test,invoicing,27,363,done,"services/api/src/api/tests/invoicing/test_autogiro_routes.py; cases 27/27; the report side and the bank-row attachment are stubs, patched as the TS mocked them"
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,15,363,done,cases 15/15 (test_bulk_book_route.py; issue_and_book_invoice and book_invoice_deferred run for real)
-src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,invoicing,4,60,todo,
+src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,invoicing,4,60,done,"cases 4/4 (TestReportRoute, over the real report)"
 src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,test,invoicing,5,91,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 5/5
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,8,124,done,delta b0b481b9d..f55bc8614: +53/-5; cases 8/8 (test_next_number_route.py)
 src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,test,invoicing,8,130,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
@@ -545,12 +545,12 @@ src/app/api/reconciliation/bank/link/__tests__/route.test.ts,test,reconciliation
 src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,test,reconciliation,9,184,done,"cases 9/9 (services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py, plus the message ladder); the RPC is faked while import_export's stub raises"
 src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,reconciliation,12,337,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_bank_run_route.py)
 src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,test,reconciliation,15,448,done,cases 15/15 (services/api/src/api/tests/reconciliation/test_bank_unmatched_entries_route.py; describeCashAccountSiblings faked with the TS result per scenario)
-src/app/api/reminders/automatic/__tests__/route.test.ts,test,invoicing,6,71,todo,
-src/app/api/reminders/batch/cron/__tests__/route.test.ts,test,invoicing,4,49,todo,
-src/app/api/reminders/ladder/__tests__/route.test.ts,test,invoicing,4,53,todo,
-src/app/api/reminders/overview/__tests__/route.test.ts,test,invoicing,4,54,todo,
-src/app/api/reminders/preview/__tests__/route.test.ts,test,invoicing,4,53,todo,
-src/app/api/reminders/send/__tests__/route.test.ts,test,invoicing,4,80,todo,
+src/app/api/reminders/automatic/__tests__/route.test.ts,test,invoicing,6,71,done,"cases 6/6 (TestAutomatic, TestTheDoor)"
+src/app/api/reminders/batch/cron/__tests__/route.test.ts,test,invoicing,4,49,done,"cases 4/4 (TestTheBatchCron; the cron secret has no counterpart, PLAN 4.5)"
+src/app/api/reminders/ladder/__tests__/route.test.ts,test,invoicing,4,53,done,"cases 4/4 (TestLadder, TestTheDoor)"
+src/app/api/reminders/overview/__tests__/route.test.ts,test,invoicing,4,54,done,"cases 4/4 (TestOverview, TestTheDoor)"
+src/app/api/reminders/preview/__tests__/route.test.ts,test,invoicing,4,53,done,"cases 4/4 (TestPreview, TestTheDoor)"
+src/app/api/reminders/send/__tests__/route.test.ts,test,invoicing,4,80,done,"cases 4/4 (TestSend, TestTheDoor)"
 src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,reports,4,115,todo,
 src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,reports,6,193,todo,
 src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,reports,13,379,todo,

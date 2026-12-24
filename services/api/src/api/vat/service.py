@@ -25,6 +25,7 @@ from api.vat.country_codes import (
   is_assigned_country_code,
   is_eu_goods_destination,
   is_eu_trade_vat_prefix,
+  is_eu_vat_area_country,
   normalize_country_code,
   vat_number_country_prefix,
 )
@@ -64,6 +65,7 @@ __all__ = [
   "is_assigned_country_code",
   "is_eu_goods_destination",
   "is_eu_trade_vat_prefix",
+  "is_eu_vat_area_country",
   "is_valid_swedish_vat_number",
   "is_vat_box_account",
   "is_vat_treatment_allowed_for_account_class",

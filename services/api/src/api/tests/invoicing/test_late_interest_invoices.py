@@ -1,5 +1,5 @@
 """Ports of src/lib/invoices/__tests__/late-interest-invoices.test.ts (11) and
-src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts (5), over real late payments: the report and the
+src/app/api/invoices/late-payment-interest/{,invoices/}__tests__/route.test.ts (4 and 5), over real late payments: the report and the
 invoice builder run for real."""
 
 from decimal import Decimal
@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import structlog
+from api.common.dates import today_iso_stockholm
 from api.currency import riksbanken
 from api.invoices import late_interest_invoices
 from api.invoices.late_interest_invoices import (
@@ -226,6 +227,31 @@ class TestText:
     assert "at most the reference rate plus 20 percentage points" in late_interest_notes(rate_is_override=True, lang="en", consumer=True)
     # The statutory rate (plus eight) is always under the ceiling: nothing to add.
     assert "plus åtta procentenheter per år" in late_interest_notes(rate_is_override=False, lang="sv", consumer=True)
+
+
+REPORT_PATH = "/invoices/late-payment-interest"
+
+
+@pytest.mark.asyncio
+class TestReportRoute:
+  async def test_returns_401_without_a_session(self, app: FastAPI, company: UUID) -> None:
+    assert (await anonymous(app, "GET", REPORT_PATH)).status_code == 401
+
+  async def test_returns_400_on_an_as_of_that_is_not_a_date(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.get(REPORT_PATH, params={"as_of": "26/10/2026"})).status_code == 400
+
+  async def test_answers_the_report_for_the_active_company_up_to_the_given_date(self, client: httpx.AsyncClient, books: Books) -> None:
+    invoice = await books.paid_late()
+    res = await client.get(REPORT_PATH, params={"as_of": "2026-09-30"})
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert (data["as_of"], [(r["invoice_id"], r["interest"]) for r in data["paid_late"]]) == ("2026-09-30", [(str(invoice), 68.49)])
+    # A payment after the date is ignored.
+    assert (await client.get(REPORT_PATH, params={"as_of": "2026-09-20"})).json()["data"]["paid_late"] == []
+
+  async def test_computes_up_to_today_in_stockholm_when_no_date_is_given(self, client: httpx.AsyncClient, company: UUID) -> None:
+    before = today_iso_stockholm()
+    assert before <= (await client.get(REPORT_PATH)).json()["data"]["as_of"] <= today_iso_stockholm()
 
 
 PATH = "/invoices/late-payment-interest/invoices"

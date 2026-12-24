@@ -7,7 +7,8 @@ before the invoice is created, and the record before its email leaves.
 The delivery PII redaction job replaces Accounted's pg_cron job `SELECT public.redact_expired_invoice_delivery_pii()`
 (daily 03:15 UTC; invoicing.api.06).
 
-The collections jobs replace GET /api/collections/ladder/cron and GET /api/collections/sync/cron (invoicing.api.15).
+The collections jobs replace GET /api/collections/ladder/cron and GET /api/collections/sync/cron, and
+reminders_batch replaces GET /api/reminders/batch/cron (invoicing.api.15).
 """
 
 import time
@@ -32,6 +33,7 @@ from api.invoices.recurring_run_date import get_stockholm_date_hour
 from api.invoices.recurring_schedule_claim import RunSessions, is_held_for_a_person, write_unless_run_since
 from api.invoices.recurring_schedule_run import run_recurring_schedule
 from api.invoices.recurring_schedule_service import compute_next_run_date, roll_next_run_date_forward
+from api.invoices.reminders_gather import run_reminder_batch_cron
 from api.onboarding import service as onboarding_service
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
@@ -310,3 +312,28 @@ async def run_collections_sync_cron(ctx: CronContext) -> dict[str, Any]:
 @actor(actor_name="invoices.collections_sync", priority=TaskPriority.LOW, time_limit=COLLECTIONS_TIME_LIMIT_MS, cron_trigger=crontab_trigger("*/10 * * * *"))
 async def invoices_collections_sync() -> None:
   await run_collections_sync_cron()
+
+
+# ── reminders/batch/cron ─────────────────────────────────────────────────────────────────────────────────────────
+
+REMINDERS_TIME_LIMIT_MS = 300_000
+
+# No company and no automatic reminder is started this long into the run. What is in flight then (one company's reading of its
+# overdue invoices, or one reminder with its bank check and its mail) has the rest of the time limit to finish in.
+REMINDERS_RUN_BUDGET_MS = 200_000
+
+
+@with_cron_context("cron.reminder_batch")
+async def run_reminders_batch(ctx: CronContext) -> dict[str, Any]:
+  """For each company with reminders on, withdraw its batch left pending for 72 hours (or of a company that turned reminders
+  off) and stage today's reminders as one pending operation, which an owner or administrator approves in Att göra. For a
+  company that turned automatic sending on, the reminders whose bank check passed go out from here without approval. A no-op
+  while REMINDERS_SENDING_ENABLED is off."""
+  summary = await run_reminder_batch_cron(log=ctx.log, deadline_ms=ctx.started_at + REMINDERS_RUN_BUDGET_MS)
+  ctx.log.info("reminder batch summary", **summary)
+  return summary
+
+
+@actor(actor_name="invoices.reminders_batch", priority=TaskPriority.LOW, time_limit=REMINDERS_TIME_LIMIT_MS, cron_trigger=crontab_trigger("45 6 * * *"))
+async def invoices_reminders_batch() -> None:
+  await run_reminders_batch()

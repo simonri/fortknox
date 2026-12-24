@@ -1196,10 +1196,10 @@ src/app/api/invoices/autogiro/settings/route.ts,route,api,32,invoicing,invoicing
 src/app/api/invoices/autogiro/settle/route.ts,route,api,45,invoicing,invoicing.api.15,done,POST /invoices/autogiro/settle in services/api/src/api/invoices/autogiro_endpoints.py
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,363,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/invoicing/test_bulk_book_route.py
 src/app/api/invoices/bulk-book/route.ts,route,api,33,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/invoices/book_endpoints.py (POST /invoices/bulk-book)
-src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,api,60,invoicing,invoicing.api.15,todo,
+src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,api,60,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py
 src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,test,api,91,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 5/5
 src/app/api/invoices/late-payment-interest/invoices/route.ts,route,api,47,invoicing,invoicing.api.15,done,POST /invoices/late-payment-interest/invoices in services/api/src/api/invoices/late_interest_endpoints.py
-src/app/api/invoices/late-payment-interest/route.ts,route,api,22,invoicing,invoicing.api.15,todo,
+src/app/api/invoices/late-payment-interest/route.ts,route,api,22,invoicing,invoicing.api.15,done,GET /invoices/late-payment-interest in services/api/src/api/invoices/late_interest_endpoints.py
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,api,124,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +53/-5; services/api/src/api/tests/invoicing/test_next_number_route.py
 src/app/api/invoices/next-number/route.ts,route,api,71,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +24/-8; services/api/src/api/invoices/endpoints.py (GET /invoices/next-number)
 src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,test,api,130,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
@@ -1410,18 +1410,18 @@ src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,api,337,reconci
 src/app/api/reconciliation/bank/run/route.ts,route,api,146,reconciliation,reconciliation.api.01,done,"services/api/src/api/reconciliation/bank_endpoints.py (POST /reconciliation/bank/run, all_accounts through unattended_sweep.py)"
 src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,test,api,448,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_bank_unmatched_entries_route.py
 src/app/api/reconciliation/bank/unmatched-entries/route.ts,route,api,254,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/bank_endpoints.py (GET /reconciliation/bank/unmatched-entries)
-src/app/api/reminders/automatic/__tests__/route.test.ts,test,api,71,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/automatic/route.ts,route,api,44,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/batch/cron/__tests__/route.test.ts,test,api,49,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/batch/cron/route.ts,route,api,47,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/ladder/__tests__/route.test.ts,test,api,53,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/ladder/route.ts,route,api,31,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/overview/__tests__/route.test.ts,test,api,54,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/overview/route.ts,route,api,36,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/preview/__tests__/route.test.ts,test,api,53,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/preview/route.ts,route,api,36,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/send/__tests__/route.test.ts,test,api,80,invoicing,invoicing.api.15,todo,
-src/app/api/reminders/send/route.ts,route,api,75,invoicing,invoicing.api.15,todo,
+src/app/api/reminders/automatic/__tests__/route.test.ts,test,api,71,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+src/app/api/reminders/automatic/route.ts,route,api,44,invoicing,invoicing.api.15,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+src/app/api/reminders/batch/cron/__tests__/route.test.ts,test,api,49,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+src/app/api/reminders/batch/cron/route.ts,route,api,47,invoicing,invoicing.api.15,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub (invoicing.api.28)"
+src/app/api/reminders/ladder/__tests__/route.test.ts,test,api,53,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+src/app/api/reminders/ladder/route.ts,route,api,31,invoicing,invoicing.api.15,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+src/app/api/reminders/overview/__tests__/route.test.ts,test,api,54,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+src/app/api/reminders/overview/route.ts,route,api,36,invoicing,invoicing.api.15,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+src/app/api/reminders/preview/__tests__/route.test.ts,test,api,53,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+src/app/api/reminders/preview/route.ts,route,api,36,invoicing,invoicing.api.15,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+src/app/api/reminders/send/__tests__/route.test.ts,test,api,80,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
+src/app/api/reminders/send/route.ts,route,api,75,invoicing,invoicing.api.15,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,api,115,reports,reports.api.01,todo,
 src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,api,193,reports,reports.api.01,todo,
 src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,api,379,reports,reports.api.01,todo,
