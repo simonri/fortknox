@@ -441,7 +441,7 @@ purchasing.api.09,purchasing,api,3,11,3431,src/lib/supplier-invoices/attest-poli
 purchasing.api.10,purchasing,api,3,19,3495,src/lib/supplier-invoices/list-tabs.ts,src/lib/supplier-invoices/standing-registration.ts,todo,
 purchasing.api.11,purchasing,api,3,4,505,src/lib/supplier-invoices/status-display.ts,src/lib/supplier-invoices/update-header.ts,todo,
 purchasing.web.05,purchasing,web,3,21,2779,src/app/attest/[token]/page.tsx,src/components/supplier-invoices/use-supplier-invoice-duplicates.ts,todo,
-salary.api.11,salary,api,3,32,3481,src/app/api/salary/employees/[id]/benefits/failure-response.ts,src/lib/salary/payment/in-bank-payment.ts,todo,
+salary.api.11,salary,api,3,32,3481,src/app/api/salary/employees/[id]/benefits/failure-response.ts,src/lib/salary/payment/in-bank-payment.ts,done,all rows closed (parts 1-3)
 salary.api.12,salary,api,3,20,3088,src/lib/salary/payment/instruction-bank.ts,src/lib/salary/vacation-balance.ts,todo,
 salary.api.13,salary,api,3,9,2531,src/lib/salary/vacation-days-pay.ts,src/lib/salary/variable-vacation-pay.ts,todo,
 salary.web.05,salary,web,3,11,2276,src/components/salary/HourlyTotalHours.tsx,src/components/salary/run/RunFoldSection.tsx,todo,

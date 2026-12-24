@@ -628,7 +628,7 @@ files,src/lib/salary/payout-date.ts,done,services/api/src/api/salary/payout_date
 files,src/lib/salary/base-salary-line.ts,done,services/api/src/api/salary/base_salary_line.py; ported early by salary.delta.02
 files,src/lib/salary/refresh-run-totals.ts,done,services/api/src/api/salary/refresh_run_totals.py; ported early by salary.delta.02
 files,src/lib/salary/approve-run.ts,done,services/api/src/api/salary/approve_run.py; ported early by salary.delta.02
-files,src/lib/salary/effective-figures.ts,done,"ported early by salary.delta.02, declaredAvgifterNote by salary.delta.09: services/api/src/api/salary/effective_figures.py; its test file comes with salary.api.11"
+files,src/lib/salary/effective-figures.ts,done,"ported early by salary.delta.02, declaredAvgifterNote by salary.delta.09: services/api/src/api/salary/effective_figures.py"
 files,src/lib/salary/payment/payable.ts,done,"ported early by salary.delta.02: services/api/src/api/salary/payment/payable.py; also web: apps/web/src/lib/salary/payment/payable.ts (salary.delta.04, the OverpaidEmployee shape)"
 files,src/lib/salary/payment/in-bank-payment.ts,done,ported early by salary.delta.02: services/api/src/api/salary/payment/in_bank_payment.py
 files,src/lib/salary/payment/__tests__/payable.test.ts,done,ported early by salary.delta.02: services/api/src/api/tests/salary/test_payable.py
@@ -659,7 +659,7 @@ chunks,salary.delta.06,done,"all 19 rows closed over three parts; the calculatio
 files,src/lib/salary/__tests__/correct-run.engine-input.json,done,services/api/src/api/tests/salary/fixtures/correct_run.engine-input.json (content unchanged, reformatted)
 files,src/lib/salary/__tests__/correct-run.engine-input.test.ts,done,services/api/src/api/tests/salary/test_correct_run_engine_input.py
 tests,src/lib/salary/__tests__/correct-run.engine-input.test.ts,done,cases 5/5 (test_correct_run_engine_input.py; real salary_runs and business_events)
-files,src/lib/salary/avgift-tier.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/avgift_tier.py (its test avgift-tier.test.ts is open)
+files,src/lib/salary/avgift-tier.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/avgift_tier.py
 files,src/lib/salary/__tests__/employee-commands.test.ts,done,services/api/src/api/tests/salary/test_employee_commands.py; at f55bc8614 by salary.delta.06
 tests,src/lib/salary/__tests__/employee-commands.test.ts,done,"cases 19/19 (test_employee_commands.py, beside cases of the port's own); at f55bc8614 by salary.delta.06"
 files,src/lib/salary/vacation-net-days.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/vacation_net_days.py (its test vacation-net-days.test.ts is open)
@@ -824,3 +824,20 @@ stubs,api.salary.extra_tax.validate_extra_tax,done,ported by salary.api.11
 stubs,api.salary.fora_markup.validate_fora_markup,done,ported by salary.api.11
 stubs,api.salary.fora.monthly_report.generate_fora_monthly_report,done,ported by salary.api.11
 stubs,api.salary.service.build_fora_file,done,api.salary.fora.file.build_fora_file by salary.api.11; the stub is gone
+tests,src/lib/salary/__tests__/line-item-roles.test.ts,done,cases 16/16; services/api/src/api/tests/salary/test_line_item_roles.py
+files,src/app/api/salary/fora/__tests__/route.test.ts,done,cases 6/6 (test_fora_route.py)
+files,src/app/api/salary/payment-account/__tests__/route.test.ts,done,"cases 6/6 (test_payment_account_route.py, real rows)"
+files,src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,done,"cases 12/12 (test_premium_rules_routes.py, real rows)"
+files,src/app/api/salary/premium-rules/__tests__/route.test.ts,done,"cases 13/13 (test_premium_rules_routes.py, real rows)"
+files,src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts,done,cases 7/7 (test_pay_via_bank_route.py; the service and the function on real rows beside them)
+files,src/app/api/salary/vacation-liability/__tests__/routes.test.ts,done,cases 12/12 (test_vacation_liability_routes.py; the service on real rows beside them)
+files,src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,done,cases 13/13 (test_agi_avgifter_liability_account.py)
+files,src/lib/salary/__tests__/approve-run.test.ts,done,"cases 15/15 (test_approve_run.py, real rows)"
+files,src/lib/salary/__tests__/avgift-tier.test.ts,done,cases 3/3 (test_avgift_tier.py)
+files,src/lib/salary/__tests__/avgifter-basis.test.ts,done,cases 8/8 (test_avgifter_basis.py)
+files,src/lib/salary/__tests__/base-salary-line.test.ts,done,"cases 8/8 (test_base_salary_line.py, real rows)"
+files,src/lib/salary/__tests__/calculation-state.test.ts,done,cases 9/9 (test_calculation_state.py)
+files,src/lib/salary/__tests__/effective-figures.test.ts,done,cases 14/14 (test_effective_figures.py)
+files,src/lib/salary/__tests__/employer-switches.test.ts,done,cases 9/9 (apps/web/src/lib/salary/employer-switches.test.ts)
+files,src/lib/salary/__tests__/line-item-roles.test.ts,done,cases 16/16; services/api/src/api/tests/salary/test_line_item_roles.py
+chunks,salary.api.11,done,all rows closed (parts 1-3)
