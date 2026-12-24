@@ -12,7 +12,13 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from api.common.format import intl_decimal
-from api.invoices.vat_rules import EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV, LEGACY_EXPORT_NOTICE_SV
+from api.invoices.vat_rules import (
+  DOMESTIC_REVERSE_CHARGE_NOTICE,
+  EXPORT_GOODS_NOTICE_SV,
+  EXPORT_SERVICES_NOTICE_SV,
+  LEGACY_EXPORT_NOTICE_SV,
+  OUTSIDE_SCOPE_NOTICE_SV,
+)
 
 type PdfLang = Literal["sv", "en"]
 
@@ -63,8 +69,6 @@ PAYMENT_QR_PT = 96
 
 LOGO_UPLOAD_MAX_MB = 10
 LOGO_UPLOAD_MAX_BYTES = LOGO_UPLOAD_MAX_MB * 1024 * 1024
-INVOICE_LOGO_MAX_WIDTH_PT = 240
-INVOICE_LOGO_MAX_HEIGHT_PT = 80
 INVOICE_FONT_FAMILIES = ("Helvetica", "Times-Roman", "Courier", "Source Sans 3", "Source Serif 4", "Custom")
 STANDARD_PDF_FONT_FAMILIES = ("Helvetica", "Times-Roman", "Courier")
 BUNDLED_INVOICE_FONT_FAMILIES = ("Source Sans 3", "Source Serif 4")
@@ -165,6 +169,8 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "exportServicesNotice": EXPORT_SERVICES_NOTICE_SV,
     "exportGoodsNotice": EXPORT_GOODS_NOTICE_SV,
     "legacyExportNotice": LEGACY_EXPORT_NOTICE_SV,
+    "domesticReverseChargeNotice": DOMESTIC_REVERSE_CHARGE_NOTICE,
+    "outsideScopeNotice": OUTSIDE_SCOPE_NOTICE_SV,
     "notVatRegisteredNotice": "Företaget är inte momsregistrerat. Mervärdesskatt redovisas ej.",
     "orgNoLong": "Org.nr:",
     "vatRegNo": "Momsreg.nr:",
@@ -239,6 +245,8 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "exportServicesNotice": "Service supplied outside Sweden, not subject to Swedish VAT (ML 6 kap. 33 §, Swedish VAT Act).",
     "exportGoodsNotice": "Export outside the EU, exempt from Swedish VAT (ML 10 kap. 64 §, Swedish VAT Act).",
     "legacyExportNotice": "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act).",
+    "domesticReverseChargeNotice": "Reverse charge, construction services: the buyer accounts for the VAT (ML 16 kap. 13 §, Swedish VAT Act).",
+    "outsideScopeNotice": "Outside the scope of Swedish VAT: no supply in Sweden.",
     "notVatRegisteredNotice": "The seller is not VAT-registered. No VAT is charged on this invoice.",
     "orgNoLong": "Reg. no.:",
     "vatRegNo": "VAT reg. no.:",
@@ -254,6 +262,10 @@ def localize_vat_notice(text: str, lang: str) -> str:
     return PDF_LABELS[lang]["exportGoodsNotice"]
   if text == LEGACY_EXPORT_NOTICE_SV:
     return PDF_LABELS[lang]["legacyExportNotice"]
+  if text == DOMESTIC_REVERSE_CHARGE_NOTICE:
+    return PDF_LABELS[lang]["domesticReverseChargeNotice"]
+  if text == OUTSIDE_SCOPE_NOTICE_SV:
+    return PDF_LABELS[lang]["outsideScopeNotice"]
   return text
 
 
@@ -472,14 +484,26 @@ class ResolvedBranding:
 
 
 _ALLOWED_FONTS = frozenset((*STANDARD_PDF_FONT_FAMILIES, *BUNDLED_INVOICE_FONT_FAMILIES))
-DEFAULT_BRANDING = ResolvedBranding(primary_color="#1a1a1a", accent_color="#666666", font_family="Helvetica")
 
-# branding-constants.ts at the f55bc8614 pin, ported early by platform.delta.03 (the settings schema reads them,
-# stubs/platform.csv): the #RRGGBB format the colour CHECKs enforce (a JS regex source) and the text lengths the
-# settings save accepts.
+# branding-constants.ts: the invoice colours' column defaults, the #RRGGBB format the colour CHECKs enforce (a JS regex
+# source) and the lengths of the company's header and footer line that the settings save accepts. The PDF, the settings
+# schema and Inställningar > Fakturor agree on them.
+DEFAULT_INVOICE_PRIMARY_COLOR = "#1a1a1a"
+DEFAULT_INVOICE_ACCENT_COLOR = "#666666"
+DEFAULT_BRANDING = ResolvedBranding(primary_color=DEFAULT_INVOICE_PRIMARY_COLOR, accent_color=DEFAULT_INVOICE_ACCENT_COLOR, font_family="Helvetica")
 INVOICE_COLOR_PATTERN = r"^#[0-9A-Fa-f]{6}$"
 INVOICE_HEADER_TEXT_MAX_LENGTH = 200
 INVOICE_FOOTER_TEXT_MAX_LENGTH = 500
+
+
+def normalize_invoice_color(input_: str) -> str | None:
+  """normalizeInvoiceColor: a colour typed as #RRGGBB, with or without the #, in the stored form (lower case); None for
+  anything the column would refuse."""
+  from api.common.zod import compile_js_regex, js_trim
+
+  trimmed = js_trim(input_)
+  hex_ = trimmed if trimmed.startswith("#") else f"#{trimmed}"
+  return hex_.lower() if compile_js_regex(INVOICE_COLOR_PATTERN).search(hex_) else None
 
 
 def branding_from_company_settings(company: Mapping[str, Any]) -> InvoiceBranding:

@@ -10,6 +10,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from api.bookkeeping.invoice_line_vat_treatment import is_zero_rated_invoice_treatment
+from api.bookkeeping.result_account_ranges import is_bas_interest_income_account
 from api.vat import service as vat_service
 
 
@@ -24,7 +26,8 @@ class VatRateOption:
 class VatRule:
   treatment: str
   rate: float
-  moms_ruta: str
+  moms_ruta: str | None
+  """None: no ruta at all (outside_scope: not a supply made in Sweden)."""
   reverse_charge_text: str | None = None
 
 
@@ -96,6 +99,13 @@ EXPORT_GOODS_NOTICE_SV = "Export, undantagen från skatteplikt, ML 10 kap. 64 §
 # document language.
 LEGACY_EXPORT_NOTICE_SV = "Omsättning utanför EU, ML 10 kap."
 EU_GOODS_SUPPLY_NOTICE = "Unionsintern leverans / Intra-Community supply - exempt under Article 138, Council Directive 2006/112/EC (ML 10 kap. 42 §)"
+# Omvänd betalningsskyldighet for construction services: the notation ML 17 kap. 24 § requires when the buyer accounts for
+# the VAT, with the paragraph that puts the liability on the buyer (ML 16 kap. 13 §). The PDF renders it in the document
+# language (localize_vat_notice).
+DOMESTIC_REVERSE_CHARGE_NOTICE = "Omvänd betalningsskyldighet, byggtjänster, ML 16 kap. 13 §"
+# No Swedish VAT on an amount that is not a supply made in Sweden (treatment outside_scope): today dröjsmålsränta on a
+# räntefaktura, neither taxed nor exempt (ML 8 kap. 2-3 §§), so the momsdeklaration has no ruta for it.
+OUTSIDE_SCOPE_NOTICE_SV = "Utanför svensk mervärdesskatt: ingen omsättning i Sverige"
 
 
 def get_vat_rules(customer_type: str, vat_number_validated: bool = False, country: str | None | Any = ...) -> VatRule:
@@ -115,7 +125,7 @@ def derive_invoice_vat_header(vat_rules: VatRule, line_vat_rates: Sequence[float
   rates. A non-momsregistrerad seller books every sale as momsfri ('exempt')."""
   if not vat_registered:
     return {"vat_treatment": "exempt", "moms_ruta": None, "reverse_charge_text": None}
-  is_special = vat_rules.treatment in ("reverse_charge", "export")
+  is_special = is_zero_rated_invoice_treatment(vat_rules.treatment)
   has_zero_rated_line = len(line_vat_rates) == 0 or 0 in line_vat_rates
   header = vat_rules if not is_special or has_zero_rated_line else get_vat_rules("swedish_business")
   return {"vat_treatment": header.treatment, "moms_ruta": header.moms_ruta, "reverse_charge_text": header.reverse_charge_text or None}
@@ -249,6 +259,20 @@ def requires_swedish_vat_acknowledgement(warnings: Sequence[Mapping[str, Any]], 
 _DOMESTIC_RULE = VatRule("standard_25", 25, "05")
 _EXPORT_GOODS_RULE = VatRule("export", 0, "36", EXPORT_GOODS_NOTICE_SV)
 _EU_GOODS_RULE = VatRule("reverse_charge", 0, "35", EU_GOODS_SUPPLY_NOTICE)
+_DOMESTIC_REVERSE_CHARGE_RULE = VatRule("reverse_charge_domestic", 0, "41", DOMESTIC_REVERSE_CHARGE_NOTICE)
+_OUTSIDE_SCOPE_RULE = VatRule("outside_scope", 0, None, OUTSIDE_SCOPE_NOTICE_SV)
+
+
+def outside_scope_line_refusal(items: Sequence[Mapping[str, Any]]) -> dict[str, list[int]] | None:
+  """Why the lines of an outside_scope invoice cannot carry the treatment ({rows}, 1-based), or None. No Swedish VAT and
+  no ruta holds today only for dröjsmålsränta, so every priced line must book an interest-income account (e.g. 8313); a
+  line without one would fall to a sales account that a ruta reads. The 0 % rate is the permitted-rate gate's."""
+  rows = [
+    index + 1
+    for index, item in enumerate(items)
+    if item.get("line_type") != "text" and not (item.get("revenue_account") and is_bas_interest_income_account(item["revenue_account"]))
+  ]
+  return {"rows": rows} if rows else None
 
 
 @dataclass(slots=True)
@@ -269,7 +293,12 @@ def _implied_treatment_for_delivery(country: str) -> str:
 
 def resolve_invoice_vat_rules(customer: Mapping[str, Any], override: Mapping[str, Any] | None = None) -> ResolvedInvoiceVatRules:
   """An invoice's VAT rule from the customer AND what the invoice says about its own supply (#2906). Fails closed: it
-  never returns a 0 % rule the stated facts do not support."""
+  never returns a 0 % rule the stated facts do not support.
+
+  reverse_charge_domestic (construction services, 3231, ruta 41, ML 16 kap. 13 §) goes only to a Swedish business with a
+  Swedish VAT number, which the invoice prints (ML 17 kap. 24 §), and outside_scope (no ruta, the line's own account) is
+  held to interest-income lines by the builder (outside_scope_line_refusal). Neither takes a delivery_country and neither
+  is ever implied: the invoice states it."""
   validated = customer.get("vat_number_validated") or False
   country = customer.get("country")
   customer_rules = get_vat_rules(customer["customer_type"], validated, country)
@@ -289,6 +318,37 @@ def resolve_invoice_vat_rules(customer: Mapping[str, Any], override: Mapping[str
 
   treatment = requested or _implied_treatment_for_delivery(delivery_country)  # type: ignore[arg-type]
   base = {"vat_treatment": treatment, "delivery_country": delivery_country}
+
+  if treatment in ("reverse_charge_domestic", "outside_scope") and delivery_country:
+    return ResolvedInvoiceVatRules(ok=False, code="INVOICE_VAT_TREATMENT_DELIVERY_COUNTRY_MISMATCH", details={**base, "required": "no_delivery_country"})
+
+  if treatment == "reverse_charge_domestic":
+
+    def domestic_buyer_refusal(reason: str) -> ResolvedInvoiceVatRules:
+      return ResolvedInvoiceVatRules(
+        ok=False, code="INVOICE_VAT_TREATMENT_DOMESTIC_BUYER_REQUIRED", details={**base, "reason": reason, "customer_id": customer.get("id")}
+      )
+
+    if customer["customer_type"] == "individual":
+      return domestic_buyer_refusal("private_person")
+    if customer["customer_type"] != "swedish_business":
+      return domestic_buyer_refusal("not_swedish_business")
+    buyer_vat_number = vat_service.normalize_vat_number(customer["vat_number"]) if customer.get("vat_number") else ""
+    if not buyer_vat_number:
+      return domestic_buyer_refusal("missing")
+    if not vat_service.is_valid_swedish_vat_number(buyer_vat_number):
+      return domestic_buyer_refusal("not_swedish_vat_number")
+    return ResolvedInvoiceVatRules(
+      ok=True,
+      rules=_DOMESTIC_REVERSE_CHARGE_RULE,
+      permitted_rates=[VatRateOption(0, "0% (omvänd betalningsskyldighet)", "reverse_charge_domestic")],
+      explain_from_customer=False,
+    )
+
+  if treatment == "outside_scope":
+    return ResolvedInvoiceVatRules(
+      ok=True, rules=_OUTSIDE_SCOPE_RULE, permitted_rates=[VatRateOption(0, "0% (utanför svensk moms)", "outside_scope")], explain_from_customer=False
+    )
 
   if treatment == "standard":
     return ResolvedInvoiceVatRules(ok=True, rules=_DOMESTIC_RULE, permitted_rates=get_available_vat_rates("swedish_business"), explain_from_customer=False)
@@ -336,8 +396,10 @@ def get_vat_treatment_label(treatment: str) -> str:
     "reduced_12": "12% moms",
     "reduced_6": "6% moms",
     "reverse_charge": "Omvänd skattskyldighet (0%)",
+    "reverse_charge_domestic": "Omvänd betalningsskyldighet, byggtjänster (0%)",
     "export": "Export (0%)",
     "exempt": "Momsfritt",
+    "outside_scope": "Utanför svensk moms",
   }.get(treatment, "")
 
 

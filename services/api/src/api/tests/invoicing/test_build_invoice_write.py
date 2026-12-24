@@ -1,6 +1,7 @@
-"""Ports of src/lib/invoices/__tests__/build-invoice-write.test.ts (32 cases), build-invoice-write-fx.test.ts (7),
-build-invoice-write-gron-teknik.test.ts (8) and build-invoice-write-vat-override.test.ts (12): buildInvoiceWriteData
-against the migrated database.
+"""Ports of src/lib/invoices/__tests__/build-invoice-write.test.ts (32 cases), build-invoice-write-fx.test.ts (9),
+build-invoice-write-gron-teknik.test.ts (8), build-invoice-write-vat-override.test.ts (22),
+build-invoice-write-accrual.test.ts (10), build-invoice-write-article-type.test.ts (7) and
+build-invoice-write-deduction-document-type.test.ts (6): buildInvoiceWriteData against the migrated database.
 
 The TS queued the company_settings read; here it is the company's settings row. The articles lookup reads real rows
 (another company's article is the one the company-scoped select cannot see), and its queued `{ error }` is a read the
@@ -10,7 +11,7 @@ reached through them. Real VAT, ROT/RUT and personnummer rules; the salary helpe
 """
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -21,9 +22,9 @@ import pytest_asyncio
 from api.common import fetch as fetch_module
 from api.currency import riksbanken
 from api.invoices.build_invoice_write import BuildResult, build_invoice_write_data
-from api.invoices.rot_rut_rules import GRON_TEKNIK_INVOICE_ERRORS
+from api.invoices.rot_rut_rules import DEDUCTION_INVOICE_ONLY_ERROR, GRON_TEKNIK_INVOICE_ERRORS
 from api.invoices.service import DEDUCTION_LINE_ERRORS
-from api.invoices.vat_rules import EU_GOODS_SUPPLY_NOTICE, EXPORT_GOODS_NOTICE_SV
+from api.invoices.vat_rules import DOMESTIC_REVERSE_CHARGE_NOTICE, EU_GOODS_SUPPLY_NOTICE, EXPORT_GOODS_NOTICE_SV, OUTSIDE_SCOPE_NOTICE_SV
 from api.models.user import User
 from api.salary import service as salary_service
 from api.tests.banking.session_sharing_world import failing_reads
@@ -493,12 +494,13 @@ class FakeFetch:
   def __init__(self) -> None:
     self.urls: list[str] = []
     self.status: int | None = None
+    self.content = b""
 
   async def __call__(self, url: str, init: Any = None) -> httpx.Response:
     self.urls.append(url)
     if self.status is None:
       raise AssertionError(f"unexpected fetch {url}")
-    return httpx.Response(self.status, content=b"", headers={"retry-after": "0"})
+    return httpx.Response(self.status, content=self.content, headers={"retry-after": "0"})
 
 
 @pytest.fixture
@@ -511,9 +513,11 @@ def fetch(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeFetch]:
 
   monkeypatch.setattr(riksbanken.asyncio, "sleep", no_wait)
   yield fake
+  # A fetched year is memoised in-process: one test's Riksbanken must not answer the next one's.
+  riksbanken.reset_exchange_rate_state_for_tests()
 
 
-async def cache_rate(session: AsyncSession, rate_date: str, rate: str, observation_date: str) -> None:
+async def cache_rate(session: AsyncSession, rate_date: str, rate: str, observation_date: str, fetched_at: str | None = None) -> None:
   await session.execute(
     text("""
       INSERT INTO exchange_rates (currency, rate_date, rate, observation_date, source) VALUES ('EUR', :d, :r, :o, 'riksbanken')
@@ -521,6 +525,11 @@ async def cache_rate(session: AsyncSession, rate_date: str, rate: str, observati
     """),
     {"d": date.fromisoformat(rate_date), "r": Decimal(rate), "o": date.fromisoformat(observation_date)},
   )
+  if fetched_at is not None:
+    await session.execute(
+      text("UPDATE exchange_rates SET fetched_at = :f WHERE currency = 'EUR' AND rate_date = :d"),
+      {"f": datetime.fromisoformat(fetched_at), "d": date.fromisoformat(rate_date)},
+    )
 
 
 @pytest_asyncio.fixture
@@ -547,6 +556,24 @@ async def build_fx(session: AsyncSession, company: UUID, user: User, **input_: A
 
 @pytest.mark.usefixtures("eur_cache")
 class TestExchangeRate:
+  async def test_stores_the_sek_twins_in_whole_ore(self, session: AsyncSession, company: UUID, user: User, fetch: FakeFetch) -> None:
+    await cache_rate(session, "2026-06-15", "11.2345", "2026-06-15")
+    # 10 x 100.01 = 1000.10 EUR; x 11.2345 = 11235.62345 SEK unrounded.
+    fields = ok(await build_fx(session, company, user, items=[line("Konsult", 10, "tim", 100.01, 0)])).invoice_fields
+    assert (fields["subtotal_sek"], fields["vat_amount_sek"], fields["total_sek"]) == (11235.62, 0, 11235.62)
+
+  async def test_does_not_take_an_earlier_days_rate_cached_before_the_invoice_date_was_published(
+    self, session: AsyncSession, company: UUID, user: User, fetch: FakeFetch
+  ) -> None:
+    # crm#1740. Riksbanken today: Friday 12 June and Monday 15 June are both published. The cached row was stored on the
+    # Monday morning, before Monday's rate existed.
+    fetch.status = 200
+    fetch.content = b'[{"date": "2026-06-12", "value": "11.11"}, {"date": "2026-06-15", "value": "11.3"}]'
+    await cache_rate(session, "2026-06-15", "11.11", "2026-06-12", fetched_at="2026-06-15T03:00:00+00:00")
+    fields = ok(await build_fx(session, company, user)).invoice_fields
+    assert len(fetch.urls) == 1
+    assert (fields["exchange_rate"], fields["exchange_rate_date"], fields["total_sek"]) == (11.3, "2026-06-15", 11300)
+
   async def test_reads_the_taxable_event_rate_from_the_exchange_rates_cache_instead_of_calling_riksbanken(
     self, session: AsyncSession, company: UUID, user: User, fetch: FakeFetch
   ) -> None:
@@ -685,10 +712,11 @@ class TestGronTeknik:
     result = ok(await build_gron(session, company, user, [{**LABOUR, "work_type": "  INSTALLATION_SOLCELLER "}]))
     matches(result.items[0], {"work_type": "INSTALLATION_SOLCELLER", "deduction_amount": 3375})
 
-  async def test_never_books_a_deduction_on_a_quote(self, session: AsyncSession, company: UUID, user: User) -> None:
-    result = ok(await build_gron(session, company, user, [LABOUR], "quote", valid_until="2026-10-15"))
-    assert result.invoice_fields["deduction_total"] == 0
-    matches(result.items[0], {"deduction_type": None, "deduction_amount": 0})
+  async def test_never_books_a_deduction_on_a_quote_a_gron_teknik_line_there_is_refused_not_saved_without_it(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    result = await build_gron(session, company, user, [LABOUR], "quote", valid_until="2026-10-15")
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ROT_RUT_VALIDATION")
 
 
 # ── build-invoice-write-vat-override.test.ts ────────────────────────────────────────────────────────────────────────
@@ -814,3 +842,391 @@ class TestPerInvoiceVatTreatmentDraftEdits:
   async def test_re_validates_a_kept_statement(self, session: AsyncSession, company: UUID, user: User) -> None:
     result = await build_vat(session, company, user, SWEDISH_BUYER, [{**GOODS, "vat_rate": 25}], existing_vat_override=STORED_EXPORT)
     assert (result.ok, result.code) == (False, "INVOICE_CREATE_VAT_RULE_VIOLATION")
+
+
+class TestDomesticReverseCharge:
+  """Omvänd betalningsskyldighet for construction services (crm#1007)."""
+
+  WORK = line("Snickeriarbete, kök", 10, "tim", 1000)
+
+  async def test_a_swedish_buyer_with_a_vat_number_0_lines_ruta_41_the_notice_stored_statement(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = ok(await build_vat(session, company, user, SWEDISH_BUYER, [self.WORK], vat_treatment="reverse_charge_domestic"))
+    matches(
+      result.invoice_fields,
+      {
+        "vat_treatment": "reverse_charge_domestic",
+        "vat_rate": 0,
+        "moms_ruta": "41",
+        "reverse_charge_text": DOMESTIC_REVERSE_CHARGE_NOTICE,
+        "subtotal": 10000,
+        "vat_amount": 0,
+        "total": 10000,
+        "vat_treatment_override": "reverse_charge_domestic",
+        "delivery_country": None,
+      },
+    )
+    # A line without vat_rate takes the treatment's 0 %, never the customer's 25 %.
+    matches(result.items[0], {"vat_rate": 0, "vat_amount": 0})
+    assert result.warnings == []
+
+  async def test_refuses_a_swedish_rate_on_the_invoice(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_vat(session, company, user, SWEDISH_BUYER, [{**self.WORK, "vat_rate": 25}], vat_treatment="reverse_charge_domestic")
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_VAT_RULE_VIOLATION")
+    matches(result.details or {}, {"attemptedRate": 25, "allowedRates": [0]})
+
+  async def test_refuses_a_buyer_without_a_swedish_vat_number_and_a_private_person(self, session: AsyncSession, company: UUID, user: User) -> None:
+    for customer, reason in (
+      (make_customer(customer_type="swedish_business", country="SE", vat_number=None), "missing"),
+      (make_customer(customer_type="individual", country="SE", vat_number=None), "private_person"),
+      # The two reasons the TS case leaves out.
+      (GERMAN_BUYER, "not_swedish_business"),
+      (make_customer(customer_type="swedish_business", country="SE", vat_number="SE5566778899"), "not_swedish_vat_number"),
+    ):
+      result = await build_vat(session, company, user, customer, [self.WORK], vat_treatment="reverse_charge_domestic")
+      assert (result.ok, result.code) == (False, "INVOICE_VAT_TREATMENT_DOMESTIC_BUYER_REQUIRED")
+      matches(result.details or {}, {"reason": reason, "customer_id": customer["id"]})
+
+  async def test_refuses_it_for_a_seller_outside_the_vat_register(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_vat(session, company, user, SWEDISH_BUYER, [self.WORK], vat_registered=False, vat_treatment="reverse_charge_domestic")
+    assert (result.ok, result.code) == (False, "INVOICE_VAT_TREATMENT_NOT_VAT_REGISTERED")
+
+  async def test_refuses_periodisering(self, session: AsyncSession, company: UUID, user: User) -> None:
+    accrued = {**self.WORK, "vat_rate": 0, "accrual_period_start": "2026-10-01", "accrual_period_end": "2027-03-31"}
+    result = await build_vat(session, company, user, SWEDISH_BUYER, [accrued], vat_treatment="reverse_charge_domestic")
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ACCRUAL_INVALID")
+    assert result.details == {"reason": "vat_treatment", "vatTreatment": "reverse_charge_domestic"}
+
+  async def test_a_draft_edit_that_does_not_mention_it_keeps_it_null_clears_it_back_to_swedish_vat(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    stored = {"vat_treatment": "reverse_charge_domestic", "delivery_country": None}
+    kept = ok(await build_vat(session, company, user, SWEDISH_BUYER, [self.WORK], existing_vat_override=stored))
+    matches(kept.invoice_fields, {"vat_treatment": "reverse_charge_domestic", "moms_ruta": "41", "vat_treatment_override": "reverse_charge_domestic"})
+    cleared = ok(await build_vat(session, company, user, SWEDISH_BUYER, [{**self.WORK, "vat_rate": 25}], existing_vat_override=stored, vat_treatment=None))
+    matches(cleared.invoice_fields, {"vat_treatment": "standard_25", "moms_ruta": "05", "reverse_charge_text": None, "vat_treatment_override": None})
+
+
+async def insert_account(session: AsyncSession, company_id: UUID, user_id: UUID, number: str, name: str = "Konto", rate: float | None = None) -> None:
+  await session.execute(
+    text("""
+      INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance,
+                                     is_active, default_vat_rate)
+      VALUES (:u, :c, :n, :name, CAST(left(CAST(:n AS text), 1) AS int), left(CAST(:n AS text), 2), 'revenue', 'credit', true, :r)
+      ON CONFLICT (company_id, account_number)
+        DO UPDATE SET is_active = true, account_name = EXCLUDED.account_name, default_vat_rate = EXCLUDED.default_vat_rate
+    """),
+    {"u": user_id, "c": company_id, "n": number, "name": name, "r": None if rate is None else Decimal(str(rate))},
+  )
+
+
+class TestOutsideTheScopeOfSwedishVat:
+  """A räntefaktura."""
+
+  INTEREST = line("Dröjsmålsränta faktura 1042", 1, "st", 68.49, revenue_account="8313")
+
+  @pytest.mark.parametrize("customer", [SWEDISH_BUYER, GERMAN_BUYER], ids=["a_swedish_buyer", "an_eu_buyer_with_a_validated_number"])
+  async def test_0_lines_on_8313_no_ruta_the_outside_scope_notice_stored_statement(
+    self, session: AsyncSession, company: UUID, user: User, customer: dict[str, Any]
+  ) -> None:
+    await insert_account(session, company, user.id, "8313")
+    result = ok(await build_vat(session, company, user, customer, [self.INTEREST], vat_treatment="outside_scope"))
+    matches(
+      result.invoice_fields,
+      {
+        "vat_treatment": "outside_scope",
+        "vat_rate": 0,
+        "moms_ruta": None,
+        "reverse_charge_text": OUTSIDE_SCOPE_NOTICE_SV,
+        "subtotal": 68.49,
+        "vat_amount": 0,
+        "total": 68.49,
+        "vat_treatment_override": "outside_scope",
+        "delivery_country": None,
+      },
+    )
+    matches(result.items[0], {"vat_rate": 0, "vat_amount": 0, "revenue_account": "8313"})
+    assert result.warnings == []
+
+  async def test_refuses_a_priced_line_that_is_not_on_an_interest_income_account(self, session: AsyncSession, company: UUID, user: User) -> None:
+    items = [self.INTEREST, {**self.INTEREST, "revenue_account": None}, {**self.INTEREST, "revenue_account": "3001"}]
+    result = await build_vat(session, company, user, SWEDISH_BUYER, items, vat_treatment="outside_scope")
+    assert (result.ok, result.code, result.details) == (False, "INVOICE_VAT_TREATMENT_OUTSIDE_SCOPE_LINE", {"rows": [2, 3]})
+
+  async def test_refuses_a_swedish_rate_interest_carries_no_vat(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_vat(session, company, user, SWEDISH_BUYER, [{**self.INTEREST, "vat_rate": 25}], vat_treatment="outside_scope")
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_VAT_RULE_VIOLATION")
+    matches(result.details or {}, {"attemptedRate": 25, "allowedRates": [0]})
+
+  async def test_refuses_periodisering(self, session: AsyncSession, company: UUID, user: User) -> None:
+    accrued = {**self.INTEREST, "accrual_period_start": "2026-10-01", "accrual_period_end": "2027-03-31"}
+    result = await build_vat(session, company, user, SWEDISH_BUYER, [accrued], vat_treatment="outside_scope")
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ACCRUAL_INVALID")
+    assert result.details == {"reason": "vat_treatment", "vatTreatment": "outside_scope"}
+
+
+# ── build-invoice-write-accrual.test.ts ─────────────────────────────────────────────────────────────────────────────
+
+
+def accrual_line(start: str, end: str, account: str | None = "2970") -> dict[str, Any]:
+  period = {"accrual_period_start": start, "accrual_period_end": end, "accrual_balance_account": account}
+  return line("Support november", 1, "st", 5000, 25, **period)
+
+
+async def build_accrual(session: AsyncSession, company: UUID, user: User, items: list[dict[str, Any]], invoice_date: str = "2026-10-15") -> BuildResult:
+  await upsert_settings(session, company, user.id, accounting_method="accrual")
+  header = {"customer_id": "customer-1", "invoice_date": invoice_date, "due_date": "2026-11-14", "currency": "SEK"}
+  return await build(session, company, user, make_customer(customer_type="swedish_business", country="SE"), {**header, "items": items})
+
+
+class TestAccrualPeriods:
+  async def test_keeps_november_only_on_an_october_invoice(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = ok(await build_accrual(session, company, user, [accrual_line("2026-11-01", "2026-11-30")]))
+    matches(result.items[0], {**accrual_period("2026-11-01", "2026-11-30", "2970"), "line_total": 5000})
+
+  async def test_refuses_a_period_lying_only_in_the_invoice_month_and_names_the_row(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_accrual(session, company, user, [accrual_line("2026-11-01", "2026-11-30"), accrual_line("2026-10-01", "2026-10-31")])
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ACCRUAL_INVOICE_MONTH")
+    assert result.details == {"rows": [2], "invoiceDate": "2026-10-15"}
+
+  async def test_judges_the_effective_invoice_date(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_accrual(session, company, user, [accrual_line("2026-11-01", "2026-11-30")], "2026-11-03")
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ACCRUAL_INVOICE_MONTH")
+
+  async def test_keeps_august_september_on_1790_on_an_october_invoice(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = ok(await build_accrual(session, company, user, [accrual_line("2026-08-01", "2026-09-30", "1790")]))
+    matches(result.items[0], {**accrual_period("2026-08-01", "2026-09-30", "1790"), "line_total": 5000})
+
+  async def test_refuses_a_17xx_period_that_reaches_the_invoice_month_and_names_the_row(self, session: AsyncSession, company: UUID, user: User) -> None:
+    items = [accrual_line("2026-08-01", "2026-09-30", "1790"), accrual_line("2026-09-01", "2026-12-31", "1790")]
+    result = await build_accrual(session, company, user, items)
+    assert (result.ok, result.code) == (False, "INVOICE_ACCRUED_INCOME_PERIOD_INVALID")
+    assert result.details == {"rows": [2], "invoiceDate": "2026-10-15"}
+
+  async def test_keeps_the_same_period_on_29xx(self, session: AsyncSession, company: UUID, user: User) -> None:
+    ok(await build_accrual(session, company, user, [accrual_line("2026-09-01", "2026-12-31")]))
+
+  async def test_refuses_september_on_2970_on_an_october_invoice_naming_the_row_and_1790(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_accrual(session, company, user, [accrual_line("2026-11-01", "2026-12-31"), accrual_line("2026-09-01", "2026-09-30")])
+    assert (result.ok, result.code) == (False, "INVOICE_DEFERRED_INCOME_PERIOD_PAST")
+    assert result.details == {"rows": [2], "invoiceDate": "2026-10-15", "suggestedAccount": "1790"}
+
+  async def test_stores_1790_when_the_account_is_omitted_so_the_months_book_as_upplupen_intakt(self, session: AsyncSession, company: UUID, user: User) -> None:
+    omitted = accrual_line("2026-08-01", "2026-09-30")
+    del omitted["accrual_balance_account"]
+    assert ok(await build_accrual(session, company, user, [omitted])).items[0]["accrual_balance_account"] == "1790"
+
+  async def test_stores_2970_when_the_account_is_omitted_for_months_from_the_invoice_month_on(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = ok(await build_accrual(session, company, user, [accrual_line("2026-11-01", "2027-04-30", None)]))
+    assert result.items[0]["accrual_balance_account"] == "2970"
+
+  async def test_keeps_an_overlapping_period_on_2970(self, session: AsyncSession, company: UUID, user: User) -> None:
+    ok(await build_accrual(session, company, user, [accrual_line("2026-09-01", "2026-11-30")]))
+
+  async def test_refuses_a_deferral_when_the_accounting_method_cannot_be_read(self, session: AsyncSession, company: UUID, user: User) -> None:
+    """Not in the TS suite: the fail-closed method check (accounted#58) on a company without a settings row."""
+    await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": company})
+    input_ = {**VAT_HEADER, "items": [accrual_line("2026-11-01", "2026-11-30")]}
+    result = await build_invoice_write_data(session, company_id=company, customer=SWEDISH_BUYER, document_type="invoice", input_=input_)
+    assert (result.ok, result.code) == (False, "SETTINGS_ACCOUNTING_METHOD_MISSING")
+
+
+def accrual_period(start: str, end: str, account: str) -> dict[str, Any]:
+  return {"accrual_period_start": start, "accrual_period_end": end, "accrual_balance_account": account}
+
+
+# ── build-invoice-write-deduction-document-type.test.ts ─────────────────────────────────────────────────────────────
+
+RUT_LABOUR = line("Trädgårdsarbete", 16, "tim", 500, 25, deduction_type="rut", work_type="TRADGARD", labor_hours=16)
+UNCLAIMED = {**RUT_LABOUR, "deduction_type": None, "work_type": None, "labor_hours": None}
+
+
+async def build_deduction(session: AsyncSession, company: UUID, user: User, document_type: str, items: list[dict[str, Any]]) -> BuildResult:
+  header = {
+    "customer_id": "customer-1",
+    "invoice_date": "2026-09-15",
+    "due_date": "2026-10-15",
+    "valid_until": "2026-10-15",
+    "currency": "SEK",
+    "deduction_personnummer": PNR,
+  }
+  return await build(session, company, user, make_customer(customer_type="individual"), {**header, "items": items}, document_type)
+
+
+class TestDeductionOnADocumentThatIsNotAFaktura:
+  async def test_names_the_documents_that_cannot_carry_a_claim(self) -> None:
+    assert "offert, proforma eller följesedel" in DEDUCTION_INVOICE_ONLY_ERROR
+
+  @pytest.mark.parametrize("document_type", ["quote", "proforma", "delivery_note"])
+  async def test_refuses_a_rut_line_instead_of_storing_it_without_the_claim(self, session: AsyncSession, company: UUID, user: User, document_type: str) -> None:
+    result = await build_deduction(session, company, user, document_type, [RUT_LABOUR])
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ROT_RUT_VALIDATION")
+    assert result.details == {"reason": "document_type", "documentType": document_type, "errors": [DEDUCTION_INVOICE_ONLY_ERROR], "warnings": []}
+
+  async def test_refuses_an_incomplete_claim_on_a_quote_too(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = await build_deduction(session, company, user, "quote", [{**RUT_LABOUR, "work_type": None, "labor_hours": None}])
+    assert (result.ok, result.code) == (False, "INVOICE_CREATE_ROT_RUT_VALIDATION")
+
+  async def test_saves_a_quote_whose_lines_claim_nothing(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = ok(await build_deduction(session, company, user, "quote", [UNCLAIMED]))
+    assert result.invoice_fields["deduction_total"] == 0
+    matches(result.items[0], {"deduction_type": None, "deduction_amount": 0})
+
+  async def test_ignores_a_deduction_flag_on_a_text_row_as_an_invoice_does(self, session: AsyncSession, company: UUID, user: User) -> None:
+    note = line("Enligt överenskommelse", 0, "", 0, line_type="text", deduction_type="rut")
+    result = ok(await build_deduction(session, company, user, "quote", [note, UNCLAIMED]))
+    matches(result.items[0], {"line_type": "text", "deduction_type": None, "deduction_amount": 0})
+    assert result.invoice_fields["deduction_total"] == 0
+
+  async def test_still_books_the_claim_on_a_faktura(self, session: AsyncSession, company: UUID, user: User) -> None:
+    result = ok(await build_deduction(session, company, user, "invoice", [RUT_LABOUR]))
+    assert result.invoice_fields["deduction_total"] > 0
+    matches(result.items[0], {"deduction_type": "rut", "work_type": "TRADGARD", "labor_hours": 16})
+
+
+# ── build-invoice-write-article-type.test.ts ────────────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def statements(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
+  """Every statement and its parameters (the TS's findCall)."""
+  original = session.execute
+  recorded: list[tuple[str, dict[str, Any]]] = []
+
+  async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+    recorded.append((str(statement), args[0] if args else {}))
+    return await original(statement, *args, **kwargs)
+
+  monkeypatch.setattr(session, "execute", execute)
+  return recorded
+
+
+def reads(statements: list[tuple[str, dict[str, Any]]], table: str) -> list[dict[str, Any]]:
+  return [params for sql, params in statements if f"FROM {table} " in sql]
+
+
+async def insert_typed_article(session: AsyncSession, company_id: UUID, user_id: UUID, type_: str, revenue_account: str | None = None) -> str:
+  article_id = await insert_article(session, company_id, user_id)
+  await session.execute(text("UPDATE articles SET type = :t, revenue_account = :r WHERE id = :i"), {"t": type_, "r": revenue_account, "i": UUID(article_id)})
+  return article_id
+
+
+async def book_sales(session: AsyncSession, company_id: UUID, account: str, credit: str, on: str) -> None:
+  """A day of the posted ledger's per-account sums (the TS's queued ledger_account_days row)."""
+  await session.execute(
+    text("""
+      INSERT INTO ledger_account_days (company_id, fiscal_period_id, account_number, entry_date, credit) VALUES (:c, :p, :a, :d, :credit)
+    """),
+    {"c": company_id, "p": uuid4(), "a": account, "d": date.fromisoformat(on), "credit": Decimal(credit)},
+  )
+
+
+def tjanst_row(article_id: str, **extra: Any) -> dict[str, Any]:
+  return line("Konsult", 1, "tim", 1000, **{"vat_rate": 25, "article_id": article_id, **extra})
+
+
+class TestArticleTypeAccountFollowsTheCompanyHistory:
+  """crm#1661."""
+
+  async def test_freezes_the_type_account_the_company_keeps_and_has_booked_sales_on_else_none(
+    self, session: AsyncSession, company: UUID, user: User, statements: list[tuple[str, dict[str, Any]]]
+  ) -> None:
+    await upsert_settings(session, company, user.id, fiscal_year_start_month=1)
+    tjanst = await insert_typed_article(session, company, user.id, "tjanst")
+    vara = await insert_typed_article(session, company, user.id, "vara")
+    own = await insert_typed_article(session, company, user.id, "tjanst", "3011")
+    await insert_account(session, company, user.id, "3011")
+    await insert_account(session, company, user.id, "3041", "Försäljning tjänster", 0.25)
+    await insert_account(session, company, user.id, "3051", "Försäljning varor 25 % moms")
+    await session.execute(text("DELETE FROM chart_of_accounts WHERE company_id = :c AND account_number = '3042'"), {"c": company})
+    await book_sales(session, company, "3041", "12500.00", "2026-03-01")
+    statements.clear()
+
+    result = ok(
+      await build(
+        session,
+        company,
+        user,
+        make_customer(),
+        {
+          **BASE_HEADER,
+          "items": [
+            tjanst_row(tjanst),
+            # 3051 is active and classified, but the company never credited it: keep the default.
+            tjanst_row(vara),
+            # No 3042 in the chart: keep the default.
+            tjanst_row(tjanst, vat_rate=12),
+            tjanst_row(own, revenue_account="3011"),
+            line("Fri rad", 1, "st", 100, 25),
+          ],
+        },
+      )
+    )
+
+    assert [item["revenue_account"] for item in result.items] == ["3041", None, None, "3011", None]
+    # The chart is read for the accounts the lines ask for, the history for those that pass the chart.
+    assert [params["a"] for params in reads(statements, "chart_of_accounts")] == [["3011"], ["3041", "3051", "3042"]]
+    history = reads(statements, "ledger_account_days")
+    assert [(params["a"], params["from"], params["to"]) for params in history] == [(["3041", "3051"], "2025-01-01", "2026-12-31")]
+
+  async def _typed(self, session: AsyncSession, company: UUID, user: User, tjanst_rate: float = 0.25) -> tuple[str, str]:
+    await upsert_settings(session, company, user.id, fiscal_year_start_month=1)
+    await insert_account(session, company, user.id, "3041", "Försäljning tjänster", tjanst_rate)
+    await insert_account(session, company, user.id, "3051", "Försäljning varor", 0.25)
+    return await insert_typed_article(session, company, user.id, "tjanst"), await insert_typed_article(session, company, user.id, "vara")
+
+  async def _accounts(self, session: AsyncSession, company: UUID, user: User, *articles: str) -> list[str | None]:
+    result = ok(await build(session, company, user, make_customer(), {**BASE_HEADER, "items": [tjanst_row(a) for a in articles]}))
+    return [item["revenue_account"] for item in result.items]
+
+  async def test_keeps_3001_3003_when_the_company_has_no_booking_history_at_all(self, session: AsyncSession, company: UUID, user: User) -> None:
+    assert await self._accounts(session, company, user, *await self._typed(session, company, user)) == [None, None]
+
+  async def test_keeps_3001_3003_for_an_active_account_the_company_does_not_use(self, session: AsyncSession, company: UUID, user: User) -> None:
+    articles = await self._typed(session, company, user)
+    # 3051 has sales; 3041 only carries a debit day (credit 0), which is no sale.
+    await book_sales(session, company, "3051", "400", "2026-03-01")
+    await book_sales(session, company, "3041", "0", "2026-03-01")
+    assert await self._accounts(session, company, user, *articles) == [None, "3051"]
+
+  async def test_keeps_3001_3003_and_reads_no_history_when_the_account_is_classified_at_another_vat_rate(
+    self, session: AsyncSession, company: UUID, user: User, statements: list[tuple[str, dict[str, Any]]]
+  ) -> None:
+    # 12 % on the 25 % slot.
+    tjanst, _vara = await self._typed(session, company, user, tjanst_rate=0.12)
+    assert await self._accounts(session, company, user, tjanst) == [None]
+    assert reads(statements, "ledger_account_days") == []
+
+  async def test_reads_the_history_over_the_companys_rakenskapsar_of_the_invoice_date_and_the_one_before(
+    self, session: AsyncSession, company: UUID, user: User, statements: list[tuple[str, dict[str, Any]]]
+  ) -> None:
+    tjanst, _vara = await self._typed(session, company, user)
+    # Brutet räkenskapsår: 2024-07-01 to 2026-06-30, both ends included and nothing outside them.
+    await upsert_settings(session, company, user.id, fiscal_year_start_month=7)
+    for outside in ("2024-06-30", "2026-07-01"):
+      await book_sales(session, company, "3041", "100", outside)
+    assert await self._accounts(session, company, user, tjanst) == [None]
+    await book_sales(session, company, "3041", "100", "2024-07-01")
+    assert await self._accounts(session, company, user, tjanst) == ["3041"]
+    history = reads(statements, "ledger_account_days")[-1]
+    assert (history["from"], history["to"]) == ("2024-07-01", "2026-06-30")
+
+  async def test_fails_the_write_on_a_history_read_error_instead_of_guessing(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    tjanst, _vara = await self._typed(session, company, user)
+    with failing_reads(session, monkeypatch, "ledger_account_days"):
+      result = await build(session, company, user, make_customer(), {**BASE_HEADER, "items": [tjanst_row(tjanst)]})
+    assert result.ok is False
+    assert result.db_error is not None
+
+  async def test_reads_no_chart_or_history_rows_when_no_article_derives_its_account(
+    self, session: AsyncSession, company: UUID, user: User, statements: list[tuple[str, dict[str, Any]]]
+  ) -> None:
+    own = await insert_typed_article(session, company, user.id, "tjanst", "3011")
+    await insert_account(session, company, user.id, "3011")
+    statements.clear()
+    result = ok(await build(session, company, user, make_customer(), {**BASE_HEADER, "items": [tjanst_row(own, revenue_account="3011")]}))
+    assert result.items[0]["revenue_account"] == "3011"
+    # Only the explicit-override check reads the chart.
+    assert [params["a"] for params in reads(statements, "chart_of_accounts")] == [["3011"]]
+    assert reads(statements, "ledger_account_days") == []

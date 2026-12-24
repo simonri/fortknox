@@ -3341,23 +3341,23 @@ src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,test,invoicing,5,109,tod
 src/lib/invoices/__tests__/article-type-revenue-account.test.ts,test,invoicing,15,126,todo,
 src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,test,invoicing,16,401,done,delta b0b481b9d..f55bc8614: +13/-0; cases 16/16 (test_attach_settlement_voucher.py; the RPC is a purchasing PortStub answered from a queue as the TS mocked it)
 src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,invoicing,42,390,done,delta b0b481b9d..f55bc8614: +122/-10; cases 42/42 (test_bank_payment_qr.py; the node-qrcode grid via the parity fixture bank_payment_qr_symbol)
-src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,invoicing,29,568,delta,delta b0b481b9d..f55bc8614: +350/-16; cases 11/11 (test_batch_allocation_preview.py)
-src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,invoicing,7,140,delta,delta b0b481b9d..f55bc8614: +32/-3; cases 6/6 (test_batch_cash_method_guard.py)
-src/lib/invoices/__tests__/batch-cash-method-lines.test.ts,test,invoicing,4,162,todo,
+src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,invoicing,29,568,done,delta b0b481b9d..f55bc8614: +350/-16; cases 29/29 (test_batch_allocation_preview.py)
+src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,invoicing,7,140,done,delta b0b481b9d..f55bc8614: +32/-3; cases 7/7 (test_batch_cash_method_guard.py)
+src/lib/invoices/__tests__/batch-cash-method-lines.test.ts,test,invoicing,4,162,done,cases 4/4 (test_batch_cash_method_lines.py)
 src/lib/invoices/__tests__/book-customer-bank-match.test.ts,test,invoicing,21,420,todo,
-src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,invoicing,12,305,delta,delta b0b481b9d..f55bc8614: +140/-2; cases 7/7 (test_book_invoice_deferred.py)
-src/lib/invoices/__tests__/book-service-warnings.test.ts,test,invoicing,2,31,todo,
+src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,invoicing,12,305,done,delta b0b481b9d..f55bc8614: +140/-2; cases 12/12 (test_book_invoice_deferred.py)
+src/lib/invoices/__tests__/book-service-warnings.test.ts,test,invoicing,2,31,done,cases 2/2 (test_book_service_warnings.py)
 src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,test,invoicing,17,419,todo,
 src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,test,invoicing,5,412,todo,
-src/lib/invoices/__tests__/branding-constants.test.ts,test,invoicing,7,81,todo,
-src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,invoicing,6,118,delta,delta b0b481b9d..f55bc8614: +49/-1; cases 2/2 (test_document_helper_libs.py)
-src/lib/invoices/__tests__/build-credit-note.test.ts,test,invoicing,7,104,delta,delta b0b481b9d..f55bc8614: +22/-0; cases 5/5 (test_document_helper_libs.py)
-src/lib/invoices/__tests__/build-invoice-write-accrual.test.ts,test,invoicing,10,143,todo,
-src/lib/invoices/__tests__/build-invoice-write-article-type.test.ts,test,invoicing,7,175,todo,
-src/lib/invoices/__tests__/build-invoice-write-deduction-document-type.test.ts,test,invoicing,6,96,todo,
-src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,invoicing,9,309,delta,delta b0b481b9d..f55bc8614: +61/-0; cases 7/7 (test_build_invoice_write.py)
-src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,invoicing,8,156,delta,delta b0b481b9d..f55bc8614: +3/-6; cases 8/8 (test_build_invoice_write.py)
-src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,invoicing,22,393,delta,delta b0b481b9d..f55bc8614: +174/-2; cases 12/12 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/branding-constants.test.ts,test,invoicing,7,81,done,cases 7/7 (test_branding_constants.py)
+src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,invoicing,6,118,done,delta b0b481b9d..f55bc8614: +49/-1; cases 6/6 (test_document_helper_libs.py)
+src/lib/invoices/__tests__/build-credit-note.test.ts,test,invoicing,7,104,done,delta b0b481b9d..f55bc8614: +22/-0; cases 7/7 (test_document_helper_libs.py)
+src/lib/invoices/__tests__/build-invoice-write-accrual.test.ts,test,invoicing,10,143,done,cases 10/10 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-article-type.test.ts,test,invoicing,7,175,done,cases 7/7 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-deduction-document-type.test.ts,test,invoicing,6,96,done,cases 6/6 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,invoicing,9,309,done,delta b0b481b9d..f55bc8614: +61/-0; cases 9/9 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,invoicing,8,156,done,delta b0b481b9d..f55bc8614: +3/-6; cases 8/8 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,invoicing,22,393,done,delta b0b481b9d..f55bc8614: +174/-2; cases 22/22 (test_build_invoice_write.py)
 src/lib/invoices/__tests__/build-invoice-write.test.ts,test,invoicing,43,1032,delta,delta b0b481b9d..f55bc8614: +247/-1; cases 32/32 (test_build_invoice_write.py)
 src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,invoicing,23,457,delta,delta b0b481b9d..f55bc8614: +208/-5; cases 11/11 (test_bulk_reconcile_supplier_vouchers.py)
 src/lib/invoices/__tests__/choose-foreign-payee.test.ts,test,invoicing,3,60,done,apps/web/src/lib/invoices/choose-foreign-payee.test.ts; cases 3/3 (ported early by invoicing.delta.05)

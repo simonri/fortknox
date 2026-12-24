@@ -312,7 +312,6 @@ async def test_the_preview_shows_the_booking_the_rpc_posts_the_1510_the_preview_
   assert preview_lines(preview) == sorted(posted_lines)
 
 
-@pytest.mark.needs_stub("api.documents.carried_sek.document_carried_sek")
 async def test_the_preview_of_a_foreign_invoice_that_has_a_ledger_shows_what_the_rpc_posts(session: AsyncSession) -> None:
   company = await seed_company(session)
   registration = await registration_on(session, company, "2440", D("1965.44"))

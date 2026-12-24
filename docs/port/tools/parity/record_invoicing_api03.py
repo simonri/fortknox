@@ -14,7 +14,9 @@ remaining, SEK and foreign invoices with and without a booking rate, SEK and for
 amount_sek, booked and never-booked invoices under both accounting methods, with and without the payment-day rate and
 what 244x carries. The batches mix allocation orders,
 öre and krona residuals, cross-currency rows with usable and unusable rates, missing invoice rows, totals off by more
-than the RPC's tolerance and mixed or empty batches (recorded as the throw).
+than the RPC's tolerance and mixed or empty batches (recorded as the throw). Half of them also carry what the ledger
+holds on the invoice, fee rows, rows from the bookkeeping kept before (on the right and the wrong side) or a
+kontantmetoden invoice's cash lines.
 """
 
 import json
@@ -73,13 +75,13 @@ def batch(rng: random.Random, k: int) -> list[object]:
   n = rng.choice([1, 1, 2, 3, 5])
   allocations = []
   invoices: dict[str, object] = {}
-  tx_currency = "SEK" if rng.random() < 0.9 else "EUR"
+  invoice_currency = "SEK" if rng.random() < 0.9 else "sek"
   for i in range(n):
     invoice_id = f"{rng.choice('0123456789abcdef')}{rng.randint(0, 16**7):07x}-0000-4000-8000-{k:06d}{i:06d}"
     remaining = rng.choice([1000, 1250.4, 1249.6, 62500, 25750, 999.99, 0.6]) if rng.random() < 0.6 else rng.randint(1, 10_000_000) / 100
-    currency = tx_currency if rng.random() < 0.75 else rng.choice(["EUR", "USD", None])
-    rate = rng.choice([11.2, 10.95, None, 0, 100000, 9.87654]) if currency and currency != tx_currency else None
-    if currency and currency != tx_currency and rate and 0 < rate < 100000:
+    currency = invoice_currency if rng.random() < 0.75 else rng.choice(["EUR", "USD", None])
+    rate = rng.choice([11.2, 10.95, None, 0, 100000, 9.87654]) if currency and currency != invoice_currency else None
+    if currency and currency != invoice_currency and rate and 0 < rate < 100000:
       amount = round(remaining * rate + rng.choice([0, 200, -150, 0.004, -0.37]), 2)
     else:
       amount = round(remaining + rng.choice([0, 0, -0.4, 0.4, -0.99, 1, -1, 5, 0.6]), 2)
@@ -102,12 +104,56 @@ def batch(rng: random.Random, k: int) -> list[object]:
   date_ = rng.choice(["2026-07-31T00:00:00+00:00", "2026-08-05", "2025-12-31T23:59:59Z"])
   return [
     {
-      "transaction": {"amount": tx_abs if is_customer else -tx_abs, "currency": tx_currency, "date": date_},
+      "transaction": {"amount": tx_abs if is_customer else -tx_abs, "date": date_},
       "bankAccount": rng.choice(["1930", "1931", "1940"]),
       "allocations": allocations,
       "invoices": invoices,
     }
   ]
+
+
+def with_batch_rows(rng: random.Random, args: list[object]) -> list[object]:
+  """What a request and the ledger add to a batch, on half of the cases, from a generator of its own."""
+  params = args[0]
+  assert isinstance(params, dict)
+  allocations, invoices = params["allocations"], params["invoices"]
+  if rng.random() < 0.5 or not allocations:
+    return args
+  is_customer = allocations[0]["kind"] == "customer_invoice"
+  for invoice in invoices.values():
+    remaining = invoice["remaining_amount"] if invoice["remaining_amount"] is not None else invoice["total"]
+    if remaining is None or rng.random() < 0.3:
+      continue
+    if invoice["currency"] in (None, "SEK", "sek"):
+      invoice["carried_sek"] = rng.choice([round(remaining), round(remaining), round(remaining + 0.25, 2), remaining, round(remaining * 0.5, 2), 0])
+    else:
+      invoice["carried_sek"] = rng.choice([round(remaining * (invoice["exchange_rate"] or 11) + 0.01, 2), round(remaining * 10.5, 2), 0, None])
+  sign = 1 if params["transaction"]["amount"] >= 0 else -1
+  amount = abs(params["transaction"]["amount"])
+  extra: dict[str, object] = {}
+  if rng.random() < 0.4:
+    fees = [{"account": rng.choice(["6570", "6990"]), "amount": rng.choice([25, 1500, 20.004, 0.4])} for _ in range(rng.choice([1, 2]))]
+    if rng.random() < 0.5:
+      fees[0]["description"] = "  Avgift juni "
+    extra["fees"] = fees
+    amount += (-1 if is_customer else 1) * sum(round(f["amount"], 2) for f in fees)
+  if rng.random() < 0.4:
+    rows = [{"account": "1510" if is_customer else "2440", "amount": rng.choice([1250, 18521.5, 0.6])} for _ in range(rng.choice([1, 2]))]
+    if rng.random() < 0.5:
+      rows[0]["description"] = " Faktura 9001 "
+    wrong_side = rng.random() < 0.05
+    extra["customerReceivables" if is_customer != wrong_side else "supplierDebts"] = rows
+    amount += sum(r["amount"] for r in rows)
+  if is_customer and rng.random() < 0.3:
+    first = allocations[0]
+    vat = round(first["amount"] * 0.2, 2)
+    extra["cashLines"] = {
+      first["invoice_id"]: [
+        {"account_number": "3001", "debit_amount": 0, "credit_amount": round(first["amount"] - vat, 2)},
+        {"account_number": "2611", "debit_amount": 0, "credit_amount": vat if rng.random() < 0.9 else vat + 1},
+      ]
+    }
+  return [{**params, **extra, "transaction": {**params["transaction"], "amount": sign * round(amount, 2)}}]
 
 
 def with_ledger_facts(rng: random.Random, args: list[object]) -> list[object]:
@@ -136,9 +182,10 @@ def record(module: str, export: str, cases: list[list[object]], out_name: str) -
 def main() -> None:
   rng = random.Random(SEED)
   facts = random.Random(SEED + 1)
+  rows = random.Random(SEED + 2)
   OUT.mkdir(exist_ok=True)
   record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [with_ledger_facts(facts, supplier_match(rng)) for _ in range(4000)], "plan_supplier_bank_match")
-  record("src/lib/invoices/batch-allocation-preview.ts", "buildBatchAllocationPreview", [batch(rng, k) for k in range(2000)], "batch_allocation_preview")
+  record("src/lib/invoices/batch-allocation-preview.ts", "buildBatchAllocationPreview", [with_batch_rows(rows, batch(rng, k)) for k in range(2000)], "batch_allocation_preview")
 
 
 if __name__ == "__main__":

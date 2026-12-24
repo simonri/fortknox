@@ -9,8 +9,9 @@ from api.bookkeeping.rows import pg_row
 from api.cash_accounts.ledger_slots import normalize_iban
 from api.parties.rpc import RpcError
 from api.tests.banking.payments_fakes import validate_plusgiro_number
+from api.tests.ledger.owner_fakes import default_rate_for_vat_treatment
 from api.tests.parties import owner_fakes as parties_fakes
-from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
+from api.tests.tenancy.owner_fakes import is_valid_swedish_vat_number, luhn_check_digit, luhn_validate, normalize_vat_number, validate_bankgiro_number
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,7 +57,38 @@ def get_country_name(code: str | None, locale: str = "sv") -> str:
   return names[1] if locale == "en" else names[0]
 
 
+# ACCOUNT_VAT_TREATMENTS (src/lib/vat/account-vat-treatment.ts)
+ACCOUNT_VAT_TREATMENTS = frozenset(
+  (
+    "standard_25",
+    "reduced_12",
+    "reduced_6",
+    "exempt",
+    "reverse_charge_domestic",
+    "reverse_charge_eu_goods",
+    "reverse_charge_eu_services",
+    "reverse_charge_non_eu_services",
+    "export_goods",
+    "export_services",
+    "vmb",
+    "rental_voluntary",
+    "oss",
+    "triangulation_eu_goods",
+    "own_use",
+    "import_goods",
+  )
+)
+
+
+def is_account_vat_treatment(value: Any) -> bool:
+  return isinstance(value, str) and value in ACCOUNT_VAT_TREATMENTS
+
+
 FAKES = {
+  "default_rate_for_vat_treatment": default_rate_for_vat_treatment,
+  "is_account_vat_treatment": is_account_vat_treatment,
+  "is_valid_swedish_vat_number": is_valid_swedish_vat_number,
+  "normalize_vat_number": normalize_vat_number,
   "get_country_name": get_country_name,
   "normalize_country_code": normalize_country_code,
   "is_assigned_country_code": is_assigned_country_code,
@@ -66,6 +98,38 @@ FAKES = {
   "is_eu_trade_vat_prefix": is_eu_trade_vat_prefix,
   "vat_number_country_prefix": vat_number_country_prefix,
 }
+
+
+# ── reports' src/lib/reports/vat-revenue-accounts.ts (api.reports.vat_revenue_accounts stub) ─────────────────────────
+
+_NOT_DOMESTIC_SALE = re.compile(
+  r"momsfri|utan moms|\bej moms|undantag|momsbefri|omvänd|\bvmb\b|vinstmarginal|export|utanför|eu-land|unionsintern|\boss\b|(?<![\d,.])\b0\s*%",
+  re.IGNORECASE,
+)
+
+
+def _infer_domestic_sales_rate(account_number: str, account_name: str) -> float | None:
+  match = re.fullmatch(r"30[0-9]([123])", account_number)
+  if match is None or _NOT_DOMESTIC_SALE.search(account_name):
+    return None
+  expected = {"1": 0.25, "2": 0.12, "3": 0.06}[match[1]]
+  named = {int(m) / 100 for m in re.findall(r"\b(25|12|6)\s*%\s*moms\b", account_name, re.IGNORECASE)}
+  return expected if named == {expected} else None
+
+
+def resolve_effective_vat_rate(row: Any) -> float | None:
+  account_class = row.get("account_class")
+  if account_class is None:
+    account_class = int(row["account_number"][0])
+  configured = None if row["default_vat_rate"] is None else float(row["default_vat_rate"])
+  if configured is not None:
+    return configured
+  if is_account_vat_treatment(row["default_vat_treatment"]):
+    return default_rate_for_vat_treatment(row["default_vat_treatment"], account_class)
+  return _infer_domestic_sales_rate(row["account_number"], row["account_name"]) if account_class == 3 else None
+
+
+REPORTS_FAKES = {"resolve_effective_vat_rate": resolve_effective_vat_rate}
 
 
 # ── salary/personnummer-format.ts ────────────────────────────────────────────────────────────────────────────────

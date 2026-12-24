@@ -1,6 +1,6 @@
 """src/lib/invoices/build-credit-note.ts and build-credit-note-item.ts (ported early by invoicing.api.01): the
 kreditfaktura's header fields and lines built from the invoice it credits (ML 17 kap 22-23 §§ refer to its number).
-Amounts are negated magnitudes, as the TS computed them on doubles."""
+Amounts are the original's with the opposite sign (credited_amount), as the TS computed them on doubles."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -8,8 +8,13 @@ from typing import Any
 from api.money import from_double, to_double
 
 
-def _neg_abs(value: Any) -> Any:
-  return from_double(-abs(to_double(value)))
+def credited_amount(amount: Any) -> Any:
+  """creditedAmount: a credit note's amount for one of the original's, the same amount with the opposite sign, so the
+  kreditfaktura takes back exactly what the original charged, row by row. A row the original books as a reduction (a
+  rabatt, an öresavrundning downwards) is added back, not taken off a second time (accounted#58). Zero and a missing
+  amount give 0, never -0. Header and rows both go through it: one rule."""
+  value = to_double(amount) if amount is not None else 0.0
+  return from_double(0.0 if value == 0 else -value)
 
 
 def credit_note_original_reference(original: Mapping[str, Any]) -> str | None:
@@ -32,12 +37,15 @@ def build_credit_note_fields(original: Mapping[str, Any], *, original_reference:
     "currency": original.get("currency"),
     "exchange_rate": original.get("exchange_rate"),
     "exchange_rate_date": original.get("exchange_rate_date"),
-    "subtotal": _neg_abs(original["subtotal"]),
-    "subtotal_sek": _neg_abs(original["subtotal_sek"]) if original.get("subtotal_sek") else None,
-    "vat_amount": _neg_abs(original["vat_amount"]),
-    "vat_amount_sek": _neg_abs(original["vat_amount_sek"]) if original.get("vat_amount_sek") else None,
-    "total": _neg_abs(original["total"]),
-    "total_sek": _neg_abs(original["total_sek"]) if original.get("total_sek") else None,
+    "subtotal": credited_amount(original["subtotal"]),
+    "subtotal_sek": credited_amount(original["subtotal_sek"]) if original.get("subtotal_sek") else None,
+    "vat_amount": credited_amount(original["vat_amount"]),
+    "vat_amount_sek": credited_amount(original["vat_amount_sek"]) if original.get("vat_amount_sek") else None,
+    "total": credited_amount(original["total"]),
+    "total_sek": credited_amount(original["total_sek"]) if original.get("total_sek") else None,
+    # The original's own öresavrundning choice (crm#1480): left out, the credit note would inherit the company setting and
+    # print another amount than the invoice did.
+    "ore_rounding": original.get("ore_rounding"),
     "vat_treatment": original.get("vat_treatment"),
     "vat_rate": original.get("vat_rate"),
     "moms_ruta": original.get("moms_ruta"),
@@ -68,15 +76,17 @@ def build_credit_note_item(invoice_id: str, item: Mapping[str, Any]) -> dict[str
     "sort_order": item.get("sort_order"),
     "line_type": nn("line_type", "product"),
     "description": item.get("description"),
-    "quantity": _neg_abs(item["quantity"]),
+    "quantity": credited_amount(item["quantity"]),
     "unit": item.get("unit"),
     "unit_price": item.get("unit_price"),
     "discount_percent": nn("discount_percent", 0),
-    "line_total": _neg_abs(item["line_total"]),
+    "line_total": credited_amount(item["line_total"]),
     "vat_rate": nn("vat_rate", 0),
-    "vat_amount": _neg_abs(item["vat_amount"]) if item.get("vat_amount") else from_double(-0.0),
+    "vat_amount": credited_amount(item.get("vat_amount")),
     "revenue_account": item.get("revenue_account"),
     "article_id": item.get("article_id"),
+    # The kreditfaktura prints the article number its original printed.
+    "article_number": item.get("article_number"),
     "deduction_type": item.get("deduction_type"),
     "deduction_amount": from_double(abs(to_double(item["deduction_amount"]))) if item.get("deduction_amount") else 0,
     "labor_hours": item.get("labor_hours"),

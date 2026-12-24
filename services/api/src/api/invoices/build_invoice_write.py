@@ -3,9 +3,11 @@ invoice write-builder, the validation + computation that is identical whether an
 / quote) is created (POST /invoices) or a draft is edited in place (PATCH /invoices/{id}):
 
 - per-customer VAT rule gating (permitted rates) + not-VAT-registered zeroing, the per-invoice treatment (#2906)
-- periodisering (accrual) guards
+- the invoice-only skattereduktion and the periodisering (accrual) guards
 - subtotal / per-rate VAT / total, öre-exact per line (line_amounts)
-- per-line posting-account and article validation against the company's own rows
+- per-line posting-account and article validation against the company's own rows, the article number copied to the line
+  and the tjänst/vara account an article derives (article_type_revenue_account)
+- the konsumentkreditlag gate (consumer_credit)
 - server-side ROT/RUT compute + personnummer encryption (never trust the client)
 - mixed-rate detection, currency -> SEK conversion at the taxable event's rate
 
@@ -16,32 +18,58 @@ It does not allocate a number or emit events. `invoice_fields` exclude user_id, 
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.accruals_accounts import DEFAULT_DEFERRED_REVENUE_ACCOUNT
+from api.bookkeeping.accruals_accounts import (
+  is_accrued_income_account,
+  past_period_deferral_suggestion,
+  period_ends_before_invoice_month,
+  suggest_revenue_balance_account,
+)
+from api.bookkeeping.accruals_compute import invoice_month_only_accrual_rows
+from api.bookkeeping.invoice_line_vat_treatment import is_outside_scope_invoice_treatment, is_zero_rated_invoice_treatment, resolve_line_vat_treatment
+from api.bookkeeping.result_account_ranges import is_bas_interest_income_account
 from api.common.zod import js_trim
+from api.companies.accounting_method import SettingsRead, check_accounting_method
 from api.currency import riksbanken
 from api.currency.currency_utils import sek_of_foreign
 from api.customers.protect_personal_number import reveal_stored_customer_personal_number
+from api.invoices.article_type_revenue_account import (
+  ArticleDerivation,
+  accounts_with_booked_sales,
+  article_type_candidate_account,
+  article_type_history_window,
+  derive_article_type_revenue_account,
+  usable_article_type_accounts,
+)
+from api.invoices.consumer_credit import consumer_credit_refusal
 from api.invoices.delivery_address import normalize_delivery_address
 from api.invoices.line_amounts import compute_line_net, compute_line_vat
-from api.invoices.rot_rut_rules import compute_invoice_deduction_total, compute_line_deductions, validate_invoice
-from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX
-from api.invoices.vat_rules import derive_invoice_vat_header, explain_vat_treatment, resolve_invoice_vat_rules
+from api.invoices.rot_rut_rules import DEDUCTION_INVOICE_ONLY_ERROR, compute_invoice_deduction_total, compute_line_deductions, validate_invoice
+from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX, is_invoice_line_posting_account
+from api.invoices.vat_rules import derive_invoice_vat_header, explain_vat_treatment, outside_scope_line_refusal, resolve_invoice_vat_rules
 from api.money import js_math_round, round_ore_double, to_double
 from api.salary import service as salary_service
 from api.vat import service as vat_service
 
-__all__ = ["INVOICE_POSTING_ACCOUNT_REGEX", "BuildResult", "build_invoice_write_data", "is_balance_sheet_account"]
+__all__ = ["INVOICE_POSTING_ACCOUNT_REGEX", "BuildResult", "build_invoice_write_data", "is_balance_sheet_account", "is_zero_vat_only_posting_account"]
 
 
 def is_balance_sheet_account(account: str) -> bool:
   """posting-account.ts isBalanceSheetAccount: BAS class 1-2."""
   return re.match(r"[12]", account) is not None
+
+
+def is_zero_vat_only_posting_account(account: str) -> bool:
+  """posting-account.ts isZeroVatOnlyPostingAccount: a line on this account must carry 0 % VAT: a balance-sheet account
+  (deposit, advance, outlay, loan amortization) or an interest-income one (granting credit is VAT exempt, ML 10 kap.). On
+  a VAT-bearing line either would divert the tax base away from a 3xxx account and understate ruta 05."""
+  return is_balance_sheet_account(account) or is_bas_interest_income_account(account)
 
 
 def _r2(x: float) -> float:
@@ -71,12 +99,72 @@ def _fail(code: str, details: dict[str, Any] | None = None) -> BuildResult:
   return BuildResult(ok=False, code=code, details=details)
 
 
-async def _scalar(session: AsyncSession, sql: str, params: dict[str, Any]) -> Any:
+async def _read_all(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[Mapping[str, Any]]:
+  async with session.begin_nested():
+    return list((await session.execute(text(sql), params)).mappings().all())
+
+
+async def _settings(session: AsyncSession, columns: str, company: str) -> SettingsRead:
   try:
-    async with session.begin_nested():
-      return (await session.execute(text(sql), params)).scalar_one_or_none()
-  except DBAPIError:
-    return None
+    rows = await _read_all(session, f"SELECT {columns} FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company})
+  except DBAPIError as error:
+    return SettingsRead(None, error)
+  return SettingsRead(rows[0] if rows else None)
+
+
+async def _accrual_refusal(
+  session: AsyncSession, company: str, document_type: str, treatment: str, invoice_date: str, items: list[dict[str, Any]]
+) -> BuildResult | None:
+  """The periodisering guards: the flows where deferral has no meaning (cash method, reverse charge/export and outside
+  scope, whose 0 % lines must reflect the full sale, and non-invoice documents), then each row's period against the
+  effective invoice date. The line schema already validated the period's shape."""
+  if document_type != "invoice":
+    return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "document_type", "documentType": document_type})
+  if is_zero_rated_invoice_treatment(treatment) or is_outside_scope_invoice_treatment(treatment):
+    return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "vat_treatment", "vatTreatment": treatment})
+  # Fail closed (accounted#58): an unreadable method must not let a kontantmetod company defer revenue it books only at
+  # payment.
+  method = check_accounting_method(await _settings(session, "accounting_method", company))
+  if not method.ok:
+    assert method.code is not None
+    return _fail(method.code, dict(method.details) if method.details is not None else None)
+  if method.accounting_method != "accrual":
+    return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "accounting_method"})
+
+  # A period lying only in the invoice month credits 29xx and debits it back in that same month. Checked here, where every
+  # door's effective invoice date and rows meet.
+  periods = [SimpleNamespace(accrual_period_start=item.get("accrual_period_start"), accrual_period_end=item.get("accrual_period_end")) for item in items]
+  invoice_month_rows = invoice_month_only_accrual_rows(invoice_date, periods)
+  if invoice_month_rows:
+    return _fail("INVOICE_CREATE_ACCRUAL_INVOICE_MONTH", {"rows": [index + 1 for index in invoice_month_rows], "invoiceDate": invoice_date})
+
+  # An upplupen intäkt (17xx, #62) is revenue of months before the invoice month. A period that reaches the invoice month
+  # is refused, not split: the invoice month's own revenue is no accrual.
+  accrued_income_rows = [
+    index + 1
+    for index, item in enumerate(items)
+    if item.get("accrual_period_end")
+    and is_accrued_income_account(item.get("accrual_balance_account"))
+    and not period_ends_before_invoice_month(item["accrual_period_end"], invoice_date)
+  ]
+  if accrued_income_rows:
+    return _fail("INVOICE_ACCRUED_INCOME_PERIOD_INVALID", {"rows": accrued_income_rows, "invoiceDate": invoice_date})
+
+  # The opposite (accounted#113): a förutbetald intäkt (29xx) of months that ended before the invoice month would book all
+  # of them on the invoice date, so it is refused naming the upplupen account. An omitted account gets that account.
+  past_deferrals: list[tuple[int, str]] = []
+  for index, item in enumerate(items):
+    if not item.get("accrual_period_start") or not item.get("accrual_balance_account"):
+      continue
+    suggested = past_period_deferral_suggestion("revenue", None, item["accrual_balance_account"], item.get("accrual_period_end"), invoice_date)
+    if suggested:
+      past_deferrals.append((index + 1, suggested))
+  if past_deferrals:
+    return _fail(
+      "INVOICE_DEFERRED_INCOME_PERIOD_PAST",
+      {"rows": [row for row, _ in past_deferrals], "invoiceDate": invoice_date, "suggestedAccount": past_deferrals[0][1]},
+    )
+  return None
 
 
 async def build_invoice_write_data(
@@ -95,8 +183,8 @@ async def build_invoice_write_data(
   company = str(company_id)
 
   # VAT registration gate: a non-momsregistrerad company books no output VAT.
-  vat_registered = await _scalar(session, "SELECT vat_registered FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company})
-  not_vat_registered = vat_registered is False
+  vat_settings = (await _settings(session, "vat_registered, fiscal_year_start_month", company)).data or {}
+  not_vat_registered = vat_settings.get("vat_registered") is False
   if not_vat_registered and document_type != "delivery_note":
     for item in items:
       item["vat_rate"] = 0
@@ -122,16 +210,26 @@ async def build_invoice_write_data(
   def item_rate(item: Mapping[str, Any]) -> float:
     return _num(item["vat_rate"]) if "vat_rate" in item and item["vat_rate"] is not None else vat_rules.rate
 
-  # Periodisering guards.
+  # No Swedish VAT and no ruta (outside_scope) only for lines that are not a supply: each priced line names its
+  # interest-income account.
+  if is_outside_scope_invoice_treatment(vat_rules.treatment):
+    line_refusal = outside_scope_line_refusal(items)
+    if line_refusal:
+      return _fail("INVOICE_VAT_TREATMENT_OUTSIDE_SCOPE_LINE", line_refusal)
+
+  # A skattereduktion exists on a faktura only: a quote, a proforma and a delivery note store none of its fields, so a
+  # claim on them is refused, never saved without the claim (#3030). Text rows drop the flag on every document type.
+  if document_type != "invoice" and any(item.get("line_type") != "text" and item.get("deduction_type") for item in items):
+    return _fail(
+      "INVOICE_CREATE_ROT_RUT_VALIDATION",
+      {"reason": "document_type", "documentType": document_type, "errors": [DEDUCTION_INVOICE_ONLY_ERROR], "warnings": []},
+    )
+
   has_accrual = any(item.get("accrual_period_start") and item.get("accrual_period_end") for item in items)
   if has_accrual:
-    if document_type != "invoice":
-      return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "document_type", "documentType": document_type})
-    if vat_rules.treatment in ("reverse_charge", "export"):
-      return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "vat_treatment", "vatTreatment": vat_rules.treatment})
-    method = await _scalar(session, "SELECT accounting_method FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company})
-    if (method or "accrual") != "accrual":
-      return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "accounting_method"})
+    refusal = await _accrual_refusal(session, company, document_type, vat_rules.treatment, input_["invoice_date"], items)
+    if refusal:
+      return refusal
 
   # Free-text rows carry no amounts. Line totals are net of any per-line discount, each already in öre; the header sums
   # are rounded so float addition cannot leave a fraction of an öre.
@@ -149,51 +247,63 @@ async def build_invoice_write_data(
       rate = item_rate(item)
       if rate not in allowed_rates:
         return _fail("INVOICE_CREATE_VAT_RULE_VIOLATION", {"attemptedRate": rate, "allowedRates": allowed_rates, "customerType": customer["customer_type"]})
-      # A class 1-2 posting override is only valid on zero-VAT lines.
-      if item.get("revenue_account") and is_balance_sheet_account(item["revenue_account"]) and rate > 0:
+      # A class 1-2 or interest-income (PH 246) posting override is only valid on zero-VAT lines.
+      if item.get("revenue_account") and is_zero_vat_only_posting_account(item["revenue_account"]) and rate > 0:
         return _fail("INVOICE_CREATE_POSTING_ACCOUNT_VAT_CONFLICT", {"account": item["revenue_account"], "vatRate": rate})
       line_total = compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent"))
       vat_amount = round_ore_double(vat_amount + compute_line_vat(line_total, rate))
   total = 0 if document_type == "delivery_note" else round_ore_double(subtotal + vat_amount)
 
-  # Posting-account overrides must be real, active class 1-3 accounts of this company.
+  # Konsumentkreditlag (2026:1011): an invoice to a consumer stays a särskild fakturakredit only without an invoice fee and
+  # due within 50 days of delivery. Checked here so every door that writes an invoice answers alike.
+  credit_refusal = consumer_credit_refusal(
+    customer_type=customer["customer_type"],
+    document_type=document_type,
+    invoice_date=input_["invoice_date"],
+    due_date=input_.get("due_date") or "",
+    delivery_date=input_.get("delivery_date"),
+    total=total,
+    items=items,
+  )
+  if credit_refusal:
+    return _fail(credit_refusal["code"], credit_refusal["details"])
+
+  # Posting-account overrides must be real, active accounts of this company that an invoice line may post to: class 1-3 or
+  # interest income.
   override_accounts = list(dict.fromkeys(item["revenue_account"] for item in items if item.get("revenue_account")))
   if override_accounts:
     try:
-      async with session.begin_nested():
-        valid = set(
-          (
-            await session.execute(
-              text("""
-                SELECT account_number FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid) AND account_class >= 1 AND account_class <= 3
-                   AND is_active = true AND account_number = ANY(CAST(:a AS text[]))
-              """),
-              {"c": company, "a": override_accounts},
-            )
-          ).scalars()
-        )
+      active = await _read_all(
+        session,
+        "SELECT account_number FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid) AND is_active = true AND account_number = ANY(CAST(:a AS text[]))",
+        {"c": company, "a": override_accounts},
+      )
     except DBAPIError as e:
       return BuildResult(ok=False, db_error=e)
+    valid = {row["account_number"] for row in active if is_invoice_line_posting_account(row["account_number"])}
     invalid = [a for a in override_accounts if a not in valid]
     if invalid:
       return _fail("INVOICE_CREATE_REVENUE_ACCOUNT_INVALID", {"invalidAccounts": invalid})
 
-  # Article linkage is a tenancy invariant: the FK proves existence, not ownership.
-  article_ids = list(dict.fromkeys(item["article_id"] for item in items if item.get("line_type") != "text" and item.get("article_id")))
+  # Article linkage is a tenancy invariant: the FK proves existence, not ownership. The same read gives each line its
+  # article number (crm#1084) and says whether the article derives its account (crm#1661).
+  article_numbers: dict[str, str | None] = {}
+  article_derivation: dict[str, ArticleDerivation] = {}
+  article_ids = list(dict.fromkeys(str(item["article_id"]) for item in items if item.get("line_type") != "text" and item.get("article_id")))
   if article_ids:
     try:
-      async with session.begin_nested():
-        found = {
-          str(a)
-          for a in (
-            await session.execute(
-              text("SELECT id FROM articles WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[]))"), {"c": company, "ids": article_ids}
-            )
-          ).scalars()
-        }
+      article_rows = await _read_all(
+        session,
+        "SELECT CAST(id AS text) AS id, article_number, type, revenue_account FROM articles "
+        + "WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[]))",
+        {"c": company, "ids": article_ids},
+      )
     except DBAPIError as e:
       return BuildResult(ok=False, db_error=e)
-    invalid_articles = [a for a in article_ids if a not in found]
+    for row in article_rows:
+      article_numbers[row["id"]] = _trim(row["article_number"]) or None
+      article_derivation[row["id"]] = ArticleDerivation(type=row["type"], derives=not row["revenue_account"])
+    invalid_articles = [a for a in article_ids if a not in article_numbers]
     if invalid_articles:
       return _fail("INVOICE_CREATE_ARTICLE_INVALID", {"invalidArticleIds": invalid_articles})
 
@@ -266,6 +376,42 @@ async def build_invoice_write_data(
   unique_rates = list(dict.fromkeys(item_rate(item) for item in items if item.get("line_type") != "text"))
   is_mixed = len(unique_rates) > 1
   vat_header = derive_invoice_vat_header(vat_rules, unique_rates, vat_registered=not not_vat_registered)
+
+  # "Härleds automatiskt" by article type (crm#1661), following the company's own practice. At most two reads per invoice
+  # (the chart, then the history), for exactly the accounts its lines ask for, and none when no line's article derives a
+  # type account.
+  def type_line(item: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+      "requested": item.get("revenue_account"),
+      "treatment": resolve_line_vat_treatment(item_rate(item), vat_header["vat_treatment"]),
+      "article": article_derivation.get(str(item["article_id"])) if item.get("article_id") else None,
+    }
+
+  candidates = [article_type_candidate_account(**type_line(item)) for item in items if item.get("line_type") != "text"]
+  type_accounts = list(dict.fromkeys(a for a in candidates if a is not None))
+  usable_type_accounts: set[str] = set()
+  window = article_type_history_window(input_["invoice_date"], vat_settings.get("fiscal_year_start_month"))
+  if type_accounts and window:
+    try:
+      in_chart = usable_article_type_accounts(
+        await _read_all(
+          session,
+          "SELECT account_number, account_name, account_class, default_vat_rate, default_vat_treatment FROM chart_of_accounts "
+          + "WHERE company_id = CAST(:c AS uuid) AND is_active = true AND account_number = ANY(CAST(:a AS text[]))",
+          {"c": company, "a": type_accounts},
+        )
+      )
+      if in_chart:
+        # The posted ledger's per-day sums: a company not built yet reads as no history and keeps the default.
+        history = await _read_all(
+          session,
+          "SELECT account_number, credit FROM ledger_account_days WHERE company_id = CAST(:c AS uuid) AND account_number = ANY(CAST(:a AS text[])) "
+          + "AND entry_date BETWEEN CAST(CAST(:from AS text) AS date) AND CAST(CAST(:to AS text) AS date) AND credit > 0",
+          {"c": company, "a": sorted(in_chart), **window},
+        )
+        usable_type_accounts = accounts_with_booked_sales(history)
+    except DBAPIError as e:
+      return BuildResult(ok=False, db_error=e)
 
   exchange_rate: float | None = None
   exchange_rate_date: str | None = None
@@ -349,6 +495,7 @@ async def build_invoice_write_data(
           "vat_rate": 0,
           "vat_amount": 0,
           "article_id": None,
+          "article_number": None,
           "revenue_account": None,
           "sales_order_item_id": None,
           "deduction_type": None,
@@ -393,7 +540,11 @@ async def build_invoice_write_data(
         "vat_rate": rate,
         "vat_amount": item_vat,
         "article_id": item.get("article_id"),
-        "revenue_account": item.get("revenue_account"),
+        # Frozen like revenue_account: renumbering or deleting the article later never changes what this line prints.
+        "article_number": article_numbers.get(str(item["article_id"])) if item.get("article_id") else None,
+        # An article that derives its account books the company's tjänst/vara account for this rate when it keeps and uses
+        # one (crm#1661), else None.
+        "revenue_account": derive_article_type_revenue_account(**type_line(item), usable=usable_type_accounts),
         "sales_order_item_id": item.get("sales_order_item_id") if is_invoice else None,
         "deduction_type": deduction_type,
         "deduction_amount": deduction_amount,
@@ -404,7 +555,12 @@ async def build_invoice_write_data(
         "brf_org_number": claim("brf_org_number", "deduction_brf_org_number"),
         "accrual_period_start": item.get("accrual_period_start") if accrual_ok else None,
         "accrual_period_end": item.get("accrual_period_end") if accrual_ok else None,
-        "accrual_balance_account": (item["accrual_balance_account"] if item.get("accrual_balance_account") is not None else DEFAULT_DEFERRED_REVENUE_ACCOUNT)
+        # An omitted account takes the form's suggestion: 1790 for months before the invoice month, else 2970.
+        "accrual_balance_account": (
+          item["accrual_balance_account"]
+          if item.get("accrual_balance_account") is not None
+          else suggest_revenue_balance_account(item["accrual_period_end"], input_["invoice_date"])
+        )
         if accrual_ok and item.get("accrual_period_start") and item.get("accrual_period_end")
         else None,
         "dimensions": item.get("dimensions") or {},

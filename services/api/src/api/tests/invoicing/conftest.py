@@ -25,6 +25,7 @@ from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
 from api.peppol import service as peppol_service
 from api.public_v1 import service as public_v1_service
+from api.reports import vat_revenue_accounts
 from api.salary import service as salary_service
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.fixtures.pg import insert_fiscal_period
@@ -53,6 +54,8 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   # The invoice schemas import the country helpers by name (the delivery_country transform).
   for name in ("normalize_country_code", "is_assigned_country_code"):
     fake_if_stubbed(monkeypatch, invoice_schemas, name, vat_fakes.FAKES[name])
+  for name, fake in vat_fakes.REPORTS_FAKES.items():
+    fake_if_stubbed(monkeypatch, vat_revenue_accounts, name, fake)
   for name, fake in vat_fakes.SALARY_FAKES.items():
     fake_if_stubbed(monkeypatch, salary_service, name, fake)
   for name, fake in vat_fakes.LUHN_FAKES.items():
@@ -174,6 +177,12 @@ async def insert_draft_entry(
     {"id": entry_id, "u": user_id, "c": company_id, "p": period_id, "d": entry_date, "s": source_id},
   )
   return entry_id
+
+
+async def insert_items(session: AsyncSession, invoice_id: UUID, items: list[dict[str, Any]]) -> None:
+  for index, item in enumerate(items):
+    values = {"invoice_id": invoice_id, "sort_order": index, **item}
+    await session.execute(text(f"INSERT INTO invoice_items ({', '.join(values)}) VALUES ({', '.join(f':{k}' for k in values)})"), values)
 
 
 @asynccontextmanager

@@ -135,6 +135,7 @@ _ITEM_COLUMNS = (
   "vat_rate",
   "vat_amount",
   "article_id",
+  "article_number",
   "revenue_account",
   "sales_order_item_id",
   "deduction_type",

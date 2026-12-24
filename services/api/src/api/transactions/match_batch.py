@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common.error_messages import get_error_message
+from api.currency.currency_utils import is_kronor_currency
 from api.invoices import service as invoices
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, to_double
@@ -195,6 +196,10 @@ async def _preview_match_batch(
   if amount == 0:
     return _refused("BATCH_TX_ZERO_AMOUNT")
 
+  # The RPC's refusal at commit (match_batch_allocate): every row a batch settles is kronor.
+  if not is_kronor_currency(transaction["currency"]):
+    return _refused("BATCH_FOREIGN_CURRENCY", {"currency": transaction["currency"]})
+
   is_customer = allocations[0]["kind"] == "customer_invoice"
   if (is_customer and amount <= 0) or (not is_customer and amount >= 0):
     return _refused("BATCH_DIRECTION_MISMATCH")
@@ -227,7 +232,7 @@ async def _preview_match_batch(
     return _failed(err)
   expected = invoices.build_batch_allocation_preview(
     {
-      "transaction": {"amount": transaction["amount"], "currency": currency, "date": transaction["date"]},
+      "transaction": {"amount": transaction["amount"], "date": transaction["date"]},
       "bankAccount": bank_account,
       "allocations": allocations,
       "invoices": invoices_by_id,

@@ -159,22 +159,22 @@ class _BuildWriteSession:
     settings = self.world["settings"]
 
     class _Result:
-      def __init__(self, scalar: Any = None, rows: list[Any] | None = None) -> None:
-        self._scalar, self._rows = scalar, rows or []
+      def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self._rows = rows
 
-      def scalar_one_or_none(self) -> Any:
-        return self._scalar
+      def mappings(self) -> Any:
+        return self
 
-      def scalars(self) -> list[Any]:
+      def all(self) -> list[dict[str, Any]]:
         return self._rows
 
     if "FROM company_settings" in sql:
-      column = "vat_registered" if "SELECT vat_registered" in sql else "accounting_method"
-      return _Result(scalar=None if settings is None else settings.get(column))
+      columns = ("vat_registered", "fiscal_year_start_month", "accounting_method")
+      return _Result([] if settings is None else [{c: settings.get(c) for c in columns}])
     if "FROM chart_of_accounts" in sql:
-      return _Result(rows=[a for a in params["a"] if a in self.world["accounts"]])
+      return _Result([{"account_number": a} for a in params["a"] if a in self.world["accounts"]])
     if "FROM articles" in sql:
-      return _Result(rows=[a for a in params["ids"] if a in self.world["articles"]])
+      return _Result([{"id": a, "article_number": None, "type": None, "revenue_account": None} for a in params["ids"] if a in self.world["articles"]])
     raise AssertionError(f"unexpected read: {sql}")
 
 
@@ -189,9 +189,6 @@ def _floats(value: Any) -> Any:
   return value
 
 
-# Recorded at f55bc8614: every amount agrees; what still differs is refusals and keys invoicing.delta.13 ports (the
-# invoice-only skattereduktion, SETTINGS_ACCOUNTING_METHOD_MISSING, article_number).
-@pytest.mark.xfail(strict=True, reason="recorded at f55bc8614, ahead of build-invoice-write.ts's port (invoicing.delta.13)")
 def test_build_invoice_write(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
   """buildInvoiceWriteData over 4,000 seeded writes (record_invoicing_build_invoice_write.py): every document type,
   customer type and VAT override, momsregistrerad or not, mixed and refused rates, sub-öre lines and discounts, text

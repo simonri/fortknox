@@ -31,8 +31,8 @@ from api.invoices import supplier_invoice_matching as _supplier_invoice_matching
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
 MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
-# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account is in
-# build_invoice_write.py)
+# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account and
+# is_zero_vat_only_posting_account are in build_invoice_write.py)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
 
 
@@ -47,7 +47,9 @@ def is_invoice_line_posting_account(account: str) -> bool:
 
 # src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
 # dependency-free so the request schemas share it; the rules are vat_rules.resolve_invoice_vat_rules.
-type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge"]
+# 'reverse_charge_domestic' is omvänd betalningsskyldighet for construction services (ML 16 kap. 13 §); 'outside_scope' is
+# an amount that is not a supply made in Sweden (today dröjsmålsränta on a räntefaktura). The invoice states both.
+type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge", "reverse_charge_domestic", "outside_scope"]
 INVOICE_VAT_TREATMENT_OVERRIDES: tuple[InvoiceVatTreatmentOverride, ...] = get_args(InvoiceVatTreatmentOverride.__value__)
 
 
@@ -470,9 +472,9 @@ async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id:
 
 def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
-  (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
-  allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
-  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>". Ported by
+  (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, date}, bankAccount, allocations,
+  invoices (id -> {currency, remaining_amount, total, ...}) and the optional fee, cash and earlier-bookkeeping rows. One
+  supplier invoice is described "Utbetalning leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>". Ported by
   invoicing.api.03 (api.invoices.batch_allocation_preview)."""
   from api.invoices.batch_allocation_preview import build_batch_allocation_preview as impl
 

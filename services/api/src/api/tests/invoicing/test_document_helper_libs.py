@@ -1,11 +1,11 @@
 """Ports of src/lib/invoices/__tests__/rounding.test.ts (21, at head in src/lib/bookkeeping), customer-greeting-name.test.ts (6),
-ocr-reference.test.ts (6), build-credit-note.test.ts (5), build-credit-note-item.test.ts (2) and
+ocr-reference.test.ts (6), build-credit-note.test.ts (7), build-credit-note-item.test.ts (6) and
 email-recipients.test.ts (10): the pure helpers preview-email ported early."""
 
 from decimal import Decimal
 from typing import Any
 
-from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
+from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference, credited_amount
 from api.invoices.email_recipients import (
   customer_greeting_name,
   exceeds_invoice_email_recipient_limit,
@@ -275,6 +275,25 @@ class TestBuildCreditNoteFields:
     assert build_credit_note_fields(ORIGINAL, original_reference="1043", reason="Fel antal timmar.", today="2026-10-05")["notes"] == "Fel antal timmar."
     assert build_credit_note_fields(ORIGINAL, original_reference="1043", reason=None, today="2026-10-05")["notes"] == "Krediterar faktura 1043"
 
+  def test_carries_the_originals_own_oresavrundning_choice_so_both_print_the_same_amount(self) -> None:
+    # crm#1480: the credit note left ore_rounding out, so it inherited the company setting.
+    def fields(ore_rounding: bool) -> dict[str, Any]:
+      original = {**ORIGINAL, "currency": "SEK", "total": 4.38, "ore_rounding": ore_rounding}
+      return build_credit_note_fields(original, original_reference="1043", reason=None, today="2026-10-05")
+
+    unrounded = fields(False)
+    assert unrounded["ore_rounding"] is False
+    # Company on, invoice off: the credit note prints -4,38, as the invoice printed 4,38.
+    assert get_amount_to_pay(unrounded, {"ore_rounding": True}).to_pay == Decimal("-4.38")
+    rounded = fields(True)
+    assert rounded["ore_rounding"] is True
+    # Company off, invoice on: -4,00, never more than the invoice asked for.
+    assert get_amount_to_pay(rounded, {"ore_rounding": False}).to_pay == -4
+
+  def test_leaves_an_original_without_its_own_choice_without_one(self) -> None:
+    fields = build_credit_note_fields({**ORIGINAL, "ore_rounding": None}, original_reference="1043", reason=None, today="2026-10-05")
+    assert fields["ore_rounding"] is None
+
 
 def item(**overrides: Any) -> dict[str, Any]:
   return {
@@ -328,6 +347,11 @@ class TestBuildCreditNoteItem:
     }
     assert {k: result[k] for k in expected} == expected
 
+  def test_prints_the_article_number_the_original_printed(self) -> None:
+    result = build_credit_note_item("credit-1", item(article_id="art-1", article_number="A-100"))
+    assert (result["article_id"], result["article_number"]) == ("art-1", "A-100")
+    assert build_credit_note_item("credit-1", item())["article_number"] is None
+
   def test_carries_discount_percent_so_the_kreditfaktura_face_arithmetic_multiplies_out(self) -> None:
     result = build_credit_note_item("credit-1", item(discount_percent=10, line_total=1800, vat_amount=450))
     assert {k: result[k] for k in ("quantity", "discount_percent", "line_total", "vat_amount")} == {
@@ -337,6 +361,34 @@ class TestBuildCreditNoteItem:
       "vat_amount": -450,
     }
     assert build_credit_note_item("credit-1", item())["discount_percent"] == 0
+
+  def test_turns_a_rabatt_row_around_it_comes_back_positive_the_face_arithmetic_intact(self) -> None:
+    def credited(**row: Any) -> tuple[Any, ...]:
+      result = build_credit_note_item("credit-1", item(**row, line_total=-100, vat_amount=-25))
+      return tuple(result[k] for k in ("quantity", "unit_price", "line_total", "vat_amount"))
+
+    # A rabatt keyed as a negative price: 1 x -100. The same rabatt keyed as a negative quantity: -1 x 100.
+    assert credited(quantity=1, unit_price=-100) == (-1, -100, 100, 25)
+    assert credited(quantity=-1, unit_price=100) == (1, 100, 100, 25)
+
+  def test_writes_rows_that_add_up_to_the_credit_note_header(self) -> None:
+    items = [
+      item(quantity=1, unit_price=1000, line_total=1000, vat_amount=250),
+      item(id="item-2", description="Rabatt", quantity=1, unit_price=-100, line_total=-100, vat_amount=-25),
+    ]
+    original = {"id": "invoice-1", "subtotal": 900, "vat_amount": 225, "total": 1125, "items": items}
+    header = build_credit_note_fields(original, original_reference="F-1", reason=None, today="2026-10-19")
+    rows = [build_credit_note_item("credit-1", row) for row in items]
+
+    assert (header["subtotal"], header["vat_amount"], header["total"]) == (-900, -225, -1125)
+    assert sum(row["line_total"] for row in rows) == header["subtotal"]
+    assert sum(row["vat_amount"] for row in rows) == header["vat_amount"]
+
+  def test_never_writes_minus_0_for_a_zero_or_missing_amount(self) -> None:
+    result = build_credit_note_item("credit-1", item(line_type="text", quantity=0, line_total=0, vat_amount=None))
+    for value in (result["quantity"], result["line_total"], result["vat_amount"], credited_amount(None)):
+      assert value == 0
+      assert not value.is_signed()
 
 
 # ── email-recipients.ts ──
