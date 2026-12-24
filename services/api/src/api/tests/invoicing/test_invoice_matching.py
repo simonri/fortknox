@@ -254,9 +254,7 @@ class TestMatchInvoiceCandidates:
     assert result[0]["confidence"] == 0.80
     assert "OCR-referens" not in result[0]["matchReason"]
 
-  async def test_matches_bankgirots_length_digit_ocr_and_not_one_whose_length_digit_is_wrong(
-    self, session: AsyncSession, company: UUID, world: World
-  ) -> None:
+  async def test_matches_bankgirots_length_digit_ocr_and_not_one_whose_length_digit_is_wrong(self, session: AsyncSession, company: UUID, world: World) -> None:
     # An invoice printed by another system: 316 + length digit 5 + check digit 8.
     assert luhn.generate_length_digit_ocr_reference("316") == "31658"
     invoice = await world.invoice(invoice_number="316", **SENT)
@@ -277,9 +275,7 @@ class TestMatchInvoiceCandidates:
     result = await matches_for(session, company, make_transaction(amount=12500, reference="31658"))
     assert [m["invoice"]["id"] for m in result] == [own]
 
-  async def test_reads_the_length_digit_ocr_in_the_bank_text_ranked_below_the_older_forms(
-    self, session: AsyncSession, company: UUID, world: World
-  ) -> None:
+  async def test_reads_the_length_digit_ocr_in_the_bank_text_ranked_below_the_older_forms(self, session: AsyncSession, company: UUID, world: World) -> None:
     i1316 = await world.invoice(invoice_number="1316", **SENT)
     with_length = luhn.generate_length_digit_ocr_reference("1316")
     assert with_length == "131664"
@@ -406,9 +402,7 @@ class TestReferenceInBankText:
     result = await self._suggest_for(session, company, world, "BG inbet 2024 0016", "F-2024001")
     assert [m["confidence"] for m in result] == [0.85]
 
-  async def test_still_reads_an_invoice_number_whose_series_prefix_carries_digits_and_a_dash(
-    self, session: AsyncSession, company: UUID, world: World
-  ) -> None:
+  async def test_still_reads_an_invoice_number_whose_series_prefix_carries_digits_and_a_dash(self, session: AsyncSession, company: UUID, world: World) -> None:
     result = await self._suggest_for(session, company, world, "Faktura 2026-001", "2026-001")
     assert [m["confidence"] for m in result] == [0.85]
 

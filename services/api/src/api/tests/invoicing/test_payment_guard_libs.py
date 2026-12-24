@@ -33,7 +33,14 @@ from api.invoices.duplicate_payment_guard import (
   counterparty_sweep_logic,
   normalize_ocr_reference,
 )
-from api.invoices.ocr_keys import MIN_REFERENCE_KEY_DIGITS, InvoiceReferenceForm, distinctive_reference_keys, invoice_reference_keys, invoices_named_by_reference, invoices_named_in_tiers
+from api.invoices.ocr_keys import (
+  MIN_REFERENCE_KEY_DIGITS,
+  InvoiceReferenceForm,
+  distinctive_reference_keys,
+  invoice_reference_keys,
+  invoices_named_by_reference,
+  invoices_named_in_tiers,
+)
 from api.payment_files import service as luhn
 
 PCT = 0.02

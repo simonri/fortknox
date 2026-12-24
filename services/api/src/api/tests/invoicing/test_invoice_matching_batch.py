@@ -38,9 +38,7 @@ def name_of(invoice_id: Any) -> str:
 
 async def add_payment(session: AsyncSession, company: UUID, user: User, invoice_id: UUID, entry: UUID | None) -> None:
   await session.execute(
-    text(
-      "INSERT INTO invoice_payments (user_id, company_id, invoice_id, payment_date, amount, journal_entry_id) VALUES (:u, :c, :i, '2026-05-10', 100, :je)"
-    ),
+    text("INSERT INTO invoice_payments (user_id, company_id, invoice_id, payment_date, amount, journal_entry_id) VALUES (:u, :c, :i, '2026-05-10', 100, :je)"),
     {"u": user.id, "c": company, "i": invoice_id, "je": entry},
   )
 
@@ -65,9 +63,7 @@ async def open_invoices(session: AsyncSession, company: UUID, user: User, cash_a
   async def add(number: int, total: Any, remaining: Any, *, status: str = "sent", customer: UUID | None = None, owner: UUID = company, **columns: Any) -> None:
     columns.setdefault("id", fixture_id(number))
     columns.setdefault("invoice_number", str(1000 + number))
-    await insert_invoice(
-      session, owner, user.id, status=status, customer_id=customer, total=Decimal(total), remaining_amount=Decimal(remaining), **columns
-    )
+    await insert_invoice(session, owner, user.id, status=status, customer_id=customer, total=Decimal(total), remaining_amount=Decimal(remaining), **columns)
 
   # Three open invoices for the same amount: the tie-breaking cases.
   await add(1, 12500, 12500, customer=nordviken)
@@ -292,9 +288,7 @@ class TestACompanyWithManyOpenInvoices:
     assert len(ids) == 98
     assert not ids & {fixture_id(1), fixture_id(100)}
 
-  async def test_raises_when_the_vouchers_cannot_be_read(
-    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_raises_when_the_vouchers_cannot_be_read(self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     await many_open_invoices(session, company, user, 250)
     with failing_reads(session, monkeypatch, "invoice_payments") as refused, pytest.raises(DBAPIError):
       await load_invoice_match_pool(session, company)
