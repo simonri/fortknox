@@ -135,10 +135,10 @@ class TestTheDoor:
       assert (await client.post(f"/invoices/not-a-uuid/collection{path}", json=body)).status_code == 400
 
   async def test_answers_404_for_an_invoice_the_company_does_not_have(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, world: World
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, other_user: User, world: World
   ) -> None:
-    other = await make_company(session, user)
-    foreign = await insert_invoice(session, other, user.id)
+    other = await make_company(session, other_user)
+    foreign = await insert_invoice(session, other, other_user.id)
     for url in (f"/invoices/{foreign}/collection", f"/invoices/{uuid4()}/collection"):
       for res in (await client.get(url), await client.post(url, json=OPEN_BODY)):
         assert (res.status_code, code(res)) == (404, "INVOICE_NOT_FOUND")
