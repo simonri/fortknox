@@ -283,7 +283,7 @@ files,src/app/(dashboard)/customers/page.tsx,done,"apps/web/src/routes/_app/cust
 files,src/app/(dashboard)/parties/loading.tsx,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
 files,src/app/(dashboard)/parties/page.tsx,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes)
 files,src/app/(dashboard)/suppliers/[id]/loading.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx pendingComponent (DetailPageSkeleton)
-files,src/app/(dashboard)/suppliers/[id]/page.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; the attest policy hook is a stub of purchasing.web.05: read as off)
+files,src/app/(dashboard)/suppliers/[id]/page.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; the attest policy hook is real since purchasing.web.05)
 files,src/app/(dashboard)/suppliers/loading.tsx,done,apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (ListPageSkeleton)
 files,src/app/(dashboard)/suppliers/page.tsx,done,"apps/web/src/routes/_app/suppliers/index.tsx (useSuppliers, CreateDrawer, type suffix)"
 pages,src/app/(dashboard)/articles/[id]/page.tsx,done,apps/web/src/routes/_app/articles/$id.tsx

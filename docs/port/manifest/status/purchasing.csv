@@ -904,3 +904,8 @@ stubs,web:apps/web/src/components/inbox/PurchaseCategoryChip.tsx,done,ported: ap
 stubs,web:apps/web/src/lib/categories/inbox-purchase-category.ts,done,ported: apps/web/src/lib/categories/inbox-purchase-category.ts (purchasing.web.05)
 stubs,web:apps/web/src/lib/categories/propose-purchase-category.ts,done,ported: apps/web/src/lib/categories/propose-purchase-category.ts (purchasing.web.05)
 stubs,web:apps/web/src/components/expenses/use-learned-expense-account.ts,done,ported: apps/web/src/components/expenses/use-learned-expense-account.ts (purchasing.web.05)
+files,src/components/supplier-invoices/use-attest-policy-on.ts,done,"apps/web/src/components/supplier-invoices/use-attest-policy-on.ts (reads GET /supplier-invoices/attest-policy; tests use-attest-policy-on.test.tsx)"
+stubs,web:apps/web/src/components/supplier-invoices/use-attest-policy-on.ts,done,ported: apps/web/src/components/supplier-invoices/use-attest-policy-on.ts (purchasing.web.05)
+stubs,web:apps/web/src/components/inbox/use-underlag-bank-candidates.ts,done,ported: apps/web/src/components/inbox/use-underlag-bank-candidates.ts (purchasing.web.05)
+stubs,web:payment-preview-lines.test.ts case waiting on purchasing.web.05,done,the SupplierPaymentDialog pin runs since purchasing.web.05 closed
+chunks,purchasing.web.05,done,"all 21 file rows and 3 test rows closed in 2 parts (11 files ported early by purchasing.delta.01, .02 and .04); original cases 19/19 (attest-steps-render 2, duplicate-warnings-render 12, vat-guidance-render 5)"

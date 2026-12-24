@@ -440,7 +440,7 @@ purchasing.api.08,purchasing,api,3,15,3328,src/lib/expenses/learned-account.ts,s
 purchasing.api.09,purchasing,api,3,11,3431,src/lib/supplier-invoices/attest-policy-read.ts,src/lib/supplier-invoices/list-search.ts,done,
 purchasing.api.10,purchasing,api,3,19,3495,src/lib/supplier-invoices/list-tabs.ts,src/lib/supplier-invoices/standing-registration.ts,done,
 purchasing.api.11,purchasing,api,3,4,505,src/lib/supplier-invoices/status-display.ts,src/lib/supplier-invoices/update-header.ts,done,
-purchasing.web.05,purchasing,web,3,21,2779,src/app/attest/[token]/page.tsx,src/components/supplier-invoices/use-supplier-invoice-duplicates.ts,todo,
+purchasing.web.05,purchasing,web,3,21,2779,src/app/attest/[token]/page.tsx,src/components/supplier-invoices/use-supplier-invoice-duplicates.ts,done,"all 21 file rows and 3 test rows closed in 2 parts (11 files ported early by purchasing.delta.01, .02 and .04); original cases 19/19 (attest-steps-render 2, duplicate-warnings-render 12, vat-guidance-render 5)"
 salary.api.11,salary,api,3,32,3481,src/app/api/salary/employees/[id]/benefits/failure-response.ts,src/lib/salary/payment/in-bank-payment.ts,done,all rows closed (parts 1-3)
 salary.api.12,salary,api,3,20,3088,src/lib/salary/payment/instruction-bank.ts,src/lib/salary/vacation-balance.ts,done,all rows closed (parts 1-2)
 salary.api.13,salary,api,3,9,2531,src/lib/salary/vacation-days-pay.ts,src/lib/salary/variable-vacation-pay.ts,done,all rows closed (parts 1-2)
