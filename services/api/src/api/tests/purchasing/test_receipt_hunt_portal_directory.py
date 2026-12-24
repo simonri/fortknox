@@ -1,4 +1,4 @@
-"""Port of src/lib/receipt-hunt/__tests__/portal-directory.test.ts (10): the directory turns a bank descriptor into a
+"""Port of src/lib/receipt-hunt/__tests__/portal-directory.test.ts (12): the directory turns a bank descriptor into a
 page where the invoice lives. What must not happen: a portal for a salary run, a vendor guessed from a fragment, or a
 cloud bill pointed at the wrong Google page.
 """
@@ -21,9 +21,6 @@ class TestLookupPortal:
   def test_never_sends_a_cloud_bill_to_workspace(self) -> None:
     assert _vendor("GOOGLE CLOUD 6ZZS77") != "Google Workspace"
     assert _vendor("GOOGLE WORKSPACE REDOV") == "Google Workspace"
-    # Google Cloud mails "Payment received" with the amount for every card charge (crm#1783).
-    assert lookup_portal("GOOGLE CLOUD 6ZZS77") is None
-    assert lookup_portal("GOOGLE*CLOUD QTHJ4S") is None
 
   def test_knows_the_swedish_and_ads_vendors_whose_invoice_waits_behind_a_login(self) -> None:
     # Bank texts as they read on production rows, 2026-10-20.
@@ -49,6 +46,9 @@ class TestLookupPortal:
     assert lookup_portal("ANTHROPIC* CLAUDE SUB SAN FRANCISCO") is None
     assert lookup_portal("Vercel Jul Överföring via internet") is None
     assert lookup_portal("SUPABASE PRO SUBSCRIPTION") is None
+    # Google Cloud mails "Payment received" with the amount for every card charge (crm#1783).
+    assert lookup_portal("GOOGLE CLOUD 6ZZS77") is None
+    assert lookup_portal("GOOGLE*CLOUD QTHJ4S") is None
 
   def test_says_nothing_about_a_supplier_it_does_not_know(self) -> None:
     assert lookup_portal("ALVIKS KOETT OCH FISK K3667") is None

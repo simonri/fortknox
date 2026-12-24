@@ -171,7 +171,7 @@ env,RECEIPT_HUNT_MODEL_ID,done,"FORTKNOX_RECEIPT_HUNT_MODEL_ID (api.settings, ap
 files,src/lib/receipt-hunt/hunt.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/hunt.py"
 files,src/lib/receipt-hunt/select.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/select.py; its test file's head cases stay purchasing.delta.09 part 2's"
 files,src/lib/receipt-hunt/ingest.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/ingest.py"
-files,src/lib/receipt-hunt/mail-intelligence.ts,delta,delta b0b481b9d..f55bc8614: +37/-3; ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/mail_intelligence.py; its test file stays purchasing.api.05's
+files,src/lib/receipt-hunt/mail-intelligence.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/expenses/receipt_hunt/mail_intelligence.py
 files,src/lib/receipt-hunt/adjudicate.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/adjudicate.py"
 files,src/lib/receipt-hunt/fx.ts,done,"at f55bc8614 (purchasing.delta.09 part 1, ported early for its test files): services/api/src/api/expenses/receipt_hunt/fx.py"
 chunks,purchasing.api.01,done,"all 67 file rows closed (the supplier-invoice core, mark-paid over invoicing's detector stubs, receipt-hunt run and its actor, the inbox sweep actor); some cases needs_stub on invoicing's duplicate detector"
@@ -291,12 +291,12 @@ files,src/lib/receipt-hunt/__tests__/hunt.test.ts,done,at f55bc8614 (purchasing.
 tests,src/lib/receipt-hunt/__tests__/hunt.test.ts,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 5/5 (agent's scoreUnderlagCandidates and getRiskLevel faked with their TS behavior in purchasing_fakes while stubbed)
 files,src/lib/receipt-hunt/__tests__/ingest.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
 tests,src/lib/receipt-hunt/__tests__/ingest.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
-files,src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
-tests,src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
-files,src/lib/receipt-hunt/__tests__/portal-directory.test.ts,delta,delta b0b481b9d..f55bc8614: +23/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
-tests,src/lib/receipt-hunt/__tests__/portal-directory.test.ts,delta,delta b0b481b9d..f55bc8614: +23/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
-files,src/lib/receipt-hunt/__tests__/select.test.ts,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
-tests,src/lib/receipt-hunt/__tests__/select.test.ts,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
+files,src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 20/20
+tests,src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 20/20
+files,src/lib/receipt-hunt/__tests__/portal-directory.test.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 12/12
+tests,src/lib/receipt-hunt/__tests__/portal-directory.test.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 12/12
+files,src/lib/receipt-hunt/__tests__/select.test.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 44/44 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
+tests,src/lib/receipt-hunt/__tests__/select.test.ts,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 44/44 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
 files,src/lib/supplier-invoices/__tests__/create.test.ts,delta,delta b0b481b9d..f55bc8614: +562/-4; services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
 tests,src/lib/supplier-invoices/__tests__/create.test.ts,delta,delta b0b481b9d..f55bc8614: +562/-4; services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
 files,src/lib/supplier-invoices/__tests__/credit-note.test.ts,delta,delta b0b481b9d..f55bc8614: +30/-1; services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
@@ -682,3 +682,10 @@ tests,src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,done,ported earl
 stubs,files:src/lib/mileage/mileage-service.ts,done,ported: services/api/src/api/expenses/mileage_service.py (posting through api.bookkeeping.posting_port)
 stubs,api.expenses.receipt_hunt.agent_worklist.verifikat_next_step_kinds,done,ported: services/api/src/api/expenses/receipt_hunt/agent_worklist.py
 stubs,api.expenses.receipt_hunt.agent_worklist.VERIFIKAT_WINDOW,done,ported: services/api/src/api/expenses/receipt_hunt/agent_worklist.py
+files,src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 2/2"
+tests,src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 2/2"
+files,src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 1/1 (it.each of 2)"
+tests,src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 1/1 (it.each of 2)"
+files,src/lib/supplier-invoices/__tests__/create-payee.test.ts,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (2 strict behind_pin on src/lib/supplier-invoices/create.ts, purchasing.delta.11)"
+tests,src/lib/supplier-invoices/__tests__/create-payee.test.ts,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (2 strict behind_pin on src/lib/supplier-invoices/create.ts, purchasing.delta.11)"
+files,src/lib/supplier-invoices/__tests__/create.engine-input.json,done,"services/api/src/api/tests/purchasing/fixtures/supplier_invoice_create.engine-input.json (verbatim), read by the port of create.engine-input.test.ts"

@@ -14,6 +14,7 @@ from api.common.api_schemas import purchasing as purchasing_schemas
 from api.common.format import intl_decimal
 from api.currency.currency_utils import resolve_sek_amount
 from api.documents import core_receipt_matcher as matcher
+from api.documents.underlag_bank_candidates import bank_amount_goes_the_way, direction_when_named, underlag_payment_direction
 from api.expenses.receipt_hunt.select import _js_date_ms
 from api.money import round_ore_double, to_double
 from api.public_v1 import service as public_v1
@@ -194,6 +195,9 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[d
   for item in items:
     sig = _extraction_signals(item.get("extracted_data"))
     if not sig["date"] and sig["total"] is None and not sig["prominentAmounts"]:
+      continue
+    # Never a purchase for money that came in, nor a refund or a credit note for money that went out (crm#1779).
+    if not bank_amount_goes_the_way(tx_amount, direction_when_named(underlag_payment_direction(item.get("extracted_data")), sig["supplier"])):
       continue
     amount_variance = matcher.amount_variance_for_match(sig["total"], sig["currency"], item.get("sek_total"), tx_amount, tx_currency, tx_sek)
     date_variance = abs((_js_date_ms(sig["date"]) - tx_date_ms) / (1000 * 60 * 60 * 24)) if sig["date"] else math.inf

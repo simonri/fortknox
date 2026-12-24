@@ -4109,11 +4109,11 @@ src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,purchasing,2,97,done,at f5
 src/lib/receipt-hunt/__tests__/hunt.test.ts,test,purchasing,5,147,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 5/5 (agent's scoreUnderlagCandidates and getRiskLevel faked with their TS behavior in purchasing_fakes while stubbed)
 src/lib/receipt-hunt/__tests__/ingest-arrival.test.ts,test,purchasing,3,109,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 3/3 (TestHuntedMailArrivals)
 src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
-src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,20,230,delta,delta b0b481b9d..f55bc8614: +60/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
-src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,12,106,delta,delta b0b481b9d..f55bc8614: +23/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
-src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,purchasing,1,30,todo,
-src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasing,2,56,todo,
-src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,44,502,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
+src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,20,230,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 20/20
+src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,12,106,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 12/12
+src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,purchasing,1,30,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 1/1 (it.each of 2)"
+src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasing,2,56,done,"services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py (next to its subject, banking's); cases 2/2"
+src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,44,502,done,at f55bc8614 (purchasing.delta.09 part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 44/44 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
 src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,purchasing,7,248,done,ported early by purchasing.delta.09: services/api/src/api/tests/purchasing/test_receipt_hunt_underlag_elsewhere.py; cases 7/7
 src/lib/reconciliation/__tests__/account-links.test.ts,test,reconciliation,4,33,done,apps/web/src/lib/reconciliation/account-links.test.ts; cases 4/4
 src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,65,1616,done,"delta b0b481b9d..f55bc8614: +994/-36; cases 65/65 (services/api/src/api/tests/reconciliation/test_actions.py): 55 run whole at the pin since reconciliation.delta.04, 1 in part (who decided an ignore: behind_pin on ignore.ts, banking.delta.18), 9 needs_stub evaluate_skattekonto_link (skatteverket.api.06); plus 1 own case (a dry-run refusal keeps only the rows linked when it was checked)"
@@ -4573,7 +4573,7 @@ src/lib/supplier-invoices/__tests__/attest-policy.test.ts,test,purchasing,32,363
 src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364,todo,
 src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,todo,
 src/lib/supplier-invoices/__tests__/attest-steps.test.ts,test,purchasing,16,283,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_steps_lib.py; cases 16/16
-src/lib/supplier-invoices/__tests__/create-payee.test.ts,test,purchasing,3,93,todo,
+src/lib/supplier-invoices/__tests__/create-payee.test.ts,test,purchasing,3,93,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (2 strict behind_pin on src/lib/supplier-invoices/create.ts, purchasing.delta.11)"
 src/lib/supplier-invoices/__tests__/create.engine-input.test.ts,test,purchasing,5,275,todo,
 src/lib/supplier-invoices/__tests__/create.test.ts,test,purchasing,38,704,delta,delta b0b481b9d..f55bc8614: +562/-4; services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
 src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,purchasing,7,90,delta,delta b0b481b9d..f55bc8614: +30/-1; services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
