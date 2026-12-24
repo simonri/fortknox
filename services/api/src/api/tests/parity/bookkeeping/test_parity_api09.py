@@ -184,10 +184,9 @@ def test_cost_account_reports_rc_basis_without_row_matches_ts(parity_fixture, as
   assert_parity(cost_account_reports_rc_basis, parity_fixture("bookkeeping/api09_cost_account_reports_rc_basis.expected.json.gz"))
 
 
-@pytest.mark.needs_stub("src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment")
 def test_cost_account_reports_rc_basis_with_row_matches_ts(parity_fixture, assert_parity) -> None:
   # The chart row's default_vat_treatment decides through the vat module's isAccountVatTreatment and
-  # resolveVatTreatmentRuta, PortStubs until vat lands.
+  # resolveVatTreatmentRuta.
   assert_parity(cost_account_reports_rc_basis, parity_fixture("bookkeeping/api09_cost_account_reports_rc_basis_row.expected.json.gz"))
 
 

@@ -12,8 +12,7 @@ Deterministic, the first that answers wins:
      state, by name or by its two letters, before a ZIP code.
 An unknown seller stays unknown; looks_foreign says apart whether it looks foreign, so the caller can ask the person.
 
-A seller identity is a mapping with the extraction's supplier keys: vatNumber, iban, orgNumber, address. Ported ahead by
-banking.delta.17 (stubs/banking.csv).
+A seller identity is a mapping with the extraction's supplier keys: vatNumber, iban, orgNumber, address.
 """
 
 import re
@@ -85,7 +84,7 @@ def _iban_country(iban: str | None) -> str | None:
 
 # Country names as an address prints them. "Island" (Iceland in Swedish) is an English word in addresses (Rhode Island).
 _COUNTRY_NAMES: tuple[tuple[str, str], ...] = (
-  *((name, c.code) for c in COUNTRY_OPTIONS for name in (c.name_en, c.name) if name != "Island"),
+  *((name, c["code"]) for c in COUNTRY_OPTIONS for name in (c["nameEn"], c["name"]) if name != "Island"),
   ("Northern Ireland", "GB"),
   ("Nordirland", "GB"),
   ("United States of America", "US"),

@@ -5,10 +5,9 @@ convertInboxItemToSupplierInvoice, so the item decides the answer and the door d
 events, the same refusals.
 
 The session door runs the ported extension route against the test session, with the TS's mocks as they were: no
-storage (the document already exists), the events recorded off the bus. Every door runs the conversion, which reads
-vat's treatmentDeductsInputVat (api.vat.service.treatment_deducts_input_vat, a stub), so every case waits for vat; the
-session door also runs the b0b481b9d conversion (api.documents.inbox_convert) until purchasing's extension delta and
-agent's src/lib/operations/inbox-convert.ts (agent.api.20, with the INBOX_ITEM_ALREADY_BOOKED and pair guards) land.
+storage (the document already exists), the events recorded off the bus. The session door runs the
+b0b481b9d conversion (api.documents.inbox_convert) until agent's src/lib/operations/inbox-convert.ts (agent.api.20)
+lands with the INBOX_ITEM_ALREADY_BOOKED and pair guards, so the refusal cases wait for that.
 The v1 route
 (/api/v1/companies/{companyId}/inbox-items/{id}/convert, public_api) is not ported yet: its cases are written against
 the route through the `client` fixture and wait for it (needs_stub on the route row). The staged door waits for mcp's
@@ -21,6 +20,7 @@ import dataclasses
 import json
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -28,7 +28,7 @@ import httpx
 import pytest
 from api.agent.service import commit_pending_operation
 from api.api_keys.service import generate_api_key
-from api.bookkeeping.actor_context import run_with_actor
+from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.events import bus
 from api.mcp.service import execute_gnubok_tool
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, scalar, seed_company
@@ -41,15 +41,13 @@ pytestmark = pytest.mark.asyncio
 Door = Literal["session", "v1", "staged"]
 V1_ROUTE = "route:POST /api/v1/companies/[companyId]/inbox-items/[id]/convert"
 STAGED_TOOL = "api.mcp.service.execute_gnubok_tool"
+BOOKED_GUARDS = "src/lib/operations/inbox-convert.ts (agent.api.20)"
 
 
-CONVERSION = "api.vat.service.treatment_deducts_input_vat"
-
-
-def doors() -> list[Any]:
+def doors(session_needs: str | None = None) -> list[Any]:
   """DOORS for it.each, each waiting for what it runs through."""
   return [
-    pytest.param("session", id="session", marks=pytest.mark.needs_stub(CONVERSION)),
+    pytest.param("session", id="session", marks=[pytest.mark.needs_stub(session_needs)] if session_needs else []),
     pytest.param("v1", id="v1", marks=pytest.mark.needs_stub(V1_ROUTE)),
     pytest.param("staged", id="staged", marks=pytest.mark.needs_stub(STAGED_TOOL)),
   ]
@@ -210,13 +208,16 @@ class Answer:
 
 
 class Emitted:
-  """The bus subscription the TS kept: the event types the conversion emitted, in order."""
+  """The bus subscription the TS kept: the supplier invoice events the conversion emitted, in order (the engine's own
+  journal_entry events pass unrecorded)."""
 
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
     self.types: list[str] = []
 
     async def emit(event: Any, **_kw: Any) -> None:
-      self.types.append(event["type"] if isinstance(event, dict) else event.type)
+      name = event["type"] if isinstance(event, dict) else event.type
+      if name.startswith("supplier_invoice."):
+        self.types.append(name)
 
     monkeypatch.setattr(bus.event_bus, "emit", emit)
 
@@ -229,7 +230,7 @@ def emitted(monkeypatch: pytest.MonkeyPatch) -> Emitted:
 async def approve(session: AsyncSession, s: Seed, operation_id: str) -> Answer:
   operation = (await session.execute(text("SELECT * FROM pending_operations WHERE id = :id"), {"id": operation_id})).mappings().one()
   result = await run_with_actor(
-    {"type": "user"},
+    CommitActor("user"),
     lambda: commit_pending_operation(session, s.user_id, s.company_id, dict(operation), commit_method="user_accept", actor={"type": "user"}),
   )
   return Answer(result.get("status") == "committed", result.get("code"), result)
@@ -266,7 +267,7 @@ async def convert(session: AsyncSession, client: httpx.AsyncClient, s: Seed, doo
       await bus.event_bus.emit(event, session=session)
 
     response = await run_with_actor(
-      {"type": "user"},
+      CommitActor("user"),
       lambda: route("POST", "/items/:id/convert")(make_request("POST", f"/items/{item}/convert", body(s), query={"_id": str(item)}), replace_emit(ctx, emit)),
     )
     parsed = body_of(response)
@@ -316,13 +317,8 @@ class TestEveryDoorRegistersTheSameInvoice:
 
     assert answer.ok, answer.body
     [invoice] = await invoices_of(session, s)
-    assert {k: invoice[k] for k in ("notes", "total", "subtotal", "vat_amount", "document_id")} == {
-      "notes": NOTES,
-      "total": "1250.00",
-      "subtotal": "1000.00",
-      "vat_amount": "250.00",
-      "document_id": str(document_id),
-    }
+    assert (invoice["notes"], invoice["document_id"]) == (NOTES, str(document_id))
+    assert [Decimal(invoice[k]) for k in ("total", "subtotal", "vat_amount")] == [1250, 1000, 250]
     assert emitted.types == ["supplier_invoice.registered", "supplier_invoice.confirmed"]
     assert await document_on(session, document_id) == invoice["registration_journal_entry_id"]
     stamped = await scalar(session, "SELECT created_supplier_invoice_id::text FROM invoice_inbox_items WHERE id = :id", id=item)
@@ -330,7 +326,7 @@ class TestEveryDoorRegistersTheSameInvoice:
 
 
 class TestAnItemSomethingBooksAlready:
-  @pytest.mark.parametrize("door", doors())
+  @pytest.mark.parametrize("door", doors(BOOKED_GUARDS))
   async def test_refuses_a_registration_verifikat_next_to_the_live_verifikat_its_document_sits_on_and_posts_nothing(
     self, session: AsyncSession, client: httpx.AsyncClient, emitted: Emitted, door: Door
   ) -> None:
@@ -343,7 +339,7 @@ class TestAnItemSomethingBooksAlready:
     assert (answer.ok, answer.code) == (False, "INBOX_ITEM_ALREADY_BOOKED")
     assert await invoices_of(session, s) == []
 
-  @pytest.mark.parametrize("door", doors())
+  @pytest.mark.parametrize("door", doors(BOOKED_GUARDS))
   async def test_refuses_a_registration_verifikat_on_an_item_stamped_on_a_live_verifikat(
     self, session: AsyncSession, client: httpx.AsyncClient, emitted: Emitted, door: Door
   ) -> None:
@@ -408,7 +404,7 @@ RECEIPT: dict[str, Any] = {**READING, "documentKind": "receipt", "invoice": {**R
 
 
 class TestTheOtherHalfOfThePurchase:
-  @pytest.mark.parametrize("door", doors())
+  @pytest.mark.parametrize("door", doors(BOOKED_GUARDS))
   async def test_refuses_an_invoice_whose_receipt_in_the_same_mail_is_booked(
     self, session: AsyncSession, client: httpx.AsyncClient, emitted: Emitted, door: Door
   ) -> None:

@@ -1,7 +1,6 @@
 """The VAT of a received document (a supplier invoice, or a self-billing invoice a customer issued in our name), per rate,
-the way the document states it: port of allocateDocumentVat and statedVatTolerance of src/lib/vat/document-vat.ts.
-Behaving stub, the TS body (PLAN 4.10), needed by purchasing.delta.10 (supplier_invoices.create); vat.api.02 ports the
-file's suite and statedVatFromExtraction. Pinned to the TS by tests/parity/vat/test_parity_document_vat.py.
+the way the document states it: port of src/lib/vat/document-vat.ts, pinned to the TS by
+tests/parity/vat/test_parity_document_vat.py.
 
 Rounding VAT per line and summing the rounded lines drifts from the document, which computes the VAT on the
 beskattningsunderlag per rate (ML 17 kap. 24 § p.9 and 11; EN 16931 BR-CO-17; crm#1367). So the VAT of each rate is either
@@ -11,12 +10,15 @@ summed base, spread back onto the lines, moving a line at most one öre from its
 Computed on doubles in whole öre and basis points, as the TS, so the rounding decides on the exact amount.
 """
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from functools import cmp_to_key
 from typing import Any, Literal
 
 from api.bookkeeping.gross_split import net_vat
+from api.common.js_json import js_to_number
 from api.money import Number, js_math_round, to_double
 
 type DocumentVatMismatchReason = Literal["outside_tolerance", "rate_not_on_lines", "rate_missing", "rate_has_overrides", "duplicate_rate", "cannot_spread"]
@@ -185,3 +187,41 @@ def allocate_document_vat(lines: Sequence[Mapping[str, Any]], stated: Sequence[M
     by_rate.append({"rate": group.rate, "base": base, "vat": (target_ore + group.override_ore) / 100, "source": source})
 
   return DocumentVatResult(ok=True, line_vat=vat, by_rate=by_rate)
+
+
+def _js_number_of(value: Any) -> float:
+  """`Number(value)` of an extracted field that is there: null is 0, a string is parsed, anything else is NaN."""
+  if value is None:
+    return 0.0
+  if isinstance(value, str):
+    return js_to_number(value)
+  if isinstance(value, bool):
+    return float(value)
+  return to_double(value) if isinstance(value, int | float | Decimal) else math.nan
+
+
+def stated_vat_from_extraction(extracted: Mapping[str, Any] | None, line_rates: Sequence[Number]) -> list[dict[str, float]] | None:
+  """statedVatFromExtraction: the per-rate VAT ({rate, vatAmount}) an extracted document states, for the rates its lines
+  carry: the document's `vatBreakdown` (percent rates), else its single VAT total when every line above 0 % carries the
+  same rate. None when the document states nothing usable; the caller then computes on the sum."""
+  if not extracted:
+    return None
+  positive_rates = list(dict.fromkeys(_rate_bp(rate) for rate in line_rates if to_double(rate) > 0))
+  if not positive_rates:
+    return None
+
+  breakdown = []
+  for entry in extracted.get("vatBreakdown") or []:
+    rate = _js_number_of(entry["rate"]) if "rate" in entry else math.nan
+    amount = _js_number_of(entry["amount"]) if "amount" in entry else math.nan
+    if not math.isfinite(rate) or not math.isfinite(amount) or rate <= 0:
+      continue
+    breakdown.append({"rate": rate / 100 if rate > 1 else rate, "vatAmount": amount})
+  if breakdown:
+    stated = [next((entry for entry in breakdown if _rate_bp(entry["rate"]) == bp), None) for bp in positive_rates]
+    return None if None in stated else [dict(entry) for entry in stated if entry is not None]
+
+  total = (extracted.get("totals") or {}).get("vatAmount")
+  if len(positive_rates) == 1 and total is not None and math.isfinite(_js_number_of(total)):
+    return [{"rate": positive_rates[0] / _BP, "vatAmount": _js_number_of(total)}]
+  return None

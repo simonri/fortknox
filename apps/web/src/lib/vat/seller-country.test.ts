@@ -1,5 +1,3 @@
-// Port of Accounted's src/lib/vat/__tests__/seller-country.test.ts (vat.api.03) over the web copy, at f55bc8614.
-
 import { describe, expect, it } from "vitest";
 import {
   countryFromAddress,
@@ -7,7 +5,7 @@ import {
   sellerCountry,
   supplierTypeForRegion,
   swedishVatNumberAbroad,
-} from "./seller-country";
+} from "@/lib/vat/seller-country";
 
 describe("sellerCountry", () => {
   it("reads the VAT number's prefix first", () => {

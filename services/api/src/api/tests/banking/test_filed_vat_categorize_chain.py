@@ -4,8 +4,7 @@ real reading of the declaration. test_filed_vat_categorize_lib.py replaces the d
 writes nothing" and "it asks about the lines the booking would post" are held.
 
 The company, its filed Q3 2026 and its row are database rows, and the statements sent are watched.
-filed_vat_periods_of_dates and filed_period_voucher_warning are vat's stubs, which make the question answer None, logged,
-so the cases that go through them are needs_stub; the dry run they stand on is held live.
+What the VAT impact reads of tax and reports is stood in while they are stubs (voucher_vat_reads).
 """
 
 from datetime import date
@@ -17,11 +16,12 @@ from api.cash_accounts.manage import CashAccountOperationContext
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.ingest_world import statements
 from api.tests.banking.test_filed_vat_bulk_book_chain import assert_nothing_written, ctx, filed_vat
+from api.tests.vat.conftest import voucher_vat_reads
 from api.transactions.categorize_core import categorize_transaction
 from api.transactions.filed_vat_categorize import filed_period_categorize_warning
 
 pytestmark = pytest.mark.asyncio
-__all__ = ["ctx"]
+__all__ = ["ctx", "voucher_vat_reads"]
 
 WITH_MOMS = {"is_business": True, "category": "expense_software", "vat_treatment": "standard_25"}
 WITHOUT_MOMS = {"is_business": True, "category": "expense_bank_fees"}

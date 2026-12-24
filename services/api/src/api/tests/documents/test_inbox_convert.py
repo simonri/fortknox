@@ -32,8 +32,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-_WAITS_FOR_OWNERS = (pytest.mark.needs_stub("api.vat.service.default_vat_rate_for_treatment"),)
-
 
 def _chunk_open(chunk: str) -> bool:
   with (MANIFEST / "chunks.csv").open() as f:
@@ -41,17 +39,11 @@ def _chunk_open(chunk: str) -> bool:
 
 
 # The EU goods case needs src/lib/operations/inbox-convert.ts at the pin (supplierInvoiceBooksOnRegistration), which
-# agent.api.20 ports: expected to fail (strict) once the stubs above land and until that chunk closes, then required to
+# agent.api.20 ports: expected to fail (strict) until that chunk closes, then required to
 # pass, so agent.api.20 repoints this test at its port (FOLLOWUPS documents.delta.03).
 _HEAD_CONVERT = pytest.mark.xfail(
   condition=_chunk_open("agent.api.20"), reason="api.documents.inbox_convert is at b0b481b9d until agent.api.20 ports the head convert", strict=True
 )
-
-
-def waits_for_owners[T](cls: T) -> T:
-  for mark in _WAITS_FOR_OWNERS:
-    cls = mark(cls)
-  return cls
 
 
 def body(supplier_id: UUID) -> CreateSupplierInvoiceSchema:
@@ -163,7 +155,6 @@ class TestRefusalsBeforeTheOwnersRules:
     assert (converted.code, converted.details) == ("INBOX_ITEM_ALREADY_CONVERTED", {"supplier_invoice_id": str(invoice)})
 
 
-@waits_for_owners
 class TestRegistrationVerifikatFollowsBooksInvoicesOnIssue:
   async def test_posts_nothing_for_a_faktureringsmetoden_company_that_defers_booking(
     self, session: AsyncSession, seeded: Seeded, registration_entries: list[Any]

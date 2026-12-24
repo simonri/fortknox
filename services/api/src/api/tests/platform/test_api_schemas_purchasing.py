@@ -11,15 +11,11 @@ from api.common.api_schemas.purchasing import (
 )
 from api.tests.platform.api_schemas_helpers import data, find, issues, ok, paths, supplier_invoice, supplier_invoice_item
 
-TREATMENT_STUB = "api.vat.service.treatment_deducts_input_vat"
-
 
 class TestCreateSupplierInvoiceSchema:
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   def test_accepts_valid_supplier_invoice(self) -> None:
     assert ok(CreateSupplierInvoiceSchema, supplier_invoice())
 
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   def test_accepts_invoice_with_all_optional_fields(self) -> None:
     raw = supplier_invoice(
       delivery_date="2025-03-15",
@@ -46,7 +42,6 @@ class TestCreateSupplierInvoiceSchema:
     for number in ["   ", "\t\n"]:
       assert issues(CreateSupplierInvoiceSchema, supplier_invoice(supplier_invoice_number=number))[0].message == "Supplier invoice number is required"
 
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   def test_keeps_a_real_number_exactly_as_typed(self) -> None:
     assert data(CreateSupplierInvoiceSchema, supplier_invoice(supplier_invoice_number=" 4711 "))["supplier_invoice_number"] == " 4711 "
 
@@ -76,16 +71,13 @@ class TestCreateSupplierInvoiceSchema:
   def test_rejects_exactly_100000_the_check_bound_is_exclusive(self) -> None:
     assert not ok(CreateSupplierInvoiceSchema, supplier_invoice(exchange_rate=100000))
 
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   def test_accepts_99999_99_just_inside_the_exclusive_ceiling(self) -> None:
     assert ok(CreateSupplierInvoiceSchema, supplier_invoice(exchange_rate=99999.99))
 
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   def test_accepts_item_with_legacy_quantity_unit_price_fields(self) -> None:
     assert ok(CreateSupplierInvoiceSchema, supplier_invoice(items=[supplier_invoice_item(quantity=10, unit="st", unit_price=500)]))
 
 
-@pytest.mark.needs_stub(TREATMENT_STUB)
 class TestVatTreatmentCrossFieldRules:
   """Issue #2553: only the parent sees the vat_treatment that decides the rate of a line without vat_rate."""
 
@@ -116,7 +108,6 @@ class TestVatTreatmentCrossFieldRules:
 class TestCreateSupplierInvoiceSchemaTheDocumentsVat:
   """crm#1367: a received document's VAT, per rate and per line."""
 
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   def test_accepts_a_vat_breakdown_with_one_entry_per_rate(self) -> None:
     assert ok(CreateSupplierInvoiceSchema, supplier_invoice(vat_breakdown=[{"vat_rate": 0.25, "vat_amount": 1250}]))
 
@@ -125,7 +116,6 @@ class TestCreateSupplierInvoiceSchemaTheDocumentsVat:
     assert "vat_breakdown" in ".".join(paths(CreateSupplierInvoiceSchema, supplier_invoice(vat_breakdown=twice)))
     assert "vat_breakdown" in ".".join(paths(CreateSupplierInvoiceSchema, supplier_invoice(vat_breakdown=[{"vat_rate": 25, "vat_amount": 1250}])))
 
-  @pytest.mark.needs_stub(TREATMENT_STUB)
   @pytest.mark.parametrize(
     "overrides", [{"reverse_charge": True}, {"vat_treatment": "exempt"}, {"vat_treatment": "export"}], ids=["reverse charge", "exempt", "export"]
   )

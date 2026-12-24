@@ -1,5 +1,4 @@
-"""Where the seller of a purchase is (port of src/lib/vat/__tests__/seller-country.test.ts, ported ahead by
-banking.delta.17)."""
+"""Where the seller of a purchase is (port of src/lib/vat/__tests__/seller-country.test.ts)."""
 
 import pytest
 from api.vat.seller_country import country_from_address, looks_foreign, seller_country, supplier_type_for_region, swedish_vat_number_abroad

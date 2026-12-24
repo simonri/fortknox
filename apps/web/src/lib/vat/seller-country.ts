@@ -1,6 +1,4 @@
-// Web copy of Accounted's src/lib/vat/seller-country.ts (vat.api.03), whole at f55bc8614 since purchasing.delta.04, whose
-// supplier-invoice editor asks sellerCountry; the parts before it came with integrations_core.delta.03 and
-// documents.web.01.
+// Copy of Accounted's src/lib/vat/seller-country.ts (vat, vat.api.03) at f55bc8614.
 
 import { isKronorCurrency } from "@/lib/bookkeeping/currency-utils";
 import { isMalformedEuVatNumber } from "@/lib/invariants/vat-number";
