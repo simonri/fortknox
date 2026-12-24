@@ -10668,10 +10668,10 @@ src/lib/tax/__tests__/ku-signal.test.ts,test,api,67,tax,tax.api.04,todo,
 src/lib/tax/annual-report-deadlines.ts,lib,api,36,tax,tax.api.04,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; the web copy is tax.web.01 (stub row web:apps/web/src/lib/tax/annual-report-deadlines.ts)
 src/lib/tax/deadline-config.ts,lib,api,1358,tax,tax.api.02,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
 src/lib/tax/deadline-generator.ts,lib,api,1481,tax,tax.api.03,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
-src/lib/tax/expense-warnings.ts,lib,api,57,tax,tax.api.03,todo,
+src/lib/tax/expense-warnings.ts,lib,api,57,tax,tax.api.03,done,services/api/src/api/tax/expense_warnings.py (parity fixtures tax/expense_*); also web: apps/web/src/lib/tax/expense-warnings.ts (brought to the pin)
 src/lib/tax/fiscal-year-eu-trade.ts,lib,api,183,tax,tax.api.04,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
 src/lib/tax/ku-signal.ts,lib,api,119,tax,tax.api.04,todo,
-src/lib/tax/swedish-holidays.ts,lib,api,181,tax,tax.api.03,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01
+src/lib/tax/swedish-holidays.ts,lib,api,181,tax,tax.api.03,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/swedish-holidays.ts
 src/lib/theme/__tests__/palettes.test.ts,test,api,25,web_shell,web_shell.api.01,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 src/lib/theme/palettes.ts,lib,api,10,web_shell,web_shell.api.01,done,apps/web/src/lib/theme/palettes.ts
 src/lib/tic-budget/__tests__/budget.test.ts,test,api,160,company_lookup,company_lookup.api.04,todo,

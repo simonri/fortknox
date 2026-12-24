@@ -37,7 +37,7 @@ files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annua
 files,src/lib/tax/deadline-config.ts,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
 files,src/lib/tax/deadline-generator.ts,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
 files,src/lib/tax/fiscal-year-eu-trade.ts,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
-files,src/lib/tax/swedish-holidays.ts,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01
+files,src/lib/tax/swedish-holidays.ts,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/swedish-holidays.ts
 files,src/app/api/calendar/feed/[token]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py
 tests,src/app/api/calendar/feed/[token]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 8/8
 files,src/app/api/calendar/feed/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py
@@ -158,3 +158,5 @@ tests,src/lib/tax/__tests__/deadline-config.test.ts,done,services/api/src/api/te
 files,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
 tests,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
 chunks,tax.api.02,done,
+files,src/lib/tax/expense-warnings.ts,done,services/api/src/api/tax/expense_warnings.py (parity fixtures tax/expense_*); also web: apps/web/src/lib/tax/expense-warnings.ts (brought to the pin)
+stubs,api.tax.service.suggest_category,done,services/api/src/api/tax/expense_warnings.py
