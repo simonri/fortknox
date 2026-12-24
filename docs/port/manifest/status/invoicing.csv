@@ -1221,7 +1221,7 @@ files,src/lib/invoices/voucher-label.ts,done,"services/api/src/api/invoices/vouc
 files,src/lib/invoices/__tests__/voucher-label.test.ts,done,services/api/src/api/tests/invoicing/test_delta03_early_lib_tests.py
 tests,src/lib/invoices/__tests__/voucher-label.test.ts,done,cases 5/5 (test_delta03_early_lib_tests.py; also as vitest on the web copy)
 files,src/lib/invoices/paid-at-issue-accounts.ts,done,"services/api/src/api/invoices/paid_at_issue_accounts.py (ported early by invoicing.delta.03 and invoicing.delta.05; resolvePaymentAccount is the webshops stub api.webshop_orders.booking_lines.resolve_payment_account, with its TS body)"
-files,src/lib/invoices/invoice-attachments.ts,todo,"partly ported by invoicing.delta.03 and invoicing.delta.16: services/api/src/api/invoices/invoice_attachments.py loadInvoiceEmailAttachments, the two limits and listInvoiceAttachments (left: linking and unlinking)"
+files,src/lib/invoices/invoice-attachments.ts,done,services/api/src/api/invoices/invoice_attachments.py; ported early by invoicing.api.15 (part of it by invoicing.delta.03 and .delta.16)
 files,src/lib/invoices/credit-invoice.ts,todo,"partly ported by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/credit_invoice.py creditNoteRefusal, createCreditNoteDraft and issueCreditNoteDraft (left: creditInvoice)"
 files,src/lib/invoices/rot-rut-payout-recognition.ts,done,ported early by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/rot_rut_payout_recognition.py
 files,src/lib/invoices/invoice-attachment-limits.ts,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/invoice_attachment_limits.py, the send limits (left: the per-file limit, attachmentsEditable and the picked-file checks)"
@@ -1415,3 +1415,47 @@ files,tests/pg/invoice-completion-drafts.pg.test.ts,done,services/api/src/api/te
 tests,tests/pg/invoice-completion-drafts.pg.test.ts,done,cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_invoice_completion_drafts_script; ported early by invoicing.delta.18)
 stubs,web:apps/web/src/types/index.ts#VatTreatment,done,both members are in the web VatTreatment; vat-rules.ts at head by invoicing.delta.05 and .07
 chunks,invoicing.delta.18,done,29 of 29 rows closed
+files,src/app/api/invoices/[id]/archived-pdf/route.ts,done,GET /invoices/{invoice_id}/archived-pdf in services/api/src/api/invoices/file_endpoints.py
+routes,src/app/api/invoices/[id]/archived-pdf/route.ts,done,GET /invoices/{invoice_id}/archived-pdf
+files,src/app/api/invoices/[id]/attachments/route.ts,done,"GET, POST /invoices/{invoice_id}/attachments in services/api/src/api/invoices/file_endpoints.py"
+routes,src/app/api/invoices/[id]/attachments/route.ts,done,"GET, POST /invoices/{invoice_id}/attachments"
+files,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,done,DELETE /invoices/{invoice_id}/attachments/{document_id} in services/api/src/api/invoices/file_endpoints.py
+routes,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,done,DELETE /invoices/{invoice_id}/attachments/{document_id}
+files,src/app/api/invoices/[id]/underlag/route.ts,done,"GET, POST /invoices/{invoice_id}/underlag in services/api/src/api/invoices/file_endpoints.py"
+routes,src/app/api/invoices/[id]/underlag/route.ts,done,"GET, POST /invoices/{invoice_id}/underlag"
+files,src/app/api/invoices/[id]/underlag/[documentId]/route.ts,done,DELETE /invoices/{invoice_id}/underlag/{document_id} in services/api/src/api/invoices/file_endpoints.py
+routes,src/app/api/invoices/[id]/underlag/[documentId]/route.ts,done,DELETE /invoices/{invoice_id}/underlag/{document_id}
+files,src/app/api/invoices/[id]/resend/route.ts,done,POST /invoices/{invoice_id}/resend in services/api/src/api/invoices/file_endpoints.py
+routes,src/app/api/invoices/[id]/resend/route.ts,done,POST /invoices/{invoice_id}/resend
+files,src/app/api/invoices/[id]/uncredit/route.ts,done,POST /invoices/{invoice_id}/uncredit in services/api/src/api/invoices/file_endpoints.py
+routes,src/app/api/invoices/[id]/uncredit/route.ts,done,POST /invoices/{invoice_id}/uncredit
+files,src/app/api/invoices/[id]/archived-pdf/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 7/7; the invoicer case fakes auth's create_company_scoped_session stub with the request's session
+tests,src/app/api/invoices/[id]/archived-pdf/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 7/7; the invoicer case fakes auth's create_company_scoped_session stub with the request's session
+files,src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 10/10
+tests,src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 10/10
+files,src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 5/5
+tests,src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 5/5
+files,src/app/api/invoices/[id]/underlag/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_underlag.py; cases 13/13
+tests,src/app/api/invoices/[id]/underlag/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_underlag.py; cases 13/13
+files,src/app/api/invoices/[id]/resend/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 9/9
+tests,src/app/api/invoices/[id]/resend/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 9/9
+files,src/app/api/invoices/[id]/uncredit/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 7/7
+tests,src/app/api/invoices/[id]/uncredit/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 7/7
+files,src/lib/invoices/archived-invoice-pdf.ts,done,"services/api/src/api/invoices/archived_invoice_pdf.py; ported early by invoicing.api.15; findArchivedInvoiceDelivery (invoice-pdf-source.ts, web) is needed server side too and sits here"
+files,src/lib/invoices/invoice-underlag.ts,done,services/api/src/api/invoices/invoice_underlag.py; ported early by invoicing.api.15; with AttachInvoiceUnderlagBody of lib/operations/invoice-underlag.ts (agent.api.21)
+files,src/lib/invoices/invoice-underlag-limits.ts,done,services/api/src/api/invoices/invoice_underlag.py; ported early by invoicing.api.15
+files,src/lib/invoices/resend-eligibility.ts,done,services/api/src/api/invoices/resend_eligibility.py; ported early by invoicing.api.15
+files,src/lib/invoices/resend-invoice.ts,done,services/api/src/api/invoices/resend_invoice.py; ported early by invoicing.api.15
+files,src/lib/invoices/uncredit-invoice.ts,done,services/api/src/api/invoices/uncredit_invoice.py; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 5/5; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 5/5; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/invoice-attachments.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 20/20; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/invoice-attachments.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 20/20; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/invoice-underlag.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_underlag.py; cases 15/15; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/invoice-underlag.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_underlag.py; cases 15/15; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/resend-eligibility.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 5/5; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/resend-eligibility.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 5/5; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/resend-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 11/11; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/resend-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 11/11; ported early by invoicing.api.15
+files,src/lib/invoices/__tests__/uncredit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15
+tests,src/lib/invoices/__tests__/uncredit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15

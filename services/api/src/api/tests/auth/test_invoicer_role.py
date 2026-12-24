@@ -134,8 +134,8 @@ class TestTheInvoicerAllowlist:
         continue
       for endpoint in endpoints:
         assert endpoint.__code__.co_filename == route_context.__file__, key
-    # Routes whose owner chunk has not landed yet (invoicing's archived-pdf, vat's validate).
-    assert missing <= {"GET /api/invoices/[id]/archived-pdf", "POST /api/vat/validate"}
+    # Routes whose owner chunk has not landed yet (vat's validate).
+    assert missing <= {"POST /api/vat/validate"}
 
   def test_stays_out_of_the_books(self) -> None:
     forbidden = re.compile(
