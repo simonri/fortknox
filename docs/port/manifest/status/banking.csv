@@ -1860,3 +1860,19 @@ files,tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,done,services/api/
 tests,tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_ib_label_off_year_start.py; cases 2/2
 files,tests/pg/bank-bridge-moved-correction.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py
 tests,tests/pg/bank-bridge-moved-correction.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py; cases 2/2
+files,tests/pg/bank-candidate-lines-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_candidate_lines_read.py
+tests,tests/pg/bank-candidate-lines-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_candidate_lines_read.py; cases 3/3
+files,tests/pg/bank-payment-allowances.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_payment_allowances.py
+tests,tests/pg/bank-payment-allowances.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_payment_allowances.py; cases 6/6
+files,tests/pg/bank-row-anchors.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_anchors.py
+tests,tests/pg/bank-row-anchors.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_anchors.py; cases 10/10
+files,tests/pg/bank-row-claim-probes.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_claim_probes.py
+tests,tests/pg/bank-row-claim-probes.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_claim_probes.py; cases 7/7
+files,tests/pg/bank-row-one-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_one_booking.py
+tests,tests/pg/bank-row-one-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_one_booking.py; cases 12/12
+files,tests/pg/bank-row-open-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py
+tests,tests/pg/bank-row-open-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py; cases 5/5 (three doors needs_stub: collections' bank check invoicing.api.16; the receipt hunt on open_bank_rows purchasing.delta.09; two MCP tools mcp.api.04)
+files,tests/pg/bank-row-single-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_single_booking.py
+tests,tests/pg/bank-row-single-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_single_booking.py; cases 8/8
+db_objects,policy:bank_payment_allowance_requests.bank_payment_allowance_requests_select,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic CompanyScoped test); real rows in services/api/src/api/tests/banking/test_pg_bank_payment_allowances.py
+chunks,banking.tests.04,done,all 15 file rows closed in two parts (archive-cash-account and bank-callback-renewal-drops-account ported early by banking.delta.09 and .19)

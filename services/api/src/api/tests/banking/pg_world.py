@@ -24,6 +24,7 @@ from uuid import UUID, uuid4
 
 from api.auth.bank_session_revocation import BankSessionRevocationError
 from api.bookkeeping.journal_rpc import RpcError
+from api.bookkeeping.rows import pg_error_detail
 from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.primary import CashAccountPrimaryError
 from api.common.db import DBContext, set_session_context
@@ -48,12 +49,12 @@ def refused_from(error: BaseException) -> Refused:
   if isinstance(error, CashAccountRpcError):
     return Refused(error.code, str(error), error.detail)
   if isinstance(error, RpcError):
-    return Refused(error.code, str(error))
+    return Refused(error.code, str(error), error.details or pg_error_detail(error))
   if isinstance(error, CashAccountPrimaryError | BankSessionRevocationError):
     return Refused(error.sqlstate, str(error))
   if isinstance(error, DBAPIError):
     cause = error.orig.__cause__ if error.orig is not None else None
-    return Refused(getattr(cause, "sqlstate", None), str(cause) if cause is not None else str(error))
+    return Refused(getattr(cause, "sqlstate", None), str(cause) if cause is not None else str(error), pg_error_detail(error))
   code = getattr(error, "code", None) or getattr(error, "sqlstate", None)
   return Refused(code if isinstance(code, str) else None, str(error))
 

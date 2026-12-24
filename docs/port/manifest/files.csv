@@ -11633,22 +11633,22 @@ tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,api,162,banking,
 tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,api,145,banking,banking.tests.04,done,services/api/src/api/tests/reconciliation/test_pg_bank_bridge_moved_correction.py
 tests/pg/bank-callback-finalization.pg.test.ts,pg_test,api,254,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py
 tests/pg/bank-callback-renewal-drops-account.pg.test.ts,pg_test,api,148,banking,banking.tests.04,done,ported early by banking.delta.19: services/api/src/api/tests/banking/test_pg_bank_callback_renewal_drops_account.py
-tests/pg/bank-candidate-lines-read.pg.test.ts,pg_test,api,355,banking,banking.tests.04,todo,
+tests/pg/bank-candidate-lines-read.pg.test.ts,pg_test,api,355,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_candidate_lines_read.py
 tests/pg/bank-connect-invites.pg.test.ts,pg_test,api,146,mcp,mcp.tests.02,todo,
 tests/pg/bank-consent-erasure.pg.test.ts,pg_test,api,118,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_consent_erasure.py
 tests/pg/bank-disconnect.pg.test.ts,pg_test,api,200,banking,banking.tests.01,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_pg_bank_disconnect.py
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,256,banking,banking.tests.01,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_pg_bank_ingest_route.py
 tests/pg/bank-match-lines-booked-ore.pg.test.ts,pg_test,api,266,reconciliation,reconciliation.tests.02,done,services/api/src/api/tests/reconciliation/test_pg_bank_match_lines_booked_ore.py; cases 7/7 needs_stub api.invoices.service.book_customer_bank_match (invoicing.api.22)
-tests/pg/bank-payment-allowances.pg.test.ts,pg_test,api,229,banking,banking.tests.04,todo,
+tests/pg/bank-payment-allowances.pg.test.ts,pg_test,api,229,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_payment_allowances.py
 tests/pg/bank-reconciliation-facts.pg.test.ts,pg_test,api,1339,reconciliation,reconciliation.tests.02,done,"services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_facts.py; cases 32/32 (the previous SQL bodies run as pg_temp twins, accounted_bank_facts.sql); get_unexplained_bank_legs is a stub in api.transactions.unexplained_bank_legs (banking), its cases run Accounted's SQL until it lands"
 tests/pg/bank-reconciliation-floor-and-window.pg.test.ts,pg_test,api,220,reconciliation,reconciliation.tests.02,done,services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_floor_and_window.py; cases 8/8
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,api,129,reconciliation,reconciliation.tests.01,done,delta b0b481b9d..f55bc8614: +3/-2; services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_references.py; cases 9/9; the attachment row names the file where attachUnderlag puts it
-tests/pg/bank-row-anchors.pg.test.ts,pg_test,api,205,banking,banking.tests.04,todo,
-tests/pg/bank-row-claim-probes.pg.test.ts,pg_test,api,155,banking,banking.tests.04,todo,
-tests/pg/bank-row-one-booking.pg.test.ts,pg_test,api,224,banking,banking.tests.04,todo,
-tests/pg/bank-row-open-read.pg.test.ts,pg_test,api,141,banking,banking.tests.04,todo,
+tests/pg/bank-row-anchors.pg.test.ts,pg_test,api,205,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_row_anchors.py
+tests/pg/bank-row-claim-probes.pg.test.ts,pg_test,api,155,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_row_claim_probes.py
+tests/pg/bank-row-one-booking.pg.test.ts,pg_test,api,224,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_row_one_booking.py
+tests/pg/bank-row-open-read.pg.test.ts,pg_test,api,141,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py
 tests/pg/bank-row-shapes.ts,doc,knowledge,282,platform,platform.knowledge.03,done,"services/api/src/api/tests/fixtures/bank_row_shapes.py (Books without the supabase-js client, books, bank_lines, entry, correction_of, reverse, link, set_pointer, payment, Shape, row, Expected, SHAPES, AMOUNT, DATE; rows in the test's session); 0 original test cases, every shape checked against bank_row_anchors by services/api/src/api/tests/platform/test_pg_shape_fixtures.py, constants pinned by tests/parity/platform/test_parity_test_fixtures.py"
-tests/pg/bank-row-single-booking.pg.test.ts,pg_test,api,236,banking,banking.tests.04,todo,
+tests/pg/bank-row-single-booking.pg.test.ts,pg_test,api,236,banking,banking.tests.04,done,services/api/src/api/tests/banking/test_pg_bank_row_single_booking.py
 tests/pg/bank-rows-booked-twice.pg.test.ts,pg_test,api,348,banking,banking.tests.05,todo,
 tests/pg/bank-second-leg-link.pg.test.ts,pg_test,api,350,banking,banking.tests.05,todo,
 tests/pg/bank-session-attachment.pg.test.ts,pg_test,api,234,documents,documents.tests.01,done,delta b0b481b9d..f55bc8614 ported (documents.delta.03): services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach at 20261125120100 and banking's save_bank_account_selection_rpc for the picker save; the 4 races on a scratch database with two committing sessions); cases 24/25; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)
