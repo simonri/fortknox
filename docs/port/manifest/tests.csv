@@ -4574,7 +4574,7 @@ src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364
 src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,todo,
 src/lib/supplier-invoices/__tests__/attest-steps.test.ts,test,purchasing,16,283,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_steps_lib.py; cases 16/16
 src/lib/supplier-invoices/__tests__/create-payee.test.ts,test,purchasing,3,93,done,"services/api/src/api/tests/purchasing/test_supplier_invoice_create_payee.py; cases 3/3 (2 strict behind_pin on src/lib/supplier-invoices/create.ts, purchasing.delta.11)"
-src/lib/supplier-invoices/__tests__/create.engine-input.test.ts,test,purchasing,5,275,todo,
+src/lib/supplier-invoices/__tests__/create.engine-input.test.ts,test,purchasing,5,275,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_supplier_invoice_create_engine_input.py; cases 5/5 (create.ts's registration link basis and undo storno through the posting port are ported with it; the rest of create.ts is purchasing.delta.11's)
 src/lib/supplier-invoices/__tests__/create.test.ts,test,purchasing,38,704,delta,delta b0b481b9d..f55bc8614: +562/-4; services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
 src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,purchasing,7,90,delta,delta b0b481b9d..f55bc8614: +30/-1; services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
 src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,purchasing,15,194,done,services/api/src/api/tests/purchasing/test_supplier_credit_target.py; cases 15/15

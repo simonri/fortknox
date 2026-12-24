@@ -14,11 +14,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import attempt, db_message, sqlstate
-from api.bookkeeping import accruals_accounts, accruals_from_invoices, booking_mode, document_service, engine, slp_lines, vat_registration
+from api.bookkeeping import accruals_accounts, accruals_from_invoices, booking_mode, document_service, posting_port, slp_lines, vat_registration
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import is_bookkeeping_error, link_basis_columns
+from api.bookkeeping.supplier_invoice_business_events import supplier_invoice_storno_business_event
 from api.bookkeeping.supplier_invoice_description import build_supplier_description
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.companies.entity_type import parse_entity_type
 from api.currency import supplier_invoice_rate
@@ -517,7 +519,15 @@ async def create_supplier_invoice(
     # Faktureringsmetoden: the registration verifikat (debit expense + 2641 / credit 2440) is posted with the row.
     try:
       journal_entry = await entries.create_supplier_invoice_registration_entry(
-        session, company, user_id, invoice, item_inserts, supplier.get("supplier_type") or "", supplier.get("name")
+        session,
+        company,
+        user_id,
+        invoice,
+        item_inserts,
+        supplier.get("supplier_type") or "",
+        supplier.get("name"),
+        # The posting port's event, while POSTING_EVENTS is on: the person (or the approved operation) registered it.
+        lambda: {"link_basis": link_basis_columns("user_created")},
       )
       if journal_entry is None:
         # Only when no fiscal period covers invoice_date, before anything was posted.
@@ -653,7 +663,15 @@ async def _undo_failed_registration(
     return
 
   try:
-    await engine.reverse_entry(session, company, user_id, entry_id, invoice_date)
+    # While POSTING_EVENTS is on, the storno records ledger.storno of the invoice (system_derived: no one chose it).
+    await posting_port.reverse_journal_entry(
+      session,
+      company,
+      user_id,
+      entry_id=entry_id,
+      reversal_date=invoice_date,
+      event=lambda: supplier_invoice_storno_business_event(invoice_id, today_iso_stockholm(), link_basis_columns("system_derived")),
+    )
   except Exception as err:
     # The verifikat is still live: the invoice stays as it is and points at its verifikat for whoever reconciles it.
     log.error("storno of the registration entry failed, manual reconciliation required", error=str(err), invoiceId=invoice_id, journalEntryId=entry_id)  # noqa: TRY400 -- the TS logged the error object
