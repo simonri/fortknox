@@ -3508,7 +3508,7 @@ src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,192,done,
 src/lib/invoices/__tests__/peppol-inbound.test.ts,test,invoicing,58,1332,done,"cases 58/58 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
 src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
 src/lib/invoices/__tests__/peppol-lines.test.ts,test,invoicing,3,26,done,cases 3/3 (test_peppol_bis_billing.py TestPeppolLines)
-src/lib/invoices/__tests__/peppol-plan-rule.test.ts,test,invoicing,12,234,todo,
+src/lib/invoices/__tests__/peppol-plan-rule.test.ts,test,invoicing,12,234,done,cases 12/12 (test_peppol_plan_rule.py); ported early by invoicing.delta.16
 src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,53,911,done,cases 53/53 (test_peppol_qvalia_transport.py; the fired limit is a test of its own)
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,46,873,done,cases 46/46 (test_peppol_registration.py; it.each as parametrize; the cap is a test of its own)
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)

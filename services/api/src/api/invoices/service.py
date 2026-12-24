@@ -346,17 +346,17 @@ def peppol_access_request_schema() -> Any:
   return peppol_settings_service.PeppolAccessRequestSchema
 
 
-async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any, *, requester_email: str | None) -> OperationOutcome:
-  """The company asks for Peppol access: writes the request row and tells the operators by mail. Success data:
-  {access, created} (ported by invoicing.api.10)."""
+async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any) -> OperationOutcome:
+  """The company asks for Peppol access: writes the request row and applies the plan rule at once. Success data:
+  {access, created, plan_required} (ported by invoicing.api.10)."""
   from api.invoices import peppol_settings_service
 
-  return await peppol_settings_service.request_peppol_access_for_company(ctx, body, requester_email=requester_email)
+  return await peppol_settings_service.request_peppol_access_for_company(ctx, body)
 
 
 async def get_peppol_registration_status(ctx: PeppolOperationContext) -> OperationOutcome:
-  """Receiving status for the company. Success data: {transport, receiving_supported, access, participant,
-  registration (the full row or None)} (ported by invoicing.api.10)."""
+  """Receiving status for the company. Success data: {transport, receiving_supported, access, plan_required,
+  participant, registration (the full row or None)} (ported by invoicing.api.10)."""
   from api.invoices import peppol_settings_service
 
   return await peppol_settings_service.get_peppol_registration_status(ctx)

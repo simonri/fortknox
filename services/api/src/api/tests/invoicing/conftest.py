@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.agent import service as agent_service
+from api.billing import service as billing_service
 from api.common.api_schemas import invoices as invoice_schemas
 from api.models.user import User
 from api.onboarding import service as onboarding_service
@@ -48,6 +49,11 @@ def mask_personnummer(personnummer: str) -> str:
   return f"{digits[:8]}-XXXX"
 
 
+# src/lib/usage/gate.ts usageGateRefusal while USAGE_BILLING_KINDS bills nothing, its default
+async def usage_gate_refusal(*_args: Any, **_kwargs: Any) -> None:
+  return None
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in vat_fakes.FAKES.items():
     fake_if_stubbed(monkeypatch, vat_service, name, fake)
@@ -72,6 +78,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "mask_personnummer", mask_personnummer)
   fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", session_failure_response)
+  fake_if_stubbed(monkeypatch, billing_service, "usage_gate_refusal", usage_gate_refusal)
 
 
 @pytest.fixture(autouse=True)

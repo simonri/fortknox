@@ -5,28 +5,30 @@ One implementation behind the dashboard routes (GET/POST /settings/peppol, POST 
 companies package) and the operations peppol.get-registration, peppol.register and peppol.request-access. The
 registration rules themselves (stale pending rows, the receiving cap, the transport verdicts) stay in
 api.invoices.peppol_registration; this module adds the gates in front of them in the order the dashboard has always
-applied. Dry runs read and never touch the network: no pending row, no call to the access point, no operator mail.
+applied. Dry runs read and never touch the network: no pending row, no call to the access point, no mail.
 
 The configured transport is resolved through api.invoices.service.resolve_peppol_transport (the seam the settings
 routes and their tests use); Accounted's service-role client is the request session.
 """
 
-import html
 from typing import Annotated, Any
 
 from pydantic import Field
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from api.agent import service as agent_service
 from api.bookkeeping.rows import pg_error_message
-from api.common import support
+from api.common.port_stub import PortStub
 from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, trim
-from api.companies import service as companies_service
-from api.invoices import peppol_access, peppol_registration
+from api.invoices import peppol_access, peppol_plan_rule, peppol_registration
 from api.invoices.peppol_transport import PeppolTransport, get_peppol_transport_availability
 from api.invoices.rows import select_one
 from api.invoices.service import OperationOutcome, PeppolOperationContext
+from api.mailer import brand_sender
+from api.mailer import peppol_plan_required_templates as templates
 from api.mailer import service as mailer_service
+from api.notifications import service as notifications
 from api.onboarding import service as onboarding_service
 
 _PARTICIPANT_COLUMNS = "org_number, company_name, vat_number, city, country, entity_type"
@@ -57,9 +59,17 @@ def _eligibility(value: peppol_registration.PeppolParticipantEligibility) -> dic
 # ── Registration status ────────────────────────────────────────────────────────────────────────────────────────────
 
 
+async def _plan_required(ctx: PeppolOperationContext, access: dict[str, Any]) -> bool:
+  """Whether a company without Peppol must start paying before it can have it."""
+  if access["status"] not in ("none", "requested"):
+    return False
+  return not await peppol_plan_rule.peppol_company_pays(ctx.session, ctx.company_id)
+
+
 async def get_peppol_registration_status(ctx: PeppolOperationContext) -> OperationOutcome:
-  """Receiving status for the company. Success data: {transport, receiving_supported, access, participant,
-  registration (the full row or None)}."""
+  """Receiving status for the company. Success data: {transport, receiving_supported, access, plan_required,
+  participant, registration (the full row or None)}. `plan_required`: the company has no Peppol yet (`none` or
+  `requested`) and does not pay; it is switched on by itself once it does (api.invoices.peppol_plan_rule)."""
   availability = get_peppol_transport_availability()
   transport = _resolve_transport()
   try:
@@ -79,6 +89,7 @@ async def get_peppol_registration_status(ctx: PeppolOperationContext) -> Operati
         "transport": availability,
         "receiving_supported": transport is not None and getattr(transport, "register_recipient", None) is not None,
         "access": access,
+        "plan_required": await _plan_required(ctx, access),
         "participant": participant,
         "registration": registration,
       },
@@ -109,12 +120,11 @@ async def register_peppol_participant(ctx: PeppolOperationContext, *, dry_run: b
   if await onboarding_service.is_sandbox_company(ctx.session, ctx.company_id):
     return OperationOutcome(ok=False, code="PEPPOL_SANDBOX_NOT_ALLOWED")
 
-  # Receiving consumes a contracted tenant slot: operators grant it per company.
+  # Receiving comes with access (a paid plan): whether to use it is the company's own choice, recorded below when it
+  # switches receiving on.
   access = await peppol_access.get_peppol_access(ctx.session, ctx.company_id)
   if not access or access.get("status") != "enabled":
     return OperationOutcome(ok=False, code="PEPPOL_ACCESS_REQUIRED")
-  if not access.get("receive_enabled"):
-    return OperationOutcome(ok=False, code="PEPPOL_RECEIVING_NOT_ENABLED")
 
   try:
     settings = await _read_participant_settings(ctx)
@@ -127,6 +137,10 @@ async def register_peppol_participant(ctx: PeppolOperationContext, *, dry_run: b
     if dry_run:
       return await _preview_registration(ctx, transport, settings)
 
+    # Paused since it was read: nothing is published without access.
+    if not access.get("receive_enabled") and not await _record_receiving_choice(ctx):
+      return OperationOutcome(ok=False, code="PEPPOL_ACCESS_REQUIRED")
+
     result = await peppol_registration.register_company_for_peppol_receiving(ctx.session, ctx.company_id, ctx.user_id, transport, settings)
     if not result.ok:
       if result.reason is not None:
@@ -136,6 +150,20 @@ async def register_peppol_participant(ctx: PeppolOperationContext, *, dry_run: b
     return OperationOutcome(ok=True, created=True, data={"registration": result.registration})
   except Exception as err:
     return OperationOutcome(ok=False, code="INTERNAL_ERROR", error=err)
+
+
+async def _record_receiving_choice(ctx: PeppolOperationContext) -> bool:
+  """The choice is kept on the access row, where the inbound cron reads it: a plan that ends withdraws the identifier, and
+  one that comes back keeps the choice. Guarded on `enabled` so a pause in between wins; False when it did."""
+  try:
+    async with ctx.session.begin_nested():
+      recorded = await ctx.session.execute(
+        text("UPDATE peppol_access SET receive_enabled = true WHERE company_id = CAST(:c AS uuid) AND status = 'enabled' RETURNING company_id"),
+        {"c": str(ctx.company_id)},
+      )
+      return recorded.first() is not None
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to record the receiving choice: {pg_error_message(e)}") from e
 
 
 async def _preview_registration(ctx: PeppolOperationContext, transport: PeppolTransport, settings: dict[str, Any]) -> OperationOutcome:
@@ -185,30 +213,34 @@ async def _preview_registration(ctx: PeppolOperationContext, transport: PeppolTr
 class PeppolAccessRequestSchema(ZodModel):
   """The access request body, shared by the dashboard route and the operation."""
 
-  note: Annotated[ZString, trim(), max_len(1800)] = Field(OMIT, description="Free text for the operators (what the company needs Peppol for).")
-  # The company also wants to receive (one of the contracted tenant slots).
-  wants_receiving: ZBool = Field(OMIT, description="True when the company also wants to receive e-invoices (a receiving slot).")
-
-
-def _escape_html(value: str) -> str:
-  return html.escape(value, quote=False).replace('"', "&quot;")
+  note: Annotated[ZString, trim(), max_len(1800)] = Field(OMIT, description="Free text kept with the request (what the company needs Peppol for).")
+  # The company also wants to receive: published as soon as access is on.
+  wants_receiving: ZBool = Field(OMIT, description="True when the company also wants to receive e-invoices via Peppol (opt-in; can also be switched on later).")
 
 
 async def request_peppol_access_for_company(
-  ctx: PeppolOperationContext, body: PeppolAccessRequestSchema, *, requester_email: str | None = None, dry_run: bool = False
+  ctx: PeppolOperationContext, body: PeppolAccessRequestSchema, *, dry_run: bool = False, require_admin_for_receiving: bool = False
 ) -> OperationOutcome:
-  """The company asks the operators for Peppol access: writes the request row (nobody can grant themselves anything)
-  and tells the operators by e-mail. The e-mail is best-effort: the row is the source of truth and the operators'
-  script lists open requests. `requester_email` is the reply-to address when the door knows it.
+  """The company asks for Peppol. The request row is written (nobody can grant themselves anything) and the plan rule
+  decides at once (api.invoices.peppol_plan_rule): a paying company has Peppol when this returns; one that does not pay
+  keeps its request, the answer says a paid plan is needed, and the person who asked is mailed the same. No operator is
+  mailed: the daily Peppol report lists what happened.
 
   Sending and receiving both identify the company by its 0007 participant id, so a company that cannot be one (a
   personnummer, no org number, no name) is refused with the eligibility code instead of a request nobody could grant.
-  Success data: {access, created}."""
+  Success data: {access, created, plan_required}; `plan_required` when the company does not pay: Peppol is switched on by
+  itself once it does."""
   wants_receiving = body.wants_receiving is True
-  user_note = (js_trim(body.note) if body.note is not None else "") or None
-  # The receiving wish travels in the request note so the operators see it in `access.ts list` and in the mail, and
-  # grant it with --receive.
-  note = " ".join(part for part in ("[vill ta emot e-fakturor]" if wants_receiving else None, user_note) if part) or None
+  note = (js_trim(body.note) if body.note is not None else "") or None
+
+  # Receiving publishes the company in the Peppol directory once access is on, so a door that reserves registering for
+  # owners and admins (peppol.register) reserves choosing it here too.
+  if wants_receiving and require_admin_for_receiving:
+    denied = await agent_service.require_company_admin(
+      ctx.session, ctx.user_id, ctx.company_id, "Bara ägare och administratörer kan välja Peppol-mottagning för bolaget."
+    )
+    if denied:
+      return denied
 
   if await onboarding_service.is_sandbox_company(ctx.session, ctx.company_id):
     return OperationOutcome(ok=False, code="PEPPOL_SANDBOX_NOT_ALLOWED")
@@ -228,6 +260,7 @@ async def request_peppol_access_for_company(
         return OperationOutcome(ok=False, code="PEPPOL_ACCESS_ALREADY_ENABLED")
       if status == "disabled":
         return OperationOutcome(ok=False, code="PEPPOL_ACCESS_DISABLED")
+      pays = await peppol_plan_rule.peppol_company_pays(ctx.session, ctx.company_id)
       return OperationOutcome(
         ok=True,
         dry_run=True,
@@ -236,53 +269,67 @@ async def request_peppol_access_for_company(
           "would_create_request": status != "requested",
           "wants_receiving": wants_receiving,
           "note": note,
-          # The operators are told by e-mail on commit, and only for a new request.
-          "notifies_operators": status != "requested",
+          # A paying company has Peppol on commit; one that does not pay keeps the request and is told a paid plan is
+          # needed.
+          "switches_on_now": pays,
+          "plan_required": not pays,
         },
       )
 
     result = await peppol_access.request_peppol_access(ctx.session, ctx.company_id, ctx.user_id, note, wants_receiving=wants_receiving)
     if not result["ok"]:
       return OperationOutcome(ok=False, code=result["code"])
-    if result["created"]:
-      await _notify_operators(ctx, company=company, note=note, wants_receiving=wants_receiving, requester_email=requester_email)
+
+    rule = await peppol_plan_rule.apply_peppol_plan_rule(ctx.session, company_ids=[ctx.company_id])
+    # Not the caller's failure: the request is recorded, and the inbound cron applies the rule again within ten minutes.
+    if rule.failed:
+      ctx.log.error("peppol plan rule failed after a request", companyId=str(ctx.company_id), failed=rule.failed)
 
     summary = await peppol_access.get_peppol_access_summary(ctx.session, ctx.company_id)
-    return OperationOutcome(ok=True, created=result["created"], data={"access": summary, "created": result["created"]})
+    plan_required = await _plan_required(ctx, summary)
+    if plan_required and result["created"]:
+      await _mail_plan_required(ctx, company)
+    return OperationOutcome(ok=True, created=result["created"], data={"access": summary, "created": result["created"], "plan_required": plan_required})
+  except PortStub:
+    raise
   except Exception as err:
     return OperationOutcome(ok=False, code="INTERNAL_ERROR", error=err)
 
 
-async def _notify_operators(
-  ctx: PeppolOperationContext, *, company: dict[str, Any], note: str | None, wants_receiving: bool, requester_email: str | None
-) -> None:
-  company_id, user_id, log = ctx.company_id, ctx.user_id, ctx.log
-  email_service = mailer_service.get_email_service()
-  if not email_service.is_configured():
-    log.warning("peppol access request: e-mail service not configured, request recorded only", companyId=str(company_id))
-    return
-  company_name = company.get("company_name") or "okänt bolag"
-  org_number = company.get("org_number") or "saknas"
-  requester = requester_email or ""
-  receive = " --receive" if wants_receiving else ""
-  enable_command = f"npx tsx --env-file=.env.local scripts/peppol/access.ts enable {company_id} --max-sends 10{receive}"
-  html_body = "\n".join(
-    [
-      f"<p><strong>Bolag:</strong> {_escape_html(company_name)} ({_escape_html(org_number)})</p>",
-      f"<p><strong>Company ID:</strong> {company_id}</p>",
-      f"<p><strong>Begärd av:</strong> {_escape_html(requester)} ({user_id})</p>",
-      f"<hr /><p>{_escape_html(note).replace(chr(10), '<br />')}</p>" if note else "",
-      f"<hr /><p>Aktivera: <code>{enable_command}</code></p>",
-    ]
-  )
-  sent = await email_service.send_email(
-    mailer_service.SendEmailOptions(
-      to=support.get_support_recipient_email(),
-      subject=f"[{companies_service.get_branding().app_name.lower()} peppol] Åtkomstbegäran{' (+ mottagning)' if wants_receiving else ''}: {company_name}",
-      reply_to=requester_email or None,
-      html=html_body,
-      text=f"Bolag: {company_name} ({org_number})\nCompany ID: {company_id}\nBegärd av: {requester} ({user_id})\n\n{note or ''}\n\nAktivera: {enable_command}",
+async def _mail_plan_required(ctx: PeppolOperationContext, company: dict[str, Any]) -> None:
+  """Tells the person who asked, at once, that Peppol needs a paid plan, and where to get one. Best-effort: the answer to
+  the request and the settings page say the same, so a mail that fails is logged and nothing else."""
+  try:
+    email = mailer_service.get_email_service()
+    if not email.is_configured():
+      return
+    address = await notifications.resolve_member_email(ctx.session, ctx.company_id, ctx.user_id)
+    if not address:
+      return
+    sender = await brand_sender.get_sender_for_company(ctx.company_id)
+    data = templates.PeppolPlanRequiredEmailData(
+      company_name=js_trim(company.get("company_name") or "") or "bolaget",
+      billing_url=f"{brand_sender.get_base_url_for_brand(sender.brand)}/settings/billing",
+      app_name=sender.brand.app_name if sender.brand else None,
     )
-  )
-  if not sent.success:
-    log.warning("peppol access request e-mail failed", companyId=str(company_id), reason=sent.error)
+    sent = await email.send_email(
+      mailer_service.SendEmailOptions(
+        to=address,
+        subject=templates.generate_peppol_plan_required_email_subject(),
+        html=templates.generate_peppol_plan_required_email_html(data),
+        text=templates.generate_peppol_plan_required_email_text(data),
+        from_name=sender.from_name,
+        from_address=sender.from_address,
+        reply_to=sender.reply_to,
+        idempotency_key=f"{templates.PEPPOL_PLAN_REQUIRED_TEMPLATE}:{ctx.company_id}:{ctx.user_id}",
+      )
+    )
+    # The address is the recipient's: not logged.
+    failure = None if sent.success else sent.error
+    failed = not sent.success
+  except PortStub:
+    raise
+  except Exception as err:
+    failure, failed = str(err), True
+  if failed:
+    ctx.log.warning("peppol plan-required mail failed", companyId=str(ctx.company_id), template=templates.PEPPOL_PLAN_REQUIRED_TEMPLATE, reason=failure)
