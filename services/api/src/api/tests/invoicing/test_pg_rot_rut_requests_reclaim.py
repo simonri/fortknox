@@ -436,9 +436,7 @@ class TestApplyRevertRotRutReclaim:
     await self.apply(session, c, 2500)
 
     # The stand-in rolls back with the test's transaction.
-    await session.execute(
-      text(f"CREATE OR REPLACE FUNCTION public.stockholm_today() RETURNS date LANGUAGE sql STABLE AS $$ SELECT date '{today}' $$")  # noqa: S608
-    )
+    await session.execute(text(f"CREATE OR REPLACE FUNCTION public.stockholm_today() RETURNS date LANGUAGE sql STABLE AS $$ SELECT date '{today}' $$"))
     reverted = await self.revert(session, c)
     assert (reverted["reverted"], reverted["status"]) == (True, status)
 

@@ -394,7 +394,10 @@ async def test_invoice_completion_end_script(session: AsyncSession) -> None:
 
   async def make_due(invoice_id: UUID) -> None:
     await run(
-      session, "UPDATE invoice_completion_entries SET next_attempt_at = now() - interval '1 second' WHERE company_id = :c AND invoice_id = :i", c=co, i=invoice_id
+      session,
+      "UPDATE invoice_completion_entries SET next_attempt_at = now() - interval '1 second' WHERE company_id = :c AND invoice_id = :i",
+      c=co,
+      i=invoice_id,
     )
 
   await queue.enqueue_invoice_completion_work(session)
