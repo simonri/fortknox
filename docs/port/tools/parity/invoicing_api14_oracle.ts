@@ -81,7 +81,18 @@ type Answer = { data: unknown; error: unknown };
 function fakeChain(answer: (columns: string) => Answer) {
   let columns = "";
   const chain: Record<string, unknown> = {};
-  for (const method of ["eq", "in", "gte", "lte", "gt", "like", "or", "order", "range", "limit"]) {
+  for (const method of [
+    "eq",
+    "in",
+    "gte",
+    "lte",
+    "gt",
+    "like",
+    "or",
+    "order",
+    "range",
+    "limit",
+  ]) {
     chain[method] = () => chain;
   }
   chain.select = (selected: string) => {
@@ -94,7 +105,11 @@ function fakeChain(answer: (columns: string) => Answer) {
   return chain;
 }
 
-type Voucher = Row & { id: string; journal_entry_lines: Row[]; other_lines: Row[] };
+type Voucher = Row & {
+  id: string;
+  journal_entry_lines: Row[];
+  other_lines: Row[];
+};
 
 export async function voucherMatches(setup: {
   invoice: Row;
@@ -112,7 +127,9 @@ export async function voucherMatches(setup: {
     switch (table) {
       case "journal_entries":
         return {
-          data: setup.entries.map(({ journal_entry_lines: _l, other_lines: _o, ...entry }) => entry),
+          data: setup.entries.map(
+            ({ journal_entry_lines: _l, other_lines: _o, ...entry }) => entry,
+          ),
           error: null,
         };
       case "journal_entry_lines":
@@ -152,9 +169,14 @@ export async function voucherMatches(setup: {
         error: null,
       })),
   };
-  return findMatchingVouchersForInvoice(supabase as never, "company-1", setup.invoice as never, {
-    ...(setup.limit === undefined ? {} : { limit: setup.limit }),
-    includeShared: setup.include_shared === true,
-    ...(setup.named ? { voucher: { series: null, number: 1 } } : {}),
-  });
+  return findMatchingVouchersForInvoice(
+    supabase as never,
+    "company-1",
+    setup.invoice as never,
+    {
+      ...(setup.limit === undefined ? {} : { limit: setup.limit }),
+      includeShared: setup.include_shared === true,
+      ...(setup.named ? { voucher: { series: null, number: 1 } } : {}),
+    },
+  );
 }
