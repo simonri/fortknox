@@ -31,21 +31,37 @@ interface PrintedPage {
 }
 
 const isElement = (node: unknown): node is Element =>
-  typeof node === "object" && node !== null && "type" in node && "props" in node;
+  typeof node === "object" &&
+  node !== null &&
+  "type" in node &&
+  "props" in node;
 
 function ownText(node: unknown): string {
   if (Array.isArray(node)) return node.map(ownText).join("");
-  return typeof node === "string" || typeof node === "number" ? String(node) : "";
+  return typeof node === "string" || typeof node === "number"
+    ? String(node)
+    : "";
 }
 
-function walk(node: unknown, page: PrintedPage | null, pages: PrintedPage[], fixed: boolean): void {
+function walk(
+  node: unknown,
+  parent: PrintedPage | null,
+  pages: PrintedPage[],
+  fixed: boolean,
+): void {
+  let page = parent;
   if (Array.isArray(node)) {
     for (const child of node) walk(child, page, pages, fixed);
     return;
   }
   if (!isElement(node)) return;
   if (typeof node.type === "function") {
-    walk((node.type as (props: unknown) => unknown)(node.props), page, pages, fixed);
+    walk(
+      (node.type as (props: unknown) => unknown)(node.props),
+      page,
+      pages,
+      fixed,
+    );
     return;
   }
   if (node.type === "PAGE") {
@@ -68,7 +84,10 @@ function walk(node: unknown, page: PrintedPage | null, pages: PrintedPage[], fix
 type Props = Parameters<typeof ArsredovisningPDF>[0];
 
 export async function arsredovisningPdf(props: Props): Promise<unknown> {
-  const element = props.data.accounting_framework === "k3" ? ArsredovisningK3PDF(props) : ArsredovisningPDF(props);
+  const element =
+    props.data.accounting_framework === "k3"
+      ? ArsredovisningK3PDF(props)
+      : ArsredovisningPDF(props);
   const pages: PrintedPage[] = [];
   walk(element, null, pages, false);
   const file = (await renderToBuffer(element)).toString("latin1");

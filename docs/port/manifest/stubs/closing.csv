@@ -1,0 +1,3 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)"
+api.closing.service.generate_ixbrl_document,closing,closing.api.01,"src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument (same module, closing.api.12)"

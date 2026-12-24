@@ -46,7 +46,9 @@ async def seed_report_books(session: AsyncSession, books: Mapping[str, list[Ledg
     if account["account_class"] == 2:
       side = {"account_type": "liability", "normal_balance": "credit"}
     elif account["account_class"] > 2:
-      side = {"account_type": "revenue", "normal_balance": "credit"} if account["account_class"] == 3 else {"account_type": "expense", "normal_balance": "debit"}
+      side = (
+        {"account_type": "revenue", "normal_balance": "credit"} if account["account_class"] == 3 else {"account_type": "expense", "normal_balance": "debit"}
+      )
     await session.execute(
       text("""
         INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type,

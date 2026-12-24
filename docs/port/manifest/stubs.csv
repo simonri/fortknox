@@ -792,6 +792,8 @@ api.agent.service.JOURNAL_ENTRIES_CORRECT_METADATA,agent,bookkeeping.tests.07,sr
 api.vat.service.momsredovisning_shape_of_lines,vat,bookkeeping.tests.07,src/lib/vat/voucher-vat-impact.ts:momsredovisningShapeOfLines (vat.api.03; tests/pg/voucher-vat-impact-shapes),todo,
 api.tax.service.skattekonto_shape_accounts,tax,bookkeeping.tests.07,"function:skattekonto_shape_accounts (RPC, db_objects tax/python_service; tests/pg/voucher-vat-impact-shapes)",todo,
 "agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations",agent,bookkeeping (mcp_tools rows),"the operation registry entries that define gnubok_create/replan/cancel_accrual_schedule (accrual-schedules.ts, agent.api.17), gnubok_get_counterparty_balance (counterparty-setoff.ts, agent.api.19), gnubok_rename/update_counterparty_template (counterparty-templates.ts, agent.api.19), gnubok_commit_k3_transition (k3.ts, agent.api.21) and gnubok_get_pos_clearing_balance (pos-sales.ts, agent.api.22); gnubok_delete_fiscal_period is with fiscal-periods.ts",todo,
+api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)",todo,
+api.closing.service.generate_ixbrl_document,closing,closing.api.01,"src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument (same module, closing.api.12)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

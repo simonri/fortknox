@@ -39,16 +39,16 @@ def _cite(lagrum: str | None) -> str:
 def draft_pateckning_note(lagrum: str | None) -> str:
   """The draft's note on the påteckning, citing the form's own provision, none when it has none."""
   return (
-    f"Utkast. Revisorn gör en hänvisning till revisionsberättelsen på årsredovisningen när revisionsberättelsen har lämnats{_cite(lagrum)}. " +
-    "Påteckningen med datum kommer med i den version som låses för underskrift."
+    f"Utkast. Revisorn gör en hänvisning till revisionsberättelsen på årsredovisningen när revisionsberättelsen har lämnats{_cite(lagrum)}. "
+    + "Påteckningen med datum kommer med i den version som låses för underskrift."
   )
 
 
 def e_signing_pateckning_note(lagrum: str | None) -> str:
   """The e-signing copy's note on the påteckning, citing the form's own provision, none when it has none."""
   return (
-    f"Revisorn gör sin hänvisning till revisionsberättelsen{_cite(lagrum)} när revisionsberättelsen har lämnats. " +
-    "Datum för påteckningen framgår av revisorns underskrift."
+    f"Revisorn gör sin hänvisning till revisionsberättelsen{_cite(lagrum)} när revisionsberättelsen har lämnats. "
+    + "Datum för påteckningen framgår av revisorns underskrift."
   )
 
 

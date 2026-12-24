@@ -42,3 +42,40 @@ stubs,web:apps/web/src/lib/bokslut/accruals/auto-detect.ts,done,"confirmed by cl
 stubs,web:apps/web/src/lib/bokslut/accruals/templates.ts PERIODISERING_TEMPLATES,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
 stubs,web:apps/web/src/lib/bokslut/accruals/materiality.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
 stubs,web:apps/web/src/lib/bokslut/assets/acquisition-type.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+files,src/lib/bokslut/arsredovisning/arsredovisning-pdf.tsx,done,"services/api/src/api/annual_report/arsredovisning_pdf.py, pdf_document.py and templates/annual_report/arsredovisning.html; parity tests/parity/closing/arsredovisning_pdf (texts and page counts)"
+files,src/lib/bokslut/arsredovisning/arsredovisning-k3-pdf.tsx,done,"services/api/src/api/annual_report/arsredovisning_k3_pdf.py, pdf_document.py and templates/annual_report/arsredovisning.html; parity tests/parity/closing/arsredovisning_pdf (texts and page counts)"
+files,src/lib/bokslut/arsredovisning/asset-note-figures.ts,done,services/api/src/api/annual_report/asset_note_figures.py (queries in annual_report/repository.py); parity tests/parity/closing/asset_note_figures
+files,src/lib/bokslut/assets/component-depreciation.ts,done,services/api/src/api/closing/component_depreciation.py; ported early by closing.api.01; parity tests/parity/closing/component_depreciation
+files,src/lib/bokslut/assets/plan-calendar.ts,done,services/api/src/api/closing/plan_calendar.py; ported early by closing.api.01; covered by parity tests/parity/closing/annual_depreciation and component_depreciation
+files,src/lib/bokslut/arsredovisning/equity-kinds.ts,done,services/api/src/api/annual_report/equity_kinds.py; ported early by closing.api.01
+files,src/lib/bokslut/arsredovisning/datering.ts,done,services/api/src/api/annual_report/datering.py; ported early by closing.api.01
+files,src/lib/bokslut/arsredovisning/equity-specification-pdf.tsx,done,services/api/src/api/annual_report/equity_specification_pdf.py; ported early by closing.api.01; parity tests/parity/closing/arsredovisning_pdf
+files,src/lib/bokslut/arsredovisning/signature-pages.ts,done,services/api/src/api/annual_report/signature_pages.py; ported early by closing.api.01; parity tests/parity/closing/signature_date and arsredovisning_pdf
+files,src/lib/bokslut/arsredovisning/signatures-pdf.tsx,done,services/api/src/api/annual_report/signatures_pdf.py; ported early by closing.api.01; parity tests/parity/closing/arsredovisning_pdf
+files,src/lib/bokslut/ixbrl/revisorspateckning.ts,done,"services/api/src/api/annual_report/ixbrl/revisorspateckning.py; ported early by closing.api.01; parity tests/parity/closing/pateckning_mening, version_pateckning_facts, build_revisorspateckning"
+files,src/lib/bokslut/ixbrl/whole-kronor.ts,done,services/api/src/api/annual_report/ixbrl/whole_kronor.py; ported early by closing.api.01
+files,src/lib/bokslut/ixbrl/thousand-kronor.ts,done,services/api/src/api/annual_report/ixbrl/whole_kronor.py; ported early by closing.api.01; parity tests/parity/closing/round_thousands
+files,src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
+tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
+files,src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
+files,src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,done,"cases 0/4; 4 needs_stub(api.closing.service.build_canonical_annual_report), written and not run yet: model.ts is closing.api.03 (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,done,"cases 0/4; 4 needs_stub(api.closing.service.build_canonical_annual_report), written and not run yet: model.ts is closing.api.03 (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,done,"cases 0/3; 3 needs_stub(api.closing.service.build_canonical_annual_report), written and not run yet: model.ts is closing.api.03 (tests/annual_report/test_pg_k2_management_loans_note.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,done,"cases 0/3; 3 needs_stub(api.closing.service.build_canonical_annual_report), written and not run yet: model.ts is closing.api.03 (tests/annual_report/test_pg_k2_management_loans_note.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/__snapshots__/annual-report-reuse.test.ts.snap,done,"services/api/src/api/tests/annual_report/snapshots/annual_report_reuse.snap (copied verbatim for annual-report-reuse.test.ts, closing.api.03)"
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-multiyear-snapshot.json,done,"services/api/src/api/tests/annual_report/snapshots/arsredovisning_k3_multiyear.json (copied verbatim for arsredovisning-k3.test.ts, closing.api.02)"
+files,src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
+tests,src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
+files,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
+tests,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
+files,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,todo,cases 15/17 (tests/closing/test_component_depreciation.py) by closing.api.01; the 2 allocateOpeningToComponents cases come with k3-components.ts
+files,src/lib/bokslut/assets/depreciation-engine.ts,todo,partly ported by closing.api.01: closing/depreciation_engine.py holds the pure engine (computeAnnualDepreciation and its helpers); proposals and postings remain
+files,src/lib/bokslut/arsredovisning/equity-specification.ts,todo,partly ported by closing.api.01: annual_report/equity_specification.py holds equitySpecificationTable
+files,src/lib/bokslut/arsredovisning/types.ts,todo,partly ported by closing.api.01: annual_report/types.py holds the report shapes the PDFs read
+files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,todo,partly ported by closing.api.01: annual_report/workflow_schemas.py holds the auditor opinions and signer roles
+chunks,closing.api.01,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03

@@ -2248,27 +2248,27 @@ src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133
 src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,todo,
 src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
-src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,todo,
+src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,done,"cases 0/4; 4 needs_stub(api.closing.service.build_canonical_annual_report), written and not run yet: model.ts is closing.api.03 (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
 src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,todo,
 src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,todo,
-src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,closing,9,318,todo,
+src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,closing,9,318,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,todo,
-src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,todo,
-src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,todo,
+src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
+src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
 src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,todo,
 src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,closing,12,193,todo,
 src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,closing,10,107,todo,
 src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,closing,16,218,todo,
 src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,closing,44,803,todo,
-src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,closing,4,23,todo,
+src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,closing,4,23,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,closing,12,183,todo,
 src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,closing,22,371,todo,
 src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,closing,5,212,todo,
 src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,closing,23,413,todo,
-src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,todo,
+src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,closing,38,468,todo,
 src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,closing,68,909,todo,
-src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,todo,
+src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,done,"cases 0/3; 3 needs_stub(api.closing.service.build_canonical_annual_report), written and not run yet: model.ts is closing.api.03 (tests/annual_report/test_pg_k2_management_loans_note.py)"
 src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,test,closing,33,560,todo,
 src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,test,closing,6,137,todo,
 src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,test,closing,26,313,todo,
@@ -2353,7 +2353,7 @@ src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,test,closing,21,197,todo
 src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,test,closing,18,219,todo,
 src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,test,closing,15,218,todo,
 src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,test,closing,2,79,todo,
-src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,closing,5,52,todo,
+src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,closing,5,52,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
 src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,test,closing,12,154,todo,
 src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,test,closing,11,112,todo,
 src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,test,closing,4,66,todo,

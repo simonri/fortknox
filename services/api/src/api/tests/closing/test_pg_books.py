@@ -33,7 +33,9 @@ async def test_the_ledger_holds_the_books_of_the_fixture(session: AsyncSession, 
   assert {(names[period], account): net for period, account, net in rows} == dict(expected)
 
   periods = await session.execute(
-    text("SELECT id, previous_period_id, opening_balance_entry_id, closing_entry_id, is_closed FROM fiscal_periods WHERE company_id = :c ORDER BY period_start"),
+    text(
+      "SELECT id, previous_period_id, opening_balance_entry_id, closing_entry_id, is_closed FROM fiscal_periods WHERE company_id = :c ORDER BY period_start"
+    ),
     {"c": company.company_id},
   )
   assert [(names[p.id], names.get(p.previous_period_id), names[p.opening_balance_entry_id], names[p.closing_entry_id], p.is_closed) for p in periods] == [

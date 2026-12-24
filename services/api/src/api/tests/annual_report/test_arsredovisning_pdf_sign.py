@@ -6,7 +6,6 @@ import pytest
 from api.annual_report.pdf_document import Text, render_arsredovisning_html
 from api.annual_report.signatures_pdf import draft_pateckning_note, e_signing_pateckning_note
 from api.common.pdf.number_text import UNICODE_MINUS, pdf_text_deep
-from api.companies.entity_type import revisorspateckning_lagrum
 from api.tests.annual_report.report_data import Row, loss_year_data, pdf_text
 
 FRAMEWORKS = pytest.mark.parametrize("framework", ["k2", "k3"])
@@ -81,13 +80,12 @@ class TestTheRevisorspateckning:
     assert "2026-02-24" in text
     assert "avstyrkt att balansräkningen" in text
     assert "Revisionsbyran AB" in text
-    assert "Huvudansvarig revisor" in text
+    # Once: in the påteckning, never among the board's signatures.
+    assert text.count("Huvudansvarig revisor") == 1
     # The board's datering is the board's signature, not the revisor's.
     assert "2026-02-20" in text
 
-  @pytest.mark.parametrize(
-    ("form", "lagrum"), [("aktiebolag", "ABL 9 kap. 28 §"), ("ekonomisk_forening", "8 kap. 32 § lagen om ekonomiska föreningar")]
-  )
+  @pytest.mark.parametrize(("form", "lagrum"), [("aktiebolag", "ABL 9 kap. 28 §"), ("ekonomisk_forening", "8 kap. 32 § lagen om ekonomiska föreningar")])
   def test_cites_the_provision_of_the_form(self, form: str, lagrum: str) -> None:
     assert f"({lagrum})" in draft_pateckning_note(lagrum)
     assert f"({lagrum})" in e_signing_pateckning_note(lagrum)
