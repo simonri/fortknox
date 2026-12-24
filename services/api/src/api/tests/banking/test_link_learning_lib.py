@@ -219,6 +219,12 @@ class TestAutomaticLinksTeachOnlyOnceTheSameTextRepeats:
     assert await world.learn(await world.linked(PENSION_LINES, method="auto_exact"), "automatic") == {"outcome": "conflicts_template"}
     await world.assert_unwritten()
 
+  async def test_never_counts_on_a_template_with_the_same_pair_but_fewer_accounts(self, world: World) -> None:
+    # Fortknox's own case: the TS suite only has the shape differing together with the pair.
+    await world.template(debit_account="7412")
+    assert await world.learn(await world.linked(PENSION_LINES, method="auto_exact"), "automatic") == {"outcome": "conflicts_template"}
+    await world.assert_unwritten()
+
   async def test_never_reads_a_template_with_the_same_accounts_but_another_pair_as_a_correction(self, world: World) -> None:
     await world.template(debit_account="7533", line_pattern=PENSION_PATTERN)
     assert await world.learn(await world.linked(PENSION_LINES, method="auto_exact"), "automatic") == {"outcome": "conflicts_template"}
@@ -232,8 +238,8 @@ class TestAutomaticLinksTeachOnlyOnceTheSameTextRepeats:
 
 
 class TestAVerifikatWithMomsOfNoOneRate:
-  ROW: dict[str, Any] = {"amount": -725, "name": "FORRADSHYRA AB"}  # noqa: RUF012
-  HELD: dict[str, Any] = {  # noqa: RUF012
+  ROW: dict[str, Any] = {"amount": -725, "name": "FORRADSHYRA AB"}
+  HELD: dict[str, Any] = {
     "counterparty_name": "forradshyra",
     "counterparty_aliases": ["forradshyra ab"],
     "debit_account": "5010",

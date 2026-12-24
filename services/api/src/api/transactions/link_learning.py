@@ -152,7 +152,7 @@ async def learn_from_bank_links(
   try:
     await _learn(session, company_id, links, teaching, results)
   except Exception as err:
-    log.error("learning from bank links failed; the links stand", companyId=str(company_id), teaching=teaching, links=len(links), error=str(err))
+    log.exception("learning from bank links failed; the links stand", companyId=str(company_id), teaching=teaching, links=len(links), error=str(err))
     for link in links:
       results.setdefault(str(link["transactionId"]), {"outcome": "failed"})
   return results
