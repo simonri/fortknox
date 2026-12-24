@@ -66,9 +66,7 @@ class Books:
     return self.voucher_number
 
   async def typed(self, description: str, lines: tuple[Line, ...]) -> UUID:
-    return await insert_posted_journal_entry(
-      self.session, self.seeded, voucher_number=self.next_number(), lines=lines, entry_date=DAY, description=description
-    )
+    return await insert_posted_journal_entry(self.session, self.seeded, voucher_number=self.next_number(), lines=lines, entry_date=DAY, description=description)
 
   async def typed_transfer(self) -> UUID:
     """The transfer typed by hand: 1930 to 1940, both legs on one verifikat."""
@@ -100,9 +98,7 @@ class Books:
   async def sweep(self) -> UnattendedSweepResult:
     """The sweep a bank file import runs over the rows it brought in."""
     async with as_user(self.session, self.seeded.user_id, self.company_id):
-      return await run_unattended_reconciliation_sweep(
-        self.session, self.company_id, self.seeded.user_id, date_from="2026-03-01", date_to="2026-03-31"
-      )
+      return await run_unattended_reconciliation_sweep(self.session, self.company_id, self.seeded.user_id, date_from="2026-03-01", date_to="2026-03-31")
 
   async def unlinked_on(self, account: str) -> dict[UUID, bool]:
     async with as_user(self.session, self.seeded.user_id, self.company_id):
@@ -180,9 +176,7 @@ async def test_booked_from_its_1930_row_the_list_the_bokfor_guard_and_the_sweep_
 
   async with as_user(b.session, b.seeded.user_id, b.company_id):
     # The reconciliation listing shows it as a verifikat without its 1940 row.
-    listed = await list_account_items(
-      b.session, b.company_id, f"bank:{b.cash_1940}", window_from="2026-01-01", window_to="2026-12-31", today="2026-12-31"
-    )
+    listed = await list_account_items(b.session, b.company_id, f"bank:{b.cash_1940}", window_from="2026-01-01", window_to="2026-12-31", today="2026-12-31")
     assert listed is not None
     item = next(item for item in listed["items"] if str(item["item_id"]) == str(entry))
     assert subset(item, {"bucket": "unmatched_ledger", "ib_eligible": False})

@@ -61,9 +61,7 @@ class Tenant:
 
   async def row(self, amount: str, cash_account_id: UUID | None) -> UUID:
     s = self.seeded
-    return await insert_transaction(
-      self.session, s.company_id, s.user_id, amount=Decimal(amount), transaction_date=DATE, cash_account_id=cash_account_id
-    )
+    return await insert_transaction(self.session, s.company_id, s.user_id, amount=Decimal(amount), transaction_date=DATE, cash_account_id=cash_account_id)
 
   async def voucher(self, *lines: Line) -> UUID:
     return await insert_posted_journal_entry(self.session, self.seeded, voucher_number=1, lines=lines, entry_date=DATE)
@@ -142,7 +140,10 @@ class TestACashAccountOutside19xx:
 
     for tx, tx_sum in ((payout_out, -1000), (payout_in, 1000)):
       linked = await tenant.link(tx, voucher)
-      assert subset({**linked, "journal_entry_id": str(linked.get("journal_entry_id"))}, {"ok": True, "mode": "link_existing", "journal_entry_id": str(voucher), "tx_sum": tx_sum}), linked
+      assert subset(
+        {**linked, "journal_entry_id": str(linked.get("journal_entry_id"))},
+        {"ok": True, "mode": "link_existing", "journal_entry_id": str(voucher), "tx_sum": tx_sum},
+      ), linked
 
     pointers = await rows(session, "SELECT journal_entry_id FROM transactions WHERE id = ANY(:ids)", ids=[payout_out, payout_in])
     assert [p["journal_entry_id"] for p in pointers] == [voucher, voucher]
