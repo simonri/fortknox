@@ -770,8 +770,8 @@ def map_trial_balances_to_k2(
     as_booked = "Jämförelsetalen visas som de är bokförda: stäm av dem mot föregående års fastställda årsredovisning."
     if totals.arets_resultat.previous != br_result.previous:
       warnings.append(
-        f"Jämförelseårets resultat enligt resultaträkningen ({_kr(totals.arets_resultat.previous)} kr) stämmer inte med konto {result_account} ({_kr(br_result.previous)} kr), "
-        + f"och skillnaden kan inte förklaras av ett år som aldrig avslutades. {as_booked}"
+        f"Jämförelseårets resultat enligt resultaträkningen ({_kr(totals.arets_resultat.previous)} kr) stämmer inte "
+        + f"med konto {result_account} ({_kr(br_result.previous)} kr), och skillnaden kan inte förklaras av ett år som aldrig avslutades. {as_booked}"
       )
     if totals.tillgangar.previous != totals.eget_kapital_skulder.previous:
       warnings.append(

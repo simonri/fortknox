@@ -15,6 +15,7 @@ from api.annual_report import repository
 from api.annual_report.trial_balance import TrialBalancePair, TrialBalanceRow, amount, net
 from api.common.api_schemas.sie import SIEJobMappingsSchema
 from api.common.logger import create_logger
+from api.common.port_stub import PortStub
 from api.common.zod import ZodValidationError, parse
 from api.models.import_export import SieImport, SieImportJobState
 from api.money import is_zero_ore, round_ore
@@ -204,6 +205,8 @@ async def _read(session: AsyncSession, import_: SieImport, year: BooksYear) -> B
     pair = balance_file_year_trial_balance(parsed, mappings, year, difference_account if isinstance(difference_account, str) else None)
   except BalanceFileRefusal as refusal:
     return BalanceFileYearNotUsed(filename, str(refusal))
+  except PortStub:
+    raise
   except Exception as err:
     _log.error("balance file year: the archived SIE file could not be read", {"company": str(import_.company_id), "import": str(import_.id), "error": str(err)})
     return BalanceFileYearFailed(filename)
