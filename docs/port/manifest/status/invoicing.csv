@@ -1392,5 +1392,6 @@ db_objects,function:get_invoice_register_coverage,done,services/api/src/api/repo
 stubs,api.reports.invoice_register_coverage.fetch_invoice_register_coverage,done,implemented by invoicing.delta.15
 stubs,api.reports.invoice_register_coverage.has_pre_register_ar_in_period,done,implemented by invoicing.delta.15
 stubs,api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,done,implemented by invoicing.delta.15
+stubs,web:apps/web/src/types/index.ts#InvoiceStatus,done,"at head: 'written_off' in apps/web/src/types/index.ts and in every Record<InvoiceStatus> (invoice-list-sort.ts by invoicing.delta.15)"
 stubs,api.invoices.late_payment_interest.has_referensranta_for,done,ported by invoicing.delta.09; the referensränta tripwire in test_rates_calendar.py runs (invoicing.delta.15)
 chunks,invoicing.delta.15,done,"30/30 delta rows closed: 15 by part 1, 13 by part 2, 2 by part 3 (pdf-fonts, pdf-render-helpers)"

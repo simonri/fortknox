@@ -26,10 +26,7 @@ import { quoteDisplayStatus } from "./quote-status";
  * the list adds what only it knows (a collection case, a failed Peppol
  * delivery) on top of that.
  */
-// Fortknox: InvoiceStatus is held without 'written_off' until invoicing.delta.15 (types/index.ts).
-type ShownInvoiceStatus = InvoiceStatus | "written_off";
-
-const INVOICE_STATUS_DISPLAY: Record<ShownInvoiceStatus, StatusDisplay> = {
+const INVOICE_STATUS_DISPLAY: Record<InvoiceStatus, StatusDisplay> = {
   draft: { labelKey: "status_draft", chip: "secondary" },
   sent: { labelKey: "status_sent", chip: null },
   paid: { labelKey: "status_paid", chip: null },
@@ -43,12 +40,12 @@ const INVOICE_STATUS_DISPLAY: Record<ShownInvoiceStatus, StatusDisplay> = {
 
 /** Null for a status this build does not know, so the caller can show the raw value. */
 export function invoiceStatusDisplay(status: string): StatusDisplay | null {
-  return INVOICE_STATUS_DISPLAY[status as ShownInvoiceStatus] ?? null;
+  return INVOICE_STATUS_DISPLAY[status as InvoiceStatus] ?? null;
 }
 
 export const INVOICE_STATUSES = Object.keys(
   INVOICE_STATUS_DISPLAY,
-) as ShownInvoiceStatus[];
+) as InvoiceStatus[];
 
 /** The facts of an invoice row its status line reads. */
 export interface InvoiceRowStatusInput extends OverdueInvoiceInput {
@@ -91,7 +88,7 @@ export interface InvoiceRowStatus {
 
 function fromDisplay(
   kind: InvoiceRowStatusKind,
-  status: ShownInvoiceStatus,
+  status: InvoiceStatus,
 ): InvoiceRowStatus {
   const display = INVOICE_STATUS_DISPLAY[status];
   return { kind, labelKey: display.labelKey, chip: display.chip };
