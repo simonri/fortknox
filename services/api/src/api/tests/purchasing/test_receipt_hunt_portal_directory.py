@@ -18,9 +18,27 @@ class TestLookupPortal:
     assert _vendor("OPENAI  CHATGPT SUBSCR") == "OpenAI"
     assert _vendor("Kortköp 260228 HETZNER ONLINE GMBH") == "Hetzner"
 
-  def test_prefers_the_longer_alias_so_a_cloud_bill_is_not_sent_to_workspace(self) -> None:
-    assert _vendor("GOOGLE CLOUD 6ZZS77") == "Google Cloud"
+  def test_never_sends_a_cloud_bill_to_workspace(self) -> None:
+    assert _vendor("GOOGLE CLOUD 6ZZS77") != "Google Workspace"
     assert _vendor("GOOGLE WORKSPACE REDOV") == "Google Workspace"
+    # Google Cloud mails "Payment received" with the amount for every card charge (crm#1783).
+    assert lookup_portal("GOOGLE CLOUD 6ZZS77") is None
+    assert lookup_portal("GOOGLE*CLOUD QTHJ4S") is None
+
+  def test_knows_the_swedish_and_ads_vendors_whose_invoice_waits_behind_a_login(self) -> None:
+    # Bank texts as they read on production rows, 2026-10-20.
+    assert _vendor("GOOGLE *ADS8555") == "Google Ads"
+    assert _vendor("Kortköp 251226 CLOUDFLARE") == "Cloudflare"
+    assert _vendor("AMAZON PRIME") == "Amazon"
+    assert _vendor("AMZN Mktp FR NF0L50L24") == "Amazon"
+    assert _vendor("HALLON") == "Hallon"
+    assert _vendor("3 HI3G ACCESS AB") == "Tre"
+    assert _vendor("TELENOR SVERIGE AB") == "Telenor"
+    assert _vendor("TELIA SVERIGE AB") == "Telia"
+    assert _vendor("TELE2 SV AB FÖRETAG ATTN") == "Tele2"
+
+  def test_keeps_an_aws_bill_on_aws_not_on_amazon(self) -> None:
+    assert _vendor("AMAZON WEB SERVICES EMEA SARL") == "Amazon Web Services"
 
   def test_never_offers_a_portal_for_a_payment_that_has_no_invoice(self) -> None:
     assert lookup_portal("Lön Juli Jakob Överföring via internet") is None

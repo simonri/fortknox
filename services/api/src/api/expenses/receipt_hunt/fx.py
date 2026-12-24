@@ -13,8 +13,9 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.currency import riksbanken
+from api.currency.currency_utils import sek_of_foreign
 from api.expenses.receipt_hunt.select import HuntPoolItem
-from api.money import round_ore_double, to_double
+from api.money import to_double
 
 log = structlog.get_logger("receipt-hunt-fx")
 
@@ -67,7 +68,7 @@ async def attach_sek_totals(session: AsyncSession, pool: Sequence[HuntPoolItem])
       continue
     converted += 1
     # Öre, like every other money value here.
-    out.append({**item, "sek_total": round_ore_double(to_double(riksbanken.convert_to_sek(total, rate)))})
+    out.append({**item, "sek_total": to_double(sek_of_foreign(to_double(total), rate))})
   if converted > 0:
     log.info("resolved foreign receipt totals", converted=converted, rates=len(rates))
   return out

@@ -349,8 +349,8 @@ class Settings(BaseSettings):
 
   # The receipt hunt (api.expenses.receipt_hunt), read at call time as Accounted read process.env: the companies the
   # nightly actor hunts (RECEIPT_HUNT_COMPANY_IDS, comma-separated; unset hunts nobody), the adjudicator's model
-  # (RECEIPT_HUNT_MODEL_ID; unset falls back to AI_MODEL, then claude-sonnet-5, where Accounted fell back to
-  # BEDROCK_MODEL_ID) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
+  # (RECEIPT_HUNT_MODEL_ID; unset uses the extraction tier's model, AI_EXTRACTION_MODEL, then AI_MODEL, then the
+  # default reading model) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
   # RECEIPT_HUNT_MAX_MAILS, default 40; a value that is not a positive number keeps the default).
   RECEIPT_HUNT_COMPANY_IDS: str = ""
   RECEIPT_HUNT_MODEL_ID: str = ""

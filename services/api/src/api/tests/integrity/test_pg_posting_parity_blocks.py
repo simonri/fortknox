@@ -15,9 +15,8 @@ owners mock their storage as the TS did.
 What runs now: the expense and mileage doors, so the off-mode cases run for those nine flows as split halves: their
 dumps equal the fixture's first nine flows, and no business event is written. The whole flow list waits for the kassa
 and webbshop doors (webshops.api.05/06) and the staged flow's operation scope (agent.api.24); shadow and strict wait for
-those doors too, and for the mileage door posting through the port (purchasing.delta.09). In the halves the staged
-mileage flow books without its operation scope: with POSTING_EVENTS off the scope reaches nothing but the event, so the
-verifikat is the same.
+those doors too. In the halves the staged mileage flow books without its operation scope: with POSTING_EVENTS off the
+scope reaches nothing but the event, so the verifikat is the same.
 
 Amounts are dumped through trim_scale: the engine stores js_round2's Decimal, whose from_double keeps an integral
 double's '.0' ('400.0' where Accounted stores '400', FOLLOWUPS); the value is the same.
@@ -59,8 +58,6 @@ WEBSHOP_DOORS = ", ".join(
 )
 COMMIT_SCOPE = "api.agent.commit_scope.run_in_operation_commit"
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-# purchasing.delta.09 brings the mileage door to the pin: posting through the port with its business events.
-MILEAGE_AT_PIN = "files:src/lib/mileage/mileage-service.ts"
 ALL_DOORS = f"{POS_DOORS}, {WEBSHOP_DOORS}, {COMMIT_SCOPE}"
 
 
@@ -678,7 +675,7 @@ class TestPostingParityBlocks:
     assert await events_of(session, run.company_id) == []
     assert [entry for entry in await link_counts(session, run.company_id) if entry["links"] > 0] == []
 
-  @pytest.mark.needs_stub(f"{ALL_DOORS}, {MILEAGE_AT_PIN}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(f"{ALL_DOORS}, {POSTING_MODE}")
   async def test_books_the_same_verifikat_with_shadow_and_links_exactly_one_event_to_every_posting(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:

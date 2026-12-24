@@ -196,8 +196,8 @@ def score_underlag_candidates(transaction: Mapping[str, Any], items: list[Any]) 
   """src/lib/agent-context/underlag-candidates.ts scoreUnderlagCandidates: score unmatched inbox items against one
   transaction through the shared receipt matcher and return the strongest few, best first (pure). Each candidate
   {inbox_item_id, document_id, merchant_name, receipt_date, total_amount, vat_amount, currency, confidence,
-  amountSource 'total' | 'prominent', matchReasons, channelContext}. Stub (PLAN 4.10), needed by purchasing.api.01
-  (lib/receipt-hunt/select.ts, behind the receipt-hunt routes)."""
+  amountSource 'total' | 'prominent', amountAgrees, matchReasons, channelContext}. Stub (PLAN 4.10), needed by
+  purchasing.api.01 (lib/receipt-hunt/select.ts, behind the receipt-hunt routes)."""
   raise PortStub("src/lib/agent-context/underlag-candidates.ts:scoreUnderlagCandidates")
 
 

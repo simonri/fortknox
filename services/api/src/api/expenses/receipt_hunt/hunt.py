@@ -10,7 +10,6 @@ worklist's.
 The TS ran on the service client (mail_connections has no RLS policies); every read and write here names the company.
 """
 
-import datetime as dt
 import math
 from collections.abc import Sequence
 from typing import Any, NotRequired, TypedDict
@@ -19,9 +18,12 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent import service as agent
-from api.bookkeeping.rows import pg_error_message, pg_row
+from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
+from api.common.dates import add_months_iso, today_iso_stockholm
 from api.common.js_json import js_to_number
+from api.common.observability.trace_column import trace_id_column, write_with_trace_id
 from api.documents.core_receipt_matcher import normalize_for_match
+from api.documents.inbox_item_state import WHERE_INBOX_ITEM_OPEN
 from api.expenses.receipt_hunt import adjudicate as adjudicator
 from api.expenses.receipt_hunt import ingest as ingester
 from api.expenses.receipt_hunt import mail_intelligence
@@ -106,23 +108,19 @@ async def _rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list
   return [pg_row(r) for r in (await session.execute(text(sql), params)).mappings().all()]
 
 
-def _lookback_date(now: dt.datetime) -> str:
-  """`since.setMonth(since.getMonth() - 12)` then the UTC date: a day past the month's end rolls over, as JS does."""
-  base = dt.datetime(now.year - 1, now.month, 1, tzinfo=dt.UTC)
-  return (base + dt.timedelta(days=now.day - 1)).date().isoformat()
-
-
 async def fetch_candidate_transactions(session: AsyncSession, company_id: str) -> list[HuntTransaction]:
-  """Purchases with no receipt that nobody has booked yet (shared with the agent worklist). is_business IS DISTINCT
-  FROM false: only an explicit false means the user called it private."""
+  """Purchases with no receipt that nobody has booked yet, from MIN_AMOUNT_SEK up in kronor: `amount_sek` when the row
+  carries one, else its own `amount` (on a USD or EUR cash account `amount` is in that currency, crm#1785). The agent
+  worklist reads every purchase without underlag instead: this floor is the nightly hunt's own cost bound."""
   rows = await _rows(
     session,
     """SELECT id::text AS id, company_id::text AS company_id, date, description, merchant_name, amount, currency, amount_sek, exchange_rate
-         FROM transactions
-        WHERE company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL AND document_id IS NULL AND is_ignored = false
-          AND is_business IS DISTINCT FROM false AND amount <= :max_amount AND date >= CAST(CAST(:since AS text) AS date)
+         FROM open_bank_rows
+        WHERE company_id = CAST(:c AS uuid) AND document_id IS NULL AND amount < 0
+          AND (amount_sek <= :max_amount OR (amount_sek IS NULL AND amount <= :max_amount))
+          AND date >= CAST(CAST(:since AS text) AS date)
         ORDER BY id ASC""",
-    {"c": company_id, "max_amount": -MIN_AMOUNT_SEK, "since": _lookback_date(dt.datetime.now(dt.UTC))},
+    {"c": company_id, "max_amount": -MIN_AMOUNT_SEK, "since": add_months_iso(today_iso_stockholm(), -LOOKBACK_MONTHS)},
   )
   return rows  # type: ignore[return-value]
 
@@ -139,9 +137,8 @@ async def _fetch_pool(session: AsyncSession, company_id: str) -> tuple[list[Hunt
   file_names = {a["id"]: a["file_name"] or "underlag" for a in attachments}
   items = await _rows(
     session,
-    """SELECT id::text AS id, document_id::text AS document_id, extracted_data, channel_context FROM invoice_inbox_items
-        WHERE company_id = CAST(:c AS uuid) AND matched_transaction_id IS NULL AND created_journal_entry_id IS NULL
-          AND created_supplier_invoice_id IS NULL AND document_id IS NOT NULL ORDER BY id ASC""",
+    f"""SELECT id::text AS id, document_id::text AS document_id, extracted_data, channel_context FROM invoice_inbox_items
+        WHERE company_id = CAST(:c AS uuid) AND document_id IS NOT NULL{WHERE_INBOX_ITEM_OPEN} ORDER BY id ASC""",
     {"c": company_id},
   )
   pool = [i for i in items if i["document_id"] is not None and i["document_id"] in file_names]
@@ -342,9 +339,16 @@ async def hunt_company(session: AsyncSession, company_id: str, run_id: str, opti
         },
       }
     )
-  inserted = await insert_rows(session, "pending_operations", rows, returning="id")
-  if inserted.error is not None:
-    raise RuntimeError(f"Failed to stage receipt-hunt proposals: {pg_error_message(inserted.error)}")
+
+  async def stage(trace_id: str | None) -> dict[str, Any]:
+    # The request (usually the cron run) that staged them.
+    inserted = await insert_rows(session, "pending_operations", [{**row, **trace_id_column(trace_id)} for row in rows], returning="id")
+    error = inserted.error
+    return {"error": None if error is None else {"code": pg_error_code(error), "message": pg_error_message(error)}}
+
+  error = (await write_with_trace_id(stage))["error"]
+  if error is not None:
+    raise RuntimeError(f"Failed to stage receipt-hunt proposals: {error['message']}")
   return {**base, "proposed": len(rows)}
 
 

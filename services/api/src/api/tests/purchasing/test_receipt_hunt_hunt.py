@@ -1,4 +1,4 @@
-"""Port of src/lib/receipt-hunt/__tests__/hunt.test.ts (4): huntCompany's read/write shell. A dry run cannot write, and a
+"""Port of src/lib/receipt-hunt/__tests__/hunt.test.ts (5): huntCompany's read/write shell. A dry run cannot write, and a
 real run stages exactly one operation per proposal with the shape the approval card reads.
 
 The TS seeded a PostgREST stand-in that ignored the query filters; here the purchase, the document and the inbox item
@@ -14,6 +14,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.common.observability.trace_context import run_with_trace
 from api.expenses.receipt_hunt import hunt
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
@@ -87,6 +88,16 @@ class TestHuntCompany:
     assert row["preview_data"]["will_overwrite_existing"] is False
     assert row["agent_metadata"]["run_id"] == "run-1"
     assert row["actor_type"] == "cron"
+    # Outside a request scope: no trace.
+    assert row["trace_id"] is None
+
+  async def test_stamps_the_trace_id_of_the_run_that_staged_the_proposals(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await seed(session, company, user)
+    trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+
+    await run_with_trace(trace_id, lambda: hunt.hunt_company(session, str(company), "run-1"))
+
+    assert [row["trace_id"] for row in await staged(session, company)] == [trace_id]
 
   async def test_does_not_stage_when_the_company_has_no_members_to_ask(self, session: AsyncSession, user: User) -> None:
     lonely = await insert_company(session, user.id, name="Utan medlemmar AB")

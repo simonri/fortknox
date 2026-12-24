@@ -225,6 +225,8 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[d
       ]
     if confidence < _CANDIDATE_MIN_CONFIDENCE:
       continue
+    compared = (fallback.amount, None) if fallback is not None else (sig["total"], item.get("sek_total"))
+    agrees = matcher.amount_agrees_for_match(compared[0], sig["currency"], compared[1], tx_amount, tx_currency, tx_sek) is True
     scored.append(
       {
         "inbox_item_id": item["id"],
@@ -236,12 +238,15 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[d
         "currency": sig["currency"],
         "confidence": confidence,
         "amountSource": "prominent" if fallback is not None else "total",
+        "amountAgrees": agrees,
         "matchReasons": reasons,
         "channelContext": item.get("channel_context"),
       }
     )
-  scored.sort(key=lambda c: -c["confidence"])
-  return scored[:_CANDIDATE_LIMIT]
+  # A document whose amount is the row's own sum wins over one that is only near it (crm#1962).
+  ranked = [c for c in scored if c["amountAgrees"]] or scored
+  ranked.sort(key=lambda c: -c["confidence"])
+  return ranked[:_CANDIDATE_LIMIT]
 
 
 # src/lib/pending-operations/risk-tiers.ts getRiskLevel, for the one operation purchasing stages (unknown is 'high').

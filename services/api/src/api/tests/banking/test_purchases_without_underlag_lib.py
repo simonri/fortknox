@@ -1,16 +1,14 @@
-"""Port of src/lib/transactions/__tests__/purchases-without-underlag.test.ts (7): fetch_purchases_without_underlag
+"""Port of src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts (2) and
+purchases-without-underlag-window.test.ts (1, it.each of 2): fetch_purchases_without_underlag
 (api.transactions.purchases_without_underlag), against the migrated database.
 
-The TS mocked fetchAllRows (the candidate rows) and answered the three link tables per table name. Here the
-candidates are transactions rows that pass the column filter, and the links are transaction_voucher_links /
-invoice_payments / supplier_invoice_payments rows (FKs off). "Skips the link-table lookups" reads the statements the
-session sent. The row that "already carries a journal entry" cannot come back from the real query (it filters
-journal_entry_id IS NULL), so that case runs the predicate the page trusts over the TS's row, with the query's row
-filtered away as well. The clock is pinned (`now`), and the TS's `setMonth` rollover gets its own cases (not in the
-TS file).
+The TS asserted what the list asks of public.open_bank_rows; here the rows are real, so "is what open_bank_rows
+answers" also covers the booked shapes the list used to settle itself (the deleted
+src/lib/transactions/__tests__/purchases-without-underlag.test.ts), and "reads nothing else" reads the statements the
+session sent. The clock is pinned (`now`).
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -18,10 +16,12 @@ from uuid import UUID, uuid4
 import pytest
 from api.models.user import User
 from api.tests.banking.categorize_fakes import insert_row
+from api.tests.banking.conftest import replica
 from api.tests.banking.ingest_world import statements
+from api.tests.ledger.conftest import insert_entry, insert_period
 from api.tests.tenancy.conftest import make_company
-from api.transactions import purchases_without_underlag as module
-from api.transactions.purchases_without_underlag import fetch_purchases_without_underlag, lookback_since
+from api.transactions.purchases_without_underlag import fetch_purchases_without_underlag
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
@@ -47,17 +47,24 @@ class World:
     }
     return str(await insert_row(self.session, "transactions", **values))
 
-  async def link(self, table: str, tx_id: str, company: UUID | None = None) -> None:
-    common = {"user_id": self.user.id, "company_id": company or self.company, "transaction_id": UUID(tx_id)}
+  async def voucher(self) -> UUID:
+    """A posted verifikat paying 21 639 SEK out of 1930."""
+    period = (await self.session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c"), {"c": self.company})).scalar()
+    period = period or await insert_period(self.session, self.company, self.user.id)
+    entry_id, _ = await insert_entry(self.session, self.company, self.user.id, period, [("1930", 0, 21639), ("5410", 21639, 0)])
+    return entry_id
+
+  async def link(self, table: str, tx_id: str) -> None:
+    common = {"user_id": self.user.id, "company_id": self.company, "transaction_id": UUID(tx_id), "journal_entry_id": await self.voucher()}
     if table == "transaction_voucher_links":
-      await insert_row(self.session, table, journal_entry_id=uuid4(), allocated_amount=-21639, **common)
+      await insert_row(self.session, table, allocated_amount=-21639, **common)
     elif table == "invoice_payments":
       await insert_row(self.session, table, invoice_id=uuid4(), payment_date=date(2026, 8, 4), amount=21639, **common)
     else:
       await insert_row(self.session, table, supplier_invoice_id=uuid4(), payment_date=date(2026, 8, 4), amount=21639, **common)
 
-  async def fetch(self, **options: Any) -> list[Any]:
-    return list(await fetch_purchases_without_underlag(self.session, self.company, now=NOW, **options))
+  async def fetch(self, *, now: datetime = NOW, **options: Any) -> list[Any]:
+    return list(await fetch_purchases_without_underlag(self.session, self.company, now=now, **options))
 
 
 @pytest.fixture
@@ -67,28 +74,50 @@ def world(session: AsyncSession, company: UUID, user: User) -> World:
 
 @pytest.mark.asyncio
 class TestFetchPurchasesWithoutUnderlag:
-  async def test_returns_purchases_nothing_has_booked(self, world: World) -> None:
-    tx_id = await world.tx()
-    out = await world.fetch()
-    assert len(out) == 1
-    assert out[0]["id"] == tx_id
-    assert out[0] == {
-      "id": tx_id,
-      "company_id": str(world.company),
-      "date": "2026-08-04",
-      "description": "Elgiganten",
-      "merchant_name": "Elgiganten",
-      "amount": Decimal(-21639),
-      "currency": "SEK",
-      "amount_sek": None,
-      "exchange_rate": None,
-      "journal_entry_id": None,
-    }
+  async def test_is_what_open_bank_rows_answers(self, world: World) -> None:
+    tx_id = await world.tx(import_source="stripe")
+    assert await world.fetch() == [
+      {
+        "id": tx_id,
+        "company_id": str(world.company),
+        "date": "2026-08-04",
+        "description": "Elgiganten",
+        "merchant_name": "Elgiganten",
+        "amount": Decimal(-21639),
+        "currency": "SEK",
+        "amount_sek": None,
+        "exchange_rate": None,
+        "journal_entry_id": None,
+        "import_source": "stripe",
+      }
+    ]
 
-  async def test_skips_the_link_table_lookups_when_there_is_nothing_to_check(self, session: AsyncSession, world: World) -> None:
+  async def test_asks_the_view_for_outflows_with_no_document_newest_first_and_reads_nothing_else(self, session: AsyncSession, world: World) -> None:
     async with statements(session) as seen:
       assert await world.fetch() == []
-    assert [s for s in seen if "FROM transaction_voucher_links" in s or "_payments" in s] == []
+    reads = [s for s in seen if "FROM" in s]
+    assert len(reads) == 1
+    assert "FROM open_bank_rows" in reads[0]
+    # Newest first, then by id.
+    ids = sorted([await world.tx(), await world.tx(), await world.tx()])
+    newest = await world.tx(date=date(2026, 8, 5))
+    assert [p["id"] for p in await world.fetch()] == [newest, *ids]
+
+  # it.each: 23:30 UTC is already the next day in Stockholm, in summer (UTC+2) and in winter (UTC+1) (accounted#18).
+  @pytest.mark.parametrize(
+    ("instant", "since"),
+    [
+      (datetime(2026, 7, 1, 23, 30, tzinfo=UTC), date(2026, 4, 2)),
+      (datetime(2026, 1, 15, 23, 30, tzinfo=UTC), date(2025, 10, 16)),
+    ],
+    ids=["summer", "winter"],
+  )
+  async def test_a_three_month_lookback_reads_from_the_swedish_day(self, world: World, instant: datetime, since: date) -> None:
+    first = await world.tx(date=since)
+    await world.tx(date=since - timedelta(days=1))
+    assert [p["id"] for p in await world.fetch(now=instant, lookback_months=3)] == [first]
+
+  # Not in the TS files at head: the booked shapes, on real rows.
 
   async def test_excludes_a_transaction_bulk_booked_through_a_voucher_link(self, world: World) -> None:
     # Many transactions, one verifikat: journal_entry_id stays null on every one of them, so the column filter lets
@@ -111,14 +140,13 @@ class TestFetchPurchasesWithoutUnderlag:
     await world.link("transaction_voucher_links", b)
     assert [p["id"] for p in await world.fetch()] == [a, c]
 
-  async def test_excludes_a_row_that_already_carries_a_journal_entry(self, world: World) -> None:
-    # Belt and braces: the query filters this out, but the predicate is what the page trusts and it must agree.
-    je = uuid4()
-    tx_id = await world.tx(journal_entry_id=je)
-    assert await world.fetch() == []
-    assert module.is_transaction_booked({"id": tx_id, "journal_entry_id": str(je)}, [], []) is True
-
-  # Not in the TS file: the column filter and the link scope.
+  async def test_excludes_a_posted_booking_and_keeps_a_row_left_on_a_reversed_one(self, session: AsyncSession, world: World) -> None:
+    posted, storno_left = await world.voucher(), await world.voucher()
+    async with replica(session):
+      await session.execute(text("UPDATE journal_entries SET status = 'reversed' WHERE id = :id"), {"id": storno_left})
+    await world.tx(journal_entry_id=posted)
+    stale = await world.tx(journal_entry_id=storno_left)
+    assert [(p["id"], p["journal_entry_id"]) for p in await world.fetch()] == [(stale, str(storno_left))]
 
   async def test_the_column_filter_leaves_out_documented_ignored_private_inflows_and_old_rows(self, session: AsyncSession, user: User, world: World) -> None:
     keep_untriaged = await world.tx(date=date(2026, 8, 3))
@@ -135,26 +163,3 @@ class TestFetchPurchasesWithoutUnderlag:
     assert [p["id"] for p in await world.fetch()] == [keep_untriaged, keep_business, keep_edge]
     # A floor turns into `amount < -floor`; the lookback is in months.
     assert [p["id"] for p in await world.fetch(min_amount_sek=1, lookback_months=6)] == [keep_untriaged]
-
-  async def test_a_link_row_of_another_company_does_not_book_the_row(self, session: AsyncSession, user: User, world: World) -> None:
-    tx_id = await world.tx()
-    other = await make_company(session, user, name="Other AB", active=False)
-    await world.link("transaction_voucher_links", tx_id, company=other)
-    assert [p["id"] for p in await world.fetch()] == [tx_id]
-
-
-class TestLookbackSince:
-  """`new Date(); setMonth(getMonth() - n)`: V8 keeps the day of month and rolls an overflow forward."""
-
-  def test_twelve_months_back_keeps_the_day(self) -> None:
-    assert lookback_since(datetime(2026, 11, 19, 12, tzinfo=UTC), 12) == "2025-11-19"
-
-  def test_an_overflowing_day_rolls_into_the_next_month(self) -> None:
-    assert lookback_since(datetime(2026, 3, 31, tzinfo=UTC), 1) == "2026-03-03"
-    assert lookback_since(datetime(2028, 2, 29, tzinfo=UTC), 12) == "2027-03-01"
-    assert lookback_since(datetime(2026, 5, 31, tzinfo=UTC), 6) == "2025-12-01"
-
-  def test_crosses_year_boundaries_both_ways(self) -> None:
-    assert lookback_since(datetime(2026, 1, 15, tzinfo=UTC), 1) == "2025-12-15"
-    assert lookback_since(datetime(2026, 1, 15, tzinfo=UTC), -12) == "2027-01-15"
-    assert lookback_since(datetime(2026, 1, 15, tzinfo=UTC), 0) == "2026-01-15"

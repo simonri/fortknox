@@ -189,10 +189,6 @@ class TestFindPatterns:
   def test_needs_enough_history(self) -> None:
     assert find_patterns(history(transactions=subscription_rows(monthly("2026-10", 2))), TODAY) == []
 
-  @pytest.mark.xfail(
-    strict=True,
-    reason="api.expenses.receipt_hunt.select.can_have_email_receipt is at the old pin (no lone-utb or bare skatt words): select.ts delta, purchasing.delta.09",
-  )
   def test_leaves_out_salary_and_tax_which_have_no_document_to_expect(self) -> None:
     rows = [
       *subscription_rows(monthly("2026-09", 8, 25), description="Löneutbetalning"),

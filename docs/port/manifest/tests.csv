@@ -3642,8 +3642,8 @@ src/lib/measures/__tests__/refusals.test.ts,test,reports,18,149,todo,
 src/lib/mileage/__tests__/counter-accounts.test.ts,test,purchasing,8,59,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_mileage_counter_accounts.py; cases 8/8
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
 src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
-src/lib/mileage/__tests__/mileage-service.engine-input.test.ts,test,purchasing,4,271,todo,
-src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,24,576,delta,delta b0b481b9d..f55bc8614: +127/-0; services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
+src/lib/mileage/__tests__/mileage-service.engine-input.test.ts,test,purchasing,4,271,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_mileage_service_engine_input.py; cases 4/4
+src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,24,576,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_mileage_service.py; cases 24/24
 src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
 src/lib/modules/__tests__/boundary.test.ts,test,tenancy,2,138,replaced,"the TS src/lib import-graph ratchet is not ported; its rules (kernel->block, undeclared block->block, platform->ledger kernel, pinned composition seams) move to the FOLLOWUPS tooling module boundary ratchet over Python imports and api.companies.modules.manifest; cases 0/2 (DECISIONS tenancy.api.06)"
 src/lib/modules/__tests__/capabilities.test.ts,test,tenancy,58,806,done,services/api/src/api/tests/tenancy/test_module_capabilities.py (pure cases plus the loader against real Postgres; the commitments rollout faked over the platform stub); cases 58/58
@@ -4097,24 +4097,24 @@ src/lib/questions/__tests__/operations.test.ts,test,agent,29,578,todo,
 src/lib/questions/__tests__/reply-reader.test.ts,test,agent,27,427,todo,
 src/lib/rate-limits/__tests__/agent.test.ts,test,platform,7,62,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
 src/lib/rate-limits/__tests__/inbox.test.ts,test,platform,5,59,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
-src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,122,delta,delta b0b481b9d..f55bc8614: +1/-0; services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
-src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,31,741,delta,delta b0b481b9d..f55bc8614: +515/-9; services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
-src/lib/receipt-hunt/__tests__/candidate-sek-floor.test.ts,test,purchasing,6,170,todo,
-src/lib/receipt-hunt/__tests__/candidate-window.test.ts,test,purchasing,1,29,todo,
+src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,122,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
+src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,31,741,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 31/31
+src/lib/receipt-hunt/__tests__/candidate-sek-floor.test.ts,test,purchasing,6,170,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_candidates.py; cases 6/6
+src/lib/receipt-hunt/__tests__/candidate-window.test.ts,test,purchasing,1,29,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_candidates.py; cases 1/1 (it.each of 2)
 src/lib/receipt-hunt/__tests__/company-portals.test.ts,test,purchasing,18,154,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_company_portals.py; cases 18/18
-src/lib/receipt-hunt/__tests__/document-claims-many-documents.test.ts,test,purchasing,1,38,todo,
-src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,12,137,delta,delta b0b481b9d..f55bc8614: +91/-2; services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
+src/lib/receipt-hunt/__tests__/document-claims-many-documents.test.ts,test,purchasing,1,38,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_document_claims.py; cases 1/1 (one bound statement instead of split requests)
+src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,12,137,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_document_claims.py; cases 12/12
 src/lib/receipt-hunt/__tests__/fx.test.ts,test,purchasing,10,113,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
-src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,purchasing,2,97,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/purchasing/test_receipt_hunt_hunt_mail.py; cases 2/2
-src/lib/receipt-hunt/__tests__/hunt.test.ts,test,purchasing,5,147,delta,delta b0b481b9d..f55bc8614: +15/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 4/4
-src/lib/receipt-hunt/__tests__/ingest-arrival.test.ts,test,purchasing,3,109,todo,
+src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,purchasing,2,97,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_hunt_mail.py; cases 2/2
+src/lib/receipt-hunt/__tests__/hunt.test.ts,test,purchasing,5,147,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 5/5 (agent's scoreUnderlagCandidates and getRiskLevel faked with their TS behavior in purchasing_fakes while stubbed)
+src/lib/receipt-hunt/__tests__/ingest-arrival.test.ts,test,purchasing,3,109,done,at f55bc8614 (purchasing.delta.09): services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 3/3 (TestHuntedMailArrivals)
 src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
 src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,20,230,delta,delta b0b481b9d..f55bc8614: +60/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,12,106,delta,delta b0b481b9d..f55bc8614: +23/-2; services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
 src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,purchasing,1,30,todo,
 src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasing,2,56,todo,
 src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,44,502,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
-src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,purchasing,7,248,todo,
+src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,purchasing,7,248,done,ported early by purchasing.delta.09: services/api/src/api/tests/purchasing/test_receipt_hunt_underlag_elsewhere.py; cases 7/7
 src/lib/reconciliation/__tests__/account-links.test.ts,test,reconciliation,4,33,done,apps/web/src/lib/reconciliation/account-links.test.ts; cases 4/4
 src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,65,1616,done,"delta b0b481b9d..f55bc8614: +994/-36; cases 65/65 (services/api/src/api/tests/reconciliation/test_actions.py): 55 run whole at the pin since reconciliation.delta.04, 1 in part (who decided an ignore: behind_pin on ignore.ts, banking.delta.18), 9 needs_stub evaluate_skattekonto_link (skatteverket.api.06); plus 1 own case (a dry-run refusal keeps only the rows linked when it was checked)"
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,8,123,done,"delta b0b481b9d..f55bc8614: +12/-0; cases 8/8 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
