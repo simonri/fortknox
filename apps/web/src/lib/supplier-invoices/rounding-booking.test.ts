@@ -18,7 +18,7 @@ const form: SupplierInvoiceFormData = {
   currency: "SEK",
   exchange_rate: "",
   reverse_charge: false,
-  reverse_charge_kind: "",
+  reverse_charge_kind: "eu_services",
   payment_reference: "",
   notes: "",
   payer: "unpaid",

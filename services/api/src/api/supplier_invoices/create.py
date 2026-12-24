@@ -5,8 +5,8 @@ The one implementation behind every door that creates one from a request body (t
 route). Returns a result instead of an HTTP response so the doors keep their own error envelopes while sharing the
 codes. Owner functions are called through their modules so a test can stand in for them, as the TS tests mocked them.
 
-At f55bc8614 (purchasing.delta.10) but for what purchasing.delta.11 brings: issuing a self-billing invoice, an underlag
-released by a credit, the payee check at registration, the superseded staged conversions and the inbox decision log.
+At f55bc8614 (purchasing.delta.10) but for what purchasing.delta.11 brings: an underlag released by a credit, the payee
+check at registration, the superseded staged conversions and the inbox decision log.
 """
 
 import re
@@ -40,6 +40,7 @@ from api.bookkeeping.supplier_invoice_description import build_supplier_descript
 from api.bookkeeping.supplier_invoice_registration_lines import rate_for_stored_row_vat, supplier_invoice_reverse_charge_account_conflict
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
+from api.common.zod import js_trim
 from api.companies.accounting_method import SettingsRead, check_accounting_method
 from api.companies.entity_type import parse_entity_type
 from api.currency import supplier_invoice_rate
@@ -56,6 +57,8 @@ from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.due_date import resolve_supplier_invoice_due_date
 from api.supplier_invoices.duplicate_lookup import read_duplicate_number_holder
 from api.supplier_invoices.rows import insert_rows, update_rows
+from api.supplier_invoices.self_billing import archive as self_billing_archive
+from api.supplier_invoices.self_billing.snapshot import SelfBillingSnapshot, build_self_billing_snapshot
 from api.suppliers.default_dimensions import invoice_default_dimensions
 from api.vat import service as vat
 from api.vat.document_vat import allocate_document_vat
@@ -308,14 +311,18 @@ async def create_supplier_invoice(
     return kind_refusal
 
   # Självfaktura (crm#1367): only one we can make lawfully, under an agreement from the body or the supplier card (ML
-  # 2023:200 17 kap 15 § p.1). Issuing it (the snapshot, the number and the document) comes with purchasing.delta.11.
-  if body.get("is_self_billed"):
+  # 2023:200 17 kap 15 § p.1).
+  self_billed = body.get("is_self_billed") is True
+  self_billing_agreement_ref: str | None = None
+  if self_billed:
     unsupported = self_billing_unsupported_reason(body, reverse_charge, vat_treatment)
     if unsupported:
       return _fail("SI_SELF_BILL_UNSUPPORTED", {"reason": unsupported})
-    if not ((body.get("self_billing_agreement_ref") or "").strip() or (supplier.get("self_billing_agreement_ref") or "").strip()):
+    self_billing_agreement_ref = js_trim(body.get("self_billing_agreement_ref") or "") or js_trim(supplier.get("self_billing_agreement_ref") or "") or None
+    if self_billing_agreement_ref is None:
       return _fail("SI_SELF_BILL_AGREEMENT_MISSING", {"supplier_id": str(body["supplier_id"])})
-    return _invalid("is_self_billed is not supported yet")
+  # A self-billing invoice's number is the database's (assign_self_billing_number), never supplied.
+  supplier_invoice_number = None if self_billed else body.get("supplier_invoice_number")
 
   invoice_date = str(body["invoice_date"])
   due_date = resolve_supplier_invoice_due_date(body.get("due_date"), invoice_date, supplier.get("default_payment_terms"))
@@ -442,6 +449,28 @@ async def create_supplier_invoice(
   vat_amount = round_ore(vat_acc)
   total = supplier_invoice_payable_total(subtotal, vat_amount, reverse_charge)
 
+  # The parties as they are today, frozen on the row; checked before an ankomstnummer or a self-billing number is drawn.
+  self_billing_snapshot: SelfBillingSnapshot | None = None
+  if self_billing_agreement_ref is not None:
+    buyer, buyer_error = await _one(
+      session,
+      """SELECT company_name, org_number, vat_number, address_line1, address_line2, postal_code, city, country, self_billing_acceptance_text
+           FROM company_settings WHERE company_id = CAST(:c AS uuid)""",
+      c=company,
+    )
+    if buyer_error is not None or buyer is None:
+      log.error("self-billing: company settings read failed", error=db_message(buyer_error) if buyer_error is not None else "no settings row")
+      return _fail("SI_CREATE_FAILED", {"step": "self_billing_company"})
+    built = build_self_billing_snapshot(
+      supplier=supplier,
+      company=buyer,
+      agreement_ref=self_billing_agreement_ref,
+      charges_vat=any(to_double(it["vat_rate"]) > 0 or to_double(it["vat_amount"]) != 0 for it in items),
+    )
+    if built.snapshot is None:
+      return _fail("SI_SELF_BILL_PARTY_INCOMPLETE", {"missing": built.missing})
+    self_billing_snapshot = built.snapshot
+
   # A verifikat is posted now when the invoice books at registration (faktureringsmetoden, or an EU goods acquisition
   # under kontantmetoden), dated by supplier_invoice_registration_date, or a person paid (the utlägg verifikat, dated
   # invoice_date). Answer a locked date with a structured PERIOD_LOCKED; the triggers stay authoritative.
@@ -501,8 +530,8 @@ async def create_supplier_invoice(
         "id": "",
         # Drawn at registration; the builders read it only for line text.
         "arrival_number": None,
-        "supplier_invoice_number": body.get("supplier_invoice_number"),
-        "is_self_billed": False,
+        "supplier_invoice_number": supplier_invoice_number,
+        "is_self_billed": self_billed,
         **dated,
         "currency": fx.rate["currency"],
         "exchange_rate": fx.rate["exchangeRate"],
@@ -529,10 +558,10 @@ async def create_supplier_invoice(
       dry_run=True,
       preview={
         "supplier_id": str(body["supplier_id"]),
-        "supplier_invoice_number": body.get("supplier_invoice_number"),
-        "is_self_billed": False,
+        "supplier_invoice_number": supplier_invoice_number,
+        "is_self_billed": self_billed,
         "self_billing_number": None,
-        "self_billing_agreement_ref": None,
+        "self_billing_agreement_ref": self_billing_agreement_ref,
         "invoice_date": invoice_date,
         "due_date": due_date,
         "delivery_date": delivery_date,
@@ -602,7 +631,10 @@ async def create_supplier_invoice(
       "supplier_id": str(body["supplier_id"]),
       "document_id": document_id,
       "arrival_number": arrival_num,
-      "supplier_invoice_number": body.get("supplier_invoice_number"),
+      "supplier_invoice_number": supplier_invoice_number,
+      "is_self_billed": self_billed,
+      "self_billing_agreement_ref": self_billing_agreement_ref,
+      "self_billing_snapshot": self_billing_snapshot,
       "invoice_date": invoice_date,
       "due_date": due_date,
       "delivery_date": delivery_date,
@@ -791,10 +823,39 @@ async def create_supplier_invoice(
         }
       )
 
+  # The self-billing invoice's document: made from the stored row (its number came from the insert) and archived as the
+  # verifikat's underlag.
+  self_billing_document_id: str | None = None
+  if self_billing_snapshot is not None:
+    self_billing_document_id = await self_billing_archive.archive_self_billing_document(
+      session,
+      company_id,
+      user_id,
+      log,
+      supplier_invoice_id=invoice_id,
+      invoice={
+        "supplier_invoice_number": invoice["supplier_invoice_number"],
+        "invoice_date": invoice["invoice_date"],
+        "due_date": invoice["due_date"],
+        "delivery_date": invoice.get("delivery_date"),
+        "currency": invoice["currency"],
+        "subtotal": subtotal,
+        "vat_amount": vat_amount,
+        "total": total,
+        "is_credit_note": False,
+      },
+      items=items,
+      snapshot=self_billing_snapshot,
+      journal_entry_id=registration_journal_entry_id,
+    )
+    if self_billing_document_id is None:
+      warnings.append({**self_billing_archive.SELF_BILL_DOCUMENT_ARCHIVE_FAILED_WARNING})
+
   registered = {
     **invoice,
     "registration_journal_entry_id": registration_journal_entry_id,
     "payment_journal_entry_id": payment_journal_entry_id or invoice.get("payment_journal_entry_id"),
+    **({"document_id": self_billing_document_id} if self_billing_document_id else {}),
   }
 
   try:

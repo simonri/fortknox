@@ -10,8 +10,7 @@ moves to 'credited' with nothing left to pay; periodisering schedules on the ori
 inbox, the item's reading gives the date, number and document, the credit must be for the whole invoice, and the item
 is marked converted.
 
-At f55bc8614 (purchasing.delta.10) but for what purchasing.delta.11 brings: the credit note of a self-billing invoice as
-our own document, and the staged conversions the credit supersedes.
+At f55bc8614 (purchasing.delta.10) but for the staged conversions the credit supersedes, which purchasing.delta.11 brings.
 """
 
 import datetime as dt
@@ -46,6 +45,8 @@ from api.supplier_invoices import book_service
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.credit_note import SUPPLIER_CREDIT_NOTE_STATUS, build_supplier_credit_note_row, supplier_credit_note_number
 from api.supplier_invoices.rows import insert_rows, update_rows
+from api.supplier_invoices.self_billing import archive as self_billing_archive
+from api.supplier_invoices.self_billing.snapshot import credit_note_self_billing_snapshot
 from api.transactions.payments import signed_payment
 from api.vat import service as vat
 
@@ -131,6 +132,7 @@ _ORIGINAL = """
          si.vat_treatment, si.reverse_charge, si.reverse_charge_kind, si.remaining_amount,
          si.registration_journal_entry_id, si.payment_journal_entry_id, si.paid_at, si.paid_amount,
          si.is_credit_note, si.credited_invoice_id, si.arrival_number, si.default_dimensions,
+         si.is_self_billed, si.self_billing_agreement_ref, si.self_billing_snapshot,
          (SELECT json_build_object('id', s.id, 'name', s.name, 'supplier_type', s.supplier_type)
             FROM suppliers s WHERE s.id = si.supplier_id AND s.company_id = si.company_id) AS supplier,
          COALESCE((SELECT json_agg(i) FROM supplier_invoice_items i WHERE i.supplier_invoice_id = si.id), '[]'::json) AS items
@@ -283,6 +285,24 @@ async def credit_supplier_invoice(
   supplier = original.get("supplier")
   original_items: list[dict[str, Any]] = original.get("items") or []
 
+  # A self-billing invoice is credited by our own credit note: its number comes from the same series and Fortknox makes the
+  # document, so a supplier's number, document or inbox item has no place here (crm#1367).
+  self_billing: dict[str, Any] | None = None
+  if original.get("is_self_billed"):
+    if input_.get("supplier_credit_note_number") or input_.get("document_id") or input_.get("inbox_item_id"):
+      return OperationOutcome(ok=False, code="SI_SELF_BILL_UNSUPPORTED", details={"reason": "credit_input"})
+    snapshot = (
+      credit_note_self_billing_snapshot(
+        original.get("self_billing_snapshot"), {"number": original["supplier_invoice_number"], "invoice_date": original["invoice_date"]}
+      )
+      if original.get("supplier_invoice_number")
+      else None
+    )
+    if snapshot is None or not original.get("self_billing_agreement_ref"):
+      ctx.log.error("credit: the self-billing invoice has no readable snapshot", supplierInvoiceId=supplier_invoice_id)
+      return OperationOutcome(ok=False, code="SI_CREDIT_FAILED", details={"step": "self_billing_snapshot"})
+    self_billing = {"agreementRef": original["self_billing_agreement_ref"], "snapshot": snapshot}
+
   # The credit note in the inbox, when the credit comes from one.
   item: dict[str, Any] | None = None
   if input_.get("inbox_item_id"):
@@ -346,7 +366,8 @@ async def credit_supplier_invoice(
   supplier_number = input_.get("supplier_credit_note_number")
   if supplier_number is None:
     supplier_number = (reading or {}).get("creditNoteNumber")
-  credit_number = supplier_credit_note_number(original["supplier_invoice_number"], supplier_number)
+  # A self-billing credit note's number is drawn from the series on insert.
+  credit_number = None if self_billing is not None else supplier_credit_note_number(original["supplier_invoice_number"], supplier_number)
 
   # The document: given, else the inbox item's; it becomes the credit verifikat's underlag.
   document_id = input_.get("document_id") or (item or {}).get("document_id")
@@ -435,7 +456,7 @@ async def credit_supplier_invoice(
           "is_credit_note": True,
           "credited_invoice_id": original["id"],
           "document_id": document_id,
-          "is_self_billed": False,
+          "is_self_billed": self_billing is not None,
           "items": [{k: v for k, v in row.items() if k != "supplier_invoice_id"} for row in _credit_items_for("(new)", original_items)],
         },
         "original_id": original["id"],
@@ -494,6 +515,7 @@ async def credit_supplier_invoice(
       date=credit_date,
       supplier_credit_note_number_=credit_number,
       document_id=document_id,
+      self_billing=self_billing,
     ),
   )
   if inserted.error is not None or inserted.first is None:
@@ -620,6 +642,35 @@ async def credit_supplier_invoice(
           "message_en": "The invoice was credited, but the credit note document could not be attached to the verifikat. Attach it under Bookkeeping.",
         }
       )
+
+  # A self-billing credit note's document: made from the stored row (its number came from the insert) and archived as the
+  # credit verifikat's underlag, or anchored at payment when no verifikat was posted.
+  if self_billing is not None:
+    archived_id = await self_billing_archive.archive_self_billing_document(
+      ctx.session,
+      company,
+      ctx.user_id,
+      ctx.log,
+      supplier_invoice_id=credit_note_id,
+      invoice={
+        "supplier_invoice_number": credit_note["supplier_invoice_number"],
+        "invoice_date": credit_note["invoice_date"],
+        "due_date": credit_note["due_date"],
+        "delivery_date": credit_note.get("delivery_date"),
+        "currency": credit_note["currency"],
+        "subtotal": credit_note["subtotal"],
+        "vat_amount": credit_note["vat_amount"],
+        "total": credit_note["total"],
+        "is_credit_note": True,
+      },
+      items=_credit_items_for(credit_note_id, original_items),
+      snapshot=self_billing["snapshot"],
+      journal_entry_id=journal_entry_id,
+    )
+    if archived_id is not None:
+      credit_note["document_id"] = archived_id
+    else:
+      warnings.append({**self_billing_archive.SELF_BILL_DOCUMENT_ARCHIVE_FAILED_WARNING})
 
   # Periodisering: stop the remaining months and storno the posted dissolutions.
   try:

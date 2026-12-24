@@ -18,10 +18,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from api.accounts.ops import attempt, db_message
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError, is_bookkeeping_error
+from api.bookkeeping.supplier_invoice_business_events import supplier_invoice_storno_business_event
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import UNDEFINED
@@ -293,9 +295,18 @@ async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: 
 
   reversal_entry_id: str | None = None
   if credit_note and credit_note.get("registration_journal_entry_id"):
+    credit_note_id = str(credit_note["id"])
     try:
+      # Through the posting port: while POSTING_EVENTS is on, the storno records ledger.storno of the credit note, dated
+      # the day it is undone.
       async with ctx.session.begin_nested():
-        reversal = await engine.reverse_entry(ctx.session, company, ctx.user_id, str(credit_note["registration_journal_entry_id"]))
+        reversal = await posting_port.reverse_journal_entry(
+          ctx.session,
+          company,
+          ctx.user_id,
+          entry_id=str(credit_note["registration_journal_entry_id"]),
+          event=lambda: supplier_invoice_storno_business_event(credit_note_id, today_iso_stockholm(), link_basis_columns("user_created")),
+        )
       reversal_entry_id = str(reversal["id"])
     except (CannotReverseNonPostedError, EntryAlreadyReversedError):
       pass  # already reversed (by hand or a concurrent uncredit): continue with the row cleanup

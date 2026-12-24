@@ -1,5 +1,6 @@
 """Port of src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts (6): the payment details a scanned
-invoice carries for its supplier, validated one by one and written only where the supplier lacks them.
+invoice carries for its supplier, read from its extraction and written only where the supplier lacks them. The validation
+of each detail moved to payments at f55bc8614 (src/lib/payments/__tests__/payment-details.test.ts).
 
 The TS queued the supplier select and asserted the update call; here the supplier is a row and the cases assert the
 row afterwards.
@@ -12,39 +13,14 @@ import pytest
 from api.models.user import User
 from api.supplier_invoices.payment_details_backfill import (
   backfill_supplier_payment_details,
-  clean_supplier_payment_details,
-  is_valid_bic,
-  is_valid_iban,
+  inbox_stated_payment_details,
   plan_supplier_payment_backfill,
 )
 from api.tests.purchasing.si_fakes import insert_supplier, rows
+from api.transactions.payments.payment_details import stated_payee_columns
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-
-class TestIsValidIban:
-  async def test_accepts_a_real_iban_with_or_without_spaces_and_rejects_a_misread_digit(self) -> None:
-    assert is_valid_iban("SE45 5000 0000 0583 9825 7466") is True
-    assert is_valid_iban("DE89370400440532013000") is True
-    assert is_valid_iban("SE4550000000058398257467") is False
-    assert is_valid_iban("991-2346") is False
-    assert is_valid_iban(None) is False
-
-
-class TestIsValidBic:
-  async def test_takes_8_or_11_characters_only(self) -> None:
-    assert is_valid_bic("ESSESESS") is True
-    assert is_valid_bic("DEUTDEFF500") is True
-    assert is_valid_bic("ESSE") is False
-
-
-class TestCleanSupplierPaymentDetails:
-  async def test_keeps_each_valid_detail_on_its_own_and_drops_the_invalid_ones(self) -> None:
-    details = {"bankgiro": "5050-1055", "plusgiro": "123-4", "iban": "SE45 5000 0000 0583 9825 7466", "bic": "essesess"}
-    assert clean_supplier_payment_details(details) == {"bankgiro": "5050-1055", "iban": "SE4550000000058398257466", "bic": "ESSESESS"}
-    assert clean_supplier_payment_details({"bankgiro": "12", "plusgiro": None}) == {}
-    assert clean_supplier_payment_details(None) == {}
 
 
 class TestPlanSupplierPaymentBackfill:
@@ -87,3 +63,25 @@ class TestBackfillSupplierPaymentDetails:
     other_company = UUID("00000000-0000-4000-8000-00000000abcd")
     assert await backfill_supplier_payment_details(session, other_company, supplier, {"bankgiro": "5050-1055"}) == {}
     assert (await payment_columns(session, supplier))["bankgiro"] is None
+
+
+class TestInboxStatedPaymentDetails:
+  async def test_reads_the_giro_iban_and_bic_an_extraction_states_for_its_supplier_and_nothing_else(self) -> None:
+    supplier = {"name": "Derome Bygg AB", "organizationNumber": "5566778899", "bankgiro": "9020-0007", "iban": "SE45 5000 0000 0583 9825 7466"}
+    assert inbox_stated_payment_details({"supplier": supplier, "invoice": {"invoiceNumber": "F-1"}}) == {
+      "bankgiro": "9020-0007",
+      "plusgiro": None,
+      "iban": "SE45 5000 0000 0583 9825 7466",
+      "bic": None,
+    }
+
+  async def test_is_none_when_the_extraction_states_no_payment_details_has_no_supplier_or_is_not_there(self) -> None:
+    assert inbox_stated_payment_details({"supplier": {"name": "Derome Bygg AB", "bankgiro": "  ", "plusgiro": 1234566}}) is None
+    assert inbox_stated_payment_details({"invoice": {"invoiceNumber": "F-1"}}) is None
+    assert inbox_stated_payment_details({"supplier": "Derome Bygg AB"}) is None
+    assert inbox_stated_payment_details(None) is None
+
+  async def test_leaves_validation_to_the_columns_a_misread_bankgiro_is_read_but_never_stored(self) -> None:
+    details = inbox_stated_payment_details({"supplier": {"bankgiro": "5050-1056", "plusgiro": "123456-6"}})
+    assert details == {"bankgiro": "5050-1056", "plusgiro": "123456-6", "iban": None, "bic": None}
+    assert stated_payee_columns(details) == {"payee_bankgiro": None, "payee_plusgiro": "123456-6", "payee_iban": None, "payee_bic": None}

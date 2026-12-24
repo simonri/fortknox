@@ -4588,8 +4588,8 @@ src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,37,326,don
 src/lib/supplier-invoices/__tests__/limited-deduction.test.ts,test,purchasing,24,333,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/limited-deduction.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 24/24; the API schema halves in services/api/src/api/tests/purchasing/test_supplier_invoice_editor_payload.py"
 src/lib/supplier-invoices/__tests__/list-search.test.ts,test,purchasing,14,91,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-search.test.ts (vitest); cases 14/14
 src/lib/supplier-invoices/__tests__/list-tabs.test.ts,test,purchasing,16,140,done,ported early by purchasing.delta.02: apps/web/src/lib/supplier-invoices/list-tabs.test.ts (vitest); cases 16/16
-src/lib/supplier-invoices/__tests__/manage.engine-input.test.ts,test,purchasing,5,211,todo,
-src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,67,delta,delta b0b481b9d..f55bc8614: +27/-33; services/api/src/api/tests/purchasing/test_supplier_payment_details_backfill.py; cases 6/6
+src/lib/supplier-invoices/__tests__/manage.engine-input.test.ts,test,purchasing,5,211,done,services/api/src/api/tests/purchasing/test_supplier_invoice_manage_engine_input.py; cases 5/5 at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,67,done,"services/api/src/api/tests/purchasing/test_supplier_payment_details_backfill.py; cases 6/6 at f55bc8614 (purchasing.delta.10); the IBAN, BIC and clean cases moved upstream to src/lib/payments/__tests__/payment-details.test.ts (banking.api.17), parity keeps them covered here"
 src/lib/supplier-invoices/__tests__/pending-registration.test.ts,test,purchasing,7,82,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/pending-registration.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 7/7"
 src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,purchasing,12,107,done,"apps/web/src/lib/supplier-invoices/planted-rows.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 12/12"
 src/lib/supplier-invoices/__tests__/reading-rows.test.ts,test,purchasing,81,1006,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/reading-rows.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 81/81"
@@ -4601,25 +4601,25 @@ src/lib/supplier-invoices/__tests__/released-underlag.test.ts,test,purchasing,32
 src/lib/supplier-invoices/__tests__/remembered-kind.test.ts,test,purchasing,5,40,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/remembered-kind.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 5/5"
 src/lib/supplier-invoices/__tests__/reported-status.test.ts,test,purchasing,17,137,done,ported early by purchasing.delta.03: cases 17/17 services/api/src/api/tests/purchasing/test_reported_status_lib.py
 src/lib/supplier-invoices/__tests__/reverse-charge-rate.test.ts,test,purchasing,6,48,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/reverse-charge-rate.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 6/6"
-src/lib/supplier-invoices/__tests__/reverse-charge-resolution.test.ts,test,purchasing,3,60,todo,
-src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,purchasing,7,122,delta,delta b0b481b9d..f55bc8614: +53/-7; apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4
-src/lib/supplier-invoices/__tests__/review-preview-matches-booking.test.ts,test,purchasing,3,174,todo,
-src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,133,delta,"delta b0b481b9d..f55bc8614: +10/-6; cases 3/3: payload half apps/web/src/lib/supplier-invoices/rounding-booking.test.ts, verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_rounding_booking.py, render half SupplierInvoiceReviewContent.test.tsx"
-src/lib/supplier-invoices/__tests__/self-billing-create.test.ts,test,purchasing,8,226,todo,
-src/lib/supplier-invoices/__tests__/self-billing-credit.test.ts,test,purchasing,3,147,todo,
+src/lib/supplier-invoices/__tests__/reverse-charge-resolution.test.ts,test,purchasing,3,60,done,services/api/src/api/tests/purchasing/test_supplier_invoice_reverse_charge_resolution.py; cases 3/3 (16 with the tables expanded) at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,purchasing,7,122,done,apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 7/7 at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/review-preview-matches-booking.test.ts,test,purchasing,3,174,done,"cases 3/3 at f55bc8614 (purchasing.delta.10), by language: verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_review_preview_booking.py, preview half apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest)"
+src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,133,done,"cases 3/3 at f55bc8614 (purchasing.delta.10), by language: payload half apps/web/src/lib/supplier-invoices/rounding-booking.test.ts (vitest), verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_rounding_booking.py, render half SupplierInvoiceReviewContent.test.tsx (vitest)"
+src/lib/supplier-invoices/__tests__/self-billing-create.test.ts,test,purchasing,8,226,done,services/api/src/api/tests/purchasing/test_self_billing_supplier_invoice.py; cases 8/8 at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/self-billing-credit.test.ts,test,purchasing,3,147,done,services/api/src/api/tests/purchasing/test_self_billing_supplier_invoice.py; cases 3/3 at f55bc8614 (purchasing.delta.10)
 src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,22,234,done,ported early by purchasing.delta.03: cases 22/22 services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; the chip words case in apps/web/src/lib/supplier-invoices/stages.test.ts
 src/lib/supplier-invoices/__tests__/standing-registration.test.ts,test,purchasing,7,82,todo,
-src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,8,160,delta,delta b0b481b9d..f55bc8614: +12/-0; apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 7/7
-src/lib/supplier-invoices/__tests__/supplier-invoice-rows-db.ts,test,purchasing,0,93,todo,
+src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,8,160,done,apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 8/8 at f55bc8614 (purchasing.delta.10)
+src/lib/supplier-invoices/__tests__/supplier-invoice-rows-db.ts,test,purchasing,0,93,replaced,a Supabase double answering supplier_invoices reads from in-memory rows; the Python suites insert real rows (tests/purchasing/si_fakes.py insert_si)
 src/lib/supplier-invoices/__tests__/to-pay.test.ts,test,purchasing,4,40,done,ported early by purchasing.delta.02: cases 5/5 apps/web/src/lib/supplier-invoices/to-pay.test.ts (vitest)
 src/lib/supplier-invoices/__tests__/total-first.test.ts,test,purchasing,31,295,done,"ported early by purchasing.delta.04: apps/web/src/lib/supplier-invoices/total-first.test.ts (vitest, at f55bc8614, purchasing.delta.04); cases 31/31"
-src/lib/supplier-invoices/__tests__/uncredit-credit-note.test.ts,test,purchasing,6,132,todo,
+src/lib/supplier-invoices/__tests__/uncredit-credit-note.test.ts,test,purchasing,6,132,done,services/api/src/api/tests/purchasing/test_supplier_uncredit_credit_note.py; cases 6/6 at f55bc8614 (purchasing.delta.10)
 src/lib/supplier-invoices/__tests__/uncredit-registered-again.test.ts,test,purchasing,3,86,todo,
 src/lib/supplier-invoices/__tests__/uncredit-registered-since.test.ts,test,purchasing,2,61,todo,
 src/lib/supplier-invoices/__tests__/uncredit-restore.test.ts,test,purchasing,8,114,todo,
 src/lib/supplier-invoices/__tests__/update-header.test.ts,test,purchasing,17,269,todo,
-src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,purchasing,7,101,todo,
-src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,purchasing,11,157,todo,
+src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,purchasing,7,101,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 7/7
+src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,purchasing,11,157,done,ported early by purchasing.delta.10: services/api/src/api/tests/purchasing/test_self_billing_document_lib.py; cases 11/11
 src/lib/suppliers/__tests__/archive-supplier.test.ts,test,parties,7,90,done,cases 7/7; services/api/src/api/tests/parties/test_supplier_commands.py
 src/lib/suppliers/__tests__/create-supplier.test.ts,test,parties,14,151,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02

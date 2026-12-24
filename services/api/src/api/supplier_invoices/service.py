@@ -41,15 +41,15 @@ async def backfill_supplier_payment_details(session: AsyncSession, company_id: U
 
 
 def is_valid_iban(raw: str | None) -> bool:
-  """src/lib/supplier-invoices/payment-details-backfill.ts isValidIban (api.supplier_invoices.payment_details_backfill)."""
-  from api.supplier_invoices.payment_details_backfill import is_valid_iban as impl
+  """src/lib/payments/payment-details.ts isValidIban (api.transactions.payments.payment_details)."""
+  from api.transactions.payments.payment_details import is_valid_iban as impl
 
   return impl(raw)
 
 
 def is_valid_bic(raw: str | None) -> bool:
-  """src/lib/supplier-invoices/payment-details-backfill.ts isValidBic (api.supplier_invoices.payment_details_backfill)."""
-  from api.supplier_invoices.payment_details_backfill import is_valid_bic as impl
+  """src/lib/payments/payment-details.ts isValidBic (api.transactions.payments.payment_details)."""
+  from api.transactions.payments.payment_details import is_valid_bic as impl
 
   return impl(raw)
 
