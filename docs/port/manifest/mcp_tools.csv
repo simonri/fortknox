@@ -203,15 +203,15 @@ gnubok_update_recurring_schedule,src/extensions/general/mcp-server/server.ts,inv
 gnubok_update_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_upload_document,src/extensions/general/mcp-server/server.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
 gnubok_validate_arsredovisning,src/extensions/general/mcp-server/server.ts,closing,,todo,
-gnubok_vat_close_check,src/extensions/general/mcp-server/server.ts,vat,,todo,
-gnubok_vat_declaration_status,src/extensions/general/mcp-server/server.ts,vat,,todo,
-gnubok_vat_declaration_submit,src/extensions/general/mcp-server/server.ts,vat,,todo,
-gnubok_vat_declaration_validate,src/extensions/general/mcp-server/server.ts,vat,,todo,
-gnubok_vat_review_widget,src/extensions/general/mcp-server/server.ts,vat,,todo,
+gnubok_vat_close_check,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
+gnubok_vat_declaration_status,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
+gnubok_vat_declaration_submit,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
+gnubok_vat_declaration_validate,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
+gnubok_vat_review_widget,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
 gnubok_year_end_readiness,src/extensions/general/mcp-server/server.ts,closing,,todo,
-gnubok_activate_accounts,src/lib/operations/accounts.ts,vat,,todo,
+gnubok_activate_accounts,src/lib/operations/accounts.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/accounts.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.06) over the chart of accounts (ledger's, ported) (RULINGS 14)"
 gnubok_create_account,src/lib/operations/accounts.ts,agent,,todo,
-gnubok_deactivate_accounts,src/lib/operations/accounts.ts,vat,,todo,
+gnubok_deactivate_accounts,src/lib/operations/accounts.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/accounts.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.06) over the chart of accounts (ledger's, ported) (RULINGS 14)"
 gnubok_delete_account,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_set_oss_account_countries,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_update_account,src/lib/operations/accounts.ts,agent,,todo,
@@ -478,14 +478,14 @@ gnubok_match_batch_allocate,src/lib/operations/transactions.ts,reconciliation,,t
 gnubok_explain_unexplained,src/lib/operations/unexplained.ts,agent,,todo,
 gnubok_get_unexplained,src/lib/operations/unexplained.ts,agent,,todo,
 gnubok_list_unexplained,src/lib/operations/unexplained.ts,agent,,todo,
-gnubok_mark_vat_check_reviewed,src/lib/operations/vat-check-reviews.ts,vat,,todo,
-gnubok_list_vat_filings,src/lib/operations/vat-filings.ts,vat,,todo,
-gnubok_mark_vat_period_filed,src/lib/operations/vat-filings.ts,vat,,todo,
-gnubok_unmark_vat_period_filed,src/lib/operations/vat-filings.ts,vat,,todo,
-gnubok_mark_not_momsredovisning,src/lib/operations/vat-momsredovisning-marks.ts,vat,,todo,
-gnubok_withdraw_not_momsredovisning,src/lib/operations/vat-momsredovisning-marks.ts,vat,,todo,
-gnubok_book_vat_settlement,src/lib/operations/vat-settlement.ts,vat,,todo,
-gnubok_get_vat_settlement_proposal,src/lib/operations/vat-settlement.ts,vat,,todo,
+gnubok_mark_vat_check_reviewed,src/lib/operations/vat-check-reviews.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-check-reviews.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) over api.vat.check_review_service (RULINGS 14)"
+gnubok_list_vat_filings,src/lib/operations/vat-filings.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-filings.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.11) over api.vat.filing_record_store and api.vat.filed_period_changes (RULINGS 14)"
+gnubok_mark_vat_period_filed,src/lib/operations/vat-filings.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-filings.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.11) over api.vat.filing_record_store and api.vat.filed_period_changes (RULINGS 14)"
+gnubok_unmark_vat_period_filed,src/lib/operations/vat-filings.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-filings.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.11) over api.vat.filing_record_store and api.vat.filed_period_changes (RULINGS 14)"
+gnubok_mark_not_momsredovisning,src/lib/operations/vat-momsredovisning-marks.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-momsredovisning-marks.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) over api.vat.momsredovisning_marks (RULINGS 14)"
+gnubok_withdraw_not_momsredovisning,src/lib/operations/vat-momsredovisning-marks.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-momsredovisning-marks.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) over api.vat.momsredovisning_marks (RULINGS 14)"
+gnubok_book_vat_settlement,src/lib/operations/vat-settlement.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-settlement.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.11) over reports' vat-settlement.ts and vat-settlement-booking.ts (reports.api.09) (RULINGS 14)"
+gnubok_get_vat_settlement_proposal,src/lib/operations/vat-settlement.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/vat-settlement.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.11) over reports' vat-settlement.ts and vat-settlement-booking.ts (reports.api.09) (RULINGS 14)"
 gnubok_book_webshop_day,src/lib/operations/webshop-orders.ts,webshops,,todo,
 gnubok_book_webshop_order,src/lib/operations/webshop-orders.ts,webshops,,todo,
 gnubok_get_oss_underlag,src/lib/operations/webshop-orders.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/webshop-orders.ts operations (agent, wave 6): defined in src/lib/operations/webshop-orders.ts (agent.api.23)"

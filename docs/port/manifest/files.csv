@@ -2505,8 +2505,8 @@ src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,api,338,tenancy,t
 src/app/api/v1/portfolio/overview/route.ts,route,api,309,tenancy,tenancy.api.02,done,"delta b0b481b9d..f55bc8614: +15/-30; services/api/src/api/teams/portfolio.py handle_portfolio_overview at the pin (scope.dormant, portfolio_row_to_wire with client_number); mounting under /api/v1 through withApiV1 (and its typed handles) is public_api's stub api.public_v1.service.with_api_v1"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,555,events,events.api.01,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,294,events,events.api.01,done,"POST /v1/webhook-deliveries/{id}/retry and /api/v1 alias (services/api/src/api/webhooks/endpoints.py retry_delivery, behind the public_v1.run_v1 stub; claim_v1_idempotency_key and v1_request_hash stubs); closed by events.delta.01 at f55bc8614"
-src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,todo,
-src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,todo,
+src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,done,services/api/src/api/tests/vat/test_validate_endpoint.py
+src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,done,services/api/src/api/vat/endpoints.py
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,api,75,parties,parties.api.04,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos)
 src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,todo,
@@ -10901,82 +10901,82 @@ src/lib/usage/paying.ts,lib,api,177,billing,billing.api.02,todo,
 src/lib/usage/requests.ts,lib,api,132,billing,billing.api.02,todo,
 src/lib/usage/summary.ts,lib,api,80,billing,billing.api.02,todo,
 src/lib/utils.ts,lib,api,281,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +72/-32; services/api/src/api/common/format.py (formatCurrency's currencyFractionDigits with stripIfInteger, formatKronor, formatRowAmount; isLedgerCurrency is the ledger stub api.currency.currency_utils.is_ledger_currency; swedishToday's date is todayIsoStockholm's, computed in place because importing api.common.dates there would cycle) and common/utils.py (toSingleLine); formatOrgNumber and utcDateStamp, removed upstream, stay while invoicing (bank_payment_qr, pdf_template) and tenancy (companies endpoints) call them (FOLLOWUPS), their parity fixtures the b0b481b9d recordings; parity tests/parity/platform; also web: apps/web/src/lib/utils.ts formatCurrency at the pin (currencyFractionDigits), its head cases in apps/web/src/lib/utils.test.ts"
-src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,todo,
-src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,505,vat,vat.api.01,todo,
-src/lib/vat/__tests__/check-review-service.test.ts,test,api,191,vat,vat.api.02,todo,
-src/lib/vat/__tests__/check-review-store.test.ts,test,api,112,vat,vat.api.02,todo,
-src/lib/vat/__tests__/check-reviews.test.ts,test,api,216,vat,vat.api.02,todo,
-src/lib/vat/__tests__/country-codes.test.ts,test,api,238,vat,vat.api.01,todo,
-src/lib/vat/__tests__/document-vat.test.ts,test,api,196,vat,vat.api.02,todo,
-src/lib/vat/__tests__/eu-countries.test.ts,test,api,23,vat,vat.api.01,todo,
-src/lib/vat/__tests__/filed-period-chain.test.ts,test,api,367,vat,vat.api.01,todo,
-src/lib/vat/__tests__/filed-period-changes.test.ts,test,api,461,vat,vat.api.02,todo,
-src/lib/vat/__tests__/filed-period-for-date.test.ts,test,api,103,vat,vat.api.02,todo,
-src/lib/vat/__tests__/filed-period-lock.test.ts,test,api,151,vat,vat.api.02,todo,
-src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,api,57,vat,vat.api.01,todo,
-src/lib/vat/__tests__/filing-record-store.test.ts,test,api,1262,vat,vat.api.01,todo,
-src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,api,107,vat,vat.api.01,todo,
-src/lib/vat/__tests__/filing-record.test.ts,test,api,240,vat,vat.api.01,todo,
-src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,api,149,vat,vat.api.02,todo,
-src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,api,110,vat,vat.api.02,todo,
-src/lib/vat/__tests__/landing-step.test.ts,test,api,30,vat,vat.api.02,todo,
-src/lib/vat/__tests__/moms-box-mapping.test.ts,test,api,207,vat,vat.api.01,todo,
-src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,api,295,vat,vat.api.02,todo,
-src/lib/vat/__tests__/moved-correction-vat.test.ts,test,api,124,vat,vat.api.02,todo,
-src/lib/vat/__tests__/oss-account-countries.test.ts,test,api,184,vat,vat.api.02,todo,
-src/lib/vat/__tests__/oss-accounts.test.ts,test,api,95,vat,vat.api.02,todo,
-src/lib/vat/__tests__/period-defaults.test.ts,test,api,121,vat,vat.api.01,todo,
-src/lib/vat/__tests__/period-selection-filed.test.ts,test,api,217,vat,vat.api.01,todo,
-src/lib/vat/__tests__/period-selection.test.ts,test,api,65,vat,vat.api.01,todo,
-src/lib/vat/__tests__/period-stepping.test.ts,test,api,40,vat,vat.api.01,todo,
-src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,api,35,vat,vat.api.02,todo,
-src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,api,185,vat,vat.api.02,todo,
-src/lib/vat/__tests__/reverse-charge-box.test.ts,test,api,244,vat,vat.api.02,todo,
-src/lib/vat/__tests__/seller-country.test.ts,test,api,227,vat,vat.api.03,todo,
-src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,api,259,vat,vat.api.01,todo,
-src/lib/vat/__tests__/vat-number.test.ts,test,api,87,vat,vat.api.01,todo,
-src/lib/vat/__tests__/vies-client.test.ts,test,api,268,vat,vat.api.01,todo,
-src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,api,301,vat,vat.api.03,todo,
-src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,api,106,vat,vat.api.03,todo,
-src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,api,387,vat,vat.api.03,todo,
-src/lib/vat/account-vat-box.ts,lib,api,117,vat,vat.api.01,todo,
-src/lib/vat/account-vat-treatment.ts,lib,api,310,vat,vat.api.01,todo,
-src/lib/vat/check-review-service.ts,lib,api,203,vat,vat.api.02,todo,
-src/lib/vat/check-review-store.ts,lib,api,119,vat,vat.api.02,todo,
-src/lib/vat/check-reviews.ts,lib,api,173,vat,vat.api.02,todo,
-src/lib/vat/country-codes.ts,lib,api,457,vat,vat.api.01,todo,
-src/lib/vat/document-vat.ts,lib,api,325,vat,vat.api.02,todo,
-src/lib/vat/eu-countries.ts,lib,api,72,vat,vat.api.01,todo,
-src/lib/vat/eu-trade.ts,lib,api,16,vat,vat.api.02,todo,
-src/lib/vat/filed-period-changes.ts,lib,api,491,vat,vat.api.02,todo,
-src/lib/vat/filed-period-for-date.ts,lib,api,81,vat,vat.api.02,todo,
-src/lib/vat/filed-period-lock.ts,lib,api,84,vat,vat.api.02,todo,
-src/lib/vat/filed-periods-reopened.ts,lib,api,46,vat,vat.api.01,todo,
-src/lib/vat/filing-record-store.ts,lib,api,753,vat,vat.api.01,todo,
-src/lib/vat/filing-record.ts,lib,api,242,vat,vat.api.01,todo,
-src/lib/vat/kontantmetod-cutoff-preflight.ts,lib,api,176,vat,vat.api.02,todo,
-src/lib/vat/kontantmetod-cutoff-vat-facts.ts,lib,api,120,vat,vat.api.02,todo,
-src/lib/vat/landing-step.ts,lib,api,19,vat,vat.api.02,todo,
-src/lib/vat/moms-box-mapping.ts,lib,api,324,vat,vat.api.01,todo,
-src/lib/vat/momsredovisning-marks.ts,lib,api,320,vat,vat.api.02,todo,
-src/lib/vat/moved-correction-vat.ts,lib,api,150,vat,vat.api.02,todo,
-src/lib/vat/oss-account-countries.ts,lib,api,213,vat,vat.api.02,todo,
-src/lib/vat/oss-accounts.ts,lib,api,120,vat,vat.api.02,todo,
-src/lib/vat/partly-settled-rest.ts,lib,api,40,vat,vat.api.02,todo,
-src/lib/vat/period-defaults.ts,lib,api,133,vat,vat.api.01,todo,
-src/lib/vat/period-selection.ts,lib,api,75,vat,vat.api.01,todo,
-src/lib/vat/purchase-category-vat-nature.ts,lib,api,195,vat,vat.api.02,todo,
-src/lib/vat/rc-basis-gap-classification.ts,lib,api,40,vat,vat.api.02,todo,
-src/lib/vat/rc-basis-supplier-default.ts,lib,api,225,vat,vat.api.02,todo,
-src/lib/vat/reverse-charge-box.ts,lib,api,366,vat,vat.api.02,todo,
-src/lib/vat/seller-country.ts,lib,api,322,vat,vat.api.03,todo,
-src/lib/vat/supplier-invoice-line-checks.ts,lib,api,178,vat,vat.api.01,todo,
-src/lib/vat/vat-number.ts,lib,api,60,vat,vat.api.01,todo,
-src/lib/vat/vat-rate-unit.ts,lib,api,21,vat,vat.api.01,todo,
-src/lib/vat/vies-client.ts,lib,api,194,vat,vat.api.01,todo,
-src/lib/vat/voucher-filed-period-warning.ts,lib,api,161,vat,vat.api.03,todo,
-src/lib/vat/voucher-rc-basis-twice-warning.ts,lib,api,69,vat,vat.api.03,todo,
-src/lib/vat/voucher-vat-impact.ts,lib,api,398,vat,vat.api.03,todo,
+src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,done,services/api/src/api/tests/vat/test_account_vat_box.py
+src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,505,vat,vat.api.01,done,services/api/src/api/tests/vat/test_account_vat_treatment.py
+src/lib/vat/__tests__/check-review-service.test.ts,test,api,191,vat,vat.api.02,done,services/api/src/api/tests/vat/test_check_review_service.py
+src/lib/vat/__tests__/check-review-store.test.ts,test,api,112,vat,vat.api.02,done,services/api/src/api/tests/vat/test_check_review_store.py
+src/lib/vat/__tests__/check-reviews.test.ts,test,api,216,vat,vat.api.02,done,services/api/src/api/tests/vat/test_check_reviews.py
+src/lib/vat/__tests__/country-codes.test.ts,test,api,238,vat,vat.api.01,done,services/api/src/api/tests/vat/test_country_codes.py
+src/lib/vat/__tests__/document-vat.test.ts,test,api,196,vat,vat.api.02,done,services/api/src/api/tests/vat/test_document_vat.py
+src/lib/vat/__tests__/eu-countries.test.ts,test,api,23,vat,vat.api.01,done,services/api/src/api/tests/vat/test_eu_countries.py
+src/lib/vat/__tests__/filed-period-chain.test.ts,test,api,367,vat,vat.api.01,done,services/api/src/api/tests/vat/test_filed_period_chain.py
+src/lib/vat/__tests__/filed-period-changes.test.ts,test,api,461,vat,vat.api.02,done,services/api/src/api/tests/vat/test_filed_period_changes.py
+src/lib/vat/__tests__/filed-period-for-date.test.ts,test,api,103,vat,vat.api.02,done,services/api/src/api/tests/vat/test_filed_period_for_date.py
+src/lib/vat/__tests__/filed-period-lock.test.ts,test,api,151,vat,vat.api.02,done,services/api/src/api/tests/vat/test_filed_period_lock.py
+src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,api,57,vat,vat.api.01,done,services/api/src/api/tests/vat/test_filed_periods_reopened.py
+src/lib/vat/__tests__/filing-record-store.test.ts,test,api,1262,vat,vat.api.01,done,services/api/src/api/tests/vat/test_filing_record_store.py
+src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,api,107,vat,vat.api.01,done,services/api/src/api/tests/vat/test_filing_record_store.py
+src/lib/vat/__tests__/filing-record.test.ts,test,api,240,vat,vat.api.01,done,services/api/src/api/tests/vat/test_filing_record.py
+src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,api,149,vat,vat.api.02,done,services/api/src/api/tests/vat/test_kontantmetod_cutoff_preflight.py
+src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,api,110,vat,vat.api.02,done,services/api/src/api/tests/vat/test_kontantmetod_cutoff_vat_facts.py
+src/lib/vat/__tests__/landing-step.test.ts,test,api,30,vat,vat.api.02,done,apps/web/src/lib/vat/landing-step.test.ts
+src/lib/vat/__tests__/moms-box-mapping.test.ts,test,api,207,vat,vat.api.01,done,services/api/src/api/tests/vat/test_moms_box_mapping.py
+src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,api,295,vat,vat.api.02,done,services/api/src/api/tests/vat/test_momsredovisning_marks.py
+src/lib/vat/__tests__/moved-correction-vat.test.ts,test,api,124,vat,vat.api.02,done,services/api/src/api/tests/vat/test_moved_correction_vat.py
+src/lib/vat/__tests__/oss-account-countries.test.ts,test,api,184,vat,vat.api.02,done,services/api/src/api/tests/vat/test_oss_account_countries.py
+src/lib/vat/__tests__/oss-accounts.test.ts,test,api,95,vat,vat.api.02,done,services/api/src/api/tests/vat/test_oss_accounts.py
+src/lib/vat/__tests__/period-defaults.test.ts,test,api,121,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_defaults.py
+src/lib/vat/__tests__/period-selection-filed.test.ts,test,api,217,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_selection.py
+src/lib/vat/__tests__/period-selection.test.ts,test,api,65,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_selection.py
+src/lib/vat/__tests__/period-stepping.test.ts,test,api,40,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_defaults.py
+src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,api,35,vat,vat.api.02,done,services/api/src/api/tests/vat/test_purchase_category_vat_nature.py
+src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,api,185,vat,vat.api.02,done,services/api/src/api/tests/vat/test_rc_basis_supplier_default.py and apps/web/src/lib/vat/rc-basis-gap-classification.test.ts
+src/lib/vat/__tests__/reverse-charge-box.test.ts,test,api,244,vat,vat.api.02,done,services/api/src/api/tests/vat/test_reverse_charge_box.py
+src/lib/vat/__tests__/seller-country.test.ts,test,api,227,vat,vat.api.03,done,services/api/src/api/tests/vat/test_seller_country.py; also web: apps/web/src/lib/vat/seller-country.test.ts
+src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,api,259,vat,vat.api.01,done,services/api/src/api/tests/vat/test_supplier_invoice_line_checks.py
+src/lib/vat/__tests__/vat-number.test.ts,test,api,87,vat,vat.api.01,done,services/api/src/api/tests/vat/test_vat_number.py
+src/lib/vat/__tests__/vies-client.test.ts,test,api,268,vat,vat.api.01,done,services/api/src/api/tests/vat/test_vies_client.py
+src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,api,301,vat,vat.api.03,done,services/api/src/api/tests/vat/test_voucher_filed_period_warning.py
+src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,api,106,vat,vat.api.03,done,services/api/src/api/tests/vat/test_voucher_rc_basis_twice_warning.py
+src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,api,387,vat,vat.api.03,done,services/api/src/api/tests/vat/test_voucher_vat_impact.py
+src/lib/vat/account-vat-box.ts,lib,api,117,vat,vat.api.01,done,services/api/src/api/vat/account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.ts
+src/lib/vat/account-vat-treatment.ts,lib,api,310,vat,vat.api.01,done,services/api/src/api/vat/account_vat_treatment.py; also web: apps/web/src/lib/vat/account-vat-treatment.ts (already the f55bc8614 text)
+src/lib/vat/check-review-service.ts,lib,api,203,vat,vat.api.02,done,services/api/src/api/vat/check_review_service.py
+src/lib/vat/check-review-store.ts,lib,api,119,vat,vat.api.02,done,services/api/src/api/vat/check_review_store.py (rows: vat/repository.py VatCheckReviewRepository)
+src/lib/vat/check-reviews.ts,lib,api,173,vat,vat.api.02,done,services/api/src/api/vat/check_reviews.py
+src/lib/vat/country-codes.ts,lib,api,457,vat,vat.api.01,done,"services/api/src/api/vat/country_codes.py and services/api/src/api/vat/printed_country_names.json (the Intl.DisplayNames names, recorded by docs/port/tools/parity/record_vat.py); also web: apps/web/src/lib/vat/country-codes.ts, which alone has getCountryOptions (Intl.Collator, forms only)"
+src/lib/vat/document-vat.ts,lib,api,325,vat,vat.api.02,done,services/api/src/api/vat/document_vat.py
+src/lib/vat/eu-countries.ts,lib,api,72,vat,vat.api.01,done,services/api/src/api/vat/eu_countries.py; also web: apps/web/src/lib/vat/eu-countries.ts
+src/lib/vat/eu-trade.ts,lib,api,16,vat,vat.api.02,replaced,a re-export for doors that hold a declaration: they import has_eu_trade and helarsmoms_has_eu_trade from api.reports.service
+src/lib/vat/filed-period-changes.ts,lib,api,491,vat,vat.api.02,done,services/api/src/api/vat/filed_period_changes.py + filed_period_changes_repository.py; VatFilingChangeSchema: vat/schemas.py
+src/lib/vat/filed-period-for-date.ts,lib,api,81,vat,vat.api.02,done,services/api/src/api/vat/filed_period_for_date.py
+src/lib/vat/filed-period-lock.ts,lib,api,84,vat,vat.api.02,done,services/api/src/api/vat/filed_period_lock.py
+src/lib/vat/filed-periods-reopened.ts,lib,api,46,vat,vat.api.01,done,services/api/src/api/vat/service.py filed_vat_periods_reopened_by (tenancy.delta.02)
+src/lib/vat/filing-record-store.ts,lib,api,753,vat,vat.api.01,done,services/api/src/api/vat/filing_record_store.py over repository.py and filing_settings_repository.py
+src/lib/vat/filing-record.ts,lib,api,242,vat,vat.api.01,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
+src/lib/vat/kontantmetod-cutoff-preflight.ts,lib,api,176,vat,vat.api.02,done,services/api/src/api/vat/kontantmetod_cutoff_preflight.py
+src/lib/vat/kontantmetod-cutoff-vat-facts.ts,lib,api,120,vat,vat.api.02,done,services/api/src/api/vat/kontantmetod_cutoff_vat_facts.py
+src/lib/vat/landing-step.ts,lib,api,19,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/landing-step.ts
+src/lib/vat/moms-box-mapping.ts,lib,api,324,vat,vat.api.01,done,services/api/src/api/vat/moms_box_mapping.py; also web: apps/web/src/lib/vat/moms-box-mapping.ts (the f55bc8614 text)
+src/lib/vat/momsredovisning-marks.ts,lib,api,320,vat,vat.api.02,done,services/api/src/api/vat/momsredovisning_marks.py; reads and writes in repository.py (VatMomsredovisningMarkRepository); VAT_MARK_NOT_READY not ported (DECISIONS)
+src/lib/vat/moved-correction-vat.ts,lib,api,150,vat,vat.api.02,done,services/api/src/api/vat/moved_correction_vat.py
+src/lib/vat/oss-account-countries.ts,lib,api,213,vat,vat.api.02,done,services/api/src/api/vat/oss_account_countries.py; reads and writes in repository.py (OssAccountRepository)
+src/lib/vat/oss-accounts.ts,lib,api,120,vat,vat.api.02,done,services/api/src/api/vat/oss_accounts.py
+src/lib/vat/partly-settled-rest.ts,lib,api,40,vat,vat.api.02,done,"web only (every importer is a component): apps/web/src/lib/vat/partly-settled-rest.ts, with its own test; its cases on built proposals are in reports' vat-settlement-match.test.ts"
+src/lib/vat/period-defaults.ts,lib,api,133,vat,vat.api.01,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); its web readers copy the TS with reports' web chunks
+src/lib/vat/period-selection.ts,lib,api,75,vat,vat.api.01,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
+src/lib/vat/purchase-category-vat-nature.ts,lib,api,195,vat,vat.api.02,done,services/api/src/api/vat/purchase_category_vat_nature.py
+src/lib/vat/rc-basis-gap-classification.ts,lib,api,40,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/rc-basis-gap-classification.ts
+src/lib/vat/rc-basis-supplier-default.ts,lib,api,225,vat,vat.api.02,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list
+src/lib/vat/reverse-charge-box.ts,lib,api,366,vat,vat.api.02,done,"services/api/src/api/vat/reverse_charge_box.py (ported whole by banking.delta.17, compared with the TS)"
+src/lib/vat/seller-country.ts,lib,api,322,vat,vat.api.03,done,"services/api/src/api/vat/seller_country.py (ported ahead by banking.delta.17, held to the TS by tests/parity/vat/test_parity_seller_country.py); also web: apps/web/src/lib/vat/seller-country.ts"
+src/lib/vat/supplier-invoice-line-checks.ts,lib,api,178,vat,vat.api.01,done,"services/api/src/api/vat/supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.ts (isForeignSupplierType comes with port/purchasing's purchasing.delta.04, which holds the f55bc8614 text)"
+src/lib/vat/vat-number.ts,lib,api,60,vat,vat.api.01,done,services/api/src/api/vat/vat_number.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/vat-number.ts (whole file)
+src/lib/vat/vat-rate-unit.ts,lib,api,21,vat,vat.api.01,done,services/api/src/api/vat/vat_rate_unit.py; also web: apps/web/src/lib/vat/vat-rate-unit.ts
+src/lib/vat/vies-client.ts,lib,api,194,vat,vat.api.01,done,services/api/src/api/vat/vies_client.py (re-exported by api.vat.service)
+src/lib/vat/voucher-filed-period-warning.ts,lib,api,161,vat,vat.api.03,done,services/api/src/api/vat/voucher_filed_period_warning.py
+src/lib/vat/voucher-rc-basis-twice-warning.ts,lib,api,69,vat,vat.api.03,done,services/api/src/api/vat/voucher_rc_basis_twice_warning.py (its rule rcBasisCountedTwice is reports.api.07's stub api.reports.rc_basis_gaps)
+src/lib/vat/voucher-vat-impact.ts,lib,api,398,vat,vat.api.03,done,ported early by vat.api.02 part 2 (moved-correction-vat.ts reads it): services/api/src/api/vat/voucher_vat_impact.py (whole file)
 src/lib/vendor-logos/__tests__/collect.test.ts,test,api,177,parties,parties.api.04,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
 src/lib/vendor-logos/__tests__/domain.test.ts,test,api,71,parties,parties.api.04,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
 src/lib/vendor-logos/__tests__/excluded.test.ts,test,api,75,parties,parties.api.04,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
@@ -11562,8 +11562,8 @@ tests/ledger-fake-db.ts,doc,knowledge,455,platform,platform.knowledge.03,replace
 tests/markup-text.ts,doc,knowledge,25,platform,platform.knowledge.03,done,"apps/web/src/lib/markup-text.ts (markupTexts, markupText, split on '<' as the TS); 0 original test cases, checked by apps/web/src/lib/markup-text.test.ts"
 tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/pdf_text.py pdf_text_strings (JS regex semantics kept: ASCII \b, `.` stops at CR/LF, odd hex nibble dropped); services/api/src/api/tests/platform/test_pdf_text_helper.py 9 cases recorded from the TS helper in Node; for WeasyPrint output the text path is pypdfium2 (PLAN 4.6)"
 tests/pg/__tests__/parallel.test.ts,test,api,90,platform,platform.knowledge.03,replaced,"cases 0/9: tests of tests/pg/parallel.ts, whose subject is replaced by services/api/src/api/tests/fixtures/database.py: workerCount is xdist -n, withDatabase/databaseOf are _url, claimSlot is unneeded (xdist worker_id is fixed per process), runInBaseDatabase is unneeded (no pg_cron in the pgvector image, every worker database is a full copy)"
-tests/pg/account-default-vat-rate.pg.test.ts,pg_test,api,176,vat,vat.tests.02,todo,
-tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,api,157,vat,vat.tests.02,todo,
+tests/pg/account-default-vat-rate.pg.test.ts,pg_test,api,176,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_account_default_vat_rate.py
+tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,api,157,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_account_default_vat_treatment.py
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure); ledger.delta.02: comment dashes only, nothing to port"
 tests/pg/account-erasure.pg.test.ts,pg_test,api,804,platform,platform.tests.01,done,"delta b0b481b9d..f55bc8614: +213/-8; services/api/src/api/tests/integrity/test_pg_account_erasure.py at the pin; cases 5/6 (5 run: the FK ratchet over FKs to public.users with Accounted's ERASED/RETAINED/DELETED_FOR_USER lists as at the pin (brought there with the schema chunks: company_formations, payment_signers, the retained K3/attest/collections/payment-order columns, extension_toggles/cost_centers/projects gone), the erase_user_personal_data reach check, both behavioural cases through api.common.account_erasure.anonymize_user_account (extension_toggles no longer seeded), and the new PSU-ID erasure case (bank_connection_psus, payment_batch_psus); auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
@@ -11725,7 +11725,7 @@ tests/pg/collections-rebook.pg.test.ts,pg_test,api,277,platform,platform.tests.0
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,api,220,bookkeeping,bookkeeping.tests.04,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,api,63,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
 tests/pg/commitments-and-holdings.pg.test.ts,pg_test,api,269,corporate,corporate.tests.01,todo,
-tests/pg/committed-at-preservation.pg.test.ts,pg_test,api,282,vat,vat.tests.01,todo,
+tests/pg/committed-at-preservation.pg.test.ts,pg_test,api,282,vat,vat.tests.01,done,services/api/src/api/tests/integrity/test_pg_committed_at_preservation.py
 tests/pg/community-feedback.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-feedback.sql,doc,knowledge,141,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_community_feedback.py (the scenario of tests/pg/community-feedback.pg.test.ts)
 tests/pg/community-publishing.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
@@ -12275,20 +12275,20 @@ tests/pg/usage-statements.pg.test.ts,pg_test,api,155,platform,platform.tests.12,
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,done,"services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run: one payslip line per claim, tenant-scoped composite FK, ON DELETE RESTRICT on booked and draft runs; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)"
 tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,api,135,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_liability_remeasure.py; cases 4/4; the DELETE grant half of the member case dropped under PLAN 4.1 step 4
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,api,76,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_year_basis_default.py; cases 3/3; the replay runs the baseline's own statement
-tests/pg/vat-check-reviews.pg.test.ts,pg_test,api,159,vat,vat.tests.02,todo,
+tests/pg/vat-check-reviews.pg.test.ts,pg_test,api,159,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_check_reviews.py
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,api,475,reports,reports.tests.02,todo,
-tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,todo,
-tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,api,115,vat,vat.tests.02,todo,
-tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,api,124,vat,vat.tests.02,todo,
+tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
+tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,api,115,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_eu_trade_fiscal_years.py
+tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,api,124,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_filing_record_unique.py
 tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,api,1220,invoicing,invoicing.tests.06,todo,
-tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,api,215,vat,vat.tests.02,todo,
-tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,api,167,vat,vat.tests.02,todo,
+tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,api,215,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_momsredovisning_marks.py
+tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,api,167,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_net_shape_sales_base.py
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,api,391,reconciliation,reconciliation.tests.01,done,delta b0b481b9d..f55bc8614: +47/-14; services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 7/7 (6 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals and bookkeeping's record_kontantmetod_cutoff_link; the grants case keeps its one-signature half)
-tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,api,95,vat,vat.tests.02,todo,
+tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,api,95,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_settlement_live_unique.py
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,api,337,tax,tax.tests.01,todo,
-tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,api,352,vat,vat.tests.02,todo,
+tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,api,352,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_totals_carried_entries.py
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,api,282,closing,closing.tests.01,todo,
-tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,api,161,vat,vat.tests.02,todo,
+tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,api,161,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_totals_shape_pass.py
 tests/pg/vector-function-grants.pg.test.ts,pg_test,api,46,platform,platform.tests.12,dropped,"cases 0/3 (6 with the it.each); all assert EXECUTE grants for anon/authenticated/service_role/PUBLIC on match_documents and match_booking_templates, which Fortknox has no roles for (PLAN 4.1 step 4) and never created (both db_objects rows dropped, no caller)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,api,90,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 run (the server reads and writes, the domain and found-has-file CHECKs); dropped 2: the signed-in member and anon cases, both the 42501 of missing grants (PLAN 4.1 step 4; the table is not CompanyScoped and no route serves it to a member)"
 tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,api,428,bookkeeping,bookkeeping.tests.07,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_list_amount_sort.py; cases 10/12 (dropped: 2 EXECUTE grants cases)

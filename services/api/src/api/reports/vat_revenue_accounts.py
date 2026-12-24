@@ -24,3 +24,9 @@ def resolve_effective_vat_rate(row: Mapping[str, Any]) -> float | None:
   ({account_number, account_name, account_class?, default_vat_rate, default_vat_treatment}) at: an explicit momssats, then
   the configured treatment's rate, then number and name inference on class 3."""
   raise PortStub("src/lib/reports/vat-revenue-accounts.ts:resolveEffectiveVatRate")
+
+
+def infer_domestic_sales_rate(account_number: str, account_name: str) -> float | None:
+  """inferDomesticSalesRate: the rate of a BAS 30x1-30x3 account whose name states the same rate, vetoed by
+  api.vat.account_vat_treatment.NOT_DOMESTIC_SALE. Needed by vat.api.01 (tests/vat/test_account_vat_treatment.py)."""
+  raise PortStub("src/lib/reports/vat-revenue-accounts.ts:inferDomesticSalesRate")

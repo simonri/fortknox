@@ -943,3 +943,14 @@ async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: U
   for tenancy.delta.02 (PUT /settings)."""
 
   raise PortStub("src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches")
+
+
+async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """The `vat_invoice_deferral_shares(p_company_id)` RPC (db_objects: invoicing, python_service): the verifikat whose
+  interim lines the momsdeklaration reads as the sale a customer invoice deferred (29xx) or accrued (17xx) with moms
+  (crm#1919), one row per verifikat and revenue account: `journal_entry_id` (UUID), `target_account`, `share` (the part of
+  its 29xx lines) and `accrued_share` (of its 17xx lines), both Decimal to 12 decimals. Stub (PLAN 4.10) for vat.tests.01
+  (get_vat_declaration_totals)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("function:vat_invoice_deferral_shares")

@@ -314,6 +314,15 @@ VAT_INPUT_ACCOUNTS: list[str] = ["2640", "2641", "2642", "2645", "2646", "2647",
 VAT_SETTLEMENT_NET_ACCOUNTS: list[str] = ["2650", "1650"]
 
 
+async def resolve_period_dates(
+  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, fiscal_period_id: UUID | str | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts resolvePeriodDates: the ISO dates a VAT period covers, {start, end, source}; a
+  yearly one is the räkenskapsår ending in `year` (source "fiscal_period"), one not started only when nothing else ends
+  there. Stub (PLAN 4.10) for vat.api.01 (period-selection-filed.test.ts)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:resolvePeriodDates")
+
+
 def rutor_from_totals(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any] | None = None) -> dict[str, Any]:
   """src/lib/reports/vat-declaration.ts rutorFromTotals: the momsdeklaration rutor (ruta05 .. ruta49, each a number)
   from the per-account {debit, credit} totals get_vat_declaration_totals returns, each account read on its ACCOUNT_RUTA
@@ -393,6 +402,20 @@ def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
   """src/lib/reports/eu-trade.ts euTradeInRutor (re-exported by lib/vat/eu-trade.ts): the EU-trade boxes ({ruta, amount}) that carry
   an amount, {purchases (20, 21, 37), sales (35, 38, 39)}. Stub (PLAN 4.10) for tenancy.delta.02."""
   raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
+
+
+def has_eu_trade(rutor: dict[str, Any]) -> bool:
+  """src/lib/reports/eu-trade.ts hasEuTrade (behaving stub until reports.api.12, over eu_trade_in_rutor): True when any
+  EU-trade box carries an amount. For tax.api.01 (the nightly helårsmoms pass)."""
+  found = eu_trade_in_rutor(rutor)
+  return bool(found["purchases"] or found["sales"])
+
+
+def helarsmoms_has_eu_trade(setting: bool | None, books_show_eu_trade: bool) -> bool:
+  """src/lib/reports/eu-trade.ts helarsmomsHasEuTrade (behaving stub until reports.api.12): whether a helårsmoms period
+  has the earlier EU-trade due date: the company says it trades with other EU countries (vat_has_eu_trade), or the
+  räkenskapsår's own rutor show it. For tax.api.01 (the deadline schedule)."""
+  return setting is True or books_show_eu_trade
 
 
 async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:

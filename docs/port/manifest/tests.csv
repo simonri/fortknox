@@ -965,7 +965,7 @@ src/app/api/v1/companies/__tests__/route.test.ts,test,public_api,9,230,todo,
 src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
-src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
+src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,done,cases 10/10 (test_validate_endpoint.py)
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
@@ -4763,44 +4763,44 @@ src/lib/usage/__tests__/gate.test.ts,test,billing,21,234,todo,
 src/lib/usage/__tests__/kinds.test.ts,test,billing,13,89,todo,
 src/lib/usage/__tests__/paying.test.ts,test,billing,18,184,todo,
 src/lib/usage/__tests__/requests.test.ts,test,billing,5,103,todo,
-src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,todo,
-src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,45,505,todo,
-src/lib/vat/__tests__/check-review-service.test.ts,test,vat,9,191,todo,
-src/lib/vat/__tests__/check-review-store.test.ts,test,vat,4,112,todo,
-src/lib/vat/__tests__/check-reviews.test.ts,test,vat,14,216,todo,
-src/lib/vat/__tests__/country-codes.test.ts,test,vat,25,238,todo,
-src/lib/vat/__tests__/document-vat.test.ts,test,vat,19,196,todo,
-src/lib/vat/__tests__/eu-countries.test.ts,test,vat,3,23,todo,
-src/lib/vat/__tests__/filed-period-chain.test.ts,test,vat,20,367,todo,
-src/lib/vat/__tests__/filed-period-changes.test.ts,test,vat,22,461,todo,
-src/lib/vat/__tests__/filed-period-for-date.test.ts,test,vat,8,103,todo,
-src/lib/vat/__tests__/filed-period-lock.test.ts,test,vat,18,151,todo,
-src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,vat,2,57,todo,
-src/lib/vat/__tests__/filing-record-store.test.ts,test,vat,57,1262,todo,
-src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,vat,2,107,todo,
-src/lib/vat/__tests__/filing-record.test.ts,test,vat,18,240,todo,
-src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,vat,10,149,todo,
-src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,vat,5,110,todo,
-src/lib/vat/__tests__/landing-step.test.ts,test,vat,5,30,todo,
-src/lib/vat/__tests__/moms-box-mapping.test.ts,test,vat,18,207,todo,
-src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,vat,21,295,todo,
-src/lib/vat/__tests__/moved-correction-vat.test.ts,test,vat,6,124,todo,
-src/lib/vat/__tests__/oss-account-countries.test.ts,test,vat,7,184,todo,
-src/lib/vat/__tests__/oss-accounts.test.ts,test,vat,9,95,todo,
-src/lib/vat/__tests__/period-defaults.test.ts,test,vat,13,121,todo,
-src/lib/vat/__tests__/period-selection-filed.test.ts,test,vat,16,217,todo,
-src/lib/vat/__tests__/period-selection.test.ts,test,vat,6,65,todo,
-src/lib/vat/__tests__/period-stepping.test.ts,test,vat,5,40,todo,
-src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,vat,4,35,todo,
-src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,vat,18,185,todo,
-src/lib/vat/__tests__/reverse-charge-box.test.ts,test,vat,25,244,todo,
-src/lib/vat/__tests__/seller-country.test.ts,test,vat,30,227,todo,
-src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,vat,38,259,todo,
-src/lib/vat/__tests__/vat-number.test.ts,test,vat,15,87,todo,
-src/lib/vat/__tests__/vies-client.test.ts,test,vat,34,268,todo,
-src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,vat,16,301,todo,
-src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,vat,6,106,todo,
-src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,vat,25,387,todo,
+src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,done,cases 12/12 (test_account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.test.ts)
+src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,45,505,done,cases 45/45 (test_account_vat_treatment.py; the inferDomesticSalesRate half of 2 cases waits for reports.api.09 as needs_stub)
+src/lib/vat/__tests__/check-review-service.test.ts,test,vat,9,191,done,"cases 9/9 (test_check_review_service.py; reports' declaration, verdict and period dates faked as the TS mocked them)"
+src/lib/vat/__tests__/check-review-store.test.ts,test,vat,4,112,done,cases 4/4 (test_check_review_store.py)
+src/lib/vat/__tests__/check-reviews.test.ts,test,vat,14,216,done,"cases 14/14 (test_check_reviews.py; findings recorded from Accounted, reports' checks are not ported)"
+src/lib/vat/__tests__/country-codes.test.ts,test,vat,25,238,done,cases 25/25 (test_country_codes.py; the getCountryOptions case in apps/web/src/lib/vat/country-codes.test.ts)
+src/lib/vat/__tests__/document-vat.test.ts,test,vat,19,196,done,cases 19/19 (test_document_vat.py; the same 19 over the web copy in apps/web/src/lib/vat/document-vat.test.ts)
+src/lib/vat/__tests__/eu-countries.test.ts,test,vat,3,23,done,cases 3/3 (test_eu_countries.py)
+src/lib/vat/__tests__/filed-period-chain.test.ts,test,vat,20,367,done,"cases 20/20 (test_filed_period_chain.py, on real Postgres; the 6 staged-note cases needs_stub until agent.api.24 ports filed-vat-note.ts)"
+src/lib/vat/__tests__/filed-period-changes.test.ts,test,vat,22,461,done,cases 22/22 (test_filed_period_changes.py; special entries compared with Accounted's SQL twin; dynamic accounts and deferral shares faked as the TS mocked them)
+src/lib/vat/__tests__/filed-period-for-date.test.ts,test,vat,8,103,done,cases 8/8 (test_filed_period_for_date.py)
+src/lib/vat/__tests__/filed-period-lock.test.ts,test,vat,18,151,done,cases 18/18 (test_filed_period_lock.py)
+src/lib/vat/__tests__/filed-periods-reopened.test.ts,test,vat,2,57,done,cases 2/2 (test_filed_periods_reopened.py)
+src/lib/vat/__tests__/filing-record-store.test.ts,test,vat,57,1262,done,"cases 57/57 (test_filing_record_store.py, on real Postgres; plus the period conflict on the update path of both writers)"
+src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,vat,2,107,done,"cases 2/2 (test_filing_record_store.py: test_keeps_one_row_through_mark_mark_again_and_undo, test_undoes_a_manual_mark_of_a_quarter)"
+src/lib/vat/__tests__/filing-record.test.ts,test,vat,18,240,done,cases 18/18 (test_filing_record.py; ported early by vat.api.01 part 1)
+src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,vat,10,149,done,cases 10/10 (test_kontantmetod_cutoff_preflight.py; check_period_lock faked as the TS mocked it)
+src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,vat,5,110,done,cases 5/5 (test_kontantmetod_cutoff_vat_facts.py)
+src/lib/vat/__tests__/landing-step.test.ts,test,vat,5,30,done,cases 5/5 (web landing-step.test.ts)
+src/lib/vat/__tests__/moms-box-mapping.test.ts,test,vat,18,207,done,cases 18/18 (test_moms_box_mapping.py)
+src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,vat,21,295,done,"cases 20/21 (test_momsredovisning_marks.py, on real verifikat); dropped: the missing-table case (VAT_MARK_NOT_READY), migrations run before code here (DECISIONS)"
+src/lib/vat/__tests__/moved-correction-vat.test.ts,test,vat,6,124,done,cases 6/6 (test_moved_correction_vat.py; storno target and VAT impact faked as the TS mocked them)
+src/lib/vat/__tests__/oss-account-countries.test.ts,test,vat,7,184,done,"cases 7/7 (test_oss_account_countries.py, on real kontoplan rows)"
+src/lib/vat/__tests__/oss-accounts.test.ts,test,vat,9,95,done,cases 9/9 (test_oss_accounts.py)
+src/lib/vat/__tests__/period-defaults.test.ts,test,vat,13,121,done,cases 13/13 (test_period_defaults.py)
+src/lib/vat/__tests__/period-selection-filed.test.ts,test,vat,16,217,done,cases 16/16 (test_period_selection.py; the 5 fiscalPeriodForVatYear cases wait for reports.api.06 and reports.api.08 as needs_stub)
+src/lib/vat/__tests__/period-selection.test.ts,test,vat,6,65,done,cases 6/6 (test_period_selection.py)
+src/lib/vat/__tests__/period-stepping.test.ts,test,vat,5,40,done,cases 5/5 (test_period_defaults.py)
+src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,vat,4,35,done,cases 4/4 (test_purchase_category_vat_nature.py)
+src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,vat,18,185,done,"cases 18/18 (14 in test_rc_basis_supplier_default.py, the 4 rcGapClassification cases in web rc-basis-gap-classification.test.ts)"
+src/lib/vat/__tests__/reverse-charge-box.test.ts,test,vat,25,244,done,"cases 25/25 (test_reverse_charge_box.py, from banking.delta.17)"
+src/lib/vat/__tests__/seller-country.test.ts,test,vat,30,227,done,cases 30/30 (test_seller_country.py; the web copy runs them too)
+src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,vat,38,259,done,cases 38/38 (test_supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.test.ts)
+src/lib/vat/__tests__/vat-number.test.ts,test,vat,15,87,done,cases 15/15 (test_vat_number.py; also web: apps/web/src/lib/vat/vat-number.test.ts)
+src/lib/vat/__tests__/vies-client.test.ts,test,vat,34,268,done,cases 34/34 (test_vies_client.py; +1 the 10 s timeout)
+src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,vat,16,301,done,cases 16/16 (test_voucher_filed_period_warning.py)
+src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,vat,6,106,done,cases 6/6 (test_voucher_rc_basis_twice_warning.py; reports' chart reading and rule stood in while they are stubs)
+src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,vat,25,387,done,"cases 29/29 (test_voucher_vat_impact.py, ported early by vat.api.02 part 2; tax's skattekonto accounts and reports' dynamic accounts faked as the TS mocked them)"
 src/lib/vendor-logos/__tests__/collect.test.ts,test,parties,5,177,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
 src/lib/vendor-logos/__tests__/domain.test.ts,test,parties,8,71,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
 src/lib/vendor-logos/__tests__/excluded.test.ts,test,parties,3,75,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
@@ -4970,8 +4970,8 @@ scripts/lib/__tests__/register-init-loader.test.ts,test,tooling,9,145,replaced,
 scripts/local/__tests__/lib.test.ts,test,tooling,17,185,replaced,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,tooling,14,273,replaced,
 tests/pg/__tests__/parallel.test.ts,test,platform,9,90,replaced,"cases 0/9: tests of tests/pg/parallel.ts, whose subject is replaced by services/api/src/api/tests/fixtures/database.py: workerCount is xdist -n, withDatabase/databaseOf are _url, claimSlot is unneeded (xdist worker_id is fixed per process), runInBaseDatabase is unneeded (no pg_cron in the pgvector image, every worker database is a full copy)"
-tests/pg/account-default-vat-rate.pg.test.ts,pg_test,vat,9,176,todo,
-tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,todo,
+tests/pg/account-default-vat-rate.pg.test.ts,pg_test,vat,9,176,done,cases 9/9 (test_pg_account_default_vat_rate.py)
+tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,done,cases 6/6 (test_pg_account_default_vat_treatment.py; the replay of the one-time normalizing migrations 20260815150000-150300 is its outcome: every legacy combination is refused; the column starts with the final CHECK)
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure); ledger.delta.02: comment dashes only"
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,6,804,done,"delta b0b481b9d..f55bc8614: +213/-8; services/api/src/api/tests/integrity/test_pg_account_erasure.py at the pin; cases 5/6 (5 run: the FK ratchet over FKs to public.users with Accounted's ERASED/RETAINED/DELETED_FOR_USER lists as at the pin (brought there with the schema chunks: company_formations, payment_signers, the retained K3/attest/collections/payment-order columns, extension_toggles/cost_centers/projects gone), the erase_user_personal_data reach check, both behavioural cases through api.common.account_erasure.anonymize_user_account (extension_toggles no longer seeded), and the new PSU-ID erasure case (bank_connection_psus, payment_batch_psus); auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
@@ -5131,7 +5131,7 @@ tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,"services/api
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,bookkeeping,7,220,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,bookkeeping,3,63,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
 tests/pg/commitments-and-holdings.pg.test.ts,pg_test,corporate,13,269,todo,
-tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,todo,
+tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,done,cases 11/11 (test_pg_committed_at_preservation.py; service_role is a backend session without a user; the EXECUTE case asserts the trigger is the only caller: no roles under PLAN 4.1 step 4)
 tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
 tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
@@ -5624,20 +5624,20 @@ tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,done,"services/api/s
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
 tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,done,cases 4/4 (test_pg_vacation_liability_remeasure.py); the DELETE grant half of the member case dropped under PLAN 4.1 step 4
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,done,cases 3/3 (test_pg_vacation_year_basis_default.py); the replay runs the baseline's own statement
-tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,todo,
+tests/pg/vat-check-reviews.pg.test.ts,pg_test,vat,5,159,done,"cases 5/5 (test_pg_vat_check_reviews.py; RLS reads on company_scope; the INSERT policy ported into insert_vat_check_review_row; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
 tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,reports,6,475,todo,
-tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,todo,
-tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,vat,4,115,todo,
-tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,vat,4,124,todo,
+tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,done,"cases 12/12 (test_pg_declaration_totals.py; +7; every answer compared with Accounted's SQL as pg_temp twins, day summaries built and not built)"
+tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,vat,4,115,done,cases 4/4 (test_pg_vat_eu_trade_fiscal_years.py; RLS reads on company_scope; the refused member writes as a stranger's writes reaching no row; the writes through tax's record_eu_trade_checks)
+tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,vat,4,124,done,cases 4/4 (test_pg_vat_filing_record_unique.py; the race on a scratch database; the migration's one-time duplicate cleanup is its outcome: a dismissed record does not block the live one)
 tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,invoicing,28,1220,todo,
-tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,vat,5,215,todo,
-tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,vat,5,167,todo,
+tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,vat,5,215,done,"cases 5/5 (test_pg_vat_momsredovisning_marks.py; RLS reads on company_scope; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
+tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,vat,5,167,done,cases 17/17 (test_pg_vat_net_shape_sales_base.py; every answer compared with Accounted's SQL as pg_temp twins)
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,7,391,done,delta b0b481b9d..f55bc8614: +47/-14; services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 7/7 (6 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals and bookkeeping's record_kontantmetod_cutoff_link; the grants case keeps its one-signature half)
-tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,vat,4,95,todo,
+tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,vat,4,95,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,337,todo,
-tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,todo,
+tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
-tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,todo,
+tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,done,cases 2/2 (test_pg_vat_totals_shape_pass.py; +1 keyset paging and membership of get_vat_ruta_source_lines; the 20261015030000 bodies as pg_temp functions)
 tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
 tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,bookkeeping,12,428,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_list_amount_sort.py; cases 10/12 (dropped: 2 EXECUTE grants cases)

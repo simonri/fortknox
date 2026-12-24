@@ -1,4 +1,6 @@
-// Web copy of Accounted's src/lib/vat/vat-number.ts, for the invoice editor (invoicing.delta.05).
+// Web copy of Accounted's src/lib/vat/vat-number.ts (vat.api.01, verbatim): lib/expenses/expense-claim-vat.ts reads it in the
+// browser. The server's port is api.vat.vat_number.
+
 import { normalizeOrgNumber } from "@/lib/invariants/org-number";
 
 /**

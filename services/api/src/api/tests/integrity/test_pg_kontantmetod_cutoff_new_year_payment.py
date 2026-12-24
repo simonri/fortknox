@@ -22,10 +22,9 @@ self-hosted installations that posted it; the last class pins that its posted fi
 
 - run: 'reads every owed status of the supplier_invoices CHECK, leaving out only reversed', against the owner value
   KONTANTMETOD_CARRY_SUPPLIER_STATUSES (bookkeeping, pinned by parity).
-- needs_stub, the other 17: every one reads the rutor through vat's get_vat_declaration_totals (and the drill-down
-  through get_vat_ruta_source_lines), reports' rutor_from_totals and build_filed_amounts, the
-  reverse-charge carry through chart_vat_treatments_of, and the b0b481b9d build_supplier_invoice_cash_lines through
-  vat's treatment_deducts_input_vat. The ported builders (build_invoice_cash_lines,
+- needs_stub, the other 17: every one reads the rutor through reports' rutor_from_totals and build_filed_amounts, over
+  vat's ported get_vat_declaration_totals and get_vat_ruta_source_lines. While tax's and invoicing's helpers of those are
+  stubs, Accounted's own SQL answers for them (accounted_sql). The ported builders (build_invoice_cash_lines,
   build_credit_note_lines, build_supplier_invoice_cash_lines, build_supplier_invoice_payment_lines, build_cutoff_lines)
   are called as they are. The nightly update_overdue_supplier_invoices() is the supplier_invoices.update_overdue job's
   Python port. correctEntry's writes run in a savepoint of the test's session instead of a committed transaction.
@@ -68,15 +67,17 @@ from api.tests.fixtures.kontantmetod_carry import (
   seed_cash_company,
 )
 from api.tests.fixtures.pg import Line, insert_company, insert_fiscal_period, insert_lines, insert_posted_journal_entry, insert_user, post, scalar
+from api.tests.vat.conftest import accounted_sql
 from api.vat import service as vat_service
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("accounted_sql")]
 
-needs_vat = pytest.mark.needs_stub("api.vat.service.get_vat_declaration_totals, with the other stubs the module docstring lists")
+needs_rutor = pytest.mark.needs_stub("api.reports.service.rutor_from_totals, with build_filed_amounts")
+__all__ = ["accounted_sql"]
 
 # Exactly what fetchVatAccountTotals passes for a company without its own ruta 05 accounts.
 P_ACCOUNTS = [*VAT_ACCOUNTS, *VAT_SETTLEMENT_NET_ACCOUNTS]
@@ -555,7 +556,7 @@ async def post_settlement(session: AsyncSession, company: CashCompany, fiscal_pe
 # ---------------------------------------------------------------------------
 
 
-@needs_vat
+@needs_rutor
 class TestDeclaredExactlyOnce:
   """kontantmetoden cut-off (årsomföring): an unpaid invoice is declared exactly once"""
 
@@ -679,7 +680,7 @@ class TestEveryOwedSupplierInvoiceIsCarried:
     carried = set(KONTANTMETOD_CARRY_SUPPLIER_STATUSES)
     assert [status for status in statuses if status not in carried] == ["reversed"]
 
-  @needs_vat
+  @needs_rutor
   async def test_carries_an_invoice_the_overdue_job_flipped_and_deducts_its_moms_once(self, session: AsyncSession) -> None:
     company = await seed_cash_company(session)
     supplier_invoice_id = await insert_supplier_invoice(session, company)
@@ -704,7 +705,7 @@ class TestEveryOwedSupplierInvoiceIsCarried:
     assert await sum_over(session, company.company_id, YEAR2_QUARTERS, "ruta48") == 0
 
 
-@needs_vat
+@needs_rutor
 class TestCashBookedBeforeTheCutoffIsCorrected:
   """kontantmetoden cut-off: a payment booked as cash before the cut-off is corrected"""
 
@@ -804,7 +805,7 @@ class TestCashBookedBeforeTheCutoffIsCorrected:
 # ---------------------------------------------------------------------------
 
 
-@needs_vat
+@needs_rutor
 class TestSpecialInvoicesKeepTheirMomsInTheClosedYear:
   """kontantmetoden cut-off: special invoices keep their moms in the closed year"""
 
@@ -1030,7 +1031,7 @@ async def seed_legacy_scenario(session: AsyncSession) -> CashCompany:
   return company
 
 
-@needs_vat
+@needs_rutor
 class TestLegacyVandningShape:
   """legacy vändning shape: the posted verifikat are unchanged by the fix
 
