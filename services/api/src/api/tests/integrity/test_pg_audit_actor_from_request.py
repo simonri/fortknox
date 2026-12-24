@@ -250,13 +250,15 @@ class TestAuditLogNamesWhoAWriteWithoutASessionUserActsFor:
 
     await set_session_context(session, DBContext(acting_user_id=c.admin_id, actor_type="api_key", actor_label="Integration"))
     await lock_through(session, c.company_id, "2026-01-31")
+    acted_for = actor_row("UPDATE", c.admin_id, "api_key", "Integration")
+    assert await audit_actors(session, "company_settings", c.settings_id, "UPDATE") == [acted_for]
+
     await set_session_context(session, DBContext())
     await lock_through(session, c.company_id, "2026-02-28")
 
-    assert await audit_actors(session, "company_settings", c.settings_id, "UPDATE") == [
-      actor_row("UPDATE", c.admin_id, "api_key", "Integration"),
-      actor_row("UPDATE", c.creator_id, "user", None),
-    ]
+    # Both rows carry the transaction's created_at, so their order says nothing.
+    rows = await audit_actors(session, "company_settings", c.settings_id, "UPDATE")
+    assert sorted(rows, key=lambda row: row["actor_type"]) == [acted_for, actor_row("UPDATE", c.creator_id, "user", None)]
 
   async def test_a_session_user_wins_over_the_person_acted_for(self, session: AsyncSession) -> None:
     c = await company_with_settings(session)
