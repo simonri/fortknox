@@ -651,7 +651,8 @@ async def link_supplier_invoice_to_voucher(
 
   reconciled_transaction_id: str | None = None
   try:
-    recon = await auto_reconcile_transaction_for_linked_voucher(session, company_id, user_id, journal_entry_id, supplier_invoice_id=supplier_invoice_id)
+    async with session.begin_nested():
+      recon = await auto_reconcile_transaction_for_linked_voucher(session, company_id, user_id, journal_entry_id, supplier_invoice_id=supplier_invoice_id)
     reconciled_transaction_id = (recon or {}).get("linkedTransactionId")
   except Exception as err:
     log.warning(

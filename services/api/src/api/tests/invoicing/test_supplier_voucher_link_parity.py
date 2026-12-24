@@ -10,8 +10,8 @@ offers is one the RPC accepts. The invoice is read with the narrow projection th
 registration_journal_entry_id): the side must not depend on it.
 
 The third is purchasing's RPC. A verifikat that pays several debts (GitHub issue 3490) needs the matcher's
-include_shared and link_amount, the validator's stated amount (invoicing.delta.17) and the RPC's p_amount
-(purchasing.delta.11): behind_pin on both rows until those chunks close.
+include_shared and link_amount, the validator's stated amount and the RPC's p_amount (purchasing.delta.11): behind_pin
+until that chunk closes.
 """
 
 from collections.abc import Callable

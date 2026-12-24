@@ -39,10 +39,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-# The bank feed's bankgiro pass at the pin reads the row's counterparty giro against the invoice's payee giro and the
-# supplier card's (as in test_bank_match_decide.py); the Python matcher is at the old pin until invoicing.delta.17.
-HEAD_GIRO_PASS = pytest.mark.needs_stub("api.invoices.supplier_invoice_matching.find_supplier_invoice_match (invoicing.delta.17)")
-
 RULES = BankMatchRules(match_supplier_invoice=find_supplier_invoice_match, counterparty_giro_digits=counterparty_giro_digits, giro_key=giro_key)
 
 READ = {
@@ -469,7 +465,6 @@ class TestRefreshReadsAndRates:
     assert await refresh_inbox_item_bank_match(session, seeded.company_id, item_id, RULES, deps(rates)) == {"status": "updated", "decision": None}
     assert not any("FROM transactions" in sql for sql in log)
 
-  @HEAD_GIRO_PASS
   async def test_reads_the_supplier_card_for_its_giro_and_name(self, session: AsyncSession, seeded: Seeded, reader: Reader, rates: Rates) -> None:
     reader.answer = reading(
       {
@@ -588,7 +583,6 @@ class TestALatePaymentAndTheOtherOpenItems:
   async def paid(self, session: AsyncSession, seeded: Seeded) -> str:
     return await bank_row(session, seeded, date=date(2026, 10, 25), reference=None, counterparty_account="999-0003")
 
-  @HEAD_GIRO_PASS
   async def test_late_and_alone_the_payee_giro_proposes_it_stark(self, session: AsyncSession, seeded: Seeded, months: Any) -> None:
     september = await self.september(session, seeded)
     months(september)
@@ -598,7 +592,6 @@ class TestALatePaymentAndTheOtherOpenItems:
       "decision": decision(tx, "rule_counterparty", "stark"),
     }
 
-  @HEAD_GIRO_PASS
   async def test_this_months_item_read_as_it_reads_itself_holds_the_row_last_months_late_claim_gives_it_up(
     self, session: AsyncSession, seeded: Seeded, months: Any, reader: Reader
   ) -> None:
@@ -609,7 +602,6 @@ class TestALatePaymentAndTheOtherOpenItems:
     # The rival was read through the same reading as the item itself.
     assert reader.calls == [september, october]
 
-  @HEAD_GIRO_PASS
   async def test_rivals_are_read_only_when_a_late_claim_could_be_proposed(
     self, session: AsyncSession, seeded: Seeded, months: Any, reader: Reader, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -644,7 +636,6 @@ class TestALatePaymentAndTheOtherOpenItems:
     await self.paid(session, seeded)
     assert await refresh_inbox_item_bank_match(session, seeded.company_id, september, RULES, LATE_TODAY) == {"status": "updated", "decision": None}
 
-  @HEAD_GIRO_PASS
   async def test_an_item_that_arrives_later_and_holds_a_row_better_the_other_items_standing_late_claim_is_looked_at_again_once(
     self, session: AsyncSession, seeded: Seeded, months: Any, reader: Reader, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -676,7 +667,6 @@ class TestALatePaymentAndTheOtherOpenItems:
     # September's look goes no further: one ask for others in all.
     assert sum(1 for sql in log if OTHERS_ASKED in sql) == 1
 
-  @HEAD_GIRO_PASS
   async def test_nothing_to_look_at_again_when_the_answer_stands_or_the_item_could_claim_no_row(
     self, session: AsyncSession, seeded: Seeded, months: Any, reader: Reader, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -701,7 +691,6 @@ class TestALatePaymentAndTheOtherOpenItems:
     assert await refresh_inbox_item_bank_match(session, elsewhere.company_id, lone_october, RULES, LATE_TODAY) == {"status": "updated", "decision": None}
     assert not any(OTHERS_ASKED in sql for sql in log)
 
-  @HEAD_GIRO_PASS
   async def test_a_look_at_the_others_that_fails_is_counted_never_thrown_the_items_own_answer_is_written(
     self, session: AsyncSession, seeded: Seeded, months: Any, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -713,7 +702,6 @@ class TestALatePaymentAndTheOtherOpenItems:
     assert outcome == {"status": "updated", "decision": decision(tx, "rule_counterparty", "stark"), "others": {"checked": 0, "failed": 1}}
     assert str((await item_row(session, october))["bank_match_transaction_id"]) == tx
 
-  @HEAD_GIRO_PASS
   async def test_without_recheck_others_the_check_looks_no_further(
     self, session: AsyncSession, seeded: Seeded, months: Any, monkeypatch: pytest.MonkeyPatch
   ) -> None:

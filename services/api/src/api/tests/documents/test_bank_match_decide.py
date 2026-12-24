@@ -1,25 +1,17 @@
 """Port of src/lib/documents/bank-match/__tests__/decide.test.ts.
 
 The rules are the ones the callers bind, real, not mocked: invoicing's find_supplier_invoice_match and banking's giro
-reading (api.transactions.giro_counterparty). The cases that reach the bank
-feed's bankgiro pass through the row's counterparty giro (the payee giro on the invoice, the counterparty account or a
-padded BG number in the bank text) need that pass as the pin has it (invoicing.delta.17): the Python matcher still
-compares only the supplier card's giro against the description, so they wait for it.
+reading (api.transactions.giro_counterparty).
 """
 
 from typing import Any
 
-import pytest
 from api.documents.bank_match.decide import BankMatchRival, BankMatchRules, bank_row_claims, decide_bank_match
 from api.documents.bank_match.facts import BankMatchFacts
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
 from api.transactions.giro_counterparty import counterparty_giro_digits, giro_key
 
 RULES = BankMatchRules(match_supplier_invoice=find_supplier_invoice_match, counterparty_giro_digits=counterparty_giro_digits, giro_key=giro_key)
-
-# The bank feed's bankgiro pass at the pin reads the row's counterparty giro (counterpartyGiroDigits) against the
-# invoice's payee giro too; the Python matcher is at the old pin until invoicing.delta.17 lands.
-HEAD_GIRO_PASS = pytest.mark.needs_stub("api.invoices.supplier_invoice_matching.find_supplier_invoice_match (invoicing.delta.17)")
 
 
 def invoice(**overrides: Any) -> BankMatchFacts:
@@ -94,16 +86,13 @@ class TestExakt:
 
 
 class TestStark:
-  @HEAD_GIRO_PASS
   def test_pairs_the_row_whose_counterparty_giro_is_the_one_the_document_names(self) -> None:
     assert decide(invoice(reference=None), [row(counterparty_account="999-0003")], 1250) == decision_of("tx-1", "rule_counterparty", "stark")
 
-  @HEAD_GIRO_PASS
   def test_reads_the_supplier_card_giro_as_the_bank_feed_does(self) -> None:
     facts = invoice(reference=None, bankgiro=None, supplier_bankgiro="999-0003")
     assert level(decide(facts, [row(description="BG 999-0003", original_description="BG 999-0003")], 1250)) == "stark"
 
-  @HEAD_GIRO_PASS
   def test_never_before_the_payment_window(self) -> None:
     assert decide(invoice(reference=None), [row(counterparty_account="999-0003", date="2026-08-02")], 1250) is None
     assert decide(invoice(reference=None), [row(counterparty_account="999-0003", date="2026-08-26")], 1250) is None
@@ -125,11 +114,9 @@ def giro_row(**overrides: Any) -> dict[str, Any]:
 
 
 class TestLatePayment:
-  @HEAD_GIRO_PASS
   def test_the_amount_and_the_payee_giro_after_the_due_date_stark_the_basis_the_giro(self) -> None:
     assert decide(NO_OCR, [giro_row(date="2026-10-12")], 1250) == decision_of("tx-1", "rule_counterparty", "stark")
 
-  @HEAD_GIRO_PASS
   def test_the_giro_needs_no_end(self) -> None:
     assert level(decide(NO_OCR, [giro_row(date="2026-12-20")], 1250)) == "stark"
 
@@ -164,7 +151,6 @@ class TestLatePayment:
     rows = [giro_row(id="late", date="2026-10-15"), giro_row(id="on-time", date="2026-09-28")]
     assert (decide(NO_OCR, rows, 1250) or {}).get("transaction_id") == "on-time"
 
-  @HEAD_GIRO_PASS
   def test_the_levels_come_first_a_late_giro_outranks_a_name_inside_the_window(self) -> None:
     rows = [row(id="name", date="2026-09-25", merchant_name="KONTORSBOLAGET"), giro_row(id="giro", date="2026-10-15")]
     assert (decide(NO_OCR, rows, 1250) or {}).get("transaction_id") == "giro"
@@ -174,7 +160,6 @@ class TestLatePayment:
     assert (decide(NO_OCR, rows, 1250) or {}).get("transaction_id") == "late"
     assert decide(NO_OCR, [giro_row(id="a", date="2026-10-12"), giro_row(id="b", date="2026-10-12")], 1250) is None
 
-  @HEAD_GIRO_PASS
   def test_a_receipt_is_never_late_whatever_agrees(self) -> None:
     receipt = invoice(kind="receipt", reference=None, issue_date="2026-09-10", due_date=None)
     assert level(decide(receipt, [giro_row(date="2026-09-19")], 1250)) == "stark"
@@ -231,23 +216,19 @@ def giro_account_row(**overrides: Any) -> dict[str, Any]:
 
 
 class TestRivals:
-  @HEAD_GIRO_PASS
   def test_a_row_inside_this_months_window_is_never_last_months_late(self) -> None:
     on_time = [giro_account_row(date="2026-10-25")]
     assert decide(SEPTEMBER, on_time, 1250, [rival(OCTOBER)]) is None
     assert decide(OCTOBER, on_time, 1250, [rival(SEPTEMBER)]) == decision_of("tx-1", "rule_counterparty", "stark")
 
-  @HEAD_GIRO_PASS
   def test_without_this_months_item_in_the_inbox_last_months_late_claim_stands(self) -> None:
     assert level(decide(SEPTEMBER, [giro_account_row(date="2026-10-25")], 1250, [])) == "stark"
 
-  @HEAD_GIRO_PASS
   def test_each_month_keeps_its_own_row_when_both_are_there(self) -> None:
     rows = [giro_account_row(id="sep-paid", date="2026-09-24"), giro_account_row(id="oct-paid", date="2026-10-26")]
     assert (decide(SEPTEMBER, rows, 1250, [rival(OCTOBER)]) or {}).get("transaction_id") == "sep-paid"
     assert (decide(OCTOBER, rows, 1250, [rival(SEPTEMBER)]) or {}).get("transaction_id") == "oct-paid"
 
-  @HEAD_GIRO_PASS
   def test_two_open_items_the_same_amount_one_late_row_the_nearer_item_gets_it(self) -> None:
     first = invoice(reference=None, issue_date="2026-09-01", due_date="2026-09-30")
     second = invoice(reference=None, issue_date="2026-09-08", due_date="2026-10-07")
@@ -261,7 +242,6 @@ class TestRivals:
     assert decide(SEPTEMBER, late, 1250, [rival(twin)]) is None
     assert decide(twin, late, 1250, [rival(SEPTEMBER)]) is None
 
-  @HEAD_GIRO_PASS
   def test_a_rival_the_row_fits_at_a_higher_level_takes_it_however_late(self) -> None:
     # This item knows only the name; the rival knows the giro too.
     by_name = invoice(reference=None, bankgiro=None, issue_date="2026-09-08", due_date="2026-10-07")
@@ -281,21 +261,18 @@ class TestRivals:
     rows = [giro_account_row(date="2026-10-25", reference="5550001")]
     assert decide(SEPTEMBER, rows, 1250, [rival(named)]) is None
 
-  @HEAD_GIRO_PASS
   def test_a_rival_the_row_does_not_fit_changes_nothing(self) -> None:
     other = invoice(reference=None, bankgiro="5050-1055", names=["Annan Leverantör AB"], issue_date="2026-10-01", due_date="2026-10-31")
     pricier = invoice(reference=None, amount=1300, issue_date="2026-10-01", due_date="2026-10-31")
     late = [giro_account_row(date="2026-10-25")]
     assert level(decide(SEPTEMBER, late, 1250, [rival(other), rival(pricier)])) == "stark"
 
-  @HEAD_GIRO_PASS
   def test_a_rival_whose_money_goes_the_other_way_never_holds_the_row(self) -> None:
     # October's credit note from the same supplier and giro: money that comes back, never this payment out.
     credit_note = invoice(kind="credit_note", direction="in", reference=None, issue_date="2026-10-01", due_date="2026-10-31")
     late = [giro_account_row(date="2026-10-25")]
     assert level(decide(SEPTEMBER, late, 1250, [rival(credit_note)])) == "stark"
 
-  @HEAD_GIRO_PASS
   def test_a_claim_inside_the_window_is_decided_as_it_always_was(self) -> None:
     # Two open invoices the same row pays inside both windows: neither is late, both propose it.
     same_week = invoice(reference=None, issue_date="2026-09-03", due_date="2026-10-02")
@@ -321,19 +298,16 @@ class TestMoneyDirection:
 
 
 class TestBankRowClaims:
-  @HEAD_GIRO_PASS
   def test_every_row_the_item_could_be_paid_by_and_the_late_claims_whose_rivals_must_be_read(self) -> None:
     claims = bank_row_claims(NO_OCR, [giro_account_row(id="late", date="2026-10-20"), row(id="other", merchant_name="IKEA")], RULES, 1250)
     assert [r["id"] for r in claims["claimable"]] == ["late"]
     assert [r["id"] for r in claims["contested"]] == ["late"]
 
-  @HEAD_GIRO_PASS
   def test_no_rival_is_needed_when_a_claim_inside_the_window_outranks_every_late_one(self) -> None:
     claims = bank_row_claims(NO_OCR, [giro_account_row(id="late", date="2026-10-20"), giro_account_row(id="on-time", date="2026-09-28")], RULES, 1250)
     assert sorted(r["id"] for r in claims["claimable"]) == ["late", "on-time"]
     assert claims["contested"] == []
 
-  @HEAD_GIRO_PASS
   def test_a_late_claim_at_a_higher_level_than_the_one_inside_the_window_is_contested(self) -> None:
     rows = [giro_account_row(id="late", date="2026-10-20"), row(id="name", date="2026-09-28", merchant_name="KONTORSBOLAGET")]
     assert [r["id"] for r in bank_row_claims(NO_OCR, rows, RULES, 1250)["contested"]] == ["late"]

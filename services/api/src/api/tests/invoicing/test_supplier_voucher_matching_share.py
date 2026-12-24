@@ -244,6 +244,19 @@ class TestTheStatedShareReachesTheRpc:
     assert fake.calls == [(company, user.id, {"supplier_invoice_id": invoice, "journal_entry_id": "je-1", "notes": None, "amount": None})]
     assert outcome.ok and outcome.result is not None and outcome.result["voucherRemaining"] is None
 
+  async def test_the_link_stands_when_the_bank_row_reconcile_fails_in_the_database(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def failing(inner: AsyncSession, *_args: Any, **_kwargs: Any) -> None:
+      await inner.execute(text("SELECT 1 / 0"))
+
+    rpc(monkeypatch, Rpc(self.OK))
+    monkeypatch.setattr("api.invoices.supplier_voucher_matching.auto_reconcile_transaction_for_linked_voucher", failing)
+    outcome = await link_supplier_invoice_to_voucher(session, user.id, company, supplier_invoice_id=str(uuid4()), journal_entry_id="je-1")
+    assert outcome.ok and outcome.result is not None and outcome.result["reconciledTransactionId"] is None
+    # Port only: PostgREST committed the link before the reconcile ran, here both share the transaction.
+    assert (await session.execute(text("SELECT 1"))).scalar_one() == 1
+
   async def test_passes_the_refusal_of_a_share_through_with_its_details(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
