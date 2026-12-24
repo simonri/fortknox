@@ -367,7 +367,7 @@ async def _finish(
   prior = (
     await session.execute(
       text(
-        "SELECT run_id, CAST(receipt AS text) AS receipt FROM invoice_completion_entries WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(:i AS uuid)"
+        "SELECT run_id, attempts, CAST(receipt AS text) AS receipt FROM invoice_completion_entries WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(:i AS uuid)"
       ),
       {"c": str(company_id), "i": str(invoice_id)},
     )
@@ -388,17 +388,32 @@ async def _finish(
   elif outcome not in _FAILURE_OUTCOMES:
     raise RpcError("INVOICE_COMPLETION_OUTCOME_INVALID")
 
+  # The end condition: an outcome that is not progress counts as one try, and the last allowed try parks the invoice for
+  # good (next_attempt_at 'infinity'), its outcome kept as the reason.
+  tries = 0 if outcome in ("written", "already_filled") else (prior.attempts if prior is not None else 0) + 1
+  gave_up = tries >= (24 if outcome == "failed" else 7)
   receipt = {"status": outcome, "rows": int(r.get("rows") or 0), "headerUpdated": bool(r.get("header_updated")), "eventId": event_uuid}
+  if gave_up:
+    receipt |= {"gaveUp": True, "attempts": tries}
   await session.execute(
     text("""
-      INSERT INTO invoice_completion_entries (company_id, invoice_id, next_attempt_at, outcome, run_id, receipt)
+      INSERT INTO invoice_completion_entries (company_id, invoice_id, next_attempt_at, outcome, run_id, receipt, attempts)
       VALUES (CAST(:c AS uuid), CAST(:i AS uuid),
-              clock_timestamp() + CASE WHEN :o = 'failed' THEN interval '1 hour' ELSE interval '1 day' END,
-              :o, CAST(:w AS uuid), CAST(:receipt AS jsonb))
+              CASE WHEN :gave_up THEN 'infinity'::timestamptz
+                ELSE clock_timestamp() + CASE WHEN :o = 'failed' THEN interval '1 hour' ELSE interval '1 day' END END,
+              :o, CAST(:w AS uuid), CAST(:receipt AS jsonb), :tries)
       ON CONFLICT (company_id, invoice_id) DO UPDATE SET next_attempt_at = EXCLUDED.next_attempt_at,
-        outcome = EXCLUDED.outcome, run_id = EXCLUDED.run_id, receipt = EXCLUDED.receipt
+        outcome = EXCLUDED.outcome, run_id = EXCLUDED.run_id, receipt = EXCLUDED.receipt, attempts = EXCLUDED.attempts
     """),
-    {"c": str(company_id), "i": str(invoice_id), "o": outcome, "w": str(worker_id), "receipt": _jsonb(receipt)},
+    {
+      "c": str(company_id),
+      "i": str(invoice_id),
+      "o": outcome,
+      "w": str(worker_id),
+      "receipt": _jsonb(receipt),
+      "gave_up": gave_up,
+      "tries": tries,
+    },
   )
   return receipt
 

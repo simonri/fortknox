@@ -1,5 +1,5 @@
 # ruff: noqa: E501 (the scenario statements are kept on single lines, as the scripts' SQL wrote them)
-"""Ports of three pg suites that ran a SQL scenario script in one rolled-back transaction (invoicing.tests.01):
+"""Ports of five pg suites that ran a SQL scenario script in one rolled-back transaction (invoicing.tests.01):
 
 - invoice-completion-progress.pg.test.ts (tests/pg/sql/invoice-completion-progress.sql, 1 case) and
   invoice-completion-recovery.pg.test.ts (tests/pg/sql/invoice-completion-recovery.sql, 1 case): the completion work
@@ -7,6 +7,9 @@
   complete_invoice_rows_with_history and finish_invoice_completion (api.invoices.complete_invoice_rows). The `session`
   fixture is the script's transaction; each RPC call runs in a savepoint, so a refused call is the script's
   `BEGIN ... EXCEPTION` block.
+- invoice-completion-end.pg.test.ts and invoice-completion-drafts.pg.test.ts (tests/pg/sql/invoice-completion-end.sql and
+  invoice-completion-drafts.sql, 1 case each; ported early by invoicing.delta.18): the end condition, the idle mark and
+  the imported drafts without rows, on the same queue.
 - provider-migration-credit-note-counts.pg.test.ts (tests/pg/sql/provider-migration-credit-note-counts.sql, 1 case):
   provider_migration_counts and the provider-migration job RPCs are import_export's PortStubs, so the scenario is
   marked needs_stub and runs once import_export lands.
@@ -59,7 +62,7 @@ async def insert_invoice(
   u: UUID,
   company: UUID,
   customer: UUID,
-  number: str,
+  number: str | None,
   *,
   invoice_id: UUID | None = None,
   subtotal: int = 1000,
@@ -367,6 +370,201 @@ async def test_row_less_imported_draft_is_completed(session: AsyncSession) -> No
   assert [r[0] for r in sources] == ["imported-id"], "the scan matches the imported draft only"
   candidates = await queue.load_invoice_completion_candidates(session, co, worker, False)
   assert [(c["id"], (c["source_ref"] or {}).get("id")) for c in candidates] == [(str(imported), "imported-id")], "only the imported draft is a candidate"
+
+
+async def test_invoice_completion_end_script(session: AsyncSession) -> None:
+  """gives up after the cap, skips companies with nothing left and wakes them for new invoices"""
+  u = await insert_user(session)
+  co = await insert_company(session, u, name="Synthetic completion end A")
+  co2 = await insert_company(session, u, name="Synthetic completion end B")
+  for c, org in ((co, "synthetic-end-a"), (co2, "synthetic-end-b")):
+    await insert_company_member(session, c, u)
+    consent = await insert_consent(session, c, org)
+    await run(session, "INSERT INTO provider_consent_tokens (consent_id, provider, access_token) VALUES (:c, 'fortnox', 'synthetic-token')", c=consent)
+  customer = await insert_customer(session, u, co)
+  a = await insert_invoice(session, u, co, customer, "end-a", subtotal=1250, vat=0)
+  b = await insert_invoice(session, u, co, customer, "end-b", subtotal=1250, vat=0)
+  await insert_invoice(session, u, co2, await insert_customer(session, u, co2), "end-busy", subtotal=1250, vat=0)
+
+  async def entry(check: str, invoice_id: UUID) -> Any:
+    return await scalar(session, f"SELECT {check} FROM invoice_completion_entries WHERE company_id = :c AND invoice_id = :i", c=co, i=invoice_id)
+
+  async def work(check: str, company: UUID) -> Any:
+    return await scalar(session, f"SELECT {check} FROM invoice_completion_work WHERE company_id = :c", c=company)
+
+  async def make_due(invoice_id: UUID) -> None:
+    await run(
+      session, "UPDATE invoice_completion_entries SET next_attempt_at = now() - interval '1 second' WHERE company_id = :c AND invoice_id = :i", c=co, i=invoice_id
+    )
+
+  await queue.enqueue_invoice_completion_work(session)
+  others = await excluded(session, co, co2)
+  skip = [*others, co2]
+
+  # Seven tries that are not progress: the seventh parks the invoice for good.
+  for n in range(1, 8):
+    worker = uuid4()
+    w = await queue.claim_invoice_completion_work(session, worker, skip)
+    assert w is not None and w["company_id"] == co, f"company with a due invoice is claimed (try {n})"
+    r = await finish_invoice_completion(session, co, worker, a, "provider_empty")
+    assert await entry("attempts", a) == n, "each try counts"
+    if n < 7:
+      assert "gaveUp" not in r, "no give-up before the seventh try"
+      assert await entry("next_attempt_at BETWEEN now() + interval '23 hours' AND now() + interval '25 hours'", a), "daily retry before the cap"
+      await make_due(a)
+    else:
+      assert r["gaveUp"] is True and r["attempts"] == 7, "the receipt says it gave up, and after how many tries"
+      assert await entry("next_attempt_at = 'infinity'::timestamptz AND outcome = 'provider_empty'", a), "parked for good with its outcome as the reason"
+    # b is answered failed every time: hourly, and far from its cap of 24.
+    await finish_invoice_completion(session, co, worker, b, "failed")
+    if n < 7:
+      await make_due(b)
+    await queue.release_invoice_completion_work(session, co, worker)
+  assert await entry("attempts = 7 AND next_attempt_at < now() + interval '2 hours' AND next_attempt_at <> 'infinity'::timestamptz", b), (
+    "a failed try keeps the hourly retry below 24"
+  )
+
+  # Give b up too: the company has nothing left to do and is never claimed.
+  await run(session, "UPDATE invoice_completion_entries SET attempts = 23 WHERE company_id = :c AND invoice_id = :i", c=co, i=b)
+  await make_due(b)
+  worker = uuid4()
+  w = await queue.claim_invoice_completion_work(session, worker, skip)
+  assert w is not None and w["company_id"] == co, "last try of b"
+  r = await finish_invoice_completion(session, co, worker, b, "failed")
+  assert r["gaveUp"] is True, "24th failed try gives up"
+  await queue.release_invoice_completion_work(session, co, worker)
+  assert await queue.claim_invoice_completion_work(session, uuid4(), skip) is None, "a company whose invoices all gave up is not claimed"
+
+  # enqueue marks the idle company and leaves the busy one alone; the mark never moves the company in the queue.
+  queued_at = await work("next_attempt_at", co)
+  await queue.enqueue_invoice_completion_work(session)
+  assert await work("idle_until BETWEEN now() + interval '23 hours' AND now() + interval '25 hours' AND idle_since <= now()", co), (
+    "a company with no candidate is idle for at most 24 hours"
+  )
+  assert await work("next_attempt_at", co) == queued_at, "the idle mark keeps the queue order"
+  assert await work("idle_until IS NULL AND next_attempt_at <= clock_timestamp()", co2), "a company with a candidate is not marked idle"
+  worker2 = uuid4()
+  w = await queue.claim_invoice_completion_work(session, worker2, others)
+  assert w is not None and w["company_id"] == co2, "the claim finds the busy company"
+  await queue.release_invoice_completion_work(session, co2, worker2)
+
+  # An idle company with an entry due sooner is marked only until then.
+  await run(session, "UPDATE invoice_completion_work SET idle_until = NULL, idle_since = NULL WHERE company_id = :c", c=co)
+  await run(
+    session,
+    "UPDATE invoice_completion_entries SET next_attempt_at = clock_timestamp() + interval '2 hours', attempts = 1 WHERE company_id = :c AND invoice_id = :i",
+    c=co,
+    i=a,
+  )
+  await queue.enqueue_invoice_completion_work(session)
+  assert await work("idle_until BETWEEN clock_timestamp() + interval '1 hour' AND clock_timestamp() + interval '3 hours'", co), (
+    "idle only until its earliest entry falls due"
+  )
+  assert await queue.claim_invoice_completion_work(session, uuid4(), skip) is None, "an idle company with nothing new is not claimed"
+
+  # New work is never held back: an invoice created in an idle company is claimable at once, in the company's old place
+  # ahead of work released later (co2 was released after co).
+  await insert_invoice(session, u, co, customer, "end-late", subtotal=1250, vat=0)
+  w = await queue.claim_invoice_completion_work(session, uuid4(), others)
+  assert w is not None and w["company_id"] == co, "a new invoice wakes the idle company at once, before later released work"
+  assert w["idle_until"] is None and w["idle_since"] is None, "the claim clears the idle mark"
+
+
+async def test_invoice_completion_drafts_script(session: AsyncSession) -> None:
+  """completes an imported draft without rows and leaves an empty in-app draft alone"""
+  u = await insert_user(session)
+  co = await insert_company(session, u, name="Synthetic drafts")
+  empty_co = await insert_company(session, u, name="Synthetic empty draft")
+  consents: list[UUID] = []
+  for c, org in ((co, "synthetic-drafts"), (empty_co, "synthetic-empty")):
+    await insert_company_member(session, c, u)
+    consents.append(await insert_consent(session, c, org))
+    await run(session, "INSERT INTO provider_consent_tokens (consent_id, provider, access_token) VALUES (:c, 'fortnox', 'synthetic-token')", c=consents[-1])
+  consent = consents[0]
+  customer = await insert_customer(session, u, co)
+  # Imported from the list form only: a total, no rows, and no VAT rate.
+  imported = await insert_invoice(session, u, co, customer, "draft-source", subtotal=1250, vat=0, status="draft")
+  await run(session, "UPDATE invoices SET vat_rate = NULL WHERE id = :i", i=imported)
+  # Begun in the app: no rows, so nothing to total.
+  in_app = await insert_invoice(session, u, co, customer, None, subtotal=0, vat=0, total=0, status="draft")
+  # A draft with rows is complete, whatever its source.
+  written = await insert_invoice(session, u, co, customer, "written-source", status="draft")
+  empty_only = await insert_invoice(session, u, empty_co, await insert_customer(session, u, empty_co), None, subtotal=0, vat=0, total=0, status="draft")
+  await run(
+    session,
+    """
+    INSERT INTO invoice_items (invoice_id, sort_order, description, quantity, unit, unit_price, line_total, vat_rate, vat_amount)
+    VALUES (:i, 1, 'Synthetic written line', 1, 'st', 1000, 1000, 25, 250)
+    """,
+    i=written,
+  )
+
+  await queue.enqueue_invoice_completion_work(session)
+  others = await excluded(session, co, empty_co)
+  worker = uuid4()
+  assert await queue.claim_invoice_completion_work(session, worker, [*others, co]) is None, "an empty in-app draft makes no company eligible"
+  w = await queue.claim_invoice_completion_work(session, worker, others)
+  assert w is not None and w["company_id"] == co, "a row-less draft with a total makes its company eligible"
+
+  revision = await scalar(session, "SELECT credential_revision FROM provider_consent_tokens WHERE consent_id = :c", c=consent)
+  assert await queue.block_invoice_completion_work(session, co, worker, consent, revision, "PROVIDER_LICENSE_MISSING"), "record a block"
+  block = await queue.invoice_completion_block_status(session, co)
+  assert block is not None and block["reason"] == "PROVIDER_LICENSE_MISSING", "a block is shown while an imported draft still waits for its rows"
+  assert await queue.retry_invoice_completion_work(session, co, consent, block["blockId"]), "retry clears the block"
+  worker = uuid4()
+  w = await queue.claim_invoice_completion_work(session, worker, others)
+  assert w is not None and w["company_id"] == co, "the retried company is claimed again"
+
+  await queue.save_invoice_completion_page(
+    session,
+    co,
+    worker,
+    w["scan_id"],
+    "invoices",
+    w["next_page"],
+    [
+      {"id": "src-imported", "detailId": "src-imported", "invoiceNumber": "draft-source", "issueDate": "2026-09-01", "creditNote": False},
+      {"id": "src-written", "detailId": "src-written", "invoiceNumber": "written-source", "issueDate": "2026-09-01", "creditNote": False},
+    ],
+    None,
+    "invoices",
+  )
+  matched = await session.execute(text("SELECT invoice_id FROM invoice_completion_entries WHERE company_id = :c"), {"c": co})
+  assert [r[0] for r in matched] == [imported], "the imported draft is matched; neither the empty in-app draft nor a draft with rows is"
+  candidates = await queue.load_invoice_completion_candidates(session, co, worker, False)
+  assert [(c["id"], c["source_ref"]["id"]) for c in candidates] == [(str(imported), "src-imported")], "only the imported draft is a candidate, with its source"
+
+  event: dict[str, Any] = {
+    "event_id": str(uuid4()),
+    "company_id": str(co),
+    "aggregate_id": str(imported),
+    "correlation_id": str(worker),
+    "event_type": "InvoiceRowsCompleted",
+    "occurred_at": (await scalar(session, "SELECT now()")).isoformat(),
+    "actor": {"type": "cron", "id": "complete-invoice-lines"},
+    "payload": {
+      "source": "complete-invoice-lines",
+      "provider": "fortnox",
+      "consent_id": str(consent),
+      "rows": 2,
+      "header_updated": False,
+      "header_before": None,
+      "header_after": None,
+    },
+  }
+  rows = [
+    {"sort_order": 1, "description": "Synthetic hours", "line_total": 800, "vat_rate": 25, "vat_amount": 200},
+    {"sort_order": 2, "description": "Synthetic travel", "line_total": 200, "vat_rate": 25, "vat_amount": 50},
+  ]
+  r = await finish_invoice_completion(session, co, worker, imported, "written", rows, None, event)
+  assert r["status"] == "written", "the draft got its rows"
+  assert await scalar(session, "SELECT attempts FROM invoice_completion_entries WHERE company_id = :c AND invoice_id = :i", c=co, i=imported) == 0
+  descriptions = await session.execute(text("SELECT description FROM invoice_items WHERE invoice_id = :i ORDER BY sort_order"), {"i": imported})
+  assert [d[0] for d in descriptions] == ["Synthetic hours", "Synthetic travel"], "rows in the source order"
+  assert await scalar(session, "SELECT status = 'draft' AND total = 1250 FROM invoices WHERE id = :i", i=imported), "status and total are never written"
+  assert await queue.load_invoice_completion_candidates(session, co, worker, False) == [], "a completed draft leaves the candidates"
+  assert await items_of(session, written) == 1, "the draft with rows is untouched"
+  assert await items_of(session, in_app) == 0 and await items_of(session, empty_only) == 0, "empty drafts stay empty"
 
 
 async def test_invoice_completion_recovery_script(session: AsyncSession) -> None:

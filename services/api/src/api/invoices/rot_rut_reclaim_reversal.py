@@ -65,7 +65,7 @@ async def revert_rot_rut_reclaim_invoice(session: AsyncSession, item_id: Any, in
   invoice = (
     (
       await session.execute(
-        text("SELECT *, CURRENT_DATE AS today FROM invoices WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid) FOR UPDATE"),
+        text("SELECT *, stockholm_today() AS today FROM invoices WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid) FOR UPDATE"),
         {"i": str(invoice_id), "c": str(company_id)},
       )
     )

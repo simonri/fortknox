@@ -429,6 +429,19 @@ class TestApplyRevertRotRutReclaim:
     row = await self.read_invoice(session, c["invoice_id"])
     assert row.reclaimed_amount is None
 
+  @pytest.mark.parametrize(("today", "status"), [("2026-02-14", "sent"), ("2026-02-15", "overdue")], ids=["the due date itself", "the day after it"])
+  async def test_with_nothing_paid_the_revert_reads_the_due_date_against_the_swedish_day(self, session: AsyncSession, today: str, status: str) -> None:
+    c = await self.seed_reclaim_case(session, decided_total=5000, item_decided=5000, status="partially_paid")
+    await session.execute(text("UPDATE invoices SET status = 'sent', paid_amount = 0 WHERE id = CAST(:i AS uuid)"), {"i": c["invoice_id"]})
+    await self.apply(session, c, 2500)
+
+    # The stand-in rolls back with the test's transaction.
+    await session.execute(
+      text(f"CREATE OR REPLACE FUNCTION public.stockholm_today() RETURNS date LANGUAGE sql STABLE AS $$ SELECT date '{today}' $$")  # noqa: S608
+    )
+    reverted = await self.revert(session, c)
+    assert (reverted["reverted"], reverted["status"]) == (True, status)
+
   async def test_revert_hands_the_share_back_closes_the_invoice_and_is_a_no_op_the_second_time(self, session: AsyncSession) -> None:
     c = await self.seed_reclaim_case(session, decided_total=5000, item_decided=5000, status="partially_paid")
     await self.apply(session, c, 2500)
