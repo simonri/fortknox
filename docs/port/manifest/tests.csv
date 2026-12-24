@@ -3332,7 +3332,7 @@ src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/s
 src/lib/invariants/__tests__/vat-number.test.ts,test,platform,4,40,done,services/api/src/api/tests/platform/test_invariants_vat_reference.py and apps/web/src/lib/invariants/vat-number.test.ts; cases 4/4
 src/lib/invoices/__tests__/active-credit-note.test.ts,test,invoicing,4,40,done,cases 4/4 (test_credit_note_refund_libs.py)
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,invoicing,22,317,done,delta b0b481b9d..f55bc8614: +7/-0; cases 22/22 (test_already_explained_guard.py; the detectors are mocked as in the TS; the record is the real processing_history row)
-src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,13,106,done,delta b0b481b9d..f55bc8614: +10/-0; cases 13/13 (test_amount_due.py)
+src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,13,106,done,delta b0b481b9d..f55bc8614: +10/-0; cases 13/13 (test_amount_due.py; also web: apps/web/src/lib/invoices/amount-due.test.ts 13/13)
 src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,test,invoicing,7,64,todo,
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,43,533,done,delta b0b481b9d..f55bc8614: +205/-0; cases 43/43 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,14,526,done,"delta b0b481b9d..f55bc8614: +22/-0; cases 13/14 (test_apply_recurring_schedule_update.py); ported early by invoicing.delta.03; the retry on an unmigrated article_id column has no counterpart, code and schema ship together"

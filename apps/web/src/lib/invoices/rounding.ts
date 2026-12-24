@@ -1,9 +1,9 @@
 /**
- * Copy of Accounted's src/lib/invoices/rounding.ts (invoicing, invoicing.api.12), in part: getDisplayTotal and
- * DisplayTotal, copied by parties.web.03 for the supplier-invoice display figures (SupplierInvoiceReviewContent);
- * getAmountToPay and AmountToPay, copied by invoicing.web.01 for the invoice detail page. The input shapes are written out instead of picked from Invoice and
- * CompanySettings.
+ * Copy of Accounted's src/lib/bookkeeping/invoice-rounding.ts (invoicing; services/api api.invoices.rounding), in part:
+ * everything but hasOreToRound, which only its server code calls. The input shapes are written out instead of picked
+ * from Invoice and CompanySettings.
  */
+import { isCreditNoteDocument } from "@/lib/bookkeeping/credit-note-state";
 
 /**
  * Shape accepted by getDisplayTotal. `currency` is widened to `string` so the
@@ -95,7 +95,7 @@ export function getAmountToPay(
 ): AmountToPay {
   const rounding = getDisplayTotal(invoice, company);
   const deductionApplies =
-    !invoice.credited_invoice_id && (invoice.deduction_total ?? 0) > 0;
+    !isCreditNoteDocument(invoice) && (invoice.deduction_total ?? 0) > 0;
   const toPay = deductionApplies
     ? Math.round((rounding.displayed - (invoice.deduction_total ?? 0)) * 100) /
       100
