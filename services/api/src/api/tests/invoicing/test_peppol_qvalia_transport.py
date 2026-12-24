@@ -6,7 +6,7 @@ sandbox on 2026-09-29, except outgoing-status-created-synthesized.json, built fr
 """
 
 import json
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,7 +14,9 @@ from typing import Any
 
 import httpx
 import pytest
+from api.common.abort import AbortController, AbortSignal, timeout_error
 from api.common.js_json import js_stringify
+from api.common.logger import LogRecord, create_test_logger
 from api.invoices import peppol_transport
 from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID, PEPPOL_BIS_BILLING_PROFILE_ID
 from api.invoices.peppol_delivery import sha256_hex
@@ -28,6 +30,7 @@ from api.invoices.peppol_transport import (
   PeppolSubmission,
   get_peppol_transport,
 )
+from api.invoices.transports import qvalia as qvalia_module
 from api.invoices.transports import register_configured_peppol_transports
 from api.invoices.transports.qvalia import (
   QvaliaApiError,
@@ -60,6 +63,8 @@ errorA = _fixture("outgoing-status-error-783b9b55.json")
 errorB = _fixture("outgoing-status-error-9ff52b0e.json")
 emptyMetadata = _fixture("outgoing-status-empty-metadata-0ff1b116.json")
 created = _fixture("outgoing-status-created-synthesized.json")
+# A document as Qvalia's inbound listing answers it: only `Invoice` and `integrationId` at the top level.
+realInboundInvoice: dict[str, Any] = json.loads((FIXTURES.parent / "qvalia-inbound-invoice.json").read_text("utf-8"))
 
 config = QvaliaConfig(
   api_key="test-key",
@@ -132,6 +137,19 @@ class FetchMock:
     if isinstance(answer, BaseException):
       raise answer
     return answer
+
+
+@pytest.fixture
+def timeouts(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+  """vi.spyOn(AbortSignal, 'timeout'): the limits asked for, in ms."""
+  asked: list[float] = []
+
+  def timeout(ms: float) -> AbortSignal:
+    asked.append(ms)
+    return AbortSignal()
+
+  monkeypatch.setattr(AbortSignal, "timeout", staticmethod(timeout))
+  return asked
 
 
 def at(iso: str) -> Callable[[], datetime]:
@@ -447,6 +465,16 @@ class TestSubmit:
     assert_matches(caught.value, kind="duplicate", retryable=False)
     assert len(fetch_mock.calls) == 1
 
+  @pytest.mark.asyncio
+  async def test_never_gives_a_send_up_on_a_clock_of_its_own_not_even_a_resend(self, fetch_mock: FetchMock, transport: Any, timeouts: list[float]) -> None:
+    # Cut at 20 s after Qvalia took the document, the delivery read as a retryable failure and the resend
+    # (overwrite=true, never a 409) went out under a new integrationId: a second e-invoice.
+    for replaces in (None, "int-failed"):
+      fetch_mock.mock_resolved_value_once(json_response(200, {"status": "success", "data": {"integrationId": "int-1"}}))
+      await transport.submit(submission(replaces_submission_id=replaces))
+    assert [init.get("signal") for _, init in fetch_mock.calls] == [None, None]
+    assert timeouts == []
+
 
 DELIVERED = {
   "eventType": "document_delivery",
@@ -741,6 +769,91 @@ class TestReceivingSide:
     assert [m.provider_document_id for m in messages] == ["in-1", "in-2"]
     assert (messages[0].provider, messages[0].document_type) == ("qvalia", "Invoice")
     assert "Invoice" in messages[0].payload
+
+  @pytest.mark.asyncio
+  async def test_lists_the_real_answer_shape_with_no_receipt_time(self, fetch_mock: FetchMock, transport: Any) -> None:
+    # Qvalia sends no createdAt beside the document. The inbound sync must not read a missing receipt time as an old one
+    # (the re-listing judges such a document by its IssueDate instead).
+    fetch_mock.mock_resolved_value_once(json_response(200, {"status": "success", "data": [realInboundInvoice]}))
+    (listed,) = await transport.list_inbound_documents(PeppolInboundListOptions(document_type="Invoice", limit=10))
+    assert sorted(realInboundInvoice) == ["Invoice", "integrationId"]
+    assert listed.provider_document_id == realInboundInvoice["integrationId"]
+    assert listed.received_at is None
+    assert "Invoice" in listed.payload
+
+  @pytest.mark.asyncio
+  async def test_reads_a_credit_note_whose_integration_id_sits_under_credit_note_and_logs_a_listed_document_it_cannot_name(
+    self, fetch_mock: FetchMock, transport: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # The read endpoint has marked both read: a silent skip lost them for good (accounted#115).
+    sink: list[LogRecord] = []
+    monkeypatch.setattr(qvalia_module, "log", create_test_logger("peppol/qvalia", sink))
+    fetch_mock.mock_resolved_value_once(
+      json_response(
+        200,
+        {
+          "status": "success",
+          "data": [{"CreditNote": {"integrationId": "cn-1", "cbc:ID": [{"_": "K-1"}]}}, {"CreditNote": {"cbc:ID": [{"_": "K-2"}]}}],
+        },
+      )
+    )
+    messages = await transport.list_inbound_documents(PeppolInboundListOptions(document_type="CreditNote", limit=10))
+    assert [m.provider_document_id for m in messages] == ["cn-1"]
+    (record,) = sink
+    assert (record["level"], record["msg"]) == ("error", "Qvalia listed an inbound document without an integrationId; it is not archived")
+    assert record.items() >= {"documentType": "CreditNote", "markedRead": True, "keys": ["CreditNote"]}.items()
+    assert transport.inbound_listing_consumes is True
+
+  @pytest.mark.asyncio
+  async def test_gives_up_a_read_that_hangs_at_20_s_and_the_listing_that_marks_its_page_read_only_at_the_limit_its_caller_gives(
+    self, fetch_mock: FetchMock, transport: Any, timeouts: list[float]
+  ) -> None:
+    fetch_mock.mock_resolved_value_once(httpx.Response(200, content=XML.encode()))
+    await transport.fetch_inbound_document_xml("in-1", "Invoice")
+    assert timeouts == [20_000]
+
+    # readinvoices hands the page over when it answers: the caller's limit (the time its function has left), and no
+    # limit when it gives none.
+    timeouts.clear()
+    for timeout_ms in (200_000, None):
+      fetch_mock.mock_resolved_value_once(httpx.Response(204))
+      await transport.list_inbound_documents(PeppolInboundListOptions(document_type="Invoice", limit=10, timeout_ms=timeout_ms))
+    assert timeouts == [200_000]
+    assert fetch_mock.calls[-1][1].get("signal") is None
+
+    # The includeRead listing marks nothing: 60 s at most, less when the caller has less.
+    timeouts.clear()
+    for timeout_ms in (200_000, 30_000, None):
+      fetch_mock.mock_resolved_value_once(httpx.Response(204))
+      await transport.list_inbound_documents(PeppolInboundListOptions(document_type="Invoice", include_read=True, timeout_ms=timeout_ms))
+    assert timeouts == [60_000, 30_000, 60_000]
+
+  @pytest.mark.asyncio
+  async def test_reads_a_limit_that_fires_as_a_network_failure_before_the_answer_and_inside_the_body(
+    self, fetch_mock: FetchMock, transport: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    aborted = AbortController()
+    aborted.abort(timeout_error())
+    monkeypatch.setattr(AbortSignal, "timeout", staticmethod(lambda ms: aborted.signal))
+
+    async def never_answers(url: str, init: dict[str, Any]) -> httpx.Response:
+      init["signal"].throw_if_aborted()
+      return httpx.Response(204)
+
+    hanging = create_qvalia_transport(config, QvaliaTransportDeps(fetch=never_answers))  # type: ignore[arg-type]
+    with pytest.raises(QvaliaApiError) as caught:
+      await hanging.list_inbound_documents(PeppolInboundListOptions(document_type="Invoice", limit=10, timeout_ms=200_000))
+    assert_matches(caught.value, kind="network", retryable=True)
+
+    class Stalled(httpx.AsyncByteStream):
+      async def __aiter__(self) -> AsyncIterator[bytes]:
+        raise timeout_error()
+        yield b""
+
+    fetch_mock.mock_resolved_value_once(httpx.Response(200, stream=Stalled()))
+    with pytest.raises(QvaliaApiError) as caught:
+      await transport.fetch_inbound_document_xml("in-1", "Invoice")
+    assert_matches(caught.value, kind="network")
 
   @pytest.mark.asyncio
   async def test_re_syncs_with_include_read_handles_204_as_empty_and_reads_credit_notes_from_their_own_collection(

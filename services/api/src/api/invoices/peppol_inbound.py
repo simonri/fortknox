@@ -14,6 +14,7 @@ refused statement failed alone and the pass went on to the next document.
 
 import math
 import re
+import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -55,8 +56,12 @@ PEPPOL_INBOUND_UNARCHIVABLE_PREFIX = "terminal: payload unarchivable: "
 # A document the read re-listing found that was received before its delivery window: archived, its XML fetched, but
 # neither routed nor delivered until a person decides. The terminal prefix keeps every pass off it, and the Peppol
 # health digest lists it. To file it, a person clears last_error and the next reprocessing pass routes and delivers it;
-# to drop it, sets status ignored. Written by the re-listing (invoicing.delta.16).
+# to drop it, sets status ignored.
 PEPPOL_INBOUND_HELD_RECOVERED_PREFIX = "terminal: held for review, found again by the re-listing"
+# How old a document the re-listing finds may be and still be delivered as usual. One the archive lacks is one a
+# consumed listing lost: within days it is simply late, but one from months back (lost before the re-listing existed)
+# would land in the Inkorg as a new item, with a bank match proposed, without anyone having seen it first.
+PEPPOL_INBOUND_RECOVERY_DELIVERY_WINDOW_MS = 14 * 24 * 60 * 60 * 1000
 # The row is routed but held back from the inbox until the exact XML is archived.
 PEPPOL_INBOUND_AWAITING_XML = "awaiting xml"
 # The row is routed but the company has no member to own the inbox item yet (configuration, not a fault).
@@ -106,6 +111,8 @@ class PeppolInboundDeliveryResult:
 
 
 type PeppolInboundDeliverer = Callable[[PeppolInboundDelivery], Awaitable[PeppolInboundDeliveryResult]]
+# Makes the work so far durable: the commit of the job running the pass.
+type Checkpoint = Callable[[], Awaitable[None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +140,17 @@ class PeppolInboundSyncResult:
   # Documents that became terminal in this run (unarchivable payloads, unreadable documents).
   terminal: int = 0
   terminal_documents: list[PeppolInboundTerminalDocument] = field(default_factory=list)
+  # Documents the include_read re-listing returned (after a listing that failed, and in the hourly sweep).
+  relisted: int = 0
+  # Of those, documents the archive did not hold, archived in this run (see _relist_read_documents).
+  recovered: int = 0
+  # Of those, documents received before the delivery window: archived and held for a person.
+  recovered_held: int = 0
+  # Listed documents this run had no time left for. From a listing that consumes they are archived and the
+  # reprocessing pass takes them; from a cursor listing they are listed again next run.
+  deferred: int = 0
+  # True when the run's deadline stopped the listing before it was done.
+  out_of_time: bool = False
   # {providerDocumentId, reason}
   errors: list[dict[str, str]] = field(default_factory=list)
 
@@ -156,6 +174,10 @@ class PeppolInboundReprocessResult:
   # Rows that became terminal this pass; nothing more will be tried on them.
   terminal: int = 0
   terminal_documents: list[PeppolInboundTerminalDocument] = field(default_factory=list)
+  # Candidates the run's deadline left untouched; they head the next pass (least recently processed first).
+  deferred: int = 0
+  # Held documents (PEPPOL_INBOUND_HELD_RECOVERED_PREFIX) whose missing XML was fetched and archived this pass.
+  held_xml_fetched: int = 0
   # Real failures (database, delivery): the row keeps its state, is examined again after the backoff, and the cron
   # pages. {id, providerDocumentId, reason}
   errors: list[dict[str, str]] = field(default_factory=list)
@@ -203,6 +225,11 @@ def _iso_ms(ms: float) -> str:
   return datetime.fromtimestamp(ms / 1000, UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+def _now_ms() -> float:
+  """Date.now(): the clock the passes' limits are read against."""
+  return time.time() * 1000
+
+
 def _parse_timestamp(value: str | None) -> float | None:
   """Milliseconds for an ISO timestamp, or None when it does not parse."""
   if not value:
@@ -215,6 +242,37 @@ def _is_rested(row: PeppolInboundRow, now: datetime) -> bool:
     return True
   processed_at = js_date_parse(row["processed_at"])
   return processed_at is None or processed_at < _ms(now) - PEPPOL_INBOUND_REPROCESS_BACKOFF_MS
+
+
+@dataclass(frozen=True, slots=True)
+class _RecoveredHold:
+  """Why a document the re-listing found is held, for the marker and the log."""
+
+  marker: str
+  # Which date the age was judged by; 'unknown' when the document gave neither.
+  judged_by: Literal["received", "issued", "unknown"]
+  date: str | None
+
+
+def _recovered_hold(message: PeppolInboundMessage, now: datetime) -> _RecoveredHold | None:
+  """Whether a document the re-listing found is held for a person rather than delivered (None: delivered as usual).
+  Its age is when the access point received it, or, when the listing does not say (Qvalia's answer carries no receipt
+  time, so this is the usual case), its UBL IssueDate, mandatory in BIS Billing 3. Held when the known age is past
+  PEPPOL_INBOUND_RECOVERY_DELIVERY_WINDOW_MS, and when neither date is known."""
+  received = _parse_timestamp(message.received_at)
+  if received is not None:
+    if _ms(now) - received <= PEPPOL_INBOUND_RECOVERY_DELIVERY_WINDOW_MS:
+      return None
+    date = _iso_ms(received)[:10]
+    return _RecoveredHold(f"{PEPPOL_INBOUND_HELD_RECOVERED_PREFIX} (received {date})", "received", date)
+  document = parse_ubl_json_document(message.payload)
+  issue_date = _clean_iso_date(document.issue_date if document is not None else None)
+  issued = None if issue_date is None else js_date_parse(f"{issue_date}T00:00:00.000Z")
+  if issue_date is not None and issued is not None:
+    if _ms(now) - issued <= PEPPOL_INBOUND_RECOVERY_DELIVERY_WINDOW_MS:
+      return None
+    return _RecoveredHold(f"{PEPPOL_INBOUND_HELD_RECOVERED_PREFIX} (issued {issue_date}, receipt time unknown)", "issued", issue_date)
+  return _RecoveredHold(f"{PEPPOL_INBOUND_HELD_RECOVERED_PREFIX} (no receipt or issue date)", "unknown", None)
 
 
 def _db_message(err: Exception) -> str:
@@ -420,7 +478,14 @@ class ArchivedInboundMessage:
 
 
 async def archive_inbound_peppol_message(
-  session: AsyncSession, transport: PeppolTransport, message: PeppolInboundMessage, log: Logger, *, now: datetime | None = None
+  session: AsyncSession,
+  transport: PeppolTransport,
+  message: PeppolInboundMessage,
+  log: Logger,
+  *,
+  now: datetime | None = None,
+  defer_xml: bool = False,
+  hold_reason: str | None = None,
 ) -> ArchivedInboundMessage:
   """Archive one message from the provider. Idempotent on (provider, provider document id): a message seen before
   returns the stored row and `created` False, after fetching its XML if the archive still lacks it and the row has
@@ -428,14 +493,19 @@ async def archive_inbound_peppol_message(
   timeout per row).
 
   An insert that fails deterministically (the payload violates a column constraint) raises a PeppolInboundArchiveError
-  with `deterministic` True; the caller decides whether to record a stub."""
+  with `deterministic` True; the caller decides whether to record a stub.
+
+  `defer_xml` archives the JSON payload alone and makes no call to the provider: for a listing that consumes, where
+  every listed document must have its row before anything slow or fallible is tried on any of them. The caller fetches
+  the XML afterwards (_attach_first_inbound_xml). `hold_reason` archives a new row with that last_error
+  (PEPPOL_INBOUND_HELD_RECOVERED_PREFIX)."""
   now = now or datetime.now(UTC)
 
   existing = await _read_archived(session, message.provider, message.provider_document_id)
   if existing is not None:
     # Seen is not done: a row archived as JSON only gets its XML on sight, once per backoff.
     row = existing
-    if not row["xml_payload"] and _is_rested(row, now):
+    if not defer_xml and not row["xml_payload"] and _is_rested(row, now):
       row = (await fetch_missing_inbound_xml(session, transport, row, log, now=now)).row
     return ArchivedInboundMessage(row, parse_ubl_json_document(row["ubl_json"]), created=False)
 
@@ -443,7 +513,7 @@ async def archive_inbound_peppol_message(
   xml: str | None = None
   fetch_xml = getattr(transport, "fetch_inbound_document_xml", None)
   try:
-    xml = await fetch_xml(message.provider_document_id, message.document_type) if fetch_xml is not None else None
+    xml = await fetch_xml(message.provider_document_id, message.document_type) if fetch_xml is not None and not defer_xml else None
   except PortStub:
     raise
   except Exception as err:
@@ -478,6 +548,7 @@ async def archive_inbound_peppol_message(
     # Archiving is the first touch: every pending row carries a processed_at from birth, so the reprocessing pass can
     # select on a plain comparison.
     "processed_at": _iso_ms(_ms(now)),
+    **({"last_error": hold_reason} if hold_reason else {}),
   }
   try:
     row = await _insert_row(session, values)
@@ -493,6 +564,25 @@ async def archive_inbound_peppol_message(
         return ArchivedInboundMessage(raced, parse_ubl_json_document(raced["ubl_json"]), created=False)
     raise PeppolInboundArchiveError(f"Failed to archive inbound Peppol document: {error_message}", code=pg_error_code(e)) from e
   return ArchivedInboundMessage(row, document, created=True)
+
+
+async def _attach_first_inbound_xml(session: AsyncSession, transport: PeppolTransport, row: PeppolInboundRow, log: Logger) -> PeppolInboundRow:
+  """The first XML fetch for a row archived with `defer_xml`. Same outcome as the fetch archive_inbound_peppol_message
+  makes before its insert: the XML is stored when it comes, and an empty answer or a failed call leaves the row
+  JSON-only for the reprocessing pass, without counting a miss."""
+  fetch_xml = getattr(transport, "fetch_inbound_document_xml", None)
+  if row["xml_payload"] or fetch_xml is None:
+    return row
+  try:
+    xml: str | None = await fetch_xml(row["provider_document_id"], row["document_type"])
+  except PortStub:
+    raise
+  except Exception as err:
+    log.warn("inbound Peppol XML fetch failed, archived as JSON only", {"providerDocumentId": row["provider_document_id"], "reason": describe_error(err)})
+    return row
+  if not xml:
+    return row
+  return await _update_row(session, row["id"], {"xml_payload": xml, "xml_sha256": sha256_hex(xml)})
 
 
 async def archive_unarchivable_inbound_message(
@@ -623,6 +713,18 @@ async def _listing_cursor(session: AsyncSession, provider: str, document_type: P
 # Listing calls one document type may make in a run: 10 pages of `limit` documents.
 PEPPOL_INBOUND_MAX_PAGES = 10
 
+# Time a listing must leave, before the function running the pass is stopped, to archive what it answers: a read and an
+# insert per document for up to a page, and the release of what is left for the reprocessing pass.
+PEPPOL_INBOUND_ARCHIVE_RESERVE_MS = 30_000
+# Time a listing that consumes must also leave for the read re-listing that finds what it lost (the Qvalia adapter gives
+# that listing 60 s at most): given up at its limit, the consumed listing is exactly the case the re-listing is for, and
+# it must still fit before the function's end.
+PEPPOL_INBOUND_RELIST_RESERVE_MS = 60_000
+# A listing is not asked for with less time than this to answer in.
+PEPPOL_INBOUND_MIN_LISTING_MS = 10_000
+# Documents the include_read re-listing asks for: the most Qvalia lists per call.
+PEPPOL_INBOUND_RELIST_LIMIT = 100
+
 # How far back the hourly sweep lists again. The cursor only moves forward, so a document the provider holds behind it
 # (received out of order, or listed while an older one blocked the type) would otherwise never be listed; the sweep
 # re-lists the last week and the archive's unique key absorbs everything already held. A week of more than
@@ -666,6 +768,39 @@ def order_inbound_messages_oldest_first(messages: list[PeppolInboundMessage]) ->
   return [message for _, _, message in keyed]
 
 
+@dataclass(frozen=True, slots=True)
+class _ListingPass:
+  """What one listing pass works with, its counters and the two limits it works inside (see
+  sync_inbound_peppol_documents)."""
+
+  session: AsyncSession
+  transport: PeppolTransport
+  deliver: PeppolInboundDeliverer | None
+  log: Logger
+  now: datetime
+  result: PeppolInboundSyncResult
+  consumes: bool
+  deadline_ms: float | None
+  function_ends_at_ms: float | None
+  checkpoint: Checkpoint | None
+
+  def out_of_time(self) -> bool:
+    """True once the pass's deadline has passed: no new listing or document is started."""
+    return self.deadline_ms is not None and _now_ms() >= self.deadline_ms
+
+  def listing_time(self) -> float | None:
+    """How long a listing asked for now may take, or None when the caller set no end. A consumed listing keeps back
+    time for the re-listing that follows a failure."""
+    return self._time_left(PEPPOL_INBOUND_ARCHIVE_RESERVE_MS + (PEPPOL_INBOUND_RELIST_RESERVE_MS if self.consumes else 0))
+
+  def relist_time(self) -> float | None:
+    """The same for the read re-listing, which keeps back only the time to archive what it finds."""
+    return self._time_left(PEPPOL_INBOUND_ARCHIVE_RESERVE_MS)
+
+  def _time_left(self, reserve_ms: float) -> float | None:
+    return None if self.function_ends_at_ms is None else self.function_ends_at_ms - _now_ms() - reserve_ms
+
+
 async def sync_inbound_peppol_documents(
   session: AsyncSession,
   transport: PeppolTransport,
@@ -674,6 +809,9 @@ async def sync_inbound_peppol_documents(
   *,
   limit: int | None = None,
   now: datetime | None = None,
+  deadline_ms: float | None = None,
+  function_ends_at_ms: float | None = None,
+  checkpoint: Checkpoint | None = None,
 ) -> PeppolInboundSyncResult:
   """One polling pass: list unread invoices and credit notes at the provider, archive, route and deliver each, oldest
   first. A full page (`limit` documents) is followed by the next one, the cursor moved to one second before the newest
@@ -685,7 +823,20 @@ async def sync_inbound_peppol_documents(
   Processing errors are per document; an archive failure stops the document type for this run, because archiving a
   newer document past an older one that is not in the archive would move the listing cursor beyond it (the provider
   re-lists the rest next run; the archive's unique key tolerates the repeat). A payload the archive can never hold is
-  recorded as a terminal stub instead, so it does not block the cursor forever."""
+  recorded as a terminal stub instead, so it does not block the cursor forever. A listing that consumes
+  (transport.inbound_listing_consumes: Qvalia direct marks the page read) never re-lists, so there the failure is an
+  error and the rest of the page is still archived; after a listing that failed, and in the hourly sweep, read documents
+  are listed again (_relist_read_documents).
+
+  `deadline_ms` (epoch ms) bounds the pass: it is checked before every listing call and before every document, and what
+  is left is counted in `deferred`. `function_ends_at_ms` (epoch ms) is when the job running the pass is stopped: a
+  listing may take until PEPPOL_INBOUND_ARCHIVE_RESERVE_MS before it (the listing's own time limit, timeout_ms), and is
+  not asked for with less than PEPPOL_INBOUND_MIN_LISTING_MS of that left, because a listing that consumes hands its page
+  over when the provider answers.
+
+  `checkpoint` (the job's commit) makes a page the provider has handed over durable as soon as every document has its
+  row, as each of Accounted's inserts was on its own: without it a run stopped mid-page would roll the rows back, and
+  nothing lists them again."""
   now = now or datetime.now(UTC)
   page_size = 50 if limit is None else limit
   sweep = is_peppol_inbound_sweep_run(now)
@@ -693,9 +844,23 @@ async def sync_inbound_peppol_documents(
   list_inbound_documents = getattr(transport, "list_inbound_documents", None)
   if list_inbound_documents is None:
     return result
+  listing_pass = _ListingPass(
+    session=session,
+    transport=transport,
+    deliver=deliver,
+    log=log,
+    now=now,
+    result=result,
+    consumes=bool(getattr(transport, "inbound_listing_consumes", False)),
+    deadline_ms=deadline_ms,
+    function_ends_at_ms=function_ends_at_ms,
+    checkpoint=checkpoint,
+  )
 
   document_types: tuple[PeppolInboundDocumentType, ...] = ("Invoice", "CreditNote")
   for document_type in document_types:
+    if result.out_of_time:
+      break
     # The cursor lets a provider that supports it skip what we already hold; the archive's unique key dedupes for one
     # that does not.
     try:
@@ -707,21 +872,27 @@ async def sync_inbound_peppol_documents(
     if sweep:
       received_after = _earlier_cursor(received_after, _iso_ms(_ms(now) - PEPPOL_INBOUND_SWEEP_WINDOW_MS))
 
+    listing_failed = False
     for page in range(1, PEPPOL_INBOUND_MAX_PAGES + 1):
+      timeout_ms = listing_pass.listing_time()
+      if listing_pass.out_of_time() or (timeout_ms is not None and timeout_ms < PEPPOL_INBOUND_MIN_LISTING_MS):
+        result.out_of_time = True
+        break
       try:
         messages: list[PeppolInboundMessage] = await list_inbound_documents(
-          PeppolInboundListOptions(document_type=document_type, limit=page_size, received_after=received_after or None)
+          PeppolInboundListOptions(document_type=document_type, limit=page_size, received_after=received_after or None, timeout_ms=timeout_ms)
         )
       except PortStub:
         raise
       except Exception as err:
         log.error("inbound Peppol listing failed", err, {"documentType": document_type, "page": page})  # noqa: TRY400 (create_logger, not logging)
         result.errors.append({"providerDocumentId": f"list:{document_type}", "reason": describe_error(err)})
+        listing_failed = True
         break
       result.pages += 1
       result.listed += len(messages)
 
-      archive_stopped = await _archive_listed_page(session, transport, deliver, log, document_type, messages, now, result)
+      archive_stopped = await _archive_listed_page(listing_pass, document_type, messages, "consumed" if listing_pass.consumes else "cursor")
       if archive_stopped or len(messages) < page_size:
         break
 
@@ -736,25 +907,104 @@ async def sync_inbound_peppol_documents(
       if page == PEPPOL_INBOUND_MAX_PAGES:
         log.info("inbound Peppol listing reached the page cap; the rest is listed next run", {"documentType": document_type, "pages": page})
 
+    if listing_pass.consumes and (sweep or listing_failed):
+      await _relist_read_documents(listing_pass, document_type, after_failure=listing_failed)
+
   return result
 
 
+async def _relist_read_documents(listing_pass: _ListingPass, document_type: PeppolInboundDocumentType, *, after_failure: bool) -> None:
+  """Find again what a listing that consumes handed over without the answer reaching us. The provider marks a listed
+  page read when it answers, also when we gave the call up or the answer was lost on the way, and its read listing never
+  returns those documents again. Its plain listing with include_read does, and marks nothing (Qvalia:
+  `incoming?includeRead=true`, up to PEPPOL_INBOUND_RELIST_LIMIT documents; which ones, newest or oldest, is not
+  documented, and it takes no date filter). Asked for after a listing that failed and once an hour in the sweep. Whatever
+  it returns that the archive does not hold is archived, routed and delivered like a consumed page (one received before
+  PEPPOL_INBOUND_RECOVERY_DELIVERY_WINDOW_MS is archived but held for a person); the rest is left to the passes that own
+  it. A failure here is a warning: this listing hands nothing over, and the next sweep asks again.
+
+  After a listing that failed (`after_failure`), the pass's deadline does not stop it, only the job's end does: the page
+  that listing may have handed over is found now or an hour later at the earliest."""
+  session, transport, log, result = listing_pass.session, listing_pass.transport, listing_pass.log, listing_pass.result
+  timeout_ms = listing_pass.relist_time()
+  if (not after_failure and listing_pass.out_of_time()) or (timeout_ms is not None and timeout_ms < PEPPOL_INBOUND_MIN_LISTING_MS):
+    result.out_of_time = True
+    return
+  try:
+    messages: list[PeppolInboundMessage] = await getattr(transport, "list_inbound_documents")(  # noqa: B009 (optional protocol method)
+      PeppolInboundListOptions(document_type=document_type, limit=PEPPOL_INBOUND_RELIST_LIMIT, include_read=True, timeout_ms=timeout_ms)
+    )
+    result.relisted += len(messages)
+    held = await _archived_provider_document_ids(session, transport.provider, [message.provider_document_id for message in messages])
+  except PortStub:
+    raise
+  except Exception as err:
+    log.warn(
+      "inbound Peppol re-listing of read documents failed; the next sweep asks again",
+      {"documentType": document_type, "reason": describe_error(err)},
+    )
+    return
+  missing = [message for message in messages if message.provider_document_id not in held]
+  if not missing:
+    return
+  result.recovered += len(missing)
+  log.warn(
+    "inbound Peppol re-listing found documents the archive did not hold; archiving them",
+    {"documentType": document_type, "count": len(missing), "providerDocumentIds": [message.provider_document_id for message in missing[:20]]},
+  )
+  await _archive_listed_page(listing_pass, document_type, missing, "relisted")
+
+
+async def _archived_provider_document_ids(session: AsyncSession, provider: str, ids: list[str]) -> set[str]:
+  """Which of `ids` the archive holds for `provider`, in one read."""
+  if not ids:
+    return set()
+  try:
+    async with session.begin_nested():
+      rows = await session.execute(
+        text("SELECT provider_document_id FROM peppol_inbound_documents WHERE provider = :p AND provider_document_id = ANY(:ids)"),
+        {"p": provider, "ids": ids},
+      )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to read the inbound Peppol archive: {pg_error_message(e)}") from e
+  return set(rows.scalars().all())
+
+
+async def _release_for_reprocessing(session: AsyncSession, row_ids: list[str], rested_at: str) -> None:
+  async with session.begin_nested():
+    await session.execute(
+      text("UPDATE peppol_inbound_documents SET processed_at = CAST(CAST(:at AS text) AS timestamptz) WHERE id = ANY(CAST(:ids AS uuid[]))"),
+      {"at": rested_at, "ids": row_ids},
+    )
+
+
 async def _archive_listed_page(
-  session: AsyncSession,
-  transport: PeppolTransport,
-  deliver: PeppolInboundDeliverer | None,
-  log: Logger,
+  listing_pass: _ListingPass,
   document_type: PeppolInboundDocumentType,
   messages: list[PeppolInboundMessage],
-  now: datetime,
-  result: PeppolInboundSyncResult,
+  listing: Literal["consumed", "relisted", "cursor"],
 ) -> bool:
-  """Archive, route and deliver one listed page, oldest first, counting into `result`. True when a document could not
-  be archived: the caller stops the document type there, so the cursor never passes an unarchived document."""
+  """Archive, route and deliver one listed page, oldest first, counting into the pass's result. True when the document
+  type must stop here: a document could not be archived, or the run is out of time, and the cursor must never pass a
+  document the archive does not hold (the provider lists the rest again next run). Only ever True for a cursor listing.
+
+  A page the provider has handed over ('consumed': it marked the page read; 'relisted': documents a consumed page lost,
+  found again) is archived in two steps instead: first a row for every document, from the JSON already in hand and
+  without a call to the provider, then the XML fetch and the delivery, one document at a time. Nothing lists read
+  documents in the ordinary runs, so when the XML was fetched and the document delivered before the next one was
+  archived, a run that ended mid-page (a hung call, the job's time limit) lost the rest of the page without a row
+  anywhere. Now a run that ends after the first step has left rows the reprocessing pass picks up."""
+  session, transport, log, now, result = listing_pass.session, listing_pass.transport, listing_pass.log, listing_pass.now, listing_pass.result
+  handed_over = listing != "cursor"
   ordered = order_inbound_messages_oldest_first(messages)
-  for index, message in enumerate(ordered):
+
+  async def archive(message: PeppolInboundMessage, index: int) -> ArchivedInboundMessage | Literal["stop"] | None:
+    """The archive row for one message; None when it has none to process, 'stop' when the type stops here."""
     try:
-      archived = await archive_inbound_peppol_message(session, transport, message, log, now=now)
+      hold = _recovered_hold(message, now) if listing == "relisted" else None
+      archived = await archive_inbound_peppol_message(
+        session, transport, message, log, now=now, defer_xml=handed_over, hold_reason=hold.marker if hold is not None else None
+      )
     except PortStub:
       raise
     except Exception as archive_err:
@@ -768,24 +1018,56 @@ async def _archive_listed_page(
             "inbound Peppol payload cannot be archived, recorded as terminal",
             {"providerDocumentId": message.provider_document_id, "reason": describe_error(archive_err)},
           )
-          continue
+          return None
         except Exception as stub_err:
           err = stub_err
       reason = describe_error(err)
       result.failed += 1
+      if listing == "relisted":
+        # Still listed with include_read: the next sweep finds it again.
+        log.warn(
+          "inbound Peppol document found by the re-listing could not be archived; the next sweep tries again",
+          {"documentType": document_type, "providerDocumentId": message.provider_document_id, "reason": reason},
+        )
+        return None
       result.errors.append({"providerDocumentId": message.provider_document_id, "reason": reason})
+      if listing == "consumed":
+        # The provider has handed the page over: stopping here would lose the rest of it, and this document is not
+        # listed again either.
+        log.error(  # noqa: TRY400 (create_logger, not logging)
+          "inbound Peppol document could not be archived; the provider does not list it again",
+          err,
+          {"documentType": document_type, "providerDocumentId": message.provider_document_id},
+        )
+        return None
       log.warn(
         "inbound Peppol listing stopped at a document that could not be archived; newer ones are re-listed next run",
         {"documentType": document_type, "providerDocumentId": message.provider_document_id, "reason": reason, "skipped": len(ordered) - index - 1},
       )
-      return True
+      return "stop"
     if archived.created:
       result.archived += 1
     else:
       result.duplicates += 1
+    if archived.created and hold is not None:
+      result.recovered_held += 1
+      log.warn(
+        "inbound Peppol document found again by the re-listing has no receipt or issue date; held for a person"
+        if hold.judged_by == "unknown"
+        else f"inbound Peppol document found again by the re-listing was {hold.judged_by} more than 14 days ago; held for a person",
+        {"documentType": document_type, "providerDocumentId": message.provider_document_id, "judgedBy": hold.judged_by, "date": hold.date},
+      )
+    return archived
 
+  async def route_and_deliver(archived: ArchivedInboundMessage) -> None:
+    """Route and deliver an archived row, after the XML fetch a deferred archive left out."""
     try:
-      processed = await process_inbound_peppol_row(session, archived.row, archived.document, deliver, log)
+      row = archived.row
+      if handed_over and archived.created:
+        row = await _attach_first_inbound_xml(session, transport, row, log)
+      elif handed_over and not row["xml_payload"] and _is_rested(row, now):
+        row = (await fetch_missing_inbound_xml(session, transport, row, log, now=now)).row
+      processed = await process_inbound_peppol_row(session, row, archived.document, listing_pass.deliver, log)
       if processed.outcome == "delivered":
         result.delivered += 1
       elif processed.outcome == "routed":
@@ -802,27 +1084,97 @@ async def _archive_listed_page(
     except PortStub:
       raise
     except Exception as err:
+      provider_document_id = archived.row["provider_document_id"]
       result.failed += 1
-      result.errors.append({"providerDocumentId": message.provider_document_id, "reason": describe_error(err)})
-      log.error("inbound Peppol document failed", err, {"providerDocumentId": message.provider_document_id})  # noqa: TRY400 (create_logger, not logging)
+      result.errors.append({"providerDocumentId": provider_document_id, "reason": describe_error(err)})
+      log.error("inbound Peppol document failed", err, {"providerDocumentId": provider_document_id})  # noqa: TRY400 (create_logger, not logging)
+
+  if not handed_over:
+    for index, message in enumerate(ordered):
+      if listing_pass.out_of_time():
+        result.deferred += len(ordered) - index
+        result.out_of_time = True
+        return True
+      archived = await archive(message, index)
+      if archived == "stop":
+        return True
+      if archived is not None:
+        await route_and_deliver(archived)
+    return False
+
+  rows: list[ArchivedInboundMessage] = []
+  for index, message in enumerate(ordered):
+    archived = await archive(message, index)
+    if archived is not None and archived != "stop":
+      rows.append(archived)
+  if listing_pass.checkpoint is not None:
+    await listing_pass.checkpoint()
+
+  left: list[str] = []
+  for archived in rows:
+    if listing == "relisted" and is_terminal_inbound_error(archived.row["last_error"]):
+      # Held for a person (or terminal before this run): never routed or delivered here. A held row still gets its exact
+      # XML when there is time.
+      if archived.created and not listing_pass.out_of_time():
+        try:
+          await _attach_first_inbound_xml(session, transport, archived.row, log)
+        except PortStub:
+          raise
+        except Exception as err:
+          log.warn(
+            "inbound Peppol XML of a held document could not be stored; it is fetched when the hold is cleared",
+            {"providerDocumentId": archived.row["provider_document_id"], "reason": describe_error(err)},
+          )
+      continue
+    if listing_pass.out_of_time():
+      left.append(archived.row["id"])
+    else:
+      await route_and_deliver(archived)
+  if left:
+    result.deferred += len(left)
+    result.out_of_time = True
+    # Nothing has been tried on these rows yet: stamp them as rested, so the reprocessing pass takes them on its next
+    # pass and not a backoff later.
+    try:
+      await _release_for_reprocessing(session, left, _iso_ms(_ms(now) - PEPPOL_INBOUND_REPROCESS_BACKOFF_MS - 1000))
+    except DBAPIError as e:
+      log.warn(
+        "inbound Peppol documents left at the deadline wait out the backoff before they are reprocessed",
+        {"documentType": document_type, "count": len(left), "reason": pg_error_message(e)},
+      )
   return False
 
 
-async def _pending_rows(session: AsyncSession, provider: str, cutoff: str, limit: int) -> list[PeppolInboundRow]:
+async def _pending_rows(session: AsyncSession, provider: str, statuses: tuple[PeppolInboundStatus, ...], cutoff: str, limit: int) -> list[PeppolInboundRow]:
   try:
     rows = await session.execute(
       text("""
         SELECT * FROM peppol_inbound_documents
-        WHERE provider = :p AND status IN ('received', 'routed', 'unrouted', 'failed')
+        WHERE provider = :p AND status = ANY(:statuses)
           AND processed_at < CAST(CAST(:cutoff AS text) AS timestamptz)
           AND (last_error IS NULL OR last_error NOT LIKE 'terminal:%')
         ORDER BY processed_at ASC
         LIMIT :limit
       """),
-      {"p": provider, "cutoff": cutoff, "limit": limit},
+      {"p": provider, "statuses": list(statuses), "cutoff": cutoff, "limit": limit},
     )
   except DBAPIError as e:
     raise RuntimeError(f"Failed to list pending inbound Peppol documents: {pg_error_message(e)}") from e
+  return [pg_row(row) for row in rows.mappings().all()]
+
+
+async def _held_rows_without_xml(session: AsyncSession, provider: str, cutoff: str, limit: int) -> list[PeppolInboundRow]:
+  async with session.begin_nested():
+    rows = await session.execute(
+      text("""
+        SELECT * FROM peppol_inbound_documents
+        WHERE provider = :p AND last_error LIKE :held || '%' AND xml_payload IS NULL
+          AND processed_at < CAST(CAST(:cutoff AS text) AS timestamptz)
+        ORDER BY processed_at ASC
+        LIMIT :limit
+      """),
+      {"p": provider, "held": PEPPOL_INBOUND_HELD_RECOVERED_PREFIX, "cutoff": cutoff, "limit": limit},
+    )
   return [pg_row(row) for row in rows.mappings().all()]
 
 
@@ -834,27 +1186,43 @@ async def reprocess_inbound_peppol_documents(
   *,
   limit: int | None = None,
   now: datetime | None = None,
+  deadline_ms: float | None = None,
 ) -> PeppolInboundReprocessResult:
   """Reprocessing pass over the archive, independent of what the provider lists: every row still pending
-  (`received`, `routed`, `unrouted`, `failed`) that has rested for the backoff is examined again, least recently
-  processed first, terminal rows excluded. For each: the missing XML is fetched, routing is re-run (a registration
-  that appeared since routes a previously unrouted document) and the inbox delivery is attempted.
+  (`received`, `routed`, `unrouted`, `failed`) that has rested for the backoff is examined again, terminal rows
+  excluded. Rows still `received` come first (archived, never routed: a run that ended after archiving a consumed page),
+  then the rest, least recently processed first. In one queue, a newly received row waited behind every row that can
+  never finish (an unrouted document nobody registers for is pending for good), 25 per run, in the order they were last
+  examined. For each: the missing XML is fetched, routing is re-run (a registration that appeared since routes a
+  previously unrouted document) and the inbox delivery is attempted.
 
   Every candidate is stamped `processed_at = now` before anything else, so a row is never examined twice within one
   backoff whatever happens to it. Every row has a processed_at (the archive stamps it at insert), so the backoff is a
-  plain comparison; a row from before that stamp is healed by the listing sync while it is still listed."""
+  plain comparison; a row from before that stamp is healed by the listing sync while it is still listed.
+
+  `deadline_ms` (epoch ms) is checked before every candidate; the ones it leaves are not stamped, so they head the next
+  pass."""
   now = now or datetime.now(UTC)
+  page_size = 25 if limit is None else limit
   cutoff = _iso_ms(_ms(now) - PEPPOL_INBOUND_REPROCESS_BACKOFF_MS)
   result = PeppolInboundReprocessResult()
 
-  candidates = await _pending_rows(session, transport.provider, cutoff, 25 if limit is None else limit)
+  candidates = await _pending_rows(session, transport.provider, ("received",), cutoff, page_size)
+  if len(candidates) < page_size:
+    candidates = [*candidates, *await _pending_rows(session, transport.provider, ("routed", "unrouted", "failed"), cutoff, page_size - len(candidates))]
   result.candidates = len(candidates)
+
+  def out_of_time() -> bool:
+    return deadline_ms is not None and _now_ms() >= deadline_ms
 
   def mark_terminal(row: PeppolInboundRow) -> None:
     result.terminal += 1
     result.terminal_documents.append(PeppolInboundTerminalDocument(row["id"], row["provider_document_id"], row["last_error"] or ""))
 
-  for candidate in candidates:
+  for index, candidate in enumerate(candidates):
+    if out_of_time():
+      result.deferred = len(candidates) - index
+      break
     # Already terminal (the query excludes these; belt and braces): not ours to touch.
     if is_terminal_inbound_error(candidate["last_error"]):
       continue
@@ -893,4 +1261,45 @@ async def reprocess_inbound_peppol_documents(
       result.errors.append({"id": candidate["id"], "providerDocumentId": candidate["provider_document_id"], "reason": describe_error(err)})
       log.error("inbound Peppol reprocessing failed for a document", err, {"id": candidate["id"], "providerDocumentId": candidate["provider_document_id"]})  # noqa: TRY400 (create_logger, not logging)
 
+  await _fetch_held_inbound_xml(session, transport, log, now=now, cutoff=cutoff, limit=page_size, out_of_time=out_of_time, result=result)
   return result
+
+
+async def _fetch_held_inbound_xml(
+  session: AsyncSession,
+  transport: PeppolTransport,
+  log: Logger,
+  *,
+  now: datetime,
+  cutoff: str,
+  limit: int,
+  out_of_time: Callable[[], bool],
+  result: PeppolInboundReprocessResult,
+) -> None:
+  """The exact XML of documents held for a person (found again by the re-listing,
+  PEPPOL_INBOUND_HELD_RECOVERED_PREFIX). They are terminal, so the pass above never takes them and
+  fetch_missing_inbound_xml skips them, but the archive should hold the e-invoice as received whatever the person
+  decides: one the re-listing archived after its run's deadline has no XML yet. This fetch is all that is done to them;
+  each attempt rests the row for the backoff."""
+  if getattr(transport, "fetch_inbound_document_xml", None) is None or out_of_time():
+    return
+  try:
+    held = await _held_rows_without_xml(session, transport.provider, cutoff, limit)
+  except DBAPIError as e:
+    log.warn("held inbound Peppol documents without XML could not be listed; the next pass asks again", {"reason": pg_error_message(e)})
+    return
+  for row in held:
+    if out_of_time():
+      return
+    try:
+      rested = await _update_row(session, row["id"], {"processed_at": _iso_ms(_ms(now))})
+      stored = await _attach_first_inbound_xml(session, transport, rested, log)
+      if stored["xml_payload"]:
+        result.held_xml_fetched += 1
+    except PortStub:
+      raise
+    except Exception as err:
+      log.warn(
+        "XML of a held inbound Peppol document could not be stored; asked again after the backoff",
+        {"id": row["id"], "providerDocumentId": row["provider_document_id"], "reason": describe_error(err)},
+      )

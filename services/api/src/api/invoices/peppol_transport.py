@@ -156,6 +156,10 @@ class PeppolInboundListOptions:
   # ISO timestamp of the newest document the caller has archived for this type. A provider that supports the cursor
   # lists only what arrived after it; one that does not ignores it, so the caller still dedupes by id.
   received_after: str | None = None
+  # How long the call may take, in ms, from the caller's own limit. A listing that consumes (inbound_listing_consumes)
+  # hands its page over when the provider answers, whether or not the answer reaches us, so it is given up only at this
+  # limit: only the caller knows how long it can still wait and archive what comes back. Not sent to the provider.
+  timeout_ms: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,7 +199,10 @@ def is_peppol_transport_error(error: object) -> bool:
 class PeppolTransport(Protocol):
   """An Access Point adapter. `tenant_id` is the provider tenant label every delivery this transport makes carries.
   The receiving-side methods (register_recipient, unregister_recipient, list_inbound_documents,
-  fetch_inbound_document_xml) and poll_delivery_status are optional: callers probe them with getattr."""
+  fetch_inbound_document_xml) and poll_delivery_status are optional: callers probe them with getattr. So is
+  `inbound_listing_consumes`: True when listing hands the documents over for good (Qvalia's read endpoint marks a listed
+  page read), so a document the caller fails to archive is not listed again and the caller must not stop the page at it;
+  absent for a cursor-based listing, which lists it again next run."""
 
   @property
   def provider(self) -> str: ...
@@ -231,6 +238,18 @@ def register_peppol_transport(transport: PeppolTransport) -> Callable[[], None]:
       del _transports[provider]
 
   return unregister
+
+
+def register_peppol_transport_if_absent(provider: str, create: Callable[[], PeppolTransport | None]) -> PeppolTransport | None:
+  """Registration-time idempotency for api.common.init: register what `create` builds unless `provider` already has a
+  transport (a test's fake, an earlier init). Returns the transport it registered, or None."""
+  if provider.strip().lower() in _transports:
+    return None
+  transport = create()
+  if transport is None:
+    return None
+  register_peppol_transport(transport)
+  return transport
 
 
 def get_peppol_transport(provider: str) -> PeppolTransport | None:

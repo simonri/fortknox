@@ -4,6 +4,7 @@
 - src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts (9)
 - src/lib/invoices/__tests__/invoice-customer.test.ts (4)
 - src/lib/invoices/__tests__/quote-status.test.ts (7)
+- src/lib/invoices/__tests__/quote-invoicing-progress.test.ts (3, invoicing.delta.10)
 
 ensure-invoice-number.test.ts and peppol-failed-invoices.test.ts touch the database: test_pg_invoice_numbering.py.
 The personnummer cipher is salary's, faked with the TS's AES-256-GCM while it is a stub (conftest), so a ciphertext
@@ -22,6 +23,7 @@ from api.invoices.delivery_recipient_statuses import (
 )
 from api.invoices.invoice_customer import invoice_lacks_customer
 from api.invoices.quote_status import (
+  QuoteInvoicingProgress,
   effective_quote_status,
   format_quote_number,
   is_quote_expired,
@@ -29,6 +31,7 @@ from api.invoices.quote_status import (
   quote_awaits_sending,
   quote_display_status,
   quote_has_live_follow_up,
+  quote_invoicing_progress,
 )
 from api.salary import service as salary_service
 from api.tests.invoicing.conftest import encrypt_personnummer
@@ -237,3 +240,28 @@ def test_quote_display_status_shows_an_open_quote_that_never_left_as_unsent(
   document_type = "quote" if quote_status else "invoice"
   quote = {"document_type": document_type, "status": status, "quote_status": quote_status, "valid_until": valid_until}
   assert quote_display_status(quote, "2026-06-01") == shown
+
+
+# crm#1196: a quote can be invoiced in parts, so "done" means fully invoiced, derived from the live invoices made from it.
+
+
+def test_quote_invoicing_progress_derives_invoiced_so_far_and_remaining_from_the_live_invoices() -> None:
+  assert quote_invoicing_progress({"subtotal": 25000}, []) == QuoteInvoicingProgress(
+    quote_subtotal=25000, invoiced=0, remaining=25000, invoice_count=0, fully_invoiced=False
+  )
+  half = quote_invoicing_progress({"subtotal": 25000}, [{"status": "sent", "subtotal": 12500}, {"status": "cancelled", "subtotal": 12500}])
+  assert (half.invoiced, half.remaining, half.invoice_count, half.fully_invoiced) == (12500, 12500, 1, False)
+
+
+def test_a_quote_is_done_once_fully_invoiced_not_once_an_invoice_exists() -> None:
+  parts = [{"status": "paid", "subtotal": "30.00"}, {"status": "sent", "subtotal": 30}, {"status": "draft", "subtotal": 40.01}]
+  progress = quote_invoicing_progress({"subtotal": "100.01"}, parts)
+  assert (progress.invoiced, progress.remaining, progress.invoice_count, progress.fully_invoiced) == (100.01, 0, 3, True)
+
+
+def test_quote_invoicing_progress_never_reports_a_negative_remainder_and_a_zero_quote_is_done_only_once_converted() -> None:
+  # A converted draft edited upwards.
+  over = quote_invoicing_progress({"subtotal": 1000}, [{"status": "draft", "subtotal": 1200}])
+  assert (over.remaining, over.fully_invoiced) == (0, True)
+  assert quote_invoicing_progress({"subtotal": 0}, [{"status": "sent", "subtotal": 0}]).fully_invoiced is True
+  assert quote_invoicing_progress({"subtotal": 0}, []).fully_invoiced is False

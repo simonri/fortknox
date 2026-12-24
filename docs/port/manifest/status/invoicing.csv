@@ -192,12 +192,12 @@ files,src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,done,d
 routes,src/app/api/invoices/[id]/peppol/deliveries/route.ts,done,delta b0b481b9d..f55bc8614: +0/-3; GET /invoices/{invoice_id}/peppol/deliveries
 tests,src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +2/-2; cases 4/4 (test_peppol_deliveries_route.py)
 files,src/lib/invoices/peppol-access.ts,done,services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01); at head by invoicing.delta.10
-files,src/lib/invoices/peppol-transport.ts,delta,delta b0b481b9d..f55bc8614: +60/-3; services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
+files,src/lib/invoices/peppol-transport.ts,done,"services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER); at head by invoicing.delta.10 (no error brand and no init wait: one process, one module copy)"
 files,src/lib/invoices/__tests__/peppol-access.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py
-files,src/lib/invoices/__tests__/peppol-transport.test.ts,delta,delta b0b481b9d..f55bc8614: +10/-10; services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/peppol-transport.test.ts,done,"services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01); at head by invoicing.delta.10: the getters became async upstream only to wait for lib/init, which runs before the first request here"
 files,src/lib/invoices/__tests__/peppol-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py and test_peppol_delivery_preview.py
 tests,src/lib/invoices/__tests__/peppol-access.test.ts,done,"cases 18/18 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows; the two failed-count cases are one test, a refused statement here always carries a message)"
-tests,src/lib/invoices/__tests__/peppol-transport.test.ts,delta,delta b0b481b9d..f55bc8614: +10/-10; cases 5/5 (test_peppol_libs.py)
+tests,src/lib/invoices/__tests__/peppol-transport.test.ts,done,cases 5/5 (test_peppol_libs.py)
 tests,src/lib/invoices/__tests__/peppol-delivery.test.ts,done,"cases 4/4 (test_peppol_libs.py, test_peppol_delivery_preview.py; 7 with the it.each rows)"
 stubs,api.invoices.service.resolve_peppol_transport,done,ported: services/api/src/api/invoices/peppol_transport.py resolve_peppol_transport (service re-export)
 files,src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +121/-0; services/api/src/api/tests/invoicing/test_peppol_route.py
@@ -386,7 +386,7 @@ stubs,api.invoices.service.mentions_period_placeholder,done,implemented by invoi
 stubs,api.invoices.service.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,done,implemented by invoicing.api.02 (api.invoices.recurring_placeholders)
 files,src/lib/invoices/recurring-schedule-service.ts,done,"delta b0b481b9d..f55bc8614: +468/-167; services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02); at head, ported early by invoicing.delta.04; its new test cases are invoicing.delta.11"
 files,src/lib/invoices/apply-recurring-schedule-update.ts,done,delta b0b481b9d..f55bc8614: +5/-4; services/api/src/api/invoices/apply_recurring_schedule_update.py (ported early by invoicing.api.02); ported early by invoicing.delta.03
-files,src/lib/invoices/recurring-placeholders.ts,delta,"delta b0b481b9d..f55bc8614: +10/-0; services/api/src/api/invoices/recurring_placeholders.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/recurring-placeholders.ts (in part, verbatim: RECURRING_PLACEHOLDER_KEYS, RECURRING_PERIOD_PLACEHOLDER_KEYS and mentionsPeriodPlaceholder, invoicing.web.05); the Python half is at head since invoicing.delta.04, the web copy is left"
+files,src/lib/invoices/recurring-placeholders.ts,done,"services/api/src/api/invoices/recurring_placeholders.py (at head since invoicing.delta.04); also web: apps/web/src/lib/invoices/recurring-placeholders.ts (in part, verbatim: the keys and mentionsPeriodPlaceholder, all the web imports; previousPeriodStart is server-only)"
 files,src/lib/invoices/recurring-run-date.ts,done,"delta b0b481b9d..f55bc8614: +34/-17; services/api/src/api/invoices/recurring_run_date.py (invoicing.delta.04); also web: apps/web/src/lib/invoices/recurring-run-date.ts (whole, invoicing.delta.05)"
 files,src/lib/invoices/recurring-schedule-items.ts,done,delta b0b481b9d..f55bc8614: +61/-9; services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02); ported early by invoicing.delta.03; insertRecurringScheduleItems' retry without article_id is not ported (code and schema ship together)
 db_objects,function:reserve_invoice_delivery,done,services/api/src/api/invoices/invoice_deliveries.py _reserve_rpc
@@ -634,9 +634,9 @@ stubs,api.invoices.service.MATCHABLE_INVOICE_STATUSES,done,ported: services/api/
 stubs,api.invoices.service.MATCHABLE_SUPPLIER_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
 stubs,api.invoices.service.NON_ISSUED_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
 chunks,invoicing.api.07,done,"all 35 file rows closed; ported at the pin b0b481b9d (upstream moved, see DECISIONS)"
-files,src/lib/invoices/transports/qvalia.ts,delta,delta b0b481b9d..f55bc8614: +81/-5; services/api/src/api/invoices/transports/qvalia.py (ported early by invoicing.api.08)
-files,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,delta,delta b0b481b9d..f55bc8614: +98/-2; services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py
-tests,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,delta,delta b0b481b9d..f55bc8614: +98/-2; cases 49/49 (test_peppol_qvalia_transport.py; the 2 registerConfiguredPeppolTransports cases ported with invoicing.api.13)
+files,src/lib/invoices/transports/qvalia.ts,done,services/api/src/api/invoices/transports/qvalia.py (ported early by invoicing.api.08); at head by invoicing.delta.10
+files,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py; at head by invoicing.delta.10
+tests,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,cases 53/53 (test_peppol_qvalia_transport.py; the fired limit is a test of its own)
 stubs,api.invoices.service.QVALIA_PROVIDER,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
 stubs,api.invoices.service.QvaliaApiError,done,ported: services/api/src/api/invoices/transports/qvalia.py (a PeppolTransportError; service re-export)
 stubs,api.invoices.service.read_qvalia_config_from_env,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
@@ -674,24 +674,24 @@ files,src/lib/invoices/peppol-delivery-sync.ts,done,services/api/src/api/invoice
 files,src/lib/invoices/peppol-health.ts,done,services/api/src/api/invoices/peppol_health.py (resolveMemberEmail is the channels stub api.notifications.service.resolve_member_email); at head by invoicing.delta.10
 files,src/lib/invoices/peppol-identifiers.ts,done,"services/api/src/api/invoices/peppol_identifiers.py (the connect-contract scheme rule inline, DECISIONS invoicing.api.09); at head by invoicing.delta.10 (comment only upstream)"
 files,src/lib/invoices/peppol-inbound-ubl.ts,done,services/api/src/api/invoices/peppol_inbound_ubl.py; at head by invoicing.delta.10
-files,src/lib/invoices/peppol-inbound.ts,delta,delta b0b481b9d..f55bc8614: +483/-42; services/api/src/api/invoices/peppol_inbound.py
+files,src/lib/invoices/peppol-inbound.ts,done,services/api/src/api/invoices/peppol_inbound.py; at head by invoicing.delta.10
 files,src/lib/invoices/peppol-inbox-delivery.ts,done,services/api/src/api/invoices/peppol_inbox_delivery.py; at head by invoicing.delta.10
-files,src/lib/invoices/peppol-registration.ts,delta,delta b0b481b9d..f55bc8614: +272/-16; services/api/src/api/invoices/peppol_registration.py (FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS)
+files,src/lib/invoices/peppol-registration.ts,done,services/api/src/api/invoices/peppol_registration.py (FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS); at head by invoicing.delta.10
 files,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_delivery_sync.py
 files,src/lib/invoices/__tests__/peppol-health.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_health.py
 files,src/lib/invoices/__tests__/peppol-identifiers.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
 files,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
-files,src/lib/invoices/__tests__/peppol-inbound.test.ts,delta,delta b0b481b9d..f55bc8614: +486/-21; services/api/src/api/tests/invoicing/test_peppol_inbound.py
+files,src/lib/invoices/__tests__/peppol-inbound.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound.py; at head by invoicing.delta.10
 files,src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbox_delivery.py
-files,src/lib/invoices/__tests__/peppol-registration.test.ts,delta,delta b0b481b9d..f55bc8614: +376/-0; services/api/src/api/tests/invoicing/test_peppol_registration.py
+files,src/lib/invoices/__tests__/peppol-registration.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_registration.py; at head by invoicing.delta.10
 files,src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia-inbound-invoice.json (content verbatim plus the formatter's final newline; ported early by invoicing.api.09)
 tests,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,done,cases 10/10 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
 tests,src/lib/invoices/__tests__/peppol-health.test.ts,done,"cases 21/21 (test_peppol_health.py; real deliveries, inbound rows and claims)"
 tests,src/lib/invoices/__tests__/peppol-identifiers.test.ts,done,cases 5/5 (test_peppol_inbound_ubl.py)
 tests,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,done,cases 7/7 (test_peppol_inbound_ubl.py)
-tests,src/lib/invoices/__tests__/peppol-inbound.test.ts,delta,"delta b0b481b9d..f55bc8614: +486/-21; cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
+tests,src/lib/invoices/__tests__/peppol-inbound.test.ts,done,"cases 58/58 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
 tests,src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
-tests,src/lib/invoices/__tests__/peppol-registration.test.ts,delta,delta b0b481b9d..f55bc8614: +376/-0; cases 29/29 (test_peppol_registration.py; it.each as parametrize)
+tests,src/lib/invoices/__tests__/peppol-registration.test.ts,done,cases 46/46 (test_peppol_registration.py; it.each as parametrize; the cap is a test of its own)
 stubs,api.invoices.service.persist_verified_peppol_event,done,ported: services/api/src/api/invoices/peppol_delivery.py persist_verified_peppol_event (service delegate)
 stubs,api.invoices.service.persist_peppol_evidence,done,ported: services/api/src/api/invoices/peppol_delivery.py persist_peppol_evidence (service delegate)
 stubs,api.invoices.service.is_stale_peppol_pending,done,ported: services/api/src/api/invoices/peppol_registration.py is_stale_peppol_pending (service delegate)
@@ -702,13 +702,13 @@ chunks,invoicing.api.09,done,10/10 file rows closed; ported at the pinned Accoun
 files,src/lib/invoices/peppol-send-service.ts,delta,"delta b0b481b9d..f55bc8614: +90/-23; services/api/src/api/invoices/peppol_send_service.py (send_invoice_via_peppol, get_invoice_peppol_readiness and the message helpers; listInvoicePeppolDeliveries ported early by invoicing.api.01); invoicing.delta.03 ported the attachments and the series refusal; left: the usage gate (lib/usage/gate.ts), the attachment blockers of getInvoicePeppolReadiness"
 files,src/lib/invoices/peppol-settings-service.ts,delta,delta b0b481b9d..f55bc8614: +117/-63; services/api/src/api/invoices/peppol_settings_service.py (the api.invoices.service names delegate to it; the transport resolves through api.invoices.service.resolve_peppol_transport)
 files,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_send_service.py
-files,src/lib/invoices/__tests__/recurring-placeholders.test.ts,delta,delta b0b481b9d..f55bc8614: +26/-0; services/api/src/api/tests/invoicing/test_recurring_libs.py; test_recurring_libs.py has 10/10 cases since invoicing.delta.04; the web copy is left
+files,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_libs.py (at head since invoicing.delta.04); also web: apps/web/src/lib/invoices/recurring-placeholders.test.ts
 files,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/invoicing/test_recurring_libs.py; also web: apps/web/src/lib/invoices/recurring-run-date.test.ts
 files,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,delta,"delta b0b481b9d..f55bc8614: +840/-44; services/api/src/api/tests/invoicing/test_recurring_schedule_service.py; the old pin's cases follow head since invoicing.delta.04, plus one article-link case; the new cases are left"
 files,src/app/api/invoices/[id]/peppol/send/route.ts,done,delta b0b481b9d..f55bc8614: +1/-6; services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 routes,src/app/api/invoices/[id]/peppol/send/route.ts,done,delta b0b481b9d..f55bc8614: +1/-6; POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 tests,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)
-tests,src/lib/invoices/__tests__/recurring-placeholders.test.ts,delta,delta b0b481b9d..f55bc8614: +26/-0; cases 7/7 (test_recurring_libs.py)
+tests,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,cases 10/10 (test_recurring_libs.py; the web copy's keys and period check as vitest)
 tests,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,delta b0b481b9d..f55bc8614: +53/-0; cases 19/19 (test_recurring_libs.py; also as vitest on the web copy)
 tests,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,delta,"delta b0b481b9d..f55bc8614: +840/-44; cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
 stubs,api.invoices.service.peppol_access_request_schema,done,ported: services/api/src/api/invoices/peppol_settings_service.py PeppolAccessRequestSchema (service delegate)
@@ -794,7 +794,7 @@ files,src/lib/invoices/supplier-voucher-matching.ts,delta,delta b0b481b9d..f55bc
 files,src/lib/invoices/sync-draft-vat-headers.ts,delta,delta b0b481b9d..f55bc8614: +119/-10; services/api/src/api/invoices/sync_draft_vat_headers.py (service.sync_draft_vat_headers_for_customer delegates to it)
 files,src/lib/invoices/units.ts,delta,delta b0b481b9d..f55bc8614: +36/-3; services/api/src/api/invoices/units.py; the web copy apps/web/src/lib/invoices/units.ts is at head by invoicing.delta.05 (left: the Python half)
 files,src/lib/invoices/transports/connector.ts,delta,delta b0b481b9d..f55bc8614: +15/-14; services/api/src/api/invoices/transports/connector.py (contract schemas and connector mode through api.mcp.service stubs)
-files,src/lib/invoices/transports/index.ts,delta,delta b0b481b9d..f55bc8614: +14/-19; services/api/src/api/invoices/transports/__init__.py (called by api.common.init.ensure_initialized)
+files,src/lib/invoices/transports/index.ts,done,services/api/src/api/invoices/transports/__init__.py (called by api.common.init.ensure_initialized); at head by invoicing.delta.10
 files,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,services/api/src/api/tests/invoicing/test_link_voucher_currency.py
 files,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,delta,delta b0b481b9d..f55bc8614: +150/-2; services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py
 files,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,delta,delta b0b481b9d..f55bc8614: +156/-1; services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
@@ -1334,3 +1334,10 @@ files,src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,done,servic
 tests,src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,done,cases 3/3 (test_pdf_template_your_reference.py)
 files,src/lib/invoices/postal-address.ts,todo,"partly ported by invoicing.delta.10: services/api/src/api/invoices/postal_address.py, whole (left: the browser copy)"
 files,src/lib/invoices/__tests__/postal-address.test.ts,todo,"the Python half ported by invoicing.delta.10: services/api/src/api/tests/invoicing/test_postal_address.py, 16/16 (left: the browser copy)"
+files,src/lib/invoices/__tests__/peppol-transport-error-copies.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_transport_error_copies.py
+tests,src/lib/invoices/__tests__/peppol-transport-error-copies.test.ts,done,"cases 4/4 (test_peppol_transport_error_copies.py; Python holds one copy of the module, so the class identity the mark restores is what is checked)"
+files,src/lib/invoices/__tests__/posting-account.test.ts,done,services/api/src/api/tests/invoicing/test_posting_account.py; also web: apps/web/src/lib/invoices/posting-account.test.ts
+tests,src/lib/invoices/__tests__/posting-account.test.ts,done,cases 5/5 (test_posting_account.py; 4 also as vitest on the web copy)
+files,src/lib/invoices/__tests__/quote-invoicing-progress.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py; also web: apps/web/src/lib/invoices/quote-invoicing-progress.test.ts
+tests,src/lib/invoices/__tests__/quote-invoicing-progress.test.ts,done,cases 3/3 (test_invoicing_libs.py; also as vitest on the web copy)
+chunks,invoicing.delta.10,done,"22/22 delta rows closed: 12 by part 1, 10 by part 2 (peppol-inbound.ts, peppol-registration.ts, peppol-transport.ts, transports/qvalia.ts and transports/index.ts brought to head early with their tests)"
