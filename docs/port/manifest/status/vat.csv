@@ -7,7 +7,7 @@ files,src/lib/vat/account-vat-treatment.ts,done,services/api/src/api/vat/account
 files,src/lib/vat/country-codes.ts,done,"services/api/src/api/vat/country_codes.py and services/api/src/api/vat/printed_country_names.json (the Intl.DisplayNames names, recorded by docs/port/tools/parity/record_vat.py); also web: apps/web/src/lib/vat/country-codes.ts, which alone has getCountryOptions (Intl.Collator, forms only)"
 files,src/lib/vat/eu-countries.ts,done,services/api/src/api/vat/eu_countries.py; also web: apps/web/src/lib/vat/eu-countries.ts
 files,src/lib/vat/filed-periods-reopened.ts,done,services/api/src/api/vat/service.py filed_vat_periods_reopened_by (tenancy.delta.02)
-files,src/lib/vat/filing-record-store.ts,done,services/api/src/api/vat/filing_record_store.py and VatFilingRepository in services/api/src/api/vat/repository.py
+files,src/lib/vat/filing-record-store.ts,done,services/api/src/api/vat/filing_record_store.py over repository.py and filing_settings_repository.py
 files,src/lib/vat/filing-record.ts,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
 files,src/app/api/vat/validate/__tests__/route.test.ts,done,services/api/src/api/tests/vat/test_validate_endpoint.py
 tests,src/app/api/vat/validate/__tests__/route.test.ts,done,cases 10/10 (test_validate_endpoint.py)

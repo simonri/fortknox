@@ -54,6 +54,7 @@ from api.vat.filing_record import (
   vat_filing_tax_period,
   with_vat_filing_reference,
 )
+from api.vat.filing_settings_repository import VatFilingSettingsRepository
 from api.vat.repository import VatFilingRepository
 
 log = create_logger("vat/filing-record-store")
@@ -96,7 +97,8 @@ class _FilingSettings:
     return next((fy.start for fy in fiscal_years_ending_in([year], self.calendar) if fy.end_month == end_month), None)
 
 
-async def _load_filing_settings(repository: VatFilingRepository) -> _FilingSettings:
+async def _load_filing_settings(filings: VatFilingRepository) -> _FilingSettings:
+  repository = VatFilingSettingsRepository(filings.session, filings.company_id)
   row = await repository.get_settings()
   years = [
     fiscal_year_for_deadlines({"name": fy["name"], "period_start": fy["period_start"].isoformat(), "period_end": fy["period_end"].isoformat()})

@@ -22,6 +22,7 @@ from api.vat.filing_record_store import (
   vat_period_deadline,
   vat_period_tax_label,
 )
+from api.vat.filing_settings_repository import VatFilingSettingsRepository
 from api.vat.repository import VatFilingRepository
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -634,10 +635,10 @@ class TestRecordVatFilingConfirmed:
     assert result["record"]["deadline_id"] == filed
 
   async def test_raises_on_a_read_error(self, filer: Filer, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def boom(self: VatFilingRepository) -> Any:
+    async def boom(self: VatFilingSettingsRepository) -> Any:
       raise RuntimeError("boom")
 
-    monkeypatch.setattr(VatFilingRepository, "get_settings", boom)
+    monkeypatch.setattr(VatFilingSettingsRepository, "get_settings", boom)
     with pytest.raises(RuntimeError, match="boom"):
       await record_vat_filing_confirmed(filer.session, filer.company_id, {"periodType": "monthly", "year": 2026, "period": 7})
 

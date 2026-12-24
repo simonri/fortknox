@@ -10952,7 +10952,7 @@ src/lib/vat/filed-period-changes.ts,lib,api,491,vat,vat.api.02,todo,
 src/lib/vat/filed-period-for-date.ts,lib,api,81,vat,vat.api.02,todo,
 src/lib/vat/filed-period-lock.ts,lib,api,84,vat,vat.api.02,todo,
 src/lib/vat/filed-periods-reopened.ts,lib,api,46,vat,vat.api.01,done,services/api/src/api/vat/service.py filed_vat_periods_reopened_by (tenancy.delta.02)
-src/lib/vat/filing-record-store.ts,lib,api,753,vat,vat.api.01,done,services/api/src/api/vat/filing_record_store.py and VatFilingRepository in services/api/src/api/vat/repository.py
+src/lib/vat/filing-record-store.ts,lib,api,753,vat,vat.api.01,done,services/api/src/api/vat/filing_record_store.py over repository.py and filing_settings_repository.py
 src/lib/vat/filing-record.ts,lib,api,242,vat,vat.api.01,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
 src/lib/vat/kontantmetod-cutoff-preflight.ts,lib,api,176,vat,vat.api.02,todo,
 src/lib/vat/kontantmetod-cutoff-vat-facts.ts,lib,api,120,vat,vat.api.02,todo,
