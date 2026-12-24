@@ -1839,3 +1839,6 @@ stubs,web:apps/web/src/components/payments/PaymentOrdersPage.tsx,done,banking.we
 stubs,web:apps/web/src/components/payments/PaymentSigningLinkPage.tsx,done,banking.web.10 part 2: ported whole
 stubs,web:source-pin suites waiting on banking.web.10,done,banking.web.10 is closed: the two PaymentOrdersPage cases of use-bulk-selection.test.ts run and pass
 chunks,banking.web.10,done,all 12 file rows closed in two parts
+files,src/components/payments/SupplierPayeeAlertLine.tsx,done,apps/web/src/components/payments/SupplierPayeeAlertLine.tsx; the supplier invoice page (purchasing) mounts it; cases in payment-pages.test.tsx
+files,src/components/payments/VerificationStateText.tsx,done,"apps/web/src/components/payments/VerificationStateText.tsx; ported early by tenancy.web.09, the body matches the pin; cases in payment-pages.test.tsx"
+stubs,web:apps/web/src/components/payments/VerificationStateText.tsx,done,"banking.web.11 part 1: kept, the body matches the pin"

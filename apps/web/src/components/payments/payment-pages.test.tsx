@@ -17,15 +17,21 @@ import { PayeeChangeDialog } from "./PayeeChangeDialog";
 import { PaymentOrdersPage } from "./PaymentOrdersPage";
 import { PaymentSigningLinkPage } from "./PaymentSigningLinkPage";
 import type { PaymentOrder } from "./payments-client";
+import { SupplierPayeeAlertLine } from "./SupplierPayeeAlertLine";
 import {
   recallSigningLinkPersonalNumber,
   type SigningLinkPageData,
 } from "./signing-links-client";
+import {
+  type VerificationStateLike,
+  VerificationStateText,
+} from "./VerificationStateText";
 
 /**
- * Fortknox-only cases (banking.web.10; Accounted tests none of these files beyond the source pins of
+ * Fortknox-only cases (banking.web.10 and .11; Accounted tests none of these files beyond the source pins of
  * use-bulk-selection.test.ts): Betalningar, the page behind a payment signing link and the decision on changed supplier
- * bank details, against the API paths and bodies they send.
+ * bank details with the invoice page's line about them, against the API paths and bodies they send, and the
+ * verification sentences.
  */
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -567,5 +573,128 @@ describe("changed supplier bank details", () => {
     );
     expect(onDecided).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  describe("the line on the supplier invoice page", () => {
+    const line = () =>
+      show(<SupplierPayeeAlertLine supplierInvoiceId="inv-1" />);
+    const read = async () => {
+      await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+
+    it("names the account on the invoice and the one on the card", async () => {
+      answers[`GET ${PATH}`] = data(view());
+      line();
+      await screen.findByText(
+        "Fakturan anger BG 991-2346, men leverantörskortet har BG 5050-1055. Betalningen är spärrad tills någon har godkänt de nya uppgifterna.",
+      );
+    });
+
+    it("says when the card has no bank details, and when they were rejected", async () => {
+      answers[`GET ${PATH}`] = data(
+        view({ alert: "new_supplier_account", old_payee: null }),
+      );
+      line();
+      await screen.findByText(/men leverantörskortet saknar bankuppgifter/);
+      cleanup();
+      answers[`GET ${PATH}`] = data(
+        view({
+          alert: "new_supplier_account",
+          hold: "payee_rejected",
+          decision: "rejected",
+        }),
+      );
+      line();
+      await screen.findByText(
+        /^Bankuppgifterna BG 991-2346 på fakturan nekades\./,
+      );
+    });
+
+    it.each([
+      ["nothing holds the payment", data(view({ hold: null }))],
+      ["the invoice is paid or credited", data(view({ payable: false }))],
+      ["the read failed", refused("INTERNAL", 500)],
+    ])("shows nothing when %s", async (_when, answer) => {
+      answers[`GET ${PATH}`] = answer;
+      const { container } = line();
+      await read();
+      expect(container.textContent).toBe("");
+    });
+
+    it("gives a reader the sentence without Granska", async () => {
+      access.canWrite = false;
+      answers[`GET ${PATH}`] = data(view());
+      line();
+      await screen.findByText(/^Fakturan anger BG 991-2346/);
+      expect(screen.queryByText(tp.review)).toBeNull();
+    });
+
+    it("opens the decision on what it read and goes away once it is approved", async () => {
+      answers[`GET ${PATH}`] = data(view());
+      answers[`POST ${PATH}`] = () => {
+        answers[`GET ${PATH}`] = data(view({ hold: null }));
+        return Response.json({
+          data: { decision: "confirmed", supplier_card_updated: true },
+        });
+      };
+      line();
+      fireEvent.click(await screen.findByText(tp.review));
+      const confirm = await screen.findByRole("button", { name: tp.confirm });
+      expect(calls.filter((c) => c.path === PATH)).toHaveLength(1);
+      fireEvent.click(confirm);
+      await waitFor(() =>
+        expect(screen.queryByText(/^Fakturan anger/)).toBeNull(),
+      );
+      expect(posts(PATH)).toHaveLength(1);
+      expect(
+        calls.filter((c) => c.path === PATH && c.method === "GET"),
+      ).toHaveLength(2);
+    });
+  });
+});
+
+describe("the verification sentence", () => {
+  const until = "2026-12-24T15:30:00";
+  it.each<[Partial<VerificationStateLike>, string]>([
+    [{ state: "not_started" }, sv.payments_verification.state_not_started],
+    [
+      { state: "form_open", link_expires_at: until },
+      "Formuläret är öppet, länken gäller till 2026-12-24 15:30. Statusen uppdateras här när det är signerat.",
+    ],
+    [
+      { state: "awaiting_signatory", link_expires_at: until },
+      "Formuläret är hos den som ska signera, länken gäller till 2026-12-24 15:30. Statusen uppdateras här när det är signerat.",
+    ],
+    [{ state: "link_expired" }, sv.payments_verification.state_link_expired],
+    [
+      { state: "valid", valid_until: "2027-06-22" },
+      "Verifierat för betalningar till 22 juni 2027.",
+    ],
+    [{ state: "valid" }, "Verifierat för betalningar."],
+    [
+      { state: "expiring", valid_until: "2027-01-10" },
+      "Verifierat till 10 jan. 2027: förnya innan dess så att betalningarna inte stoppas.",
+    ],
+    [
+      { state: "expired", valid_until: "2026-12-01" },
+      "Verifieringen gick ut 1 dec. 2026. Förnya den för att betala via banken.",
+    ],
+    [
+      { state: "expired" },
+      "Verifieringen har gått ut. Förnya den för att betala via banken.",
+    ],
+  ])("says where %o stands", (verification, sentence) => {
+    const { container } = show(
+      <VerificationStateText
+        verification={{
+          state: "not_started",
+          valid_until: null,
+          link_expires_at: null,
+          ...verification,
+        }}
+      />,
+    );
+    expect(container.textContent).toBe(sentence);
   });
 });
