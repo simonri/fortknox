@@ -200,7 +200,7 @@ skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,sc
 skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,todo,
 tax.api.01,tax,api,4,18,3155,src/app/api/calendar/feed/[token]/route.ts,src/lib/reports/ink2/ink2-engine.ts,done,
 tax.api.02,tax,api,4,10,3862,src/lib/reports/ink2/official-ink2r-coupling.json,src/lib/tax/deadline-config.ts,done,
-tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,todo,
+tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,done,
 tax.web.01,tax,web,4,10,4129,src/app/(dashboard)/deadlines/loading.tsx,src/components/skattekonto/SkattekontoMatchDialog.tsx,todo,
 tax.web.02,tax,web,4,8,1181,src/extensions/general/calendar/components/CalendarDayCell.tsx,src/extensions/general/calendar/components/ViewModeSelector.tsx,dropped,every file deleted upstream at f55bc8614
 vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-client.ts,todo,

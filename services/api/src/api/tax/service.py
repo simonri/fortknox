@@ -11,7 +11,6 @@ from api.tax.deadline_config import get_agi_payment_due_date as get_agi_payment_
 from api.tax.expense_warnings import suggest_category as suggest_category
 from api.tax.swedish_holidays import is_swedish_holiday_iso as is_swedish_holiday_iso
 
-
 # src/lib/tax/ku-signal.ts OWNER_LOAN_ACCOUNTS and DIVIDEND_ACCOUNT (owner-value stubs, RULINGS 1; pinned by
 # tests/tenancy/test_owner_value_stubs.py): lån från närstående personer, and outtagen vinstutdelning.
 OWNER_LOAN_ACCOUNTS: tuple[str, ...] = ("2393", "2893")

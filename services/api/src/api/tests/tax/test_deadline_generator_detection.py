@@ -132,9 +132,7 @@ class TestTheCompanysRealRakenskapsar:
     assert to_deadline_settings({**SETTINGS, "fiscal_years": fiscal_years})["fiscal_years"] == fiscal_years
 
 
-UNATTESTED = changed(
-  SETTINGS, moms_period="quarterly", preliminary_tax_monthly=None, pays_salaries=False, employer_registered=None, fiscal_years=[]
-)
+UNATTESTED = changed(SETTINGS, moms_period="quarterly", preliminary_tax_monthly=None, pays_salaries=False, employer_registered=None, fiscal_years=[])
 """An AB that set up its first employee but has not booked a salary run, so neither employer flag was ever attested (the
 booked-run trigger never fired)."""
 
@@ -242,9 +240,7 @@ class TestATimeBudget:
     result = await backfill_missing_tax_deadlines(open_session, deadline=world.now_ms + 60_000)
     assert (result.companies_repaired, result.companies_not_reached, len(world.replacements)) == (3, 0, 3)
 
-  async def test_starts_no_repair_after_the_deadline_and_counts_the_companies_left_for_the_next_run(
-    self, world: World, open_session: SessionOpener
-  ) -> None:
+  async def test_starts_no_repair_after_the_deadline_and_counts_the_companies_left_for_the_next_run(self, world: World, open_session: SessionOpener) -> None:
     first, *left = await self.three_to_repair(world)
     self.first_repair_takes(world, 10_000)
     result = await backfill_missing_tax_deadlines(open_session, deadline=world.now_ms + 5_000)

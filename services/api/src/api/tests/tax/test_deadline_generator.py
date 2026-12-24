@@ -41,9 +41,7 @@ async def old_rows(db: Database, company: UUID) -> set[str]:
 
 
 class TestTheReplacement:
-  async def test_replaces_the_set_in_one_call_the_rows_the_company_and_the_window(
-    self, world: World, db: Database, company: UUID, old_rows: set[str]
-  ) -> None:
+  async def test_replaces_the_set_in_one_call_the_rows_the_company_and_the_window(self, world: World, db: Database, company: UUID, old_rows: set[str]) -> None:
     rows = await world.generate(company, SETTINGS, YEARS)
     [call] = world.replacements
     assert (call["company_id"], call["from_date"], call["to_date"]) == (str(company), TODAY, "2028-12-31")
@@ -109,9 +107,7 @@ class TestTheReplacement:
     assert [str(row["due_date"]) for row in held if row["tax_deadline_type"] == "kvarskatt"] == [due]
     assert outside in {str(row["id"]) for row in held}
 
-  async def test_does_not_delete_existing_deadlines_when_a_row_is_refused(
-    self, world: World, db: Database, company: UUID, old_rows: set[str]
-  ) -> None:
+  async def test_does_not_delete_existing_deadlines_when_a_row_is_refused(self, world: World, db: Database, company: UUID, old_rows: set[str]) -> None:
     await world.session.execute(text("ALTER TABLE deadlines ADD CONSTRAINT refused CHECK (tax_deadline_type <> 'arbetsgivardeklaration')"))
     with pytest.raises(DBAPIError):
       async with world.session.begin_nested():
@@ -182,9 +178,7 @@ class TestWhatSurvivesRegeneration:
     assert str(replaced["customer_id"]) == customer
 
   async def test_keeps_every_user_edit_at_once(self, world: World, company: UUID) -> None:
-    replaced, _ = await self.regenerate_with(
-      world, company, status="in_progress", notes="Underlag hos byrån", due_time="17:00:00", priority="critical"
-    )
+    replaced, _ = await self.regenerate_with(world, company, status="in_progress", notes="Underlag hos byrån", due_time="17:00:00", priority="critical")
     kept = (replaced["status"], replaced["notes"], str(replaced["due_time"]), replaced["priority"])
     assert kept == ("in_progress", "Underlag hos byrån", "17:00:00", "critical")
 
@@ -306,9 +300,7 @@ class TestAnAgiPeriodFiledBeforeItsDeadlineExisted:
     row = by_key(await db.rows("deadlines", company))[OCTOBER]
     assert (row["is_completed"], row["status"], row["notes"]) == (True, "confirmed", "Lön utbetald 25:e")
 
-  async def test_still_preserves_an_already_completed_or_dismissed_row_instead_of_inserting_another(
-    self, world: World, db: Database, company: UUID
-  ) -> None:
+  async def test_still_preserves_an_already_completed_or_dismissed_row_instead_of_inserting_another(self, world: World, db: Database, company: UUID) -> None:
     await world.kvittens(company)
     await world.kvittens(company, period_month=11)
     await db.system_deadline(company, "arbetsgivardeklaration", "2026-10", "2026-11-12", is_completed=True)

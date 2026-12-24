@@ -160,3 +160,6 @@ tests,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/
 chunks,tax.api.02,done,
 files,src/lib/tax/expense-warnings.ts,done,services/api/src/api/tax/expense_warnings.py (parity fixtures tax/expense_*); also web: apps/web/src/lib/tax/expense-warnings.ts (brought to the pin)
 stubs,api.tax.service.suggest_category,done,services/api/src/api/tax/expense_warnings.py
+files,src/lib/tax/__tests__/deadline-generator.test.ts,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
+tests,src/lib/tax/__tests__/deadline-generator.test.ts,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
+chunks,tax.api.03,done,

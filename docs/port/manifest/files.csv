@@ -10662,7 +10662,7 @@ src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,api,11,tax,tax.ap
 src/lib/tax/__tests__/deadline-config-ink3.test.ts,test,api,98,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
 src/lib/tax/__tests__/deadline-config.test.ts,test,api,720,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
 src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,api,651,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
-src/lib/tax/__tests__/deadline-generator.test.ts,test,api,2123,tax,tax.api.03,todo,
+src/lib/tax/__tests__/deadline-generator.test.ts,test,api,2123,tax,tax.api.03,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,api,184,tax,tax.api.04,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
 src/lib/tax/__tests__/ku-signal.test.ts,test,api,67,tax,tax.api.04,todo,
 src/lib/tax/annual-report-deadlines.ts,lib,api,36,tax,tax.api.04,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; the web copy is tax.web.01 (stub row web:apps/web/src/lib/tax/annual-report-deadlines.ts)

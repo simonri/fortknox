@@ -80,9 +80,7 @@ class TestTheGenerator:
       await world.generate(company, settings)
       assert world.reads_of("vat_eu_trade_fiscal_years") == reads
 
-  async def test_replaces_nothing_when_the_recorded_periods_cannot_be_read(
-    self, world: World, company: UUID, broken_statement: Callable[[str], None]
-  ) -> None:
+  async def test_replaces_nothing_when_the_recorded_periods_cannot_be_read(self, world: World, company: UUID, broken_statement: Callable[[str], None]) -> None:
     broken_statement("FROM vat_eu_trade_fiscal_years")
     with pytest.raises(DBAPIError):
       await world.generate(company, EF_YEARLY)
@@ -187,9 +185,7 @@ class TestTheRepairsDetection:
 
 @pytest.mark.asyncio
 class TestTheNightlyRepair:
-  async def test_moves_the_row_once_and_then_leaves_the_company_alone(
-    self, world: World, db: Database, books: Books, open_session: SessionOpener
-  ) -> None:
+  async def test_moves_the_row_once_and_then_leaves_the_company_alone(self, world: World, db: Database, books: Books, open_session: SessionOpener) -> None:
     [company] = await world.companies(EF_YEARLY, entity_type="enskild_firma")
     await world.hold(company, stored_rows(company, EF_YEARLY))
     await world.recorded(company, "2026-12")
@@ -211,9 +207,7 @@ class TestTheNightlyRepair:
     assert LATER in yearly(world.replacements[-1]["rows"])
     assert (await db.deadlines(company))["moms_yearly:2026"] == "2027-05-12"
 
-  async def test_never_deletes_the_later_row_of_a_period_recorded_too_late_to_move_it(
-    self, world: World, db: Database, open_session: SessionOpener
-  ) -> None:
+  async def test_never_deletes_the_later_row_of_a_period_recorded_too_late_to_move_it(self, world: World, db: Database, open_session: SessionOpener) -> None:
     world.clock.at("2027-02-27T12:00:00Z")
     [company] = await world.companies(EF_YEARLY, entity_type="enskild_firma")
     await world.hold(company, stored_rows(company, EF_YEARLY))
@@ -272,9 +266,7 @@ class TestTheNightlyPass:
     assert (await align_yearly_vat_deadlines_with_books(open_session)).companies_moved == 1
     assert (await db.deadlines(company))["moms_yearly:2026"] == "2027-02-26"
 
-  async def test_takes_the_companies_read_longest_ago_first_never_read_before_all(
-    self, world: World, books: Books, open_session: SessionOpener
-  ) -> None:
+  async def test_takes_the_companies_read_longest_ago_first_never_read_before_all(self, world: World, books: Books, open_session: SessionOpener) -> None:
     recently, long_ago, never = await world.companies(EF_YEARLY, EF_YEARLY, EF_YEARLY, entity_type="enskild_firma")
     await world.recorded(recently, "2026-12", has_eu_trade=False, checked_at="2026-11-13T02:00:00Z")
     await world.recorded(long_ago, "2026-12", has_eu_trade=False, checked_at="2026-11-01T02:00:00Z")
