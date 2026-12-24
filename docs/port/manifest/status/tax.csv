@@ -230,4 +230,4 @@ stubs,api.tax.service.is_owner_loan_interest_account,done,ported by tax.api.04: 
 stubs,"api.tax.service.OWNER_LOAN_ACCOUNTS,DIVIDEND_ACCOUNT",done,ported by tax.api.04: api.tax.ku_signal (re-exported by api.tax.service)
 stubs,web:apps/web/src/lib/tax/ku-signal.ts KuSignalTrigger,done,the web copy is the type the settings page reads; the rule runs in api.tax.ku_signal
 stubs,api.deadlines.service.create_linked_report_period,done,api.tax.deadline_generator.create_linked_report_period over the period string (re-exported by api.deadlines.service)
-chunks,tax.api.04,done,"35 of 35 file rows closed, the 19 lib files among them"
+chunks,tax.api.04,done,"32 of 32 file rows closed, the 19 lib files among them"
