@@ -22,7 +22,7 @@ tests,src/lib/vat/__tests__/eu-countries.test.ts,done,cases 3/3 (test_eu_countri
 files,src/lib/vat/__tests__/filed-periods-reopened.test.ts,done,services/api/src/api/tests/vat/test_filed_periods_reopened.py
 tests,src/lib/vat/__tests__/filed-periods-reopened.test.ts,done,cases 2/2 (test_filed_periods_reopened.py)
 files,src/lib/vat/__tests__/filing-record-store.test.ts,done,services/api/src/api/tests/vat/test_filing_record_store.py
-tests,src/lib/vat/__tests__/filing-record-store.test.ts,done,"cases 57/57 (test_filing_record_store.py, on real Postgres)"
+tests,src/lib/vat/__tests__/filing-record-store.test.ts,done,"cases 57/57 (test_filing_record_store.py, on real Postgres; plus the period conflict on the update path of both writers)"
 files,src/lib/vat/__tests__/filing-record-store.tool.test.ts,done,services/api/src/api/tests/vat/test_filing_record_store.py
 tests,src/lib/vat/__tests__/filing-record-store.tool.test.ts,done,"cases 2/2 (test_filing_record_store.py: test_keeps_one_row_through_mark_mark_again_and_undo, test_undoes_a_manual_mark_of_a_quarter)"
 files,src/lib/vat/__tests__/filing-record.test.ts,done,services/api/src/api/tests/vat/test_filing_record.py

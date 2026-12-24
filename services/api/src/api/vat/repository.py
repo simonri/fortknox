@@ -89,6 +89,7 @@ class VatFilingRepository:
     return await self._update(deadline_id, values)
 
   async def _update(self, deadline_id: UUID, values: Mapping[str, Any], *guards: Any) -> RowMapping | None:
+    """In a savepoint, for insert_completed's reason: completing a stale pending row beside the period's record is refused too."""
     statement = (
       update(Deadline)
       .where(Deadline.id == deadline_id, Deadline.company_id == self.company_id, *guards)
@@ -96,7 +97,8 @@ class VatFilingRepository:
       .returning(*_DEADLINE_COLUMNS)
       .execution_options(synchronize_session="fetch")
     )
-    return (await self.session.execute(statement)).mappings().one_or_none()
+    async with self.session.begin_nested():
+      return (await self.session.execute(statement)).mappings().one_or_none()
 
   async def insert_completed(self, values: Mapping[str, Any]) -> RowMapping:
     """In a savepoint: idx_deadlines_vat_filing_period_unique refuses the row when another writer completed the period first,

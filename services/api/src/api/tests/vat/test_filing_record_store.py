@@ -325,6 +325,13 @@ class TestMarkVatPeriodFiled:
     _subset(result, ok=True, created=False, changed=False)
     assert result["record"]["source"] == "skatteverket"
 
+  async def test_returns_a_confirmation_inserted_beside_the_pending_row_it_read(self, filer: Filer, meanwhile: Any) -> None:
+    await filer.deadline()
+    meanwhile(lambda: filer.deadline(**CONFIRMED))
+    result = await mark_vat_period_filed(filer.session, filer.company_id, _filing(Q2, "2026-08-10"), today=TODAY)
+    _subset(result, ok=True, created=False, changed=False)
+    _subset(result["record"], source="skatteverket", filed_on="2026-08-11")
+
   async def test_yields_to_a_skatteverket_confirmation_that_lands_between_the_read_and_the_write(self, filer: Filer, meanwhile: Any) -> None:
     await filer.deadline()
     meanwhile(lambda: _set_deadline(filer, "is_completed = true, completed_at = '2026-08-11T09:00:00Z', status = 'confirmed'"))
@@ -597,6 +604,13 @@ class TestRecordVatFilingConfirmed:
     assert await filer.only_deadline() == before
 
   async def test_returns_the_record_unchanged_when_another_kvittens_read_inserted_it_first(self, filer: Filer, meanwhile: Any) -> None:
+    meanwhile(lambda: filer.deadline(**CONFIRMED))
+    result = await record_vat_filing_confirmed(filer.session, filer.company_id, Q2, now=NOW)
+    _subset(result, created=False, changed=False)
+    _subset(result["record"], source="skatteverket", filed_on="2026-08-11")
+
+  async def test_returns_a_confirmation_inserted_beside_the_pending_row_it_read(self, filer: Filer, meanwhile: Any) -> None:
+    await filer.deadline()
     meanwhile(lambda: filer.deadline(**CONFIRMED))
     result = await record_vat_filing_confirmed(filer.session, filer.company_id, Q2, now=NOW)
     _subset(result, created=False, changed=False)
