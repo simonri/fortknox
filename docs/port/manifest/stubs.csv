@@ -1556,8 +1556,8 @@ api.closing.asset_component_reversal.assert_value_adjustment_reversible,closing,
 api.closing.asset_component_reversal.release_components_after_reversal,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:releaseComponentsAfterReversal,todo,
 api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible,purchasing,platform.api.09,src/lib/supplier-invoices/registration-reversal.ts:assertSupplierInvoiceRegistrationReversible,todo,
 api.supplier_invoices.registration_reversal.release_supplier_invoice_registration_after_reversal,purchasing,platform.api.09,src/lib/supplier-invoices/registration-reversal.ts:releaseSupplierInvoiceRegistrationAfterReversal,todo,
-api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertSalaryRunVerifikatReversible,todo,
-api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertCorrectedSalaryRunVerifikatReversible,todo,
+api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertSalaryRunVerifikatReversible,done,ported by salary.api.12
+api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertCorrectedSalaryRunVerifikatReversible,done,ported by salary.api.12
 api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible,purchasing,platform.api.09,src/lib/expenses/claim-verifikat-reversal.ts:assertExpenseClaimVerifikatReversible,todo,
 api.transactions.payments.signing_link_expiry.format_signing_link_expiry,banking,platform.api.09,src/lib/payments/orders/signing-link-expiry.ts:formatSigningLinkExpiry,todo,
 api.sie.service.apply_invoice_reminder_provider_status,import_export,platform.api.09,"function:apply_invoice_reminder_provider_status (RPC, db_objects python_service; src/lib/email/delivery-reports.ts)",todo,

@@ -1214,8 +1214,6 @@ class TestAllVouchersOrNone:
     assert booking.commits == 0
 
   @pytest.mark.asyncio
-  # The user's own storno of a salary verifikat runs salary's reversal check since bookkeeping.delta.20.
-  @pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
   async def test_ignores_a_voucher_the_user_already_reversed_and_books_the_run_in_full(self, booking: Booking) -> None:
     run = booking.run(three_voucher_employees())
     # L90, not the TS's L3: the real commits number this run's vouchers L1-L3.

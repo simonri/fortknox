@@ -772,7 +772,7 @@ files,src/lib/salary/agi/avgifter-liability-account.ts,done,services/api/src/api
 files,src/lib/salary/avgifter-basis.ts,done,services/api/src/api/salary/avgifter_basis.py; parity salary/avgifter_basis
 files,src/lib/salary/effective-figures-schema.ts,done,services/api/src/api/salary/effective_figures_schema.py
 files,src/lib/salary/employer-switches.ts,done,web only: apps/web/src/lib/salary/employer-switches.ts (its only caller is SalarySettingsContent)
-files,src/lib/salary/shift-premium-rules.ts,done,ported early by salary.api.11: services/api/src/api/salary/shift_premium_rules.py; its tests are open
+files,src/lib/salary/shift-premium-rules.ts,done,ported early by salary.api.11: services/api/src/api/salary/shift_premium_rules.py; tested by salary.api.12
 files,src/lib/salary/payment/instruction-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/instruction_bank.py; checked against f55bc8614 by salary.api.12, test_instruction_bank.py
 files,src/lib/salary/payment/payment-account.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/payment_account.py; also web: apps/web/src/lib/salary/payment/payment-account.ts (the view type)
 files,src/lib/salary/payment/pay-via-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/pay_via_bank.py; checked against f55bc8614 by salary.api.12, test_pay_via_bank.py
@@ -856,3 +856,19 @@ files,src/lib/salary/payslips/__tests__/channel-options.test.ts,done,apps/web/sr
 tests,src/lib/salary/payslips/__tests__/channel-options.test.ts,done,cases 6/6 (apps/web/src/lib/salary/payslips/channel-options.test.ts)
 files,src/lib/salary/payslips/__tests__/load-payslip.test.ts,done,services/api/src/api/tests/salary/test_load_payslip.py (real rows)
 tests,src/lib/salary/payslips/__tests__/load-payslip.test.ts,done,cases 6/6 (services/api/src/api/tests/salary/test_load_payslip.py (real rows))
+files,src/lib/salary/run-status-display.ts,done,ported early by salary.delta.01: apps/web/src/lib/salary/run-status-display.ts (web only; only pages read it)
+files,src/lib/salary/run-verifikat-reversal.ts,done,services/api/src/api/salary/run_verifikat_reversal.py
+files,src/lib/salary/vacation-balance.ts,done,services/api/src/api/salary/vacation_balance.py (read by public_api.api.02 and the MCP tool)
+files,src/lib/salary/__tests__/regional-support.test.ts,done,services/api/src/api/tests/salary/test_regional_support.py
+tests,src/lib/salary/__tests__/regional-support.test.ts,done,cases 8/8 (services/api/src/api/tests/salary/test_regional_support.py)
+files,src/lib/salary/__tests__/run-verifikat-reversal.test.ts,done,services/api/src/api/tests/salary/test_run_verifikat_reversal.py
+tests,src/lib/salary/__tests__/run-verifikat-reversal.test.ts,done,cases 11/11 (services/api/src/api/tests/salary/test_run_verifikat_reversal.py)
+files,src/lib/salary/__tests__/shift-premium-rules.test.ts,done,services/api/src/api/tests/salary/test_shift_premium_rules.py
+tests,src/lib/salary/__tests__/shift-premium-rules.test.ts,done,cases 22/22 (services/api/src/api/tests/salary/test_shift_premium_rules.py)
+files,src/lib/salary/__tests__/text-rows.test.ts,done,services/api/src/api/tests/salary/test_text_rows.py
+tests,src/lib/salary/__tests__/text-rows.test.ts,done,cases 16/16 (services/api/src/api/tests/salary/test_text_rows.py)
+files,src/lib/salary/__tests__/vacation-balance.test.ts,done,services/api/src/api/tests/salary/test_vacation_balance.py
+tests,src/lib/salary/__tests__/vacation-balance.test.ts,done,cases 4/4 (services/api/src/api/tests/salary/test_vacation_balance.py)
+stubs,api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,done,ported by salary.api.12
+stubs,api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,done,ported by salary.api.12
+chunks,salary.api.12,done,all rows closed (parts 1-2)
