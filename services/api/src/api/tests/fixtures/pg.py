@@ -298,6 +298,7 @@ async def insert_draft_journal_entry(
   committed_by: UUID | None = None,
   fiscal_period_id: UUID | None = None,
   legacy_import: bool = False,
+  committed_at: datetime | None = None,
 ) -> UUID:
   """A draft header without lines. voucher_number 0 is the placeholder the engine overwrites on commit."""
   return await _insert_header(
@@ -313,6 +314,7 @@ async def insert_draft_journal_entry(
     committed_by=committed_by,
     fiscal_period_id=fiscal_period_id,
     legacy_import=legacy_import,
+    committed_at=committed_at,
   )
 
 

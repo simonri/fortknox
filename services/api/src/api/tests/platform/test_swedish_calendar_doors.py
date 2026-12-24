@@ -194,7 +194,6 @@ class TestThisYear:
 
 
 class TestThisMonth:
-  @pytest.mark.needs_stub("api.vat.service.current_vat_period")
   def test_the_vat_period_running_and_the_last_one_ended(self) -> None:
     from api.vat.service import current_vat_period, most_recent_ended_vat_period
 

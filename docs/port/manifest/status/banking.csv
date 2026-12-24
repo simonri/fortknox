@@ -1017,15 +1017,15 @@ chunks,banking.delta.16,done,all file rows closed
 chunks,banking.delta.17,done,
 stubs,api.transactions.categorize_core.categorize_transaction,done,implemented by banking.delta.17 part 1
 stubs,api.public_v1.service.check_period_lock,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.is_vat_treatment_allowed_for_account_class,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.default_rate_for_vat_treatment,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.is_vat_box_account,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.is_account_vat_treatment,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.resolve_vat_treatment_ruta,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.is_assigned_country_code,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.normalize_country_code,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.get_country_name,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
-stubs,api.vat.service.vat_number_country_prefix,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
+stubs,api.vat.service.is_vat_treatment_allowed_for_account_class,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.default_rate_for_vat_treatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_vat_box_account,done,ported: services/api/src/api/vat/account_vat_box.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_account_vat_treatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.resolve_vat_treatment_ruta,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
+stubs,api.vat.service.is_assigned_country_code,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.normalize_country_code,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.get_country_name,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
+stubs,api.vat.service.vat_number_country_prefix,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
 stubs,api.vat.service.swedish_vat_number_abroad,done,implemented ahead by banking.delta.17 with its TS body; the owner chunk ports the rest of the file and its tests
 stubs,web:apps/web/src/types/index.ts#CategorizationTemplate.vat_treatment,done,TemplateVatTreatment since banking.delta.17 part 2
 files,src/lib/transactions/ingest-matcher.ts,done,ported early by banking.delta.18: services/api/src/api/transactions/ingest_matcher.py

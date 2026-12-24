@@ -1,10 +1,6 @@
 """Port of src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts (5 cases): POST
 /bookkeeping/accounts/oss-countries, the HTTP contract of the dashboard door. The rules are vat's
 lib/vat/oss-account-countries.ts (api.vat.service.set_oss_account_countries).
-
-needs_stub: setOssAccountCountries is a PortStub until vat ports it, so the cases that reach it (404 for an account
-outside the chart, 400 for a country the account cannot take, the success shape) wait for it. The 401 and 400 cases
-run now; the TS's "no Supabase call" is the operation never being called.
 """
 
 from decimal import Decimal
@@ -23,12 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 URL = "/bookkeeping/accounts/oss-countries"
-NEEDS_RULES = pytest.mark.needs_stub("api.vat.service.set_oss_account_countries")
 
 
 @pytest.fixture
 def operation_calls(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
-  """Records a call to the operation while it is still the stub, then raises as the stub does."""
+  """Records a call to the operation."""
   calls: list[Any] = []
   real = vat_service.set_oss_account_countries
 
@@ -58,13 +53,11 @@ class TestPostOssCountries:
       assert response.status_code == 400, body
     assert operation_calls == []
 
-  @NEEDS_RULES
   async def test_returns_404_for_an_account_outside_the_chart(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post(URL, json={"accounts": [{"account_number": "3999", "country": "DE", "vat_rate": 19}]})
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
 
-  @NEEDS_RULES
   async def test_returns_400_with_the_reason_in_swedish_for_a_country_the_account_cannot_take(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -75,7 +68,6 @@ class TestPostOssCountries:
     assert error["code"] == "VALIDATION_ERROR"
     assert "inte ett annat EU-land" in error["message"]
 
-  @NEEDS_RULES
   async def test_sets_the_country_and_the_rate_and_answers_the_accounts_as_they_stand(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:

@@ -203,7 +203,7 @@ tax.api.02,tax,api,4,10,3862,src/lib/reports/ink2/official-ink2r-coupling.json,s
 tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,done,
 tax.web.01,tax,web,4,10,4129,src/app/(dashboard)/deadlines/loading.tsx,src/components/skattekonto/SkattekontoMatchDialog.tsx,done,
 tax.web.02,tax,web,4,8,1181,src/extensions/general/calendar/components/CalendarDayCell.tsx,src/extensions/general/calendar/components/ViewModeSelector.tsx,dropped,every file deleted upstream at f55bc8614
-vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-client.ts,todo,
+vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-client.ts,done,"all rows closed in 2 parts; filed-period-chain.test.ts's staged notes wait for agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
 billing.api.01,billing,api,5,8,1091,src/app/api/billing/checkout/route.ts,src/lib/stripe/subscription-sync.ts,todo,
 billing.web.01,billing,web,5,4,267,src/app/(dashboard)/settings/billing/page.tsx,src/components/billing/UpgradeNote.tsx,todo,
 channels.api.01,channels,api,5,18,3492,src/app/api/extensions/push-notifications/cron/route.ts,src/extensions/general/mail/lib/google-oauth.ts,todo,
@@ -346,7 +346,7 @@ salary.tests.01,salary,tests,3,9,1862,tests/pg/employee-vacation-balances.pg.tes
 skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-system-calls.pg.test.ts,tests/pg/skatteverket-tokens-per-company.pg.test.ts,todo,
 tax.tests.01,tax,tests,4,3,539,tests/pg/payroll-rates-calendar.pg.test.ts,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,
 tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,done,"all 6 rows closed; 44/48 cases ported (4 dropped: role EXECUTE grants, PLAN 4.1 step 4); new stub api.supplier_invoices.service.claim_custom_domain (purchasing)"
-vat.tests.01,vat,tests,4,2,789,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,todo,
+vat.tests.01,vat,tests,4,2,789,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,both files closed; get_vat_declaration_totals ported with them
 webshops.tests.01,webshops,tests,5,5,1498,tests/pg/shopify-connections.pg.test.ts,tests/pg/zettle-connections.pg.test.ts,todo,
 auth.api.04,auth,api,0,36,3387,src/app/api/account/deleted-companies/[id]/archive/route.ts,src/lib/auth/oauth-partner-clients.ts,done,"all 36 file rows closed (5 ported early by auth.delta.01/.02; 16 ported here, 15 replaced by Auth0 Universal Login/MFA/DCR, CompanyScoped or the one-request gate); require-session.ts (auth.api.05) ported early; test cases 64/170"
 auth.api.05,auth,api,0,28,3432,src/lib/auth/partner-oauth-callback.ts,src/lib/ui-state/ordered-save.ts,done,"49/49 file rows closed: 7 ported early (password-change-result, require-session, cookie-options, request-repeat-report and their tests), 20 ported here (API: partner OAuth callback, resource PSU, service accounts and v1, like-pattern, read-in-slices, trace header; web: session-client, webauthn-mfa, role-may-write, ordered-save; with their tests), 22 replaced or dropped Supabase/GoTrue client plumbing; 4 service-account RPCs ported; tenancy.web.05's two mfa-factors stubs closed"
@@ -469,8 +469,8 @@ reports.web.08,reports,web,4,11,2209,src/components/reports/LikviditetsprognosVi
 skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,
 tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,todo,
 tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,src/components/skattekonto/use-skattekonto-account.ts,todo,
-vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,todo,
-vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,todo,
+vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
+vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02
 billing.api.02,billing,api,5,20,3009,src/app/api/billing/payment-packs/route.ts,src/lib/usage/summary.ts,todo,
 channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,todo,
 channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,todo,
@@ -579,7 +579,7 @@ skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test
 tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,tests/pg/tax-loss-carryforwards.pg.test.ts,todo,
 tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,done,15/15 files closed (part 1: 7
 tenancy.tests.03,tenancy,tests,0,3,895,tests/pg/oauth-partner-client-secrets.pg.test.ts,tests/pg/team-member-company-access.pg.test.ts,done,3/3 files closed
-vat.tests.02,vat,tests,4,10,1721,tests/pg/account-default-vat-rate.pg.test.ts,tests/pg/vat-totals-shape-pass.pg.test.ts,todo,
+vat.tests.02,vat,tests,4,10,1721,tests/pg/account-default-vat-rate.pg.test.ts,tests/pg/vat-totals-shape-pass.pg.test.ts,done,all 10 files closed; get_vat_ruta_source_lines ported with them
 webshops.tests.02,webshops,tests,5,2,224,tests/pg/webshop-orders-kustom-platform.pg.test.ts,tests/pg/webshop-orders-voided-mark.pg.test.ts,todo,
 platform.schema.01,platform,schema,0,133,3459,table:account_reconciliation_settlements,table:inventory_count_rows,done,"133/133 rows closed (126 done, 7 dropped): revision 0006_platform_schema_01; 5 FKs into platform.schema.02 tables left to its revision; 5 helper functions, 3 triggers and 8 policies of dropped tables ported early"
 platform.schema.02,platform,schema,0,148,3487,table:inventory_counts,function:audit_development_expenditure_model,done,"148/148 rows closed (136 done, 7 replaced, 4 dropped, 1 done earlier by platform.schema.01): revision 0007_platform_schema_02; 23 functions kept in SQL (their triggers are platform.schema.06 rows), 7 python_service helpers left to the RPCs that call them; invoice_number_value_key, normalize_counterparty_key (SQL copy), erase_user_personal_data, webhooks_sync_event_types with its trigger and the dropped projects trigger ported early"

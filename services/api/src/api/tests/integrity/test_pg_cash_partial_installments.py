@@ -9,7 +9,8 @@ it produces survive the ledger:
 3. get_vat_declaration_totals reports each installment's moms in the month it was received (bokslutsmetoden), and
    over the year exactly the invoice's moms per rate and its revenue per account.
 
-needs_stub: the get_vat_declaration_totals RPC (api.vat.service, vat) is not ported yet.
+While tax's and invoicing's helpers of get_vat_declaration_totals are stubs, Accounted's own SQL answers for them
+(accounted_sql).
 """
 
 from datetime import date
@@ -21,11 +22,13 @@ import pytest
 from api.bookkeeping.invoice_lines import build_invoice_cash_partial_lines
 from api.money import round_ore
 from api.tests.fixtures.pg import Line, Seeded, commit_checks, insert_posted_journal_entry, seed_company
+from api.tests.vat.conftest import accounted_sql
 from api.vat.service import get_vat_declaration_totals
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+__all__ = ["accounted_sql"]
 
 REVENUE_AND_VAT = ["3001", "3002", "3003", "2611", "2621", "2631"]
 NET_ACCOUNTS = ["2650", "1650"]
@@ -99,7 +102,7 @@ async def vat_totals(session: AsyncSession, company_id: UUID, start: date, end: 
 
 
 class TestKontantmetodenInstallmentsInTheLedger:
-  @pytest.mark.needs_stub("api.vat.service.get_vat_declaration_totals")
+  @pytest.mark.usefixtures("accounted_sql")
   async def test_books_each_installment_in_its_own_month_and_the_year_adds_up_to_the_invoice(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     invoice = await seed_cash_invoice(session, seeded)

@@ -1,8 +1,8 @@
 """Port of src/lib/bookkeeping/__tests__/vat-entries.test.ts (42 cases; an `it.each` is one case, as the manifest
 counts it): api.bookkeeping.vat_entries.
 
-What an account of the company's chart reports (cost_account_rc_basis_rate and what builds on it) also reads the moms
-and reports modules' momskod definitions, PortStubs until they land: those cases are needs_stub.
+The basis rate of an account of the company's chart (cost_account_rc_basis_rate) also reads reports' momskod definitions,
+PortStubs until they land: those cases are needs_stub.
 
 TestCostAccountReportsRcBasis is not in the TS file at f55bc8614: the function stays for the ledger account override
 (see api.bookkeeping.vat_entries).
@@ -30,7 +30,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 BASIS_RATE = "api.reports.vat_filing_gate.rc_basis_account_rate"
-MOMSKOD = "api.vat.service.resolve_vat_treatment_ruta"
 
 
 class TestGetVatRate:
@@ -269,7 +268,6 @@ class TestCostAccountRcBasisRate:
       assert basis_rate(account, chart.get(account)) == bucketed, account
 
 
-@pytest.mark.needs_stub(MOMSKOD)
 def test_reverse_charge_kind_on_own_account_names_the_box_bas_gives_a_domestic_reverse_charge_account() -> None:
   # crm#1754: 4420 is tjänster without a stated sats, ruta 24 like 4425-4427; 4410 is its varor twin, ruta 23.
   kind_on = vat_entries.reverse_charge_kind_on_own_account
@@ -312,7 +310,6 @@ def purchases_on(cost_lines: list[tuple[str, float]], **over: Any) -> list[dict[
   return vat_entries.reverse_charge_purchases_on({**PURCHASE, **over}, lines, _company_chart())
 
 
-@pytest.mark.needs_stub(MOMSKOD)
 class TestReverseChargeOnAccountAndPurchasesOn:
   def test_self_assesses_on_an_account_that_reports_ruta_20_to_24_itself_at_its_momssats_without_the_pair(self) -> None:
     on_account, chart = vat_entries.reverse_charge_on_account, _company_chart()
@@ -323,21 +320,21 @@ class TestReverseChargeOnAccountAndPurchasesOn:
     assert on_account("4538", 0.25, chart) == {"rate": 0.25, "basisPair": True}
 
   def test_gives_back_the_purchase_with_its_whole_pair_when_no_cost_line_reports_the_basis(self) -> None:
-    assert purchases_on([("6540", 1000)]) == [{**PURCHASE, "basisBase": 1000}]
-    assert purchases_on([("4538", 1000)]) == [{**PURCHASE, "basisBase": 1000}]
+    assert purchases_on([("6540", 1000)]) == [{**PURCHASE, "basis_base": 1000}]
+    assert purchases_on([("4538", 1000)]) == [{**PURCHASE, "basis_base": 1000}]
 
   def test_drops_the_pair_for_a_cost_line_that_reports_at_the_purchase_rate_and_re_rates_one_at_another(self) -> None:
-    assert purchases_on([("4056", 1000)]) == [{**PURCHASE, "basisBase": 0}]
-    assert purchases_on([("4057", 1000)]) == [{"base": 1000, "rate": 0.12, "kind": "eu_services", "basisBase": 0}]
+    assert purchases_on([("4056", 1000)]) == [{**PURCHASE, "basis_base": 0}]
+    assert purchases_on([("4057", 1000)]) == [{"base": 1000, "rate": 0.12, "kind": "eu_services", "basis_base": 0}]
 
   def test_splits_a_purchase_over_cost_lines_by_what_each_one_reports(self) -> None:
     assert purchases_on([("6540", 500.4), ("4056", 99.6), ("4057", 400)]) == [
-      {**PURCHASE, "base": 600, "basisBase": 500.4},
-      {"base": 400, "rate": 0.12, "kind": "eu_services", "basisBase": 0},
+      {**PURCHASE, "base": 600, "basis_base": 500.4},
+      {"base": 400, "rate": 0.12, "kind": "eu_services", "basis_base": 0},
     ]
 
   def test_never_goes_below_zero(self) -> None:
-    assert purchases_on([("4056", 150)], base=100) == [{**PURCHASE, "base": 100, "basisBase": 0}]
+    assert purchases_on([("4056", 150)], base=100) == [{**PURCHASE, "base": 100, "basis_base": 0}]
 
 
 class TestGenerateInputVatLine:

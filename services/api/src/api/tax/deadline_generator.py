@@ -497,7 +497,7 @@ async def generate_tax_deadlines_for_user(
           "tax_deadline_type": config.type,
           "tax_period": instance.period,
           "linked_report_type": config.linked_report_type,
-          "linked_report_period": create_linked_report_period(instance),
+          "linked_report_period": create_linked_report_period(instance.period),
           "reminder_offsets": [14, 7, 1, 0],
           "is_auto_generated": True,
           "tax_assessment_notice_id": instance.tax_assessment_notice_id,
@@ -566,10 +566,9 @@ async def replace_system_tax_deadlines(
 _YEAR = re.compile(r"[0-9]{4}")
 
 
-def create_linked_report_period(instance: DeadlineInstance) -> dict[str, int] | None:
+def create_linked_report_period(period: str) -> dict[str, int] | None:
   """The linked report period object for navigation. Also for the VAT filing record, which builds the period's deadline row
   itself when the company has none and must build it the same way."""
-  period = instance.period
   if "-Q" in period:  # "2025-Q1"
     year, quarter = period.split("-Q")
     return {"year": int(year), "quarter": int(quarter)}

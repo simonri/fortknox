@@ -63,6 +63,7 @@ from api.transactions.endpoints import router as transactions_router
 from api.transactions.payments import endpoints as payment_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions.payments import signing_link_endpoints as payment_signing_link_endpoints  # noqa: F401 - registers on the transactions router
 from api.users.endpoints import router as users_router
+from api.vat.endpoints import router as vat_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
 from api.webhooks.endpoints import router as webhooks_router
@@ -111,3 +112,4 @@ router.include_router(salary_router)
 router.include_router(assets_router)
 router.include_router(deadlines_router)
 router.include_router(tax_router)
+router.include_router(vat_router)

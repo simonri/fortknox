@@ -1811,6 +1811,8 @@ import type {
   UpsertWorkedHoursResponses,
   VacationYearBasisData,
   VacationYearBasisResponses,
+  ValidateVatNumberData,
+  ValidateVatNumberResponses,
   VersionData,
   VersionResponses,
   VoucherCandidatesData,
@@ -15313,5 +15315,24 @@ export const readSkattekontoPaymentOrders = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/skattekonto/payment-orders",
+    ...options,
+  });
+
+/**
+ * Check an EU VAT number against VIES
+ *
+ * Answers the VatValidationResult. With `customer_id` and a valid number the customer's validated columns are written and
+ * its open drafts re-derive their VAT header (reverse charge once the number is validated); issued invoices never move.
+ */
+export const validateVatNumber = <ThrowOnError extends boolean = false>(
+  options?: Options<ValidateVatNumberData, ThrowOnError>,
+): RequestResult<ValidateVatNumberResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ValidateVatNumberResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/vat/validate",
     ...options,
   });

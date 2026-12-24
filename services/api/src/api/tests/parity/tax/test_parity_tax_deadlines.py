@@ -52,7 +52,7 @@ def _schedule(row: dict[str, Any], years: list[int]) -> list[str]:
           i.period,
           i.period_label,
           i.tax_assessment_notice_id or "",
-          json.dumps(deadline_generator.create_linked_report_period(i), separators=(",", ":")),
+          json.dumps(deadline_generator.create_linked_report_period(i.period), separators=(",", ":")),
         ),
       )
     )
