@@ -1366,4 +1366,4 @@ tests,src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,done,"d
 stubs,api.invoices.sek_booked_settlement.sek_booked_settlement,done,implemented by invoicing.delta.12
 files,src/lib/invoices/__tests__/voucher-link-events.test.ts,done,delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/invoicing/test_voucher_link_events.py; invoicing.delta.12
 tests,src/lib/invoices/__tests__/voucher-link-events.test.ts,done,delta b0b481b9d..f55bc8614: new; cases 2/2 (test_voucher_link_events.py)
-chunks,invoicing.delta.12,done,
+chunks,invoicing.delta.12,done,"17/17 delta rows closed: 6 by part 1, 9 by part 2, 2 by part 3 (vat-rules, voucher-link-events)"
