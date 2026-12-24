@@ -1,13 +1,9 @@
 """Port of src/lib/api/__tests__/schemas.test.ts, part 2: customer and supplier schemas."""
 
-import pytest
 from api.common.api_schemas.parties import CreateCustomerSchema, CreateSupplierSchema, UpdateSupplierSchema
 from api.tests.platform.api_schemas_helpers import customer, data, issues, ok, supplier
 
-COUNTRY_STUB = "api.vat.service.default_country_for_party"
 
-
-@pytest.mark.needs_stub(COUNTRY_STUB)
 class TestCreateCustomerSchemaAccepts:
   """CreateCustomerSchema cases that reach its country refinement (defaultCountryForParty, checkCountryConsistency)."""
 
@@ -77,7 +73,6 @@ class TestCreateCustomerSchemaRejects:
     assert not ok(CreateCustomerSchema, customer(default_payment_terms=30.5))
 
 
-@pytest.mark.needs_stub(COUNTRY_STUB)
 class TestCreateCustomerSchemaPersonnummerPlacement:
   """Where an individual's personnummer lands (#1707 follow-up). Synthetic personnummer throughout."""
 

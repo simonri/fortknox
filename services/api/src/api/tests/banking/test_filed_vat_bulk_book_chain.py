@@ -4,9 +4,8 @@ the declaration. test_filed_vat_bulk_book_lib.py replaces the dry run, so this i
 and "it asks about the lines the samlingsverifikat would post" are held.
 
 The TS faked the database and recorded every write; here the company, its filed Q3 2026 and its rows are database rows,
-and the statements the question sends are watched. filed_vat_periods_of_dates and filed_period_voucher_warning are vat's
-stubs and check_period_lock public_api's: a stub makes the question answer None, logged, so the cases that go through
-them are needs_stub.
+and the statements the question sends are watched. A stub on the way makes the question answer None, logged, so what the
+VAT impact reads of tax and reports is stood in while they are stubs (voucher_vat_reads).
 """
 
 from datetime import UTC, date, datetime
@@ -22,6 +21,7 @@ from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.ingest_world import statements
 from api.tests.ledger.conftest import insert_account, insert_period
+from api.tests.vat.conftest import voucher_vat_reads
 from api.transactions.bulk_book import bulk_book_transactions
 from api.transactions.filed_vat_bulk_book import filed_period_bulk_book_warning
 from sqlalchemy import text
@@ -29,7 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-filed_vat = pytest.mark.needs_stub("api.vat.service.filed_vat_periods_of_dates")
+filed_vat = pytest.mark.usefixtures("voucher_vat_reads")
+__all__ = ["voucher_vat_reads"]
 
 WITH_MOMS = [("6540", 1000, 0), ("2641", 250, 0), ("1930", 0, 1250)]
 WITHOUT_MOMS = [("6570", 1250, 0), ("1930", 0, 1250)]

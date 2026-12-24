@@ -15604,3 +15604,17 @@ export type UpdateIdentificationResponses = {
    */
   200: unknown;
 };
+
+export type ValidateVatNumberData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/vat/validate";
+};
+
+export type ValidateVatNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -4,6 +4,7 @@ banking.delta.09). Pinned to the TS by the salary/is_swedish_holiday_iso parity 
 
 The TS worked on local-time Dates that only ever move whole days: calendar dates here."""
 
+import re
 from datetime import date, timedelta
 from functools import cache
 
@@ -58,9 +59,23 @@ def get_swedish_holidays(year: int) -> tuple[str, ...]:
   )
 
 
+def is_swedish_holiday(day: date) -> bool:
+  return day.isoformat() in get_swedish_holidays(day.year)
+
+
+def is_swedish_holiday_iso(iso_date: str) -> bool:
+  """Whether an ISO date string (YYYY-MM-DD) is a Swedish public holiday, read from the string alone."""
+  year = re.match(r"\s*([0-9]+)", iso_date[:4])
+  return year is not None and int(year.group(1)) >= 1 and iso_date in get_swedish_holidays(int(year.group(1)))
+
+
+def is_weekend(day: date) -> bool:
+  return day.isoweekday() >= 6
+
+
 def is_banking_day(day: date) -> bool:
   """Not a weekend, not a holiday."""
-  return day.isoweekday() < 6 and day.isoformat() not in get_swedish_holidays(day.year)
+  return not is_weekend(day) and not is_swedish_holiday(day)
 
 
 def get_next_banking_day(day: date) -> date:
@@ -68,3 +83,8 @@ def get_next_banking_day(day: date) -> date:
   while not is_banking_day(day):
     day += timedelta(days=1)
   return day
+
+
+def adjust_deadline_to_next_banking_day(day: date) -> date:
+  """A Skatteverket deadline on a weekend or holiday moves to the next banking day."""
+  return get_next_banking_day(day)
