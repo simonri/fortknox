@@ -18830,6 +18830,359 @@
         }
       }
     },
+    "/invoices/autogiro": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Get the Autogiro overview",
+        "operationId": "get_autogiro_overview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/autogiro/settings": {
+      "put": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Save the Autogiro agreement",
+        "operationId": "put_autogiro_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/autogiro/mandates": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List a customer's Autogiro mandates",
+        "description": "One customer's mandates, newest first, and whether the company can add one (`enabled`, `settings_ready`).",
+        "operationId": "list_autogiro_mandates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Register an existing Autogiro mandate",
+        "operationId": "add_autogiro_mandate",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/autogiro/mandates/{mandate_id}": {
+      "patch": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Link an Autogiro mandate to a customer",
+        "description": "The customer's drafts follow (the mandate trigger).",
+        "operationId": "link_autogiro_mandate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mandate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mandate Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/autogiro/mandates/{mandate_id}/cancel": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Cancel an Autogiro mandate",
+        "operationId": "cancel_autogiro_mandate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mandate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mandate Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/autogiro/debit-files": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Write an Autogiro debit file",
+        "description": "One debit per invoice on its payment day (the due date, at least 8 banking days after the invoice went out), stored for\ndownload. An invoice that cannot go in is returned in `skipped` with its reason.",
+        "operationId": "create_autogiro_debit_file",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/autogiro/debit-files/{file_id}/withdraw": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Withdraw an Autogiro debit file",
+        "description": "The file's debits become cancelled so the invoices can go into a new file, refused once Bankgirot has reported on any of\nthem. It does not stop a file already uploaded in the bank (Autogiro Online does).",
+        "operationId": "withdraw_autogiro_debit_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/autogiro/files/{file_id}": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Download a stored Autogiro file",
+        "description": "A debit or cancellation file for the bank, or a report read, as the ISO 8859-1 text Bankgirot reads. Mandate reports and\nanswers carry personal data and are never stored.",
+        "operationId": "download_autogiro_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/autogiro/reports": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read an Autogiro report from Bankgirot",
+        "description": "FormData: `file`, `apply` (\"true\" writes; anything else previews), and for the internet-bank mandates report `decisions`\n(JSON: payer number to \"approve\" | \"reject\").\n\nA payment specification's debited deposits are then attached to the bank rows that are those deposits, exactly as a BG Max\ndeposit specification is: each invoice gets its payment suggested by its OCR and the person confirms the batch allocation.\nA deposit whose bank row has not synced yet attaches when the same file is uploaded again: the report is read once, its\ndeposits as often as it takes.\n\nThe answer to internet-bank mandates carries the payers' accounts and personnummer: it is returned here, base64 of the\nISO 8859-1 bytes, and never stored.",
+        "operationId": "import_autogiro_report",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/autogiro/settle": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Settle Autogiro debits without a report",
+        "description": "For a company that reads its reports in Autogiro Online. Each day's debits are offered to the bank rows as one deposit; a\nrow with exactly that amount takes them, each invoice gets its payment suggested by OCR, and those debits become debited. A\nday where one debit failed has another sum and waits for the report.",
+        "operationId": "settle_autogiro_debits",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/{invoice_id}/book": {
       "post": {
         "tags": [
@@ -18901,6 +19254,234 @@
         ]
       }
     },
+    "/invoices/{invoice_id}/collection": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Get an invoice's collection case",
+        "description": "The invoice's case (open, or the latest closed or refused one) with its trail, refreshed from the provider at most once a\nminute, plus where the start entry points stand. With ?readiness=1 (a dialog is open) also, for a handover, the checklist, the\nclaim and the bank check, and, for an escalation of an open case, the escalation check. Reading a case serves open work: it\nrenders whatever the start gates say.",
+        "operationId": "get_invoice_collection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Send an invoice to collection",
+        "description": "Skicka till inkasso. Runs every check again at commit (eligibility, the bank check, the amount the person saw), takes the\nattestations only from this browser session, reserves the case and hands the invoice over. An invoice the provider only\ndelivered gets its reminders started on the same claim instead.",
+        "operationId": "open_invoice_collection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/collection/actions": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Act on an invoice's collection case",
+        "description": "Pause (optionally until a date), resume, withdraw, dispute, contest, or a decision the provider waits for. Only the actions\nthe provider's last snapshot offers are accepted. \"The customer has paid\" is answered by booking the payment, never sent as an\naction, and starting reminders on a delivered invoice is a handover (POST .../collection): `start` is refused here.",
+        "operationId": "act_on_invoice_collection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/collection/forwards": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Retry or resolve a collection payment report",
+        "description": "A person's answer to a payment or credit note the provider was not told about, or took in only in part.",
+        "operationId": "act_on_collection_forward",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/collection/possible-payments": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Dismiss a possible payment of an invoice",
+        "description": "The bank row pays something else. The case stays paused until the person resumes it.",
+        "operationId": "dismiss_collection_possible_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices": {
       "get": {
         "tags": [
@@ -18945,6 +19526,401 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/collections/availability": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Where the collections entry points stand",
+        "description": "Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view.",
+        "operationId": "get_availability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/collections/candidates": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List the invoices that can go to collection",
+        "description": "The overdue invoices that pass the handover checks. Listing them begins new work, so the start gates apply.",
+        "operationId": "list_candidates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/collections/settlements": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List the collection payouts",
+        "description": "The payouts and the payments behind them. Reading them serves open work: no start gate.",
+        "operationId": "list_settlements",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/collections/settlements/{settlement_id}": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Get a collection payout",
+        "description": "One payout with its lines and what the ledger could not place.",
+        "operationId": "get_settlement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "settlement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Settlement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/settlements/{settlement_id}/book": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book a collection payout",
+        "description": "Book the payout's voucher, first saving the accounts a person chose for the lines the ledger could not place. A payout\nthat still has such lines answers needs_mapping with what is missing.",
+        "operationId": "book_settlement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "settlement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Settlement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/settlements/{settlement_id}/duplicate": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Answer a possible duplicate payout",
+        "description": "not_duplicate books the payout; handled_elsewhere, with a reason, takes it off the list.",
+        "operationId": "resolve_duplicate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "settlement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Settlement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/payments/{payment_id}/book": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book a collected payment",
+        "description": "Book a payment the provider collected on its invoice. One a person must look at answers needs_review with the reason.",
+        "operationId": "book_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/payments/{payment_id}/rebook": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Rebook a collected payment",
+        "description": "Reverse the payment's voucher with a storno and book the payment again as the provider now reports it.",
+        "operationId": "rebook_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/customer-loss": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Get an invoice's customer loss decisions",
+        "description": "What has been decided about the claim, and which decisions the invoice takes now.",
+        "operationId": "get_customer_loss",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Record a customer loss decision",
+        "description": "doubtful sets the claim aside, confirmed writes it off with its output VAT, recovered books money that came in on a\nwritten-off claim.",
+        "operationId": "record_customer_loss",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/invoices/{invoice_id}/reminders": {
@@ -19139,6 +20115,98 @@
         "summary": "The documents an invoice is related to",
         "description": "`{data: {credit_note, undone_credit_note, original_invoice, converted_from, quote_invoices, quote_order,\nregistration_voucher}}`, each read only under the page's condition on the invoice row and null (quote_invoices empty)\nwhen it does not apply, found nothing or failed:\n\n- credit_note: the live credit note of an issued invoice that is not itself a credit note.\n- undone_credit_note: its credit note whose credit was undone (\u00c5ngra kreditering), kept with its number.\n- original_invoice: the invoice a credit note credits.\n- converted_from: the proforma or quote this invoice was converted from.\n- quote_invoices: every live invoice created from a quote (it can be invoiced in parts), newest first.\n- quote_order: the newest live sales order created from a quote.\n- registration_voucher: the verifikat behind an invoice registered from the books (crm#1131).",
         "operationId": "get_invoice_related_documents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/digital-mailbox": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Get an invoice's digital mailbox options",
+        "description": "Whether the invoice can go to Kivra or Billo, why not, and the sends it already has.",
+        "operationId": "get_invoice_digital_mailbox",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/digital-mailbox/send": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Send an invoice to a digital mailbox",
+        "description": "Send the invoice through the chosen provider. A draft is numbered, issued and booked on the way.",
+        "operationId": "send_invoice_digital_mailbox",
         "security": [
           {
             "HTTPBearer": []
@@ -19427,6 +20495,457 @@
         "summary": "The reversal the credit page's confirm shows for the credit note of an issued invoice",
         "description": "`{data: FormLine[]}` (proposeCreditNoteSendLines): [] when the reversal cannot be stated in kronor before the\ncredit note exists (a foreign original without its rate) or the original has no number. The body is {original (the\ninvoice row with its items), entityType, today}; a body without those fields answers 400.",
         "operationId": "preview_credit_note_voucher",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/archived-pdf": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read the invoice PDF as it was sent",
+        "description": "The archived file of one delivery of this invoice, byte for byte; without `?delivery`, the latest completed email\ndelivery. The path the invoicing-only role reads a sent invoice through: the role never reaches /documents, which opens\nany document of the company, and this route opens nothing but a file a delivery of the named invoice points at.",
+        "operationId": "get_archived_invoice_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/attachments": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List the files emailed with the invoice",
+        "operationId": "list_attachments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Attach archived documents to a draft invoice",
+        "description": "Attachments change only on a draft that has never been emailed: afterwards they are part of what the customer\nreceived.",
+        "operationId": "link_attachments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/attachments/{document_id}": {
+      "delete": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Take a file off a draft invoice",
+        "description": "Only the link goes; the document stays in the archive. Once the invoice is sent its attachments are fixed.",
+        "operationId": "unlink_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/underlag": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List the documents the invoice rests on",
+        "operationId": "list_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Link archived documents as the invoice's underlag",
+        "description": "A link is a reference: the document keeps its own verifikat, and nothing is sent.",
+        "operationId": "attach_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/underlag/{document_id}": {
+      "delete": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Take a document off the invoice's underlag",
+        "description": "In any state of the invoice. Only the link goes; the document stays in the archive with its own verifikat.",
+        "operationId": "detach_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/resend": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Email the invoice to the customer again",
+        "description": "Emails an issued, unpaid invoice again with the exact PDF first sent, marked as a copy. Not a reminder and not a new\nissue: the invoice, its verifikat and its status are untouched, and the send is recorded in the delivery history.",
+        "operationId": "resend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/uncredit": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Undo the crediting of an invoice",
+        "description": "Body { dry_run?, attest_not_delivered? }. The dry run answers what the undo would do (the delivery it found, whether\nthe person must attest, the storno) and writes nothing.",
+        "operationId": "uncredit_customer_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/late-payment-interest/invoices": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Create late payment interest invoice drafts",
+        "description": "One unnumbered draft per customer and currency, charging the dr\u00f6jsm\u00e5lsr\u00e4nta of the named invoices. Nothing is sent or\nbooked: the drafts are reviewed and sent like any invoice. 409 when a named invoice may no longer be charged (charged since,\nor not paid in full).",
+        "operationId": "create_late_interest_invoice_drafts",
         "responses": {
           "200": {
             "description": "Successful Response",

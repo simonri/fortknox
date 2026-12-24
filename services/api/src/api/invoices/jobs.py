@@ -6,6 +6,8 @@ before the invoice is created, and the record before its email leaves.
 
 The delivery PII redaction job replaces Accounted's pg_cron job `SELECT public.redact_expired_invoice_delivery_pii()`
 (daily 03:15 UTC; invoicing.api.06).
+
+The collections jobs replace GET /api/collections/ladder/cron and GET /api/collections/sync/cron (invoicing.api.15).
 """
 
 import time
@@ -23,6 +25,8 @@ from api.bookkeeping.rows import pg_row
 from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
 from api.common.dates import add_days_iso
 from api.common.db import DBContext, set_session_context
+from api.invoices.collections_autopilot import LADDER_RUN_BUDGET_MS, run_ladder_cron
+from api.invoices.collections_sync import run_collections_sync
 from api.invoices.delivery_evidence import redact_expired_invoice_delivery_pii
 from api.invoices.recurring_run_date import get_stockholm_date_hour
 from api.invoices.recurring_schedule_claim import RunSessions, is_held_for_a_person, write_unless_run_since
@@ -275,3 +279,34 @@ async def run_invoice_delivery_pii_redaction(ctx: CronContext) -> int:
 @actor(actor_name="invoices.redact_expired_delivery_pii", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("15 3 * * *"))
 async def invoices_redact_expired_delivery_pii() -> None:
   await run_invoice_delivery_pii_redaction()
+
+
+# ── collections/ladder/cron and collections/sync/cron ────────────────────────────────────────────────────────────
+
+COLLECTIONS_TIME_LIMIT_MS = 300_000
+
+
+@with_cron_context("cron.collections_ladder")
+async def run_collections_ladder(ctx: CronContext) -> dict[str, Any]:
+  """Stage each enabled company's invoices of the day for review; nothing is handed over without a person."""
+  summary = await run_ladder_cron(log=ctx.log, deadline_ms=ctx.started_at + LADDER_RUN_BUDGET_MS)
+  ctx.log.info("collections ladder summary", **summary)
+  return summary
+
+
+@actor(actor_name="invoices.collections_ladder", priority=TaskPriority.LOW, time_limit=COLLECTIONS_TIME_LIMIT_MS, cron_trigger=crontab_trigger("15 6 * * *"))
+async def invoices_collections_ladder() -> None:
+  await run_collections_ladder()
+
+
+@with_cron_context("cron.collections_sync")
+async def run_collections_sync_cron(ctx: CronContext) -> dict[str, Any]:
+  """Poll the provider for activations, cases, collected payments and payouts, and drain the reports to it."""
+  summary = await run_collections_sync(started_at_ms=ctx.started_at)
+  ctx.log.info("collections sync summary", **summary)
+  return summary
+
+
+@actor(actor_name="invoices.collections_sync", priority=TaskPriority.LOW, time_limit=COLLECTIONS_TIME_LIMIT_MS, cron_trigger=crontab_trigger("*/10 * * * *"))
+async def invoices_collections_sync() -> None:
+  await run_collections_sync_cron()

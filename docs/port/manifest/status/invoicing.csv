@@ -1510,3 +1510,64 @@ routes,src/app/api/invoices/autogiro/settle/route.ts,done,POST /invoices/autogir
 stubs,api.invoices.autogiro_service.save_autogiro_settings,done,implemented by invoicing.api.15 (part 1)
 stubs,api.invoices.autogiro_service.add_existing_mandate,done,implemented by invoicing.api.15 (part 1)
 stubs,api.invoices.autogiro_service.create_debit_file,done,implemented by invoicing.api.15 (part 1)
+files,src/app/api/collections/availability/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/availability/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/candidates/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/candidates/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/settlements/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/settlements/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/settlements/[id]/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/settlements/[id]/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/settlements/[id]/book/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/settlements/[id]/book/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/settlements/[id]/duplicate/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/settlements/[id]/duplicate/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/payments/[id]/book/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/payments/[id]/book/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/collections/payments/[id]/rebook/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/collections/payments/[id]/rebook/route.ts,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/invoices/[id]/collection/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/invoices/[id]/collection/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/invoices/[id]/collection/actions/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/invoices/[id]/collection/actions/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/invoices/[id]/collection/forwards/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/invoices/[id]/collection/forwards/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/invoices/[id]/collection/possible-payments/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+routes,src/app/api/invoices/[id]/collection/possible-payments/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+files,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; over the kundförlust stubs (invoicing.api.20)
+routes,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; over the kundförlust stubs (invoicing.api.20)
+files,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
+routes,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
+files,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
+routes,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
+files,src/app/api/collections/ladder/cron/route.ts,done,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub"
+routes,src/app/api/collections/ladder/cron/route.ts,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
+crons,/api/collections/ladder/cron,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
+stubs,api.worker.cron_placeholders.invoices_collections_ladder,done,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
+files,src/app/api/collections/sync/cron/route.ts,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub"
+routes,src/app/api/collections/sync/cron/route.ts,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
+crons,/api/collections/sync/cron,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
+stubs,api.worker.cron_placeholders.invoices_collections_sync,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
+files,src/app/api/collections/availability/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
+tests,src/app/api/collections/availability/__tests__/route.test.ts,done,"cases 6/6 (TestAvailability, TestTheDoor); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+files,src/app/api/collections/candidates/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
+tests,src/app/api/collections/candidates/__tests__/route.test.ts,done,cases 4/4 (TestCandidates); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20
+files,src/app/api/collections/settlements/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
+tests,src/app/api/collections/settlements/__tests__/route.test.ts,done,"cases 16/16 (TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+files,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
+tests,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,"cases 3/3 (TestTheCrons; the cron secret has no counterpart, PLAN 4.5); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+files,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
+tests,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,"cases 3/3 (TestTheCrons; the cron secret has no counterpart, PLAN 4.5); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+files,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
+tests,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,cases 16/16; the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20
+files,src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
+tests,src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,done,"cases 5/5 (TestForwards, TestTheDoor); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+files,src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
+tests,src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,done,"cases 5/5 (TestPossiblePayments, TestTheDoor); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+files,src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_and_mailbox_routes.py
+tests,src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,done,cases 9/9 (the TS mocked the services too)
+files,src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_and_mailbox_routes.py
+tests,src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,done,cases 6/6 (the TS mocked the service too); sendingNotActiveRefusal's sentences are channels' (api.notifications.digital_mailboxes)
+files,src/lib/collections/start-step.ts,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
+files,src/lib/collections/__tests__/start-step.test.ts,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
+tests,src/lib/collections/__tests__/start-step.test.ts,done,cases 3/3

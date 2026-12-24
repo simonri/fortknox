@@ -74,3 +74,11 @@ def schedule_collection_forward_drain(session: Any, company_id: UUID | str | Non
   """src/lib/collections/forward-hook.ts scheduleCollectionForwardDrain: report the company's waiting payment and
   credit-note forwards to the collections provider once this request has answered. Behaving stub: nothing is scheduled,
   the sync cron drains the outbox (invoicing.api.18)."""
+
+
+async def act_on_forward_issue(
+  session: Any, *, company_id: Any, invoice_id: str, forward_id: str, action: Literal["retry", "resolve"], user_id: Any
+) -> dict[str, Any]:
+  """src/lib/collections/forwarding.ts actOnForwardIssue: send a failed report or revert again, or mark it handled;
+  `{ok: True}`, or `{ok: False, code}` with code COLLECTION_FORWARD_NOT_FOUND or COLLECTION_FORWARD_NOT_ACTIONABLE."""
+  raise PortStub("src/lib/collections/forwarding.ts:actOnForwardIssue")

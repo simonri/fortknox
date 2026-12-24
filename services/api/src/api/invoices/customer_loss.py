@@ -118,3 +118,19 @@ async def record_invoice_write_off(
   """The `record_invoice_write_off(...)` RPC (db_objects: invoicing, python_service): checks the decision against its
   posted voucher, records it in invoice_write_offs and sets the invoice's status; answers with `invoice_status`."""
   raise PortStub("function:record_invoice_write_off")
+
+
+async def record_confirmed_loss(session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+  """recordConfirmedLoss({invoiceId, entryDate, reason, decidedBy, evidenceDocumentId}): a CustomerLossOutcome, `{ok: True,
+  writeOffId, journalEntryId, invoiceStatus, amount}` or `{ok: False, code, details?}`."""
+  raise PortStub("src/lib/customer-loss/confirmed.ts:recordConfirmedLoss")
+
+
+async def record_recovered_loss(session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+  """recordRecoveredLoss({invoiceId, entryDate, reason, decidedBy, amount, paymentAccount}): a CustomerLossOutcome."""
+  raise PortStub("src/lib/customer-loss/recovered.ts:recordRecoveredLoss")
+
+
+def build_customer_loss_view(state: CustomerLossState, *, enabled: bool, today: str) -> dict[str, Any]:
+  """buildCustomerLossView: what the invoice page shows and offers for the invoice's kundförlust decisions."""
+  raise PortStub("src/lib/customer-loss/view.ts:buildCustomerLossView")

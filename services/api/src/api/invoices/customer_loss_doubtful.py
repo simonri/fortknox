@@ -51,3 +51,9 @@ async def release_doubtful_reserve_after_change(session: AsyncSession, company_i
     raise
   except Exception as err:
     log.exception("befarad reserve release failed", error=repr(err), **context)
+
+
+async def record_doubtful_loss(session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+  """recordDoubtfulLoss({invoiceId, entryDate, reason, decidedBy}): a CustomerLossOutcome, `{ok: True, writeOffId,
+  journalEntryId, invoiceStatus, amount}` or `{ok: False, code, details?}`."""
+  raise PortStub("src/lib/customer-loss/doubtful.ts:recordDoubtfulLoss")

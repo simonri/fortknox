@@ -240,11 +240,11 @@ src/app/api/clients/[companyId]/client-number/__tests__/route.test.ts,test,tenan
 src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,tenancy,9,142,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 9/9 (BANK_SWITCH_* statuses behind_pin)
 src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
-src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,todo,
-src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,todo,
-src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,todo,
-src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,todo,
-src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,todo,
+src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,done,"cases 6/6 (TestAvailability, TestTheDoor); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,done,cases 4/4 (TestCandidates); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20
+src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,"cases 3/3 (TestTheCrons; the cron secret has no counterpart, PLAN 4.5); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 16/16 (TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,"cases 3/3 (TestTheCrons; the cron secret has no counterpart, PLAN 4.5); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
 src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
 src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,todo,
@@ -422,19 +422,19 @@ src/app/api/inkorg/portals/__tests__/route.test.ts,test,documents,11,159,done,se
 src/app/api/invoices/[id]/__tests__/invoicer-issue.test.ts,test,invoicing,6,165,done,"cases 6/6 (test_invoicer_issue.py; the company-scoped session is auth's stub, recorded)"
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,19,426,done,"delta b0b481b9d..f55bc8614: +79/-0; cases 19/19 (test_invoice_id_route.py TestPatch, TestPatchDeliveryAddress; the narrowed VAT rates are patched as the TS mocked them)"
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,done,cases 10/10 (test_invoice_id_route.py TestDelete and the credit-note/article PATCH cases)
-src/app/api/invoices/[id]/archived-pdf/__tests__/route.test.ts,test,invoicing,7,125,todo,
-src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,test,invoicing,5,92,todo,
-src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,test,invoicing,10,192,todo,
+src/app/api/invoices/[id]/archived-pdf/__tests__/route.test.ts,test,invoicing,7,125,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 7/7; the invoicer case fakes auth's create_company_scoped_session stub with the request's session
+src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,test,invoicing,5,92,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 5/5
+src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,test,invoicing,10,192,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 10/10
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,251,done,delta b0b481b9d..f55bc8614: +8/-2; cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
 src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,invoicing,6,129,done,cases 6/6 (test_cancel_route.py)
-src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,todo,
-src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,todo,
-src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,todo,
+src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,done,cases 16/16; the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20
+src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,done,"cases 5/5 (TestForwards, TestTheDoor); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
+src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,done,"cases 5/5 (TestPossiblePayments, TestTheDoor); the route's behavior over patched stubs; the library's answers in the same cases are asserted by its own suites in invoicing.api.16-20"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,30,810,done,delta b0b481b9d..f55bc8614: +345/-10; cases 33/33 (test_convert_route.py)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,491,done,delta b0b481b9d..f55bc8614: +7/-2; cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
-src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,invoicing,9,148,todo,
+src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,invoicing,9,148,done,cases 9/9 (the TS mocked the services too)
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
-src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,test,invoicing,6,98,todo,
+src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,test,invoicing,6,98,done,cases 6/6 (the TS mocked the service too); sendingNotActiveRefusal's sentences are channels' (api.notifications.digital_mailboxes)
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,9,255,done,delta b0b481b9d..f55bc8614: +63/-0; cases 10/10 (test_finalize_route.py)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,7,152,done,delta b0b481b9d..f55bc8614: +57/-0; cases 7/7 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
 src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,test,invoicing,8,173,done,cases 8/8 (test_mark_paid_carried.py)
@@ -447,18 +447,18 @@ src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoici
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,42,1296,done,cases 42/42 (test_peppol_send_route.py)
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,done,cases 9/9 (test_quote_status_route.py)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,invoicing,16,403,done,cases 16/16 (test_refresh_exchange_rate_route.py; the revert's CAS filters are their own case)
-src/app/api/invoices/[id]/resend/__tests__/route.test.ts,test,invoicing,9,220,todo,
+src/app/api/invoices/[id]/resend/__tests__/route.test.ts,test,invoicing,9,220,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 9/9
 src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,invoicing,6,126,done,cases 6/6 (test_rot_rut_route.py)
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,invoicing,45,1356,done,"cases 45/45 (test_send_route.py; real F-number, delivery, archive, attachments, engine verifikat and credit-note issuance; the credit-note send case runs in SEK)"
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,invoicing,12,296,done,cases 12/12 (test_send_payment_confirmation_route.py)
-src/app/api/invoices/[id]/uncredit/__tests__/route.test.ts,test,invoicing,7,148,todo,
-src/app/api/invoices/[id]/underlag/__tests__/route.test.ts,test,invoicing,13,218,todo,
+src/app/api/invoices/[id]/uncredit/__tests__/route.test.ts,test,invoicing,7,148,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 7/7
+src/app/api/invoices/[id]/underlag/__tests__/route.test.ts,test,invoicing,13,218,done,services/api/src/api/tests/invoicing/test_invoice_underlag.py; cases 13/13
 src/app/api/invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,invoicing,7,108,done,cases 7/7 (test_voucher_candidates_route.py)
 src/app/api/invoices/__tests__/route.test.ts,test,invoicing,37,1272,done,cases 37/37 (test_invoices_collection_route.py; the builder and numbering run for real; the GET's DB error is a uuid cast refusal)
-src/app/api/invoices/autogiro/__tests__/routes.test.ts,test,invoicing,27,363,todo,
+src/app/api/invoices/autogiro/__tests__/routes.test.ts,test,invoicing,27,363,done,"services/api/src/api/tests/invoicing/test_autogiro_routes.py; cases 27/27; the report side and the bank-row attachment are stubs, patched as the TS mocked them"
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,15,363,done,cases 15/15 (test_bulk_book_route.py; issue_and_book_invoice and book_invoice_deferred run for real)
 src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,invoicing,4,60,todo,
-src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,test,invoicing,5,91,todo,
+src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,test,invoicing,5,91,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 5/5
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,8,124,done,delta b0b481b9d..f55bc8614: +53/-5; cases 8/8 (test_next_number_route.py)
 src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,test,invoicing,8,130,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
@@ -2757,7 +2757,7 @@ src/lib/collections/__tests__/settlements-ui.test.ts,test,invoicing,15,181,todo,
 src/lib/collections/__tests__/settlements-view.test.ts,test,invoicing,13,270,todo,
 src/lib/collections/__tests__/settlements.test.ts,test,invoicing,41,972,todo,
 src/lib/collections/__tests__/stages.test.ts,test,invoicing,5,54,todo,
-src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,todo,
+src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,done,cases 3/3
 src/lib/collections/__tests__/sync.test.ts,test,invoicing,21,462,todo,
 src/lib/collections/__tests__/underlag.test.ts,test,invoicing,4,74,todo,
 src/lib/collections/__tests__/voucher-text.test.ts,test,invoicing,3,26,todo,
@@ -3337,7 +3337,7 @@ src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,test,invoicing,7,64,todo
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,43,533,done,delta b0b481b9d..f55bc8614: +205/-0; cases 43/43 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,14,526,done,"delta b0b481b9d..f55bc8614: +22/-0; cases 13/14 (test_apply_recurring_schedule_update.py); ported early by invoicing.delta.03; the retry on an unmigrated article_id column has no counterpart, code and schema ship together"
 src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,invoicing,40,456,done,delta b0b481b9d..f55bc8614: +5/-1; cases 40/40 (test_apply_supplier_payment.py)
-src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,test,invoicing,5,109,todo,
+src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,test,invoicing,5,109,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 5/5; ported early by invoicing.api.15
 src/lib/invoices/__tests__/article-type-revenue-account.test.ts,test,invoicing,15,126,todo,
 src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,test,invoicing,16,401,done,delta b0b481b9d..f55bc8614: +13/-0; cases 16/16 (test_attach_settlement_voucher.py; the RPC is a purchasing PortStub answered from a queue as the TS mocked it)
 src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,invoicing,42,390,done,delta b0b481b9d..f55bc8614: +122/-10; cases 42/42 (test_bank_payment_qr.py; the node-qrcode grid via the parity fixture bank_payment_qr_symbol)
@@ -3405,7 +3405,7 @@ src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14
 src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,invoicing,20,306,done,delta b0b481b9d..f55bc8614: +54/-8; cases 20/20 (test_api06_lib_tests.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/gron-teknik-file.test.ts,test,invoicing,7,215,todo,
 src/lib/invoices/__tests__/invoice-attachment-limits.test.ts,test,invoicing,19,144,todo,
-src/lib/invoices/__tests__/invoice-attachments.test.ts,test,invoicing,20,302,todo,
+src/lib/invoices/__tests__/invoice-attachments.test.ts,test,invoicing,20,302,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 20/20; ported early by invoicing.api.15
 src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,done,cases 4/4 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,28,1287,done,delta b0b481b9d..f55bc8614: +70/-0; cases 28/28 (test_pg_invoice_deliveries.py; 8 needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status); 8 of them needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status; at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,invoicing,20,498,done,delta b0b481b9d..f55bc8614: +165/-0; cases 20/20 (test_invoice_deliveries_lib.py); at head by invoicing.delta.08
@@ -3433,7 +3433,7 @@ src/lib/invoices/__tests__/invoice-sent-event.test.ts,test,invoicing,4,118,done,
 src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,pg_test,invoicing,3,74,todo,
 src/lib/invoices/__tests__/invoice-settlement-side.test.ts,test,invoicing,9,223,todo,
 src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,invoicing,6,49,done,cases 6/6 (invoice-type-toggles.test.ts)
-src/lib/invoices/__tests__/invoice-underlag.test.ts,test,invoicing,15,249,todo,
+src/lib/invoices/__tests__/invoice-underlag.test.ts,test,invoicing,15,249,done,services/api/src/api/tests/invoicing/test_invoice_underlag.py; cases 15/15; ported early by invoicing.api.15
 src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,invoicing,9,149,done,delta b0b481b9d..f55bc8614: +81/-2; cases 9/9 (test_pg_invoice_schema.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,test,invoicing,9,89,todo,
 src/lib/invoices/__tests__/is-editable-draft.test.ts,test,invoicing,7,48,done,cases 7/7 (test_api06_lib_tests.py)
@@ -3441,8 +3441,8 @@ src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,invoicing,10,91,do
 src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,invoicing,51,845,done,"delta b0b481b9d..f55bc8614: +519/-5; cases 52/52 (test_issue_lib_tests.py; one more pins that every VatTreatment is covered, which the TS Record did at compile time); at head by invoicing.delta.09"
 src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,22,608,done,delta b0b481b9d..f55bc8614: +390/-1; cases 22/22 (test_issue_lib_tests.py); at head by invoicing.delta.09
 src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,test,invoicing,8,194,done,cases 8/8 (test_kontantmetod_carried_routing.py and test_settle_invoice_payment.py); at head by invoicing.delta.09
-src/lib/invoices/__tests__/late-interest-invoices.test.ts,test,invoicing,11,281,todo,
-src/lib/invoices/__tests__/late-payment-interest-report.test.ts,test,invoicing,16,249,todo,
+src/lib/invoices/__tests__/late-interest-invoices.test.ts,test,invoicing,11,281,done,services/api/src/api/tests/invoicing/test_late_interest_invoices.py; cases 11/11; ported early by invoicing.api.15
+src/lib/invoices/__tests__/late-payment-interest-report.test.ts,test,invoicing,16,249,done,services/api/src/api/tests/invoicing/test_late_payment_interest_report.py; cases 16/16; ported early by invoicing.api.15
 src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,25,253,done,delta b0b481b9d..f55bc8614: +144/-44; cases 25/25 (test_api07_libs.py; parity late_payment_interest); at head by invoicing.delta.09
 src/lib/invoices/__tests__/line-quantity.test.ts,test,invoicing,4,30,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
 src/lib/invoices/__tests__/link-credit-note.test.ts,test,invoicing,43,682,todo,
@@ -3531,8 +3531,8 @@ src/lib/invoices/__tests__/reminders-enabled.test.ts,test,invoicing,2,28,done,"c
 src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,invoicing,2,65,done,"cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint over the ported render sites; stored-invoice-pdf.ts, case-document.ts, the v1 send and pending-operations/commit.ts join RENDER_SITES with their chunks, FOLLOWUPS); invoicing.delta.11"
 src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,invoicing,17,326,done,"cases 17/17 (test_render_invoice_pdf.py; the real prepare_invoice_pdf_render recorded, the template's props via render_spy; renderInvoiceDocument is pdf_template.lay_out_invoice_document over given placements); invoicing.delta.11"
 src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,invoicing,12,304,done,"cases 11/12 (test_replace_invoice_items.py; not ported: the null-snapshot-without-error case, which a SELECT cannot produce); invoicing.delta.11"
-src/lib/invoices/__tests__/resend-eligibility.test.ts,test,invoicing,5,32,todo,
-src/lib/invoices/__tests__/resend-invoice.test.ts,test,invoicing,11,227,todo,
+src/lib/invoices/__tests__/resend-eligibility.test.ts,test,invoicing,5,32,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 5/5; ported early by invoicing.api.15
+src/lib/invoices/__tests__/resend-invoice.test.ts,test,invoicing,11,227,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 11/11; ported early by invoicing.api.15
 src/lib/invoices/__tests__/rot-rut-archive-file.test.ts,test,invoicing,3,61,done,cases 3/3 (test_rot_rut_archive_file.py; the document archived for real); invoicing.delta.11
 src/lib/invoices/__tests__/rot-rut-beslut-file.test.ts,test,invoicing,6,58,todo,
 src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,test,invoicing,18,506,done,cases 18/18 (test_rot_rut_beslut_import.py; apply_rot_rut_beslut runs for real; the two grön teknik sums are one parametrized test); invoicing.delta.11
@@ -3574,7 +3574,7 @@ src/lib/invoices/__tests__/supplier-voucher-matching-share.test.ts,test,invoicin
 src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,36,1219,done,delta b0b481b9d..f55bc8614: +317/-1; cases 36/36 (test_supplier_voucher_matching.py)
 src/lib/invoices/__tests__/supplier-voucher-unlink.test.ts,test,invoicing,8,160,todo,
 src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,18,354,done,"delta b0b481b9d..f55bc8614: +133/-5; cases 18/18 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
-src/lib/invoices/__tests__/uncredit-invoice.test.ts,test,invoicing,26,374,todo,
+src/lib/invoices/__tests__/uncredit-invoice.test.ts,test,invoicing,26,374,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15
 src/lib/invoices/__tests__/unit-labels.test.ts,test,invoicing,11,85,done,"delta b0b481b9d..f55bc8614: +44/-0; cases 11/11 (test_units.py TestUnitLabel, TestUnitLabelWithAQuantity); ported early by invoicing.delta.09"
 src/lib/invoices/__tests__/units.test.ts,test,invoicing,30,215,done,"delta b0b481b9d..f55bc8614: +47/-2; cases 30/30 (test_units.py, plus one port-only UTF-16 case)"
 src/lib/invoices/__tests__/vat-notice-citations.test.ts,test,invoicing,5,46,done,"delta b0b481b9d..f55bc8614: new; cases 5/5 (test_vat_notice_citations.py, plus one port-only parser case)"
@@ -3594,10 +3594,10 @@ src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,test,invoicing,6
 src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,test,invoicing,0,46,todo,
 src/lib/invoices/autogiro/__tests__/import-report.test.ts,test,invoicing,14,277,todo,
 src/lib/invoices/autogiro/__tests__/reports.test.ts,test,invoicing,16,353,todo,
-src/lib/invoices/autogiro/__tests__/rules.test.ts,test,invoicing,8,57,todo,
-src/lib/invoices/autogiro/__tests__/seal.test.ts,test,invoicing,10,81,todo,
-src/lib/invoices/autogiro/__tests__/service.test.ts,test,invoicing,15,273,todo,
-src/lib/invoices/autogiro/__tests__/writer.test.ts,test,invoicing,12,148,todo,
+src/lib/invoices/autogiro/__tests__/rules.test.ts,test,invoicing,8,57,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 8/8; ported early by invoicing.api.15
+src/lib/invoices/autogiro/__tests__/seal.test.ts,test,invoicing,10,81,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 10/10; ported early by invoicing.api.15
+src/lib/invoices/autogiro/__tests__/service.test.ts,test,invoicing,15,273,done,services/api/src/api/tests/invoicing/test_autogiro_service.py; cases 15/15; ported early by invoicing.api.15
+src/lib/invoices/autogiro/__tests__/writer.test.ts,test,invoicing,12,148,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 12/12; ported early by invoicing.api.15
 src/lib/invoices/counterparty-setoff/__tests__/book.test.ts,test,invoicing,11,345,todo,
 src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,test,invoicing,2,135,todo,
 src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,test,invoicing,5,216,todo,

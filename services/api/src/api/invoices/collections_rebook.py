@@ -26,3 +26,9 @@ async def collections_rebook_release(session: Any, company_id: UUID, collected_p
   (no posted storno reversed the voucher) and COLLECTIONS_REBOOK_PAYMENT_MISMATCH (the payment row is not the
   collections row on the voucher). Service-role only: never reachable by a signed-in member."""
   raise PortStub("supabase/migrations/20261021120200_collections_rebook.sql:collections_rebook_release")
+
+
+async def rebook_collected_payment(session: Any, company_id: Any, payment_id: str, *, user_id: Any, log: Any = None) -> dict[str, Any]:
+  """rebookCollectedPayment: `{ok: True, reversedEntryId, stornoEntryId, booking}` (book_collected_payment's answer), or
+  `{ok: False, outcome}` with outcome 'not_found', 'not_booked', 'settled', 'busy' or 'voucher_not_posted'."""
+  raise PortStub("src/lib/collections/rebook.ts:rebookCollectedPayment")

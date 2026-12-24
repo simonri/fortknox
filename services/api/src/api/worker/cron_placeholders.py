@@ -84,8 +84,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
   _route("/api/billing/usage/cron", "0 6 1 * *", "billing", "billing.usage"),
-  _route("/api/collections/ladder/cron", "15 6 * * *", "invoicing", "invoices.collections_ladder"),
-  _route("/api/collections/sync/cron", "*/10 * * * *", "invoicing", "invoices.collections_sync"),
   _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),
   _route("/api/extensions/arcim-migration/document-import/cron", "* * * * *", "import_export", "migration_providers.arcim_document_import"),
   _route("/api/extensions/arcim-migration/fortnox-topup/cron", "0 2,4 * * *", "import_export", "migration_providers.arcim_fortnox_topup"),
