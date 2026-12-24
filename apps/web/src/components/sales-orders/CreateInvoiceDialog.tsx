@@ -1,7 +1,7 @@
 "use client";
 
-// Port of Accounted's src/components/sales-orders/CreateInvoiceDialog.tsx (invoicing.web.07), ported at the pin
-// b0b481b9d. Fortknox: fetch('/api/...') goes through apiFetch, next/navigation's router is useAppRouter and
+// Port of Accounted's src/components/sales-orders/CreateInvoiceDialog.tsx (invoicing.web.07), at the pin
+// f55bc8614. Fortknox: fetch('/api/...') goes through apiFetch, next/navigation's router is useAppRouter and
 // next-intl is use-intl.
 
 import { Button } from "@fortknox/ui/components/button";
@@ -26,6 +26,7 @@ import {
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { parseDecimalInput } from "@/lib/money";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import { cn } from "@/lib/utils";
 import type { SalesOrder, SalesOrderItem } from "@/types";
@@ -61,8 +62,8 @@ function deliveredNotInvoicedOf(item: SalesOrderItem): number {
 }
 
 function parseQty(value: string | undefined): number {
-  const n = Number.parseFloat((value ?? "").replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? n : 0;
+  const n = parseDecimalInput(value);
+  return n !== null && n > 0 ? n : 0;
 }
 
 /**
@@ -177,7 +178,7 @@ export default function CreateInvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !isSubmitting && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{t("invoice_dialog_title")}</DialogTitle>
           <DialogDescription>
@@ -190,7 +191,6 @@ export default function CreateInvoiceDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => seed("remaining")}
             >
               {t("mode_remaining")}
@@ -198,7 +198,6 @@ export default function CreateInvoiceDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => seed("delivered")}
             >
               {t("mode_delivered")}

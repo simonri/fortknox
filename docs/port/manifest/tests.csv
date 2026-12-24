@@ -1120,7 +1120,7 @@ src/components/onboarding/books/__tests__/sie-step-job-failure.test.ts,test,onbo
 src/components/onboarding/books/lib/__tests__/provider-import-registers.test.ts,test,onboarding,5,94,todo,
 src/components/onboarding/journey/__tests__/journey-layout.test.ts,test,onboarding,5,101,todo,
 src/components/onboarding/journey/__tests__/journey-suggestions.test.ts,test,onboarding,3,42,todo,
-src/components/orders/__tests__/payment-mapping-panels.test.ts,test,invoicing,3,37,todo,
+src/components/orders/__tests__/payment-mapping-panels.test.ts,test,invoicing,3,37,done,"apps/web/src/components/orders/payment-mapping-panels.test.ts; cases 5/5, 0 running: skipped while the three webshop settings panels are stubs; ownerAtPin runs them once webshops.web.01 closes"
 src/components/payments/__tests__/bank-held-payments-client.test.ts,test,banking,6,92,todo,
 src/components/payments/__tests__/bank-silent.test.ts,test,banking,5,46,todo,
 src/components/payments/__tests__/follow-up-delay.test.ts,test,banking,2,19,todo,

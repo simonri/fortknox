@@ -2,6 +2,7 @@
 import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -51,6 +52,14 @@ const router = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/navigation/app-router", () => ({ useAppRouter: () => router }));
 
+const company = vi.hoisted(() => ({ role: "owner" as string }));
+vi.mock("@/contexts/CompanyContext", () => ({
+  useCompany: () => ({ company: { id: "c" }, role: company.role }),
+}));
+
+const openApiFile = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
+vi.mock("@/lib/bookkeeping/api-file", () => ({ openApiFile }));
+
 const journalForm = vi.hoisted(() => ({
   props: null as null | Record<string, unknown>,
 }));
@@ -68,6 +77,9 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   return {
     ...actual,
     useRouter: () => ({ history: { back: historyBack } }),
+    Link: ({ to, children }: { to: string; children: ReactNode }) => (
+      <a href={to}>{children}</a>
+    ),
   };
 });
 
@@ -126,6 +138,8 @@ function renderSv(node: ReactNode) {
 
 beforeEach(() => {
   routes = {};
+  company.role = "owner";
+  openApiFile.mockClear();
   apiFetch.mockReset();
   toastMock.mockReset();
   router.push.mockReset();
@@ -574,7 +588,127 @@ describe("OrderBookingDialog", () => {
   });
 });
 
+describe("OrderBookingDialog's orderunderlag", () => {
+  function renderDialog(overrides: Partial<WebshopOrder> = {}) {
+    const onBooked = vi.fn();
+    const onOpenChange = vi.fn();
+    journalForm.props = null;
+    renderSv(
+      <OrderBookingDialog
+        open
+        onOpenChange={onOpenChange}
+        order={makeOrder(overrides)}
+        storeSettings={SETTINGS}
+        onBooked={onBooked}
+        onSettingsSaved={vi.fn()}
+      />,
+    );
+    const book = (answer: Record<string, unknown>) => {
+      const { onEntryCreated } = journalForm.props as unknown as {
+        onEntryCreated: (id: string, booked: Record<string, unknown>) => void;
+      };
+      act(() => onEntryCreated("je-1", answer));
+    };
+    return { onBooked, onOpenChange, book };
+  }
+
+  it("names the destination country and previews the PDF through the API", () => {
+    renderDialog({ customer_country: "DE" });
+    expect(screen.getByText(/Land: Tyskland/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Förhandsgranska" }));
+    expect(openApiFile).toHaveBeenCalledWith(
+      "/webshop-orders/order-1/underlag",
+      { newTab: true },
+    );
+  });
+
+  it("warns that the prefill leaves out a VAT breakdown gap it cannot place", () => {
+    renderDialog({
+      total: 600,
+      total_sek: 600,
+      vat_breakdown: [
+        { rate: 25, net: 200, tax: 50 },
+        { rate: 12, net: 100, tax: 12 },
+      ],
+    });
+    expect(screen.getByText(/skiljer sig från momsuppdelningen/)).toBeTruthy();
+  });
+
+  it("closes over a booking whose underlag was archived", () => {
+    const { onBooked, book } = renderDialog();
+    book({ underlag_archived: true });
+    expect(onBooked).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays open on a retry when the underlag is missing, shows a refusal, and closes once it is attached", async () => {
+    const { onBooked, book } = renderDialog();
+    let attempt = 0;
+    routes["/webshop-orders/order-1/underlag"] = () =>
+      ++attempt === 1 ? json({ error: "Kunde inte" }, 500) : json({ data: {} });
+    book({ underlag_archived: false });
+    expect(onBooked).not.toHaveBeenCalled();
+    expect(screen.getByText("Ordern är bokförd.")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Öppna verifikat" })
+        .getAttribute("href"),
+    ).toBe("/bookkeeping/je-1");
+    fireEvent.click(screen.getByRole("button", { name: "Försök igen" }));
+    await screen.findByRole("alert");
+    expect(onBooked).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Försök igen" }));
+    await waitFor(() => expect(onBooked).toHaveBeenCalledTimes(1));
+    expect(calls("/webshop-orders/order-1/underlag")[1]?.method).toBe("POST");
+    expect(toastMock).toHaveBeenCalledWith({
+      title: "Orderunderlaget är bifogat verifikatet",
+    });
+  });
+
+  it("refreshes the list when the booked dialog is closed without the underlag", () => {
+    const { onBooked, onOpenChange, book } = renderDialog();
+    book({ underlag_archived: false });
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    expect(onBooked).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("PaymentMethodMappingForm", () => {
+  it("derives the methods from the store's orders and locks a viewer's save", async () => {
+    company.role = "viewer";
+    routes[
+      "/webshop-orders?platform=woocommerce&store_scope=shop.example.se&limit=200"
+    ] = () =>
+      json({
+        data: [
+          makeOrder({
+            status: "needs_review",
+            payment_method_title: "Dricks ingår: bokför manuellt",
+          }),
+          makeOrder({}),
+        ],
+      });
+    routes[
+      "/webshop-orders/settings?platform=woocommerce&store_scope=shop.example.se"
+    ] = () => json({ data: [] });
+    renderSv(
+      <PaymentMethodMappingForm
+        platform="woocommerce"
+        storeScope="shop.example.se"
+      />,
+    );
+    fireEvent.change(await screen.findByLabelText("Hantering för Swish"), {
+      target: { value: "invoice" },
+    });
+    const save = screen.getByRole("button", {
+      name: "Spara",
+    }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(save.title).toBe(sv.common.viewer_disabled_tooltip);
+  });
+
   it("loads the store's map and saves the edited draft", async () => {
     routes[
       "/webshop-orders/settings?platform=woocommerce&store_scope=shop.example.se"
@@ -702,10 +836,11 @@ describe("sales-orders CreateInvoiceDialog", () => {
       screen.getByRole("button", { name: "Levererat ej fakturerat" }),
     );
     expect(qty.value).toBe("3");
+    fireEvent.change(qty, { target: { value: "2.5" } });
     fireEvent.click(screen.getByRole("button", { name: "Skapa faktura" }));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(sentBody("/sales-orders/so-1/create-invoice")).toEqual({
-      lines: [{ sales_order_item_id: "soi-1", quantity: 3 }],
+      lines: [{ sales_order_item_id: "soi-1", quantity: 2.5 }],
     });
     expect(onCreated).toHaveBeenCalledWith(SALES_ORDER, "inv-2");
   });
