@@ -81,7 +81,7 @@ async def test_lists_only_the_stranded_shape_and_repairs_it_with_a_behandlingshi
   via_junction = await insert_stranded(session, c, u)
   await session.execute(
     text("""INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
-            VALUES (:u, :c, :t, :e, -100, 'other')"""),
+            VALUES (:u, :c, :t, :e, -100, 'bank_line')"""),
     {"u": u, "c": c, "t": via_junction, "e": entry_id},
   )
 

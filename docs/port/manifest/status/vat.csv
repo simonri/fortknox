@@ -28,20 +28,11 @@ tests,src/lib/vat/__tests__/filing-record-store.tool.test.ts,done,"cases 2/2 (te
 files,src/lib/vat/__tests__/filing-record.test.ts,done,services/api/src/api/tests/vat/test_filing_record.py
 tests,src/lib/vat/__tests__/filing-record.test.ts,done,cases 18/18 (test_filing_record.py; ported early by vat.api.01 part 1)
 routes,src/app/api/vat/validate/route.ts,done,POST /vat/validate: services/api/src/api/vat/endpoints.py
-stubs,api.vat.service.is_account_vat_treatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
-stubs,api.vat.service.resolve_vat_treatment_ruta,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
-stubs,api.vat.service.is_vat_treatment_allowed_for_account_class,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
-stubs,api.vat.service.default_rate_for_vat_treatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
 stubs,api.vat.service.ACCOUNT_VAT_TREATMENTS,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
-stubs,api.vat.service.is_vat_box_account,done,ported: services/api/src/api/vat/account_vat_box.py (re-exported by api.vat.service)
 stubs,api.vat.service.ACCOUNT_VAT_BOXES,done,ported: services/api/src/api/vat/account_vat_box.py (re-exported by api.vat.service)
 stubs,api.vat.service.country_permits_reverse_charge,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
 stubs,api.vat.service.is_eu_goods_destination,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
 stubs,api.vat.service.is_eu_trade_vat_prefix,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
-stubs,api.vat.service.vat_number_country_prefix,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
-stubs,api.vat.service.get_country_name,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
-stubs,api.vat.service.is_assigned_country_code,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
-stubs,api.vat.service.normalize_country_code,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
 stubs,api.vat.service.default_country_for_party,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
 stubs,api.vat.service.check_country_consistency,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
 stubs,api.vat.service.COUNTRY_CONSISTENCY_MESSAGES,done,ported: services/api/src/api/vat/country_codes.py (re-exported by api.vat.service)
@@ -135,3 +126,6 @@ files,src/lib/vat/eu-trade.ts,replaced,a re-export for doors that hold a declara
 stubs,api.vat.service.filed_vat_periods_of_dates,done,ported: services/api/src/api/vat/filed_period_for_date.py (re-exported by api.vat.service)
 stubs,api.vat.service.momsredovisning_shape_of_lines,done,ported: services/api/src/api/vat/voucher_vat_impact.py (re-exported by api.vat.service)
 stubs,web:apps/web/src/lib/vat/document-vat.ts,done,"ported: the web file is the f55bc8614 text; vat owns it (vat.api.02), with its suite"
+stubs,api.vat.service.vat_period_deadline,done,"ported: services/api/src/api/vat/filing_record_store.py vat_period_deadline, which api.vat.service.vat_period_deadline calls"
+stubs,api.vat.eu_countries,done,services/api/src/api/vat/eu_countries.py (vat.api.01's text)
+stubs,api.vat.country_codes,done,services/api/src/api/vat/country_codes.py (vat.api.01's text)

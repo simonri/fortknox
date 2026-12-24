@@ -163,7 +163,6 @@ class TestCreateSupplierSchema:
     for typed in ["556677-8899", "5566778899", "556677 8899", "165566778899"]:
       assert data(CreateSupplierSchema, supplier(org_number=typed))["org_number"] == "5566778899", typed
 
-  @pytest.mark.needs_stub("api.vat.service.normalize_country_code")
   def test_stores_a_foreign_registration_number_or_a_vat_number_as_typed(self) -> None:
     for typed in ["DK12345678", "BE0123456789", "SE556677889901", "556677889901"]:
       parsed = data(CreateSupplierSchema, supplier(supplier_type="eu_business", country="DK", org_number=typed))

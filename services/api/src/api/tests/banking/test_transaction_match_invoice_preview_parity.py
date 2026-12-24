@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts (4): the bank-match preview
+"""Port of src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts (6): the bank-match preview
 is the booking.
 
 For one transaction and invoice, GET /transactions/{id}/match-invoice/preview returns exactly the rows POST
@@ -157,7 +157,7 @@ class TestPreviewIsTheBooking:
   async def test_faktureringsmetod_the_clearing_rows_the_ore_residual_on_3740_every_leg_tagged(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, booked: list[dict[str, Any]]
   ) -> None:
-    send = await posted_entry(session, company, user)
+    send = await posted_entry(session, company, user, [("1510", 12500.4, 0), ("3001", 0, 12500.4)])
     t, inv = await fixture(
       session,
       company,
@@ -185,7 +185,7 @@ class TestPreviewIsTheBooking:
   async def test_an_untagged_invoice_previews_and_books_untagged_rows(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, booked: list[dict[str, Any]]
   ) -> None:
-    send = await posted_entry(session, company, user)
+    send = await posted_entry(session, company, user, [("1510", 12500, 0), ("3001", 0, 12500)])
     t, inv = await fixture(session, company, user, amount=12500, method="accrual", total=12500, journal_entry_id=send, items=[])
     shown, rows = await run(client, t, inv, booked)
     assert shown["lines"] == rows
@@ -193,3 +193,65 @@ class TestPreviewIsTheBooking:
       assert "dimensions" not in line
     # `document_dimensions` undefined: left out of the JSON.
     assert "document_dimensions" not in shown
+
+
+class TestACustomerWhoPaidAKronaOrMoreTooMuch:
+  """crm#1045: a RUT invoice on kontantmetoden with 418,75 left to pay, settled by a 420,00 bank row."""
+
+  async def overpaid(self, session: AsyncSession, company: UUID, user: User) -> tuple[UUID, UUID]:
+    return await fixture(
+      session,
+      company,
+      user,
+      amount=420,
+      method="cash",
+      total=837.5,
+      subtotal=670,
+      vat_amount=167.5,
+      remaining_amount=418.75,
+      items=[
+        {
+          "description": "Fönsterputs",
+          "quantity": 1,
+          "unit_price": 670,
+          "vat_rate": 25,
+          "line_total": 670,
+          "vat_amount": 167.5,
+          "deduction_type": "rut",
+          "deduction_amount": 418.75,
+          "work_type": "STAD",
+        }
+      ],
+    )
+
+  async def test_without_an_account_the_preview_books_nothing_and_names_the_excess_as_the_post_refuses(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, booked: list[dict[str, Any]]
+  ) -> None:
+    t, inv = await self.overpaid(session, company, user)
+    shown = await client.get(f"/transactions/{t}/match-invoice/preview", params={"invoice_id": str(inv)})
+    res = await client.post(f"/transactions/{t}/match-invoice", json={"invoice_id": str(inv)})
+    assert shown.status_code == 200, shown.text
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_AMOUNT_EXCEEDS_REMAINING"
+    assert booked == []
+    assert shown.json()["lines"] == []
+    assert shown.json()["overpayment"] == {"excess": 1.25, "accounts": ["2420", "3740"], "account": None}
+
+  async def test_with_3740_the_preview_is_the_booking_1930_at_the_bank_row_the_excess_on_3740(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, booked: list[dict[str, Any]]
+  ) -> None:
+    t, inv = await self.overpaid(session, company, user)
+    shown = await client.get(f"/transactions/{t}/match-invoice/preview", params={"invoice_id": str(inv), "overpayment_account": "3740"})
+    assert shown.status_code == 200, shown.text
+    res = await client.post(f"/transactions/{t}/match-invoice", json={"invoice_id": str(inv), "overpayment_account": "3740", "overpayment_amount": 1.25})
+    assert res.status_code == 200, res.text
+    assert shown.json()["overpayment"] == {"excess": 1.25, "accounts": ["2420", "3740"], "account": "3740"}
+    assert shown.json()["lines"] == as_preview_rows(booked[0]["lines"])
+    assert [[line["account_number"], line["debit_amount"], line["credit_amount"]] for line in shown.json()["lines"]] == [
+      # Kontantmetoden: the customer's share only (ML 2023:200 7 kap. 16 §); the 418,75 kr ROT-avdrag (335 + 83,75
+      # moms) waits for the payout.
+      ["1930", 420, 0],
+      ["3001", 0, 335],
+      ["2611", 0, 83.75],
+      ["3740", 0, 1.25],
+    ]

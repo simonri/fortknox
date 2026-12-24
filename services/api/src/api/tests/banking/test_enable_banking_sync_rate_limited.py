@@ -1,5 +1,5 @@
-"""Port of src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts (9 cases): POST /sync when the bank
-rate-limits the consent.
+"""Port of src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts (13 cases): POST /sync when the bank
+rate-limits the consent, and the person asking for the sync.
 
 As in the TS, syncAccountTransactions is replaced (the accounts-route Harness) and persist_bank_sync_result is a
 recorder. The TS's service-role client recorded the cooldown hold (`sync_lease_until` on every connection of the
@@ -63,9 +63,12 @@ async def connection(h: Harness, label: str = "conn-1", **overrides: Any) -> str
   return await h.connection(label, status="active", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}], **values)
 
 
-async def sync(h: Harness, connection_id: str) -> Any:
+PERSON_HEADERS = {"x-forwarded-for": "203.0.113.7, 10.0.0.1", "user-agent": "Mozilla/5.0 test"}
+
+
+async def sync(h: Harness, connection_id: str, headers: dict[str, str] | None = None) -> Any:
   ctx, h.log, h.emit = make_ctx(h.session, h.company, h.user.id)
-  return await SYNC(make_request("POST", "/sync", {"connection_id": connection_id}), ctx)
+  return await SYNC(make_request("POST", "/sync", {"connection_id": connection_id}, headers=headers), ctx)
 
 
 async def row(h: Harness, connection_id: str) -> dict[str, Any]:
@@ -73,6 +76,10 @@ async def row(h: Harness, connection_id: str) -> dict[str, Any]:
     text("SELECT status, error_message, last_synced_at, sync_lease_until, session_id FROM bank_connections WHERE id = :id"), {"id": connection_id}
   )
   return dict(found.mappings().one())
+
+
+def held_for_3h() -> datetime:
+  return datetime.now(UTC) + timedelta(hours=3)
 
 
 def cooldown_of(r: dict[str, Any]) -> float | None:
@@ -188,3 +195,33 @@ class TestSyncBankRateLimit:
     assert res.status_code == 503
     assert body_of(res)["code"] == "BANK_UNAVAILABLE"
     assert cooldown_of(await row(h, connection_id)) is None
+
+
+class TestSyncThePersonAsking:
+  async def test_sends_the_person_to_the_bank_so_the_read_does_not_spend_the_background_budget(self, h: Harness) -> None:
+    h.sync_result = sync_result(imported=1)
+    res = await sync(h, await connection(h), PERSON_HEADERS)
+    assert res.status_code == 200
+    signer = h.sync_calls[0][8]["signer"]
+    assert (signer["ipAddress"], signer["userAgent"]) == ("203.0.113.7", "Mozilla/5.0 test")
+
+  async def test_lets_a_person_through_a_held_background_cooldown(self, h: Harness) -> None:
+    h.sync_result = sync_result(imported=1)
+    res = await sync(h, await connection(h, sync_lease_until=held_for_3h()), PERSON_HEADERS)
+    assert res.status_code == 200
+    assert len(h.sync_calls) == 1
+
+  async def test_answers_and_holds_as_before_when_the_bank_refuses_the_person_too(self, h: Harness) -> None:
+    h.sync_error = svea_limit()
+    connection_id = await connection(h, sync_lease_until=held_for_3h())
+    res = await sync(h, connection_id, PERSON_HEADERS)
+    assert res.status_code == 429
+    # The hold is the bank's new one, not the three hours it replaced.
+    assert iso((await row(h, connection_id))["sync_lease_until"].timestamp() * 1000) == body_of(res)["next_allowed_at"]
+    assert (cooldown_of(await row(h, connection_id)) or 0) > now_ms() + DAILY_QUOTA_COOLDOWN_MS - 60_000
+
+  async def test_keeps_the_held_cooldown_through_the_hosted_connector_which_cannot_carry_the_person(self, h: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(connect, "bank_connector_mode", lambda company_id=None: {"baseUrl": "https://connect.test/api/connect/bank", "key": "k"})
+    res = await sync(h, await connection(h, sync_lease_until=held_for_3h()), PERSON_HEADERS)
+    assert res.status_code == 429
+    assert h.sync_calls == []

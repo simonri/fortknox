@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -17,6 +18,7 @@ import { IntlProvider } from "use-intl";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DashboardContext } from "@/lib/dashboard/context";
 import sv from "@/messages/sv.json";
+import { makeQueryClient } from "@/providers/react-query";
 import { DashboardShell } from "./DashboardShell";
 
 // The props the shell hands two of its not-yet-ported children, recorded on the way to the real component (the
@@ -190,9 +192,11 @@ async function renderInRouter(ui: () => ReactNode) {
     history: createMemoryHistory({ initialEntries: ["/invoices"] }),
   });
   render(
-    <IntlProvider locale="sv" messages={sv} onError={() => {}}>
-      <RouterProvider router={router} />
-    </IntlProvider>,
+    <QueryClientProvider client={makeQueryClient()}>
+      <IntlProvider locale="sv" messages={sv} onError={() => {}}>
+        <RouterProvider router={router} />
+      </IntlProvider>
+    </QueryClientProvider>,
   );
   await act(() => router.load());
   return router;

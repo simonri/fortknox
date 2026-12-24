@@ -9,13 +9,12 @@
   DELETE /transactions/{id}/ignore                       bring it back
   POST   /transactions/{id}/uncategorize                 storno the row's verifikat and reset its categorization
   GET    /transactions/{id}/underlag                     the document behind the row, from either door, and its facts
+  GET    /transactions/{id}/parts                        the row's Bankgirot split with the invoice suggested for each part
   GET    /transactions/{id}/duplicate-payment-check      the verifikat (or set) that may already book the row
-  POST   /transactions/batch-match-invoices              suggestion pointers for uncategorized income rows
 
 Success shapes and failure envelopes are those of the TS routes.
 """
 
-import contextlib
 import re
 from typing import Any
 
@@ -27,13 +26,19 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
+from api.bookkeeping.bank_line_business_events import bank_line_storno_business_event
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_code, pg_row
 from api.bookkeeping.service import bookkeeping_error_response
+from api.cash_accounts import service as cash_accounts
 from api.cash_accounts.manage import CashAccountOperationContext
 from api.common.api_schemas.banking import CreateTransactionSchema, UpdateTransactionTitleSchema
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
+from api.common.invariants.iso_date import is_sane_date_string
+from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body
@@ -44,12 +49,28 @@ from api.reconciliation import service as reconciliation
 from api.transactions import manage
 from api.transactions.endpoints import router as transactions_router
 from api.transactions.ignore import set_transaction_ignored
+from api.transactions.parts_read import batch_allocations_from_parts, read_transaction_parts
+from api.transactions.text_search import transaction_text_search_filter
 from api.transactions.underlag_read import TransactionUnderlag, read_underlag_facts
 
 router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 MAX_ROWS = 500
+# The ignore pair answers its own 404 to a path id that is not a uuid, before it reads (with_route_context).
+TRANSACTION_ID_PARAMS = {"transaction_id": "TX_CATEGORIZE_TX_NOT_FOUND"}
+# transactions.potential_match_method of a row whose split ingest suggested in full (src/lib/transactions/part-suggestions.ts).
+BANKGIRO_SPLIT_METHOD = "bankgiro_split"
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
+
+_LIST_COLUMNS = """t.id, t.date, t.description, t.merchant_name, t.amount, t.currency, t.amount_sek, t.exchange_rate, t.reference,
+      t.journal_entry_id, t.reconciliation_method, t.is_ignored, t.cash_account_id, t.document_id"""
+# An open row also answers what the matcher pointed it at, so a list of open work can name the suggestion beside the row.
+_OPEN_ROW_COLUMNS = """t.is_business, t.invoice_id, t.supplier_invoice_id, t.potential_invoice_id, t.potential_supplier_invoice_id,
+      t.potential_rot_rut_payout_request_id, t.potential_journal_entry_id"""
+_VOUCHER_LINKS = """COALESCE((
+        SELECT json_agg(json_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role) ORDER BY l.created_at, l.id)
+        FROM transaction_voucher_links l WHERE l.transaction_id = t.id
+      ), '[]'::json) AS transaction_voucher_links"""
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -73,11 +94,13 @@ async def _one(ctx: RouteContext, sql: str, params: dict[str, Any]) -> dict[str,
 @router.get("/transactions", summary="List bank transactions", response_model=None)
 @with_route_context("transaction.list")
 async def list_transactions(request: Request, ctx: RouteContext) -> Response:
-  """The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,
-  non-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked
-  ones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the
-  unassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries
-  its transaction_voucher_links (journal_entry_id, role)."""
+  """The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` answers the open rows
+  (open_bank_rows: unbooked through every anchor, not ignored, not private); `reconciled=true` keeps booked ones;
+  `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the unassigned rows
+  for the primary), `currency` to a currency, `date_from`/`date_to` to a date range; `q` searches description and
+  merchant. An open row carries what the matcher pointed it at, every other its transaction_voucher_links
+  (journal_entry_id, role). When there is more, `next` is the cursor of the following page, sent back as `after_date`
+  and `after_id`."""
   params = request.query_params
   unmatched = params.get("unmatched") == "true"
   reconciled = params.get("reconciled") == "true"
@@ -88,7 +111,12 @@ async def list_transactions(request: Request, ctx: RouteContext) -> Response:
   date_from = params.get("date_from") or None
   date_to = params.get("date_to") or None
   only_ignored = params.get("only_ignored") == "true"
+  text_filter = transaction_text_search_filter(params.get("q") or "")
   account_number_param = params.get("account_number") or None
+  after_date = params.get("after_date")
+  after_id = params.get("after_id")
+  if (after_date is not None or after_id is not None) and not (after_date and is_sane_date_string(after_date) and is_uuid(after_id)):
+    return JSONResponse({"error": "Ogiltig fortsättning: after_date (ÅÅÅÅ-MM-DD) och after_id anges tillsammans"}, status_code=400)
 
   derived_currency = currency
   cash_account_id: str | None = None
@@ -109,15 +137,14 @@ async def list_transactions(request: Request, ctx: RouteContext) -> Response:
       if not derived_currency and cash_account["currency"]:
         derived_currency = cash_account["currency"]
 
+  # The open rows are open_bank_rows, ignored and private ones left out. Every other mode reads the table, with the
+  # junction so a caller can tell a row split over several verifikat (journal_entry_id NULL, #1553) from an unbooked one.
+  open_rows = unmatched and not only_ignored
   where = ["t.company_id = :company_id"]
   sql_params: dict[str, Any] = {"company_id": ctx.company_id}
   # unmatched and reconciled are mutually exclusive: unmatched wins if both are set.
-  if unmatched:
-    where.append("t.journal_entry_id IS NULL")
-    if not only_ignored:
-      where.append("t.is_ignored = false")
-  elif reconciled:
-    where.append("t.journal_entry_id IS NOT NULL")
+  if not unmatched and reconciled:
+    where.append("EXISTS (SELECT 1 FROM bank_row_anchors a WHERE a.company_id = t.company_id AND a.transaction_id = t.id)")
   if only_ignored:
     where.append("t.is_ignored = true")
   if cash_account_id or derived_currency:
@@ -130,18 +157,23 @@ async def list_transactions(request: Request, ctx: RouteContext) -> Response:
   if date_to:
     where.append("t.date <= CAST(CAST(:date_to AS text) AS date)")
     sql_params["date_to"] = date_to
+  if text_filter:
+    condition, search_params = text_filter
+    where.append(condition)
+    sql_params |= search_params
+  # Keyset, not offset: a row booked between two pages moves no other row past the caller.
+  if after_date and after_id:
+    after = "CAST(CAST(:after_date AS text) AS date)"
+    where.append(f"(t.date < {after} OR (t.date = {after} AND t.id > CAST(:after_id AS uuid)))")
+    sql_params |= {"after_date": after_date, "after_id": after_id}
 
-  # One extra row tells the caller whether the result was truncated.
+  # Newest first, then id, so the order is total and a page continues exactly where the one before ended. One extra row
+  # tells the caller whether the result was truncated.
   sql = f"""
-    SELECT t.id, t.date, t.description, t.amount, t.currency, t.amount_sek, t.exchange_rate, t.reference, t.journal_entry_id,
-           t.reconciliation_method, t.is_ignored, t.cash_account_id,
-           COALESCE((
-             SELECT json_agg(json_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role) ORDER BY l.created_at, l.id)
-             FROM transaction_voucher_links l WHERE l.transaction_id = t.id
-           ), '[]'::json) AS transaction_voucher_links
-    FROM transactions t
+    SELECT {_LIST_COLUMNS}, {_OPEN_ROW_COLUMNS if open_rows else _VOUCHER_LINKS}
+    FROM {"open_bank_rows" if open_rows else "transactions"} t
     WHERE {" AND ".join(where)}
-    ORDER BY t.date DESC
+    ORDER BY t.date DESC, t.id ASC
     LIMIT {MAX_ROWS + 1}
   """
   try:
@@ -150,16 +182,11 @@ async def list_transactions(request: Request, ctx: RouteContext) -> Response:
   except DBAPIError as e:
     return JSONResponse({"error": get_error_message(e)}, status_code=500)
 
-  # has_more is decided on what the DB returned, before the junction filter below.
   has_more = len(rows) > MAX_ROWS
-  # journal_entry_id IS NULL is only the first of the three "booked" anchors: a row bulk-booked into a
-  # samlingsverifikat or split over several verifikat is anchored through transaction_voucher_links alone.
-  if unmatched and rows:
-    junction_linked = await reconciliation.fetch_junction_linked_tx_ids(ctx.session, ctx.company_id, [r["id"] for r in rows])
-    if junction_linked:
-      rows = [r for r in rows if r["id"] not in junction_linked]
-  truncated = rows[:MAX_ROWS] if len(rows) > MAX_ROWS else rows
-  return _json({"data": truncated, "has_more": has_more, "limit": MAX_ROWS})
+  truncated = rows[:MAX_ROWS]
+  # Where the next page starts, sent back as after_date and after_id.
+  next_page = {"after_date": truncated[-1]["date"], "after_id": truncated[-1]["id"]} if has_more else None
+  return _json({"data": truncated, "has_more": has_more, "limit": MAX_ROWS, "next": next_page})
 
 
 @router.post("/transactions", summary="Create a bank transaction by hand", response_model=None)
@@ -171,9 +198,13 @@ async def create_transaction(request: Request, ctx: RouteContext) -> Response:
     body = zod_output(await validate_body(request, CreateTransactionSchema, log=ctx.log, operation="transaction.create"))
   except ValidationFailed as failed:
     return failed.response
+  # The form names no bank account: the row takes the company's default account in its currency, the rule the MCP and v1
+  # ingest doors use (crm#1171). Stored unbound it dropped out of every per-account view.
+  default_account = await cash_accounts.resolve_default_cash_account(ctx.session, ctx.company_id, body["currency"])
   values = {
     "company_id": ctx.company_id,
     "user_id": ctx.user.id,
+    "cash_account_id": default_account["id"] if default_account else None,
     "date": body["date"],
     "description": body["description"],
     "amount": body["amount"],
@@ -188,8 +219,9 @@ async def create_transaction(request: Request, ctx: RouteContext) -> Response:
         (
           await ctx.session.execute(
             text("""
-              INSERT INTO transactions (company_id, user_id, date, description, amount, currency, category, is_business, notes)
-              VALUES (:company_id, :user_id, CAST(CAST(:date AS text) AS date), :description, :amount, :currency, :category, :is_business, :notes)
+              INSERT INTO transactions (company_id, user_id, cash_account_id, date, description, amount, currency, category, is_business, notes)
+              VALUES (:company_id, :user_id, CAST(:cash_account_id AS uuid), CAST(CAST(:date AS text) AS date),
+                      :description, :amount, :currency, :category, :is_business, :notes)
               RETURNING *
             """),
             values,
@@ -260,13 +292,13 @@ async def refresh_exchange_rate(ctx: RouteContext, transaction_id: str) -> Respo
 
 
 @router.post("/transactions/{transaction_id}/ignore", summary="Ignore a bank transaction", response_model=None)
-@with_route_context("transaction.ignore", require_write=True)
+@with_route_context("transaction.ignore", require_write=True, uuid_params=TRANSACTION_ID_PARAMS)
 async def ignore_transaction(ctx: RouteContext, transaction_id: str) -> Response:
   """Take a row that is not an affärshändelse off the unmatched lists without a verifikation (ränteintäkter noise,
   PSD2 ghost rows). No verifikat is written, so a locked period does not block it (#1661). Refused once the row is
   booked through any anchor: /uncategorize (storno) is the way back then."""
   try:
-    outcome = await set_transaction_ignored(ctx.session, ctx.company_id, transaction_id, True)
+    outcome = await set_transaction_ignored(ctx.session, ctx.company_id, transaction_id, True, user_id=ctx.user.id)
   except Exception as err:
     return JSONResponse({"error": get_error_message(err)}, status_code=500)
   if not outcome.ok:
@@ -280,7 +312,7 @@ async def ignore_transaction(ctx: RouteContext, transaction_id: str) -> Response
 
 
 @router.delete("/transactions/{transaction_id}/ignore", summary="Stop ignoring a bank transaction", response_model=None)
-@with_route_context("transaction.unignore", require_write=True)
+@with_route_context("transaction.unignore", require_write=True, uuid_params=TRANSACTION_ID_PARAMS)
 async def unignore_transaction(ctx: RouteContext, transaction_id: str) -> Response:
   """Reverse an ignore: the row returns to the unmatched list. Nothing to storno, no verifikation was made."""
   try:
@@ -321,9 +353,16 @@ async def uncategorize_transaction(ctx: RouteContext, transaction_id: str) -> Re
   if entry["status"] != "posted":
     return JSONResponse({"error": "Journal entry is not posted"}, status_code=400)
 
-  # Storno reversal (legally compliant: never deletes).
+  # Storno reversal (legally compliant: never deletes), through the posting port: while POSTING_EVENTS is on, it records
+  # ledger.storno of the bank line, which the person asked for (user_created), dated the day.
   try:
-    await engine.reverse_entry(ctx.session, ctx.company_id, ctx.user.id, str(transaction["journal_entry_id"]))
+    await posting_port.reverse_journal_entry(
+      ctx.session,
+      ctx.company_id,
+      ctx.user.id,
+      entry_id=str(transaction["journal_entry_id"]),
+      event=lambda: bank_line_storno_business_event(transaction_id, today_iso_stockholm(), link_basis_columns("user_created")),
+    )
   except Exception as err:
     typed = bookkeeping_error_response(err)
     if typed:
@@ -349,8 +388,16 @@ async def uncategorize_transaction(ctx: RouteContext, transaction_id: str) -> Re
 async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Response:
   """The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or
   the inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read
-  off it: the inbox item's reading, or for a document that never went through the inbox its own extraction."""
-  tx = await _one(ctx, "SELECT id, document_id FROM transactions WHERE company_id = :c AND id = CAST(:id AS uuid)", {"c": ctx.company_id, "id": transaction_id})
+  off it: the inbox item's reading, or for a document that never went through the inbox its own extraction. The row
+  itself (date, text, amount) comes with it, for the review of a samlingsverifikat, which holds only its rows' ids."""
+  tx = await _one(
+    ctx,
+    """
+      SELECT id, document_id, date, description, merchant_name, amount, currency FROM transactions
+      WHERE company_id = :c AND id = CAST(:id AS uuid)
+    """,
+    {"c": ctx.company_id, "id": transaction_id},
+  )
   if not tx:
     return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", ctx.log, request_id=ctx.request_id)
 
@@ -383,13 +430,56 @@ async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Respon
   if facts and not facts["kind"] and item and item["kind_hint"]:
     facts["kind"] = item["kind_hint"]
 
+  row = pg_row(tx)
   data: TransactionUnderlag = {
     "source": source,
     "document": document,  # type: ignore[typeddict-item]
     "inbox_item_id": str(item["id"]) if item else None,
     "facts": facts,
+    "row": {
+      "date": row["date"],
+      # The text the proposals name a bank row by (the counterparty, else the title).
+      "text": row["merchant_name"] or row["description"] or None,
+      "amount": row["amount"],
+      # NULL is the legacy spelling of the column default.
+      "currency": row["currency"] if row["currency"] is not None else "SEK",
+    },
   }
   return _json({"data": data})
+
+
+# ── parts ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/transactions/{transaction_id}/parts", summary="The Bankgirot split of a bank row", response_model=None)
+@with_route_context("transaction.parts.get")
+async def transaction_parts(ctx: RouteContext, transaction_id: str) -> Response:
+  """The Bankgirot split of a bank row (bank_transaction_parts): one part per payer or payee with the open invoice
+  ingest suggested for it (number, counterparty, what is left to pay), so the drawer can list the split and prefill the
+  batch allocation from it. Empty for a row without a split."""
+  tx = await _one(
+    ctx,
+    "SELECT id, potential_match_method FROM transactions WHERE company_id = :c AND id = CAST(:id AS uuid)",
+    {"c": ctx.company_id, "id": transaction_id},
+  )
+  if not tx:
+    return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+
+  parts = await read_transaction_parts(ctx.session, ctx.company_id, transaction_id)
+  allocations = None
+  if tx["potential_match_method"] == BANKGIRO_SPLIT_METHOD:
+    suggested = [(p["amount"], p["suggested_invoice"]) for p in parts]
+    allocations = batch_allocations_from_parts(
+      [
+        {
+          "amount": amount,
+          "suggested_invoice_id": s["invoice_id"] if s and s["kind"] == "customer_invoice" else None,
+          "suggested_supplier_invoice_id": s["invoice_id"] if s and s["kind"] == "supplier_invoice" else None,
+        }
+        for amount, s in suggested
+      ]
+    )
+  return _json({"data": {"parts": parts, "batch_suggestion": {"allocations": allocations} if allocations else None}})
 
 
 # ── duplicate-payment-check ────────────────────────────────────────────────────────────────────────────────────────
@@ -397,11 +487,13 @@ async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Respon
 
 @router.get("/transactions/{transaction_id}/duplicate-payment-check", summary="Duplicate-payment pre-flight", response_model=None)
 @with_route_context("transaction.duplicate_payment_check")
-async def duplicate_payment_check(ctx: RouteContext, transaction_id: str) -> Response:
+async def duplicate_payment_check(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
   """The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers
   whose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same
-  detectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:
-  nothing here may leak description or counterparty fields (GDPR Art.5(1)(c))."""
+  detectors as the match-invoice and match-batch pre-flights. `?side=supplier` asks for the supplier match's reading
+  (skipClaimed, accounted#58), which the supplier match refuses with. Both fail open. The selected columns stay
+  narrow: nothing here may leak description or counterparty fields (GDPR Art.5(1)(c))."""
+  supplier_side = request.query_params.get("side") == "supplier"
   try:
     transaction = await _one(
       ctx,
@@ -433,7 +525,11 @@ async def duplicate_payment_check(ctx: RouteContext, transaction_id: str) -> Res
         "transactionCurrency": tx["currency"],
         "transactionAmountSek": tx["amount_sek"],
         "transactionExchangeRate": tx["exchange_rate"],
+        # Scoped to the account the money landed on, like the set detector below: a 1686 row is never a duplicate of a
+        # 1930 voucher.
+        "cashAccountId": tx["cash_account_id"],
       },
+      {"skipClaimed": supplier_side},
     )
   except Exception as err:
     ctx.log.warning("duplicate-payment-voucher detection failed", error=str(err))
@@ -458,69 +554,3 @@ async def duplicate_payment_check(ctx: RouteContext, transaction_id: str) -> Res
     ctx.log.warning("explaining-voucher-set detection failed", error=str(err))
 
   return _json({"candidate": candidate, "candidate_set": candidate_set})
-
-
-# ── batch-match-invoices ───────────────────────────────────────────────────────────────────────────────────────────
-
-
-@router.post("/transactions/batch-match-invoices", summary="Suggest invoice matches for income rows", response_model=None)
-@with_route_context("transaction.batch_match_invoices", require_write=True)
-async def batch_match_invoices(ctx: RouteContext) -> Response:
-  """Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice
-  are tried against the open ROT/RUT payout requests (Skatteverkets utbetalning)."""
-  try:
-    async with ctx.session.begin_nested():
-      transactions = [
-        pg_row(r)
-        for r in (
-          await ctx.session.execute(
-            text("""
-              SELECT * FROM transactions
-              WHERE company_id = :c AND is_business IS NULL AND amount > 0 AND potential_invoice_id IS NULL AND invoice_id IS NULL
-              ORDER BY date DESC LIMIT 50
-            """),
-            {"c": ctx.company_id},
-          )
-        )
-        .mappings()
-        .all()
-      ]
-  except DBAPIError:
-    return JSONResponse({"error": "Failed to fetch transactions"}, status_code=500)
-
-  # Open begäran, loaded once: the matcher is pure and the table is tiny.
-  open_rot_rut_requests = await invoices.load_open_rot_rut_payout_requests(ctx.session, str(ctx.company_id))
-
-  matched = 0
-  matched_invoice_ids: set[str] = set()
-  for tx in transactions:
-    try:
-      best_match = await invoices.get_best_invoice_match(ctx.session, str(ctx.company_id), tx, 0.50)
-      if best_match and str(best_match["invoice"]["id"]) not in matched_invoice_ids:
-        # The TS did not read this update's error: a failed write still counts.
-        with contextlib.suppress(DBAPIError):
-          async with ctx.session.begin_nested():
-            await ctx.session.execute(
-              text("UPDATE transactions SET potential_invoice_id = :inv WHERE id = :id AND company_id = :c"),
-              {"inv": best_match["invoice"]["id"], "id": tx["id"], "c": ctx.company_id},
-            )
-        matched_invoice_ids.add(str(best_match["invoice"]["id"]))
-        matched += 1
-        continue
-
-      if open_rot_rut_requests and not tx.get("potential_rot_rut_payout_request_id"):
-        payout_match = invoices.find_rot_rut_payout_match(tx, open_rot_rut_requests)
-        if payout_match:
-          # A hint that never persisted must not drain the pool or count: a failed update raises.
-          async with ctx.session.begin_nested():
-            await ctx.session.execute(
-              text("UPDATE transactions SET potential_rot_rut_payout_request_id = :r WHERE id = :id AND company_id = :c"),
-              {"r": payout_match["request"]["id"], "id": tx["id"], "c": ctx.company_id},
-            )
-          # One payout per begäran: drain so a same-amount sibling can't claim it.
-          open_rot_rut_requests = [r for r in open_rot_rut_requests if r["id"] != payout_match["request"]["id"]]
-          matched += 1
-    except Exception:
-      continue
-
-  return JSONResponse({"processed": len(transactions), "matched": matched})

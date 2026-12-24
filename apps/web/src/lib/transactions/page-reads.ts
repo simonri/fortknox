@@ -3,15 +3,17 @@
  * `{ data | count, error }` pair the PostgREST query resolved to, so the ported components keep their branches;
  * the API scopes them to the active company, the company the components passed as `company_id`.
  *
- * - countBankSyncRowsSince: BankSyncSinceLastVisit's head count, GET /transactions/bank-sync-count.
  * - fetchBankConnectionStatus: BankSyncStatusChip's bank_connections select, GET /bank-connections/status.
  * - the page's own reads (the list window, the pending backlog and count, the match hints, the expense claims, the
- *   underlag-status reads, the invoice references, the migration coverage) and its dialogs' (the sync button's
+ *   underlag-status reads, the invoice references) and its dialogs' (the sync button's
  *   connections, the bulk dialog's templates, the invoice and supplier-invoice pickers), below.
  *
  * A network failure or a non-2xx answer resolves with `error` set, as supabase-js resolved (never rejected).
  */
+
+import type { MirrorCardCandidate } from "@/lib/bank-sync/mirror-card-account";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import type { GiroRegisterSource } from "./giro-counterparty";
 
 export interface PageReadError {
   message: string;
@@ -40,20 +42,14 @@ async function readJson<T>(
   }
 }
 
-export async function countBankSyncRowsSince(
-  since: string,
-): Promise<{ count: number | null; error: PageReadError | null }> {
-  const { body, error } = await readJson<{ count: number }>(
-    `/transactions/bank-sync-count?since=${encodeURIComponent(since)}`,
-  );
-  return { count: body?.count ?? null, error };
-}
-
 export interface BankConnectionStatusRow {
   id: string;
   status: string;
   last_synced_at: string | null;
   consent_expires: string | null;
+  aggregator: string | null;
+  /** The stored accounts, as the sync rule reads them (isSyncedAccount). */
+  accounts_data: MirrorCardCandidate[] | null;
 }
 
 export async function fetchBankConnectionStatus(): Promise<{
@@ -103,7 +99,10 @@ async function send<T>(
   }
 }
 
-async function dataRead<T>(path: string, json?: unknown): Promise<PageRead<T>> {
+export async function dataRead<T>(
+  path: string,
+  json?: unknown,
+): Promise<PageRead<T>> {
   const { body, error } = await send<{ data: T }>(path, { json });
   return { data: body?.data ?? null, error };
 }
@@ -135,15 +134,36 @@ export async function fetchPendingTransactionRows<T>(): Promise<T[]> {
   return data;
 }
 
-/** The pending head count (`{ count }`; null on failure, as supabase-js handed back). */
-export async function countPendingTransactions(): Promise<{
+/**
+ * Every ignored row of the period (or of all years), newest first: what Alla → Ignorerade lists past the window
+ * (crm#1612). Rejects on failure, as fetchAllRows threw.
+ */
+export async function fetchIgnoredTransactionRows<T>(
+  bounds?: { start: string; end: string } | null,
+): Promise<T[]> {
+  const q = bounds ? `?${new URLSearchParams(bounds).toString()}` : "";
+  const { data, error } = await dataRead<T[]>(`/transactions/ignored-rows${q}`);
+  if (error || !data) throw new Error(error?.message ?? "ignored rows");
+  return data;
+}
+
+/** The head count of every bank row the company has, in any year (`{ count }`; null on failure). */
+export async function countTransactions(): Promise<{
   count: number | null;
   error: PageReadError | null;
 }> {
   const { body, error } = await readJson<{ count: number }>(
-    "/transactions/pending-count",
+    "/transactions/row-count",
   );
   return { count: body?.count ?? null, error };
+}
+
+/** loadGiroRegister's three reads (lib/transactions/giro-register): nothing on file when the request itself fails. */
+export async function fetchGiroRegisterSource(): Promise<GiroRegisterSource> {
+  const { data } = await dataRead<GiroRegisterSource>(
+    "/transactions/giro-register",
+  );
+  return data ?? { own: [], suppliers: [] };
 }
 
 export interface PotentialMatchReads<I, S, J, R> {
@@ -183,7 +203,7 @@ export async function fetchPotentialMatchReads<I, S, J, R>(input: {
   };
 }
 
-/** Every registered expense claim (fetchAllRows); rejects on failure. */
+/** Every registered expense claim that waits for a payout (listExpenseClaimsAwaitingPayout); rejects on failure. */
 export async function fetchRegisteredExpenseClaims<T>(): Promise<T[]> {
   const { data, error } = await dataRead<T[]>(
     "/transactions/registered-expense-claims",
@@ -233,53 +253,30 @@ export async function getInvoiceReferencesForJournalEntries(
   return new Map(Object.entries(data));
 }
 
-/** fetchMigrationCoverageEnd: the last migrated day, or null (the lib swallowed its errors). */
-export async function fetchMigrationCoverageEnd(): Promise<string | null> {
-  const { body } = await readJson<{ end: string | null }>(
-    "/transactions/migration-coverage-end",
-  );
-  return body?.end ?? null;
-}
-
 export interface BankSyncConnectionRow {
   id: string;
   bank_name: string;
   status: string;
   provider: string;
   last_synced_at: string | null;
+  aggregator: string | null;
 }
 
-/** BankSyncNowButton's connection list. */
+/** useBankSync's connection list. */
 export function fetchBankSyncConnections(): Promise<
   PageRead<BankSyncConnectionRow[]>
 > {
   return dataRead<BankSyncConnectionRow[]>("/bank-connections/sync-list");
 }
 
-/** BulkBookDialog's two reads: the library templates and the company's hidden ids, each judged alone. */
-export async function fetchBulkBookTemplates<T>(): Promise<{
-  templates: PageRead<T[]>;
-  hidden: PageRead<{ template_id: string }[]>;
-}> {
-  const { body, error } = await send<{
-    templates: PageRead<T[]>;
-    hidden: PageRead<{ template_id: string }[]>;
-  }>("/transactions/bulk-book-templates");
-  return (
-    body ?? {
-      templates: { data: null, error },
-      hidden: { data: null, error },
-    }
-  );
-}
-
-/** The open customer invoices (InvoicePicker: `invoice_date` desc, 200; MatchAllocationDialog: `due_date` asc). */
+/** The open customer invoices (lib/invoices/open-invoice-search): `term` matches the number or the customer. */
 export function fetchOpenInvoices<T>(opts: {
-  order: "invoice_date" | "due_date";
   limit?: number;
+  term?: string;
 }): Promise<PageRead<T[]>> {
-  const q = new URLSearchParams({ order: opts.order });
+  const q = new URLSearchParams();
   if (opts.limit) q.set("limit", String(opts.limit));
+  if (opts.term) q.set("q", opts.term);
   return dataRead<T[]>(`/transactions/open-invoices?${q.toString()}`);
 }
 
@@ -290,15 +287,14 @@ export function fetchPaidInvoiceIds(
   return dataRead("/transactions/paid-invoice-ids", { ids });
 }
 
-/** The open supplier invoices (SupplierInvoicePicker; MatchAllocationDialog with `registered` too). */
+/** The open supplier invoices, as fetchOpenInvoices reads the customer ones. */
 export function fetchOpenSupplierInvoices<T>(opts: {
-  order: "invoice_date" | "due_date";
   limit?: number;
-  withRegistered?: boolean;
+  term?: string;
 }): Promise<PageRead<T[]>> {
-  const q = new URLSearchParams({ order: opts.order });
+  const q = new URLSearchParams();
   if (opts.limit) q.set("limit", String(opts.limit));
-  if (opts.withRegistered) q.set("with_registered", "1");
+  if (opts.term) q.set("q", opts.term);
   return dataRead<T[]>(`/transactions/open-supplier-invoices?${q.toString()}`);
 }
 
@@ -310,13 +306,22 @@ export function fetchPaidSupplierInvoiceIds(
 }
 
 /**
- * BankTransactionPicker's outgoing rows with no journal entry, supplier invoice or invoice link: date desc, 200
- * (banking.web.03).
+ * loadInvoicesForPaste's reads: every open invoice of the direction, and the ones outside that set whose number (or,
+ * for a supplier invoice, payment reference) is one of `numbers`.
  */
-export function fetchUnmatchedOutgoingTransactions<T>(): Promise<
-  PageRead<T[]>
-> {
-  return dataRead<T[]>("/transactions/unmatched-outgoing");
+export function fetchInvoicesForPaste<T>(
+  kind: "customer" | "supplier",
+  numbers: string[],
+): Promise<PageRead<{ open: T[]; closed: T[] }>> {
+  return dataRead("/transactions/invoices-for-paste", { kind, numbers });
+}
+
+/** MatchAllocationDialog's prefill: the invoices of one direction by id, with the customer or supplier. */
+export function fetchInvoicesById<T>(
+  kind: "customer" | "supplier",
+  ids: string[],
+): Promise<PageRead<T[]>> {
+  return dataRead("/transactions/invoices-by-id", { kind, ids });
 }
 
 /** InvoicePicker's open ROT/RUT begäran, newest first. */

@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.cash_accounts.configuration import bank_configuration_token
+from api.cash_accounts.psd2 import niban
 from api.invoices import completion_work as queue
 from api.tests.fixtures.pg import (
   Line,
@@ -299,6 +300,20 @@ class TestHelpers:
   @pytest.mark.parametrize(("raw", "normalized"), [(" se45 5000 0000 0583 9825 7466 ", "SE4550000000058398257466"), ("  ", None), (None, None)])
   async def test_normalize_iban(self, session: AsyncSession, raw: str | None, normalized: str | None) -> None:
     assert await scalar(session, "SELECT public.normalize_iban(:r)", r=raw) == normalized
+
+  @pytest.mark.parametrize(
+    ("raw", "normalized"), [("se00\u00a00000", "SE00\u00a00000"), ("\u00a0", "\u00a0"), ("se00\u20090000", "SE000000"), ("\u2009", None)]
+  )
+  async def test_niban_is_normalize_iban(self, session: AsyncSession, raw: str, normalized: str | None) -> None:
+    assert niban(raw) == normalized
+    assert await scalar(session, "SELECT public.normalize_iban(:r)", r=raw) == normalized
+
+  async def test_niban_strips_the_characters_normalize_iban_strips(self, session: AsyncSession) -> None:
+    spaces = [chr(i) for i in range(1, 0x10000) if chr(i).isspace() or chr(i) in "\u200b\u2060\ufeff"]
+    stripped = await scalar(
+      session, "SELECT array_agg(c ORDER BY n) FROM unnest(CAST(:s AS text[])) WITH ORDINALITY AS t(c, n) WHERE public.normalize_iban(c) IS NULL", s=spaces
+    )
+    assert [c for c in spaces if niban(c) is None] == stripped
 
   async def test_bank_session_namespace(self, session: AsyncSession) -> None:
     assert await scalar(session, "SELECT public.bank_session_namespace('open_payments')") == "openpayments"

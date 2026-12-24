@@ -1,5 +1,5 @@
 """Port of the amountToOre and buildStableExternalIds cases of src/lib/transactions/__tests__/external-id.test.ts (10 of
-its 31 cases; the two functions are ported early by banking.api.05 for the Enable Banking sync, the rest of the file
+its 65 cases; the two functions are ported early by banking.api.05 for the Enable Banking sync, the rest of the file
 stays with banking.api.08). amountToOre runs in doubles as the TS did; the last cases pin the JS rounding edges the
 stored dedup key depends on (1.005 * 100 is 100.49999999999999, so 100; -0 prints as "0")."""
 

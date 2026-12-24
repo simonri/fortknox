@@ -21,6 +21,7 @@ import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
+import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -29,10 +30,12 @@ import { Route as AccountSetPasswordRouteImport } from './routes/account/set-pas
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth/confirm'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
+import { Route as BetalaTokenRouteImport } from './routes/betala/$token'
 import { Route as CompaniesNewRouteImport } from './routes/companies/new'
 import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-client'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as InvoiceActionTokenRouteImport } from './routes/invoice-action/$token'
+import { Route as KopplaTokenRouteImport } from './routes/koppla/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as PayslipTokenRouteImport } from './routes/payslip/$token'
@@ -178,6 +181,11 @@ const AppMileageRoute = AppMileageRouteImport.update({
   path: '/mileage',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPaymentsRoute = AppPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPurchasesRoute = AppPurchasesRouteImport.update({
   id: '/purchases',
   path: '/purchases',
@@ -218,6 +226,11 @@ const AuthEmailChangeRoute = AuthEmailChangeRouteImport.update({
   path: '/auth/email-change',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BetalaTokenRoute = BetalaTokenRouteImport.update({
+  id: '/betala/$token',
+  path: '/betala/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CompaniesNewRoute = CompaniesNewRouteImport.update({
   id: '/companies/new',
   path: '/companies/new',
@@ -236,6 +249,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
 const InvoiceActionTokenRoute = InvoiceActionTokenRouteImport.update({
   id: '/invoice-action/$token',
   path: '/invoice-action/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KopplaTokenRoute = KopplaTokenRouteImport.update({
+  id: '/koppla/$token',
+  path: '/koppla/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
@@ -690,6 +708,7 @@ export interface FileRoutesByFullPath {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
+  '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
@@ -698,10 +717,12 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
+  '/betala/$token': typeof BetalaTokenRoute
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
   '/invoice-action/$token': typeof InvoiceActionTokenRoute
+  '/koppla/$token': typeof KopplaTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
@@ -799,6 +820,7 @@ export interface FileRoutesByTo {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
+  '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/transactions': typeof AppTransactionsRoute
@@ -806,10 +828,12 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
+  '/betala/$token': typeof BetalaTokenRoute
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
   '/invoice-action/$token': typeof InvoiceActionTokenRoute
+  '/koppla/$token': typeof KopplaTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
@@ -910,6 +934,7 @@ export interface FileRoutesById {
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/inkorg': typeof AppInkorgRoute
   '/_app/mileage': typeof AppMileageRoute
+  '/_app/payments': typeof AppPaymentsRoute
   '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
@@ -918,10 +943,12 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
+  '/betala/$token': typeof BetalaTokenRoute
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
   '/invoice-action/$token': typeof InvoiceActionTokenRoute
+  '/koppla/$token': typeof KopplaTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
@@ -1023,6 +1050,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/inkorg'
     | '/mileage'
+    | '/payments'
     | '/purchases'
     | '/reconciliation'
     | '/settings'
@@ -1031,10 +1059,12 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/email-change'
+    | '/betala/$token'
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
     | '/invoice-action/$token'
+    | '/koppla/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
@@ -1132,6 +1162,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/inkorg'
     | '/mileage'
+    | '/payments'
     | '/purchases'
     | '/reconciliation'
     | '/transactions'
@@ -1139,10 +1170,12 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/email-change'
+    | '/betala/$token'
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
     | '/invoice-action/$token'
+    | '/koppla/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
@@ -1242,6 +1275,7 @@ export interface FileRouteTypes {
     | '/_app/chart-of-accounts'
     | '/_app/inkorg'
     | '/_app/mileage'
+    | '/_app/payments'
     | '/_app/purchases'
     | '/_app/reconciliation'
     | '/_app/settings'
@@ -1250,10 +1284,12 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/email-change'
+    | '/betala/$token'
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
     | '/invoice-action/$token'
+    | '/koppla/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
@@ -1352,10 +1388,12 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   AuthEmailChangeRoute: typeof AuthEmailChangeRoute
+  BetalaTokenRoute: typeof BetalaTokenRoute
   CompaniesNewRoute: typeof CompaniesNewRoute
   CompaniesNewClientRoute: typeof CompaniesNewClientRoute
   InviteTokenRoute: typeof InviteTokenRoute
   InvoiceActionTokenRoute: typeof InvoiceActionTokenRoute
+  KopplaTokenRoute: typeof KopplaTokenRoute
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
   PayslipTokenRoute: typeof PayslipTokenRoute
@@ -1448,6 +1486,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMileageRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/payments': {
+      id: '/_app/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AppPaymentsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/purchases': {
       id: '/_app/purchases'
       path: '/purchases'
@@ -1504,6 +1549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthEmailChangeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/betala/$token': {
+      id: '/betala/$token'
+      path: '/betala/$token'
+      fullPath: '/betala/$token'
+      preLoaderRoute: typeof BetalaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/companies/new': {
       id: '/companies/new'
       path: '/companies/new'
@@ -1530,6 +1582,13 @@ declare module '@tanstack/react-router' {
       path: '/invoice-action/$token'
       fullPath: '/invoice-action/$token'
       preLoaderRoute: typeof InvoiceActionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/koppla/$token': {
+      id: '/koppla/$token'
+      path: '/koppla/$token'
+      fullPath: '/koppla/$token'
+      preLoaderRoute: typeof KopplaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mfa/enroll': {
@@ -2197,6 +2256,7 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppInkorgRoute: typeof AppInkorgRoute
   AppMileageRoute: typeof AppMileageRoute
+  AppPaymentsRoute: typeof AppPaymentsRoute
   AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
@@ -2267,6 +2327,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppInkorgRoute: AppInkorgRoute,
   AppMileageRoute: AppMileageRoute,
+  AppPaymentsRoute: AppPaymentsRoute,
   AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
@@ -2347,10 +2408,12 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   AuthEmailChangeRoute: AuthEmailChangeRoute,
+  BetalaTokenRoute: BetalaTokenRoute,
   CompaniesNewRoute: CompaniesNewRoute,
   CompaniesNewClientRoute: CompaniesNewClientRoute,
   InviteTokenRoute: InviteTokenRoute,
   InvoiceActionTokenRoute: InvoiceActionTokenRoute,
+  KopplaTokenRoute: KopplaTokenRoute,
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
   PayslipTokenRoute: PayslipTokenRoute,

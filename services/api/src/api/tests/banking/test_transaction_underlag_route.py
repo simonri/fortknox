@@ -1,16 +1,18 @@
-"""Port of src/app/api/transactions/[id]/underlag/__tests__/route.test.ts (6): GET /transactions/{id}/underlag.
+"""Port of src/app/api/transactions/[id]/underlag/__tests__/route.test.ts (7): GET /transactions/{id}/underlag.
 
 The queued transaction, inbox item and document rows are inserted rows.
 """
 
 import json
+from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from api.models.user import User
-from api.tests.banking.conftest import insert_inbox_item, insert_transaction
+from api.tests.banking.conftest import insert_inbox_item, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -116,4 +118,26 @@ class TestUnderlag:
     t = await insert_transaction(session, company, user.id)
     res = await client.get(f"/transactions/{t}/underlag")
     assert res.status_code == 200
-    assert res.json()["data"] == {"source": None, "document": None, "inbox_item_id": None, "facts": None}
+    assert res.json()["data"] == {
+      "source": None,
+      "document": None,
+      "inbox_item_id": None,
+      "facts": None,
+      "row": {"date": "2026-03-01", "text": "Kortköp", "amount": -100, "currency": "SEK"},
+    }
+
+  async def test_answers_the_bank_row_itself_named_by_its_counterparty_else_by_its_title(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # The review of a samlingsverifikat holds only the ids of its rows (crm#1977). A NULL currency is the legacy spelling
+    # of the default.
+    day = date(2026, 11, 3)
+    async with replica(session):
+      named = await insert_transaction(session, company, user.id, tx_date=day, description="Kortköp 8823", merchant_name="Pressbyrån", amount=-49)
+      titled = await insert_transaction(session, company, user.id, tx_date=day, description="Kortköp 8823", amount=Decimal("120.5"), currency="EUR")
+    await session.execute(text("UPDATE transactions SET currency = NULL WHERE id = :id"), {"id": named})
+    rows = [(await client.get(f"/transactions/{t}/underlag")).json()["data"]["row"] for t in (named, titled)]
+    assert rows == [
+      {"date": "2026-11-03", "text": "Pressbyrån", "amount": -49, "currency": "SEK"},
+      {"date": "2026-11-03", "text": "Kortköp 8823", "amount": 120.5, "currency": "EUR"},
+    ]

@@ -19,12 +19,15 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.billing import service as billing_service
+from api.cash_accounts import supersession
 from api.cash_accounts.ledger_slots import bank_ledger_name
-from api.cash_accounts.manage import CashAccountRpcError, cash_account_retirement_dependencies
+from api.cash_accounts.manage import CashAccountRpcError, cash_account_refusal_detail, cash_account_retirement_dependencies
 from api.cash_accounts.psd2 import as_array, jbool, jtext, niban, nospace, promote_psd2_cash_account, set_cash_account_primary, upper_or_none
+from api.cash_accounts.selection_refusal import named_selection_refusal, parse_selection_refusal_detail
 from api.common.structured_errors import has_error_entry
+from api.common.user_facing import user_facing
 from api.events.pg_timestamptz import postgres_json_timestamptz
-from api.open_banking import supersede
 from api.sie import service as sie_service
 
 _OBSERVATIONS = ("balance", "available_balance", "balance_updated_at", "accepted_history_days")
@@ -55,7 +58,7 @@ async def bank_configuration_token(session: AsyncSession, company_id: UUID | str
 
 
 async def read_bank_configuration_rpc(session: AsyncSession, company_id: UUID | str, connection_id: UUID | str) -> dict[str, Any]:
-  """The read_bank_configuration RPC: `{token, connection: {id, status, accounts_data, session_id, bank_name}}`."""
+  """The read_bank_configuration RPC: `{token, connection: {id, status, accounts_data, session_id, bank_name, aggregator, bic}}`."""
   row = (
     (await session.execute(text("SELECT * FROM bank_connections WHERE company_id = :c AND id = :id"), {"c": str(company_id), "id": str(connection_id)}))
     .mappings()
@@ -71,6 +74,8 @@ async def read_bank_configuration_rpc(session: AsyncSession, company_id: UUID | 
       "accounts_data": row["accounts_data"],
       "session_id": row["session_id"],
       "bank_name": row["bank_name"],
+      "aggregator": row["aggregator"],
+      "bic": row["bic"],
     },
   }
 
@@ -133,7 +138,8 @@ def build_bank_chart_accounts(company_id: UUID | str, user_id: UUID | str, selec
   return sie_service.build_sie_account_rows(company_id, user_id, mappings)
 
 
-def _accounts_valid(accounts: Any) -> bool:
+def consent_accounts_valid(accounts: Any) -> bool:
+  """The accounts a consent RPC takes: objects with a unique uid, a three-letter currency and a boolean `enabled`."""
   if not isinstance(accounts, list):
     return False
   for a in accounts:
@@ -182,7 +188,7 @@ async def finalize_bank_callback_rpc(
   if (
     not oauth_state
     or not session_id
-    or not _accounts_valid(accounts)
+    or not consent_accounts_valid(accounts)
     or not _mirrors_valid(mirrors, accounts if isinstance(accounts, list) else [])
     or not isinstance(chart_accounts, list)
     or not isinstance(no_iban_pairs, dict)
@@ -348,7 +354,7 @@ async def finalize_bank_callback_rpc(
              WHERE company_id = :c AND id = :id"""),
     {"s": session_id, "next": json.dumps(next_accounts), "exp": consent_expires, "c": c, "id": cid},
   )
-  superseded = await supersede.supersede_bank_connections(session, c, user_id, cid, await bank_configuration_token(session, c), session_id, preserve)
+  superseded = await supersession.supersede_bank_connections(session, c, user_id, cid, await bank_configuration_token(session, c), session_id, preserve)
   next_accounts = superseded["accounts"]
 
   # Refuse an automatic takeover of a claim the supersession did not release; clear validated own reuse UIDs together
@@ -382,6 +388,14 @@ async def finalize_bank_callback_rpc(
         "expected_session_id": session_id,
       },
     )
+  # Every account the new consent lists was re-keyed above. A row still bound here under any other uid is an account the
+  # consent left out: release it as disconnect_bank_connection does, keeping the row and all its history.
+  await session.execute(
+    text("""UPDATE cash_accounts c SET bank_connection_id = NULL, external_uid = NULL
+             WHERE c.company_id = :c AND c.bank_connection_id = :id
+               AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(:accounts AS jsonb)) a WHERE a->>'uid' = c.external_uid)"""),
+    {"c": c, "id": cid, "accounts": json.dumps(accounts)},
+  )
   stored = (await session.execute(text("SELECT accounts_data FROM bank_connections WHERE company_id = :c AND id = :id"), {"c": c, "id": cid})).scalar_one()
   return {
     "connection": {"id": cid, "company_id": c, "user_id": str(user_id), "bank_name": connection["bank_name"]},
@@ -472,6 +486,18 @@ def _selection_invalid(s: Any, selections: list[Any], accounts: list[Any] | None
   return bool(s["enabled"] and _nonempty(s.get("ledger_account")) is None)
 
 
+async def _initial_sync_invalid(session: AsyncSession, initial_sync: Any) -> bool:
+  """The RPC's check of p_initial_sync: an integer lookback of 1-365 days and a real date not in the future."""
+  if not isinstance(initial_sync, dict):
+    return True
+  days, requested_from = initial_sync.get("lookback_days"), initial_sync.get("requested_from")
+  if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 365:
+    return True
+  if not isinstance(requested_from, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", requested_from):
+    return True
+  return bool((await session.execute(text("SELECT CAST(CAST(:d AS text) AS date) > current_date"), {"d": requested_from})).scalar_one())
+
+
 async def save_bank_account_selection_rpc(
   session: AsyncSession,
   company_id: UUID | str,
@@ -480,15 +506,19 @@ async def save_bank_account_selection_rpc(
   expected_token: str | None,
   selections: Any,
   chart_accounts: Any = (),
+  initial_sync: Any = None,
 ) -> dict[str, Any]:
   """The save_bank_account_selection RPC (db_objects: banking, python_service): under the company's cash-account lock,
   check the actor, the configuration token and the selection, then write the chart rows, delete the rows of accounts
   that yield their ledger, move this connection's rows to their new ledgers (chains and swaps included), release
-  claims the selection takes over, store the selection and promote every mirrored account. Returns `{status,
-  accounts, mirrors, yielded}`."""
+  claims the selection takes over, store the selection and promote every mirrored account. `initial_sync`
+  ({requested_from, lookback_days}) is the first import's window, stored with the activation while the first import is
+  still owed. Returns `{status, accounts, mirrors, yielded}`."""
   c, cid = str(company_id), str(connection_id)
   chart_accounts = list(chart_accounts) if isinstance(chart_accounts, tuple) else chart_accounts
   if not isinstance(selections, list) or not isinstance(chart_accounts, list):
+    raise CashAccountRpcError("BANK_SELECTION_INVALID", "22023")
+  if initial_sync is not None and await _initial_sync_invalid(session, initial_sync):
     raise CashAccountRpcError("BANK_SELECTION_INVALID", "22023")
   await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": c})
   actor = (await session.execute(text("SELECT app.current_user_id()"))).scalar_one_or_none()
@@ -623,7 +653,7 @@ async def save_bank_account_selection_rpc(
       await session.execute(text("SELECT 1 FROM transactions t WHERE t.company_id = :c AND t.cash_account_id = :y LIMIT 1"), {"c": c, "y": row["id"]})
     ).first() is not None
     if has_history or len(await cash_account_retirement_dependencies(session, c, row["id"]) or []) > 0:
-      raise CashAccountRpcError("BANK_SELECTION_YIELD_HAS_HISTORY", "23514")
+      raise CashAccountRpcError("BANK_SELECTION_YIELD_HAS_HISTORY", "23514", await cash_account_refusal_detail(session, c, row["id"], row["ledger_account"]))
     if row["is_primary"]:
       carry_primary = row["ledger_account"]
     await session.execute(text("DELETE FROM cash_accounts WHERE company_id = :c AND id = :y"), {"c": c, "y": row["id"]})
@@ -703,9 +733,21 @@ async def save_bank_account_selection_rpc(
   )
   await session.execute(
     text("""UPDATE bank_connections SET accounts_data = CAST(:next AS jsonb),
-              status = CASE WHEN status = 'pending_selection' THEN 'active' ELSE status END
+              status = CASE WHEN status = 'pending_selection' THEN 'active' ELSE status END,
+              initial_sync_requested_from = CASE WHEN CAST(:days AS integer) IS NOT NULL AND status = 'pending_selection'
+                  AND initial_sync_completed_at IS NULL
+                THEN CAST(CAST(:from AS text) AS date) ELSE initial_sync_requested_from END,
+              initial_sync_lookback_days = CASE WHEN CAST(:days AS integer) IS NOT NULL AND status = 'pending_selection'
+                  AND initial_sync_completed_at IS NULL
+                THEN CAST(:days AS integer) ELSE initial_sync_lookback_days END
              WHERE company_id = :c AND id = :id"""),
-    {"next": json.dumps(next_accounts), "c": c, "id": cid},
+    {
+      "next": json.dumps(next_accounts),
+      "c": c,
+      "id": cid,
+      "days": initial_sync["lookback_days"] if initial_sync else None,
+      "from": initial_sync["requested_from"] if initial_sync else None,
+    },
   )
 
   mirrors: list[Any] = []
@@ -724,6 +766,7 @@ async def save_bank_account_selection_rpc(
           "external_uid": jtext(account.get("uid")),
           "reuse_cash_account_id": selection.get("reuse_cash_account_id"),
           "expected_session_id": connection["session_id"],
+          "user_chosen_ledger": True,
         },
       )
     )
@@ -737,14 +780,55 @@ async def save_bank_account_selection_rpc(
   return {"status": final[0], "accounts": final[1], "mirrors": mirrors, "yielded": yielded}
 
 
+class BankAccountsLimitError(Exception):
+  """A refusal of the usage gate, with its registry code and the numbers it names."""
+
+  def __init__(self, message: str, code: str, details: Any = None) -> None:
+    super().__init__(message)
+    self.code = code
+    self.details = details
+
+
 def selection_error(error: CashAccountRpcError) -> CashAccountRpcError:
   """The RPC raises its refusals by name under a generic SQLSTATE (23514, 23505, PT409). A registered name becomes the
   code so the route answers with that message instead of a generic validation or conflict error (`pg_code` keeps the
-  SQLSTATE)."""
+  SQLSTATE). A refusal about a bank account carries a DETAIL naming it, and then the answer is a sentence naming that
+  account and what to do (api.cash_accounts.selection_refusal)."""
   message = str(error)
+  named = named_selection_refusal(message, parse_selection_refusal_detail(error.detail)) if has_error_entry(message) else None
+  if named:
+    refusal = CashAccountRpcError(named, message)
+    refusal.pg_code = error.code  # type: ignore[attr-defined]
+    return user_facing(refusal, message)
   out = CashAccountRpcError(message, message if has_error_entry(message) else error.code)
   out.pg_code = error.code  # type: ignore[attr-defined]
   return out
+
+
+async def _refuse_accounts_above_included(
+  session: AsyncSession, company_id: UUID | str, connection_id: UUID | str, selections: Sequence[Mapping[str, Any]]
+) -> None:
+  """refuseAccountsAboveIncluded: the stop at the live bank accounts the plan includes (api.billing), before the
+  selection is saved: the connection's accounts with the selection's choices applied (an account switched on is taken
+  over here, so another company's claim no longer counts) against the company's other live accounts. A refusal is a
+  sentence the picker shows. Only while bank accounts are billed (FORTKNOX_USAGE_BILLING_KINDS)."""
+  if "bank_account" not in billing_service.billed_usage_kinds():
+    return
+  stored = (
+    await session.execute(
+      text("SELECT accounts_data FROM bank_connections WHERE id = :id AND company_id = :c"), {"id": str(connection_id), "c": str(company_id)}
+    )
+  ).scalar_one_or_none()
+  chosen = {s["uid"]: s["enabled"] for s in selections}
+  accounts: list[Mapping[str, Any]] = []
+  for account in stored if isinstance(stored, list) else []:
+    enabled = chosen.get(account.get("uid"))
+    if enabled is None:
+      enabled = account.get("enabled") is True
+    accounts.append({**account, "enabled": enabled, "claimed_by_company_id": None if enabled else account.get("claimed_by_company_id")})
+  refusal = await billing_service.bank_accounts_selection_refusal(session, company_id, connection_id, accounts)
+  if refusal:
+    raise user_facing(BankAccountsLimitError(refusal.get("messageSv") or "", refusal["code"], refusal.get("details")), refusal["code"])
 
 
 async def save_bank_account_selection(
@@ -754,10 +838,14 @@ async def save_bank_account_selection(
   connection_id: UUID | str,
   expected_token: str,
   selections: Sequence[Mapping[str, Any]],
+  initial_sync: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """saveBankAccountSelection: the caller prepares a selection (`[{uid, enabled, currency, ledger_account?,
   reuse_cash_account_id}]`) without writing chart, route or cash rows; this commits it in one transaction (a savepoint
-  here: a refusal rolls every write back). Returns `{status, accounts, yielded}` (and the RPC's mirrors)."""
+  here: a refusal rolls every write back). `initial_sync` ({requestedFrom, lookbackDays}) is the first import's window the
+  user picked, saved on activation so the cron takes it when the inline import is deferred or fails. Returns `{status,
+  accounts, yielded}` (and the RPC's mirrors)."""
+  await _refuse_accounts_above_included(session, company_id, connection_id, selections)
   chart_accounts = build_bank_chart_accounts(company_id, user_id, selections)
   try:
     async with session.begin_nested():
@@ -769,6 +857,7 @@ async def save_bank_account_selection(
         expected_token,
         json.loads(json.dumps(list(selections))),
         json.loads(json.dumps(chart_accounts, default=str)),
+        {"requested_from": initial_sync["requestedFrom"], "lookback_days": initial_sync["lookbackDays"]} if initial_sync else None,
       )
   except CashAccountRpcError as e:
     raise selection_error(e) from e

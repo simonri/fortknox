@@ -23,12 +23,11 @@ from api.open_banking.api_client import (
   REAUTH_REQUIRED_MESSAGE,
   SessionExpiredError,
   get_all_transactions_with_raw,
-  get_preferred_auth_method,
   get_preferred_auth_method_details,
   is_session_expired_response,
   start_authorization,
 )
-from api.open_banking.connect_proxy import hosted_eb_callback
+from api.open_banking.extension import eb_callback_url
 from api.settings import settings
 from api.tests.banking import test_enable_banking_connect_route as connect_suite
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
@@ -73,6 +72,9 @@ class TestIsSessionExpiredResponse:
   def test_does_not_match_a_non_401_403_status_even_with_a_session_code_in_the_body(self) -> None:
     assert is_session_expired_response(500, CLOSED_SESSION_BODY) is False
     assert is_session_expired_response(400, '{"error":"ASPSP_ERROR"}') is False
+    # The 400 Enable Banking answers a DELETE of a closed session: "already gone" for delete_session only, never a reason
+    # for a sync to flip a row.
+    assert is_session_expired_response(400, '{"code":400,"message":"Session is closed","error":"CLOSED_SESSION","detail":null}') is False
 
 
 @pytest.fixture
@@ -221,7 +223,7 @@ class TestConnectPsuTypePersistence:
     # The provider-facing redirect URI is untouched: Enable Banking keeps sending the browser to the one registered
     # callback.
     [start_args] = h.start_calls
-    assert start_args[2] == hosted_eb_callback()
+    assert start_args[2] == eb_callback_url()
 
   async def test_never_records_an_unregistered_request_host_it_collapses_to_the_canonical_origin(
     self, h: connect_suite.Harness, session: AsyncSession, company: UUID, user: User
@@ -231,6 +233,11 @@ class TestConnectPsuTypePersistence:
     assert res.status_code == 200
     [inserted] = await connect_suite.connections(session, company)
     assert inserted["oauth_origin"] == trusted_origin.get_canonical_app_origin()
+
+
+async def preferred_name(aspsp_name: str, country: str, psu_type: Any) -> str | None:
+  method = await get_preferred_auth_method_details(aspsp_name, country, psu_type)
+  return method["name"] if method else None
 
 
 @pytest.mark.asyncio
@@ -256,20 +263,20 @@ class TestAuthMethodSelection:
         }
       ],
     )
-    assert await get_preferred_auth_method("Handelsbanken", "SE", "business") == "BANKID"
+    assert await preferred_name("Handelsbanken", "SE", "business") == "BANKID"
 
   async def test_does_not_pin_a_visible_decoupled_method(self, t: Transport) -> None:
     # Lunar-class regression (PR #854): a visible decoupled method is already the bank's own default flow.
     lunar = {"name": "DECOUPLED", "approach": "DECOUPLED", "hidden_method": False, "title": "App"}
     self.aspsps(t, [{"name": "Lunar", "country": "SE", "auth_methods": [lunar]}])
-    assert await get_preferred_auth_method("Lunar", "SE", "business") is None
+    assert await preferred_name("Lunar", "SE", "business") is None
 
   async def test_does_not_pin_a_hidden_decoupled_method_scoped_to_a_different_psu_type(self, t: Transport) -> None:
     self.aspsps(
       t,
       [{"name": "Testbank", "country": "SE", "auth_methods": [{"name": "BANKID", "approach": "DECOUPLED", "hidden_method": True, "psu_types": ["personal"]}]}],
     )
-    assert await get_preferred_auth_method("Testbank", "SE", "business") is None
+    assert await preferred_name("Testbank", "SE", "business") is None
 
   async def test_pins_a_hidden_decoupled_method_whose_psu_types_matches_or_is_empty(self, t: Transport) -> None:
     self.aspsps(
@@ -282,20 +289,20 @@ class TestAuthMethodSelection:
         }
       ],
     )
-    assert await get_preferred_auth_method("Testbank", "SE", "business") == "BANKID_BUSINESS"
+    assert await preferred_name("Testbank", "SE", "business") == "BANKID_BUSINESS"
     # An empty psu_types array is treated like a missing one: applies to all.
     self.aspsps(
       t, [{"name": "Testbank", "country": "SE", "auth_methods": [{"name": "BANKID_ALL", "approach": "DECOUPLED", "hidden_method": True, "psu_types": []}]}]
     )
-    assert await get_preferred_auth_method("Testbank", "SE", "personal") == "BANKID_ALL"
+    assert await preferred_name("Testbank", "SE", "personal") == "BANKID_ALL"
 
   async def test_returns_undefined_when_the_bank_has_no_decoupled_method(self, t: Transport) -> None:
     self.aspsps(t, [{"name": "Nordea", "country": "SE", "auth_methods": [{"name": "REDIRECT", "approach": "REDIRECT"}]}])
-    assert await get_preferred_auth_method("Nordea", "SE", "personal") is None
+    assert await preferred_name("Nordea", "SE", "personal") is None
 
   async def test_returns_undefined_when_the_bank_is_not_found_in_the_aspsp_list(self, t: Transport) -> None:
     self.aspsps(t, [])
-    assert await get_preferred_auth_method("Handelsbanken", "SE", "business") is None
+    assert await preferred_name("Handelsbanken", "SE", "business") is None
 
   async def test_get_preferred_auth_method_details_returns_the_full_method_so_the_connect_log_can_record_it(self, t: Transport) -> None:
     method = {"name": "BANKID", "approach": "DECOUPLED", "hidden_method": True, "psu_types": ["business"]}

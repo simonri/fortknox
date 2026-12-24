@@ -1,5 +1,6 @@
 """VAT services: the names other modules call. What is still a PortStub (PLAN 4.10) says which TS export it stands for."""
 
+from collections.abc import Mapping
 from datetime import date
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -40,6 +41,7 @@ from api.vat.voucher_vat_impact import momsredovisning_shape_of_lines
 
 if TYPE_CHECKING:
   from api.vat.filing_record import VatFilingRecord
+  from api.vat.filing_record_store import VatPeriodDeadline
 
 __all__ = [
   "ACCOUNT_VAT_BOXES",
@@ -138,15 +140,25 @@ async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID 
 
 
 async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dry_run: bool = False) -> Any:
-  """src/lib/vat/oss-account-countries.ts setOssAccountCountries: which EU country (and, on a sales account, which
-  rate) each OSS account is for. `ctx` is an operation context (session, company_id, log, user_id); the outcome an
-  OperationOutcome of {accounts, updated, unchanged}. Stub added by ledger.api.09 for POST
-  /bookkeeping/accounts/oss-countries."""
-  raise PortStub("src/lib/vat/oss-account-countries.ts:setOssAccountCountries")
+  """src/lib/vat/oss-account-countries.ts setOssAccountCountries (api.vat.oss_account_countries, imported on call: the ledger's
+  operation shapes reach this module): which EU country (and, on a sales account, which rate) each OSS account is for. `ctx` is an
+  operation context (session, company_id, log, user_id); the outcome an OperationOutcome of {accounts, updated, unchanged}."""
+  from api.vat.oss_account_countries import set_oss_account_countries as impl
+
+  return await impl(ctx, items, dry_run=dry_run)
 
 
 def swedish_vat_number_abroad(identity: dict[str, Any] | None) -> str | None:
-  """src/lib/vat/seller-country.ts swedishVatNumberAbroad: the country the address names when the VAT number is
-  Swedish and the address ends abroad (`identity` is `{vatNumber, address}`, the extraction's supplier block), else
-  None. Stub (PLAN 4.10) for documents.api.05 (reading/assemble.ts projectExtraction's seller country)."""
-  raise PortStub("src/lib/vat/seller-country.ts:swedishVatNumberAbroad")
+  """src/lib/vat/seller-country.ts swedishVatNumberAbroad (api.vat.seller_country, imported on call: its org-number
+  invariants reach api.common.shared_types, which reads this module)."""
+  from api.vat.seller_country import swedish_vat_number_abroad as answer
+
+  return answer(identity)  # type: ignore[arg-type]
+
+
+async def vat_period_deadline(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> "VatPeriodDeadline":
+  """src/lib/vat/filing-record-store.ts vatPeriodDeadline (api.vat.filing_record_store) over {periodType, year, period}: the period's deadline
+  row when there is one, else the day the generator would give it."""
+  from api.vat.filing_record_store import vat_period_deadline as impl
+
+  return await impl(session, company_id, input_)

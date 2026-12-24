@@ -376,6 +376,7 @@ async def insert_posted_bank_journal_entry(
   entry_date: date = date(2026, 6, 1),
   description: str = "Test entry",
   voucher_series: str = "A",
+  committed_at: datetime | None = None,
 ) -> UUID:
   """Accounted's insertPostedBankJournalEntry: a bank_transaction verifikat whose bank_booking_context is a real
   snapshot of its (same-company) source transaction, as application posting writes it."""
@@ -407,6 +408,7 @@ async def insert_posted_bank_journal_entry(
     source_type="bank_transaction",
     source_id=transaction_id,
     bank_booking_context=[dict(rows[0])],
+    committed_at=committed_at,
   )
 
 

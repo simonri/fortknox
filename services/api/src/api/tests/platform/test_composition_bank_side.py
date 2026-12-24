@@ -18,7 +18,7 @@ from api.common.composition.ingest_matchers import INGEST_MATCHERS
 from api.common.composition.open_invoices import OPEN_INVOICES
 from api.companies.modules_manifest import MODULE_IDS
 from api.tests.platform.composition_helpers import is_frozen
-from api.transactions.ingest_feed import IngestFeed
+from api.transactions.ingest_feed import IngestFeed, feed_carries_splits, feed_rereads_stored_rows
 
 SESSION: Any = object()
 
@@ -56,7 +56,6 @@ class TestOpenInvoices:
   async def test_is_frozen(self) -> None:
     assert is_frozen(OPEN_INVOICES)
 
-  @pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
   async def test_reads_the_customer_invoice_pool_with_load_invoice_match_pool(self, monkeypatch: pytest.MonkeyPatch) -> None:
     import importlib
 
@@ -67,7 +66,6 @@ class TestOpenInvoices:
     assert await OPEN_INVOICES.load_customer_invoice_pool(SESSION, "company-1") is pool
     load.assert_awaited_once_with(SESSION, "company-1")
 
-  @pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
   async def test_suggests_split_parts_with_suggest_part_invoices(self, monkeypatch: pytest.MonkeyPatch) -> None:
     import importlib
 
@@ -79,7 +77,6 @@ class TestOpenInvoices:
     assert OPEN_INVOICES.suggest_split_parts(entry) is suggestions
     suggest.assert_called_once_with(entry)
 
-  @pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
   async def test_answers_the_categorize_intercept_with_find_invoice_match_suggestion(self, monkeypatch: pytest.MonkeyPatch) -> None:
     from api.transactions import invoice_match_suggestion
 
@@ -99,12 +96,8 @@ class TestIngestFeeds:
     for feed in INGEST_FEEDS:
       assert feed.module in MODULE_IDS
 
-  @pytest.mark.needs_stub("api.transactions.ingest_feed.IngestFeed")
   def test_answers_by_import_source_and_no_for_every_source_the_list_does_not_name(self) -> None:
-    from api.transactions import ingest_feed
-
-    asks: list[Any] = [getattr(ingest_feed, "feed_rereads_stored_rows"), getattr(ingest_feed, "feed_carries_splits")]  # noqa: B009 (banking.api.18 adds them)
-    for ask in asks:
+    for ask in (feed_rereads_stored_rows, feed_carries_splits):
       assert ask(INGEST_FEEDS, "open_payments") is True
       for other in ("enable_banking", "camt053", "csv_seb", "manual", "mcp", None):
         assert ask(INGEST_FEEDS, other) is False

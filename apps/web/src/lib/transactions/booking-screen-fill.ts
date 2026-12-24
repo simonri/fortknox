@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/transactions/booking-screen-fill.ts (banking.api.18), TS body unchanged, first needed by BookingScreen (bookkeeping.web.09); the owner's port replaces it.
+// Port of Accounted's src/lib/transactions/booking-screen-fill.ts (banking.api.18; browser-only, read by BookingScreen).
 import type { BookingProposal } from "@/lib/bookkeeping/proposal";
 import { ASSISTANT_LIKELY } from "./direct-booking";
 

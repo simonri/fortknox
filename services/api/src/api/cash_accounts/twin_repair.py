@@ -48,7 +48,7 @@ __all__ = [
 
 # fullmatch: Python's `$` would also match before a final newline, which Postgres's `~ '^[0-9a-f]{64}$'` refuses.
 _FINGERPRINT = re.compile(r"[0-9a-f]{64}")
-_ACTOR_TYPES = ("user", "system", "cron", "api_key", "llm")
+_ACTOR_TYPES = ("user", "system", "cron", "api_key", "llm", "service_account")
 # 20261028121000: the balance observation's columns, named once by cash_account_observation_keys().
 _CASH_STATE_EXCLUDED = "public.cash_account_observation_keys()"
 
@@ -148,7 +148,7 @@ async def cash_repair_journal_state(session: AsyncSession, company_id: UUID | st
 # reference sets in the hash, including transaction IDs (counts alone miss equal-count replacements). Balance
 # observations and last-sync timestamps do not affect this plan.
 _SNAPSHOT_SQL = """jsonb_build_object('version', 1, 'company', CAST(:c AS uuid),
-    'cash', (SELECT coalesce(jsonb_agg(to_jsonb(c) - ARRAY['balance','available_balance','balance_updated_at','updated_at'] ORDER BY c.id), '[]')
+    'cash', (SELECT coalesce(jsonb_agg(to_jsonb(c) - public.cash_account_observation_keys() ORDER BY c.id), '[]')
       FROM cash_accounts c WHERE c.company_id = CAST(:c AS uuid)),
     'connections', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'session', b.session_id,
       'status', b.status, 'superseded', b.superseded_by, 'accounts', (
@@ -181,11 +181,11 @@ _SNAPSHOT_SQL = """jsonb_build_object('version', 1, 'company', CAST(:c AS uuid),
 # `ORDER BY (ledger_account = ANY(v_posted)) DESC, is_primary DESC, created_at, id LIMIT 1` picks.
 _GROUPS_SQL = r"""
   WITH grp AS (
-    SELECT upper(regexp_replace(iban, '\s', '', 'g')) || ':' || upper(currency) AS physical_key,
+    SELECT public.normalize_iban(iban) || ':' || upper(currency) AS physical_key,
       array_agg(id ORDER BY id) AS ids, array_agg(ledger_account ORDER BY ledger_account) AS ledgers
     FROM cash_accounts WHERE company_id = CAST(:c AS uuid)
-      AND nullif(regexp_replace(iban, '\s', '', 'g'), '') IS NOT NULL
-    GROUP BY upper(regexp_replace(iban, '\s', '', 'g')) || ':' || upper(currency)
+      AND public.normalize_iban(iban) IS NOT NULL
+    GROUP BY public.normalize_iban(iban) || ':' || upper(currency)
     HAVING count(*) > 1
   )
   SELECT coalesce(jsonb_agg(jsonb_build_object('physicalKey', g.physical_key, 'ids', to_jsonb(g.ids), 'ledgers', to_jsonb(g.ledgers),
@@ -207,11 +207,11 @@ _MEMBERS_SQL = (
   r"""
   WITH members AS (
     SELECT c.* FROM cash_accounts c WHERE c.company_id = CAST(:c AS uuid)
-      AND nullif(regexp_replace(c.iban, '\s', '', 'g'), '') IS NOT NULL
+      AND public.normalize_iban(c.iban) IS NOT NULL
       AND (SELECT count(*) FROM cash_accounts o WHERE o.company_id = c.company_id
-        AND nullif(regexp_replace(o.iban, '\s', '', 'g'), '') IS NOT NULL
-        AND upper(regexp_replace(o.iban, '\s', '', 'g')) || ':' || upper(o.currency)
-          = upper(regexp_replace(c.iban, '\s', '', 'g')) || ':' || upper(c.currency)) > 1
+        AND public.normalize_iban(o.iban) IS NOT NULL
+        AND public.normalize_iban(o.iban) || ':' || upper(o.currency)
+          = public.normalize_iban(c.iban) || ':' || upper(c.currency)) > 1
   )
   SELECT coalesce(jsonb_agg(jsonb_build_object(
       'id', c.id, 'ledger_account', c.ledger_account, 'is_primary', c.is_primary,
@@ -227,8 +227,8 @@ _MEMBERS_SQL = (
       'identityMismatch', EXISTS (SELECT 1 FROM bank_connections b, LATERAL jsonb_array_elements(b.accounts_data) a
         WHERE b.company_id = CAST(:c AS uuid) AND b.id = c.bank_connection_id AND a->>'uid' = c.external_uid
           AND (upper(a->>'currency') IS DISTINCT FROM c.currency OR
-            (nullif(a->>'iban', '') IS NOT NULL AND upper(regexp_replace(a->>'iban', '\s', '', 'g'))
-              IS DISTINCT FROM upper(regexp_replace(c.iban, '\s', '', 'g'))))),
+            (nullif(a->>'iban', '') IS NOT NULL AND public.normalize_iban(a->>'iban')
+              IS DISTINCT FROM public.normalize_iban(c.iban)))),
       'total', (SELECT count(*) FROM transactions t WHERE t.company_id = CAST(:c AS uuid) AND t.cash_account_id = c.id),
       'movable', (SELECT count(*) FILTER (WHERE public.cash_transaction_is_movable(CAST(:c AS uuid), t.id)) FROM transactions t
         WHERE t.company_id = CAST(:c AS uuid) AND t.cash_account_id = c.id),
@@ -650,8 +650,8 @@ _ROUTING_ROWS = r"""
         WHEN upper(e.a->>'currency') IS DISTINCT FROM c.currency THEN 'currency-mismatch'
         WHEN e.a->>'ledger_account' IS DISTINCT FROM c.ledger_account THEN 'ledger-mismatch'
         WHEN nullif(e.a->>'iban', '') IS NOT NULL AND
-          nullif(upper(regexp_replace(e.a->>'iban', '\s', '', 'g')), '') IS DISTINCT FROM
-          nullif(upper(regexp_replace(c.iban, '\s', '', 'g')), '') THEN 'identity-mismatch'
+          public.normalize_iban(e.a->>'iban') IS DISTINCT FROM
+          public.normalize_iban(c.iban) THEN 'identity-mismatch'
       END AS kind,
       b.id::text AS connection_id, c.id::text AS cash_account_id,
       encode(sha256(convert_to((to_jsonb(e.a->>'uid'))::text, 'UTF8')), 'hex') AS uid_hash

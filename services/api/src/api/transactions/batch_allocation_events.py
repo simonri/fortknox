@@ -18,9 +18,11 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.port_stub import PortStub
 from api.events.bus import event_bus
 from api.events.types import InvoiceMatchConfirmed, SupplierInvoiceMatchConfirmed, event
 from api.invoices import service as invoices
+from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 
 
 async def _maybe_single(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
@@ -87,6 +89,11 @@ async def emit_batch_allocation_events(session: AsyncSession, params: Mapping[st
               "companyId": str(company_id),
             },
           )
+        # A befarad kundförlust reserve the payment made unnecessary comes back (Dr 1519 / Cr 6352), as on every other payment
+        # path. Never raises.
+        await release_doubtful_reserve_after_change(
+          session, company_id, user_id, {"invoiceId": alloc["invoice_id"], "entryDate": tx["date"], "trigger": "payment"}
+        )
       elif alloc.get("kind") == "supplier_invoice" and alloc.get("supplier_invoice_id"):
         supplier_invoice = await _maybe_single(
           session,
@@ -110,5 +117,7 @@ async def emit_batch_allocation_events(session: AsyncSession, params: Mapping[st
               "companyId": str(company_id),
             },
           )
+    except PortStub:
+      raise
     except Exception as err:
       log.warning("match_batch event emission failed", error=str(err))

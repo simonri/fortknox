@@ -1,7 +1,7 @@
 /**
- * Web copy of Accounted's src/lib/payments/orders/connection-row.ts (banking.api.14), copied by tenancy.delta.06 for
- * the Kopplingar section under the EXECUTOR web-copy rule (FOLLOWUPS: banking keeps or replaces it when it ports the
- * file). PaymentsUnavailableReason is switched-on.ts's union, as the web's payments-client.ts spells it.
+ * Port of Accounted's src/lib/payments/orders/connection-row.ts (banking.api.14; only the Kopplingar section reads
+ * it, so there is no Python port). PaymentsUnavailableReason is switched-on.ts's union, as the web's
+ * payments-client.ts spells it.
  *
  * What the Kopplingar row for bank payments shows, from the availability
  * answer (availability.ts):

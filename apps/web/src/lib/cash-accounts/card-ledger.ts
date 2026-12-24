@@ -1,13 +1,34 @@
+// Port of Accounted's src/lib/cash-accounts/card-ledger.ts (banking.api.13); the API's copy is api/cash_accounts/card_ledger.py.
 /**
- * Stub of CARD_LEDGER_PATTERN, CARD_LEDGER_ORDER, isCardLedgerAccount, CardLedgerUsage, CardLedgerSuggestion and
- * suggestCardLedger from Accounted's src/lib/cash-accounts/card-ledger.ts (banking.api.13), with their TS bodies,
- * for BookDirectlyDialog's counterparty-template prefill and AddCardAccountDialog (ledger.web.02). The rest of the
- * file reads the card fields of CashAccount (kind, ledger_account) that banking has not ported; banking replaces
- * this file with the port.
+ * Company cards (företagskort): which liability account a card books on.
+ *
+ * A card is a cash account of kind 'card' (migration 20261028090000). Its
+ * statement rows book against the card's own ledger the way a bank row books
+ * against its 19xx account: a purchase D cost / K card, the monthly payment
+ * D card / K bank. The ledger is the debt to the issuer, so it lives on the
+ * liability side:
+ *
+ *   2890, 2894, 2896, 2899   övriga kortfristiga skulder (BAS 2026)
+ *   2480-2489                kontokredit, kortfristig
+ *
+ * 2893 (skulder till närstående) and the other 289x accounts carry their own
+ * BAS meanings and are never a card. The same allowlist is the database
+ * CHECK cash_accounts_card_shape, so a cash account on any of these ledgers
+ * is a card and nothing else.
+ *
+ * Pure and dependency free: the server (manage.ts) and the add-card dialog
+ * share it.
  */
+import type { CashAccount } from "@/types";
 
 /** The ledgers a card may book on; mirrors the cash_accounts_card_shape CHECK. */
 export const CARD_LEDGER_PATTERN = /^(248\d|289[0469])$/;
+
+/** A cash ledger (BAS 19xx) or a card ledger: what a statement row may settle on. */
+export const CASH_OR_CARD_LEDGER_PATTERN = /^(19\d{2}|248\d|289[0469])$/;
+
+/** The card ledgers in words, for messages. */
+export const CARD_LEDGER_RANGE_TEXT = "2480-2489, 2890, 2894, 2896 eller 2899";
 
 /**
  * Suggestion order: 2890 first (the account Fortnox gives its own card), then
@@ -26,6 +47,22 @@ export function isCardLedgerAccount(
   account: string | null | undefined,
 ): account is string {
   return !!account && CARD_LEDGER_PATTERN.test(account);
+}
+
+/** Whether a cash account row is a company card. A row without kind is a bank row. */
+export function isCardCashAccount(
+  account: Pick<CashAccount, "kind"> | null | undefined,
+): boolean {
+  return account?.kind === "card";
+}
+
+/** The ledgers of the company's cards, in list order. */
+export function cardLedgersOf(
+  accounts: ReadonlyArray<Pick<CashAccount, "kind" | "ledger_account">>,
+): string[] {
+  return accounts
+    .filter(isCardCashAccount)
+    .map((account) => account.ledger_account);
 }
 
 /** What the company has already booked on a candidate ledger. */

@@ -1,6 +1,8 @@
 """Billing services. Stubs for the parts other modules need before billing is ported (PLAN 4.10)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
@@ -8,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.settings import settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,10 +75,102 @@ async def sync_company_stripe_identity(session: AsyncSession, company_id: UUID |
   raise PortStub("src/lib/stripe/customer-identity.ts:syncCompanyStripeIdentity")
 
 
+# src/lib/usage/kinds.ts, ported ahead of billing by banking.delta.09 and banking.api.13 (value stub, RULINGS ruling 1): the
+# kinds, their prices and how a price is written.
+USAGE_KINDS: tuple[str, ...] = ("bank_payment", "peppol_send", "kivra_send", "billo_send", "signing", "bank_account", "ai_document")
+
+
+@dataclass(frozen=True, slots=True)
+class UsagePrice:
+  included_per_month: int | None
+  """What a month includes; None when the kind has no included amount (not priced yet, or always included), or is included once."""
+  unit_price_ore: int | None
+  """Öre exkl. moms per unit above the included amount; None when not priced yet, 0 when always included."""
+  included_once: int | None = None
+  """What a company's first units include in all, never renewed by a new month (signed documents)."""
+
+
+USAGE_PRICES: Mapping[str, UsagePrice] = MappingProxyType(
+  {
+    "bank_payment": UsagePrice(included_per_month=10, unit_price_ore=200),
+    "peppol_send": UsagePrice(included_per_month=10, unit_price_ore=100),
+    "kivra_send": UsagePrice(included_per_month=0, unit_price_ore=300),
+    "billo_send": UsagePrice(included_per_month=None, unit_price_ore=0),
+    "signing": UsagePrice(included_per_month=None, included_once=3, unit_price_ore=1000),
+    "bank_account": UsagePrice(included_per_month=2, unit_price_ore=2000),
+    "ai_document": UsagePrice(included_per_month=25, unit_price_ore=None),
+  }
+)
+
+
+def is_priced_kind(kind: str) -> bool:
+  """Whether the kind has a price above zero, so it can be billed at all."""
+  return bool(USAGE_PRICES[kind].unit_price_ore)
+
+
+def format_ore(ore: int) -> str:
+  """ "2,00 kr" for 200 öre: the unit price in a sentence or on an invoice line (sv-SE grouping), without a float."""
+  kronor, rest = divmod(abs(ore), 100)
+  sign = "\u2212" if ore < 0 else ""
+  return f"{sign}{kronor:,}".replace(",", "\u00a0") + f",{rest:02d} kr"
+
+
 def billed_usage_kinds() -> set[str]:
-  """src/lib/usage/kinds.ts billedUsageKinds: the usage kinds (`kivra_send`, ...) this deployment bills, from
-  USAGE_BILLING_KINDS."""
-  raise PortStub("src/lib/usage/kinds.ts:billedUsageKinds")
+  """src/lib/usage/kinds.ts billedUsageKinds: the kinds the monthly statements bill: FORTKNOX_USAGE_BILLING_KINDS,
+  comma-separated kinds, or `*` for every priced kind. Unset or empty bills nothing, so a deploy alone never starts
+  charging anyone. A listed kind without a price is ignored."""
+  raw = settings.USAGE_BILLING_KINDS.strip()
+  if not raw:
+    return set()
+  wanted = set(USAGE_KINDS) if raw == "*" else {kind.strip() for kind in raw.split(",")}
+  return {kind for kind in USAGE_KINDS if kind in wanted and is_priced_kind(kind)}
+
+
+@dataclass(frozen=True, slots=True)
+class CompanyPayerState:
+  """src/lib/usage/paying.ts CompanyPayerState."""
+
+  payer: Mapping[str, Any] | None
+  """Who pays for use above what a month includes: `{kind: subscription | byra | agreement, teamName?}`."""
+  subscription_starting: bool
+  """No payer yet, but the company's subscription waits for its first charge."""
+
+
+async def read_company_payer_state(session: AsyncSession, company_id: UUID) -> CompanyPayerState:
+  """src/lib/usage/paying.ts readCompanyPayerState. Raises on a failed read. Only called while a kind is billed."""
+  raise PortStub("src/lib/usage/paying.ts:readCompanyPayerState")
+
+
+@dataclass(frozen=True, slots=True)
+class UsageConsent:
+  """src/lib/usage/consent.ts UsageConsent: the charge above the included amount, opened for one company by an operator."""
+
+  kind: str
+  unit_price_ore: int
+  included: int
+  accepted_by: str | None
+  accepted_at: str
+
+
+async def read_open_consents(session: AsyncSession, company_id: UUID) -> dict[str, UsageConsent]:
+  """src/lib/usage/consent.ts readOpenConsents: the company's open usage_consents rows, by kind. Raises on a failed read."""
+  raise PortStub("src/lib/usage/consent.ts:readOpenConsents")
+
+
+def consent_covers(consent: UsageConsent | None, kind: str) -> bool:
+  """src/lib/usage/consent.ts consentCovers: whether an acceptance covers the kind at today's price (a price raised since needs
+  a new row). Ported ahead with the prices."""
+  price = USAGE_PRICES[kind].unit_price_ore
+  return consent is not None and price is not None and price > 0 and consent.unit_price_ore >= price
+
+
+async def bank_accounts_selection_refusal(
+  session: AsyncSession, company_id: UUID | str, connection_id: UUID | str, accounts: list[Mapping[str, Any]]
+) -> dict[str, Any] | None:
+  """src/lib/usage/gate.ts bankAccountsSelectionRefusal: the stop for a bank account selection at the live bank accounts
+  the plan includes. `accounts` are what the selection will store on the connection. None when it may go ahead, else
+  `{code, details, messageSv}`. Only called while 'bank_account' is billed (billed_usage_kinds)."""
+  raise PortStub("src/lib/usage/gate.ts:bankAccountsSelectionRefusal")
 
 
 async def usage_gate_refusal(

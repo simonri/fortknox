@@ -338,6 +338,15 @@ def customer_loss_vat_adjustment(rows: Sequence[Mapping[str, Any]]) -> dict[str,
   raise PortStub("src/lib/reports/vat-declaration.ts:customerLossVatAdjustment")
 
 
+async def compute_vat_declaration(
+  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, *, fiscal_period_id: UUID | str | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts computeVatDeclaration: the momsdeklaration of a period from the books, {declaration: {rutor,
+  period: {start, end}, ...}, ...}; a yearly period takes the bounds of the räkenskapsår `fiscal_period_id` names. Raises when it cannot
+  be computed. Stub (PLAN 4.10) for banking.api.15 (what a filed declaration asks to have on the skattekonto)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:computeVatDeclaration")
+
+
 def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/reports/vat-manual-filing.ts buildFiledAmounts: {amounts, net}, every ruta truncated toward zero to whole
   kronor (SFF 2011:1261 22 kap. 1 §) and the recomputed ruta 49 net, signed (positive = att betala, negative = att

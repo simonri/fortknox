@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts (26 cases, 27 rows):
+"""Port of src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts (34 cases, 35 rows):
 triggerConnectionSync, the agent-triggered sync (api.open_banking.trigger_sync, ported early by banking.api.03).
 
 As in the TS, syncAccountTransactions and the event bus are replaced. The rest is real: the connection and membership
@@ -17,14 +17,23 @@ import pytest_asyncio
 from api.cash_accounts.manage import CashAccountRpcError
 from api.mcp import service as connect
 from api.models.user import User
-from api.open_banking import bank_sync, sync, trigger_sync
-from api.open_banking.api_client import REAUTH_REQUIRED_MESSAGE, SYNC_FAILED_MESSAGE, AspspUnavailableError, ConnectorSyncError, SessionExpiredError
-from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
+from api.open_banking import run_connection_sync, sync, trigger_sync
+from api.open_banking.api_client import (
+  REAUTH_REQUIRED_MESSAGE,
+  SYNC_FAILED_MESSAGE,
+  AspspUnavailableError,
+  ConnectorSyncError,
+  ProviderCredentialError,
+  SessionExpiredError,
+)
 from api.open_banking.sync_lease import DAILY_QUOTA_COOLDOWN_MS, SYNC_COOLDOWN_MS, iso_ms
 from api.open_banking.trigger_sync import trigger_connection_sync
+from api.settings import settings
 from api.tests.banking.conftest import insert_transaction, set_role
 from api.tests.banking.enable_banking_harness import RecordingLog
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.transactions import bank_sync
+from api.transactions.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -66,6 +75,7 @@ class Harness:
     self.sync_calls: list[tuple[Any, ...]] = []
     self.sync_result: dict[str, Any] = {"imported": 2, "duplicates": 5, "errors": 0}
     self.sync_error: Exception | None = None
+    self.inserted: list[str] = []
     self.rpc_calls: list[dict[str, Any]] = []
     self.rpc_answer: Any = None
     real_rpc = bank_sync.persist_bank_sync_result_rpc
@@ -75,7 +85,9 @@ class Harness:
       if self.sync_error is not None:
         raise self.sync_error
       if self.sync_result["imported"] > 0:
-        await insert_transaction(session, UUID(company_id), UUID(user_id), bank_connection_id=UUID(connection_id))
+        inserted = await insert_transaction(session, UUID(company_id), UUID(user_id), bank_connection_id=UUID(connection_id))
+        self.inserted.append(str(inserted))
+        return {**self.sync_result, "transactionIds": [str(inserted)]}
       return self.sync_result
 
     async def persist_rpc(
@@ -91,6 +103,7 @@ class Harness:
     monkeypatch.setattr(sync, "sync_account_transactions", sync_account_transactions)
     monkeypatch.setattr(bank_sync, "persist_bank_sync_result_rpc", persist_rpc)
     monkeypatch.setattr(trigger_sync, "event_bus", self.bus)
+    monkeypatch.setattr(run_connection_sync, "event_bus", self.bus)
     # The connector mode (api.mcp, not landed): the direct Enable Banking provider, as the TS's unset env.
     fake_if_stubbed(monkeypatch, connect, "bank_connector_mode", lambda company_id=None: None)
 
@@ -191,7 +204,25 @@ class TestTriggerConnectionSync:
     row = await h.row()
     assert _ms(row["last_synced_at"]) == datetime.fromisoformat(result["last_synced_at"]).timestamp() * 1000
     assert [a["uid"] for a in row["accounts_data"]] == ["acc-1", "acc-2"]
-    assert h.bus.of("transaction.synced") != []
+
+  async def test_announces_the_inserted_rows_exactly_once_through_the_runner(self, h: Harness) -> None:
+    assert (await h.run())["ok"] is True
+    events = h.bus.of("transaction.synced")
+    assert len(events) == 1
+    assert [t["id"] for t in events[0]["transactions"]] == h.inserted
+    assert len(h.inserted) == 1
+    assert (events[0]["userId"], events[0]["companyId"]) == (h.user, h.company)
+
+  async def test_announces_nothing_when_the_sync_inserted_no_row(self, h: Harness) -> None:
+    h.sync_result = {"imported": 0, "duplicates": 7, "errors": 0, "transactionIds": []}
+    assert (await h.run())["ok"] is True
+    assert h.bus.of("transaction.synced") == []
+
+  async def test_announces_nothing_for_a_viewer_whose_sync_stores_the_rows_raw(self, h: Harness) -> None:
+    await set_role(h.session, UUID(h.company), UUID(h.user), "viewer")
+    assert (await h.run())["ok"] is True
+    assert len(h.inserted) == 1
+    assert h.bus.of("transaction.synced") == []
 
   async def test_widens_the_window_to_cover_a_longer_gap_and_asks_for_the_deepest_history_past_a_month(self, h: Harness) -> None:
     await h.connection(last_synced_at=iso_ms(NOW - 40 * DAY_MS))
@@ -268,6 +299,32 @@ class TestTriggerConnectionSync:
     assert result["ok"] is True
     assert _ms((await h.row())["sync_lease_until"]) == NOW + SYNC_COOLDOWN_MS
 
+  async def test_refuses_with_enable_banking_sunset_once_the_feed_has_ended(self, h: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "OPENPAYMENTS_SWITCH_DEADLINE", "2026-01-01")
+    before = await h.row()
+    assert await h.run() == {"ok": False, "code": "ENABLE_BANKING_SUNSET", "connection_id": h.connection_id, "status": "active"}
+    # No lease, no bank call, row untouched.
+    assert h.sync_calls == []
+    assert h.rpc_calls == []
+    assert await h.row() == before
+    assert _ms(before["sync_lease_until"]) == 0
+
+  async def test_syncs_as_before_while_the_deadline_is_ahead(self, h: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "OPENPAYMENTS_SWITCH_DEADLINE", "2099-01-01")
+    assert matches(await h.run(), {"ok": True, "imported": 2})
+
+  async def test_answers_retryable_and_leaves_the_row_alone_when_enable_banking_refuses_the_application_credentials(self, h: Harness) -> None:
+    await h.connection(status="error", error_message="old")
+    before = await h.row()
+    h.sync_error = ProviderCredentialError(401, '{"error":"Unauthorized"}')
+    assert matches(await h.run(), {"ok": False, "code": "BANK_SYNC_FAILED", "status": "error"})
+    assert h.rpc_calls == []
+    # No status flip, no error_message: only the lease claim was written.
+    after = await h.row()
+    assert {**after, "sync_lease_until": None} == {**before, "sync_lease_until": None}
+    assert after["sync_lease_until"] != before["sync_lease_until"]
+    assert ("agent-triggered bank sync: application credentials refused", {"connectionId": h.connection_id, "status": 401}) in h.log.calls["warn"]
+
   async def test_answers_not_found_for_a_connection_outside_the_company_or_a_non_uuid_id(self, h: Harness) -> None:
     assert matches(await h.run(connection_id=str(uuid4())), {"ok": False, "code": "NOT_FOUND"})
     assert matches(await h.run(connection_id="not-a-uuid"), {"ok": False, "code": "NOT_FOUND"})
@@ -295,6 +352,26 @@ class TestTriggerConnectionSync:
   async def test_refuses_when_every_account_is_deselected(self, h: Harness) -> None:
     await h.connection(accounts_data=[{"uid": "acc-1", "enabled": False}])
     assert matches(await h.run(), {"ok": False, "code": "BANK_SYNC_NO_ACCOUNTS"})
+
+  async def test_never_fetches_a_mirror_card_account_even_one_an_old_row_still_has_switched_on(self, h: Harness) -> None:
+    await h.connection(
+      accounts_data=[
+        {"uid": "acc-1", "currency": "SEK", "enabled": True, "iban": "SE1"},
+        {"uid": "card", "currency": "SEK", "enabled": True, "name": "SVEA_MQ_Debit_B2B"},
+      ]
+    )
+    assert (await h.run())["ok"] is True
+    assert [call[3]["uid"] for call in h.sync_calls] == ["acc-1"]
+
+  async def test_counts_a_switched_on_mirror_card_account_as_no_account_to_sync(self, h: Harness) -> None:
+    await h.connection(
+      accounts_data=[
+        {"uid": "acc-1", "currency": "SEK", "enabled": False, "iban": "SE1"},
+        {"uid": "card", "currency": "SEK", "enabled": True, "name": "BOKIO_Debit_Business"},
+      ]
+    )
+    assert matches(await h.run(), {"ok": False, "code": "BANK_SYNC_NO_ACCOUNTS"})
+    assert h.sync_calls == []
 
   async def test_answers_retryable_and_leaves_the_row_alone_when_the_connector_hop_fails(self, h: Harness) -> None:
     await h.connection(status="error", error_message="old")

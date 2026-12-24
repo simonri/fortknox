@@ -5,14 +5,17 @@ proposal's shape and its pure readers, ported ahead whole; the proposal itself r
 """
 
 from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
 from typing import Literal, NotRequired, TypedDict
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
 from api.common.port_stub import PortStub
+from api.models.bookkeeping import FiscalPeriod
 from api.money import round_ore
 from api.reports.period_dates import PeriodType
 from api.reports.vat_settlement_match import PeriodVatBalance
@@ -116,3 +119,32 @@ async def build_vat_settlement_proposal(
 ) -> VatSettlementProposal:
   """buildVatSettlementProposal: the period's momsredovisning as the momsdeklaration page proposes it."""
   raise PortStub("src/lib/reports/vat-settlement.ts:buildVatSettlementProposal")
+
+
+class PeriodRange(TypedDict):
+  type: PeriodType
+  start: str
+  end: str
+
+
+async def vat_period_holding(session: AsyncSession, company_id: UUID | str, period_type: PeriodType, day: str) -> PeriodRange:
+  """vatPeriodHolding: the momsperiod of the same cadence that holds a date: its calendar month or quarter, or for helårsmoms the
+  räkenskapsår (the fiscal period covering it, the calendar year when none does). Ported ahead by vat.api.02
+  (api.vat.voucher_vat_impact)."""
+  from api.vat.filing_record import vat_filing_period_range
+
+  if period_type == "yearly":
+    held = date.fromisoformat(day)
+    year_of_date = (
+      await session.execute(
+        select(FiscalPeriod.period_start, FiscalPeriod.period_end)
+        .where(FiscalPeriod.company_id == UUID(str(company_id)), FiscalPeriod.period_start <= held, FiscalPeriod.period_end >= held)
+        .limit(1)
+      )
+    ).one_or_none()
+    if year_of_date is not None:
+      return {"type": period_type, "start": year_of_date.period_start.isoformat(), "end": year_of_date.period_end.isoformat()}
+  month = int(day[5:7])
+  period = month if period_type == "monthly" else (month + 2) // 3 if period_type == "quarterly" else 1
+  span = vat_filing_period_range(period_type, int(day[:4]), period, 12)
+  return {"type": period_type, "start": span["start"], "end": span["end"]}

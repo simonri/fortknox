@@ -23,10 +23,17 @@ import {
 } from "@fortknox/ui/components/dialog";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { CheckCircle, Loader2, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
+import { useBankSwitchCampaign } from "@/components/bank-feed/use-bank-switch-campaign";
+import { useOpenPaymentsAvailability } from "@/components/bank-feed/use-open-payments-availability";
 import { UpgradeNote } from "@/components/billing/UpgradeNote";
+import {
+  ArrowUpTrayIcon,
+  CheckCircleIcon,
+  SpinnerIcon,
+} from "@/components/icons";
 import {
   SettingsGroup,
   SettingsRow,
@@ -34,20 +41,36 @@ import {
   SettingsRowNote,
   SettingsSeg,
 } from "@/components/settings/SettingsRows";
+import { useBankLedgerSuggestionNotice } from "@/components/transactions/BankLedgerSuggestionNotice";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useCapability, useCompany } from "@/contexts/CompanyContext";
+import { isSelfHosted } from "@/lib/analytics/enabled";
+import {
+  enableBankingOffers,
+  enableBankingWayOn,
+} from "@/lib/bank-feed/bank-coverage";
+import { BANK_FILE_IMPORT_PATH } from "@/lib/bank-feed/switch-link";
 import { hasSelectableAccounts } from "@/lib/banking/claimed-accounts";
 import {
   buildPageAttentionSentence,
+  nextScheduledSyncFrom,
+  type SunsetPath,
+  type SyncPauseReason,
   selectPageAttention,
   sortConnectionsByPrecedence,
 } from "@/lib/banking/connection-state";
 import { sameBankWarning } from "@/lib/banking/connection-warning";
 import {
+  describeEmptySync,
+  describeOtherCurrency,
+} from "@/lib/banking/empty-sync-text";
+import {
   fetchBankConnectionCompany,
-  fetchBankConnections,
+  fetchEnableBankingConnections,
   fetchUserCompanyConnections,
 } from "@/lib/banking/panel-reads";
 import { CAPABILITY } from "@/lib/entitlements/keys";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
@@ -74,6 +97,7 @@ interface ReusableSessionOffer {
  */
 export default function BankingSettingsPanel() {
   const { toast } = useToast();
+  const { canWrite, lockedTitle } = useViewerLock();
   const router = useAppRouter();
   // The OAuth callback lands here with ?select_accounts=<id> once a bank is
   // successfully connected. Read via useSearchParams (SSR/hydration-safe) so
@@ -143,6 +167,57 @@ export default function BankingSettingsPanel() {
   // Must match STALE_THRESHOLD_MS in extensions/general/enable-banking/index.ts
   const PENDING_LOCK_MS = 30 * 1000;
 
+  // The switch campaign (lib/bank-feed/switch-campaign.ts) as the server
+  // computed it for this company. Once its deadline has passed the Enable
+  // Banking feed is over: every row here gets the sunset state, offering the
+  // switch where Open Payments reaches the bank and the file import where it
+  // does not (the campaign's list, lib/bank-feed/bank-coverage.ts). Only
+  // where the campaign applies (the door is open, so the switch can be
+  // made): elsewhere nothing changes.
+  const switchCampaign = useBankSwitchCampaign();
+  const campaignApplies = Boolean(switchCampaign.progress?.company);
+  const sunsetActive = Boolean(
+    switchCampaign.progress?.campaign.passed && campaignApplies,
+  );
+  const sunsetFor = (connection: {
+    bank_name: string | null;
+  }): SunsetPath | null =>
+    sunsetActive
+      ? enableBankingWayOn(connection.bank_name, campaignApplies)
+      : null;
+  // Once the switch campaign is on, Enable Banking takes no new connection,
+  // renewal or reuse (lib/bank-feed/switch-campaign.ts
+  // enableBankingClosedToNew; the routes refuse them too). The connect-new
+  // surface and the reuse offer give way to one line saying where a bank
+  // goes now. A row whose consent has run out or is about to offers that way
+  // on instead of a renewal (the switch where it can be made, the file import
+  // elsewhere), and no row starts a login there: a new attempt or a renewed
+  // login would only be refused.
+  const ebClosedToNew = Boolean(switchCampaign.progress?.campaign.on);
+  const renewalClosedFor = (connection: {
+    bank_name: string | null;
+  }): SunsetPath | null =>
+    ebClosedToNew
+      ? enableBankingWayOn(connection.bank_name, campaignApplies)
+      : null;
+  // No bank_sync capability (a trial that ended, no subscription; self-hosted,
+  // no connector key): the sync cron skips the company and Synka is refused,
+  // so every row and the page's sentence say why instead of "kör Synka".
+  const syncPause: SyncPauseReason | null = hasBankSync
+    ? null
+    : isSelfHosted()
+      ? "connector_key"
+      : "subscription";
+
+  // Where Open Payments reads the company's bank, a new connection goes
+  // through its Koppla bank (crm#1363): this list then offers only the banks
+  // Open Payments does not reach, the ones its "not reached" line sends here.
+  // A bank it reaches connected here instead lands on the feed that ends,
+  // and has to be switched again.
+  const openPayments = useOpenPaymentsAvailability();
+  const offeredBank = enableBankingOffers(openPayments.status === "available");
+  const t = useTranslations("settings_banking");
+
   useEffect(() => {
     fetchConnections();
     return () => {
@@ -156,6 +231,20 @@ export default function BankingSettingsPanel() {
   const fetchConnectionsRef = useRef(fetchConnections);
   useEffect(() => {
     fetchConnectionsRef.current = fetchConnections;
+  });
+
+  // A bank account that books on another ledger account than the books say
+  // (crm#1066), with the button that changes it; null when there is none.
+  // Rendered below only when no connection needs the page's one attention
+  // sentence more: a connection that does not sync comes first.
+  const refetchConnections = useCallback(
+    () => void fetchConnectionsRef.current(),
+    [],
+  );
+  const ledgerSuggestionNotice = useBankLedgerSuggestionNotice({
+    onApplied: refetchConnections,
+    onBankSettings: true,
+    className: "px-1 pt-6 leading-relaxed",
   });
 
   // Safety net for completion signals that never reach this tab: a mobile
@@ -240,7 +329,10 @@ export default function BankingSettingsPanel() {
         return;
       }
 
-      const { data: connections, error } = await fetchBankConnections();
+      // This panel's actions all go to Enable Banking; an Open Payments
+      // connection is listed and handled by its own section instead.
+      const { data: connections, error } =
+        await fetchEnableBankingConnections();
 
       if (error) {
         // Surface the failure instead of rendering an empty panel: an empty
@@ -363,7 +455,9 @@ export default function BankingSettingsPanel() {
       if (!response.ok) {
         toast({
           title: "Kunde inte återanvända anslutningen",
-          description: result?.error || "Försök igen om en stund.",
+          description: getErrorMessage(result, {
+            fallback: "Försök igen om en stund.",
+          }),
           variant: "destructive",
         });
         return;
@@ -439,13 +533,6 @@ export default function BankingSettingsPanel() {
     setConnectingBankName(bank.name);
 
     try {
-      console.log("[enable-banking] Initiating bank connection", {
-        bankName: bank.name,
-        bankCountry: bank.country,
-        psuTypeOverride,
-        forceNew,
-      });
-
       const body: Record<string, string | boolean> = {
         aspsp_name: bank.name,
         aspsp_country: bank.country,
@@ -492,13 +579,9 @@ export default function BankingSettingsPanel() {
           error: data.error,
           bankName: bank.name,
         });
-        throw new Error(data.error);
+        throw new Error(getErrorMessage(data));
       }
 
-      console.log("[enable-banking] Redirecting to bank authorization", {
-        connectionId: data.connection_id,
-        hasAuthUrl: !!data.authorization_url,
-      });
       window.location.href = data.authorization_url;
     } catch (error) {
       console.error("[enable-banking] Connect flow failed", {
@@ -567,7 +650,7 @@ export default function BankingSettingsPanel() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error);
+        throw new Error(getErrorMessage(data));
       }
 
       window.location.href = data.authorization_url;
@@ -601,8 +684,6 @@ export default function BankingSettingsPanel() {
     const timeout = setTimeout(() => controller.abort(), 180_000);
 
     try {
-      console.log("[enable-banking] Starting sync", { connectionId });
-
       const response = await apiFetch("/extensions/ext/enable-banking/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -619,31 +700,54 @@ export default function BankingSettingsPanel() {
           error: data.error,
           connectionId,
         });
-        // Routes answer with either a plain string or the canonical envelope
-        // ({ error: { code, message } }); the envelope's message is Swedish.
-        const message =
-          typeof data.error === "string" ? data.error : data.error?.message;
-        throw new Error(message || "Synkronisering misslyckades");
+        throw new Error(
+          getErrorMessage(data, { fallback: "Synkronisering misslyckades" }),
+        );
       }
-
-      console.log("[enable-banking] Sync completed", {
-        connectionId,
-        imported: data.imported,
-        duplicates: data.duplicates,
-      });
 
       // A bank that refused the requested window answered a narrower one:
       // say from which date the sync is complete instead of presenting a
-      // truncated history as a full one (#2202).
+      // truncated history as a full one (#2202). A bank that had not handed
+      // out every page is no finished sync either (PH 195).
+      // A sync that brought in nothing says why: the bank's entries are not
+      // booked yet, or the bank sent none at all (PH 221). "0 nya" next to a
+      // fresh balance read as a connection that only reads the balance.
+      const emptyText = data.incomplete
+        ? null
+        : describeEmptySync({
+            imported: data.imported,
+            duplicates: data.duplicates,
+            notBooked: data.not_booked,
+            otherCurrency: data.other_currency,
+          });
+      // Rows set aside as another currency than the account's are named even
+      // when others came in: otherwise they are missing without a word (crm#1767).
+      const otherCurrencyText =
+        data.incomplete || emptyText !== null
+          ? null
+          : describeOtherCurrency(data.other_currency);
       toast({
-        title: "Synkronisering klar",
-        description:
-          data.history_narrowed && data.history_from
+        title: data.incomplete
+          ? "Synkroniseringen blev inte klar"
+          : "Synkronisering klar",
+        description: data.incomplete
+          ? `${data.imported} nya transaktioner importerade, men banken lämnade inte ut alla sidor. Försök igen senare, eller importera kontoutdraget som bankfil.`
+          : data.history_narrowed && data.history_from
             ? `${data.imported} nya transaktioner importerade. Banken lämnade bara ut historik från ${data.history_from}.`
-            : `${data.imported} nya transaktioner importerade`,
+            : (emptyText ??
+              [
+                `${data.imported} nya transaktioner importerade`,
+                otherCurrencyText,
+              ]
+                .filter(Boolean)
+                .join(". ")),
       });
 
-      setShowCsvFallback(false);
+      setShowCsvFallback(
+        data.incomplete === true ||
+          emptyText !== null ||
+          otherCurrencyText !== null,
+      );
       notifyBankSyncUpdated();
       fetchConnections();
     } catch (error) {
@@ -720,8 +824,6 @@ export default function BankingSettingsPanel() {
     if (!ok) return;
 
     try {
-      console.log("[enable-banking] Disconnecting bank", { connectionId });
-
       const response = await apiFetch(
         "/extensions/ext/enable-banking/disconnect",
         {
@@ -739,10 +841,11 @@ export default function BankingSettingsPanel() {
           error: data.error,
           connectionId,
         });
-        throw new Error(data.error || "Disconnect failed");
+        throw new Error(
+          getErrorMessage(data, { fallback: "Disconnect failed" }),
+        );
       }
 
-      console.log("[enable-banking] Bank disconnected", { connectionId });
       toast(
         neverCompleted
           ? {
@@ -782,11 +885,11 @@ export default function BankingSettingsPanel() {
       return (
         <div className="flex h-32 flex-col items-center justify-center gap-3">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <CheckCircle className="h-4 w-4 text-success" />
+            <CheckCircleIcon className="h-4 w-4 text-success" />
             <span>Banken är ansluten</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <SpinnerIcon className="h-4 w-4 animate-spin" />
             <span>Hämtar dina konton…</span>
           </div>
         </div>
@@ -813,14 +916,10 @@ export default function BankingSettingsPanel() {
           anslutningar och transaktioner är oförändrade.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fetchConnections()}
-          >
+          <Button variant="outline" onClick={() => fetchConnections()}>
             Försök igen
           </Button>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" asChild>
             <Link href="/import?mode=bank">Importera bankfil istället</Link>
           </Button>
         </div>
@@ -833,7 +932,14 @@ export default function BankingSettingsPanel() {
   // Revoked rows stay hidden, exactly as before.
   const stateNow = Date.now();
   const visibleConnections = sortConnectionsByPrecedence(
-    bankConnections.filter((c) => c.status !== "revoked"),
+    bankConnections
+      .filter((c) => c.status !== "revoked")
+      .map((c) => ({
+        ...c,
+        sunset: sunsetFor(c),
+        paused: syncPause,
+        renewal_closed: renewalClosedFor(c),
+      })),
     stateNow,
   );
   const hasVisibleConnections = visibleConnections.length > 0;
@@ -842,7 +948,8 @@ export default function BankingSettingsPanel() {
   const pageAttention = selectPageAttention(visibleConnections, stateNow);
   // With zero connections the bank list IS the page; with any connection it
   // collapses behind one button.
-  const connectNewExpanded = connectNewOpen || !hasVisibleConnections;
+  const connectNewExpanded =
+    !ebClosedToNew && (connectNewOpen || !hasVisibleConnections);
 
   const pickerConnection = pickerConnectionId
     ? bankConnections.find((c) => c.id === pickerConnectionId)
@@ -864,7 +971,7 @@ export default function BankingSettingsPanel() {
           if (!open) setSameBankIntercept(null);
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent size="confirm">
           <DialogHeader>
             <DialogTitle data-ph-mask="">
               Du har redan en koppling till {sameBankIntercept?.bank.name}
@@ -916,10 +1023,19 @@ export default function BankingSettingsPanel() {
           bankName={pickerConnection.bank_name}
           accounts={pickerAccounts}
           isInitialSelection={pickerConnection.status === "pending_selection"}
-          onReauthorize={() => {
-            setPickerConnectionId(null);
-            handleRetryConnect(pickerConnection);
-          }}
+          newAccountsSyncFrom={
+            hasBankSync
+              ? nextScheduledSyncFrom(pickerConnection, stateNow)
+              : null
+          }
+          onReauthorize={
+            ebClosedToNew
+              ? undefined
+              : () => {
+                  setPickerConnectionId(null);
+                  handleRetryConnect(pickerConnection);
+                }
+          }
           onSaved={() => {
             // Sync stopped on a stale account selection: the save is the fix,
             // so sync right away instead of leaving the row saying it stopped
@@ -939,7 +1055,7 @@ export default function BankingSettingsPanel() {
       {/* The callback landed on a connection owned by another of the user's
           companies: one ochre line naming where it went (convention 6). */}
       {pickerCompanyMismatch && (
-        <p className="px-1 pt-6 text-[12.5px] leading-relaxed text-attn">
+        <p className="px-1 pt-6 text-xs leading-relaxed text-attn">
           Bankanslutningen slutfördes för {pickerCompanyMismatch}, inte för det
           bolag som är aktivt nu. Byt till {pickerCompanyMismatch} för att välja
           vilka konton som ska synka.
@@ -950,8 +1066,8 @@ export default function BankingSettingsPanel() {
           kept visible as a compact line instead of a boxed strip. */}
       {showCsvFallback && (
         <div className="flex items-start gap-2 px-1 pt-6">
-          <Upload className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+          <ArrowUpTrayIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <p className="text-xs leading-relaxed text-muted-foreground">
             Har du problem med bankanslutningen? Du kan{" "}
             <Link
               href="/import?mode=bank"
@@ -967,10 +1083,12 @@ export default function BankingSettingsPanel() {
       {/* The page's one attention sentence: the worst connection state, or
           nothing (convention 6). The rows themselves stay quiet. */}
       {pageAttention && (
-        <p className="px-1 pt-6 text-[12.5px] leading-relaxed text-attn">
+        <p className="px-1 pt-6 text-xs leading-relaxed text-attn">
           {buildPageAttentionSentence(pageAttention, stateNow)}
         </p>
       )}
+
+      {!pageAttention && !pickerCompanyMismatch && ledgerSuggestionNotice}
 
       {/* All connections in one group, worst state first. Each row carries
           its own state badge and exactly one primary action. */}
@@ -980,10 +1098,13 @@ export default function BankingSettingsPanel() {
             <BankConnectionStatus
               key={connection.id}
               connection={connection}
+              sunset={connection.sunset}
+              paused={connection.paused}
+              renewalClosed={connection.renewal_closed}
               onSync={handleSyncTransactions}
               onDisconnect={handleDisconnectBank}
               onReconnect={handleReconnect}
-              onRetry={handleRetryConnect}
+              onRetry={ebClosedToNew ? undefined : handleRetryConnect}
               onManageAccounts={(connectionId) =>
                 setPickerConnectionId(connectionId)
               }
@@ -1046,10 +1167,10 @@ export default function BankingSettingsPanel() {
               </SettingsRowNote>
               <SettingsRowEnd>
                 <Button
-                  variant="secondary"
-                  size="sm"
+                  variant="outline"
                   onClick={() => handleReuseConnection(offer)}
-                  disabled={!!attachingConnectionId}
+                  disabled={!canWrite || !!attachingConnectionId}
+                  title={lockedTitle}
                   loading={attachingConnectionId === offer.connection_id}
                 >
                   {attachingConnectionId === offer.connection_id
@@ -1065,18 +1186,37 @@ export default function BankingSettingsPanel() {
       {/* Connect new bank. Collapsed behind one outline button whenever the
           company already has a connection (renewing the existing row is the
           primary path); the full group is the page's main content only when
-          nothing is connected yet. Non-payers keep seeing the group
-          (conversion surface) but the bank list is replaced by an upgrade
+          nothing is connected yet. Companies without the capability still see
+          the group, but the bank list is replaced by an upgrade
           note: the server gate would 403 the connect anyway. The former "Om
           bankintegration (PSD2)" card lives on as group-level help. */}
-      {!connectNewExpanded ? (
+      {ebClosedToNew ? (
+        <p className="px-1 pt-8 text-xs leading-relaxed text-muted-foreground">
+          {openPayments.status === "available"
+            ? t("eb_closed_to_new", {
+                button: t("op_connect_button"),
+                group: t("op_group"),
+              })
+            : t("eb_closed_to_new_file")}{" "}
+          <Link
+            href={BANK_FILE_IMPORT_PATH}
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            {t("eb_closed_to_new_import")}
+          </Link>
+        </p>
+      ) : !connectNewExpanded ? (
         <div className="px-1 pt-8">
           <Button
             variant="outline"
-            size="sm"
             onClick={() => setConnectNewOpen(true)}
+            disabled={!canWrite}
+            title={lockedTitle}
           >
-            Anslut en bank till
+            {/* While the BankID connection is open to the company this list
+                holds only the banks it does not reach: the label says so,
+                so it never reads as the way to add any other bank. */}
+            {offeredBank ? t("eb_connect_open") : "Anslut en bank till"}
           </Button>
         </div>
       ) : (
@@ -1126,11 +1266,19 @@ export default function BankingSettingsPanel() {
                 />
               </SettingsRow>
               <div className="px-1 pt-4">
+                {offeredBank && (
+                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+                    {t("eb_only_uncovered", {
+                      button: t("op_connect_button"),
+                      group: t("op_group"),
+                    })}
+                  </p>
+                )}
                 {/* Name the company on the surface itself, not only in the help
                   popover: the bank login that follows says nothing about which
                   set of books the accounts will land in. */}
                 {company?.name && (
-                  <p className="mb-3 text-[12.5px] leading-relaxed text-muted-foreground">
+                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
                     Anslutningen görs för{" "}
                     <span className="font-medium text-foreground">
                       {company.name}
@@ -1139,7 +1287,11 @@ export default function BankingSettingsPanel() {
                   </p>
                 )}
                 <BankSelector
-                  onConnect={(bank) => handleConnectBank(bank, psuType)}
+                  offered={offeredBank}
+                  // A ?bank= deep link starts nothing for a read-only member.
+                  onConnect={(bank) =>
+                    canWrite ? handleConnectBank(bank, psuType) : undefined
+                  }
                   onPsuTypeDetected={setPsuType}
                   isConnecting={isConnecting}
                   connectingBankName={connectingBankName}

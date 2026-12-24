@@ -431,11 +431,11 @@ def test_match_payment_plan(parity_fixture, assert_parity, monkeypatch: pytest.M
 
   monkeypatch.setattr(match_payment_plan.riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
 
-  def run(rates: dict[str, Any], transaction: dict[str, Any], invoice: dict[str, Any]) -> dict[str, Any]:
+  def run(rates: dict[str, Any], transaction: dict[str, Any], invoice: dict[str, Any], opts: dict[str, Any] | None = None) -> dict[str, Any]:
     state.update(rates=rates, asked_for=None)
     loop = asyncio.new_event_loop()
     try:
-      result = loop.run_until_complete(match_payment_plan.plan_transaction_invoice_match(None, transaction, invoice))  # type: ignore[arg-type]
+      result = loop.run_until_complete(match_payment_plan.plan_transaction_invoice_match(None, transaction, invoice, opts))  # type: ignore[arg-type]
     finally:
       loop.close()
     return {"result": _wire(result), "rateAskedFor": state["asked_for"]}

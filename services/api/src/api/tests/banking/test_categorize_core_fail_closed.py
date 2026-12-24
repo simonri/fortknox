@@ -1,4 +1,4 @@
-"""Port of src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts (4): categorize_matched_transaction fails
+"""Port of src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts (5): categorize_matched_transaction fails
 closed on the engine's null return (#1947) and pre-checks a private marking in a locked period (#1661).
 
 On a null entry NOTHING is written (no transactions update, no counterparty template, no event) and the caller gets a
@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from api.tests.banking.categorize_core_world import Core, core, mute_propagation, set_settings, tx
+from api.tests.banking.categorize_core_world import Core, core, missing_sek_value_error, mute_propagation, set_settings, tx
 from api.tests.banking.conftest import fetch_row
 from api.tests.ledger.conftest import insert_period
 from api.transactions.categorize_core import categorize_matched_transaction
@@ -93,3 +93,21 @@ async def test_keeps_period_locked_for_a_business_categorization_in_the_same_per
 
   assert result["status"] == 400
   assert result["errorCode"] == "PERIOD_LOCKED"
+
+
+async def test_a_foreign_row_without_a_sek_value_is_refused_with_tx_missing_sek_value_and_writes_nothing(world: Core) -> None:
+  # Agent feedback seq 887729: a coded 400, not a rethrow the approval executor would turn into an uncoded one.
+  await world.session.execute(text("UPDATE fiscal_periods SET is_closed = false WHERE company_id = :c"), {"c": world.company})
+  world.period_lock = {"locked": False}
+  world.entry = missing_sek_value_error()
+  tx_id = await tx(world.session, world.company, world.user, amount=-200, currency="CAD", tx_date=date(2024, 11, 15), description="PROGRAMVARA AB")
+
+  result = dict(await categorize_matched_transaction(world.session, world.user.id, world.company, tx_id, {"category": "private"}))
+
+  assert result["status"] == 400
+  assert result["errorCode"] == "TX_MISSING_SEK_VALUE"
+  assert "saknar SEK-belopp och växelkurs" in result["error"]
+  assert "data" not in result
+  await unwritten(world, tx_id)
+  assert world.upserts == []
+  assert world.reversed == []

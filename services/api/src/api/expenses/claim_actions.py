@@ -31,8 +31,7 @@ from api.invoices.service import OperationOutcome
 from api.money import round_ore, sum_ore, to_double
 from api.public_v1 import service as v1
 from api.salary import service as salary
-from api.transactions.is_booked import has_bank_line_junction_row
-from api.transactions.link_journal_entry import has_live_journal_entry_link
+from api.transactions.is_booked import has_bank_line_junction_row, has_live_journal_entry_link
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 _CASH_ACCOUNT = js_re(r"^19\d{2}$")

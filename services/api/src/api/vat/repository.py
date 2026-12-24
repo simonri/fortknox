@@ -1,21 +1,26 @@
 """Database access of the VAT module."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import insert, or_, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.auth import Profile
+from api.models.banking import Transaction
 from api.models.bookkeeping import FiscalPeriod, JournalEntry
-from api.models.parties import Customer
+from api.models.ledger import Account
+from api.models.parties import Customer, Supplier
 from api.models.platform import KontantmetodCutoffEntry
+from api.models.purchasing import SupplierInvoice
 from api.models.tax import Deadline
 from api.models.tenancy import CompanySettings
-from api.models.vat import VatCheckReview
+from api.models.vat import VatCheckReview, VatMomsredovisningMark
 from api.vat.filing_record import VAT_FILING_DEADLINE_TYPES
 
 # The columns every filing query answers (DeadlineRow).
@@ -225,5 +230,129 @@ class KontantmetodCutoffFactsRepository:
         JournalEntry.entry_date >= date.fromisoformat(start),
         JournalEntry.entry_date <= date.fromisoformat(end),
       )
+    )
+    return (await self.session.execute(statement)).mappings().all()
+
+
+class VoucherVatImpactRepository:
+  """What the momsdeklaration effect of a staged voucher asks of the company."""
+
+  def __init__(self, session: AsyncSession, company_id: UUID | str) -> None:
+    self.session = session
+    self.company_id = UUID(str(company_id))
+
+  async def get_vat_settings(self) -> RowMapping | None:
+    statement = select(CompanySettings.vat_registered, CompanySettings.moms_period).where(CompanySettings.company_id == self.company_id)
+    return (await self.session.execute(statement)).mappings().one_or_none()
+
+
+class VatMomsredovisningMarkRepository:
+  """vat_momsredovisning_marks (append-only, the latest row per verifikat wins) and the verifikat they name."""
+
+  def __init__(self, session: AsyncSession, company_id: UUID | str) -> None:
+    self.session = session
+    self.company_id = UUID(str(company_id))
+
+  async def latest_action(self, journal_entry_id: UUID | str) -> str | None:
+    statement = (
+      select(VatMomsredovisningMark.action)
+      .where(VatMomsredovisningMark.company_id == self.company_id, VatMomsredovisningMark.journal_entry_id == UUID(str(journal_entry_id)))
+      .order_by(VatMomsredovisningMark.created_at.desc(), VatMomsredovisningMark.id.desc())
+      .limit(1)
+    )
+    return (await self.session.execute(statement)).scalar_one_or_none()
+
+  async def list_marked_entries(self, start: str, end: str) -> Sequence[RowMapping]:
+    """The posted verifikat of the period whose latest row is not_momsredovisning, oldest first."""
+    latest = (
+      select(VatMomsredovisningMark.journal_entry_id, VatMomsredovisningMark.action)
+      .where(VatMomsredovisningMark.company_id == self.company_id)
+      .ext(distinct_on(VatMomsredovisningMark.journal_entry_id))
+      .order_by(VatMomsredovisningMark.journal_entry_id, VatMomsredovisningMark.created_at.desc(), VatMomsredovisningMark.id.desc())
+      .subquery()
+    )
+    statement = (
+      select(JournalEntry.id, JournalEntry.voucher_series, JournalEntry.voucher_number, JournalEntry.entry_date)
+      .join(latest, latest.c.journal_entry_id == JournalEntry.id)
+      .where(
+        JournalEntry.company_id == self.company_id,
+        latest.c.action == "not_momsredovisning",
+        JournalEntry.status == "posted",
+        JournalEntry.entry_date >= date.fromisoformat(start),
+        JournalEntry.entry_date <= date.fromisoformat(end),
+      )
+      .order_by(JournalEntry.entry_date)
+    )
+    return (await self.session.execute(statement)).mappings().all()
+
+  async def get_entry(self, journal_entry_id: UUID | str) -> RowMapping | None:
+    statement = select(
+      JournalEntry.id,
+      JournalEntry.status,
+      JournalEntry.source_type,
+      JournalEntry.entry_date,
+      JournalEntry.reverses_id,
+      JournalEntry.voucher_series,
+      JournalEntry.voucher_number,
+      JournalEntry.description,
+    ).where(JournalEntry.id == UUID(str(journal_entry_id)), JournalEntry.company_id == self.company_id)
+    return (await self.session.execute(statement)).mappings().one_or_none()
+
+  async def insert(self, journal_entry_id: UUID | str, action: str, actor: UUID | str) -> None:
+    await self.session.execute(
+      insert(VatMomsredovisningMark).values(company_id=self.company_id, journal_entry_id=UUID(str(journal_entry_id)), action=action, actor=UUID(str(actor)))
+    )
+
+
+class OssAccountRepository:
+  """The kontoplan rows that name an OSS country."""
+
+  def __init__(self, session: AsyncSession, company_id: UUID | str) -> None:
+    self.session = session
+    self.company_id = UUID(str(company_id))
+
+  async def list_accounts(self, account_numbers: Sequence[str]) -> Sequence[RowMapping]:
+    statement = select(
+      Account.account_number,
+      Account.account_name,
+      Account.default_vat_treatment,
+      Account.oss_country,
+      Account.oss_vat_rate,
+    ).where(Account.company_id == self.company_id, Account.account_number.in_(account_numbers))
+    async with self.session.begin_nested():
+      return (await self.session.execute(statement)).mappings().all()
+
+  async def set_country(self, account_number: str, country: str | None, vat_rate: Decimal | None) -> None:
+    statement = (
+      update(Account).where(Account.company_id == self.company_id, Account.account_number == account_number).values(oss_country=country, oss_vat_rate=vat_rate)
+    )
+    async with self.session.begin_nested():
+      await self.session.execute(statement)
+
+
+class RcBasisSourceRepository:
+  """Who sold what a verifikat with reverse-charge VAT books: its source, the bank row and the supplier card behind it."""
+
+  def __init__(self, session: AsyncSession, company_id: UUID | str) -> None:
+    self.session = session
+    self.company_id = UUID(str(company_id))
+
+  async def list_entry_sources(self, entry_ids: Collection[UUID | str]) -> Sequence[RowMapping]:
+    statement = select(JournalEntry.id, JournalEntry.description, JournalEntry.source_type, JournalEntry.source_id).where(
+      JournalEntry.company_id == self.company_id, JournalEntry.id.in_([UUID(str(entry_id)) for entry_id in entry_ids])
+    )
+    return (await self.session.execute(statement)).mappings().all()
+
+  async def list_bank_texts(self, transaction_ids: Collection[UUID]) -> Sequence[RowMapping]:
+    statement = select(Transaction.id, Transaction.merchant_name, Transaction.description, Transaction.original_description).where(
+      Transaction.company_id == self.company_id, Transaction.id.in_(transaction_ids)
+    )
+    return (await self.session.execute(statement)).mappings().all()
+
+  async def list_supplier_cards(self, supplier_invoice_ids: Collection[UUID]) -> Sequence[RowMapping]:
+    statement = (
+      select(SupplierInvoice.id, Supplier.country, Supplier.vat_number, Supplier.supplier_type)
+      .join(Supplier, Supplier.id == SupplierInvoice.supplier_id)
+      .where(SupplierInvoice.company_id == self.company_id, SupplierInvoice.id.in_(supplier_invoice_ids))
     )
     return (await self.session.execute(statement)).mappings().all()

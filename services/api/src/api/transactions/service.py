@@ -2,14 +2,16 @@
 
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
-from api.transactions import inbox_underlag, unbooked, underlag_read
+from api.transactions import bank_feed_switch_campaign, inbox_underlag, unbooked, underlag_read
+from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR as OPEN_PAYMENTS_AGGREGATOR
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
-from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
+from api.transactions.is_booked import has_live_journal_entry_link as has_live_journal_entry_link
 from api.transactions.payments.swish import is_valid_swish as is_valid_swish
 from api.transactions.payments.swish import normalise_swish as normalise_swish
 
@@ -85,9 +87,9 @@ async def transactions_without_documents(session: Any, company_id: Any, since: d
 async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, from_date: str | None = None, to_date: str | None = None) -> dict[str, int]:
   """src/lib/transactions/unbooked.ts countUnbookedBankTransactions: the company's bank transactions (inside the
   inclusive date range on transactions.date) that still owe a verifikation, as {total, untriaged, business_unbooked}.
-  untriaged: is_business IS NULL and not is_ignored; business_unbooked: is_business true, not ignored, and anchored to
-  no verifikat (journal_entry_id, transaction_voucher_links, invoice_payments, supplier_invoice_payments). Raises on
-  any query failure, so a caller can fail closed (api.transactions.unbooked, banking.api.09)."""
+  untriaged: is_business IS NULL; business_unbooked: is_business true; both among open_bank_rows (neither ignored nor
+  private, and anchored to no live verifikat). Raises on any query failure, so a caller can fail closed
+  (api.transactions.unbooked)."""
   return dict(await unbooked.count_unbooked_bank_transactions(session, company_id, from_date=from_date, to_date=to_date))
 
 
@@ -119,54 +121,52 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
   return {"released": int(row.released), "dropped": int(row.dropped)}
 
 
-# src/lib/bank-feed/switch-campaign.ts and switch-notifications.ts: the Enable Banking to Open Payments switch campaign
-# (banking.api.12). Stubs (PLAN 4.10) for tenancy.delta.01: the byrå client list's Bankkoppling column and POST
-# /clients/bank-switch/remind. A CompanySwitchState is a dict {state ('done' | 'pending' | 'uncovered'), pending,
-# uncovered ([{connection_id, bank_name}]), open_payments, deadline, days_left, passed, urgent}.
+# src/lib/bank-feed/switch-campaign.ts and switch-notifications.ts: the Enable Banking to Open Payments switch campaign for
+# other modules (the byrå client list's Bankkoppling column and POST /clients/bank-switch/remind). A CompanySwitchState is
+# spelled in api.transactions.bank_feed_switch_campaign.
 
 
 def switch_campaign() -> dict[str, Any]:
   """switchCampaign: the campaign as the environment declares it (OPENPAYMENTS_SWITCH_DEADLINE): {on: True,
   deadline: 'yyyy-MM-dd'} or {on: False, deadline: None}."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchCampaign")
+  return bank_feed_switch_campaign.switch_campaign()
 
 
 def switch_mails_enabled() -> bool:
   """switchMailsEnabled: OPENPAYMENTS_SWITCH_MAILS is 'true'."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchMailsEnabled")
+  return bank_feed_switch_campaign.switch_mails_enabled()
 
 
 def switch_days_left(deadline: str, now: datetime | None = None) -> int:
   """switchDaysLeft: whole Swedish calendar days from today to the deadline; 0 on the day, negative after."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchDaysLeft")
+  return bank_feed_switch_campaign.switch_days_left(deadline, now)
 
 
 async def switch_states_for_companies(session: AsyncSession, company_ids: list[str] | None, *, now: datetime | None = None) -> dict[str, dict[str, Any]]:
   """switchStatesForCompanies: each company's CompanySwitchState (empty while the campaign is off); a company the
   door does not admit is left out, a listed company without live bank rows is 'done' with nothing to switch."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchStatesForCompanies")
+  return await bank_feed_switch_campaign.switch_states_for_companies(session, company_ids, now=now)
 
 
 async def send_byra_nudge(session: AsyncSession, *, company_id: str, state: dict[str, Any] | None, now: datetime | None = None) -> dict[str, Any]:
   """sendByraNudge: a byrå's "Be kunden koppla" for one client, mailed to its owners and admins and logged as
   byra_nudge, refused inside the seven-day cooldown: {outcome ('sent' | 'no_recipient' | 'not_configured' | 'failed' |
   'recently_sent' | 'not_pending'), recipients, last_sent_at}."""
-  raise PortStub("src/lib/bank-feed/switch-notifications.ts:sendByraNudge")
+  from api.transactions import bank_feed_switch_notifications
 
-
-OPEN_PAYMENTS_AGGREGATOR = "open_payments"
-"""src/lib/bank-sync/aggregator.ts OPEN_PAYMENTS_AGGREGATOR (bank_connections.aggregator). An owner value copied for
-events.api.03 (RULINGS 1), pinned by tests/events/test_handlers.py."""
+  return await bank_feed_switch_notifications.send_byra_nudge(session, company_id=company_id, state=state, now=now)
 
 
 async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:
-  """src/lib/bank-feed/service.ts disconnectBankFeedConnection (ctx = {supabase, companyId, userId, log}): the
-  disconnect a person makes (local disconnect, consent ended at the bank, an unended consent named for the daily
-  retry). Answers the OperationOutcome `{ok: True, data}` or `{ok: False, code}`. Stub (PLAN 4.10), needed by
-  events.api.03 (the deleted-company-bank-feeds consumer of company.deleted)."""
-  from api.common.port_stub import PortStub
+  """src/lib/bank-feed/service.ts disconnectBankFeedConnection for a caller without an operation context (the
+  deleted-company-bank-feeds consumer of company.deleted): api.transactions.bank_feed_service's, answered as the
+  OperationOutcome's own keys, `{ok: True, data}` or `{ok: False, code}`."""
+  from api.transactions import bank_feed_service
+  from api.transactions.operation_context import OperationContext
 
-  raise PortStub("src/lib/bank-feed/service.ts:disconnectBankFeedConnection")
+  ctx = OperationContext(session=session, company_id=UUID(str(company_id)), user_id=UUID(str(user_id)), log=structlog.get_logger("bank-feed/service"))
+  outcome = await bank_feed_service.disconnect_bank_feed_connection(ctx, connection_id)
+  return {"ok": True, "data": outcome.data} if outcome.ok else {"ok": False, "code": outcome.code}
 
 
 async def finalize_open_payments_consent(
@@ -178,50 +178,15 @@ async def finalize_open_payments_consent(
   consent_expires: str | None,
   accounts: list[dict[str, Any]],
 ) -> dict[str, Any]:
-  """The finalize_open_payments_consent RPC (20261012120000, db_objects module platform, python_service), called only
-  by src/lib/bank-feed/service.ts (banking.api.12) once Open Payments has granted a consent: stores the accounts on the
-  connection, supersedes older rows of the same bank and answers the receipt `{already_finalized?, accounts?,
-  superseded?: [{id, session_id}]}`. Stub (PLAN 4.10) placed in its caller's module (platform.tests.05's rule); the
-  platform module gate tracks its db_objects row on it."""
-  from api.common.port_stub import PortStub
+  """The finalize_open_payments_consent RPC (api.transactions.bank_feed_finalize)."""
+  from api.transactions import bank_feed_finalize
 
-  raise PortStub("supabase/migrations/20261012120000_open_payments_bank_feed.sql:finalize_open_payments_consent")
+  return await bank_feed_finalize.finalize_open_payments_consent(session, company_id, user_id, connection_id, consent_id, consent_expires, accounts)
 
 
 async def stamp_inbox_items_for_linked_document(
   session: AsyncSession, company_id: Any, document_id: str, journal_entry_id: str, *, expect_inbox_item: bool = True
 ) -> None:
-  """Every not-yet-handled inbox item carrying the document gets the verifikat it was linked to (port of
-  stampInboxItemsForLinkedDocument, src/lib/transactions/inbox-underlag.ts, new upstream in f55bc8614). Behaving stub
-  (PLAN 4.10) placed by documents.delta.01 for POST /documents/{id}/link until banking's delta of inbox-underlag.ts
-  lands. Best effort: the link is committed and is the legally relevant write, so a failure only logs."""
-  import structlog
-
-  log = structlog.get_logger("transactions/inbox-underlag")
-  try:
-    async with session.begin_nested():
-      rows = (
-        await session.execute(
-          text("""
-            UPDATE invoice_inbox_items SET created_journal_entry_id = CAST(CAST(:je AS text) AS uuid)
-            WHERE document_id = CAST(CAST(:d AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)
-              AND created_journal_entry_id IS NULL AND created_supplier_invoice_id IS NULL
-            RETURNING id
-          """),
-          {"je": journal_entry_id, "d": document_id, "c": str(company_id)},
-        )
-      ).all()
-  except Exception as err:
-    log.warning(
-      "Failed to mark inbox item handled after document link (link still committed)",
-      documentId=document_id,
-      journalEntryId=journal_entry_id,
-      error=str(err),
-    )
-    return
-  if not rows and expect_inbox_item:
-    log.warning(
-      "No inbox item stamped after document link: document has no inbox row or it was already claimed",
-      documentId=document_id,
-      journalEntryId=journal_entry_id,
-    )
+  """src/lib/transactions/inbox-underlag.ts stampInboxItemsForLinkedDocument: every not-yet-handled inbox item carrying
+  the document gets the verifikat it was linked to (api.transactions.inbox_underlag). Best effort: a failure only logs."""
+  await inbox_underlag.stamp_inbox_items_for_linked_document(session, company_id, document_id, journal_entry_id, expect_inbox_item=expect_inbox_item)
