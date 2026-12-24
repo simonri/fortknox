@@ -1727,17 +1727,17 @@ files,src/components/bank-feed/flow-steps.ts,done,banking.web.08 part 2: apps/we
 files,src/components/bank-feed/ledger-rows.ts,done,banking.web.08 part 2: apps/web/src/components/bank-feed/ledger-rows.ts; verbatim against the pin
 files,src/components/bank-feed/personal-number.ts,done,banking.web.08 part 2: apps/web/src/components/bank-feed/personal-number.ts; verbatim against the pin
 files,src/components/bank-feed/poll-loop.ts,done,banking.web.08 part 3: apps/web/src/components/bank-feed/poll-loop.ts; verbatim against the pin
-files,src/components/bank-feed/return-link.ts,todo,copied to apps/web/src/components/bank-feed/return-link.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/signatory-client.ts,todo,copied to apps/web/src/components/bank-feed/signatory-client.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/use-bank-connect-controller.ts,todo,copied to apps/web/src/components/bank-feed/use-bank-connect-controller.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/use-bank-connect-flow.ts,todo,copied to apps/web/src/components/bank-feed/use-bank-connect-flow.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/use-bank-feed-failure-text.ts,todo,copied to apps/web/src/components/bank-feed/use-bank-feed-failure-text.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+files,src/components/bank-feed/return-link.ts,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/return-link.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/signatory-client.ts,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/signatory-client.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/use-bank-connect-controller.ts,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-connect-controller.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/use-bank-connect-flow.ts,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-connect-flow.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/use-bank-feed-failure-text.ts,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-feed-failure-text.ts; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 files,src/components/bank-feed/verification-mail.ts,todo,copied to apps/web/src/components/bank-feed/verification-mail.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/steps/AccountsStep.tsx,todo,copied to apps/web/src/components/bank-feed/steps/AccountsStep.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/steps/AffiliatePicker.tsx,todo,copied to apps/web/src/components/bank-feed/steps/AffiliatePicker.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/steps/BankIdStep.tsx,todo,copied to apps/web/src/components/bank-feed/steps/BankIdStep.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/steps/BankPickStep.tsx,todo,copied to apps/web/src/components/bank-feed/steps/BankPickStep.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
-files,src/components/bank-feed/steps/QuietSteps.tsx,todo,copied to apps/web/src/components/bank-feed/steps/QuietSteps.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+files,src/components/bank-feed/steps/AccountsStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/AccountsStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/steps/AffiliatePicker.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/AffiliatePicker.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/steps/BankIdStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/BankIdStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/steps/BankPickStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/BankPickStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
+files,src/components/bank-feed/steps/QuietSteps.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/QuietSteps.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 files,src/components/payments/signing-method.ts,todo,copied to apps/web/src/components/payments/signing-method.ts by banking.web.08 part 1; the check against the pin is open
 stubs,web:apps/web/src/components/bank-feed/OpenPaymentsBankSection.tsx,done,banking.web.08 part 1: ported whole
 stubs,web:apps/web/src/components/bank-feed/BankConnectDialog.tsx,done,banking.web.08 part 1: ported whole
@@ -1763,3 +1763,13 @@ tests,src/components/bank-feed/__tests__/personal-number.test.ts,done,banking.we
 files,src/components/bank-feed/__tests__/poll-loop.test.ts,done,banking.web.08 part 3: apps/web/src/components/bank-feed/poll-loop.test.ts (vitest)
 tests,src/components/bank-feed/__tests__/poll-loop.test.ts,done,banking.web.08 part 3: cases 10/10 (vitest: apps/web/src/components/bank-feed/poll-loop.test.ts)
 chunks,banking.web.08,done,all file rows closed in three parts
+files,src/components/bank-feed/use-bank-connect-resume.ts,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/use-bank-connect-resume.ts; a renewal's read is dropped on leaving the page only, since TanStack's router sees the replaceState; Fortknox-only cases in use-bank-connect-resume.test.tsx (7)"
+files,src/components/bank-feed/__tests__/bank-id-step.test.ts,done,banking.web.09 part 1: apps/web/src/components/bank-feed/steps/bank-id-step.test.ts (vitest)
+tests,src/components/bank-feed/__tests__/bank-id-step.test.ts,done,banking.web.09 part 1: cases 10/10 (vitest: apps/web/src/components/bank-feed/steps/bank-id-step.test.ts)
+files,src/components/bank-feed/__tests__/bank-pick-step.test.ts,done,banking.web.09 part 1: apps/web/src/components/bank-feed/steps/bank-pick-step.test.ts (vitest)
+tests,src/components/bank-feed/__tests__/bank-pick-step.test.ts,done,banking.web.09 part 1: cases 4/4 (vitest: apps/web/src/components/bank-feed/steps/bank-pick-step.test.ts)
+files,src/components/bank-feed/__tests__/return-link.test.ts,done,banking.web.09 part 1: apps/web/src/components/bank-feed/return-link.test.ts (vitest)
+tests,src/components/bank-feed/__tests__/return-link.test.ts,done,banking.web.09 part 1: cases 9/9 (vitest: apps/web/src/components/bank-feed/return-link.test.ts)
+files,src/components/bank-feed/__tests__/signatory-client.test.ts,done,banking.web.09 part 1: apps/web/src/components/bank-feed/signatory-client.test.ts (vitest)
+tests,src/components/bank-feed/__tests__/signatory-client.test.ts,done,banking.web.09 part 1: cases 10/10 (vitest: apps/web/src/components/bank-feed/signatory-client.test.ts)
+stubs,web:apps/web/src/components/bank-feed/use-bank-connect-resume.ts,done,banking.web.09 part 1: ported whole

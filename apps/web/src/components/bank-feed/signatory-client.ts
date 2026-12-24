@@ -1,4 +1,4 @@
-// Port of Accounted's src/components/bank-feed/signatory-client.ts (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/signatory-client.ts (banking.web.09).
 /**
  * The browser side of the signatory page (/koppla/[token]): the token routes
  * under /api/koppla/[token] answer the same shapes as the session routes, so

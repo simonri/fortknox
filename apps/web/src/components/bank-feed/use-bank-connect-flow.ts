@@ -1,6 +1,6 @@
 "use client";
 
-// Port of Accounted's src/components/bank-feed/use-bank-connect-flow.ts (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/use-bank-connect-flow.ts (banking.web.09).
 import { useCallback, useState } from "react";
 import type {
   BankConnectReturnSurface,

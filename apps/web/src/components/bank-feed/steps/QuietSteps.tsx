@@ -2,7 +2,7 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { DialogFooter } from "@fortknox/ui/components/dialog";
-// Port of Accounted's src/components/bank-feed/steps/QuietSteps.tsx (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/steps/QuietSteps.tsx (banking.web.09).
 import { useTranslations } from "use-intl";
 import { VerificationStateText } from "@/components/payments/VerificationStateText";
 import { useFormat } from "@/lib/hooks/use-format";

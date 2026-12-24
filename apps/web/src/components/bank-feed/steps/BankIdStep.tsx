@@ -3,7 +3,7 @@
 import { Button } from "@fortknox/ui/components/button";
 import { DialogFooter } from "@fortknox/ui/components/dialog";
 import { Input } from "@fortknox/ui/components/input";
-// Port of Accounted's src/components/bank-feed/steps/BankIdStep.tsx (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/steps/BankIdStep.tsx (banking.web.09).
 import { useTranslations } from "use-intl";
 import { BankIdChallengeView } from "@/components/bankid/BankIdChallengeView";
 import { BankIdMark } from "@/components/bankid/BankIdMark";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-// Port of Accounted's src/components/bank-feed/use-bank-connect-controller.ts (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/use-bank-connect-controller.ts (banking.web.09).
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useQrCountdown } from "@/components/bankid/use-qr-countdown";

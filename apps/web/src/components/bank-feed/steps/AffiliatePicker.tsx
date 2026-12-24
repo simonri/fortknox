@@ -1,7 +1,7 @@
 "use client";
 
 import { Input } from "@fortknox/ui/components/input";
-// Port of Accounted's src/components/bank-feed/steps/AffiliatePicker.tsx (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/steps/AffiliatePicker.tsx (banking.web.09).
 import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import { CheckIcon, MagnifyingGlassIcon } from "@/components/icons";

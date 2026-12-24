@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-// Port of Accounted's src/components/bank-feed/steps/AccountsStep.tsx (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/steps/AccountsStep.tsx (banking.web.09).
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import { AttnLine } from "@/components/ui/attn-line";

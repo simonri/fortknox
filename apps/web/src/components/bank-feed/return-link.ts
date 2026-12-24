@@ -1,4 +1,4 @@
-// Port of Accounted's src/components/bank-feed/return-link.ts (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
+// Port of Accounted's src/components/bank-feed/return-link.ts (banking.web.09).
 /**
  * Reading the query string a page lands with: the second signatory's
  * reminder link (`?bank_connect=<id>`), the renewal mail's deep link
