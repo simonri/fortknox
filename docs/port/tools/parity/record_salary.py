@@ -13,13 +13,15 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | is_swedish_holiday_iso.expected.json.gz       | src/lib/tax/swedish-holidays.ts#isSwedishHolidayISO          | (the tax stub; the premium test fakes it with this)     |
 | compute_premium_lines.expected.json.gz        | src/lib/salary/shift-premium-engine.ts#computePremiumLines   | api.salary.shift_premium_engine.compute_premium_lines   |
 | mask_personnummer.expected.json.gz            | src/lib/salary/personnummer-format.ts#maskPersonnummer       | api.salary.personnummer.mask_personnummer               |
+| mask_personnummer_in_text.expected.json.gz    | src/lib/salary/personnummer-format.ts#maskPersonnummerInText | api.salary.personnummer.mask_personnummer_in_text       |
 | format_personnummer.expected.json.gz          | src/lib/salary/personnummer-format.ts#formatPersonnummer     | api.salary.personnummer.format_personnummer             |
 | extract_last4.expected.json.gz                | src/lib/salary/personnummer-format.ts#extractLast4           | api.salary.personnummer.extract_last4                   |
 | extract_birth_date.expected.json.gz           | src/lib/salary/personnummer-format.ts#extractBirthDate       | api.salary.personnummer.extract_birth_date              |
 | calculate_age.expected.json.gz                | src/lib/salary/personnummer-format.ts#calculateAge           | api.salary.personnummer.calculate_age                   |
 | calculate_age_at_year_start.expected.json.gz  | src/lib/salary/personnummer-format.ts#calculateAgeAtYearStart| api.salary.personnummer.calculate_age_at_year_start     |
 | expand_personnummer_to_12.expected.json.gz    | src/lib/salary/personnummer-format.ts#expandPersonnummerTo12 | api.salary.personnummer.expand_personnummer_to_12       |
-| get_line_item_account.expected.json.gz        | src/lib/salary/account-mapping.ts#getLineItemAccount         | api.salary.account_mapping.get_line_item_account        |
+| line_item_account.expected.json.gz            | src/lib/salary/account-mapping.ts#lineItemAccount            | api.salary.account_mapping.line_item_account            |
+| split_vacation_liability_change.expected.json.gz | src/lib/salary/account-mapping.ts#splitVacationLiabilityChange | api.salary.account_mapping.split_vacation_liability_change |
 | pain001.expected.json.gz                      | parity:salary_payment_oracle.ts#pain001At (generatePain001)  | api.salary.payment.pain001_generator.generate_pain001   |
 | bg_lb.expected.json.gz                        | parity:salary_payment_oracle.ts#bgLbAt (generateBgLb)        | api.salary.payment.bg_lb_generator.generate_bg_lb       |
 | bg_lb_tax_payment.expected.json.gz            | parity:salary_payment_oracle.ts#bankgiroPaymentBgLbAt        | api.salary.payment.bg_lb_generator.generate_bankgiro_payment_bg_lb |
@@ -27,7 +29,6 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | effective_net_payout.expected.json.gz         | src/lib/salary/payment/effective-net.ts#effectiveNetPayout   | api.salary.payment.effective_net.effective_net_payout_double |
 | resolve_taxable_benefits.expected.json.gz     | src/lib/salary/benefit-payments.ts#resolveTaxableBenefits    | api.salary.benefit_payments.resolve_taxable_benefits    |
 | salary_run_entry_lines.expected.json.gz       | parity:salary_entries_oracle.ts#salaryRunEntryLines          | api.salary.salary_entries.build_salary_run_entry_lines  |
-| ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | agi_xml.expected.json.gz                      | parity:salary_declarations_oracle.ts#agiXmlAt (generateAGIXml) | api.salary.agi.xml_generator.generate_agi_xml         |
 | individuppgifter_snapshot.expected.json.gz    | parity:salary_declarations_oracle.ts#individuppgifterSnapshot | api.salary.agi.xml_generator.build_individuppgifter_snapshot |
 | declared_avgifter_*.expected.json.gz          | src/lib/salary/declared-avgifter.ts (each export)            | api.salary.declared_avgifter                            |
@@ -102,7 +103,6 @@ LINE_ITEM_TYPES = [
   "oresavrundning",
   "correction",
   "other",
-  "unknown_type",
 ]
 PREMIUM_TYPES = ["overtime_50", "overtime_100", "ob_weekday_evening", "ob_weekend", "ob_night", "ob_holiday"]
 HOLIDAY_FROM = date(2025, 12, 1)
@@ -290,6 +290,41 @@ def premium_cases(rng: random.Random, n: int) -> list[list[object]]:
   return out
 
 
+def priced_rule(rng: random.Random, i: int, employee_ids: list[str]) -> dict[str, object]:
+  """A rule in one of the three amount forms (f55bc8614), some valid only part of the date range."""
+  form = rng.choice(["percent_of_hourly", "monthly_divisor", "sek_per_hour"])
+  bounds = sorted((HOLIDAY_FROM + timedelta(days=rng.randint(0, (HOLIDAY_TO - HOLIDAY_FROM).days))).isoformat() for _ in range(2))
+  return {
+    **rule(rng, i, employee_ids),
+    "amount_form": form,
+    "premium_percent": rng.choice([25, 50, 70, 33.3]) if form == "percent_of_hourly" else None,
+    "monthly_divisor": rng.choice([94, 72, 600, 400, 150.5]) if form == "monthly_divisor" else None,
+    "sek_per_hour": rng.choice([25, 62.55, 117.215]) if form == "sek_per_hour" else None,
+    "hourly_divisor": rng.choice([None, 175, 173.33]) if form == "percent_of_hourly" else None,
+    "valid_from": rng.choice([None, bounds[0]]),
+    "valid_to": rng.choice([None, bounds[1]]),
+  }
+
+
+def priced_premium_cases(rng: random.Random, n: int) -> list[list[object]]:
+  employee_ids = ["emp-1", "emp-2", "emp-3"]
+  out: list[list[object]] = []
+  while len(out) < n:
+    full_time = rng.choice([28_000, 35_750, 41_333.33])
+    out.append(
+      [
+        {
+          "employeeId": rng.choice(employee_ids),
+          "baseHourlyRate": rng.choice([150, 187.5, 212.34]),
+          "monthlySalary": rng.choice([None, {"fullTime": full_time, "actual": rng.choice([full_time, full_time / 2])}]),
+          "workedDays": [worked_day(rng) for _ in range(rng.randint(1, 10))],
+          "rules": [priced_rule(rng, i, employee_ids) for i in range(rng.randint(1, 6))],
+        }
+      ]
+    )
+  return out
+
+
 def pnr_corpus(rng: random.Random, n: int) -> list[str]:
   out = ["", "199001011234", "19900101-1234", "900101-1234", "9001011234", "199001611234", "abc", "1990-01-01 12 34", "12345678"]
   while len(out) < n:
@@ -366,21 +401,44 @@ def pain001_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
   nows = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z", "2027-01-01T00:00:00.000Z"]
   while len(out) < n:
-    company = {
+    company: dict[str, object] = {
       "name": rng.choice(["Testbolaget AB", "Åkeri & Söner <AB>", "Bolag \"citat\" AB", "😀 AB"]),
       "orgNumber": rng.choice(["556000-0000", "5560000000", "", "16 556000-0000", "abc"]),
       "iban": rng.choice(["SE4550000000058398257466", "SE45 5000 0000 0583 9825 7466"]),
-      "bic": rng.choice(["HANDSESS", "NDEASESS", "ESSE<SESS"]),
+      "bic": rng.choice(["HANDSESS", "NDEASESS", "ESSE<SESS", "dabasesx xxx", "SWEDSESS"]),
     }
+    if rng.random() < 0.5:
+      company["city"] = rng.choice(["Uppsala", " Malmö ", "  ", "", None, "S:t Olof & Co"])
+    if company["bic"] == "SWEDSESS" and rng.random() < 0.8:
+      company["swedbank"] = {"signerId": "260637712ORI0003", "corporatePayId": "260637712CPO0001"}
+    elif rng.random() < 0.2:
+      company["swedbank"] = None
+    if company["bic"] == "NDEASESS" and rng.random() < 0.6:
+      company["nordeaSignerId"] = "NB10000123456"
+      if rng.random() < 0.7:
+        company["nordeaAgreementId"] = "NB123456"
     msg = rng.choice(["ACCOUNTED-5560000000-2026-04", "GNUBOK-5560000000-2026-04", "X" * 40, "A&B-2026", "ACCOUNTED-undefined-2026-12"])
     emps = [employee(rng, i, False) for i in range(rng.randint(0, 8))]
-    out.append([rng.choice(nows), company, emps, {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-12-23"]), "periodLabel": "2026-04"}])
+    for emp in emps:
+      if rng.random() < 0.4:
+        emp["city"] = rng.choice(["Arboga", "Åre", None, "  ", "Łódź"])
+    out.append(
+      [
+        rng.choice(nows),
+        company,
+        emps,
+        {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-04-27", "2026-04-07", "2026-12-28", "2027-01-04"]), "periodLabel": "2026-04"},
+      ]
+    )
   return out
+
+
+# The second is the next day on the Swedish calendar, which dates the file.
+LB_NOWS = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z"]
 
 
 def bg_lb_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
-  nows = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z"]
   while len(out) < n:
     company = {
       "name": "Testbolaget AB",
@@ -390,7 +448,7 @@ def bg_lb_cases(rng: random.Random, n: int) -> list[list[object]]:
     if emps and rng.random() < 0.05:
       emps.append({**emps[0], "name": "Dubblett"})
     date = rng.choice(["2026-04-24", "2026-09-25", "2026-4-24", "20260424"]) if rng.random() < 0.1 else rng.choice(["2026-04-24", "2026-09-25"])
-    out.append([rng.choice(nows), company, emps, {"paymentDate": date, "periodLabel": rng.choice(["2026-04", "2026-09", "Q3 år 2026 ÅÄÖ 😀"])}])
+    out.append([rng.choice(LB_NOWS), company, emps, {"paymentDate": date, "periodLabel": rng.choice(["2026-04", "2026-09", "Q3 år 2026 ÅÄÖ 😀"])}])
   return out
 
 
@@ -400,52 +458,12 @@ def tax_payment_cases(rng: random.Random, n: int) -> list[list[object]]:
     company = {"name": "Testbolaget AB", "senderBankgiro": rng.choice(["5050-1055", "123-4567", "12"])}
     payment: dict[str, object] = {
       "receiverBankgiro": rng.choice(["5050-1055", "50501055", "1"]),
-      "ocr": rng.choice(["16556000000012", "1234-5678", "", "1" * 26, "abc123"]),
+      "ocr": rng.choice(["16556000000012", "1234-5678", "0055", "", "1" * 25, "1" * 26, "abc123"]),
       "amount": rng.choice([12345.67, 0.1, 1.005, 100000, 0, rng.randint(1, 10**8) / 100]),
     }
     if rng.random() < 0.5:
       payment["receiverName"] = rng.choice(["Skatteverket", "Ett väldigt långt mottagarnamn", "😀"])
-    out.append(["2026-04-24T08:15:30.123Z", company, payment, {"paymentDate": "2026-04-12", "periodLabel": "2026-04"}])
-  return out
-
-
-KU_ORGS = ["556123-4567", "5561234567", "165561234567", "16 556123-4567", "556123 4567", "1234567890", "", "abc", "16556123456", "005561234567"]
-KU_AMOUNTS: list[object] = [0, 0.4, 0.5, 1.5, 2.5, -0.5, -3, 48000, 96000.49, 96000.5, 13328, 1234.565, {"$num": "-0"}]
-
-
-def ku_amount(rng: random.Random) -> object:
-  return rng.choice(KU_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
-
-
-def ku10_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = []
-  while len(out) < n:
-    company = {
-      "orgNumber": rng.choice(KU_ORGS) if rng.random() < 0.3 else rng.choice(KU_ORGS[:3]),
-      "companyName": rng.choice(NAMES[:6]),
-      "year": rng.choice([2025, 2026]),
-      "contactName": rng.choice(NAMES),
-      "contactPhone": rng.choice(["0701234567", "", "+46 70-123 45 67"]),
-      "contactEmail": rng.choice(["ku@test.se", "", "a&b@test.se"]),
-    }
-    emps = []
-    for i in range(rng.randint(0, 5)):
-      emp: dict[str, object] = {
-        "personnummer": rng.choice(["199001011234", "200012319876", "raw:not-a-ciphertext"]),
-        "specificationNumber": rng.choice([i + 1, 570, 0]),
-        "totalGross": ku_amount(rng),
-        "totalTax": ku_amount(rng),
-        "totalAvgifterBasis": ku_amount(rng),
-      }
-      for key in ("benefitCar", "benefitHousing", "benefitMeals", "benefitOther"):
-        if rng.random() < 0.3:
-          emp[key] = ku_amount(rng)
-      if rng.random() < 0.6:
-        emp["employmentStart"] = rng.choice(["2024-01-01", "2026-03-15"])
-      if rng.random() < 0.2:
-        emp["employmentEnd"] = "2026-10-31"
-      emps.append(emp)
-    out.append([company, emps])
+    out.append([rng.choice(LB_NOWS), company, payment, {"paymentDate": "2026-04-12", "periodLabel": "2026-04"}])
   return out
 
 
@@ -454,6 +472,8 @@ BENEFIT_TYPES = ["benefit_car", "benefit_housing", "benefit_meals", "benefit_wel
 
 def benefit_line_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = [[[]], [[{"itemType": "benefit_car", "amount": 6664}, {"itemType": "net_deduction_benefit_payment", "amount": -6664}]]]
+  # Which benefit a payment names (crm#1492), from its own generator so the other fixtures keep their inputs.
+  naming = random.Random(SEED + 1)
   while len(out) < n:
     lines = []
     kinds = rng.sample(BENEFIT_TYPES, rng.choice([1, 1, 1, 2]))
@@ -467,6 +487,19 @@ def benefit_line_cases(rng: random.Random, n: int) -> list[list[object]]:
         )
       else:
         lines.append({"itemType": rng.choice(["gross_deduction_pension", "monthly_salary", "net_deduction_other"]), "amount": money(rng)})
+    for line in lines:
+      if line["itemType"] == "net_deduction_benefit_payment" and naming.random() < 0.5:
+        line["benefitType"] = naming.choice([kinds[0].removeprefix("benefit_"), kinds[-1].removeprefix("benefit_"), "car", "other", "unknown", None])
+    out.append([lines])
+  # Several benefit types, each with a payment of its own, and now and then an unnamed one beside them.
+  for _ in range(200):
+    lines = []
+    for kind in naming.sample(BENEFIT_TYPES, naming.choice([2, 2, 3])):
+      lines.append({"itemType": kind, "amount": naming.randint(1, 10**6) / 100})
+      lines.append({"itemType": "net_deduction_benefit_payment", "amount": -naming.randint(1, 10**6) / 100, "benefitType": kind.removeprefix("benefit_")})
+    if naming.random() < 0.2:
+      lines.append({"itemType": "net_deduction_benefit_payment", "amount": -naming.randint(1, 10**6) / 100})
+    naming.shuffle(lines)
     out.append([lines])
   return out
 
@@ -513,15 +546,18 @@ def roster_row(rng: random.Random, i: int) -> dict[str, object]:
     amount = entry_amount(rng)
     if item in NET_DEDUCTION_TYPES or item in GROSS_DEDUCTION_TYPES:
       amount = -abs(amount) if isinstance(amount, float | int) else amount
-    lines.append(
-      {
-        "item_type": item,
-        "amount": amount,
-        "account_number": rng.choice([None, None, None, "7210", "7385", "2794", "7331"]),
-        "is_net_deduction": item in NET_DEDUCTION_TYPES,
-        "is_gross_deduction": item in GROSS_DEDUCTION_TYPES,
-      }
-    )
+    line = {
+      "item_type": item,
+      "amount": amount,
+      "account_number": rng.choice([None, None, None, "7210", "7385", "2794", "7331"]),
+      "is_net_deduction": item in NET_DEDUCTION_TYPES,
+      "is_gross_deduction": item in GROSS_DEDUCTION_TYPES,
+    }
+    if item == "net_deduction_benefit_payment":
+      line["benefit_type"] = rng.choice([None, "car", "housing", "meals", "bike", "wellness", "other"])
+    lines.append(line)
+  if rng.random() < 0.1:
+    lines.append({"item_type": "text", "amount": 0, "account_number": None, "is_net_deduction": False, "is_gross_deduction": False})
   row: dict[str, object] = {
     "employee_id": f"emp-{i}",
     "gross_salary": gross,
@@ -535,6 +571,7 @@ def roster_row(rng: random.Random, i: int) -> dict[str, object]:
     "vacation_accrual_avgifter": rng.choice([0, 0, 1286.06, rng.randint(0, 300_000) / 100]),
     "employee": {
       "employment_type": rng.choice(["employee", "employee", "company_owner", "board_member", None]),
+      "personnel_category": rng.choice(["tjansteman", "arbetare", "arbetare", None]),
       "default_dimensions": rng.choice(DIMENSION_BAGS),
       "f_skatt_status": rng.choice([None, None, None, "f_skatt", "a_skatt"]),
     },
@@ -561,6 +598,7 @@ def entry_line_cases(rng: random.Random, n: int) -> list[list[object]]:
       [
         {"slpRate": 0.2426, "avgifterTotal": 0.3142},
         {"slpRate": 0.2426, "avgifterTotal": 0.3142, "avgifterYouthSalaryCap": 25000},
+        {"slpRate": 0.2426, "avgifterTotal": 0.3142, "salary_regional_support": True},
         {"avgifterTotal": 0.3142},
         None,
       ]
@@ -587,8 +625,11 @@ AGI_PNRS = ["199001011234", "200012319876", "196904206942", "raw:not-a-ciphertex
 AGI_HOURS: list[object] = [8, 4, 4.5, 7.25, 0, 0.004, 0.005, 25, 24, 1.255, 2.675, 0.1, {"$num": "NaN"}]
 
 
+AGI_AMOUNTS: list[object] = [0, 0.4, 0.5, 1.5, 2.5, -0.5, -3, 48000, 96000.49, 96000.5, 13328, 1234.565, {"$num": "-0"}]
+
+
 def agi_amount(rng: random.Random) -> object:
-  return rng.choice(KU_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
+  return rng.choice(AGI_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
 
 
 def agi_employee(rng: random.Random, i: int) -> dict[str, object]:
@@ -601,12 +642,14 @@ def agi_employee(rng: random.Random, i: int) -> dict[str, object]:
   }
   if rng.random() < 0.1:
     emp["removed"] = True
-  if rng.random() < 0.2:
-    emp["fSkattPayment"] = agi_amount(rng)
-    emp["benefitsExcludedFromSAUnderlag"] = rng.choice([True, True, False])
-  for key in ("benefitCar", "benefitFuel", "benefitMeals", "benefitOther"):
+  if rng.random() < 0.4:
+    emp["underlag"] = rng.choice(["arbetsgivaravgifter", "egenavgifter", "ej_socialavgifter", UNDEFINED])
+  for key in ("benefitCar", "benefitFuel", "benefitOther"):
     if rng.random() < 0.3:
-      emp[key] = agi_amount(rng)
+      emp[key] = agi_amount(rng) if rng.random() < 0.8 else 0
+  for key in ("mileageAllowancePaid", "traktamentePaid"):
+    if rng.random() < 0.2:
+      emp[key] = rng.choice([True, False])
   if rng.random() < 0.25:
     emp["housingBenefit"] = rng.choice(["smahus", "ej_smahus"])
   if rng.random() < 0.2:
@@ -630,6 +673,7 @@ def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
   while len(out) < n:
     company = {
       "orgNumber": rng.choice(AGI_ORGS) if rng.random() < 0.1 else rng.choice(AGI_ORGS[:5]),
+      "entityType": rng.choice(["aktiebolag", "enskild_firma"]),
       "companyName": rng.choice(NAMES[:6]),
       "periodYear": rng.choice([2026, 2026, 2026, 2025, 2025, 2024, 2018]) if rng.random() < 0.97 else rng.choice([2017, 2026.5]),
       "periodMonth": rng.choice([1, 2, 7, 9, 12, 12, 0, 13]) if rng.random() < 0.05 else rng.randint(1, 12),
@@ -638,6 +682,8 @@ def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
       "contactEmail": rng.choice(["agi@test.se", "a&b@test.se"]) if rng.random() < 0.97 else "",
     }
     totals = {"totalTax": agi_amount(rng), "totalAvgifterBasis": agi_amount(rng), "totalAvgifterAmount": agi_amount(rng), "avgifterByCategory": {}}
+    if rng.random() < 0.3:
+      totals["regionalSupport"] = rng.choice([None, {"underlag": rng.randint(0, 200_000), "deduction": rng.choice([0, 1, 6000, 7100])}])
     employees = [agi_employee(rng, i) for i in range(rng.randint(0, 5))]
     out.append([rng.choice(nows), company, employees, totals, rng.choice([False, True])])
   return out
@@ -646,9 +692,11 @@ def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
 def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-  # The KU10/AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
-  env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox"}
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=env)
+  # The AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
+  # A localhost Supabase URL lets the personnummer helpers use their dev key (required since f55bc8614).
+  env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox", "NEXT_PUBLIC_SUPABASE_URL": "http://localhost:54321"}
+  # The react-server condition, as Next.js resolves the `server-only` modules salary-entries.ts imports.
+  subprocess.run(["node", str(RUN), "--conditions", "react-server", module, export, str(inputs), "--out", str(out)], check=True, env=env)
 
 
 def main() -> None:
@@ -661,13 +709,16 @@ def main() -> None:
     record(one_off, "groupOneOffBasesByRate", group_cases(rng, 800), SALARY / "group_one_off_bases_by_rate.expected.json.gz", t)
     record(one_off, "oneOffTaxForGroup", tax_group_cases(rng, 2_000), SALARY / "one_off_tax_for_group.expected.json.gz", t)
     record("src/lib/salary/benefits.ts", "calculateBikeBenefit", bike_cases(rng, 1_500), SALARY / "calculate_bike_benefit.expected.json.gz", t)
-    days = [(HOLIDAY_FROM + timedelta(days=i)).isoformat() for i in range((HOLIDAY_TO - HOLIDAY_FROM).days + 1)]
+    # One day past the range: a shift over midnight is judged on the next day too.
+    days = [(HOLIDAY_FROM + timedelta(days=i)).isoformat() for i in range((HOLIDAY_TO - HOLIDAY_FROM).days + 2)]
     record("src/lib/tax/swedish-holidays.ts", "isSwedishHolidayISO", [[d] for d in days], SALARY / "is_swedish_holiday_iso.expected.json.gz", t)
-    record("src/lib/salary/shift-premium-engine.ts", "computePremiumLines", premium_cases(rng, 1_500), SALARY / "compute_premium_lines.expected.json.gz", t)
+    # The amount forms draw from a generator of their own, so the fixtures below keep their cases.
+    premiums = [*premium_cases(rng, 1_500), *priced_premium_cases(random.Random(SEED + 1), 1_000)]
+    record("src/lib/salary/shift-premium-engine.ts", "computePremiumLines", premiums, SALARY / "compute_premium_lines.expected.json.gz", t)
 
     fmt = "src/lib/salary/personnummer-format.ts"
     corpus = pnr_corpus(rng, 2_000)
-    record(fmt, "maskPersonnummer", [[v] for v in corpus], SALARY / "mask_personnummer.expected.json.gz", t)
+    record_masks(t)
     record(fmt, "formatPersonnummer", [[v] for v in corpus], SALARY / "format_personnummer.expected.json.gz", t)
     record(fmt, "extractLast4", [[v] for v in corpus], SALARY / "extract_last4.expected.json.gz", t)
     births = birth_corpus(rng, 1_500)
@@ -689,10 +740,8 @@ def main() -> None:
       SALARY / "expand_personnummer_to_12.expected.json.gz",
       t,
     )
-    oracle = "parity:salary_payment_oracle.ts"
-    record(oracle, "pain001At", pain001_cases(rng, 400), SALARY / "pain001.expected.json.gz", t)
-    record(oracle, "bgLbAt", bg_lb_cases(rng, 600), SALARY / "bg_lb.expected.json.gz", t)
-    record(oracle, "bankgiroPaymentBgLbAt", tax_payment_cases(rng, 200), SALARY / "bg_lb_tax_payment.expected.json.gz", t)
+    record_pain001(t)
+    record_bg_lb(t)
     payee_numbers: list[list[object]] = [[v] for v in (1, 7, 18, 99999, 100000, 0, -1, 1.5, 12345, {"$num": "NaN"}, 5e-324)]
     payee_numbers += [[rng.randint(1, 99999)] for _ in range(300)]
     record("src/lib/salary/payment/bg-lb-generator.ts", "utbetalningsnummer", payee_numbers, SALARY / "utbetalningsnummer.expected.json.gz", t)
@@ -711,27 +760,81 @@ def main() -> None:
     record(
       "src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t
     )
-    record("parity:salary_declarations_oracle.ts", "ku10Xml", ku10_cases(rng, 400), SALARY / "ku10_xml.expected.json.gz", t)
-    employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
-    record(
-      "src/lib/salary/account-mapping.ts",
-      "getLineItemAccount",
-      [[item, emp] for item in LINE_ITEM_TYPES for emp in employment],
-      SALARY / "get_line_item_account.expected.json.gz",
-      t,
-    )
+    record_accounts(t)
     # Fixtures added after the first recording draw from their own seeded stream, so adding one never reshuffles
     # the inputs (and so the bytes) of the fixtures above.
     record_booking(t)
 
 
-def record_booking(t: Path) -> None:
-  rng = random.Random(f"{SEED}:booking")
-  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", entry_line_cases(rng, 1_000), SALARY / "salary_run_entry_lines.expected.json.gz", t)
+def record_accounts(t: Path) -> None:
+  """The account resolver and the 7090/7290 split (recorded at f55bc8614 by salary.delta.12)."""
+  module = "src/lib/salary/account-mapping.ts"
+  rng = random.Random(f"{SEED}:accounts")
+  contexts = [
+    {"employmentType": employment, "personnelCategory": category}
+    for employment in ("employee", "company_owner", "board_member", "contractor")
+    for category in ("tjansteman", "arbetare", None)
+  ]
+  record(module, "lineItemAccount", [[i, c] for i in LINE_ITEM_TYPES for c in contexts], SALARY / "line_item_account.expected.json.gz", t)
+
+  def amount(top: int) -> float:
+    return rng.choice([rng.randint(0, top * 100) / 100, rng.randint(0, top), rng.uniform(0, top)])
+
+  splits: list[list[object]] = []
+  for _ in range(1_500):
+    roster = [
+      {"account": rng.choice(["7090", "7290"]), "liability": rng.choice([1, 1, 1, 0, -1]) * amount(80_000)}
+      for _ in range(rng.randint(0, 6))
+    ]
+    splits.append([roster, rng.choice([1, 1, -1]) * amount(50_000)])
+  record(module, "splitVacationLiabilityChange", splits, SALARY / "split_vacation_liability_change.expected.json.gz", t)
+
+
+def record_masks(t: Path) -> None:
+  """The personnummer display forms (recorded at f55bc8614 by salary.delta.07): one value, and every one in a text."""
+  fmt = "src/lib/salary/personnummer-format.ts"
+  rng = random.Random(f"{SEED}:masks")
+  corpus = pnr_corpus(rng, 2_000)
+  record(fmt, "maskPersonnummer", [[v] for v in [*corpus, None]], SALARY / "mask_personnummer.expected.json.gz", t)
+  glue = [" ", ", ", "-", "", ".", "\n", " och ", "å", "٣", " 165560000000 ", " 556000-0000 ", "1"]
+  texts = ["".join(rng.choice(glue) + rng.choice(corpus) for _ in range(rng.randint(1, 4))) + rng.choice(glue) for _ in range(2_000)]
+  record(fmt, "maskPersonnummerInText", [[v] for v in texts], SALARY / "mask_personnummer_in_text.expected.json.gz", t)
+
+
+def record_pain001(t: Path) -> None:
+  """The salary pain.001 (re-recorded at f55bc8614 by salary.delta.07): the common form, Swedbank's MIG 2.0, Nordea's ids
+  and Danske Bank's full BBAN."""
+  cases = pain001_cases(random.Random(f"{SEED}:pain001"), 600)
+  record("parity:salary_payment_oracle.ts", "pain001At", cases, SALARY / "pain001.expected.json.gz", t)
+
+
+def record_bg_lb(t: Path) -> None:
+  """The Bankgirot LB files (re-recorded at f55bc8614 by salary.delta.14): the write date on the Swedish calendar, the tax
+  payment's OCR left-justified and blank-filled."""
+  oracle = "parity:salary_payment_oracle.ts"
+  record(oracle, "bgLbAt", bg_lb_cases(random.Random(f"{SEED}:bg-lb"), 600), SALARY / "bg_lb.expected.json.gz", t)
+  taxes = tax_payment_cases(random.Random(f"{SEED}:bg-lb-tax"), 200)
+  record(oracle, "bankgiroPaymentBgLbAt", taxes, SALARY / "bg_lb_tax_payment.expected.json.gz", t)
+
+
+def record_agi(t: Path) -> None:
+  """The AGI generator (re-recorded at f55bc8614 by salary.delta.05)."""
   agi_rng = random.Random(f"{SEED}:agi")
   record("parity:salary_declarations_oracle.ts", "agiXmlAt", agi_cases(agi_rng, 800), SALARY / "agi_xml.expected.json.gz", t)
   snapshots = [[[agi_employee(agi_rng, i) for i in range(agi_rng.randint(0, 4))]] for _ in range(200)]
   record("parity:salary_declarations_oracle.ts", "individuppgifterSnapshot", snapshots, SALARY / "individuppgifter_snapshot.expected.json.gz", t)
+
+
+def record_run_entry_lines(t: Path) -> None:
+  """The four vouchers' lines (re-recorded at f55bc8614 by salary.delta.09): the wage accounts per personnel category,
+  a benefit payment on its benefit's account, text rows and the regionalt stöd avdrag."""
+  cases = entry_line_cases(random.Random(f"{SEED}:booking"), 1_000)
+  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", cases, SALARY / "salary_run_entry_lines.expected.json.gz", t)
+
+
+def record_booking(t: Path) -> None:
+  record_run_entry_lines(t)
+  record_agi(t)
   da = "src/lib/salary/declared-avgifter.ts"
   da_rng = random.Random(f"{SEED}:declared-avgifter")
   da_rates: list[object] = [0.3142, 0.3142, 0.1021, 0.2081, 0.2032, 0.1549, 0, 0.3142000001, 0.10215, 0.2082, 0.2083]
@@ -771,10 +874,29 @@ def record_booking(t: Path) -> None:
     {"avgifterTotal": True},
   ]
   record(da, "resolveDeclaredAvgifterParams", [[c] for c in calc_params], SALARY / "declared_avgifter_params.expected.json.gz", t)
-  record(da, "reportingCategory", [[{"rate": r, "category": c}] for r in da_rates for c in da_categories], SALARY / "declared_avgifter_reporting_category.expected.json.gz", t)
+  record(
+    da,
+    "reportingCategory",
+    [[{"rate": r, "category": c}] for r in da_rates for c in da_categories],
+    SALARY / "declared_avgifter_reporting_category.expected.json.gz",
+    t,
+  )
   rp = "src/lib/salary/agi/reporting-period.ts"
   run_rows: list[object] = []
-  for pd in [None, UNDEFINED, "2026-09-25", "2026-08-31", "2027-01-05", "2026-13-01", "2026-00-10", "26-09-25", "2026-9-25", "2026-09", "x2026-09-25", 20260925]:
+  for pd in [
+    None,
+    UNDEFINED,
+    "2026-09-25",
+    "2026-08-31",
+    "2027-01-05",
+    "2026-13-01",
+    "2026-00-10",
+    "26-09-25",
+    "2026-9-25",
+    "2026-09",
+    "x2026-09-25",
+    20260925,
+  ]:
     for py, pm in [(2026, 8), (2026, 9), (2026, 12)]:
       run_rows.append({"payment_date": pd, "period_year": py, "period_month": pm})
   record(rp, "agiReportingPeriod", [[r] for r in run_rows], SALARY / "agi_reporting_period.expected.json.gz", t)

@@ -24,8 +24,6 @@ const ALLOWED = new Set(["apps/web/src/lib/browser/download-file.ts"]);
  * entry here no longer offends, so the set only shrinks.
  */
 const BEHIND_PIN = new Map<string, string>([
-  ["apps/web/src/components/salary/AGIPanel.tsx", "salary.delta.03"],
-  ["apps/web/src/routes/_app/salary/runs/$id/index.tsx", "salary.delta.01"],
 ]);
 
 function sourceFiles(dir: string): string[] {

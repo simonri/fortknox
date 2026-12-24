@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/run-underlag.test.ts (7 cases): build_salary_run_underlag and
+"""Port of src/lib/salary/__tests__/run-underlag.test.ts (8 cases): build_salary_run_underlag and
 salary_run_underlag_file_name.
 
 The TS queued the run, the company, the roster, the posted vouchers and the account names on a mock client; here they
@@ -40,7 +40,7 @@ async def posted(session: AsyncSession, company: UUID, user: User, run_id: UUID,
 
 
 async def post_vouchers(session: AsyncSession, company: UUID, user: User, run_id: UUID) -> None:
-  """The run's two posted verifikat, L-8 and L-9, linked from the run as booking leaves them."""
+  """The run's two posted verifikat, L8 and L9, linked from the run as booking leaves them."""
   salary = await posted(session, company, user, run_id, SALARY_LINES, description="Lön augusti 2026", voucher_series="L", voucher_number=8)
   avgifter = await posted(
     session, company, user, run_id, AVGIFTER_LINES, description="Lön augusti 2026: Arbetsgivaravgifter", voucher_series="L", voucher_number=9
@@ -69,7 +69,9 @@ async def sre(session: AsyncSession, company: UUID, user: User, run_id: UUID, na
     tax_withheld=tax,
     net_salary=gross - tax,
     avgifter_amount=avgifter,
+    avgifter_basis=gross,
     avgifter_rate=0.3142,
+    avgifter_category="standard",
     vacation_accrual=vacation,
     vacation_accrual_avgifter=0,
   )
@@ -120,7 +122,7 @@ class TestBuildSalaryRunUnderlag:
     assert result["ok"] is True
     data = result["data"]
 
-    # Current company name, as on the payslip; org number from companies.
+    # Current company name, as on the payslip; org number from the one reader.
     assert data["companyName"] == "Testbolaget AB"
     assert data["companyOrgNumber"] == "556677-8899"
     assert data["generatedAt"] == "2026-09-01T10:00:00.000Z"
@@ -134,9 +136,11 @@ class TestBuildSalaryRunUnderlag:
     assert data["totals"]["netSalary"] == 49000
     assert data["totals"]["avgifterAmount"] == 21994
     assert data["totals"]["vacationAccrual"] == 8400
+    # Whole-krona salaries: the öre-exact avgift already is the declared one.
+    assert data["declaredAvgifter"] is None
 
     assert len(data["entries"]) == 2
-    assert data["entries"][0]["voucher"] == "L-8"
+    assert data["entries"][0]["voucher"] == "L8"
     assert data["entries"][0]["lines"][0] == {
       "account_number": "7210",
       "account_name": "Löner till tjänstemän",
@@ -150,6 +154,25 @@ class TestBuildSalaryRunUnderlag:
     assert data["entries"][1]["lines"][0]["credit_amount"] == 0
     assert data["entries"][1]["lines"][0]["account_name"] is None
 
+  async def test_carries_the_whole_krona_avgift_the_agi_declares_when_it_differs_from_the_ore_exact_total(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    """crm#1149: 3 456,78 x 31,42 % = 1 086,12 öre-exact; the AGI declares trunc(3 456 x 31,42 %) = 1 085."""
+    run_id = await run_row(session, company, user, calculation_params='{"avgifterTotal": 0.3142}')
+    await sre(session, company, user, run_id, ("Anna", "Ek"), "198502021234", 3456.78, 0, 1086.12, 0)
+
+    result = await build_salary_run_underlag(session, company, str(run_id))
+
+    assert result["ok"] is True
+    assert result["data"]["totals"]["avgifterAmount"] == 1086.12
+    assert result["data"]["declaredAvgifter"] == 1085
+
+  async def test_reads_the_org_number_the_settings_hold_before_the_companys(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await run_row(session, company, user)
+    await session.execute(text("UPDATE company_settings SET org_number = '556036-0793' WHERE company_id = :c"), {"c": company})
+    result = await build_salary_run_underlag(session, company, str(run_id))
+    assert result["data"]["companyOrgNumber"] == "556036-0793"
+
   async def test_prints_a_corrected_run_with_its_original_verifikat(self, session: AsyncSession, user: User, company: UUID) -> None:
     """correct-run only flips the status to 'corrected' and storno-reverses the entries; the run's *_entry_id
     columns stay, so the underlag still names the vouchers it was booked with."""
@@ -160,7 +183,7 @@ class TestBuildSalaryRunUnderlag:
 
     assert corrected["ok"] is True
     assert corrected["data"]["corrected"] is True
-    assert [e["voucher"] for e in corrected["data"]["entries"]] == ["L-8", "L-9"]
+    assert [e["voucher"] for e in corrected["data"]["entries"]] == ["L8", "L9"]
 
   async def test_marks_a_correction_run_and_skips_the_account_name_lookup_when_nothing_was_posted(
     self, session: AsyncSession, user: User, company: UUID

@@ -1,6 +1,9 @@
 "use client";
 
-import type { PaymentPacksSet } from "@/components/payments/payments-client";
+import type {
+  BankPaymentsUsage,
+  PaymentPacksSet,
+} from "@/components/payments/payments-client";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
@@ -54,6 +57,19 @@ export function BuyPaymentPacksDialog(_: {
 }) {
   markPortStub(
     "src/components/payments/BankPaymentsAllowance.tsx:BuyPaymentPacksDialog",
+  );
+  return null;
+}
+
+/** The monthly cap's line under a payment preview (PaySalaryViaBankDialog, salary.web.05): renders nothing. */
+export function BankPaymentsAllowanceLine(_: {
+  usage: BankPaymentsUsage | null;
+  count: number;
+  canRequest: boolean;
+  onIncluded?: (included: number) => void;
+}) {
+  markPortStub(
+    "src/components/payments/BankPaymentsAllowance.tsx:BankPaymentsAllowanceLine",
   );
   return null;
 }

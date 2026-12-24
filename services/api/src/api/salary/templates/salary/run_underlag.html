@@ -28,6 +28,7 @@ tr.total td { padding: 4pt 0; border-top: 1.5pt solid #1a1a1a; font-weight: 700;
 .col-pnr { width: 7.1%; }
 .col-amount { text-align: right; }
 table.employees .col-amount { width: 10.2%; }
+.declared-label { white-space: nowrap; }
 .col-account { width: 7.4%; }
 .col-account-name { width: 27.8%; }
 .col-line-desc { width: 29.6%; }
@@ -75,6 +76,13 @@ table.entry-lines .col-amount { width: 14.8%; }
       <td class="col-pnr"></td>
       {% for amount in totals %}<td class="col-amount">{{ amount }}</td>{% endfor %}
     </tr>
+    {% if declared_avgifter is not none %}
+    <tr>
+      <td class="declared-label" colspan="5">Deklarerad avgift i AGI (hela kronor)</td>
+      <td class="col-amount">{{ declared_avgifter }}</td>
+      <td colspan="3"></td>
+    </tr>
+    {% endif %}
   </table>
 </div>
 <div class="section">

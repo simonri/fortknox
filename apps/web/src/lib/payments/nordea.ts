@@ -4,7 +4,7 @@
  * (Signer ID, CCM agreement id) are normalised and validated by the settings PUT; banking owns the file service.
  */
 
-import { settingsBankBic } from "@/lib/salary/payment/bank-account";
+import { settingsBankBic } from "@/lib/payments/bank-account";
 
 export const NORDEA_BIC = "NDEASESS";
 

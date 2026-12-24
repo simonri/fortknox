@@ -4,7 +4,7 @@
  * Corporate Pay id are normalised and validated by the settings PUT; banking owns the file service.
  */
 
-import { settingsBankBic } from "@/lib/salary/payment/bank-account";
+import { settingsBankBic } from "@/lib/payments/bank-account";
 
 /** The only DbtrAgt BIC MIG 2.0 allows besides NOTPROVIDED. */
 export const SWEDBANK_BIC = "SWEDSESS";

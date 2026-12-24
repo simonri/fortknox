@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.api_schemas.salary import BENEFIT_PERIOD_ORDER_MESSAGE
 from api.salary.benefits import calculate_bike_benefit
+from api.salary.invalidate_calculation import invalidate_run_calculation
 from api.salary.rows import attempt, db_message, insert_returning, json_rows, sqlstate, update_returning
 
 ANNUAL_MARKET_VALUE_BIKE_ONLY_MESSAGE = "annual_market_value gäller endast cykelförmån"
@@ -115,6 +116,9 @@ async def create_employee_benefit(
   preview = build_employee_benefit_insert(body, employee_id)
   if dry_run:
     return {"ok": True, "data": {"committed": False, "preview": preview}}
+  invalidated = await invalidate_run_calculation(session, company_id, employee_id=employee_id)
+  if invalidated is not None:
+    return invalidated
   inserted = await insert_returning(
     session,
     "employee_benefits",
@@ -181,6 +185,10 @@ async def update_employee_benefit(
   if not updates:
     return {"ok": True, "data": {"committed": True, "row": existing}}
 
+  invalidated = await invalidate_run_calculation(session, company_id, employee_id=employee_id)
+  if invalidated is not None:
+    return invalidated
+
   # supabase-js drops undefined keys: only the set ones are written, in the TS literal's order.
   ordered = {key: updates[key] for key in _UPDATABLE if key in updates}
   updated = await update_returning(
@@ -202,6 +210,10 @@ async def delete_employee_benefit(session: AsyncSession, *, company_id: Any, emp
     if not fetched.rows:
       return {"ok": False, "code": "NOT_FOUND", "details": _NOT_FOUND_DETAILS}
     return {"ok": True, "data": {"committed": False, "preview": json_rows(fetched)[0]}}
+
+  invalidated = await invalidate_run_calculation(session, company_id, employee_id=employee_id)
+  if invalidated is not None:
+    return invalidated
 
   async def keep_and_deactivate() -> dict[str, Any]:
     kept = await update_returning(session, "employee_benefits", {"is_active": False}, filters, returning="id")

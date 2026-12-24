@@ -66,21 +66,31 @@ class AGIKontrolleraIUSchema(ZodModel):
   kontantErsattningUlagAG: _Amount = OMIT
   avdrPrelSkatt: _Amount = OMIT
 
-  # Benefit amounts, UlagAG variants: FK013, FK018, FK015, FK012.
+  # Benefit amounts, UlagAG variants: FK013, FK018, FK012. Kostförmån has no field of its own: it is summed into FK012
+  # with the other benefits (#81).
   skatteplBilformanUlagAG: _Amount = OMIT
   drivmVidBilformanUlagAG: _Amount = OMIT
-  kostformanUlagAG: _Amount = OMIT
   skatteplOvrigaFormanerUlagAG: _Amount = OMIT
 
   # Housing benefit kryss: FK041, FK043.
   bostadsformanSmahusUlagAG: ZBool = OMIT
   bostadsformanEjSmahusUlagAG: ZBool = OMIT
 
-  # F-skatt / ej UlagSA variants: FK131, FK133, FK134, FK139, FK132, FK137, FK138.
+  # UlagEA variants, underlag for the recipient's egenavgifter, where an F-skatt payee's pay and benefits are declared
+  # (Fältlista 1.1.18.1, #82): FK125, FK127, FK128, FK126, FK123, FK124. Names per Tjänstebeskrivning
+  # Arbetsgivardeklaration inlämning 8.2. As for FK041/FK043, the housing flags carry no amount: the förmånsvärde goes
+  # in FK126 (kontroll S_157, which Skatteverket answers in kontrollsvar).
+  kontantErsattningUlagEA: _Amount = OMIT
+  skatteplBilformanUlagEA: _Amount = OMIT
+  drivmVidBilformanUlagEA: _Amount = OMIT
+  skatteplOvrigaFormanerUlagEA: _Amount = OMIT
+  bostadsformanSmahusUlagEA: ZBool = OMIT
+  bostadsformanEjSmahusUlagEA: ZBool = OMIT
+
+  # Ej UlagSA variants, pay that is no underlag for socialavgifter: FK131, FK133, FK134, FK132, FK137, FK138.
   kontantErsattningEjUlagSA: _Amount = OMIT
   skatteplBilformanEjUlagSA: _Amount = OMIT
   drivmVidBilformanEjUlagSA: _Amount = OMIT
-  kostformanEjUlagSA: _Amount = OMIT
   skatteplOvrigaFormanerEjUlagSA: _Amount = OMIT
   bostadsformanSmahusEjUlagSA: ZBool = OMIT
   bostadsformanEjSmahusEjUlagSA: ZBool = OMIT
@@ -113,8 +123,3 @@ class AGIKontrolleraIUSchema(ZodModel):
         ctx.add(VAXA_STOD_RETIRED_MESSAGE, [field])
     ctx.done()
     return self
-
-
-# Hard cap on a kontrollera endpoint's raw JSON body: a fully legal IU is under 4 KB, so 64 KB refuses pathological
-# input before it reaches the schema.
-AGI_KONTROLLERA_MAX_BYTES = 64 * 1024

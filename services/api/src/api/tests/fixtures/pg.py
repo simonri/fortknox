@@ -454,3 +454,14 @@ async def refused(session: AsyncSession, match: str | None = None) -> AsyncItera
   refusal.message = str(cause) if cause is not None else str(raised.value)
   refusal.sqlstate = getattr(cause, "sqlstate", None)
   refusal.constraint = getattr(cause, "constraint_name", None)
+
+
+async def constraint_definition(session: AsyncSession, table: str, name: str) -> tuple[str, bool]:
+  """A constraint's definition and whether it is validated; ('', False) when the table has none of that name."""
+  row = (
+    await session.execute(
+      text("SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint WHERE conrelid = CAST(CAST(:t AS text) AS regclass) AND conname = :n"),
+      {"t": f"public.{table}", "n": name},
+    )
+  ).one_or_none()
+  return (row[0], row[1]) if row else ("", False)

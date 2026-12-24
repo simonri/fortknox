@@ -1,4 +1,6 @@
-// Web copy of Accounted's src/lib/digital-mailboxes/sending-status.ts, for the invoice editor (invoicing.delta.05).
+// Web copy of Accounted's src/lib/digital-mailboxes/sending-status.ts, for the invoice editor (invoicing.delta.05) and
+// the salary run page (salary.delta.01); the read goes through apiFetch.
+import { apiFetch } from "@/lib/extensions/api-fetch";
 import {
   DIGITAL_MAILBOX_PROVIDERS,
   type DigitalMailboxProviderId,
@@ -75,18 +77,18 @@ export function activeSendingProviders(
   });
 }
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+type FetchLike = (input: string) => Promise<Response>;
 
 /**
- * Read GET /api/digital-mailboxes once. Never throws: a refused or failed
+ * Read GET /digital-mailboxes once. Never throws: a refused or failed
  * read (offline, a role without access) is no active provider, and email
  * stays the channel.
  */
 export async function fetchActiveSendingProviders(
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = apiFetch,
 ): Promise<DigitalMailboxProviderId[]> {
   try {
-    const response = await fetchImpl("/api/digital-mailboxes");
+    const response = await fetchImpl("/digital-mailboxes");
     if (!response.ok) return [];
     return activeSendingProviders(await response.json());
   } catch {

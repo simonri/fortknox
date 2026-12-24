@@ -1,14 +1,18 @@
-// Port of Accounted's src/components/salary/run/RunJournalPreview.tsx.
+// Port of Accounted's src/components/salary/run/RunJournalPreview.tsx. Fortknox: the Lönesammanställning link opens through
+// apiFileLinkProps (the API is another origin behind a bearer token).
 "use client";
 
 import { Button } from "@fortknox/ui/components/button";
 import { DetailSection } from "@fortknox/ui/components/detail-section";
-import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { Calculator, FileText } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
+import { VoucherLinesTable } from "@/components/bookkeeping/VoucherLinesTable";
+import { CalculatorIcon, DocumentTextIcon } from "@/components/icons";
+import { HelpPopover } from "@/components/ui/help-popover";
+import { voucherLineViews } from "@/lib/bookkeeping/voucher-line-view";
 import { apiFileLinkProps } from "@/lib/salary/api-file-link";
-import { cn, formatCurrency } from "@/lib/utils";
+import { previewLineTexts } from "@/lib/salary/preview-line-texts";
+import { formatRunAmount } from "./types";
 
 export interface EntryPreviewLine {
   account_number: string;
@@ -52,6 +56,11 @@ interface RunJournalPreviewProps {
   // Booked runs: the Lönesammanställning PDF, the underlag filed with the
   // vouchers listed below, downloads from the same kicker line.
   underlagHref?: string;
+  // The run's taxable förmånsvärden (sum of salary_run_employees.
+  // benefit_values). They book no line of their own (salary-entries.ts), so
+  // the preview says where they went instead of leaving the reader to look
+  // for a 73xx account (crm#1354).
+  benefitValues?: number;
 }
 
 export function RunJournalPreview({
@@ -59,6 +68,7 @@ export function RunJournalPreview({
   onRecalculate,
   recalculating,
   underlagHref,
+  benefitValues,
 }: RunJournalPreviewProps) {
   const t = useTranslations("salary_run");
 
@@ -78,23 +88,22 @@ export function RunJournalPreview({
         onRecalculate ? (
           <Button
             variant="outline"
-            size="sm"
             onClick={onRecalculate}
             loading={recalculating}
             className="-my-1"
           >
-            {!recalculating && <Calculator className="mr-2 h-4 w-4" />}
+            {!recalculating && <CalculatorIcon className="h-4 w-4" />}
             {t("action_recalculate")}
           </Button>
         ) : underlagHref ? (
-          <Button variant="outline" size="sm" asChild className="-my-1">
+          <Button variant="outline" asChild className="-my-1">
             <a
               {...apiFileLinkProps(underlagHref)}
               target="_blank"
               rel="noopener noreferrer"
               title={t("journal_download_underlag_title")}
             >
-              <FileText className="mr-2 h-4 w-4" />
+              <DocumentTextIcon className="mr-2 h-4 w-4" />
               {t("journal_download_underlag")}
             </a>
           </Button>
@@ -107,85 +116,50 @@ export function RunJournalPreview({
         </p>
       ) : (
         <div className="space-y-6">
-          {entries.map((entry, idx) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys these rows by position
-            <div key={idx}>
-              <div className="flex items-baseline justify-between gap-3">
-                <h4 className="text-sm font-medium">{entry.description}</h4>
-                {entry.journal_entry_id && entry.voucher && (
-                  <Link
-                    href={`/bookkeeping/${entry.journal_entry_id}`}
-                    aria-label={t("journal_open_voucher", {
-                      voucher: entry.voucher,
+          {entries.map((entry, idx) => {
+            const texts = previewLineTexts(entry);
+            return (
+              // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys these rows by position
+              <div key={idx}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h4 className="text-sm font-medium">{entry.description}</h4>
+                  {entry.journal_entry_id && entry.voucher && (
+                    <Link
+                      href={`/bookkeeping/${entry.journal_entry_id}`}
+                      aria-label={t("journal_open_voucher", {
+                        voucher: entry.voucher,
+                      })}
+                      className="shrink-0 text-[13px] tabular-nums text-muted-foreground transition-colors duration-150 hover:text-foreground hover:underline"
+                    >
+                      {entry.voucher}
+                    </Link>
+                  )}
+                </div>
+                {entry.balanced === false && (
+                  <p className="text-sm text-destructive" role="alert">
+                    {t("journal_preview_unbalanced", {
+                      amount: formatRunAmount(entry.difference ?? 0),
                     })}
-                    className="shrink-0 text-[13px] tabular-nums text-muted-foreground transition-colors duration-150 hover:text-foreground hover:underline"
-                  >
-                    {entry.voucher}
-                  </Link>
+                  </p>
                 )}
+                <div className="overflow-x-auto">
+                  <VoucherLinesTable
+                    withCurrency
+                    lines={voucherLineViews(texts.lines)}
+                    redundantTexts={texts.redundant}
+                  />
+                </div>
               </div>
-              {entry.balanced === false && (
-                <p className="text-sm text-destructive" role="alert">
-                  {t("journal_preview_unbalanced", {
-                    amount: formatCurrency(entry.difference ?? 0),
-                  })}
-                </p>
-              )}
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-[13px]">
-                  <thead>
-                    <tr>
-                      <th className={cn(TH_CLASS, "pl-0")}>
-                        {t("journal_th_account")}
-                      </th>
-                      <th className={TH_CLASS}>
-                        {t("journal_th_description")}
-                      </th>
-                      <th className={cn(TH_CLASS, "text-right")}>
-                        {t("journal_th_debit")}
-                      </th>
-                      <th className={cn(TH_CLASS, "pr-0 text-right")}>
-                        {t("journal_th_credit")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entry.lines.map((line, li) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keys these rows by position
-                      <tr key={li}>
-                        <td
-                          className={cn(
-                            TD_CLASS,
-                            "pl-0 tabular-nums font-mono",
-                          )}
-                        >
-                          {line.account_number}
-                        </td>
-                        <td className={cn(TD_CLASS, "text-muted-foreground")}>
-                          {line.line_description}
-                        </td>
-                        <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                          {line.debit_amount
-                            ? formatCurrency(line.debit_amount)
-                            : ""}
-                        </td>
-                        <td
-                          className={cn(
-                            TD_CLASS,
-                            "pr-0 text-right tabular-nums",
-                          )}
-                        >
-                          {line.credit_amount
-                            ? formatCurrency(line.credit_amount)
-                            : ""}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+            );
+          })}
+          {benefitValues !== undefined && benefitValues > 0 && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              {t("journal_preview_benefits_note", {
+                amount: formatRunAmount(benefitValues),
+              })}
+              <HelpPopover>{t("journal_preview_benefits_help")}</HelpPopover>
+            </p>
+          )}
         </div>
       )}
     </DetailSection>

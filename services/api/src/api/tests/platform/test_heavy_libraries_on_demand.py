@@ -5,8 +5,7 @@ The TS mocked each library and recorded its load; here a fresh interpreter impor
 The libraries are the Python ports' own: openpyxl (xlsx), segno (QR codes), WeasyPrint (PDFs, Accounted's
 @react-pdf/renderer) and the salary tax-table fallback; the Anthropic and AI SDKs have no Python counterpart (api.ai
 speaks HTTP). Of the TS's modules, lib/reports/xlsx-export and lib/import/shared/workbook-reader are not ported yet
-(reports, import_export), so the first case imports the four that are. The salary tables load their fallback at
-import until salary.delta.16 brings lib/salary/tax-tables.ts to the pin.
+(reports, import_export), so the first case imports the four that are.
 """
 
 import json
@@ -14,7 +13,6 @@ import subprocess
 import sys
 
 import pytest
-from api.tests.port_manifest import behind_pin
 
 HEAVY = ["openpyxl", "segno", "weasyprint", "api.salary.tax_tables_fallback"]
 REACHED_BY_EVERY_ROUTE = ["api.ai", "api.invoices.payment_qr", "api.invoices.render_invoice_pdf", "api.salary.tax_tables"]
@@ -29,7 +27,6 @@ def loaded_after_importing(modules: list[str]) -> list[str]:
 
 
 class TestHeavyLibrariesLoadOnDemand:
-  @behind_pin("files", "src/lib/salary/tax-tables.ts", "the tax-table fallback loads on first use, not at import")
   def test_importing_the_modules_that_every_route_or_the_invoice_editor_reaches_loads_none_of_them(self) -> None:
     assert loaded_after_importing(REACHED_BY_EVERY_ROUTE) == []
 

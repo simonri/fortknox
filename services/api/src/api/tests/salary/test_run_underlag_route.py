@@ -55,8 +55,8 @@ async def test_renders_the_pdf_for_a_booked_run(client: httpx.AsyncClient, sessi
   assert "lonesammanstallning_2026-08.pdf" in res.headers["Content-Disposition"]
   printed = pdf_text(res.content)
   assert "Lönesammanställning" in printed
-  assert "Verifikationer: L-8" in printed
-  assert "L-8 · Lön augusti 2026" in printed
+  assert "Verifikationer: L8" in printed
+  assert "L8 · Lön augusti 2026" in printed
   assert "Konto 7210" in printed
 
 

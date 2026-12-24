@@ -70,3 +70,17 @@ async def sync_company_stripe_identity(session: AsyncSession, company_id: UUID |
   """src/lib/stripe/customer-identity.ts syncCompanyStripeIdentity: write the company's current identity onto its
   existing Stripe customer (crm#1378); None for a company that never reached checkout."""
   raise PortStub("src/lib/stripe/customer-identity.ts:syncCompanyStripeIdentity")
+
+
+def billed_usage_kinds() -> set[str]:
+  """src/lib/usage/kinds.ts billedUsageKinds: the usage kinds (`kivra_send`, ...) this deployment bills, from
+  USAGE_BILLING_KINDS."""
+  raise PortStub("src/lib/usage/kinds.ts:billedUsageKinds")
+
+
+async def usage_gate_refusal(
+  session: AsyncSession, company_id: UUID, kind: str, *, requested: int = 1, used: int | None = None, period: str | None = None
+) -> dict[str, Any] | None:
+  """src/lib/usage/gate.ts usageGateRefusal: the refusal `{code, details, messageSv, ...}` for `requested` more units of a
+  kind, or None when they may go ahead."""
+  raise PortStub("src/lib/usage/gate.ts:usageGateRefusal")

@@ -42,11 +42,17 @@ from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, regex, zod_output
 from api.money import js_round2
 from api.salary import employee_benefits, employee_recurring_lines, opening_balances, worked_days
-from api.salary.register_locks import find_run_locking_dates
+from api.salary.late_days import run_of_payslip
+from api.salary.register_locks import SALARY_REGISTER_DATES_LOCKED_BY_RUN, SALARY_REGISTER_LATE_DAY_REFUSED, plan_register_upsert, register_refusal_message_sv
 from api.salary.router import router
-from api.salary.rows import attempt, insert_returning, json_rows
+from api.salary.rows import attempt, json_rows, upsert_returning
+from api.salary.work_schedule import default_day_hours
 
 EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
+
+_EMPLOYEE_ID = {"employee_id": "EMPLOYEE_NOT_FOUND"}
+_BENEFIT_ID = {**_EMPLOYEE_ID, "benefit_id": "NOT_FOUND"}
+_LINE_ID = {**_EMPLOYEE_ID, "line_id": "NOT_FOUND"}
 
 
 def _error(message: Any, status: int) -> JSONResponse:
@@ -74,7 +80,7 @@ def _benefit_failure(failure: dict[str, Any]) -> JSONResponse:
 
 
 @router.get("/salary/employees/{employee_id}/benefits", summary="List an employee's active benefits", response_model=None)
-@with_route_context("salary.employees.benefits.list")
+@with_route_context("salary.employees.benefits.list", uuid_params=_EMPLOYEE_ID)
 async def list_benefits(ctx: RouteContext, employee_id: str) -> Response:
   # Active rows only: the register the panel adds to and removes from (#2695).
   result = await employee_benefits.list_employee_benefits(ctx.session, company_id=ctx.company_id, employee_id=employee_id, active=True)
@@ -84,7 +90,7 @@ async def list_benefits(ctx: RouteContext, employee_id: str) -> Response:
 
 
 @router.post("/salary/employees/{employee_id}/benefits", summary="Add a benefit", response_model=None)
-@with_route_context("salary.employees.benefits.create", require_write=True)
+@with_route_context("salary.employees.benefits.create", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def create_benefit(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
     body = zod_output(await validate_body(request, CreateEmployeeBenefitSchema, log=ctx.log, operation="salary.employees.benefits.create"))
@@ -98,7 +104,7 @@ async def create_benefit(request: Request, ctx: RouteContext, employee_id: str) 
 
 
 @router.patch("/salary/employees/{employee_id}/benefits/{benefit_id}", summary="Update a benefit", response_model=None)
-@with_route_context("salary.employees.benefits.update", require_write=True)
+@with_route_context("salary.employees.benefits.update", require_write=True, uuid_params=_BENEFIT_ID)
 async def update_benefit(request: Request, ctx: RouteContext, employee_id: str, benefit_id: str) -> Response:
   try:
     patch = zod_output(await validate_body(request, UpdateEmployeeBenefitSchema, log=ctx.log, operation="salary.employees.benefits.update"))
@@ -112,7 +118,7 @@ async def update_benefit(request: Request, ctx: RouteContext, employee_id: str, 
 
 
 @router.delete("/salary/employees/{employee_id}/benefits/{benefit_id}", summary="Delete a benefit", response_model=None)
-@with_route_context("salary.employees.benefits.delete", require_write=True)
+@with_route_context("salary.employees.benefits.delete", require_write=True, uuid_params=_BENEFIT_ID)
 async def delete_benefit(ctx: RouteContext, employee_id: str, benefit_id: str) -> Response:
   result = await employee_benefits.delete_employee_benefit(ctx.session, company_id=ctx.company_id, employee_id=employee_id, benefit_id=benefit_id)
   if not result["ok"]:
@@ -142,7 +148,7 @@ def _recurring_failure(failure: dict[str, Any]) -> JSONResponse:
 
 
 @router.get("/salary/employees/{employee_id}/recurring-lines", summary="List an employee's recurring lines", response_model=None)
-@with_route_context("salary.employees.recurring_lines.list")
+@with_route_context("salary.employees.recurring_lines.list", uuid_params=_EMPLOYEE_ID)
 async def list_recurring_lines(ctx: RouteContext, employee_id: str) -> Response:
   result = await employee_recurring_lines.list_employee_recurring_lines(ctx.session, company_id=ctx.company_id, employee_id=employee_id)
   if not result["ok"]:
@@ -151,7 +157,7 @@ async def list_recurring_lines(ctx: RouteContext, employee_id: str) -> Response:
 
 
 @router.post("/salary/employees/{employee_id}/recurring-lines", summary="Add a recurring line", response_model=None)
-@with_route_context("salary.employees.recurring_lines.create", require_write=True)
+@with_route_context("salary.employees.recurring_lines.create", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def create_recurring_line(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
     body = zod_output(await validate_body(request, CreateEmployeeRecurringLineSchema, log=ctx.log, operation="salary.employees.recurring_lines.create"))
@@ -166,7 +172,7 @@ async def create_recurring_line(request: Request, ctx: RouteContext, employee_id
 
 
 @router.patch("/salary/employees/{employee_id}/recurring-lines/{line_id}", summary="Update a recurring line", response_model=None)
-@with_route_context("salary.employees.recurring_lines.update", require_write=True)
+@with_route_context("salary.employees.recurring_lines.update", require_write=True, uuid_params=_LINE_ID)
 async def update_recurring_line(request: Request, ctx: RouteContext, employee_id: str, line_id: str) -> Response:
   try:
     patch = zod_output(await validate_body(request, UpdateEmployeeRecurringLineSchema, log=ctx.log, operation="salary.employees.recurring_lines.update"))
@@ -181,7 +187,7 @@ async def update_recurring_line(request: Request, ctx: RouteContext, employee_id
 
 
 @router.delete("/salary/employees/{employee_id}/recurring-lines/{line_id}", summary="Delete a recurring line", response_model=None)
-@with_route_context("salary.employees.recurring_lines.delete", require_write=True)
+@with_route_context("salary.employees.recurring_lines.delete", require_write=True, uuid_params=_LINE_ID)
 async def delete_recurring_line(ctx: RouteContext, employee_id: str, line_id: str) -> Response:
   result = await employee_recurring_lines.delete_employee_recurring_line(ctx.session, company_id=ctx.company_id, employee_id=employee_id, line_id=line_id)
   if not result["ok"]:
@@ -199,16 +205,24 @@ def _registry_error(code: str, message: str | None = None) -> JSONResponse:
 
 
 @router.get("/salary/employees/{employee_id}/opening-balances", summary="An employee's cutover opening balances", response_model=None)
-@with_route_context("salary.employees.opening-balances.get")
+@with_route_context("salary.employees.opening-balances.get", uuid_params=_EMPLOYEE_ID)
 async def get_opening_balances(ctx: RouteContext, employee_id: str) -> Response:
   result = await opening_balances.get_opening_balances(ctx.session, company_id=ctx.company_id, employee_id=employee_id)
   if not result["ok"]:
     return _registry_error(result["code"])
-  return JSONResponse({"data": result["data"]})
+  data = result["data"]
+  if data:
+    return JSONResponse({"data": data, "locked": data["locked"], "locked_by_run_id": data["locked_by_run_id"]})
+  # The booked-run lock applies before any row exists: without it the form renders editable for a save PUT answers 409
+  # (crm#1788).
+  locks = await opening_balances.get_locking_runs(ctx.session, ctx.company_id, [employee_id])
+  if not locks["ok"]:
+    return _registry_error(locks["code"])
+  return JSONResponse({"data": None, "locked": employee_id in locks["data"], "locked_by_run_id": locks["data"].get(employee_id)})
 
 
 @router.put("/salary/employees/{employee_id}/opening-balances", summary="Set an employee's cutover opening balances", response_model=None)
-@with_route_context("salary.employees.opening-balances.set", require_write=True)
+@with_route_context("salary.employees.opening-balances.set", require_write=True, uuid_params=_EMPLOYEE_ID)
 async def set_opening_balances(request: Request, ctx: RouteContext, employee_id: str) -> Response:
   try:
     fields = zod_output(await validate_body(request, OpeningBalancesFieldsSchema, log=ctx.log, operation="salary.employees.opening-balances.set"))
@@ -229,15 +243,20 @@ async def set_opening_balances(request: Request, ctx: RouteContext, employee_id:
 _LOCKED_FALLBACK = "Datumen är låsta av en lönekörning"
 
 
+def _register_refusal(code: str, details: dict[str, Any] | None) -> JSONResponse:
+  """A register refusal: the message names the run and the way out, and details name the run."""
+  entry = get_error_entry(code)
+  message = register_refusal_message_sv(code, details, "dashboard")
+  if message is None:
+    message = entry.message_sv if entry is not None else _LOCKED_FALLBACK
+  return JSONResponse({"error": message, "code": code, "details": details}, status_code=entry.http_status if entry is not None else 409)
+
+
 def _worked_failure(failure: dict[str, Any], conflict_status: int | None = None) -> JSONResponse:
   if failure["code"] == "EMPLOYEE_NOT_FOUND":
     return _error(EMPLOYEE_NOT_FOUND, 404)
-  if failure["code"] == "SALARY_REGISTER_DATES_LOCKED_BY_RUN":
-    entry = get_error_entry(failure["code"])
-    return JSONResponse(
-      {"error": entry.message_sv if entry is not None else _LOCKED_FALLBACK, "code": failure["code"], "details": failure.get("details")},
-      status_code=entry.http_status if entry is not None else 409,
-    )
+  if failure["code"] in (SALARY_REGISTER_DATES_LOCKED_BY_RUN, SALARY_REGISTER_LATE_DAY_REFUSED):
+    return _register_refusal(failure["code"], failure.get("details"))
   details = failure.get("details") or {}
   pg_error = {"code": details.get("pg_code"), "message": details.get("message")}
   is_conflict = conflict_status is not None and failure["code"] in ("WORKED_HOURS_CONFLICT", "VALIDATION_ERROR")
@@ -275,13 +294,15 @@ async def upsert_worked_hours(request: Request, ctx: RouteContext, employee_id: 
     employee_id=employee_id,
     day={
       "work_date": body["work_date"],
-      # Omitted at the f55bc8614 pin means one scheduled day of the employee; 8 (the previous default) until salary ports it.
-      "hours": body.get("hours", 8),
+      "hours": body.get("hours"),
       "notes": body.get("notes"),
       "salary_run_employee_id": body.get("salary_run_employee_id"),
       "start_time": body.get("start_time"),
       "end_time": body.get("end_time"),
     },
+    # Hours registered from a payslip's calendar on a date a paid or declared run already read are a late day: that
+    # payslip's run takes them.
+    carried_to_run_id=await run_of_payslip(ctx.session, ctx.company_id, body.get("salary_run_employee_id")),
   )
   if not result["ok"]:
     return _worked_failure(result, 409)
@@ -337,20 +358,29 @@ async def batch_worked_hours(request: Request, ctx: RouteContext, employee_id: s
 
   unique_dates = list(dict.fromkeys(body["dates"]))
 
-  # One check up front, before anything is deleted: a locked date refuses the whole batch.
-  lock = await find_run_locking_dates(ctx.session, company_id, unique_dates)
-  if not lock["ok"]:
-    return _error(get_error_message(lock["details"]), 500)
-  if lock["lock"]:
-    entry = get_error_entry("SALARY_REGISTER_DATES_LOCKED_BY_RUN")
-    return JSONResponse(
-      {"error": entry.message_sv if entry is not None else _LOCKED_FALLBACK, "code": "SALARY_REGISTER_DATES_LOCKED_BY_RUN", "details": lock["lock"]},
-      status_code=entry.http_status if entry is not None else 409,
-    )
+  hours = body["hours"] if body.get("hours") is not None else default_day_hours(employee["data"]["hours_per_week"], employee["data"]["workdays_per_week"])
 
+  # One check up front, before anything is written: a locked date refuses the whole batch. A day on a date a paid or
+  # declared run read, registered from a payslip's calendar, is a late day that payslip's run takes.
+  planned = await plan_register_upsert(
+    ctx.session,
+    company_id,
+    kind="worked",
+    employee_id=employee_id,
+    dates=unique_dates,
+    carried_to_run_id=await run_of_payslip(ctx.session, company_id, body.get("salary_run_employee_id")),
+  )
+  if not planned["ok"]:
+    if planned["code"] == "INTERNAL_ERROR":
+      return _error(get_error_message(planned["details"]), 500)
+    return _register_refusal(planned["code"], planned.get("details"))
+  plan = planned["plan"]
+
+  # The batch carries one shared value for N dates, so what the body omits (per-day notes, shift windows, run links) has
+  # to survive on each day.
   existing_rows = await attempt(
     ctx.session,
-    "SELECT work_date, hours, notes, salary_run_employee_id, start_time, end_time FROM salary_worked_days "
+    "SELECT work_date, notes, salary_run_employee_id, start_time, end_time FROM salary_worked_days "
     + "WHERE company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date::text = ANY(CAST(:dates AS text[]))",
     {"c": company_id, "e": employee_id, "dates": unique_dates},
   )
@@ -358,74 +388,45 @@ async def batch_worked_hours(request: Request, ctx: RouteContext, employee_id: s
     return _error(get_error_message(existing_rows.error), 500)
   existing_by_date = {row["work_date"]: row for row in json_rows(existing_rows)}
 
+  invalidated = await worked_days.clear_worked_days_calculation(
+    ctx.session, company_id, employee_id, min(unique_dates), max(unique_dates), plan.carried_reader_run_ids
+  )
+  if invalidated is not None:
+    return _error(get_error_message(invalidated["details"]), 500)
+
+  # Resolved as a pair, so a body start time is never mixed with a stored end time.
   body_shift = (
     {"start_time": body["start_time"], "end_time": body["end_time"]} if body.get("start_time") is not None and body.get("end_time") is not None else None
   )
 
-  deleted = await attempt(
-    ctx.session,
-    "DELETE FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date::text = ANY(CAST(:dates AS text[]))",
-    {"c": company_id, "e": employee_id, "dates": unique_dates},
-  )
-  if deleted.error is not None:
-    return _error(get_error_message(deleted.error), 500)
-
-  def row_for(work_date: str, hours: Any, notes: Any, run_employee: Any, start: Any, end: Any) -> dict[str, Any]:
-    return {
-      "company_id": str(company_id),
-      "employee_id": employee_id,
-      "work_date": work_date,
-      "hours": hours,
-      "notes": notes,
-      "salary_run_employee_id": run_employee,
-      "start_time": start,
-      "end_time": end,
-    }
-
-  async def restore_day(existing: dict[str, Any]) -> Any:
-    restored = await insert_returning(
-      ctx.session,
-      "salary_worked_days",
-      row_for(existing["work_date"], existing["hours"], existing["notes"], existing["salary_run_employee_id"], existing["start_time"], existing["end_time"]),
-      returning="id",
-    )
-    return restored.error
-
-  async def restore_remaining(from_index: int) -> None:
-    for j in range(from_index, len(unique_dates)):
-      existing = existing_by_date.get(unique_dates[j])
-      if existing is None:
-        continue
-      restore_error = await restore_day(existing)
-      if restore_error is not None:
-        ctx.log.error(
-          "worked-hours batch: failed to restore a deleted row after an aborted batch",
-          employeeId=employee_id,
-          workDate=existing["work_date"],
-          error=get_error_message(restore_error),
-        )
-
+  # One upsert per date: a date the 24h cap refuses keeps its stored row untouched and does not abort the rest.
   conflicts: list[dict[str, Any]] = []
   inserted = 0
-  for i, work_date in enumerate(unique_dates):
-    existing = existing_by_date.get(work_date)
-    shift = body_shift or {"start_time": (existing or {}).get("start_time"), "end_time": (existing or {}).get("end_time")}
-    notes = body.get("notes") if body.get("notes") is not None else (existing or {}).get("notes")
-    run_employee = body.get("salary_run_employee_id") if body.get("salary_run_employee_id") is not None else (existing or {}).get("salary_run_employee_id")
-    result = await insert_returning(
-      ctx.session, "salary_worked_days", row_for(work_date, body.get("hours", 8), notes, run_employee, shift["start_time"], shift["end_time"]), returning="id"
+  for work_date in unique_dates:
+    existing = existing_by_date.get(work_date) or {}
+    shift = body_shift or {"start_time": existing.get("start_time"), "end_time": existing.get("end_time")}
+    result = await upsert_returning(
+      ctx.session,
+      "salary_worked_days",
+      {
+        "company_id": str(company_id),
+        "employee_id": employee_id,
+        "work_date": work_date,
+        "hours": hours,
+        "notes": body["notes"] if body.get("notes") is not None else existing.get("notes"),
+        "salary_run_employee_id": body["salary_run_employee_id"] if body.get("salary_run_employee_id") is not None else existing.get("salary_run_employee_id"),
+        "start_time": shift["start_time"],
+        "end_time": shift["end_time"],
+        "carried_to_run_id": plan.carried_to.get(work_date),
+      },
+      on_conflict="employee_id, work_date",
+      returning="id",
     )
     if result.error is not None:
-      classified = worked_days.map_worked_days_write_error(result.error)["code"]
-      if classified in ("WORKED_HOURS_CONFLICT", "VALIDATION_ERROR"):
-        if existing is not None:
-          restore_error = await restore_day(existing)
-          if restore_error is not None:
-            await restore_remaining(i + 1)
-            return JSONResponse({"error": get_error_message(restore_error), "inserted": inserted, "conflicts": conflicts}, status_code=500)
+      if worked_days.map_worked_days_write_error(result.error)["code"] in ("WORKED_HOURS_CONFLICT", "VALIDATION_ERROR"):
         conflicts.append({"date": work_date, "reason": get_error_message(result.error)})
         continue
-      await restore_remaining(i)
+      # The dates written so far stay written (each is a complete day), the rest are untouched.
       return JSONResponse({"error": get_error_message(result.error), "inserted": inserted, "conflicts": conflicts}, status_code=500)
     inserted += 1
 

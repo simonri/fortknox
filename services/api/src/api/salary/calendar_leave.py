@@ -48,6 +48,26 @@ def calendar_leave_deduction(
   if not (hours_per_day > 0) or not (daily_divisor > 0) or period_start > period_end:
     raise ValueError("Ogiltig period eller arbetsschema för kalenderdagsavdrag")
 
+  # A window over more than one calendar month is priced month by month, so a full month away still deducts exactly one
+  # monthly salary.
+  if period_start[:7] != period_end[:7]:
+    windows_total = 0.0
+    part_start = period_start
+    while part_start <= period_end:
+      month_end = _iso((_date(f"{part_start[:7]}-01") + timedelta(days=32)).replace(day=1) - _DAY)
+      part_end = min(month_end, period_end)
+      windows_total += calendar_leave_deduction(
+        monthly_salary=monthly_salary,
+        hours_per_day=hours_per_day,
+        daily_divisor=daily_divisor,
+        period_start=part_start,
+        period_end=part_end,
+        days=days,
+        calendar_from_start=calendar_from_start,
+      )
+      part_start = _iso(_date(part_end) + _DAY)
+    return round_ore_double(windows_total)
+
   # One extent per date: rows on one date add up, capped at a full day; a row without hours is a full day.
   extent_by_date: dict[str, float] = {}
   for row in days:
@@ -91,9 +111,10 @@ def calendar_leave_deduction(
   calendar_rate = round_ore_double((monthly_salary * 12) / 365)
   deduction = 0.0
   for episode in episodes:
-    in_period = [e for e in episode if period_start <= e[0] <= period_end]
-    if not in_period:
+    # An episode counts when its span reaches into the period, even when the period holds only its weekend days.
+    if episode[-1][0] < period_start or episode[0][0] > period_end:
       continue
+    in_period = [e for e in episode if period_start <= e[0] <= period_end]
     workdays_in_episode = sum(1 for e in episode if _is_workday(_date(e[0])))
     if not calendar_from_start and workdays_in_episode <= 5:
       total = 0.0

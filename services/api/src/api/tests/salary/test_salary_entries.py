@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/salary-entries.test.ts (47 cases): build_salary_run_entry_lines,
+"""Port of src/lib/salary/__tests__/salary-entries.test.ts (82 cases): build_salary_run_entry_lines,
 salary_run_data_from_rows and create_salary_run_entries.
 
 The TS mocked the engine (createDraftEntry / commitEntry / cancelDraftEntry) with an in-memory ledger and served the
@@ -14,9 +14,10 @@ does not balance, which the mocked engine let through and the real one refuses. 
 the base remainder follow the employee bag" sets the net to 25 000: the TS's makeEmployee net 23 000 against gross
 32 000 (30 000 base plus 2 000 overtime) leaves the voucher 2 000 short, so the net carries the overtime and the
 asserted debit legs keep the TS values. "keeps the base remainder correct next to other line items" already balances in
-the TS and is ported unchanged.
+the TS and is ported unchanged. The regionalt stöd cap case (gross 30 000,99) sets the net to 23 000,99 likewise.
 """
 
+import re
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
@@ -25,18 +26,23 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.bookkeeping import engine
+from api.bookkeeping.service import AccountsNotInChartError
 from api.dimensions.errors import MandatoryDimensionMissingError
 from api.models.user import User
 from api.money import to_double
+from api.salary import salary_entries
+from api.salary.benefit_payments import BENEFIT_ITEM_TYPES
 from api.salary.salary_entries import (
+  MissingSlpRateError,
   SalaryEntriesError,
   SalaryRunPartiallyBookedError,
   build_salary_run_entry_lines,
   create_salary_run_entries,
   salary_run_data_from_rows,
 )
+from api.salary.vacation_liability_remeasure import VacationLiabilityRemeasureError
 from api.tests.ledger.conftest import insert_dimension, insert_period
-from api.tests.salary.conftest import insert_run, rename_table, salary_entry
+from api.tests.salary.conftest import insert_run, refuse, rename_table, salary_entry
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -153,6 +159,25 @@ class Booking:
         VALUES (:c, :l, :cur, :p, :e, 'manual')
       """),
       {"c": self.company, "l": ledger_account, "cur": currency, "p": primary, "e": enabled},
+    )
+
+  async def add_chart_account(self, number: str, name: str, account_type: str, normal_balance: str, *, active: bool = True) -> None:
+    await self.session.execute(
+      text("""
+        INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance, is_active)
+        VALUES (:u, :c, :n, :name, :class, :group, :t, :b, :active)
+      """),
+      {
+        "u": self.user.id,
+        "c": self.company,
+        "n": number,
+        "name": name,
+        "class": int(number[0]),
+        "group": number[:2],
+        "t": account_type,
+        "b": normal_balance,
+        "active": active,
+      },
     )
 
   async def require_project_on(self, *accounts: str) -> None:
@@ -290,6 +315,31 @@ class TestNetDeductions:
     assert amount(lines_on(salary, "7385")[0]["debit_amount"]) == 0
     assert amount(lines_on(salary, "2710")[0]["credit_amount"]) == 10050
     assert amount(lines_on(salary, "1930")[0]["credit_amount"]) == 31286
+    assert_balanced(salary)
+
+  @pytest.mark.asyncio
+  async def test_a_payment_that_names_its_benefit_credits_that_benefits_account_bostad_7381_not_7385(self, booking: Booking) -> None:
+    run = booking.run(
+      [
+        make_employee(
+          gross_salary=48000,
+          tax_withheld=10050,
+          net_salary=33950,
+          avgifter_basis=48000,
+          avgifter_amount=15081.6,
+          line_items=[
+            item("monthly_salary", 48000),
+            item("benefit_housing", 4000),
+            {**item("net_deduction_benefit_payment", -4000, net=True), "benefit_type": "housing"},
+          ],
+        )
+      ]
+    )
+    await booking.book(run)
+    salary = booking.entry("Lön 2026-06")
+
+    assert amount(lines_on(salary, "7381")[0]["credit_amount"]) == 4000
+    assert lines_on(salary, "7385") == []
     assert_balanced(salary)
 
   @pytest.mark.asyncio
@@ -531,6 +581,41 @@ class TestDimensionsPropagation:
     assert result["avgifterEntry"] is None
     assert result["salaryEntry"]["id"] == (await booking.posted())[0]["id"]
 
+  @pytest.mark.asyncio
+  async def test_a_run_whose_only_amount_is_a_formansvarde_posts_just_its_avgifter_voucher(self, booking: Booking) -> None:
+    """crm#1596: a board member whose only pay is a förmån. Nothing is paid, withheld or expensed, so there is no
+    salary voucher; the engine refused the empty one as 0 = 0 and the avgifter were never booked."""
+    run = booking.run(
+      [
+        make_employee(
+          employment_type="board_member",
+          gross_salary=0,
+          tax_withheld=0,
+          net_salary=0,
+          avgifter_amount=93.95,
+          avgifter_basis=299,
+          line_items=[item("benefit_other", 299)],
+        )
+      ]
+    )
+    assert build_salary_run_entry_lines(run, "Lön 2026-06", "1930")["salaryLines"] == []
+
+    result = await booking.book(run)
+
+    assert [input_["description"] for input_ in booking.drafted] == ["Lön 2026-06: Arbetsgivaravgifter"]
+    assert result["salaryEntry"] is None
+    assert result["avgifterEntry"]["id"] == (await booking.posted())[0]["id"]
+    avgifter = booking.entry("Arbetsgivaravgifter")
+    assert sum(amount(line["debit_amount"]) for line in avgifter["lines"]) > 0
+    assert_balanced(avgifter)
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_run_with_no_voucher_to_post_instead_of_booking_it_without_a_verifikat(self, booking: Booking) -> None:
+    run = booking.run([make_employee(gross_salary=0, tax_withheld=0, net_salary=0, avgifter_amount=0, avgifter_basis=0)])
+    with pytest.raises(SalaryEntriesError, match="inga rader att bokföra"):
+      await booking.book(run)
+    assert booking.drafted == []
+
   def test_opposite_signed_avgifter_buckets_that_net_to_zero_still_book_without_a_0_0_liability_line(self) -> None:
     run = make_run(
       [
@@ -603,6 +688,13 @@ class TestDimensionsPropagation:
     assert amount(lines_on(pension, "7533")[0]["debit_amount"]) == 513.34
     assert amount(lines_on(pension, "2514")[0]["credit_amount"]) == 513.34
     assert_balanced(pension)
+
+  @pytest.mark.asyncio
+  async def test_a_lonevaxling_run_without_a_frozen_slp_rate_is_refused_before_the_period_is_looked_up(self, booking: Booking) -> None:
+    run = booking.run([make_employee(line_items=[item("gross_deduction_pension", -2000, "7218", gross=True)])])
+    with pytest.raises(MissingSlpRateError, match="missing the SLP rate"):
+      await booking.book({**run, "calculation_params": None, "payment_date": "1999-06-25"})
+    assert booking.drafted == []
 
   @pytest.mark.asyncio
   async def test_rejects_an_invalid_bag_coerce_gate_rather_than_booking_junk_keys(self, booking: Booking) -> None:
@@ -678,6 +770,28 @@ class TestKostnadsersattning:
     assert_balanced(salary)
 
   @pytest.mark.asyncio
+  async def test_books_utlandstraktamente_on_7323_on_top_of_gross_and_its_taxable_excess_on_7324_inside_gross(self, booking: Booking) -> None:
+    """crm#1468: 3 days at a 600 kr normalbelopp tax-free, 200 kr above it taxable."""
+    run = booking.run(
+      [
+        make_employee(
+          gross_salary=30200,
+          net_salary=30200 - 7000 + 1800,
+          line_items=[item("monthly_salary", 30000, "7210"), item("traktamente_taxfree", 1800, "7323"), item("traktamente_taxable", 200, "7324")],
+        )
+      ]
+    )
+    await booking.book(run)
+    salary = booking.entry("Lön 2026-06")
+    assert amount(lines_on(salary, "7210")[0]["debit_amount"]) == 30000
+    [tax_free] = lines_on(salary, "7323")
+    assert (amount(tax_free["debit_amount"]), tax_free["line_description"]) == (1800, "Lön 2026-06: Traktamenten skattefria, utlandet")
+    [taxable] = lines_on(salary, "7324")
+    assert (amount(taxable["debit_amount"]), taxable["line_description"]) == (200, "Lön 2026-06: Traktamenten skattepliktiga, utlandet")
+    assert amount(lines_on(salary, "1930")[0]["credit_amount"]) == 25000
+    assert_balanced(salary)
+
+  @pytest.mark.asyncio
   async def test_books_a_run_that_only_repays_utlagg_as_2820_d_1930_k(self, booking: Booking) -> None:
     run = booking.run([make_employee(gross_salary=0, tax_withheld=0, net_salary=800, avgifter_amount=0, avgifter_basis=0, line_items=[claim_line(800)])])
     result = await booking.book(run)
@@ -690,6 +804,47 @@ class TestKostnadsersattning:
     # No avgifter anywhere: the utlägg run posts only its salary voucher.
     assert await booking.posted_descriptions() == ["Lön 2026-06"]
     assert result["avgifterEntry"] is None
+
+
+def built_debit(lines: list[dict[str, Any]], account: str) -> float | None:
+  return next((amount(line["debit_amount"]) for line in lines if line["account_number"] == account), None)
+
+
+def built_credit(lines: list[dict[str, Any]], account: str) -> float | None:
+  return next((amount(line["credit_amount"]) for line in lines if line["account_number"] == account), None)
+
+
+def lines_difference(lines: list[dict[str, Any]]) -> Decimal:
+  return sum((Decimal(line["debit_amount"]) - Decimal(line["credit_amount"]) for line in lines), Decimal(0))
+
+
+class TestPayDerivedFromVacationDays:
+  """#85: pay derived from the vacation days on the payslip."""
+
+  def test_books_the_semesterlon_on_7285_and_takes_the_semesterloneavdrag_off_the_salary_account(self) -> None:
+    # Procentregeln, 5 days: 40 000 - 9 523,80 + 11 520 = 41 996,20 kr gross. The first vacation row is the operator's
+    # days, 0 kr.
+    run = make_run(
+      [
+        make_employee(
+          gross_salary=41996.2,
+          tax_withheld=12000,
+          net_salary=29996.2,
+          line_items=[item("monthly_salary", 40000), item("vacation", 0), item("vacation", -9523.8, gross=True), item("vacation", 11520)],
+        )
+      ]
+    )
+    salary_lines = build_salary_run_entry_lines(run, "Lön 2026-07", "1930")["salaryLines"]
+    assert built_debit(salary_lines, "7285") == 11520
+    # 40 000 - 9 523,80: the days the semesterlön replaces leave the salary account.
+    assert built_debit(salary_lines, "7210") == 30476.2
+    assert lines_difference(salary_lines) == 0
+
+  def test_books_a_sammaloneregeln_semestertillagg_on_7285_next_to_the_full_salary_on_7210(self) -> None:
+    run = make_run([make_employee(gross_salary=40860, tax_withheld=12000, net_salary=28860, line_items=[item("monthly_salary", 40000), item("vacation", 860)])])
+    salary_lines = build_salary_run_entry_lines(run, "Lön 2026-07", "1930")["salaryLines"]
+    assert built_debit(salary_lines, "7285") == 860
+    assert built_debit(salary_lines, "7210") == 40000
 
 
 BENEFIT_CAR = item("benefit_car", 7049, "7385")
@@ -705,6 +860,34 @@ class TestOneLineBuilder:
     debit = sum(Decimal(line["debit_amount"]) for line in salary_lines)
     credit = sum(Decimal(line["credit_amount"]) for line in salary_lines)
     assert debit - credit == 0
+
+  @pytest.mark.parametrize("item_type", BENEFIT_ITEM_TYPES)
+  def test_a_benefit_books_no_line_of_its_own_the_voucher_balances_and_the_avgifter_carry_it(self, item_type: str) -> None:
+    """crm#1354: a förmånsvärde is no cost and no payment. It reaches the books through the tax withheld and the
+    avgifter, which the calculation took on cash pay plus the benefit: 31 116 x 31,42 % = 9 776,65."""
+    run = make_run(
+      [
+        make_employee(
+          gross_salary=30000,
+          tax_withheld=7300,
+          net_salary=22700,
+          avgifter_basis=31116,
+          avgifter_amount=9776.65,
+          # An old account on the row changes nothing: the benefit still books no line.
+          line_items=[item("monthly_salary", 30000), item(item_type, 1116, "7385")],
+        )
+      ]
+    )
+    built = build_salary_run_entry_lines(run, "Lön 2026-06", "1930")
+    salary_lines, avgifter_lines = built["salaryLines"], built["avgifterLines"]
+
+    assert [line for line in salary_lines if line["account_number"].startswith("73")] == []
+    assert built_debit(salary_lines, "7210") == 30000
+    assert built_credit(salary_lines, "2710") == 7300
+    assert built_credit(salary_lines, "1930") == 22700
+    assert lines_difference(salary_lines) == 0
+    assert built_debit(avgifter_lines, "7510") == 9776.65
+    assert lines_difference(avgifter_lines) == 0
 
   @pytest.mark.asyncio
   async def test_books_exactly_the_lines_the_builder_returns(self, booking: Booking) -> None:
@@ -784,6 +967,55 @@ class TestOneLineBuilder:
     assert second["default_dimensions"] is None
 
 
+class TestAccountsTheRunPostsToAreActivatedFirst:
+  """The head's 'accounts the run posts to are activated first' cases, on a company with an empty chart."""
+
+  async def chart(self, booking: Booking) -> dict[str, bool]:
+    result = await booking.session.execute(text("SELECT account_number, is_active FROM chart_of_accounts WHERE company_id = :c"), {"c": booking.company})
+    return {row.account_number: row.is_active for row in result}
+
+  def bonus_on(self, booking: Booking, account: str) -> dict[str, Any]:
+    return booking.run([make_employee(gross_salary=35000, tax_withheld=8000, net_salary=27000, line_items=[item("bonus", 5000, account)])])
+
+  @pytest.mark.asyncio
+  async def test_reactivates_a_deactivated_7010_and_7210_and_posts_the_run(self, booking: Booking) -> None:
+    for number in ("7010", "7210"):
+      await booking.add_chart_account(number, "Löner", "expense", "debit", active=False)
+    await booking.book(self.bonus_on(booking, "7010"))
+    chart = await self.chart(booking)
+    assert (chart["7010"], chart["7210"]) == (True, True)
+    salary = booking.entry("Lön 2026-06")
+    assert amount(lines_on(salary, "7010")[0]["debit_amount"]) == 5000
+    assert len(lines_on(salary, "7210")) == 1
+    assert_balanced(salary)
+    assert "Lön 2026-06" in await booking.posted_descriptions()
+
+  @pytest.mark.asyncio
+  async def test_creates_a_standard_bas_account_the_chart_lacks(self, booking: Booking) -> None:
+    assert "2940" not in await self.chart(booking)
+    await booking.book(booking.run([make_employee(vacation_accrual=3600, vacation_accrual_avgifter=1131.12)]))
+    assert (await self.chart(booking))["2940"] is True
+
+  @pytest.mark.asyncio
+  async def test_activates_exactly_the_accounts_the_built_lines_post_to(self, booking: Booking) -> None:
+    """No vacation accrual and no pension: 2940 and 7410 post nothing, and an arbetare books 7010, not 7210."""
+    before = set(await self.chart(booking))
+    await booking.book(booking.run([make_employee(personnel_category="arbetare")]))
+    booked = {line["account_number"] for input_ in booking.drafted for line in input_["lines"]}
+    assert set(await self.chart(booking)) - before == booked - before
+    assert "7010" in booked
+    assert not booked & {"2940", "7210", "7410"}
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_line_account_that_is_neither_in_the_chart_nor_in_bas_drafting_nothing(self, booking: Booking) -> None:
+    with pytest.raises(AccountsNotInChartError) as refused:
+      await booking.book(self.bonus_on(booking, "7777"))
+    assert (refused.value.code, refused.value.accountNumbers) == ("ACCOUNTS_NOT_IN_CHART", ["7777"])
+    assert "7777" not in await self.chart(booking)
+    assert booking.drafted == []
+    assert await booking.posted() == []
+
+
 class TestNetPayOnTheCompanysOwnBankAccount:
   """Issue #3097: the net pay left the company's real bank account (1931, the primary) while the verifikat credited
   1930, so the bank row could never be matched."""
@@ -794,6 +1026,7 @@ class TestNetPayOnTheCompanysOwnBankAccount:
 
   @pytest.mark.asyncio
   async def test_credits_the_net_pay_on_the_primary_cash_account_when_it_is_not_1930(self, booking: Booking) -> None:
+    await booking.add_chart_account("1931", "Företagskonto 2", "asset", "debit")
     await booking.session.execute(text("UPDATE cash_accounts SET ledger_account = '1931' WHERE company_id = :c"), {"c": booking.company})
     await booking.book(booking.run([make_employee()]))
     salary = booking.entry("Lön 2026-06")
@@ -818,6 +1051,7 @@ class TestNetPayOnTheCompanysOwnBankAccount:
   async def test_never_credits_a_disabled_1930_the_only_enabled_sek_account_carries_the_net_pay(self, booking: Booking) -> None:
     # 1930 under "Avstängda bankkonton" and still flagged primary, the PSD2 account on 1931 enabled.
     await booking.session.execute(text("UPDATE cash_accounts SET enabled = false WHERE company_id = :c"), {"c": booking.company})
+    await booking.add_chart_account("1931", "Företagskonto 2", "asset", "debit")
     await booking.add_cash_account("1931")
     await booking.book(booking.run([make_employee()]))
     salary = booking.entry("Lön 2026-06")
@@ -980,8 +1214,6 @@ class TestAllVouchersOrNone:
     assert booking.commits == 0
 
   @pytest.mark.asyncio
-  # The user's own storno of a salary verifikat runs salary's reversal check since bookkeeping.delta.20.
-  @pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
   async def test_ignores_a_voucher_the_user_already_reversed_and_books_the_run_in_full(self, booking: Booking) -> None:
     run = booking.run(three_voucher_employees())
     # L90, not the TS's L3: the real commits number this run's vouchers L1-L3.
@@ -1027,3 +1259,393 @@ class TestAllVouchersOrNone:
 
     assert booking.drafted == []
     assert booking.commits == 0
+
+
+def text_row() -> dict[str, Any]:
+  return item("text", 0)
+
+
+class TestTextRowsBookNothing:
+  """Text rows are words on the payslip, amount 0, no account, every flag false: they never reach the booking."""
+
+  # 42 000 Grundlön + 5 000 bonus, a 3 000 löneväxling, a 450 union fee.
+  money_rows = (
+    item("monthly_salary", 42000),
+    item("bonus", 5000),
+    item("gross_deduction_pension", -3000, "7412", gross=True),
+    item("net_deduction_union", -450, net=True),
+  )
+
+  def employees(self, line_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+      make_employee(
+        gross_salary=44000,
+        tax_withheld=11000,
+        net_salary=32550,
+        avgifter_basis=44000,
+        avgifter_amount=13824.8,
+        vacation_accrual=4800,
+        vacation_accrual_avgifter=1508.16,
+        default_dimensions={"1": "KS01"},
+        line_items=line_items,
+      )
+    ]
+
+  def built(self, line_items: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    return build_salary_run_entry_lines(make_run(self.employees(line_items)), "Lön 2026-06", "1930")
+
+  async def book_twice(
+    self, booking: Booking, with_text: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+  ) -> tuple[list[dict[str, Any]], list[str], list[dict[str, Any]], list[str]]:
+    """The money rows booked as one run, then `with_text` as another: each booking's voucher inputs and the accounts it
+    asked the chart for."""
+    asked: list[str] = []
+    real = salary_entries.activate_accounts
+
+    async def activate_accounts(context: Any, accounts: list[str], *args: Any, **kwargs: Any) -> Any:
+      asked.extend(accounts)
+      return await real(context, accounts, *args, **kwargs)
+
+    monkeypatch.setattr(salary_entries, "activate_accounts", activate_accounts)
+    await booking.book(booking.run(self.employees(list(self.money_rows))))
+    plain, plain_accounts = list(booking.drafted), list(asked)
+    booking.clear_calls()
+    asked.clear()
+    other_run = await insert_run(booking.session, booking.company, booking.user.id, period_month=5)
+    await booking.book(make_run(self.employees(with_text), other_run))
+    return plain, plain_accounts, list(booking.drafted), asked
+
+  def test_builds_the_same_journal_lines_with_and_without_text_rows_on_the_payslip(self) -> None:
+    plain = self.built(list(self.money_rows))
+    assert self.built([text_row(), *self.money_rows[:2], text_row(), *self.money_rows[2:]]) == plain
+    # The comparison is not vacuous: every voucher has lines.
+    assert all(plain[key] for key in ("salaryLines", "avgifterLines", "vacationLines", "pensionLines"))
+
+  @pytest.mark.asyncio
+  async def test_posts_identical_balanced_vouchers_and_never_a_line_with_neither_a_debit_nor_a_credit(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    plain, _, with_text, _ = await self.book_twice(booking, [*self.money_rows, text_row(), text_row()], monkeypatch)
+
+    assert [input_["lines"] for input_ in with_text] == [input_["lines"] for input_ in plain]
+    assert len(with_text) == 4
+    for input_ in with_text:
+      assert_balanced(input_)
+      for line in input_["lines"]:
+        assert amount(line["debit_amount"]) != 0 or amount(line["credit_amount"]) != 0, f"{line['account_number']} has a 0,00 line"
+        assert re.fullmatch(r"\d{4}", line["account_number"])
+
+  def test_books_a_run_whose_only_rows_are_text_rows_like_a_run_with_no_rows_at_all(self) -> None:
+    text_only = self.built([text_row(), text_row()])
+    assert text_only == self.built([])
+    assert all(amount(line["debit_amount"]) > 0 or amount(line["credit_amount"]) > 0 for lines in text_only.values() for line in lines)
+
+  def test_posts_no_line_for_an_expense_bucket_whose_rows_cancel_to_0_kr(self) -> None:
+    """In floating point 0.1 + 0.2 - 0.3 is 5.55e-17, not 0: judged on the unrounded sum the bucket posted a 0,00
+    debit on 7699."""
+    run = make_run([make_employee(line_items=[item("correction", value, "7699") for value in (0.1, 0.2, -0.3)])])
+    salary_lines = build_salary_run_entry_lines(run, "Lön 2026-06", "1930")["salaryLines"]
+
+    assert built_debit(salary_lines, "7699") is None
+    assert all(amount(line["debit_amount"]) > 0 or amount(line["credit_amount"]) > 0 for line in salary_lines)
+    # The base remainder still carries the whole gross.
+    assert built_debit(salary_lines, "7210") == 30000
+    assert abs(lines_difference(salary_lines)) < Decimal("0.005")
+
+  @pytest.mark.asyncio
+  async def test_activates_the_same_accounts_with_and_without_text_rows_and_never_asks_for_an_empty_account(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    _, plain_accounts, _, text_accounts = await self.book_twice(booking, [text_row(), *self.money_rows, text_row()], monkeypatch)
+
+    assert sorted(text_accounts) == sorted(plain_accounts)
+    assert text_accounts
+    assert all(re.fullmatch(r"\d{4}", account) for account in text_accounts)
+
+
+class TestWageAccountsPerEmployee:
+  """A payslip line's account is an override only; without one the line books on the account resolved for the employee
+  (owner, board member, arbetare or tjänsteman), and the vacation accrual's förändring account follows the category."""
+
+  @pytest.mark.asyncio
+  async def test_books_an_owners_hourly_pay_on_7220_not_7210(self, booking: Booking) -> None:
+    await booking.book(booking.run([make_employee(employment_type="company_owner", line_items=[item("hourly_salary", 30000)])]))
+    salary = booking.entry("Lön 2026-06")
+    assert amount(lines_on(salary, "7220")[0]["debit_amount"]) == 30000
+    assert lines_on(salary, "7210") == []
+    assert_balanced(salary)
+
+  @pytest.mark.asyncio
+  async def test_books_arbetare_on_7010_their_vacation_pay_on_7082_and_their_accrual_on_7090(self, booking: Booking) -> None:
+    run = booking.run(
+      [
+        make_employee(
+          personnel_category="arbetare",
+          gross_salary=32000,
+          net_salary=25000,
+          vacation_accrual=3840,
+          vacation_accrual_avgifter=1206.53,
+          line_items=[item("monthly_salary", 30000), item("vacation", 2000)],
+        )
+      ]
+    )
+    await booking.book(run)
+    salary = booking.entry("Lön 2026-06")
+    assert amount(lines_on(salary, "7010")[0]["debit_amount"]) == 30000
+    assert amount(lines_on(salary, "7082")[0]["debit_amount"]) == 2000
+    assert lines_on(salary, "7210") == []
+    assert_balanced(salary)
+    vacation = booking.entry("Semesteravsättning")
+    assert amount(lines_on(vacation, "7090")[0]["debit_amount"]) == 3840
+    assert lines_on(vacation, "7290") == []
+    assert amount(lines_on(vacation, "2920")[0]["credit_amount"]) == 3840
+    assert_balanced(vacation)
+
+  @pytest.mark.asyncio
+  async def test_splits_a_mixed_roster_per_series_and_keeps_one_2920_credit(self, booking: Booking) -> None:
+    run = booking.run(
+      [
+        make_employee(employee_id="e-arb", personnel_category="arbetare", vacation_accrual=3600),
+        make_employee(employee_id="e-tj", personnel_category="tjansteman", vacation_accrual=4800),
+        make_employee(employee_id="e-own", employment_type="company_owner", personnel_category="arbetare", vacation_accrual=1200),
+      ]
+    )
+    await booking.book(run)
+    salary = booking.entry("Lön 2026-06")
+    # make_employee carries no lines: the whole gross is the base remainder.
+    assert [amount(lines_on(salary, account)[0]["debit_amount"]) for account in ("7010", "7210", "7220")] == [30000, 30000, 30000]
+    assert_balanced(salary)
+    vacation = booking.entry("Semesteravsättning")
+    assert amount(lines_on(vacation, "7090")[0]["debit_amount"]) == 3600
+    # The owner's accrual books with the tjänstemän: the category is ignored.
+    assert amount(lines_on(vacation, "7290")[0]["debit_amount"]) == 6000
+    assert [amount(line["credit_amount"]) for line in lines_on(vacation, "2920")] == [9600]
+    assert_balanced(vacation)
+
+  @pytest.mark.asyncio
+  async def test_lets_an_explicit_line_account_win_over_the_resolved_default(self, booking: Booking) -> None:
+    run = booking.run(
+      [
+        make_employee(
+          personnel_category="arbetare", gross_salary=35000, net_salary=28000, line_items=[item("monthly_salary", 30000), item("bonus", 5000, "7210")]
+        )
+      ]
+    )
+    await booking.book(run)
+    salary = booking.entry("Lön 2026-06")
+    assert amount(lines_on(salary, "7010")[0]["debit_amount"]) == 30000
+    assert amount(lines_on(salary, "7210")[0]["debit_amount"]) == 5000
+    assert_balanced(salary)
+
+
+class TestRegionaltStodAvdrag:
+  """PH 208: the FK476 avdrag, frozen on the run by salary_regional_support."""
+
+  def regional(self, booking: Booking, employees: list[dict[str, Any]]) -> dict[str, Any]:
+    return {**booking.run(employees), "calculation_params": {"slpRate": 0.2426, "avgifterTotal": 0.3142, "salary_regional_support": True}}
+
+  def amounts(self, entry: dict[str, Any], account: str) -> list[tuple[float, float]]:
+    return [(amount(line["debit_amount"]), amount(line["credit_amount"])) for line in lines_on(entry, account)]
+
+  @pytest.mark.asyncio
+  async def test_credits_the_fk476_avdrag_on_7510_and_books_2731_at_the_fk487_the_agi_files(self, booking: Booking) -> None:
+    # 30 000 x 31,42 % = 9 426; avdrag 10 % of 30 000 = 3 000.
+    await booking.book(self.regional(booking, [make_employee()]))
+    avgifter = booking.entry("Arbetsgivaravgifter")
+    assert self.amounts(avgifter, "7510") == [(9426, 0), (0, 3000)]
+    assert lines_on(avgifter, "7510")[1]["line_description"] == "Lön 2026-06: Avdrag regionalt stöd"
+    assert self.amounts(avgifter, "2731") == [(0, 6426)]
+    assert_balanced(avgifter)
+
+  @pytest.mark.asyncio
+  async def test_caps_the_avdrag_at_7_100_kr_and_keeps_the_ore_utjamning_on_3740(self, booking: Booking) -> None:
+    # 4 x 30 000,99: exact avgift 4 x 9 426,31 = 37 705,24, declared trunc(120 000 x 0,3142) = 37 704; 10 % of
+    # 120 000 = 12 000, capped.
+    employees = [make_employee(employee_id=eid, gross_salary=30000.99, net_salary=23000.99, avgifter_basis=30000.99, avgifter_amount=9426.31) for eid in "abcd"]
+    await booking.book(self.regional(booking, employees))
+    avgifter = booking.entry("Arbetsgivaravgifter")
+    assert (0, 7100) in self.amounts(avgifter, "7510")
+    assert self.amounts(avgifter, "2731") == [(0, 37704 - 7100)]
+    assert self.amounts(avgifter, "3740") == [(0, 1.24)]
+    assert_balanced(avgifter)
+
+  @pytest.mark.asyncio
+  async def test_books_no_avdrag_without_the_snapshot_flag_or_on_rows_that_form_no_underlag(self, booking: Booking) -> None:
+    await booking.book(booking.run([make_employee()]))
+    avgifter = booking.entry("Arbetsgivaravgifter")
+    assert len(lines_on(avgifter, "7510")) == 1
+    assert self.amounts(avgifter, "2731") == [(0, 9426)]
+
+    booking.clear_calls()
+    # 67+ at the start of the year: only ålderspensionsavgift, no avdrag.
+    pensioner = make_employee(avgifter_rate=0.1021, avgifter_amount=3063, avgifter_category="reduced_65plus")
+    other_run = await insert_run(booking.session, booking.company, booking.user.id, period_month=5)
+    await booking.book({**self.regional(booking, [pensioner]), "id": str(other_run)})
+    avgifter = booking.entry("Arbetsgivaravgifter")
+    assert len(lines_on(avgifter, "7510")) == 1
+    assert self.amounts(avgifter, "2731") == [(0, 3063)]
+
+
+def remeasure_line(account: str, debit: str, credit: str, description: str) -> dict[str, Any]:
+  return {"account_number": account, "debit_amount": Decimal(debit), "credit_amount": Decimal(credit), "line_description": description}
+
+
+REMEASURE_LINES = [
+  remeasure_line("7290", "2500", "0", "Semesterlöneskuld, förändring"),
+  remeasure_line("2920", "0", "2500", "Semesterlöneskuld, förändring"),
+  remeasure_line("7519", "785.5", "0", "Sociala avgifter på semesterlöneskuld, förändring"),
+  remeasure_line("2940", "0", "785.5", "Sociala avgifter på semesterlöneskuld, förändring"),
+]
+REMEASURE_REPORT = {
+  "as_of_date": "2026-06-25",
+  "basis": "calendar",
+  "day_value_policy": "daily_divisor",
+  "settlement_year": 2026,
+  "booked_2920": 10000,
+  "booked_2940": 3142,
+  "computed_liability": 12500,
+  "computed_avgifter": 3927.5,
+  "difference_2920": 2500,
+  "difference_2940": 785.5,
+  "rows": [],
+}
+REMEASURE_DESCRIPTION = "Lön 2026-06: Semesterlöneskuld"
+
+
+def remeasure_plan(lines: list[dict[str, Any]]) -> dict[str, Any]:
+  return {"ok": True, "data": {**REMEASURE_REPORT, "lines": lines}}
+
+
+class TestRemeasureMethod:
+  """The booking under 'remeasure' (semesterlöneskuld at its computed value): the plan (salary.api.13) is faked as in the
+  TS, the stored underlag is the real vacation_liability_remeasurements row."""
+
+  def employees(self) -> list[dict[str, Any]]:
+    return [make_employee(vacation_accrual=1200, vacation_accrual_avgifter=377.04)]
+
+  def remeasure_run(self, booking: Booking) -> dict[str, Any]:
+    return {**booking.run(self.employees()), "calculation_params": {"slpRate": 0.2426, "salary_vacation_liability_method": "remeasure"}}
+
+  def fake_plan(self, monkeypatch: pytest.MonkeyPatch, answer: dict[str, Any]) -> list[tuple[str, str | None]]:
+    asked: list[tuple[str, str | None]] = []
+
+    async def plan(_session: Any, _company: Any, as_of: str, *, in_flight_run_id: str | None = None) -> dict[str, Any]:
+      asked.append((as_of, in_flight_run_id))
+      return answer
+
+    monkeypatch.setattr(salary_entries, "plan_vacation_liability_remeasure", plan)
+    return asked
+
+  async def underlag(self, booking: Booking) -> list[dict[str, Any]]:
+    result = await booking.session.execute(
+      text("""
+        SELECT as_of_date::text, kind, salary_run_id::text, journal_entry_id::text, report
+        FROM vacation_liability_remeasurements WHERE company_id = :c
+      """),
+      {"c": booking.company},
+    )
+    return [dict(row) for row in result.mappings()]
+
+  def stored_row(self, booking: Booking, entry_id: Any) -> dict[str, Any]:
+    return {
+      "as_of_date": "2026-06-25",
+      "kind": "salary_run",
+      "salary_run_id": str(booking.run_id),
+      "journal_entry_id": str(entry_id) if entry_id is not None else None,
+      "report": REMEASURE_REPORT,
+    }
+
+  @pytest.mark.asyncio
+  async def test_an_accrual_run_books_exactly_the_accrual_and_never_reads_the_remeasurement(self, booking: Booking, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = self.fake_plan(monkeypatch, remeasure_plan(REMEASURE_LINES))
+    run = booking.run(self.employees())
+    await booking.book(run)
+    assert asked == []
+    assert await self.underlag(booking) == []
+    vacation = booking.entry("Semesteravsättning")
+    assert vacation["lines"] == build_salary_run_entry_lines(run, "Lön 2026-06", "1930")["vacationLines"]
+    assert amount(lines_on(vacation, "2920")[0]["credit_amount"]) == 1200
+
+  @pytest.mark.asyncio
+  async def test_posts_the_difference_to_the_computed_liability_as_of_its_payment_date_counting_itself(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    asked = self.fake_plan(monkeypatch, remeasure_plan(REMEASURE_LINES))
+    real_upsert = salary_entries.upsert_run_remeasurement
+
+    async def upsert(*args: Any, **kwargs: Any) -> None:
+      booking.calls.append("underlag")
+      await real_upsert(*args, **kwargs)
+
+    monkeypatch.setattr(salary_entries, "upsert_run_remeasurement", upsert)
+    result = await booking.book(self.remeasure_run(booking))
+
+    assert asked == [("2026-06-25", str(booking.run_id))]
+    vacation = booking.entry(REMEASURE_DESCRIPTION)
+    assert vacation["lines"] == REMEASURE_LINES
+    assert vacation["entry_date"] == "2026-06-25"
+    assert_balanced(vacation)
+    # The run's own accrual (1 200) is not booked: the remeasurement replaces it.
+    assert "Lön 2026-06: Semesteravsättning" not in await booking.posted_descriptions()
+    # The underlag is stored before anything posts, then linked to the verifikat.
+    assert booking.calls.index("underlag") < booking.calls.index("commit")
+    assert await self.underlag(booking) == [self.stored_row(booking, result["vacationEntry"]["id"])]
+
+  @pytest.mark.asyncio
+  async def test_nothing_beyond_a_krona_to_move_no_vacation_verifikat_the_calculation_is_still_stored(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    self.fake_plan(monkeypatch, remeasure_plan([]))
+    result = await booking.book(self.remeasure_run(booking))
+    assert result["vacationEntry"] is None
+    assert await self.underlag(booking) == [self.stored_row(booking, None)]
+
+  @pytest.mark.asyncio
+  async def test_a_retry_after_an_interruption_adopts_the_posted_remeasurement_instead_of_posting_it_again(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    self.fake_plan(monkeypatch, remeasure_plan(REMEASURE_LINES))
+    # First attempt: salary and avgifter post, then the vacation commit fails.
+    booking.fail_commit = lambda input_: input_["description"].endswith("Semesterlöneskuld")
+    with pytest.raises(RuntimeError, match="commit failed"):
+      await booking.book(self.remeasure_run(booking))
+    assert await booking.posted_descriptions() == ["Lön 2026-06", "Lön 2026-06: Arbetsgivaravgifter"]
+
+    # Second attempt posts the vacation verifikat; a third (the run flip failed) adopts all three.
+    booking.fail_commit = None
+    second = await booking.book(self.remeasure_run(booking))
+    booking.clear_calls()
+    third = await booking.book(self.remeasure_run(booking))
+
+    assert booking.drafted == []
+    assert (await booking.posted_descriptions()).count(REMEASURE_DESCRIPTION) == 1
+    assert str(third["vacationEntry"]["id"]) == str(second["vacationEntry"]["id"])
+    # One underlag per run, linked again after the third attempt rewrote it.
+    assert await self.underlag(booking) == [self.stored_row(booking, second["vacationEntry"]["id"])]
+
+  @pytest.mark.asyncio
+  async def test_a_remeasurement_that_cannot_be_computed_refuses_the_booking_before_anything_posts(
+    self, booking: Booking, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    self.fake_plan(monkeypatch, {"ok": False, "code": "VALIDATION_ERROR"})
+    with pytest.raises(SalaryEntriesError, match="Ingen räkenskapsperiod täcker 2026-06-25"):
+      await booking.book(self.remeasure_run(booking))
+    assert await booking.posted_descriptions() == []
+
+  @pytest.mark.asyncio
+  async def test_an_underlag_that_cannot_be_stored_refuses_the_booking_before_anything_posts(self, booking: Booking, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Not in the TS test: upsertRunRemeasurement's throw."""
+    self.fake_plan(monkeypatch, remeasure_plan(REMEASURE_LINES))
+    await refuse(booking.session, "vacation_liability_remeasurements", "BEFORE INSERT")
+    with pytest.raises(VacationLiabilityRemeasureError, match="Kunde inte spara beräkningen av semesterlöneskulden: boom"):
+      await booking.book(self.remeasure_run(booking))
+    assert booking.drafted == []
+
+  @pytest.mark.asyncio
+  async def test_a_verifikat_that_cannot_be_linked_still_stands_with_its_underlag(self, booking: Booking, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Not in the TS test: linkRunRemeasurement answers the error, and the booking only logs it."""
+    self.fake_plan(monkeypatch, remeasure_plan(REMEASURE_LINES))
+    await refuse(booking.session, "vacation_liability_remeasurements", "BEFORE UPDATE")
+    result = await booking.book(self.remeasure_run(booking))
+    assert result["vacationEntry"] is not None
+    assert await self.underlag(booking) == [self.stored_row(booking, None)]

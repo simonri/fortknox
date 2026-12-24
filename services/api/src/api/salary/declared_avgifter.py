@@ -3,6 +3,7 @@ src/lib/salary/declared-avgifter.ts, ported early by salary.api.01). The booking
 and the payment are this one number. Computed on the TS's doubles; amounts are whole kronor."""
 
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -152,3 +153,33 @@ def compute_declared_avgifter_with_overrides(rows: list[dict[str, Any]], params:
     total_amount += amount
     total_underlag += basis
   return DeclaredAvgifterWithOverrides(total_amount=total_amount, total_underlag=total_underlag, by_category=by)
+
+
+def declared_avgifter_rows_for_run(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """The stored salary_run_employees rows (with the `employee` join) as the AGI declares them: borttag tombstones
+  dropped, F-skatt rows at basis 0 with their overrides ignored, amount overrides carried with their
+  override-coalesced basis, every other row at its FILED basis. Shared with the regionalt stöd underlag, so FK471 reads
+  the rows FK487 reads."""
+  out: list[dict[str, Any]] = []
+  for sre in rows:
+    if sre.get("removed_from_agi"):
+      continue
+    f_skatt = is_f_skatt_status((sre.get("employee") or {}).get("f_skatt_status"))
+    override = None if f_skatt else sre.get("avgifter_amount_override")
+    basis = sre["avgifter_basis"]
+    if override is not None and sre.get("avgifter_basis_override") is not None:
+      basis = sre["avgifter_basis_override"]
+    out.append(
+      {"basis": 0.0 if f_skatt else to_double(basis or 0), "rate": sre["avgifter_rate"], "category": sre.get("avgifter_category"), "overrideAmount": override}
+    )
+  return out
+
+
+def declared_avgifter_for_run(rows: Sequence[Mapping[str, Any]], calculation_params: dict[str, Any] | None) -> DeclaredAvgifterWithOverrides:
+  """The arbetsgivaravgifter a run's AGI declares (FK487) and Skatteverket draws, from the stored roster rows. The AGI
+  generator files exactly this number, and every screen or PDF that shows the declared figure calls it too (crm#1149).
+
+  A basis override of 0 reaches the IU (pay that is no underlag, FK131-FK134) and is only saved or filed together with
+  an amount override of 0 (crm#1372). A partial one is refused at save and at generation (#91), so a legacy row stored
+  with one stays inert here."""
+  return compute_declared_avgifter_with_overrides(declared_avgifter_rows_for_run(rows), resolve_declared_avgifter_params(calculation_params))

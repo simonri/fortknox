@@ -34,7 +34,7 @@ _NEAR_VALID_STUB_PARTIAL_MAX = 6
 
 
 # Owner values the f55bc8614 pin extended whose owner port is still at b0b481b9d. Each entry: the delta row that brings
-# the owner to the pin, where the recorded result shows the difference ("message" or "data"), the pin's rendering and
+# the owner to the pin, the pin's rendering and
 # the port's, and the values a body sends that only the pin accepts. While that row is open (pending_repin), the
 # recorded result is compared with the pin's rendering replaced by the port's, and a body sending one of those values
 # is counted as behind the owner instead of compared; once the owner's delta closes, every body is compared as
@@ -44,17 +44,15 @@ def _options(values: tuple[str, ...]) -> str:
 
 
 _ENTITY_TYPES_PIN = ("enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening")
-_OWNER_LAG: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
+_OWNER_LAG: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
   # ENTITY_TYPES (tenancy.delta.07)
-  ("src/lib/company/entity-type.ts", "message", _options(_ENTITY_TYPES_PIN), _options(_ENTITY_TYPES_PIN[:-1]), ("bostadsrattsforening",)),
-  # SalaryCalculationPolicySchema's new defaulted key (salary's delta of calculation-policy.ts)
-  ("src/lib/salary/calculation-policy.ts", "data", ',"vacation_day_value":"daily_divisor"', "", ("vacation_day_value",)),
+  ("src/lib/company/entity-type.ts", _options(_ENTITY_TYPES_PIN), _options(_ENTITY_TYPES_PIN[:-1]), ("bostadsrattsforening",)),
 )
 
 
-def _lagging() -> tuple[tuple[str, str, str, tuple[str, ...]], ...]:
+def _lagging() -> tuple[tuple[str, str, tuple[str, ...]], ...]:
   pending = pending_repin("files")
-  return tuple((where, pin, port, sent) for key, where, pin, port, sent in _OWNER_LAG if key in pending)
+  return tuple((pin, port, sent) for key, pin, port, sent in _OWNER_LAG if key in pending)
 
 
 _LAGGING = _lagging()
@@ -69,23 +67,18 @@ def _rebrand(message: str) -> str:
 def _expected(result: dict[str, Any]) -> dict[str, Any]:
   """The recorded result as the port must answer it: rebranded, with the lagging owner values' rendering the port's."""
   if result["success"]:
-    data = result["data"]
-    for where, pin, port, _sent in _LAGGING:
-      if where == "data":
-        data = data.replace(pin, port)
-    return {**result, "data": data}
+    return result
   issues = []
   for issue in result["issues"]:
     message = _rebrand(issue["message"])
-    for where, pin, port, _sent in _LAGGING:
-      if where == "message":
-        message = message.replace(pin, port)
+    for pin, port, _sent in _LAGGING:
+      message = message.replace(pin, port)
     issues.append({**issue, "message": message})
   return {**result, "issues": issues}
 
 
 def _sends_lagging(body: str) -> bool:
-  return any(f'"{value}"' in body for _where, _pin, _port, sent in _LAGGING for value in sent)
+  return any(f'"{value}"' in body for _pin, _port, sent in _LAGGING for value in sent)
 
 
 def _schema(name: str) -> Any:

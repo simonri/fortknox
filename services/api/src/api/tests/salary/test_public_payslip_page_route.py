@@ -82,19 +82,33 @@ class TestPublicPayslipPage:
     )
     assert await page(public, raw) == {
       "status": "ok",
-      # The page named the company by companies.name, not the settings' company_name the PDF prints.
-      "company_name": "Bolaget AB",
+      # The employer name the PDF prints: the settings' company_name, not the onboarding name.
+      "company_name": "Ny Firma AB",
       "period_year": 2026,
       "period_month": 6,
       "payment_date": "2026-06-25",
       "gross_salary": 30000,
-      "tax_withheld": 7000.5,
-      "tax_withheld_override": 6500,
-      "net_salary": 23000,
+      # The override replaces the calculated tax and takes the requested extra tax with it; the net follows.
+      "tax_withheld": 6500,
+      "extra_tax_withheld": 0,
+      "net_salary": 23500.5,
       "employee": {"first_name": "Anna", "last_name": "Andersson"},
     }
     link = (await session.execute(text("SELECT access_count FROM salary_payslip_links"))).one()
     assert link.access_count == 1
+
+  async def test_a_payslip_without_an_override_names_the_requested_extra_tax(
+    self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    raw, _, _ = await live_link(session, user, company, gross_salary=30000, tax_withheld=8000, extra_tax_withheld=1000, net_salary=22000)
+    data = await page(public, raw)
+    assert (data["gross_salary"], data["tax_withheld"], data["extra_tax_withheld"], data["net_salary"]) == (30000, 8000, 1000, 22000)
+
+  async def test_the_employer_name_falls_back_to_the_onboarding_name(self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    raw, _, _ = await live_link(session, user, company)
+    await session.execute(text("UPDATE company_settings SET company_name = NULL WHERE company_id = :c"), {"c": company})
+    await session.execute(text("UPDATE companies SET name = 'Bolaget AB' WHERE id = :c"), {"c": company})
+    assert (await page(public, raw))["company_name"] == "Bolaget AB"
 
   async def test_rate_limits_repeated_requests_per_token(self, public: httpx.AsyncClient) -> None:
     last = None

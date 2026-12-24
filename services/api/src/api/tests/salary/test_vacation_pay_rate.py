@@ -1,5 +1,8 @@
-"""Port of src/lib/salary/__tests__/vacation-pay-rate.test.ts (8 cases): the statutory floor per entitlement
-(Semesterlagen 16 b §), the kollektivavtal rate above it (2 a §), and the form's percentage conversion."""
+"""Port of src/lib/salary/__tests__/vacation-pay-rate.test.ts (19 cases): the statutory floor per entitlement
+(Semesterlagen 16 b §), the kollektivavtal rate above it (2 a §), and the form's percentage conversion.
+
+The 11 cases of vacationDaysFromInput and the semestertillägg field are in apps/web/src/lib/salary/vacation-pay-rate.test.ts:
+only the web forms call those helpers, so only the web copy has them."""
 
 import math
 

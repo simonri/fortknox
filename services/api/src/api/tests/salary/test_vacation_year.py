@@ -1,7 +1,8 @@
-"""Port of src/lib/salary/__tests__/vacation-year.test.ts (7 cases): the current vacation year per basis and how the
-semesterår control renders."""
+"""Port of src/lib/salary/__tests__/vacation-year.test.ts (14 cases): the current vacation year per basis, how the
+semesterår control renders and the kollektivavtal a calendar year needs. The 3 vacationBasisAgreementPrompt cases are in
+apps/web/src/lib/salary/vacation-year.test.ts, next to the only copy of that function."""
 
-from api.salary.vacation_year import get_current_vacation_year, vacation_basis_control
+from api.salary.vacation_year import get_current_vacation_year, vacation_basis_control, vacation_year_agreement_warnings, vacation_year_basis_needs_agreement
 
 
 class TestGetCurrentVacationYear:
@@ -36,3 +37,24 @@ class TestVacationBasisControl:
 
   def test_is_neither_a_choice_nor_locked_while_the_check_is_in_flight(self) -> None:
     assert vacation_basis_control(None, False) == {"state": "checking"}
+
+
+class TestVacationYearBasisNeedsAgreement:
+  def test_the_statutory_1_april_to_31_march_year_stands_without_a_kollektivavtal(self) -> None:
+    assert vacation_year_basis_needs_agreement("statutory_apr_mar") is False
+
+  def test_the_calendar_year_needs_one(self) -> None:
+    assert vacation_year_basis_needs_agreement("calendar") is True
+
+
+class TestVacationYearAgreementWarnings:
+  def test_warns_when_a_save_sets_the_calendar_year(self) -> None:
+    [warning] = vacation_year_agreement_warnings("calendar")
+    assert warning["code"] == "VACATION_YEAR_NEEDS_COLLECTIVE_AGREEMENT"
+    assert "kollektivavtal" in warning["message_sv"]
+    assert "1 april till 31 mars" in warning["message_sv"]
+    assert "1 April to 31 March" in warning["message_en"]
+
+  def test_is_silent_for_the_statutory_year_and_for_a_save_that_leaves_the_basis_alone(self) -> None:
+    assert vacation_year_agreement_warnings("statutory_apr_mar") == []
+    assert vacation_year_agreement_warnings(None) == []

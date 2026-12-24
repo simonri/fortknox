@@ -1,10 +1,10 @@
-"""Port of src/lib/salary/__tests__/correct-run.test.ts (13 cases): the shared salary-run correction orchestration (the
+"""Port of src/lib/salary/__tests__/correct-run.test.ts (23 cases): the shared salary-run correction orchestration (the
 correct route's core, shared with the v1 :correct verb).
 
 The TS queued the run, the status flip, the inserts and the roster on a mock client and mocked reverseEntry,
 revokeLinksForRun and syncVacationLedgerForEmployees. Here the run, its posted vouchers and the roster are rows, the
 storno is the real engine behind a spy (a case that needs a refusal raises it from the spy, as the TS's
-mockImplementationOnce did), and the link revocation and ledger sync are faked at correct_run's import site. The
+mockImplementationOnce did), a rättelse the real correct_entry wrote, and the link revocation and ledger sync are faked at correct_run's import site. The
 order the TS read from the mock (storno, status flip, revoke, insert, copy, sync) is asserted on what each step
 finds: the revoke sees the run already corrected and no correction run yet, the sync sees the copied roster. The
 copied line is a monthly_salary row: the TS's 'salary' item type is refused by salary_line_items' CHECK."""
@@ -14,10 +14,11 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from api.bookkeeping import engine
+from api.bookkeeping import engine, storno_service
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.models.user import User
 from api.salary import correct_run
+from api.salary.calculated_line_items import is_automatic_vacation_line, is_calculated_line
 from api.salary.correct_run import CorrectSalaryRunResult
 from api.salary.rows import sqlstate
 from api.tests.ledger.conftest import insert_period
@@ -49,6 +50,7 @@ class Tracker:
   def __init__(self) -> None:
     self.order: list[str] = []
     self.reverse_calls: list[tuple[Any, Any, str]] = []
+    self.reverse_rest: list[tuple[Any, ...]] = []
     self.revoke_calls: list[Any] = []
     self.sync_calls: list[tuple[Any, list[str]]] = []
     self.reverse_overrides: list[BaseException | None] = []
@@ -63,13 +65,14 @@ def tracker(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) -> Tracker:
   t = Tracker()
   real_reverse = t.real_reverse
 
-  async def reverse(s: AsyncSession, company_id: Any, user_id: Any, entry_id: str, **options: Any) -> Any:
+  async def reverse(s: AsyncSession, company_id: Any, user_id: Any, entry_id: str, *rest: Any) -> Any:
     t.reverse_calls.append((company_id, user_id, entry_id))
+    t.reverse_rest.append(rest)
     if t.reverse_overrides:
       override = t.reverse_overrides.pop(0)
       if override is not None:
         raise override
-    result = await real_reverse(s, company_id, user_id, entry_id, **options)
+    result = await real_reverse(s, company_id, user_id, entry_id, *rest)
     t.order.append(f"reverse:{entry_id}")
     return result
 
@@ -123,6 +126,26 @@ def _d(value: str) -> Any:
   from datetime import date
 
   return date.fromisoformat(value)
+
+
+async def user_correction(session: AsyncSession, user: User, company: UUID, entry_id: str, amount: int = 200) -> str:
+  """A storno + rättelse of a run voucher from before the correction refused one: the original is reversed, the pay
+  lives on in the rättelse. The run is unlinked while it is written, which is what the refusal reads."""
+  lines = [
+    {"account_number": "7210", "debit_amount": amount, "credit_amount": 0},
+    {"account_number": "1930", "debit_amount": 0, "credit_amount": amount},
+  ]
+  linked = (await session.execute(text("SELECT id FROM salary_runs WHERE salary_entry_id = CAST(:e AS uuid)"), {"e": entry_id})).scalar_one_or_none()
+  await session.execute(text("UPDATE salary_runs SET salary_entry_id = NULL WHERE id = :r"), {"r": linked})
+  corrected = (await storno_service.correct_entry(session, company, user.id, entry_id, lines))["corrected"]["id"]
+  await session.execute(text("UPDATE salary_runs SET salary_entry_id = CAST(:e AS uuid) WHERE id = :r"), {"e": entry_id, "r": linked})
+  return str(corrected)
+
+
+async def posted_entries(session: AsyncSession, company: UUID, ids: list[str]) -> int:
+  return await count(
+    session, "SELECT count(*) FROM journal_entries WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[])) AND status = 'posted'", c=company, ids=ids
+  )
 
 
 async def correct(session: AsyncSession, user: User, company: UUID, run_id: UUID | str, *, dry_run: bool = False) -> CorrectSalaryRunResult:
@@ -201,6 +224,26 @@ class TestDryRun:
     assert (await row(session, "salary_runs", run_id))["status"] == "booked"
     assert await correction_runs(session, run_id) == 0
 
+  async def test_previews_the_rattelse_that_replaced_a_user_corrected_entry_instead_of_the_reversed_original(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
+  ) -> None:
+    run_id, ids = await booked_run(session, user, company)
+    rattelse = await user_correction(session, user, company, ids[0])
+    before = await count(session, "SELECT count(*) FROM journal_entries WHERE company_id = :c", c=company)
+    result = await correct(session, user, company, run_id, dry_run=True)
+    assert result.ok is True and result.preview is not None, result
+    assert result.preview["entries_to_reverse"] == [rattelse, ids[1], ids[2]]
+    assert await count(session, "SELECT count(*) FROM journal_entries WHERE company_id = :c", c=company) == before
+    assert await correction_runs(session, run_id) == 0
+
+  async def test_passes_a_failed_verifikat_read_through_as_db_error_at_stage_load_run(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
+  ) -> None:
+    run_id, _ = await booked_run(session, user, company)
+    await rename_table(session, "journal_entries")
+    result = await correct(session, user, company, run_id, dry_run=True)
+    assert (result.ok, result.code, result.stage) == (False, "DB_ERROR", "load_run")
+
 
 class TestLive:
   async def test_stornos_every_entry_flips_the_original_revokes_links_inserts_the_correction_copies_the_roster_syncs_the_ledger_in_order(
@@ -249,6 +292,8 @@ class TestLive:
     assert tracker.order == [*(f"reverse:{i}" for i in ids), "revoke", "sync"]
     assert len(tracker.reverse_calls) == 3
     assert tracker.reverse_calls[0] == (company, user.id, ids[0])
+    # The option lets each storno past the salary run's reversal hook, which refuses a storno of one verifikat alone.
+    assert tracker.reverse_rest == [(None, {"salaryRunCorrection": True})] * 3
     assert tracker.revoke_calls == [str(run_id)]
     assert tracker.sync_calls == [(company, [str(eid)])]
     # The status flip came before the revocation, the correction insert after it, the copy before the sync.
@@ -279,7 +324,7 @@ class TestLive:
     copied = (await session.execute(text("SELECT * FROM salary_run_employees WHERE salary_run_id = :r"), {"r": correction["id"]})).mappings().one()
     assert (copied["employee_id"], copied["company_id"], copied["monthly_salary"], copied["tax_table_number"]) == (eid, company, 30000, 30)
     line = (await session.execute(text("SELECT * FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": copied["id"]})).mappings().one()
-    assert (line["company_id"], line["item_type"], line["amount"], line["account_number"]) == (company, "monthly_salary", 30000, "7210")
+    assert (line["company_id"], line["item_type"], line["amount"]) == (company, "monthly_salary", 30000)
     assert (line["source_benefit_id"], line["source_recurring_line_id"]) == (None, recurring)
 
   async def test_skips_an_entry_a_concurrent_call_already_reversed_and_still_counts_it_as_reversed(
@@ -320,6 +365,48 @@ class TestLive:
     assert result.reversed_entry_ids == ids
     assert len(tracker.reverse_calls) == 2
     assert len(tracker.revoke_calls) == 1
+
+  async def test_stornos_the_posted_rattelse_of_a_user_corrected_entry_so_the_correction_run_does_not_book_the_period_twice(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
+  ) -> None:
+    run_id, ids = await booked_run(session, user, company, entries=2)
+    rattelse = await user_correction(session, user, company, ids[0])
+    result = await correct(session, user, company, run_id)
+    assert result.ok is True, result
+    assert result.reversed_entry_ids == [ids[0], rattelse, ids[1]]
+    assert [c[2] for c in tracker.reverse_calls] == [ids[0], rattelse, ids[1]]
+    assert tracker.order.index(f"reverse:{rattelse}") < tracker.order.index("revoke")
+    assert await posted_entries(session, company, [ids[0], rattelse, ids[1]]) == 0
+
+  async def test_follows_a_rattelse_of_a_rattelse_down_to_the_verifikat_posted_now(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
+  ) -> None:
+    run_id, ids = await booked_run(session, user, company, entries=2)
+    first = await user_correction(session, user, company, ids[0])
+    second = await user_correction(session, user, company, first, 300)
+    result = await correct(session, user, company, run_id)
+    assert result.ok is True, result
+    assert result.reversed_entry_ids == [ids[0], second, ids[1]]
+    assert [c[2] for c in tracker.reverse_calls] == [ids[0], second, ids[1]]
+
+  async def test_stops_as_reversal_failed_on_the_entry_whose_rattelser_cannot_be_read(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    run_id, ids = await booked_run(session, user, company, entries=2)
+    tracker.reverse_overrides = [CannotReverseNonPostedError("reversed")]
+    real_attempt = correct_run.attempt
+
+    async def attempt(s: AsyncSession, statement: Any, params: Any = None) -> Any:
+      broken = "correction_of_id" in str(statement)
+      return await real_attempt(s, "SELECT * FROM connection_reset" if broken else statement, None if broken else params)
+
+    monkeypatch.setattr(correct_run, "attempt", attempt)
+    result = await correct(session, user, company, run_id)
+    assert (result.ok, result.code, sqlstate(result.error)) == (False, "REVERSAL_FAILED", "42P01")
+    assert result.details == {"entry_id": ids[0], "reversed_entry_ids": [], "remaining_entry_ids": [ids[1]]}
+    assert tracker.revoke_calls == []
+    assert (await row(session, "salary_runs", run_id))["status"] == "booked"
+    assert await correction_runs(session, run_id) == 0
 
   async def test_stops_at_the_first_storno_failure_no_status_flip_no_revoke_no_insert(
     self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
@@ -368,3 +455,171 @@ class TestLive:
     result = await correct(session, user, company, run_id)
     assert result.ok is True, result
     assert result.warnings == ["vacation ledger sync failed: ledger boom"]
+
+
+IDENTITY = {"id", "created_at", "updated_at"}
+
+
+async def rows_of(session: AsyncSession, table: str, column: str, value: Any) -> list[dict[str, Any]]:
+  order = "sort_order" if table == "salary_line_items" else "created_at"
+  return [dict(r) for r in (await session.execute(text(f"SELECT * FROM {table} WHERE {column} = :v ORDER BY {order}"), {"v": value})).mappings()]
+
+
+async def roster_run(session: AsyncSession, user: User, company: UUID) -> tuple[UUID, UUID]:
+  """A booked run with one calculated roster row: overrides, an engine semesterersättning row, a bonus with
+  engångsskatt, saved vacation days and an utlägg line on its claim. Answers the run and the roster row."""
+  run_id, _ = await booked_run(session, user, company, entries=1)
+  eid = await insert_employee(session, company, user.id)
+  sre = await insert_run_employee(
+    session,
+    company,
+    run_id,
+    eid,
+    tax_table_number=30,
+    tax_column=1,
+    tax_withheld_override=5000,
+    override_reason="Jämkning",
+    avgifter_category="vaxa_stod",
+    benefits_adjusted=True,
+    calculation_breakdown='{"steps": []}',
+  )
+  claim = await insert_row(
+    session,
+    "expense_claims",
+    {
+      "user_id": user.id,
+      "company_id": company,
+      "description": "Utlägg: tågbiljett",
+      "expense_date": _d("2026-03-01"),
+      "amount_sek": 640,
+      "claimant_name": "Anna",
+      "expense_account": "5800",
+    },
+  )
+  await insert_line_item(
+    session, company, sre, item_type="bonus", description="Bonus", unit_price=10000, amount=10000, account_number="7010", sort_order=10, one_off_tax_percent=30
+  )
+  await insert_line_item(
+    session,
+    company,
+    sre,
+    item_type="vacation",
+    description="Semester, sparade dagar",
+    quantity=2,
+    amount=0,
+    sort_order=20,
+    vacation_category="saved",
+    vacation_saved_year="2024",
+  )
+  await insert_line_item(
+    session,
+    company,
+    sre,
+    item_type="semesterersattning",
+    description="Semesterersättning",
+    amount=2400,
+    is_vacation_basis=False,
+    sort_order=50,
+    calculation_source="vacation_compensation",
+  )
+  await insert_line_item(
+    session,
+    company,
+    sre,
+    item_type="expense_reimbursement",
+    description="Utlägg: tågbiljett",
+    amount=640,
+    is_taxable=False,
+    is_avgift_basis=False,
+    is_vacation_basis=False,
+    account_number="2820",
+    sort_order=60,
+    source_expense_claim_id=claim,
+  )
+  return run_id, sre
+
+
+async def corrected_lines(session: AsyncSession, user: User, company: UUID, run_id: UUID) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+  result = await correct(session, user, company, run_id)
+  assert result.ok is True and result.correction_run is not None, result
+  assert result.warnings == []
+  (copied,) = await rows_of(session, "salary_run_employees", "salary_run_id", UUID(str(result.correction_run["id"])))
+  return copied, await rows_of(session, "salary_line_items", "salary_run_employee_id", copied["id"])
+
+
+class TestRosterCopy:
+  async def test_copies_every_column_except_identity_timestamps_the_parent_link_and_the_calculation_proof(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
+  ) -> None:
+    run_id, sre = await roster_run(session, user, company)
+    original, original_lines = await row(session, "salary_run_employees", sre), await rows_of(session, "salary_line_items", "salary_run_employee_id", sre)
+    copied, lines = await corrected_lines(session, user, company, run_id)
+    # The proof approve and book check stays behind: the correction must be calculated before it can be booked.
+    assert original["calculation_breakdown"] is not None
+    assert copied["calculation_breakdown"] is None
+    skip = IDENTITY | {"salary_run_id", "calculation_breakdown"}
+    assert {k: v for k, v in copied.items() if k not in skip} == {k: v for k, v in original.items() if k not in skip}
+    assert copied["tax_withheld_override"] == 5000
+    assert len(lines) == 4
+    skip = IDENTITY | {"salary_run_employee_id", "source_expense_claim_id"}
+    assert [{k: v for k, v in li.items() if k not in skip} for li in lines] == [{k: v for k, v in li.items() if k not in skip} for li in original_lines]
+    assert {li["id"] for li in lines}.isdisjoint({li["id"] for li in original_lines})
+    by_type = {li["item_type"]: li for li in lines}
+    assert by_type["semesterersattning"]["calculation_source"] == "vacation_compensation"
+    assert by_type["bonus"]["one_off_tax_percent"] == 30
+    assert (by_type["vacation"]["vacation_category"], by_type["vacation"]["vacation_saved_year"]) == ("saved", "2024")
+
+  async def test_leaves_the_copied_utlagg_line_without_its_claim_link(self, session: AsyncSession, user: User, company: UUID, tracker: Tracker) -> None:
+    run_id, sre = await roster_run(session, user, company)
+    _, lines = await corrected_lines(session, user, company, run_id)
+    utlagg = next(li for li in lines if li["item_type"] == "expense_reimbursement")
+    assert (utlagg["amount"], utlagg["account_number"], utlagg["source_expense_claim_id"]) == (640, "2820", None)
+    # The claim stays on the original's line (unique index).
+    assert (await rows_of(session, "salary_line_items", "salary_run_employee_id", sre))[3]["source_expense_claim_id"] is not None
+
+  async def test_drops_the_originals_cached_default_accounts_and_keeps_overrides(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker
+  ) -> None:
+    run_id, _ = await booked_run(session, user, company, entries=1)
+    sre = await insert_run_employee(session, company, run_id, await insert_employee(session, company, user.id, employment_type="company_owner"))
+    for order, (item_type, account) in enumerate(
+      [
+        ("hourly_salary", "7210"),  # the bug: cached without the owner's type
+        ("unpaid_leave", "7220"),  # cached with it
+        ("bonus", "7010"),  # a deliberate override
+        ("expense_reimbursement", "2820"),  # utlägg on its claim's account
+      ]
+    ):
+      await insert_line_item(session, company, sre, item_type=item_type, account_number=account, sort_order=order)
+    _, lines = await corrected_lines(session, user, company, run_id)
+    assert {li["item_type"]: li["account_number"] for li in lines} == {
+      "hourly_salary": None,
+      "unpaid_leave": None,
+      "bonus": "7010",
+      "expense_reimbursement": "2820",
+    }
+
+  async def test_copies_the_engine_semesterersattning_row_as_engine_owned(self, session: AsyncSession, user: User, company: UUID, tracker: Tracker) -> None:
+    run_id, _ = await roster_run(session, user, company)
+    _, lines = await corrected_lines(session, user, company, run_id)
+    # A recalculation deletes the engine's row by this provenance and derives it again; without it the copy would be
+    # both kept as manual pay and derived again: semesterersättning twice.
+    assert is_automatic_vacation_line(next(li for li in lines if li["item_type"] == "semesterersattning")) is True
+    assert [li["item_type"] for li in lines if not is_calculated_line(li)] == ["bonus", "vacation", "expense_reimbursement"]
+
+  @pytest.mark.parametrize("failing", ["the roster read", "the roster insert", "the line insert"])
+  async def test_fails_on_an_error_and_removes_the_half_copied_correction_run_so_a_retry_resumes(
+    self, session: AsyncSession, user: User, company: UUID, tracker: Tracker, failing: str
+  ) -> None:
+    run_id, _ = await roster_run(session, user, company)
+    if failing == "the roster read":
+      # Only the read names the join on employees.
+      await rename_table(session, "employees")
+    else:
+      await refuse(session, "salary_run_employees" if failing == "the roster insert" else "salary_line_items", "BEFORE INSERT", "insert failed")
+    result = await correct(session, user, company, run_id)
+    assert (result.ok, result.code, result.stage) == (False, "DB_ERROR", "copy_roster")
+    assert sqlstate(result.error) == ("42P01" if failing == "the roster read" else "P0001")
+    assert (await row(session, "salary_runs", run_id))["status"] == "corrected"
+    assert await correction_runs(session, run_id) == 0
+    assert tracker.sync_calls == []

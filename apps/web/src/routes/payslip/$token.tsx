@@ -1,15 +1,27 @@
+import { Button } from "@fortknox/ui/components/button";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { ArrowDownTrayIcon } from "@/components/icons";
+import {
+  StandaloneFacts,
+  StandaloneFile,
+  StandaloneFrom,
+  StandaloneHeading,
+  StandaloneMessage,
+  StandalonePage,
+  StandaloneSmall,
+} from "@/components/standalone/StandalonePage";
 import { apiUrl } from "@/lib/api-base-url";
+import { getBranding } from "@/lib/branding/service";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 
 /**
  * Port of Accounted's src/app/payslip/[token]/page.tsx, with its loading.tsx as pendingComponent and while the read
- * is in flight. Accounted rendered it as a server component that resolved the token and read the run, the payslip row
- * and the company through the service client; here GET /payslip/{token} does those reads and answers which of the
- * page's branches applies. The token is the authentication: no session, no company context. Swedish only
+ * is in flight. Accounted rendered it as a server component that resolved the token and loaded the payslip through the
+ * service client; here GET /payslip/{token} does that and answers which of the page's branches applies, with the
+ * effective figures the booking and the AGI use. The token is the authentication: no session, no company context. Swedish only
  * (employee-facing). Never indexed.
  */
 export const Route = createFileRoute("/payslip/$token")({
@@ -33,7 +45,8 @@ type PayslipPageData =
       payment_date: string;
       gross_salary: number;
       tax_withheld: number;
-      tax_withheld_override: number | null;
+      /** The part of tax_withheld that is the requested förhöjt skatteavdrag. */
+      extra_tax_withheld: number;
       net_salary: number;
       employee: { first_name: string; last_name: string } | null;
     };
@@ -53,37 +66,26 @@ const MONTH_NAMES = [
   "december",
 ];
 
+/** The payslip link while it loads: the sender row, the heading, the amount, the rows and the primary. */
 function PayslipLoading() {
   return (
-    <main
-      className="flex min-h-dvh items-center justify-center bg-background px-5"
-      aria-busy="true"
-    >
-      <div className="w-full max-w-2xl space-y-6 rounded-lg border bg-card p-6">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-4 w-40" />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-        <Skeleton className="h-48 w-full" />
+    <StandalonePage width="link" brand={false} busy>
+      <Skeleton className="h-7 w-48" />
+      <Skeleton className="mt-9 h-7 w-64" />
+      <Skeleton className="mt-2 h-7 w-32" />
+      <div className="mt-5 space-y-3">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
       </div>
-    </main>
+      <Skeleton className="mt-5 h-11 w-full" />
+    </StandalonePage>
   );
 }
 
 function MessageShell({ title, body }: { title: string; body: string }) {
-  return (
-    <main className="min-h-dvh bg-background flex items-center justify-center px-5">
-      <div className="max-w-md w-full rounded-lg border border-border p-6 space-y-2">
-        <h1 className="font-display text-2xl tracking-tight">{title}</h1>
-        <p className="text-sm text-muted-foreground">{body}</p>
-      </div>
-    </main>
-  );
+  return <StandaloneMessage title={title} body={body} />;
 }
 
 /** The page's data, or null when the read itself failed (the server component's own reads failing: "unavailable"). */
@@ -144,61 +146,81 @@ function PayslipPage() {
   }
 
   const emp = page.employee;
-  const effectiveTax = page.tax_withheld_override ?? page.tax_withheld;
-  const effectiveNet = page.net_salary + (page.tax_withheld - effectiveTax);
   const monthName = MONTH_NAMES[page.period_month - 1];
 
+  // The API's own origin: the token in the path is the authentication, so a plain link downloads it.
+  const pdfHref = apiUrl(`/payslip/${encodeURIComponent(token)}/pdf`);
+  const pdfName = `Lönespecifikation ${monthName} ${page.period_year}.pdf`;
+
   return (
-    <main className="min-h-dvh bg-background flex items-center justify-center px-5 py-10">
-      <div className="max-w-md w-full rounded-lg border border-border p-6 space-y-6">
-        <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">{page.company_name}</p>
-          <h1 className="font-display text-2xl tracking-tight">
-            Lönespecifikation {monthName} {page.period_year}
-          </h1>
-          {emp && (
-            <p className="text-sm text-muted-foreground">
+    <StandalonePage width="link" brand={false}>
+      <StandaloneFrom
+        name={page.company_name}
+        via={`via ${getBranding().appName}`}
+      />
+      <StandaloneHeading
+        className="mt-5"
+        eyebrow={
+          emp ? (
+            <span data-ph-mask="">
               {emp.first_name} {emp.last_name}
-            </p>
-          )}
-        </div>
-
-        <dl className="space-y-3 text-sm">
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Bruttolön</dt>
-            <dd className="tabular-nums">
-              {formatCurrency(page.gross_salary)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Skatteavdrag</dt>
-            <dd className="tabular-nums">−{formatCurrency(effectiveTax)}</dd>
-          </div>
-          <div className="flex items-center justify-between border-t border-border pt-3">
-            <dt className="font-medium">Nettolön</dt>
-            <dd className="font-display text-xl tabular-nums">
-              {formatCurrency(effectiveNet)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Utbetalningsdag</dt>
-            <dd className="tabular-nums">{page.payment_date}</dd>
-          </div>
-        </dl>
-
-        <a
-          // The API's own origin: the token in the path is the authentication, so a plain link downloads it.
-          href={apiUrl(`/payslip/${encodeURIComponent(token)}/pdf`)}
-          className="inline-flex h-10 w-full items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-        >
-          Ladda ner PDF (lönespecifikation)
-        </a>
-
-        <p className="text-xs text-muted-foreground">
-          Länken är personlig — dela den inte vidare. PDF-filen innehåller den
-          fullständiga specifikationen.
-        </p>
+            </span>
+          ) : undefined
+        }
+        title={`Lönespecifikation ${monthName} ${page.period_year}`}
+      />
+      <p
+        className="mt-2 font-display text-2xl tabular-nums text-strong"
+        data-ph-mask=""
+      >
+        {formatCurrency(page.net_salary)}
+      </p>
+      <StandaloneFacts
+        className="mt-5"
+        rows={[
+          { label: "Bruttolön", value: formatCurrency(page.gross_salary) },
+          {
+            label: "Skatteavdrag",
+            value: `−${formatCurrency(page.tax_withheld)}`,
+          },
+          page.extra_tax_withheld > 0
+            ? {
+                label: (
+                  <span className="pl-3 text-xs text-muted-foreground">
+                    varav extra skatteavdrag (begärt)
+                  </span>
+                ),
+                value: (
+                  <span className="text-xs">
+                    −{formatCurrency(page.extra_tax_withheld)}
+                  </span>
+                ),
+              }
+            : null,
+          {
+            label: "Nettolön",
+            value: (
+              <span className="font-medium text-strong">
+                {formatCurrency(page.net_salary)}
+              </span>
+            ),
+          },
+          { label: "Utbetalningsdag", value: formatDate(page.payment_date) },
+        ]}
+      />
+      <div className="mt-4">
+        <StandaloneFile name={pdfName} />
       </div>
-    </main>
+      <Button asChild size="lg" className="mt-5 w-full">
+        <a href={pdfHref} download>
+          <ArrowDownTrayIcon className="h-4 w-4" />
+          Ladda ner PDF
+        </a>
+      </Button>
+      <StandaloneSmall>
+        Länken är personlig: dela den inte vidare. PDF-filen innehåller den
+        fullständiga specifikationen.
+      </StandaloneSmall>
+    </StandalonePage>
   );
 }

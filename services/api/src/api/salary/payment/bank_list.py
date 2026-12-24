@@ -21,7 +21,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 
-LIST_KEYS = ("format", "filename", "paymentDate", "periodLabel", "employeeCount", "totalAmount", "payees", "payer", "warnings")
+LIST_KEYS = ("format", "filename", "paymentDate", "periodLabel", "employeeCount", "totalAmount", "payees", "payer", "warnings", "correction")
+
+
+# The refusals whose `details.message` is the builder's own sentence.
+NAMED_REFUSALS = (
+  "EMPLOYEE_BANK_INVALID",
+  "GENERATOR_FAILED",
+  "SWEDBANK_IDS_MISSING",
+  "NORDEA_SIGNER_ID_MISSING",
+  "NORDEA_AGREEMENT_ID_MISSING",
+  "IBAN_MISSING",
+  "BIC_MISSING",
+)
 
 
 class SalaryBankListQuery(BaseModel):
@@ -46,12 +58,13 @@ def salary_bank_list_file_name(bank_list: dict[str, Any]) -> str:
 
 def salary_bank_list_error_response(result: dict[str, Any], log: Any, request_id: str) -> JSONResponse:
   """The structured error for a refused bank list: the v1 payment-file codes; where the builder wrote a sentence
-  naming the affected employees, that sentence is the message, since it says who to fix."""
+  naming the affected employees, the paying account or the missing bank ids, that sentence is the message, since it
+  says what to fix."""
   refusal = salary_payment_file_refusal(result)
   if refusal is None:
     return error_response(result.get("cause"), log, request_id=request_id)
   message = result["details"].get("message")
-  named = message if result["code"] in ("EMPLOYEE_BANK_INVALID", "GENERATOR_FAILED") and isinstance(message, str) and message else None
+  named = message if result["code"] in NAMED_REFUSALS and isinstance(message, str) and message else None
   kwargs: dict[str, Any] = {"request_id": request_id}
   if refusal.get("reason") is not None:
     kwargs["reason"] = refusal["reason"]
@@ -59,6 +72,10 @@ def salary_bank_list_error_response(result: dict[str, Any], log: Any, request_id
     kwargs["details"] = refusal["details"]
   if named:
     kwargs["message_sv"] = named
+    # The paying account's refusal says it in English too.
+    message_en = result["details"].get("message_en")
+    if isinstance(message_en, str):
+      kwargs["message_en"] = message_en
   return error_response_from_code(refusal["code"], log, **kwargs)
 
 

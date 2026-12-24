@@ -583,7 +583,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/payments/signing-links,GET POST,src/app/api/payments/signing-links/route.ts,banking,,route_context,,46,todo,
 /api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,todo,
 /api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,todo,
-/api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,82,delta,delta b0b481b9d..f55bc8614: +23/-69; GET /payslip/{token}/pdf
+/api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,82,done,GET /payslip/{token}/pdf
 /api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,todo,
 /api/pending-operations/[id]/items,GET PATCH,src/app/api/pending-operations/[id]/items/route.ts,agent,,route_context,,139,todo,
 /api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,105,todo,
@@ -716,49 +716,49 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/rules/blocks/[ruleId],DELETE,src/app/api/rules/blocks/[ruleId]/route.ts,bookkeeping,,route_context,,38,done,services/api/src/api/bookkeeping/rules_endpoints.py (DELETE /rules/blocks/{rule_id})
 /api/rules/blocks,GET POST,src/app/api/rules/blocks/route.ts,bookkeeping,,route_context,,50,done,services/api/src/api/bookkeeping/rules_endpoints.py (GET and POST /rules/blocks)
 /api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,21,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
-/api/salary/employees/[id]/absence,DELETE GET POST,src/app/api/salary/employees/[id]/absence/route.ts,salary,,route_context,,136,delta,delta b0b481b9d..f55bc8614: +12/-5; GET/POST/DELETE /salary/employees/{employee_id}/absence
-/api/salary/employees/[id]/benefits/[benefitId],DELETE PATCH,src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,salary,,route_context,,53,delta,delta b0b481b9d..f55bc8614: +3/-35; PATCH/DELETE /salary/employees/{employee_id}/benefits/{benefit_id}
-/api/salary/employees/[id]/benefits,GET POST,src/app/api/salary/employees/[id]/benefits/route.ts,salary,,route_context,,51,delta,delta b0b481b9d..f55bc8614: +3/-39; GET/POST /salary/employees/{employee_id}/benefits
-/api/salary/employees/[id]/opening-balances,GET PUT,src/app/api/salary/employees/[id]/opening-balances/route.ts,salary,,route_context,,70,delta,delta b0b481b9d..f55bc8614: +21/-7; GET/PUT /salary/employees/{employee_id}/opening-balances (no TS test; 4 cases in test_opening_balances_route.py)
-/api/salary/employees/[id]/recurring-lines/[lineId],DELETE PATCH,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,salary,,route_context,,46,delta,delta b0b481b9d..f55bc8614: +4/-33; PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id}
-/api/salary/employees/[id]/recurring-lines,GET POST,src/app/api/salary/employees/[id]/recurring-lines/route.ts,salary,,route_context,,40,delta,delta b0b481b9d..f55bc8614: +4/-32; GET/POST /salary/employees/{employee_id}/recurring-lines
-/api/salary/employees/[id],DELETE GET PATCH,src/app/api/salary/employees/[id]/route.ts,salary,,route_context,,97,delta,delta b0b481b9d..f55bc8614: +44/-166; GET/PATCH/DELETE /salary/employees/{employee_id}
-/api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,,185,delta,delta b0b481b9d..f55bc8614: +78/-116; POST /salary/employees/{employee_id}/worked-hours/batch
-/api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,,164,delta,delta b0b481b9d..f55bc8614: +18/-8; GET/POST/DELETE /salary/employees/{employee_id}/worked-hours
-/api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +19/-88; GET/POST /salary/employees
-/api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,todo,
-/api/salary/payment-account,GET,src/app/api/salary/payment-account/route.ts,salary,,route_context,,31,todo,
-/api/salary/premium-rules/[id],DELETE PATCH,src/app/api/salary/premium-rules/[id]/route.ts,salary,,route_context,,49,todo,
-/api/salary/premium-rules,GET POST,src/app/api/salary/premium-rules/route.ts,salary,,route_context,,45,todo,
-/api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,,60,delta,delta b0b481b9d..f55bc8614: +2/-9; GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated)
-/api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,,53,delta,delta b0b481b9d..f55bc8614: +34/-125; POST /salary/runs/{run_id}/approve (emits salary_run.approved)
-/api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,,62,delta,delta b0b481b9d..f55bc8614: +8/-6; POST /salary/runs/{run_id}/book (emits salary_run.booked)
-/api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,,48,delta,delta b0b481b9d..f55bc8614: +2/-3; POST /salary/runs/{run_id}/calculate (no TS test; 12 route cases in test_run_calculate_route.py)
-/api/salary/runs/[id]/correct,POST,src/app/api/salary/runs/[id]/correct/route.ts,salary,,route_context,,79,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/correct
-/api/salary/runs/[id]/employees/[employeeId]/expense-claims,POST,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,salary,,route_context,,31,delta,delta b0b481b9d..f55bc8614: +1/-4; POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims
-/api/salary/runs/[id]/employees/[employeeId],DELETE GET PATCH,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,salary,,route_context,,252,delta,delta b0b481b9d..f55bc8614: +48/-11; GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id}
-/api/salary/runs/[id]/employees,POST,src/app/api/salary/runs/[id]/employees/route.ts,salary,,route_context,,36,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/employees
-/api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,,67,delta,delta b0b481b9d..f55bc8614: +10/-12; PATCH/DELETE /salary/runs/{run_id}/lines/{line_id}
-/api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,,39,delta,delta b0b481b9d..f55bc8614: +4/-4; POST /salary/runs/{run_id}/lines
-/api/salary/runs/[id]/paid,POST,src/app/api/salary/runs/[id]/paid/route.ts,salary,,route_context,,27,delta,delta b0b481b9d..f55bc8614: +17/-22; POST /salary/runs/{run_id}/paid (no TS test; one case in test_run_routes.py)
-/api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,47,delta,delta b0b481b9d..f55bc8614: +9/-8; GET /salary/runs/{run_id}/payment/bank-list/pdf
+/api/salary/employees/[id]/absence,DELETE GET POST,src/app/api/salary/employees/[id]/absence/route.ts,salary,,route_context,,136,done,GET/POST/DELETE /salary/employees/{employee_id}/absence
+/api/salary/employees/[id]/benefits/[benefitId],DELETE PATCH,src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,salary,,route_context,,53,done,PATCH/DELETE /salary/employees/{employee_id}/benefits/{benefit_id}
+/api/salary/employees/[id]/benefits,GET POST,src/app/api/salary/employees/[id]/benefits/route.ts,salary,,route_context,,51,done,GET/POST /salary/employees/{employee_id}/benefits
+/api/salary/employees/[id]/opening-balances,GET PUT,src/app/api/salary/employees/[id]/opening-balances/route.ts,salary,,route_context,,70,done,GET/PUT /salary/employees/{employee_id}/opening-balances; at f55bc8614 by salary.delta.01
+/api/salary/employees/[id]/recurring-lines/[lineId],DELETE PATCH,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,salary,,route_context,,46,done,PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id}; at f55bc8614 by salary.delta.01
+/api/salary/employees/[id]/recurring-lines,GET POST,src/app/api/salary/employees/[id]/recurring-lines/route.ts,salary,,route_context,,40,done,GET/POST /salary/employees/{employee_id}/recurring-lines; at f55bc8614 by salary.delta.01
+/api/salary/employees/[id],DELETE GET PATCH,src/app/api/salary/employees/[id]/route.ts,salary,,route_context,,97,done,GET/PATCH/DELETE /salary/employees/{employee_id}; at f55bc8614 by salary.delta.01
+/api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,,185,done,POST /salary/employees/{employee_id}/worked-hours/batch; at f55bc8614 by salary.delta.02
+/api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,,164,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours; at f55bc8614 by salary.delta.02
+/api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,,59,done,GET/POST /salary/employees; at f55bc8614 by salary.delta.02
+/api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,done,GET /salary/fora (fora_endpoints.py)
+/api/salary/payment-account,GET,src/app/api/salary/payment-account/route.ts,salary,,route_context,,31,done,GET /salary/payment-account (payment_endpoints.py)
+/api/salary/premium-rules/[id],DELETE PATCH,src/app/api/salary/premium-rules/[id]/route.ts,salary,,route_context,,49,done,PATCH DELETE /salary/premium-rules/{rule_id} (premium_rule_endpoints.py)
+/api/salary/premium-rules,GET POST,src/app/api/salary/premium-rules/route.ts,salary,,route_context,,45,done,GET POST /salary/premium-rules (premium_rule_endpoints.py)
+/api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,,60,done,GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated); at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,,53,done,POST /salary/runs/{run_id}/approve (emits salary_run.approved); at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,,62,done,POST /salary/runs/{run_id}/book (emits salary_run.booked); at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,,48,done,POST /salary/runs/{run_id}/calculate (16 route cases in test_run_calculate_route.py); at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/correct,POST,src/app/api/salary/runs/[id]/correct/route.ts,salary,,route_context,,79,done,POST /salary/runs/{run_id}/correct; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/employees/[employeeId]/expense-claims,POST,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,salary,,route_context,,31,done,POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/employees/[employeeId],DELETE GET PATCH,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,salary,,route_context,,252,done,GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id}; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/employees,POST,src/app/api/salary/runs/[id]/employees/route.ts,salary,,route_context,,36,done,POST /salary/runs/{run_id}/employees; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,,67,done,PATCH/DELETE /salary/runs/{run_id}/lines/{line_id}; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,,39,done,POST /salary/runs/{run_id}/lines; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/paid,POST,src/app/api/salary/runs/[id]/paid/route.ts,salary,,route_context,,27,done,POST /salary/runs/{run_id}/paid over api.salary.mark_paid; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,47,done,GET /salary/runs/{run_id}/payment/bank-list/pdf; at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,done,GET /salary/runs/{run_id}/payment/bank-list
-/api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,,100,delta,delta b0b481b9d..f55bc8614: +9/-10; GET /salary/runs/{run_id}/payment/bg-lb
-/api/salary/runs/[id]/payment/pain001,GET POST,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,,142,delta,delta b0b481b9d..f55bc8614: +63/-16; GET /salary/runs/{run_id}/payment/pain001
-/api/salary/runs/[id]/payment/pay-via-bank,POST,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,salary,,route_context,,51,todo,
-/api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,,121,delta,delta b0b481b9d..f55bc8614: +52/-93; GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
-/api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,,81,delta,delta b0b481b9d..f55bc8614: +35/-6; POST /salary/runs/{run_id}/payslips/send
-/api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,,152,delta,delta b0b481b9d..f55bc8614: +40/-14; GET /salary/runs/{run_id}/preview
-/api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)
-/api/salary/runs/[id]/review,POST,src/app/api/salary/runs/[id]/review/route.ts,salary,,route_context,,102,delta,delta b0b481b9d..f55bc8614: +57/-10; POST /salary/runs/{run_id}/review
-/api/salary/runs/[id],DELETE GET PATCH,src/app/api/salary/runs/[id]/route.ts,salary,,route_context,,232,delta,delta b0b481b9d..f55bc8614: +65/-157; GET/PATCH/DELETE /salary/runs/{run_id}
-/api/salary/runs/[id]/unapprove,POST,src/app/api/salary/runs/[id]/unapprove/route.ts,salary,,route_context,,29,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/unapprove (emits salary_run.approval_reverted)
-/api/salary/runs/[id]/underlag/pdf,GET,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,salary,,route_context,,32,delta,delta b0b481b9d..f55bc8614: +9/-8; GET /salary/runs/{run_id}/underlag/pdf
-/api/salary/runs,GET POST,src/app/api/salary/runs/route.ts,salary,,route_context,,199,delta,delta b0b481b9d..f55bc8614: +31/-49; GET/POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
-/api/salary/tax-tables/kommuner,GET,src/app/api/salary/tax-tables/kommuner/route.ts,salary,,route_context,,45,delta,delta b0b481b9d..f55bc8614: +2/-1; GET /salary/tax-tables/kommuner
-/api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,39,delta,delta b0b481b9d..f55bc8614: +2/-1; GET /salary/tax-tables/status (no TS test; 4 cases in test_tax_table_routes.py)
-/api/salary/vacation-liability/method,GET POST,src/app/api/salary/vacation-liability/method/route.ts,salary,,route_context,,64,todo,
-/api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,todo,
+/api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,,100,done,GET /salary/runs/{run_id}/payment/bg-lb; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/payment/pain001,GET POST,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,,142,done,"GET/POST /salary/runs/{run_id}/payment/pain001; at f55bc8614, ported early by salary.delta.02 (its tests are in that chunk)"
+/api/salary/runs/[id]/payment/pay-via-bank,POST,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,salary,,route_context,,51,done,POST /salary/runs/{run_id}/payment/pay-via-bank (payment_endpoints.py)
+/api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,,121,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; at f55bc8614 by salary.delta.03
+/api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,,81,done,POST /salary/runs/{run_id}/payslips/send; at f55bc8614 by salary.delta.03
+/api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,,152,done,GET /salary/runs/{run_id}/preview; at f55bc8614 by salary.delta.03
+/api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,,21,done,POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py); at f55bc8614 by salary.delta.03
+/api/salary/runs/[id]/review,POST,src/app/api/salary/runs/[id]/review/route.ts,salary,,route_context,,102,done,POST /salary/runs/{run_id}/review; at f55bc8614 by salary.delta.03
+/api/salary/runs/[id],DELETE GET PATCH,src/app/api/salary/runs/[id]/route.ts,salary,,route_context,,232,done,"GET/PATCH/DELETE /salary/runs/{run_id}; at f55bc8614, ported early by salary.delta.02"
+/api/salary/runs/[id]/unapprove,POST,src/app/api/salary/runs/[id]/unapprove/route.ts,salary,,route_context,,29,done,POST /salary/runs/{run_id}/unapprove (emits salary_run.approval_reverted); at f55bc8614 by salary.delta.03
+/api/salary/runs/[id]/underlag/pdf,GET,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,salary,,route_context,,32,done,GET /salary/runs/{run_id}/underlag/pdf; at f55bc8614 by salary.delta.03
+/api/salary/runs,GET POST,src/app/api/salary/runs/route.ts,salary,,route_context,,199,done,GET/POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py); at f55bc8614 by salary.delta.03
+/api/salary/tax-tables/kommuner,GET,src/app/api/salary/tax-tables/kommuner/route.ts,salary,,route_context,,45,done,GET /salary/tax-tables/kommuner; at f55bc8614 by salary.delta.03
+/api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,39,done,GET /salary/tax-tables/status; at f55bc8614 by salary.delta.03
+/api/salary/vacation-liability/method,GET POST,src/app/api/salary/vacation-liability/method/route.ts,salary,,route_context,,64,done,GET POST /salary/vacation-liability/method (vacation_liability_endpoints.py)
+/api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,done,POST /salary/vacation-liability/reconcile (vacation_liability_endpoints.py)
 /api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
 /api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
 /api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,done,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}; brought to head early by invoicing.delta.02
@@ -1355,7 +1355,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/avgifter-basis,GET,src/app/api/reports/avgifter-basis/route.ts,reports,,route_context,,21,dropped,deleted upstream at f55bc8614
 /api/reports/continuity-check,GET,src/app/api/reports/continuity-check/route.ts,reports,,route_context,,27,dropped,deleted upstream at f55bc8614
 /api/reports/journal-register,GET,src/app/api/reports/journal-register/route.ts,reports,,route_context,,16,dropped,deleted upstream at f55bc8614
-/api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/ku/{year}
-/api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/payroll-config/{year} (no TS test)
-/api/salary/tax-tables/lookup,GET,src/app/api/salary/tax-tables/lookup/route.ts,salary,,route_context,,35,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/tax-tables/lookup (no TS test; 8 cases in test_tax_table_routes.py)
+/api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,dropped,deleted upstream without a successor: GET /salary/ku/{year} removed by salary.delta.02
+/api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,dropped,deleted upstream without a successor: GET /salary/payroll-config/{year} removed by salary.delta.02
+/api/salary/tax-tables/lookup,GET,src/app/api/salary/tax-tables/lookup/route.ts,salary,,route_context,,35,dropped,deleted upstream without a successor (no caller); GET /salary/tax-tables/lookup and its cases removed by salary.delta.03
 /api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); POST /transactions/batch-match-invoices
