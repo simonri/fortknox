@@ -25,6 +25,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common.js_regex import js_re
+from api.documents.inbox_item_claim import read_inbox_item_booking_state
+from api.documents.repository import RpcError
 from api.expenses import claims_service
 from api.expenses.claims_service import Failure
 from api.invoices.service import OperationOutcome
@@ -179,27 +181,37 @@ async def _period_lock_failure(session: AsyncSession, company_id: Any, date: str
   )
 
 
-async def _underlag_failure(ctx: ExpenseOperationContext, input_: dict[str, Any]) -> OperationOutcome | None:
-  """The receipt and the inbox item must be the company's own (the v1 and MCP doors ran without RLS)."""
-  for key, table, code in (
-    ("document_id", "document_attachments", "EXPENSE_CLAIM_DOCUMENT_NOT_FOUND"),
-    ("inbox_item_id", "invoice_inbox_items", "EXPENSE_CLAIM_INBOX_ITEM_NOT_FOUND"),
-  ):
-    value = input_.get(key)
-    if not value:
-      continue
+async def _check_underlag(ctx: ExpenseOperationContext, input_: dict[str, Any]) -> OperationOutcome | str | None:
+  """The receipt and the inbox item must be the company's own (the v1 and MCP doors ran without RLS). A refusal, or the
+  inbox item's own document (None without one), which the registration attaches as the receipt."""
+  document_id = input_.get("document_id")
+  if document_id:
     try:
       async with ctx.session.begin_nested():
         found = (
           await ctx.session.execute(
-            text(f"SELECT id FROM {table} WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"), {"id": str(value), "c": str(ctx.company_id)}
+            text("SELECT id FROM document_attachments WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"),
+            {"id": str(document_id), "c": str(ctx.company_id)},
           )
         ).first()
     except DBAPIError as error:
       return _failed(error)
     if found is None:
-      return OperationOutcome(ok=False, code=code, details={key: str(value)})
-  return None
+      return OperationOutcome(ok=False, code="EXPENSE_CLAIM_DOCUMENT_NOT_FOUND", details={"document_id": str(document_id)})
+  if not input_.get("inbox_item_id"):
+    return None
+  inbox_item_id = str(input_["inbox_item_id"])
+  # Same answer the registration gives before it posts, so a dry run (the staged preview) refuses an underlag that is
+  # already booked (accounted#14).
+  booking = await read_inbox_item_booking_state(ctx.session, ctx.company_id, inbox_item_id)
+  if booking["state"] == "error":
+    return OperationOutcome(ok=False, code="UNKNOWN_ERROR", error=RpcError(booking["error"].get("message") or "", booking["error"].get("code") or ""))
+  if booking["state"] == "missing":
+    return OperationOutcome(ok=False, code="EXPENSE_CLAIM_INBOX_ITEM_NOT_FOUND", details={"inbox_item_id": inbox_item_id})
+  if booking["state"] == "booked":
+    held_by = {key: booking[key] for key in ("journal_entry_id", "supplier_invoice_id") if booking.get(key)}
+    return OperationOutcome(ok=False, code="INBOX_ITEM_ALREADY_BOOKED", details={"inbox_item_id": inbox_item_id, **held_by})
+  return booking.get("document_id")
 
 
 async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
@@ -208,9 +220,9 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
     locked = await _period_lock_failure(ctx.session, ctx.company_id, str(input_["expense_date"]))
     if locked is not None:
       return locked
-    underlag = await _underlag_failure(ctx, input_)
-    if underlag is not None:
-      return underlag
+    inbox_document_id = await _check_underlag(ctx, input_)
+    if isinstance(inbox_document_id, OperationOutcome):
+      return inbox_document_id
 
     if dry_run:
       planned = await claims_service.plan_expense_claim(ctx.session, ctx.company_id, input_, dry_run=True)
@@ -221,6 +233,7 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
       if total_debit != total_credit or total_debit <= 0:
         return OperationOutcome(ok=False, code="EXPENSE_CLAIM_INVALID_LINES", details={"reason": "unbalanced"})
       currency = input_.get("currency") or "SEK"
+      document_id = claims_service.claim_receipt_document_id(input_, inbox_document_id)
       return OperationOutcome(
         ok=True,
         dry_run=True,
@@ -234,7 +247,8 @@ async def create_expense_claim(ctx: ExpenseOperationContext, input_: dict[str, A
           "vat_sek": _num(planned.vat_sek),
           "currency": currency,
           "exchange_rate": None if currency == "SEK" else planned.rate,
-          "document_id": str(input_["document_id"]) if input_.get("document_id") else None,
+          # The receipt the registration attaches: the inbox item's own document, when it has one.
+          "document_id": str(document_id) if document_id else None,
           "inbox_item_id": str(input_["inbox_item_id"]) if input_.get("inbox_item_id") else None,
           "verifikat": {
             "description": planned.entry_description,

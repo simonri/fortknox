@@ -1,4 +1,4 @@
-"""Port of src/lib/supplier-invoices/__tests__/rounding-item.test.ts (5) and display-figures.test.ts (9): the zero-VAT
+"""Port of src/lib/bookkeeping/__tests__/supplier-invoice-rounding-item.test.ts (5) and supplier-invoice-display-figures.test.ts (9): the zero-VAT
 3740 adjustment item (crm#110) and the figures every supplier-invoice surface shows.
 
 display-figures runs over invoicing's ported getDisplayTotal (api.invoices.rounding), whose figures are Decimal, so the

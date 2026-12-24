@@ -4,13 +4,16 @@
   python3 docs/port/tools/parity/record_purchasing_api03.py         # writes the *.expected.json.gz files
 
 - lib/bankgiro/luhn.ts: luhnCheckDigit over seeded digit strings, and luhnValidate, validateBankgiroNumber,
-  formatBankgiroNumber, validatePlusgiroNumber, formatPlusgiroNumber, generateOcrReference and validateOcrReference
+  formatBankgiroNumber, validatePlusgiroNumber, formatPlusgiroNumber, generateOcrReference, generateLengthDigitOcrReference and
+  validateOcrReference
   over a corpus of seeded numbers (valid and off-by-one check digits, every length around the bounds) mixed with
   separators (hyphen, JS whitespace such as U+FEFF and U+00A0, and non-JS whitespace such as U+0085 and U+001F),
   letters and non-ASCII digits.
-- lib/bankgiro/account-number.ts: validateSwedishAccountChecksum over seeded clearing/account pairs from every mapped
-  range and around its edges, with formatting noise, 5-digit clearings and out-of-range lengths.
-- invoice-inbox/lib/extract-invoice-fields.ts: promoteSingleProminentAmount and stripOwnCompanyAsSupplier over
+- lib/bankgiro/account-number.ts: validateSwedishAccountChecksum over every 4-digit clearing and over seeded
+  clearing/account pairs around the range edges, with formatting noise, 5-digit clearings and out-of-range lengths;
+  hasSwedishAccountChecksumRule over the same clearings.
+- lib/documents/inbox-extraction/extract-invoice-fields.ts: promoteSingleProminentAmount, stripOwnCompanyAsSupplier and
+  dropMalformedVatNumber over
   seeded readings (document kinds, totals, prominent amount lists; own identities against org, VAT and name variants).
 
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
@@ -28,7 +31,8 @@ RUN = HERE / "run.mjs"
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/purchasing"
 SEED = 20261122
 LUHN = "src/lib/bankgiro/luhn.ts"
-EXTRACT = "src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts"
+EXTRACT = "src/lib/documents/inbox-extraction/extract-invoice-fields.ts"
+ACCOUNT = "src/lib/bankgiro/account-number.ts"
 
 _NOISE = ["-", " ", "\t", " ", "﻿", " ", "\u0085", "\u001f", "a", "٣", "１", "+", "."]
 
@@ -76,8 +80,8 @@ _CLEARINGS = [
 ]
 
 
-def account_cases(rng: random.Random) -> list[dict[str, object]]:
-  cases: list[dict[str, object]] = [
+def account_cases(rng: random.Random) -> list[dict[str, list[str | None]]]:
+  cases: list[dict[str, list[str | None]]] = [
     {"args": ["9420", "4172385"]},
     {"args": ["9420", "4172386"]},
     {"args": ["", ""]},
@@ -96,6 +100,11 @@ def account_cases(rng: random.Random) -> list[dict[str, object]]:
       account = account[:-1] + str(_luhn(account[:-1]))
     cases.append({"args": [_noisy(rng, clearing) if rng.random() < 0.2 else clearing, _noisy(rng, account) if rng.random() < 0.2 else account]})
   return cases
+
+
+def every_clearing_cases() -> list[dict[str, list[str]]]:
+  """Each clearing with ten accounts that differ in the last digit only: one passes, so its rule shows."""
+  return [{"args": [str(clearing), f"123456{digit}"]} for clearing in range(1000, 10000) for digit in range(10)]
 
 
 _SUPPLIER_KEYS = ("name", "orgNumber", "vatNumber", "address", "bankgiro", "plusgiro", "iban", "bic")
@@ -153,6 +162,15 @@ def strip_cases(rng: random.Random) -> list[dict[str, object]]:
   return cases
 
 
+_VAT_LABELS = ["SESL000D", "SE5566778899", "SESE556677889901", "GB123456789", "IE3668997OH", "EL123456789", "GR123456789", "XI123456789", "DE12"]
+
+
+def vat_cases(strips: list[dict[str, object]]) -> list[dict[str, object]]:
+  cases: list[dict[str, object]] = [{"args": [case["args"][0]]} for case in strips[:300]]  # type: ignore[index]
+  base = cases[0]["args"][0]  # type: ignore[index]
+  return [*cases, *({"args": [{**base, "supplier": {**base["supplier"], "vatNumber": v}}]} for v in _VAT_LABELS)]
+
+
 def record(module: str, export: str, cases: list[dict[str, object]], name: str) -> None:
   with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump({"cases": cases}, f)
@@ -171,12 +189,17 @@ def main() -> None:
     ("validatePlusgiroNumber", "validate_plusgiro_number"),
     ("formatPlusgiroNumber", "format_plusgiro_number"),
     ("generateOcrReference", "generate_ocr_reference"),
+    ("generateLengthDigitOcrReference", "generate_length_digit_ocr_reference"),
     ("validateOcrReference", "validate_ocr_reference"),
   ):
     record(LUHN, export, corpus, name)
-  record("src/lib/bankgiro/account-number.ts", "validateSwedishAccountChecksum", account_cases(rng), "validate_swedish_account_checksum")
+  accounts = [*account_cases(rng), *every_clearing_cases()]
+  record(ACCOUNT, "validateSwedishAccountChecksum", accounts, "validate_swedish_account_checksum")
+  record(ACCOUNT, "hasSwedishAccountChecksumRule", [{"args": case["args"][:1]} for case in accounts], "has_swedish_account_checksum_rule")
   record(EXTRACT, "promoteSingleProminentAmount", promote_cases(rng), "promote_single_prominent_amount")
-  record(EXTRACT, "stripOwnCompanyAsSupplier", strip_cases(rng), "strip_own_company_as_supplier")
+  strips = strip_cases(rng)
+  record(EXTRACT, "stripOwnCompanyAsSupplier", strips, "strip_own_company_as_supplier")
+  record(EXTRACT, "dropMalformedVatNumber", vat_cases(strips), "drop_malformed_vat_number")
 
 
 if __name__ == "__main__":

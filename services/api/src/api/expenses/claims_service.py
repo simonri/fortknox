@@ -210,6 +210,13 @@ async def plan_expense_claim(session: AsyncSession, company_id: Any, input_: dic
   return ExpenseClaimPlan(claimant_name, employee_id, liability, rate, amount_sek, vat_sek, fiscal_period_id, desc, lines)
 
 
+def claim_receipt_document_id(input_: dict[str, Any], inbox_item_document_id: str | None) -> Any:
+  """The receipt a claim's verifikat carries: the settled inbox item's own document, as every door that books an inbox
+  item links it; document_id is the receipt of a claim without an item, or of an item that holds no document. The dry run
+  and the registration answer the same receipt."""
+  return inbox_item_document_id if inbox_item_document_id is not None else input_.get("document_id")
+
+
 async def register_expense_claim(session: AsyncSession, company_id: Any, user_id: Any, input_: dict[str, Any]) -> dict[str, Any] | Failure:
   """Insert the claim row, post its verifikat (source_id the claim) and link it back; then attach the receipt and
   settle the inbox item, both best effort. Answers the claim row as stored (PostgREST JSON)."""

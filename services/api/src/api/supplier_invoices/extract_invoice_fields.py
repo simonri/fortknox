@@ -1,4 +1,4 @@
-"""AI-driven invoice/receipt field extraction (port of src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts,
+"""AI-driven invoice/receipt field extraction (port of src/lib/documents/inbox-extraction/extract-invoice-fields.ts,
 purchasing.api.03; emptyResult was ported early by purchasing.api.01, ExtractionSchema and htmlToText by
 purchasing.api.02).
 
@@ -18,7 +18,9 @@ from typing import Any
 from api.ai import get_ai_service, read_ai_config
 from api.ai.json import extract_json_object as extract_json_object
 from api.ai.types import AiDocumentInput, AiMeter, ExtractFromDocumentRequest, ExtractionOk, ImageDocument, PdfDocument, TextDocument
+from api.common.abort import AbortSignal
 from api.common.invariants.org_number import org_number_key
+from api.common.invariants.vat_number import is_malformed_eu_vat_number
 from api.common.js_error import error_message, js_slice
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
@@ -26,7 +28,8 @@ from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_tr
 from api.documents.email_date_context import email_context_instruction, settle_dates_by_email
 from api.documents.extraction_failure import classify_extraction_error
 from api.documents.html_markup import replace_blocks, replace_up_to_last_closer
-from api.documents.read.image import fit_image_for_model
+from api.documents.own_share import keep_own_share_as_total, own_company_instruction
+from api.documents.read.image import HEIC_MIME_TYPES, fit_image_for_model
 from api.supplier_invoices.extract_prompt import SYSTEM_PROMPT
 
 log = create_logger("invoice-inbox-extract")
@@ -318,9 +321,11 @@ def _parse(raw: Any, *, agent: bool) -> dict[str, Any]:
   totals = _object(issues, ["totals"], _required(root, "totals"))
   if totals is not None:
     parsed_totals: dict[str, Any] = {key: _number(issues, ["totals", key], _required(totals, key), nullable=True) for key in ("subtotal", "vatAmount", "total")}
-    if "roundingAmount" in totals:
-      rounding = totals["roundingAmount"]
-      parsed_totals["roundingAmount"] = rounding if _is_number(rounding) else None
+    # .nullable().catch(null).optional(): prepaidAmount is what was settled before this payment and deducted to reach the
+    # amount due (crm#1518), documentTotal the sum for every party on a document with a row per party (crm#1831).
+    for key in ("roundingAmount", "prepaidAmount", "documentTotal"):
+      if key in totals:
+        parsed_totals[key] = totals[key] if _is_number(totals[key]) else None
     out["totals"] = parsed_totals
 
   breakdown = _array(issues, ["vatBreakdown"], _required(root, "vatBreakdown"))
@@ -352,7 +357,7 @@ def _parse(raw: Any, *, agent: bool) -> dict[str, Any]:
   return out
 
 
-# ── promoteSingleProminentAmount / stripOwnCompanyAsSupplier ───────────────────────────────────────────────────────
+# ── promoteSingleProminentAmount / dropMalformedVatNumber / stripOwnCompanyAsSupplier ───────────────────────────────────────────────────────
 
 
 def _is_finite_number(value: Any) -> bool:
@@ -397,12 +402,25 @@ def _folded_name(value: str | None) -> str | None:
   return None if value is None else js_trim(value).lower()
 
 
+def drop_malformed_vat_number(data: dict[str, Any]) -> dict[str, Any]:
+  """A VAT number the model read that is not one never reaches the reading (crm#1411): a VAT-code label ("SESL000D" on a
+  US seller's invoice) came back as supplier.vatNumber, and its SE prefix made the seller Swedish. An EU-prefixed value
+  whose national part is not that state's number is cleared."""
+  if not is_malformed_eu_vat_number(data["supplier"].get("vatNumber")):
+    return data
+  return {**data, "supplier": {**data["supplier"], "vatNumber": None}}
+
+
 def strip_own_company_as_supplier(data: dict[str, Any], own: dict[str, Any] | None = None) -> dict[str, Any]:
   """Never present the receiving company as its own supplier. Bank agreements and bankintyg print the CUSTOMER's
   company in a prominent Kund block while the issuer sits in a logo, and the model sometimes reads that block as the
   supplier. When the extracted supplier's org number, VAT number (SE<orgnr>01) or exact name is the receiving
   company's own, the whole supplier block is nulled. A name coincidence never outvotes a provably different org
-  number."""
+  number.
+
+  An invoice or a credit note whose seller is the company itself is its own sales document, issued from another system
+  and sent in (crm#1830), never a purchase: the reading then says documentKind 'other' and sellerIsOwnCompany, which the
+  inbox shows as the company's own invoice."""
   if own is None:
     return data
   own_org10 = _to_org10(own.get("orgNumber"))
@@ -416,8 +434,10 @@ def strip_own_company_as_supplier(data: dict[str, Any], own: dict[str, Any] | No
   name_hit = not org_proven_different and own_name != "" and _folded_name(supplier.get("name")) == own_name
   if not org_hit and not vat_hit and not name_hit:
     return data
+  own_sales_document = data.get("documentKind") in ("supplier_invoice", "credit_note")
   return {
     **data,
+    **({"documentKind": "other", "sellerIsOwnCompany": True} if own_sales_document else {}),
     "supplier": {"name": None, "orgNumber": None, "vatNumber": None, "address": None, "bankgiro": None, "plusgiro": None, "iban": None, "bic": None},
   }
 
@@ -428,10 +448,12 @@ def strip_own_company_as_supplier(data: dict[str, Any], own: dict[str, Any] | No
 # and the user edits the fields by hand. text/html (mail-body invoices) goes to the model as plain text.
 SUPPORTED_MEDIA_TYPES = frozenset({"application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif", "text/html"})
 
-# The model refuses images above 5 MB as sent (base64, 4/3 of the file): photos above 3.5 MB are downscaled.
-IMAGE_DOWNSCALE_THRESHOLD_BYTES = math.floor(3.5 * 1024 * 1024)
-
 EXTRACTION_INSTRUCTION = "Extract the fields per the schema. JSON only."
+
+EXTRACTION_DEADLINE_MS = 250_000
+"""The longest one extraction may take, its truncation retry included: a provider call that never answered held the
+upload's deferred reading until the function was killed, and the document was left with no reading at all (2026-10-26).
+A legitimate reading stays well inside this."""
 
 
 def _nullable(kind: str) -> dict[str, Any]:
@@ -515,8 +537,10 @@ EXTRACTION_JSON_SCHEMA: dict[str, Any] = {
         "vatAmount": _nullable("number"),
         "total": _nullable("number"),
         "roundingAmount": _nullable("number"),
+        "prepaidAmount": _nullable("number"),
+        "documentTotal": _nullable("number"),
       },
-      "required": ["subtotal", "vatAmount", "total", "roundingAmount"],
+      "required": ["subtotal", "vatAmount", "total", "roundingAmount", "prepaidAmount", "documentTotal"],
     },
     "vatBreakdown": {
       "type": "array",
@@ -560,16 +584,12 @@ class _Input:
   file_name: str
 
 
-async def _normalize_image_for_extraction(upload: _Input) -> _Input:
-  """HEIC/HEIF transcoded to JPEG when the decoder can, and supported images above the threshold turned upright by
-  EXIF and fitted inside 2000 px as JPEG 80 (sharp in the TS, Pillow here). A no-op for PDFs and normal-sized images.
-  A failure keeps the original: an undecodable HEIC then meets the unsupported-type skip, an oversized photo is still
-  worth the attempt."""
-  is_heic = upload.mime_type in ("image/heic", "image/heif")
-  is_large_supported_image = (
-    upload.mime_type.startswith("image/") and upload.mime_type in SUPPORTED_MEDIA_TYPES and len(upload.buffer) > IMAGE_DOWNSCALE_THRESHOLD_BYTES
-  )
-  if not is_heic and not is_large_supported_image:
+async def _fit_image_for_extraction(upload: _Input) -> _Input:
+  """Photos go through the shared fitter (api.documents.read.image): HEIC/HEIF transcoded to JPEG, an oversized photo
+  turned upright and fitted. A no-op for PDFs, text and normal-sized supported images. What the fitter cannot make
+  readable stays as it was: a HEIC then meets the unsupported-type skip."""
+  is_supported_image = upload.mime_type.startswith("image/") and upload.mime_type in SUPPORTED_MEDIA_TYPES
+  if upload.mime_type not in HEIC_MIME_TYPES and not is_supported_image:
     return upload
   fitted = await fit_image_for_model(upload.buffer, upload.mime_type)
   if fitted is None:
@@ -596,10 +616,11 @@ async def extract_invoice_fields(
   empty result comes back instead.
 
   `own_company` is {orgNumber, name, companyId}: the receiving company, whose identity is stripped from the supplier
-  block and to which the model call is metered. `email_context` is the mail the document came with, {subject,
-  receivedAt}: it settles numeric dates that read both ways (crm#1749). `failure` on the answer says why a call that was
-  made failed (api.documents.extraction_failure)."""
-  upload = await _normalize_image_for_extraction(_Input(bytes(buffer), mime_type, file_name))
+  block, whose own row is the total on a document for several parties (crm#1831), and to which the model call is
+  metered. `email_context` is the mail the document came with, {subject, receivedAt}: it settles numeric dates that read
+  both ways (crm#1749). `failure` on the answer says why a call that was made failed (api.documents.extraction_failure):
+  `provider_unavailable` for an outage, a throttle, a dropped connection or the reading's deadline, else `error`."""
+  upload = await _fit_image_for_extraction(_Input(bytes(buffer), mime_type, file_name))
 
   if upload.mime_type not in SUPPORTED_MEDIA_TYPES:
     return {"data": empty_result(), "rawText": None, "skipped": "unsupported_media"}
@@ -607,19 +628,24 @@ async def extract_invoice_fields(
   # Raw file names can be personal data ("faktura_Sven_Andersson.pdf"): the logs carry a short hash.
   file_name_hash = hashlib.sha256(upload.file_name.encode("utf-8")).hexdigest()[:12]
   service = get_ai_service()
+  # One deadline for the whole reading: the truncation retry spends what the first call left.
+  signal = AbortSignal.timeout(EXTRACTION_DEADLINE_MS)
 
   raw_text: str | None = None
   model: str | None = None
   try:
     base_max_tokens = read_ai_config().extraction_max_tokens
-    mail = email_context_instruction(email_context)
+    # The mail and the receiving company ride in the instruction, after the document: the system prompt stays one
+    # byte-stable, cached text for every reading.
+    context = " ".join(line for line in (email_context_instruction(email_context), own_company_instruction(own_company)) if line)
     request = ExtractFromDocumentRequest(
       document=_to_document_input(upload),
       meter=AiMeter(feature="inbox_extract", company_id=(own_company or {}).get("companyId")),
       system=SYSTEM_PROMPT,
-      instruction=f"{mail}\n\n{EXTRACTION_INSTRUCTION}" if mail else EXTRACTION_INSTRUCTION,
+      instruction=f"{context}\n\n{EXTRACTION_INSTRUCTION}" if context else EXTRACTION_INSTRUCTION,
       json_schema=EXTRACTION_JSON_SCHEMA,
       max_tokens=base_max_tokens,
+      signal=signal,
     )
     result = await service.extract_from_document(request)
     if not isinstance(result, ExtractionOk):
@@ -659,18 +685,22 @@ async def extract_invoice_fields(
     invoice, settled = settle_dates_by_email(validated["invoice"], email_context)
     if settled:
       log.info("ai_extraction_dates_settled_by_email", {"file_name_hash": file_name_hash, "fields": settled})
-    validated = {**validated, "invoice": invoice}
     # accountSuggestion is already null: the schema parse forces it.
-    data = strip_own_company_as_supplier(promote_single_prominent_amount({**validated, "confidence": 1}), own_company)
+    promoted = promote_single_prominent_amount({**validated, "invoice": invoice, "confidence": 1})
+    data = drop_malformed_vat_number(strip_own_company_as_supplier(keep_own_share_as_total(promoted), own_company))
     return {"data": data, "rawText": raw_text, "model": model}
   except Exception as err:
+    # An answer that came back and did not parse is the document's problem, never the provider's. The deadline counts as
+    # the provider being unavailable: a reading that hits it is a provider that stopped answering.
+    failure = "error" if raw_text is not None else classify_extraction_error(err, deadline_reached=signal.aborted)
     log.warn(
-      "AI extraction failed", {"file_name_hash": file_name_hash, "mimeType": upload.mime_type, "error": error_message(err), "hasRawText": raw_text is not None}
+      "AI extraction failed",
+      {
+        "file_name_hash": file_name_hash,
+        "mimeType": upload.mime_type,
+        "error": error_message(err),
+        "hasRawText": raw_text is not None,
+        "failure": failure,
+      },
     )
-    # An answer that came back is not the provider's outage, whatever it said.
-    return {
-      "data": empty_result(),
-      "rawText": raw_text,
-      "model": model,
-      "failure": "error" if raw_text is not None else classify_extraction_error(err),
-    }
+    return {"data": empty_result(), "rawText": raw_text, "model": model, "failure": failure}

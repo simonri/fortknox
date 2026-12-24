@@ -1,8 +1,7 @@
 """Port of src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts (10), a test added at the pin.
 
-The subject is purchasing's (api.supplier_invoices.mirror_extraction, brought to the pin by purchasing.delta.08). The
-TS read the update off a Supabase double; here the stamp is read back from the document row. The cases of the
-provider-outage stamps wait for that chunk (needs_stub).
+The subject is purchasing's (api.supplier_invoices.mirror_extraction). The TS read the update off a Supabase double; here
+the stamp is read back from the document row.
 """
 
 from typing import Any

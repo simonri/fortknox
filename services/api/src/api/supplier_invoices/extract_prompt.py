@@ -2,7 +2,12 @@
 """The invoice inbox extraction's system prompt (extract-invoice-fields.ts SYSTEM_PROMPT, purchasing.api.03). Byte-stable:
 the AI service marks it as a prompt-cache breakpoint."""
 
-SYSTEM_PROMPT = """You extract invoice and receipt fields from a single document for a Swedish accounting system.
+from api.documents.due_date_labels import DUE_DATE_RULE
+from api.documents.email_date_context import AMBIGUOUS_DATE_RULE
+from api.documents.own_share import OWN_SHARE_RULE
+
+SYSTEM_PROMPT = (
+  """You extract invoice and receipt fields from a single document for a Swedish accounting system.
 
 Return ONLY a single JSON object that matches this schema exactly. No prose, no markdown fences, no commentary.
 
@@ -25,7 +30,7 @@ Return ONLY a single JSON object that matches this schema exactly. No prose, no 
   "invoice": {
     "invoiceNumber": string | null,    // include any suffix, e.g. "06655767-0007"
     "invoiceDate": string | null,      // ISO date YYYY-MM-DD: the invoice date, or on a receipt the purchase date printed on it
-    "dueDate": string | null,          // ISO date YYYY-MM-DD
+    "dueDate": string | null,          // ISO date YYYY-MM-DD: when payment is due, see the dueDate rule
     "paymentReference": string | null, // OCR / payment reference
     "currency": string,                // ISO 4217 (SEK, USD, EUR, ...). Default "SEK" only if truly indeterminate.
     "servicePeriodStart": string | null, // ISO date: start of the service/coverage window the invoice charges for
@@ -36,8 +41,8 @@ Return ONLY a single JSON object that matches this schema exactly. No prose, no 
     {
       "description": string,
       "quantity": number,
-      "unitPrice": number | null,
-      "lineTotal": number,
+      "unitPrice": number | null,       // excluding VAT, like lineTotal
+      "lineTotal": number,              // the line amount EXCLUDING VAT (see the lineItems rule)
       "vatRate": number | null,         // percent integer: 25, 12, 6, or 0. Same convention as vatBreakdown.rate.
       "accountSuggestion": null         // always null: leave Swedish BAS suggestion to the user
     }
@@ -46,7 +51,9 @@ Return ONLY a single JSON object that matches this schema exactly. No prose, no 
     "subtotal": number | null,    // amount excluding VAT
     "vatAmount": number | null,   // total VAT
     "total": number | null,       // amount including VAT: what the buyer actually pays
-    "roundingAmount": number | null  // öresavrundning line, may be negative, e.g. -0.37
+    "roundingAmount": number | null, // öresavrundning line, may be negative, e.g. -0.37
+    "prepaidAmount": number | null,  // already settled amount the document deducts before the amount due, see rules
+    "documentTotal": number | null   // null, except on a document for several parties, see the several parties rule
   },
   "vatBreakdown": [
     { "rate": number, "base": number, "amount": number }   // rate as percent integer, e.g. 25 for 25%
@@ -70,15 +77,28 @@ Rules:
 - Öresavrundning: Swedish receipts often show an "Avrundning"/"Öresavrundning" line. "total" is ALWAYS the amount actually paid AFTER rounding; put the rounding line in totals.roundingAmount (negative when rounded down). When present: subtotal + vatAmount + roundingAmount = total.
 - Currency: detect from the document (symbol $/€/kr or explicit code). Use the ISO 4217 code. Do NOT default to SEK if the document clearly shows another currency.
 - "total" is the amount the buyer must pay (look for "Att betala", "Total", "Amount paid", "Amount due", "Balance"). Prefer this over Subtotal.
+- Several parties: """
+  + OWN_SHARE_RULE
+  + """
+- prepaidAmount: when the document deducts an amount settled WITHOUT paying this document ("Applied balance", "Credit applied", "Account credit", "Paid in advance", "Avgår förskott", "Förskott", a gift card or voucher) before its amount due, "total" is the amount BEFORE that deduction and prepaidAmount is the deduction as a positive number (Total 7.75, Applied balance -7.75, Amount due 0.00: total 7.75, prepaidAmount 7.75). A card, Swish or bank payment of this document ("Amount paid", "Betalt", "Paid with Visa") is NOT a prepaidAmount. null when nothing is deducted.
 - Dates: convert any format to YYYY-MM-DD. If the document only shows month/year, leave null.
+- dueDate: """
+  + DUE_DATE_RULE
+  + """
+- Ambiguous numeric dates: """
+  + AMBIGUOUS_DATE_RULE
+  + """
 - creditedInvoiceNumber: only on a credit note, the number of the original invoice it refers to ("Krediterar faktura 10234", "Avser faktura", "Original invoice"), exactly as printed. null on every other document and when no invoice number is referenced. invoiceNumber stays the credit note's own number.
+- Identifiers (invoiceNumber, paymentReference/OCR, creditedInvoiceNumber, order numbers): copy them exactly as printed, character for character. When one wraps onto the next line, join the parts and KEEP a hyphen printed at the end of the first line: inside an identifier a line-end hyphen is part of the number, never word hyphenation ("INV-123-202604-" then "0001" on the next line is "INV-123-202604-0001").
 - Credit note amounts: give totals and lineItems with the sign printed on the document (negative when printed negative).
 - servicePeriodStart/servicePeriodEnd: only when the document explicitly states the period the charge covers ("Avtalsperiod", "Period", "Försäkringstid", "Subscription period", coverage dates). Never infer from invoice/due dates. Month-only boundaries map to the first resp. last day of the month.
 - Bankgiro/Plusgiro: only set when the document is for a Swedish supplier on a Swedish bank rail. Do not invent.
 - Org.nr: only set when it is an actual Swedish organisation number (10 digits, Luhn-valid). For US/EU companies leave null even if they list an EIN/VAT number.
-- VAT number: include the country prefix.
+- VAT number: include the country prefix. Only a VAT registration number in its country's format (EU: the country code and the national number; Swedish: SE and 12 digits ending in 01). A tax code or label printed beside the VAT line ("VAT Code: SESL000D") is not a VAT number: leave null, and never take the seller's country from it.
 - Numbers: parse with the document's locale (Swedish "1 234,56" = 1234.56; English "$1,234.56" = 1234.56). Output as plain JSON numbers.
 - If a field is missing or unreadable, set it to null. Never invent values.
 - lineItems: include every line. Empty array is fine if the document has no itemised lines.
+- lineItems amounts: lineTotal and unitPrice are ALWAYS excluding VAT, so the lines sum to totals.subtotal and the lines plus their VAT make totals.total. When the document prints a line only including VAT ("inkl. moms", a receipt or utility bill without a net column), convert it: lineTotal = printed amount - printed amount x vatRate / (100 + vatRate), rounded to 2 decimals (1250.00 at 25 % gives 1000.00). Never put an amount including VAT in lineTotal.
 - vatBreakdown: include one entry per distinct VAT rate. Empty array is fine.
 - prominentAmounts: ONLY for documents that are NOT invoices or receipts (documentKind "other" or "government_letter") AND where totals.total is null, when the document still displays clear monetary amounts (a price, fee, deposit or paid-in sum: "Engångspris", "Anslutningspris", "Insatt belopp", "Månadspris", "Pris", "Belopp"). Typical sources: bankintyg, bank/account agreements, contracts, statements. One entry per distinct amount, label = the document's own label for it. NEVER include account numbers, org numbers, phone numbers, OCR/reference numbers, dates, percentages, or zero amounts. ALWAYS an empty array for invoices and receipts, including ones whose total is unreadable: never move an invoice total here."""
+)

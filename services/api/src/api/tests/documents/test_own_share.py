@@ -3,10 +3,8 @@ parametrized test).
 
 A document that lists amounts for several parties (crm#1831): the sum for all of them is never this company's total.
 The first two blocks are pure. The third reads through api.supplier_invoices.extract_invoice_fields, which wires
-the rule, the company instruction, the documentTotal field and keep_own_share_as_total only at the head pin
-(purchasing.delta.08): the 6 cases that need those are needs_stub until that chunk lands; the other 2 hold at the
-old pin too. Accounted mocked the Bedrock SDK; the reading
-goes through the real api.ai service to tests/platform/ai_fakes.FakeBackend, as tests/purchasing does, so the system
+the rule, the company instruction, the documentTotal field and keep_own_share_as_total. Accounted mocked the Bedrock SDK;
+the reading goes through the real api.ai service to tests/platform/ai_fakes.FakeBackend, as tests/purchasing does, so the system
 prompt is the first chat message and the instruction the last part of the second.
 """
 
@@ -24,8 +22,6 @@ from api.settings import settings
 from api.supplier_invoices import extract_invoice_fields as extraction
 from api.supplier_invoices.extract_invoice_fields import empty_result, extract_invoice_fields
 from api.tests.platform.ai_fakes import FakeBackend, clean_ai_settings, text_completion
-
-HEAD_EXTRACTION = pytest.mark.needs_stub("api.supplier_invoices.extract_invoice_fields.extract_invoice_fields at head (purchasing.delta.08)")
 
 # Synthetic fixture (invented names and amounts): a drawdown notice from a fund to its four investors. The receiving
 # company, Provinvest AB, has the 150 000.00 row; the notice sums to 1 000 000.00 for all four.
@@ -160,7 +156,6 @@ def instruction_of(body: dict[str, Any]) -> str:
 
 @pytest.mark.asyncio
 class TestReadingADocumentForSeveralParties:
-  @HEAD_EXTRACTION
   async def test_carries_the_rule_in_the_system_prompt_and_the_receiving_company_in_the_instruction(self, backend: FakeBackend) -> None:
     await read(backend, drawdown_reading({"total": OWN_ROW, "documentTotal": FUND_WIDE}))
     body = backend.bodies[0]
@@ -178,20 +173,17 @@ class TestReadingADocumentForSeveralParties:
     assert system_of(with_company) == system_of(without)
     assert instruction_of(without) == "Extract the fields per the schema. JSON only."
 
-  @HEAD_EXTRACTION
   async def test_keeps_the_own_row_as_the_total_and_the_fund_wide_sum_apart(self, backend: FakeBackend) -> None:
     data = (await read(backend, drawdown_reading({"total": OWN_ROW, "documentTotal": FUND_WIDE})))["data"]
     assert data["totals"]["total"] == OWN_ROW
     assert data["totals"]["documentTotal"] == FUND_WIDE
     assert data["documentKind"] == "other"
 
-  @HEAD_EXTRACTION
   async def test_does_not_present_the_fund_wide_sum_as_the_total_when_the_model_put_it_in_both(self, backend: FakeBackend) -> None:
     data = (await read(backend, drawdown_reading({"total": FUND_WIDE, "documentTotal": FUND_WIDE})))["data"]
     assert data["totals"]["total"] is None
     assert data["totals"]["documentTotal"] == FUND_WIDE
 
-  @HEAD_EXTRACTION
   async def test_does_not_promote_the_fund_wide_sum_from_the_prominent_amounts_either(self, backend: FakeBackend) -> None:
     reading = drawdown_reading({"total": None, "documentTotal": FUND_WIDE}, {"prominentAmounts": [{"amount": FUND_WIDE, "label": "Total drawdown"}]})
     data = (await read(backend, reading))["data"]
@@ -205,7 +197,6 @@ class TestReadingADocumentForSeveralParties:
     assert data["totals"]["total"] == OWN_ROW
     assert data["totalSource"] == "prominent"
 
-  @HEAD_EXTRACTION
   async def test_reads_an_ordinary_invoice_as_before_whatever_the_model_says_about_document_total(self, backend: FakeBackend) -> None:
     invoice = {**drawdown_reading({"subtotal": 1000, "vatAmount": 250, "total": 1250}), "documentKind": "supplier_invoice"}
     plain = await read(backend, invoice)
@@ -215,7 +206,6 @@ class TestReadingADocumentForSeveralParties:
     assert repeated["data"]["totals"]["total"] == 1250
     assert repeated["data"]["totals"]["documentTotal"] is None
 
-  @HEAD_EXTRACTION
   async def test_degrades_a_malformed_document_total_to_none_instead_of_failing_the_reading(self, backend: FakeBackend) -> None:
     data = (await read(backend, drawdown_reading({"total": OWN_ROW, "documentTotal": "one million"})))["data"]
     assert data["totals"]["total"] == OWN_ROW
