@@ -573,7 +573,7 @@ purchasing.tests.05,purchasing,tests,3,9,2814,tests/pg/supplier-invoice-attest-m
 reconciliation.tests.02,reconciliation,tests,2,9,3217,tests/pg/account-reconciliation-settlements.pg.test.ts,tests/pg/match-batch-allocate-debt-lines.pg.test.ts,done,9 of 9 rows closed
 reconciliation.tests.03,reconciliation,tests,2,1,331,tests/pg/match-batch-allocate-receivable-lines.pg.test.ts,tests/pg/match-batch-allocate-receivable-lines.pg.test.ts,done,1 of 1 rows closed
 reports.tests.02,reports,tests,4,3,2824,tests/pg/ledger-account-days.pg.test.ts,tests/pg/vat-declaration-ledger-days.pg.test.ts,todo,
-salary.tests.02,salary,tests,3,12,3420,tests/pg/employee-pay-basis-audit.pg.test.ts,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,todo,
+salary.tests.02,salary,tests,3,12,3420,tests/pg/employee-pay-basis-audit.pg.test.ts,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,done,"all 12 file rows closed; cases 90/94 (3 signing or behandlingshistorik cases needs_stub), 4 dropped: 3 one-time backfill replays, 1 EXECUTE grants case"
 salary.tests.03,salary,tests,3,5,653,tests/pg/salary-payment-file-versions.pg.test.ts,tests/pg/vacation-year-basis-default.pg.test.ts,todo,
 skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,todo,
 tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,tests/pg/tax-loss-carryforwards.pg.test.ts,todo,

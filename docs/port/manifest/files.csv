@@ -12122,8 +12122,8 @@ tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,api,249,salary,salary.tests
 tests/pg/salary-calculation-policy.pg.test.ts,pg_test,api,206,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_calculation_policy.py; cases 7/7 (16 runs: the rejected one-off percentages are parametrized)
 tests/pg/salary-correction-pays-difference.pg.test.ts,pg_test,api,318,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_correction_pays_difference.py; cases 9/10; dropped: the EXECUTE grants case under PLAN 4.1 step 4 (no client database roles)
 tests/pg/salary-deviation-period.pg.test.ts,pg_test,api,116,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_deviation_period.py; cases 5/5
-tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,api,208,salary,salary.tests.02,todo,
-tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,api,119,salary,salary.tests.02,todo,
+tests/pg/salary-line-default-accounts.pg.test.ts,pg_test,api,208,salary,salary.tests.02,done,"services/api/src/api/tests/integrity/test_pg_salary_line_default_accounts.py; cases 2/5; dropped: the 3 cases replaying the one-time data backfill 20261015010000 (fresh start, PLAN 1 Data; the bas2026 precedent); its value list is held in test_account_mapping.py"
+tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,pg_test,api,119,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_salary_line_settles_variable_vacation_pay.py; cases 5/5
 tests/pg/salary-payment-file-versions.pg.test.ts,pg_test,api,187,salary,salary.tests.03,todo,
 tests/pg/salary-payment-files.pg.test.ts,pg_test,api,247,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_payment_files.py; cases 9/9
 tests/pg/salary-payslip-links.pg.test.ts,pg_test,api,108,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_payslip_links.py; at f55bc8614 (comment-only change); cases 3/5 (2 dropped: relrowsecurity/pg_policies assertions; no RLS PLAN 4.1 step 4)
