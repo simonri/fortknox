@@ -1130,7 +1130,7 @@ src/components/payments/__tests__/provider-code-text.test.ts,test,banking,5,83,d
 src/components/payments/__tests__/refused-start.test.ts,test,banking,3,32,done,ported early by banking.web.09: cases 3/3 (vitest: apps/web/src/components/payments/refused-start.test.ts)
 src/components/payments/__tests__/sign-again.test.ts,test,banking,4,28,done,ported early by banking.web.09: cases 4/4 (vitest: apps/web/src/components/payments/sign-again.test.ts)
 src/components/payments/__tests__/signing-finished.test.ts,test,banking,2,25,done,banking.web.09 part 2: cases 2/2 (vitest: apps/web/src/components/payments/signing-finished.test.ts)
-src/components/payments/__tests__/signing-method.test.ts,test,banking,3,39,todo,
+src/components/payments/__tests__/signing-method.test.ts,test,banking,3,39,done,apps/web/src/components/payments/signing-method.test.ts (vitest); cases 3/3 blocks (6 cases)
 src/components/payments/__tests__/to-sign-sections.test.ts,test,banking,1,14,done,ported early by banking.web.09: cases 1/1 (vitest: apps/web/src/components/payments/to-sign-sections.test.ts)
 src/components/pending-operations/__tests__/approval-hover-preview-render.test.ts,test,agent,14,264,todo,
 src/components/pending-operations/__tests__/approval-results.test.ts,test,agent,6,71,todo,
@@ -1196,7 +1196,7 @@ src/components/support/__tests__/support-ask-trigger.test.ts,test,workspace,6,61
 src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,todo,
 src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,banking,5,55,done,apps/web/src/components/transactions/bankrader-bokfor-door.test.ts; cases 5/5 (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,banking,31,325,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
-src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,banking,5,217,todo,
+src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,banking,5,217,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,16,221,done,"cases 16/16 (apps/web/src/components/transactions/booking-feedback-parity.test.ts, vitest)"
 src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 src/components/transactions/__tests__/history-correction-affordance.test.ts,test,banking,7,132,done,apps/web/src/components/transactions/history-correction-affordance.test.ts; cases 7/7 (banking.delta.06)

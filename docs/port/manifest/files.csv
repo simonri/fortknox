@@ -3411,7 +3411,7 @@ src/components/payments/__tests__/provider-code-text.test.ts,test,web,83,banking
 src/components/payments/__tests__/refused-start.test.ts,test,web,32,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/refused-start.test.ts (vitest)
 src/components/payments/__tests__/sign-again.test.ts,test,web,28,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/sign-again.test.ts (vitest)
 src/components/payments/__tests__/signing-finished.test.ts,test,web,25,banking,banking.web.09,done,banking.web.09 part 2: apps/web/src/components/payments/signing-finished.test.ts (vitest)
-src/components/payments/__tests__/signing-method.test.ts,test,web,39,banking,banking.web.11,todo,
+src/components/payments/__tests__/signing-method.test.ts,test,web,39,banking,banking.web.11,done,apps/web/src/components/payments/signing-method.test.ts (vitest); cases 3/3 blocks (6 cases)
 src/components/payments/__tests__/to-sign-sections.test.ts,test,web,14,banking,banking.web.11,done,ported early by banking.web.09: apps/web/src/components/payments/to-sign-sections.test.ts (vitest)
 src/components/payments/bank-held-payments-client.ts,component,web,57,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/bank-held-payments-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/bank-payment-dialog.tsx,component,web,246,banking,banking.web.11,done,"ported early by banking.web.10: apps/web/src/components/payments/bank-payment-dialog.tsx; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
@@ -3420,7 +3420,7 @@ src/components/payments/payment-account-choice.ts,component,web,34,banking,banki
 src/components/payments/payment-order-status.ts,component,web,155,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/payment-order-status.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/payments-client.ts,component,web,816,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/payments-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/signing-links-client.ts,component,web,180,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/signing-links-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
-src/components/payments/signing-method.ts,component,web,31,banking,banking.web.11,todo,copied to apps/web/src/components/payments/signing-method.ts by banking.web.08 part 1; the check against the pin is open
+src/components/payments/signing-method.ts,component,web,31,banking,banking.web.11,done,copied by banking.web.08: apps/web/src/components/payments/signing-method.ts; the body matches the pin
 src/components/pending-operations/ApprovalHoverPreview.tsx,component,web,238,agent,agent.web.07,todo,
 src/components/pending-operations/LinkDocumentsPreview.tsx,component,web,126,agent,agent.web.07,todo,
 src/components/pending-operations/OperationPreview.tsx,component,web,1289,agent,agent.web.03,todo,
@@ -3882,7 +3882,7 @@ src/components/transactions/UnderlagFileRow.tsx,component,web,40,banking,banking
 src/components/transactions/VatTreatmentSelect.tsx,component,web,70,banking,banking.web.06,done,apps/web/src/components/transactions/VatTreatmentSelect.tsx at the f55bc8614 pin (banking.delta.06; the Radix select primitive comes from @fortknox/ui/components/select)
 src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,web,55,banking,banking.delta.06,done,apps/web/src/components/transactions/bankrader-bokfor-door.test.ts; cases 5/5 (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,web,325,banking,banking.delta.06,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
-src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,web,217,banking,banking.web.11,todo,
+src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,web,217,banking,banking.web.11,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,web,221,banking,banking.web.03,done,banking.delta.01: apps/web/src/components/transactions/booking-feedback-parity.test.ts
 src/components/transactions/__tests__/detach-underlag.test.ts,test,web,117,banking,banking.web.06,done,apps/web/src/components/transactions/detach-underlag.test.ts; ported early by banking.web.02
 src/components/transactions/__tests__/history-correction-affordance.test.ts,test,web,132,banking,banking.delta.06,done,apps/web/src/components/transactions/history-correction-affordance.test.ts; cases 7/7 (banking.delta.06)

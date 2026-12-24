@@ -1739,7 +1739,7 @@ files,src/components/bank-feed/steps/AffiliatePicker.tsx,done,"banking.web.09 pa
 files,src/components/bank-feed/steps/BankIdStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/BankIdStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 files,src/components/bank-feed/steps/BankPickStep.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/BankPickStep.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 files,src/components/bank-feed/steps/QuietSteps.tsx,done,"banking.web.09 part 1: apps/web/src/components/bank-feed/steps/QuietSteps.tsx; checked against the pin: the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
-files,src/components/payments/signing-method.ts,todo,copied to apps/web/src/components/payments/signing-method.ts by banking.web.08 part 1; the check against the pin is open
+files,src/components/payments/signing-method.ts,done,"copied by banking.web.08: apps/web/src/components/payments/signing-method.ts; the body matches the pin"
 stubs,web:apps/web/src/components/bank-feed/OpenPaymentsBankSection.tsx,done,banking.web.08 part 1: ported whole
 stubs,web:apps/web/src/components/bank-feed/BankConnectDialog.tsx,done,banking.web.08 part 1: ported whole
 stubs,web:apps/web/src/components/bank-feed/SignatoryLinkDialog.tsx,done,banking.web.08 part 1: ported whole
@@ -1842,3 +1842,8 @@ chunks,banking.web.10,done,all 12 file rows closed in two parts
 files,src/components/payments/SupplierPayeeAlertLine.tsx,done,apps/web/src/components/payments/SupplierPayeeAlertLine.tsx; the supplier invoice page (purchasing) mounts it; cases in payment-pages.test.tsx
 files,src/components/payments/VerificationStateText.tsx,done,"apps/web/src/components/payments/VerificationStateText.tsx; ported early by tenancy.web.09, the body matches the pin; cases in payment-pages.test.tsx"
 stubs,web:apps/web/src/components/payments/VerificationStateText.tsx,done,"banking.web.11 part 1: kept, the body matches the pin"
+files,src/components/payments/__tests__/signing-method.test.ts,done,apps/web/src/components/payments/signing-method.test.ts (vitest); cases 3/3 blocks (6 cases)
+tests,src/components/payments/__tests__/signing-method.test.ts,done,apps/web/src/components/payments/signing-method.test.ts (vitest); cases 3/3 blocks (6 cases)
+files,src/components/transactions/__tests__/booking-dialog-uploads.test.ts,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
+tests,src/components/transactions/__tests__/booking-dialog-uploads.test.ts,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
+chunks,banking.web.11,done,all 36 file rows closed in two parts

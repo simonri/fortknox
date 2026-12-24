@@ -408,7 +408,7 @@ banking.api.19,banking,api,2,21,3050,src/lib/transactions/link-learning.ts,src/l
 banking.web.08,banking,web,2,26,3486,src/app/(dashboard)/payments/loading.tsx,src/components/bank-feed/poll-loop.ts,done,all file rows closed in three parts
 banking.web.09,banking,web,2,20,3167,src/components/bank-feed/return-link.ts,src/components/payments/BankIdSigningFlow.tsx,done,all file rows closed in two parts
 banking.web.10,banking,web,2,11,3439,src/components/payments/BankPaymentsAllowance.tsx,src/components/payments/RequestSigningLinkDialog.tsx,done,all 12 file rows closed in two parts
-banking.web.11,banking,web,2,25,3418,src/components/payments/ResolvePaymentOrderDialog.tsx,src/components/transactions/use-held-underlag.ts,todo,
+banking.web.11,banking,web,2,25,3418,src/components/payments/ResolvePaymentOrderDialog.tsx,src/components/transactions/use-held-underlag.ts,done,all 36 file rows closed in two parts
 banking.web.12,banking,web,2,2,263,src/components/transactions/use-transaction-underlag.ts,src/components/transactions/view-mode-storage.ts,todo,
 parties.api.04,parties,api,2,32,3426,src/app/api/customers/[id]/collections-exclusion/route.ts,src/lib/vendor-logos/html.ts,done,"both parts; parties.api.05 has image, resolve, robots and vendor-marks left out (ported early here): run, schedule and read remain"
 parties.api.05,parties,api,2,10,1457,src/lib/vendor-logos/image.ts,src/lib/vendor-marks/monograms.ts,done,10 of 10 file rows closed (7 ported early by parties.api.04 part 2)
