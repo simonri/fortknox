@@ -75,7 +75,7 @@ files,src/lib/salary/employee-update-rules.ts,done,"ported early by salary.api.0
 files,src/lib/salary/jamkning-rules.ts,done,"ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py; at f55bc8614 by salary.delta.13 (the diff only removes the unused JamkningField type, which had no Python counterpart)"
 files,src/lib/salary/payroll-config.ts,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
 files,src/lib/salary/absence.ts,done,ported early by salary.api.01: services/api/src/api/salary/absence.py; at f55bc8614 by salary.delta.01
-files,src/lib/salary/register-locks.ts,delta,delta b0b481b9d..f55bc8614: +911/-130; ported early by salary.api.01: services/api/src/api/salary/register_locks.py; the head port is in place (salary.delta.01); the previous pin's lock removed by salary.delta.08; nothing known open
+files,src/lib/salary/register-locks.ts,done,services/api/src/api/salary/register_locks.py; at f55bc8614 (salary.delta.01 and salary.delta.08; checked line by line by salary.delta.15); parity record_salary_register_locks.py
 files,src/lib/salary/employee-benefits.ts,done,"ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 files,src/lib/salary/employee-recurring-lines.ts,done,"ported early by salary.api.01: services/api/src/api/salary/employee_recurring_lines.py; at f55bc8614 by salary.delta.01, checked against head by salary.delta.13"
 files,src/lib/salary/recurring-lines.ts,done,"services/api/src/api/salary/recurring_lines.py; at f55bc8614, ported early by salary.delta.07; also web: apps/web/src/lib/salary/recurring-lines.ts (at f55bc8614 since salary.delta.03)"
