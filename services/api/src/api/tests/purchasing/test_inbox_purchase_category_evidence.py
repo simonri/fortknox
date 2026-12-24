@@ -7,10 +7,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.zod import ZodValidationError, parse
 from api.documents import repository
 from api.documents.repository import Fetched
 from api.models.user import User
 from api.supplier_invoices.inbox_purchase_category import (
+  InboxPurchaseCategorySchema,
   person_words_on,
   resolve_inbox_purchase_categories,
   resolve_inbox_purchase_category_choices,
@@ -168,7 +170,9 @@ class TestResolveInboxPurchaseCategories:
 
   async def test_reads_the_counterpartys_history_by_its_normalized_name_stark(self, session: AsyncSession, company: UUID, template: Any) -> None:
     await template()
-    assert await self.resolve(session, company, reading()) == MOBILE
+    out = await self.resolve(session, company, reading())
+    assert out == MOBILE
+    assert InboxPurchaseCategorySchema.model_validate(out).model_dump() == out
     # Another company's history is not this one's.
     assert await self.resolve(session, uuid4(), reading()) is None
 
@@ -209,7 +213,9 @@ class TestResolveInboxPurchaseCategories:
   ) -> None:
     await template()
     supplier_id = await supplier(default_expense_account="6212", default_purchase_category="expense.telecom.internet")
-    assert await self.resolve(session, company, reading(), matched_supplier_id=supplier_id) == INTERNET
+    out = await self.resolve(session, company, reading(), matched_supplier_id=supplier_id)
+    assert out == INTERNET
+    assert InboxPurchaseCategorySchema.model_validate(out).model_dump() == out
     # Another company's supplier gives this one no instruction.
     assert await self.resolve(session, uuid4(), reading(), matched_supplier_id=supplier_id) is None
 
@@ -312,3 +318,9 @@ class TestResolveInboxPurchaseCategoryChoices:
     out = await resolve_inbox_purchase_category_choices(session, company, {"id": "a", "extracted_data": None})
     assert out == {"proposal": None, "alternatives": []}
     assert reads.tables == []
+
+
+@pytest.mark.parametrize("off", [{"code": "expense.telecom"}, {"source": "model"}, {"level": "Svag"}, {"version": "pc-2026-09"}])
+def test_the_contract_refuses_what_the_taxonomy_does_not_hold(off: dict[str, str]) -> None:
+  with pytest.raises(ZodValidationError):
+    parse(InboxPurchaseCategorySchema, {**MOBILE, **off})

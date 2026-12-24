@@ -16,8 +16,9 @@ detail read also answers the alternatives the picker offers beside the proposal,
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.counterparty_templates import (
@@ -30,13 +31,15 @@ from api.bookkeeping.counterparty_templates import (
 )
 from api.common.invariants.account_number import is_account_number
 from api.common.logger import create_logger
-from api.common.zod import js_trim
+from api.common.zod import ZodModel, js_trim
 from api.documents import repository
 from api.supplier_invoices.propose_purchase_category import (
   CounterpartyEvidence,
   PurchaseCategoryAlternative,
   PurchaseCategoryExtraction,
   PurchaseCategoryInput,
+  PurchaseCategoryLevel,
+  PurchaseCategorySource,
   propose_purchase_category,
   purchase_category_alternatives,
 )
@@ -285,3 +288,31 @@ async def resolve_inbox_purchase_category_choices(session: AsyncSession, company
   without it."""
   input_ = (await _read_inputs(session, company_id, [row], evidence_under_choice=True)).get(str(row["id"]))
   return {"proposal": _inbox_proposal(input_), "alternatives": purchase_category_alternatives(input_) if input_ else []}
+
+
+class InboxPurchaseCategorySchema(ZodModel):
+  """What the underlag bought, computed when read; null when the evidence is ambiguous. Not a booking: the account stays the booking's."""
+
+  # The contract of purchase_category on an inbox read (v1 and MCP). Its texts, the docstring too, are published as is.
+  code: Annotated[
+    PurchaseCategoryCode,
+    Field(
+      description='What was bought: a stable taxonomy code, e.g. "expense.software.saas". Its first two segments are the business-event category it belongs to (expense.software).'
+    ),
+  ]
+  source: Annotated[
+    PurchaseCategorySource,
+    Field(
+      description="The evidence it rests on: a person's choice for this item, a person's instruction for the matched supplier (set with every_time), the counterparty's booked history, a suggested account, the merchant kind or the document's lines."
+    ),
+  ]
+  level: Annotated[
+    PurchaseCategoryLevel,
+    Field(
+      description="Ditt val = a person chose it, for this item or for every item from the supplier; Stark = clean booked history, alone or agreeing with the document; Trolig = the document or one account points to it."
+    ),
+  ]
+  version: Annotated[
+    Literal[PURCHASE_CATEGORY_VERSION],  # type: ignore[valid-type]
+    Field(description="Taxonomy version of the code."),
+  ]

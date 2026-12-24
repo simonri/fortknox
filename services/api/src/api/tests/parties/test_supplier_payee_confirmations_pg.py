@@ -8,7 +8,7 @@ where each now lives:
   (CrossTenantWriteError), and leaves other companies' decisions out of every read.
 - current_user_can_write() and decided_by = auth.uid(): the door's, POST /supplier-invoices/{id}/payee
   (purchasing.api.07 on banking.api.17's decideSupplierPayee), which lets a writer in and takes the person from the
-  session. Those halves are tests of the route, needs_stub until it lands.
+  session. Those halves are tests of the route.
 
 Dropped, the grant halves of 'has no update or delete for a browser session': UPDATE and DELETE by the authenticated
 role and SELECT by anon were refused by missing grants, not by a trigger.
@@ -31,7 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 PAYEE = "bankgiro:90200001"
-ROUTE = pytest.mark.needs_stub("route:POST /api/supplier-invoices/[id]/payee")
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +111,6 @@ class TestAPersonDecidesOnASupplierAccount:
         deciders = (await session.execute(select(SupplierPayeeConfirmation.decided_by))).scalars().all()
         assert actor in deciders
 
-  @ROUTE
   async def test_records_the_decision_in_the_name_of_the_person_signed_in(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -135,7 +133,6 @@ class TestAPersonDecidesOnASupplierAccount:
     )
     assert dict(row) == {"payee_key": PAYEE, "decision": "confirmed", "decided_by": user.id, "source_supplier_invoice_id": invoice_id}
 
-  @ROUTE
   async def test_refuses_a_viewer(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     supplier_id = await insert_supplier(session, company, user.id)
     invoice_id = await insert_supplier_invoice(session, company, user.id, supplier_id)
