@@ -212,8 +212,8 @@ class TestTheDoorToTheSharedRules:
     monkeypatch.setattr(agent, "book_inbox_item_directly", booked)
     response = await door.book(item, transaction_id=tx)
     assert (response.status_code, body_of(response)) == (200, {"data": {"journal_entry": {"id": "je-1"}, "inbox_item_id": item, "transaction_id": tx}})
-    [(ctx, asked, body)] = booked.calls
-    assert (ctx.company_id, ctx.user_id, asked, str(body["transaction_id"])) == (door.company, door.user.id, item, tx)
+    [(ctx, asked, body, request_id)] = booked.calls
+    assert (ctx.company_id, ctx.user_id, asked, str(body["transaction_id"]), request_id) == (door.company, door.user.id, item, tx, "req_test")
 
     refusal = Response(status_code=409)
     booked.result = {"ok": False, "response": refusal}

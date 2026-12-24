@@ -347,7 +347,7 @@ describe("InvoiceInboxWorkspace", () => {
   it("reads the list, the address and the purchases through the API on mount", async () => {
     await rendered();
     const paths = apiFetchMock.mock.calls.map((c) => c[0] as string);
-    expect(paths).toContain("/extensions/ext/invoice-inbox/items?limit=500");
+    expect(paths).toContain("/extensions/ext/invoice-inbox/items");
     expect(paths).toContain("/extensions/ext/invoice-inbox/inbox/address");
     expect(paths).toContain("/extensions/ext/invoice-inbox/purchases");
   });

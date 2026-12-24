@@ -692,11 +692,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   const fetchItems = useCallback(async () => {
     try {
-      // Fortknox: head reads every item without ?limit, but the API is still at the previous pin (50 without it), so
-      // the list asks for 500 until purchasing brings GET /extensions/ext/invoice-inbox/items to the pin.
-      const res = await apiFetch(
-        "/extensions/ext/invoice-inbox/items?limit=500",
-      );
+      const res = await apiFetch("/extensions/ext/invoice-inbox/items");
       const json = await res.json();
       if (!res.ok) {
         // No list came back, so we cannot say anything about the inbox: the

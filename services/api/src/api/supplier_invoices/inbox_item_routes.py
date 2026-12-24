@@ -685,7 +685,7 @@ async def book_direct(request: Request, ctx: ExtensionContext | None) -> Respons
   except BodyError as e:
     return respond({"error": e.message}, 400)
 
-  outcome = await agent_service.book_inbox_item_directly(operation_context(ctx), item_id, body)
+  outcome = await agent_service.book_inbox_item_directly(operation_context(ctx), item_id, body, request_id=ctx.request_id)
   if not outcome["ok"]:
     return cast(Response, outcome["response"])
   return respond({"data": {"journal_entry": outcome["journal_entry"], "inbox_item_id": item_id, "transaction_id": outcome["transaction_id"]}})
