@@ -3,7 +3,8 @@ invoice prints, ONE list for the PDF payment box, the invoice email and the remi
 
 Rows are computed from what PRINTS, in a fixed priority order, capped at INVOICE_PAYMENT_ROW_LIMIT with exactly one
 reference row (the OCR reference when a giro prints on a Swedish invoice, else "Meddelande" / "Reference" with the
-invoice number). The caller passes the company with the invoice's payee already applied.
+invoice number). An Autogiro invoice (invoices.autogiro_payer_number set) asks for no payment at all: Bankgirot debits
+the payer, so its one row is the payer number. The caller passes the company with the invoice's payee already applied.
 """
 
 import re
@@ -45,6 +46,7 @@ INVOICE_PAYMENT_ROW_LABELS: dict[str, dict[str, str]] = {
     "payment_link": "Betala online:",
     "ocr": "OCR/Referens:",
     "message": "Meddelande:",
+    "autogiro": "Betalarnummer:",
   },
   "en": {
     "bankgiro": "Bankgiro:",
@@ -59,6 +61,7 @@ INVOICE_PAYMENT_ROW_LABELS: dict[str, dict[str, str]] = {
     "payment_link": "Pay online:",
     "ocr": "Reference:",
     "message": "Reference:",
+    "autogiro": "Payer number:",
   },
 }
 
@@ -74,8 +77,9 @@ def _show(value: Any, default: bool) -> bool:
   return default if value is None else bool(value)
 
 
-# The Autogiro heading and sentence of an invoice Bankgirot debits (payment-rows.ts at the f55bc8614 pin, ported early
-# by platform.delta.04 for the invoice email; the payer-number row itself arrives with invoicing's delta).
+# What an Autogiro invoice says instead of asking to be paid. Bankgirot lets an ordinary invoice be the payer's notice of
+# the debit only when it says the amount is debited by Autogiro (Bg Autogiro Användarmanual 3.2.2), so the PDF payment
+# area and the invoice email both print this with the payer number row.
 INVOICE_AUTOGIRO_TEXT: dict[str, dict[str, str]] = {
   "sv": {"heading": "Autogiro", "notice": "Beloppet dras från ditt konto via Autogiro på förfallodagen."},
   "en": {"heading": "Autogiro", "notice": "The amount is debited from your account by Autogiro on the due date."},
@@ -178,7 +182,8 @@ def format_iban_for_display(value: str | None) -> str | None:
   return format_iban_groups(re.sub(r"\s", "", value).upper())
 
 
-PAYABLE_PAYMENT_ROW_KEYS = frozenset(("bankgiro", "plusgiro", "bank_account", "swish", "iban", "payment_link"))
+PAYABLE_PAYMENT_ROW_KEYS = frozenset(("bankgiro", "plusgiro", "bank_account", "swish", "iban", "payment_link", "autogiro"))
+"""The rows a customer can pay with on their own. The Autogiro row counts: the debit pays the invoice."""
 
 
 def prints_payable_row(rows: Sequence[Any]) -> bool:
@@ -188,6 +193,11 @@ def prints_payable_row(rows: Sequence[Any]) -> bool:
 
 def build_invoice_payment_rows(*, company: Mapping[str, Any], invoice: Mapping[str, Any], lang: Lang) -> list[InvoicePaymentRow]:
   labels = INVOICE_PAYMENT_ROW_LABELS[lang]
+  # Debited by Autogiro: the payer number is the only row, so the invoice never also asks the customer to pay by hand.
+  payer_number = invoice_autogiro_payer_number(invoice)
+  if payer_number:
+    return [InvoicePaymentRow(key="autogiro", label=labels["autogiro"], value=payer_number, emphasis=True)]
+
   methods: list[InvoicePaymentRow] = []
 
   def push(key: str, value: str | None) -> None:

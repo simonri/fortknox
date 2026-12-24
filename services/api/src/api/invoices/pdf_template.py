@@ -54,6 +54,14 @@ class InvoicePdfProps:
   custom_font_src: str | None = None
 
 
+def article_number_column_shown(company: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> bool:
+  """Whether the line table prints the article number column (crm#1084): the company's setting is on and at least one row
+  with amounts carries a number, so a free-text invoice prints as before."""
+  if company.get("invoice_show_article_number") is not True:
+    return False
+  return any(not is_text_like_line(item) and _trim(item.get("article_number")) for item in items)
+
+
 def build_pdf_vat_breakdown(items: Sequence[Mapping[str, Any]]) -> dict[float, dict[str, float]]:
   """The Map<rate, {base, vat}> in first-seen order, summed in doubles."""
   by_rate: dict[float, dict[str, float]] = {}
@@ -136,6 +144,7 @@ def _with_break_opportunities(wrap: Callable[[str], list[str]]) -> Callable[[Any
 
 
 break_description_words = _with_break_opportunities(P.wrap_description_words)
+break_article_number_words = _with_break_opportunities(P.wrap_article_number_words)
 break_full_width_words = _with_break_opportunities(P.wrap_full_width_words)
 
 
@@ -315,6 +324,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     table_rows.append(
       {
         "text": None,
+        # Blank for a row that is not from an article.
+        "article_number": _trim(item.get("article_number")),
         "description": item.get("description") or "",
         "discount": labels["discountLine"](item.get("discount_percent")) if not is_delivery_note and discount > 0 else None,
         "qty": f"{_num_text(item.get('quantity'))} {P.unit_label(item.get('unit'), lang)}",
@@ -407,6 +418,7 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     "lang": lang,
     "wd": break_description_words,
     "wf": break_full_width_words,
+    "wa": break_article_number_words,
     "title": title,
     "number_line": number_line,
     "branding": resolved,
@@ -432,7 +444,9 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     "stamp": stamp,
     "is_delivery_note": is_delivery_note,
     "show_vat_column": show_vat_column,
+    "show_article_number_column": article_number_column_shown(company, items),
     "columns": {
+      "article_number": labels["colArticleNumber"],
       "description": labels["colDescription"],
       "qty": labels["colQty"],
       "price": labels["colUnitPrice"],

@@ -37,6 +37,7 @@ from api.invoices.payment_rows import (
   build_invoice_payment_rows,
   format_iban_for_display,
   format_swish_for_display,
+  invoice_autogiro_payer_number,
   prints_payable_row,
 )
 from api.invoices.pdf_filename import invoice_pdf_filename, payment_confirmation_pdf_filename
@@ -491,6 +492,9 @@ class TestIsPaymentConfirmationEligible:
   def test_refuses_credit_notes_even_when_marked_paid(self) -> None:
     assert is_payment_confirmation_eligible(make_invoice(status="paid", credited_invoice_id="orig")) is False
 
+  def test_refuses_a_credit_note_an_import_left_paid_without_a_link(self) -> None:
+    assert is_payment_confirmation_eligible(make_invoice(status="paid", total=-500)) is False
+
   @pytest.mark.parametrize("document_type", ["proforma", "delivery_note"])
   def test_refuses_document_type(self, document_type: str) -> None:
     assert is_payment_confirmation_eligible(make_invoice(status="paid", document_type=document_type)) is False
@@ -594,6 +598,11 @@ class TestBuildInvoicePaymentRowsExactlyOneReferenceRow:
     # A stored but hidden bankgiro does not count: no OCR without a giro to pay it to.
     assert rows({"bankgiro": "5050-1055", "invoice_show_bankgiro": False})[-1].key == "message"
 
+  def test_prints_the_ocr_with_bankgirots_length_digit_when_the_company_switched_it_on(self) -> None:
+    on = rows({"bankgiro": "5050-1055", "invoice_ocr_length_digit": True})[-1]
+    assert as_dict(on) == {"key": "ocr", "label": "OCR/Referens:", "value": "104265", "emphasis": True}
+    assert rows({"bankgiro": "5050-1055", "invoice_ocr_length_digit": False})[-1].value == "10421"
+
   def test_is_meddelande_when_the_company_switched_the_ocr_row_off(self) -> None:
     assert rows({"bankgiro": "5050-1055", "invoice_show_ocr": False})[-1].key == "message"
 
@@ -652,31 +661,69 @@ class TestPrintsPayableRow:
     assert prints_payable_row([{"key": "routing_number"}, {"key": "ocr"}, {"key": "message"}]) is False
 
 
+class TestAutogiroThePayerNumberInsteadOfAWayToPay:
+  COMPANY: dict[str, Any] = {
+    "bankgiro": "5050-1055",
+    "bank_name": "Nordea",
+    "clearing_number": "3300",
+    "account_number": "1234567",
+    "swish": "1234567890",
+  }
+
+  def test_prints_only_the_payer_number_no_giro_account_swish_link_or_ocr_to_pay_by_hand(self) -> None:
+    list_ = rows(self.COMPANY, {"autogiro_payer_number": " 556677 ", "payment_link_url": "https://pay.example.test/x"})
+    assert [as_dict(row) for row in list_] == [{"key": "autogiro", "label": "Betalarnummer:", "value": "556677", "emphasis": True}]
+
+  def test_labels_it_in_english_on_an_english_invoice(self) -> None:
+    list_ = rows(self.COMPANY, {"autogiro_payer_number": "556677"}, "en")
+    assert [as_dict(row) for row in list_] == [{"key": "autogiro", "label": "Payer number:", "value": "556677", "emphasis": True}]
+
+  def test_counts_as_payable_so_the_send_check_does_not_ask_for_a_payee(self) -> None:
+    assert prints_payable_row(rows({}, {"autogiro_payer_number": "556677"})) is True
+
+  def test_leaves_an_invoice_without_a_payer_number_exactly_as_before(self) -> None:
+    before = rows(self.COMPANY)
+    assert rows(self.COMPANY, {"autogiro_payer_number": None}) == before
+    assert rows(self.COMPANY, {"autogiro_payer_number": "  "}) == before
+    assert keys(before) == ["bankgiro", "bank_account", "swish", "ocr"]
+
+  def test_reads_the_payer_number_trimmed_none_when_there_is_none(self) -> None:
+    assert invoice_autogiro_payer_number({"autogiro_payer_number": " 42 "}) == "42"
+    assert invoice_autogiro_payer_number({"autogiro_payer_number": ""}) is None
+    assert invoice_autogiro_payer_number({}) is None
+
+
 # ── pdf-filename.test.ts ────────────────────────────────────────────────────────────────────────────────────────
 
 
 class TestInvoicePdfFilename:
   def test_includes_company_customer_document_type_number_and_invoice_date(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy", customer_name="Kund AB", invoice_number="2621", invoice_date="2026-07-21")
-    assert filename == "Oppy x Kund AB Faktura nr 2621 20260721.pdf"
+    filename = invoice_pdf_filename(company_name="Exempelbolaget", customer_name="Kund AB", invoice_number="2621", invoice_date="2026-07-21")
+    assert filename == "Exempelbolaget x Kund AB Faktura nr 2621 20260721.pdf"
 
   def test_uses_the_correct_label_for_credit_notes_and_other_document_types(self) -> None:
-    base: dict[str, Any] = {"company_name": "Oppy", "customer_name": "Kund AB", "invoice_number": "42", "invoice_date": "2026-07-21"}
+    base: dict[str, Any] = {"company_name": "Exempelbolaget", "customer_name": "Kund AB", "invoice_number": "42", "invoice_date": "2026-07-21"}
     assert "Kreditfaktura nr 42" in invoice_pdf_filename(**base, is_credit_note=True)
     assert "Proformafaktura nr 42" in invoice_pdf_filename(**base, document_type="proforma")
     assert "Följesedel nr 42" in invoice_pdf_filename(**base, document_type="delivery_note")
 
   def test_labels_a_quote_offert_with_its_of_number(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy", customer_name="Kund AB", invoice_number="OF-001", invoice_date="2026-09-02", document_type="quote")
-    assert filename == "Oppy x Kund AB Offert nr OF-001 20260902.pdf"
+    filename = invoice_pdf_filename(
+      company_name="Exempelbolaget", customer_name="Kund AB", invoice_number="OF-001", invoice_date="2026-09-02", document_type="quote"
+    )
+    assert filename == "Exempelbolaget x Kund AB Offert nr OF-001 20260902.pdf"
 
   def test_keeps_drafts_identifiable_without_inventing_an_invoice_number(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy", customer_name="Kund AB", invoice_id="bbbbbbbb-1111-2222-3333-cccccccccccc", invoice_date="2026-07-21")
-    assert filename == "Oppy x Kund AB Faktura utkast-bbbbbbbb 20260721.pdf"
+    filename = invoice_pdf_filename(
+      company_name="Exempelbolaget", customer_name="Kund AB", invoice_id="bbbbbbbb-1111-2222-3333-cccccccccccc", invoice_date="2026-07-21"
+    )
+    assert filename == "Exempelbolaget x Kund AB Faktura utkast-bbbbbbbb 20260721.pdf"
 
   def test_removes_characters_that_are_unsafe_in_cross_platform_filenames(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy / Sverige", customer_name='Kund: "Nord" * AB', invoice_number="../26/21", invoice_date="2026-07-21")
-    assert filename == "Oppy Sverige x Kund Nord AB Faktura nr .. 26 21 20260721.pdf"
+    filename = invoice_pdf_filename(
+      company_name="Exempelbolaget / Sverige", customer_name='Kund: "Nord" * AB', invoice_number="../26/21", invoice_date="2026-07-21"
+    )
+    assert filename == "Exempelbolaget Sverige x Kund Nord AB Faktura nr .. 26 21 20260721.pdf"
 
   def test_falls_back_when_company_and_customer_names_are_empty(self) -> None:
     assert invoice_pdf_filename(company_name=" ", customer_name=None, invoice_number="2621", invoice_date="2026-07-21") == (

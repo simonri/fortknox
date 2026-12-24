@@ -56,6 +56,8 @@ table.rows thead th { font-size: 7pt; font-weight: normal; color: {{ b.accent_co
 table.rows td { padding: 5pt 0; border-bottom: 0.5pt solid {{ c.hairline }}; vertical-align: top; }
 table.rows .num { text-align: right; }
 table.rows .desc { padding-right: 8pt; }
+table.rows .art { padding-right: 6pt; }
+{% if v.show_article_number_column %}table.rows th { box-sizing: border-box; }{% endif %}
 table.rows tr.keep { page-break-inside: avoid; }
 .text-row { font-style: italic; white-space: pre-wrap; }
 .row-subline { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 1pt; }
@@ -103,6 +105,7 @@ table.rows tr.keep { page-break-inside: avoid; }
 .area-row-value.strong { font-weight: bold; }
 .area-status-headline { font-size: 10pt; font-weight: bold; }
 .area-status-text { font-size: 8pt; color: {{ b.accent_color }}; margin-top: 4pt; }
+.area-status-rows { margin-top: 6pt; }
 .area-slot { width: {{ g.qr }}pt; }
 .qr-box { width: {{ g.qr }}pt; height: {{ g.qr }}pt; display: block; }
 .qr-caption { margin-top: 3pt; font-size: 7pt; color: {{ b.accent_color }}; text-align: center; }
@@ -161,22 +164,26 @@ table.rows tr.keep { page-break-inside: avoid; }
   {% if v.stamp %}<div class="stamp-frame"><div class="stamp {{ v.stamp.tone }}">{{ v.stamp.text }}</div></div>{% endif %}
 </div>
 
+{#- The TSX's column flex as percentages. The article number column (flex 1.1) takes its share from every other column. -#}
+{% set k = 1 if not v.show_article_number_column else 59 / 70 if v.is_delivery_note else 100 / (110 if v.show_vat_column else 101) %}
 <table class="rows">
   <thead>
     <tr>
-      <th class="desc" style="width: {{ 46 if not v.is_delivery_note else 78 }}%">{{ v.columns.description }}</th>
-      <th class="num" style="width: {{ 13 if not v.is_delivery_note else 22 }}%">{{ v.columns.qty }}</th>
-      {% if not v.is_delivery_note %}<th class="num" style="width: 15%">{{ v.columns.price }}</th>{% endif %}
-      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num" style="width: 9%">{{ v.columns.vat }}</th>{% endif %}
-      {% if not v.is_delivery_note %}<th class="num" style="width: 16%">{{ v.columns.total }}</th>{% endif %}
+      {% if v.show_article_number_column %}<th class="art" style="width: {{ 1100 / 70 if v.is_delivery_note else 11 * k }}%">{{ v.columns.article_number }}</th>{% endif %}
+      <th class="desc" style="width: {{ (46 if not v.is_delivery_note else 78) * k }}%">{{ v.columns.description }}</th>
+      <th class="num" style="width: {{ (13 if not v.is_delivery_note else 22) * k }}%">{{ v.columns.qty }}</th>
+      {% if not v.is_delivery_note %}<th class="num" style="width: {{ 15 * k }}%">{{ v.columns.price }}</th>{% endif %}
+      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num" style="width: {{ 9 * k }}%">{{ v.columns.vat }}</th>{% endif %}
+      {% if not v.is_delivery_note %}<th class="num" style="width: {{ 16 * k }}%">{{ v.columns.total }}</th>{% endif %}
     </tr>
   </thead>
   <tbody>
     {% for row in v.rows %}
     {% if row.text is not none %}
-    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="5">{{ v.wf(row.text) }}</td></tr>
+    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="6">{{ v.wf(row.text) }}</td></tr>
     {% else %}
     <tr class="{{ 'keep' if row.keep }}">
+      {% if v.show_article_number_column %}<td class="art">{{ v.wa(row.article_number) }}</td>{% endif %}
       <td class="desc">{{ v.wd(row.description) }}{% if row.discount %}<div class="row-subline">{{ v.wd(row.discount) }}</div>{% endif %}</td>
       <td class="num">{{ row.qty }}</td>
       {% if not v.is_delivery_note %}<td class="num">{{ row.price }}</td>{% endif %}
@@ -202,6 +209,17 @@ table.rows tr.keep { page-break-inside: avoid; }
   {% for line in d.lines %}<div class="deduction-line">{{ v.wf(line) }}</div>{% endfor %}
   <div class="deduction-notice">{{ v.wd(d.payout_notice) }}</div>
 </div>
+{% endmacro %}
+
+{% macro area_rows(rows) %}
+{% for row in rows %}
+<div class="area-row">
+  <div class="area-row-label">{{ v.wd(row.label) }}</div>
+  {#- react-pdf drew a <Link> returned from the area's render callback without its text (FOLLOWUPS.md): the
+      row prints its label and the link annotation, no value. -#}
+  {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
+</div>
+{% endfor %}
 {% endmacro %}
 
 <div class="totals-block{{ ' keep' if v.deduction_fits }}">
@@ -240,15 +258,10 @@ table.rows tr.keep { page-break-inside: avoid; }
           {% if a.status %}
           <div class="area-status-headline">{{ v.wd(a.status[0]) }}</div>
           {% if a.status[1] %}<div class="area-status-text">{{ v.wd(a.status[1]) }}</div>{% endif %}
+          {#- Cancelled and credited carry no rows; Autogiro's payer number sits under its heading. #}
+          {% if a.rows %}<div class="area-status-rows">{{ area_rows(a.rows) }}</div>{% endif %}
           {% else %}
-          {% for row in a.rows %}
-          <div class="area-row">
-            <div class="area-row-label">{{ v.wd(row.label) }}</div>
-            {#- react-pdf drew a <Link> returned from the area's render callback without its text (FOLLOWUPS.md): the
-                row prints its label and the link annotation, no value. -#}
-            {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
-          </div>
-          {% endfor %}
+          {{ area_rows(a.rows) }}
           {% endif %}
         </div>
         <div class="area-slot">

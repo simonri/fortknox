@@ -3446,17 +3446,17 @@ src/lib/invoices/__tests__/late-payment-interest-report.test.ts,test,invoicing,1
 src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,25,253,done,delta b0b481b9d..f55bc8614: +144/-44; cases 25/25 (test_api07_libs.py; parity late_payment_interest); at head by invoicing.delta.09
 src/lib/invoices/__tests__/line-quantity.test.ts,test,invoicing,4,30,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
 src/lib/invoices/__tests__/link-credit-note.test.ts,test,invoicing,43,682,todo,
-src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,58,1214,delta,delta b0b481b9d..f55bc8614: +489/-6; cases 36/36 (test_link_migrated_registration_vouchers.py)
+src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,58,1214,done,delta b0b481b9d..f55bc8614: +489/-6; cases 58/58 (test_link_migrated_registration_vouchers.py)
 src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,ledger,15,740,done,cases 15/15 (test_link_voucher_currency.py; the 6 link_supplier_invoice_to_voucher cases needs_stub on purchasing's RPC)
-src/lib/invoices/__tests__/match-log-awaited.test.ts,test,invoicing,2,50,todo,
-src/lib/invoices/__tests__/match-log.test.ts,test,invoicing,3,40,todo,
+src/lib/invoices/__tests__/match-log-awaited.test.ts,test,invoicing,2,50,done,cases 2/2 (test_match_log.py; an AST scan of api/ for a call neither awaited nor returned)
+src/lib/invoices/__tests__/match-log.test.ts,test,invoicing,3,40,done,cases 3/3 (test_match_log.py; the refused insert is a real CHECK violation)
 src/lib/invoices/__tests__/match-payment-plan.test.ts,test,invoicing,29,395,done,delta b0b481b9d..f55bc8614: +254/-4; cases 29/29 (test_api07_libs.py); ported early by invoicing.delta.08
 src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,test,invoicing,14,339,todo,
 src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,invoicing,17,310,todo,
 src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,invoicing,10,120,todo,
 src/lib/invoices/__tests__/next-number-preview.test.ts,test,invoicing,6,62,done,cases 6/6 (apps/web/src/lib/invoices/next-number-preview.test.ts)
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,invoicing,18,141,done,delta b0b481b9d..f55bc8614: +81/-16; cases 18/18 (test_payment_guard_libs.py); at head by invoicing.delta.08
-src/lib/invoices/__tests__/ocr-reference.test.ts,test,invoicing,13,130,delta,delta b0b481b9d..f55bc8614: +70/-0; cases 6/6 (test_document_helper_libs.py)
+src/lib/invoices/__tests__/ocr-reference.test.ts,test,invoicing,13,130,done,delta b0b481b9d..f55bc8614: +70/-0; cases 13/13 (test_document_helper_libs.py; also web: apps/web/src/lib/invoices/ocr-reference.test.ts)
 src/lib/invoices/__tests__/open-invoice-search.test.ts,test,invoicing,20,341,todo,
 src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,invoicing,3,72,todo,
 src/lib/invoices/__tests__/overdue.test.ts,test,invoicing,26,294,todo,
@@ -3464,18 +3464,18 @@ src/lib/invoices/__tests__/paid-at-issue.test.ts,test,invoicing,8,49,done,cases 
 src/lib/invoices/__tests__/paid-at.test.ts,test,invoicing,2,27,done,cases 2/2 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/paid-events.test.ts,test,invoicing,6,127,done,cases 6/6 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/part-invoice-suggestions.test.ts,test,invoicing,12,221,todo,
-src/lib/invoices/__tests__/payment-confirmation.test.ts,test,invoicing,6,36,delta,delta b0b481b9d..f55bc8614: +4/-0; cases 5/5 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/payment-confirmation.test.ts,test,invoicing,6,36,done,delta b0b481b9d..f55bc8614: +4/-0; cases 6/6 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/payment-date.test.ts,test,invoicing,3,21,done,cases 3/3 (test_paid_at_issue.py); ported early by invoicing.delta.02
-src/lib/invoices/__tests__/payment-history-gap.test.ts,test,invoicing,10,148,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 10/10 (test_api07_libs.py)
+src/lib/invoices/__tests__/payment-history-gap.test.ts,test,invoicing,10,148,done,delta b0b481b9d..f55bc8614: +1/-1; cases 10/10 (test_api07_libs.py; PAYMENT_VOUCHER_SOURCE_TYPES read from payment_row_invariant)
 src/lib/invoices/__tests__/payment-qr.test.ts,test,invoicing,40,409,done,delta b0b481b9d..f55bc8614: +72/-2; cases 40/40 (test_payment_qr.py); ported early by invoicing.delta.07
 src/lib/invoices/__tests__/payment-reference-fields.test.ts,test,invoicing,10,216,done,"cases 10/10 (test_delta03_early_lib_tests.py, 12 with the two it.each groups)"
-src/lib/invoices/__tests__/payment-rows.test.ts,test,invoicing,22,247,delta,delta b0b481b9d..f55bc8614: +49/-0; cases 16/16 (test_api07_early_lib_tests.py)
-src/lib/invoices/__tests__/pdf-filename.test.ts,test,invoicing,10,94,delta,delta b0b481b9d..f55bc8614: +9/-9; cases 10/10 (test_api07_early_lib_tests.py)
-src/lib/invoices/__tests__/pdf-fonts-custom.test.ts,test,invoicing,4,169,todo,
-src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,invoicing,17,244,delta,delta b0b481b9d..f55bc8614: +71/-0; cases 11/11 (test_pdf_payment_area.py)
+src/lib/invoices/__tests__/payment-rows.test.ts,test,invoicing,22,247,done,delta b0b481b9d..f55bc8614: +49/-0; cases 22/22 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/pdf-filename.test.ts,test,invoicing,10,94,done,delta b0b481b9d..f55bc8614: +9/-9; cases 10/10 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/pdf-fonts-custom.test.ts,test,invoicing,4,169,done,"cases 4/4 (test_pdf_fonts_custom.py; WeasyPrint subsets the font per document, no glyph cache to warm)"
+src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,invoicing,17,244,done,delta b0b481b9d..f55bc8614: +71/-0; cases 17/17 (test_pdf_payment_area.py)
 src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,invoicing,22,429,done,cases 22/22 (test_pdf_render_helpers.py)
 src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,invoicing,6,68,done,cases 6/6 (test_pdf_template_text.py)
-src/lib/invoices/__tests__/pdf-template-article-number.test.ts,test,invoicing,7,117,todo,
+src/lib/invoices/__tests__/pdf-template-article-number.test.ts,test,invoicing,7,117,done,cases 7/7 (test_pdf_template_article_number.py)
 src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,invoicing,3,82,done,cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)
 src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,invoicing,7,133,done,cases 7/7 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,test,invoicing,7,139,todo,

@@ -23,7 +23,6 @@ from api.mailer.invoice_templates import (
   invoice_email_editable_texts,
 )
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
-from api.tests.port_manifest import behind_pin
 
 company = make_company_settings(
   company_name="Acme AB",
@@ -461,10 +460,6 @@ class TestPaymentLink:
     assert "&quot;onmouseover=alert(1)" in html
 
 
-# The payer-number row comes from buildInvoicePaymentRows at the pin (invoicing's delta of payment-rows.ts).
-PAYMENT_ROWS_AT_PIN = behind_pin("files", "src/lib/invoices/payment-rows.ts", "the Autogiro payer-number row")
-
-
 class TestAutogiroSaysItIsDebitedNeverAsksToBePaid:
   sv_customer = make_customer(name="Erik Andersson", customer_type="individual", email="erik@example.se", language="sv")
   bg_company = make_company_settings(**{**company, "bankgiro": "123-4567", "swish": "1234567890", "invoice_show_swish": True})
@@ -472,7 +467,6 @@ class TestAutogiroSaysItIsDebitedNeverAsksToBePaid:
     invoice_number="1042", due_date="2026-06-21", total=12500, autogiro_payer_number="556677", payment_link_url="https://buy.stripe.com/test_abc123"
   )
 
-  @PAYMENT_ROWS_AT_PIN
   def test_html_the_autogiro_heading_the_sentence_and_the_payer_number_no_giro_ocr_account_or_pay_online_button(self) -> None:
     html = generate_invoice_email_html(data(inv=self.autogiro_invoice, customer=self.sv_customer, comp=self.bg_company))
     assert "Autogiro" in html
@@ -489,7 +483,6 @@ class TestAutogiroSaysItIsDebitedNeverAsksToBePaid:
     assert "Att betala:" in html
     assert has(r"12[\s\xa0]500,00 SEK", html)
 
-  @PAYMENT_ROWS_AT_PIN
   def test_plain_text_says_the_same(self) -> None:
     text = generate_invoice_email_text(data(inv=self.autogiro_invoice, customer=self.sv_customer, comp=self.bg_company))
     assert "Autogiro:\nBeloppet dras från ditt konto via Autogiro på förfallodagen.\nBetalarnummer: 556677\n" in text
@@ -498,7 +491,6 @@ class TestAutogiroSaysItIsDebitedNeverAsksToBePaid:
     assert "Betala online" not in text
     assert "Att betala:" in text
 
-  @PAYMENT_ROWS_AT_PIN
   def test_english_for_an_english_customer(self) -> None:
     en = make_customer(name="Jane Doe", customer_type="individual", email="jane@example.com", language="en")
     html = generate_invoice_email_html(data(inv=self.autogiro_invoice, customer=en, comp=self.bg_company))

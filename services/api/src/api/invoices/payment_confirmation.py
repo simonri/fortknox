@@ -5,9 +5,11 @@ customer as a betalningsbekräftelse (#1693): a real faktura whose status is `pa
 from collections.abc import Mapping
 from typing import Any
 
+from api.bookkeeping.credit_note_state import is_credit_note_document
+
 
 def is_payment_confirmation_eligible(invoice: Mapping[str, Any]) -> bool:
-  if invoice.get("credited_invoice_id"):
+  if is_credit_note_document(invoice):
     return False
   if (invoice.get("document_type") or "invoice") != "invoice":
     return False

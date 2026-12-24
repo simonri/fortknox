@@ -15,7 +15,14 @@ from api.invoices.email_recipients import (
   resolve_invoice_email_recipients,
   resolve_invoice_reply_to,
 )
-from api.invoices.payment_rows import invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_shows_ocr_reference
+from api.invoices.payment_rows import (
+  InvoicePaymentReference,
+  invoice_ocr_reference,
+  invoice_payment_reference,
+  invoice_prints_bankgiro,
+  invoice_prints_plusgiro,
+  invoice_shows_ocr_reference,
+)
 from api.invoices.rounding import get_amount_to_pay, get_display_total, has_ore_to_round
 
 
@@ -189,6 +196,59 @@ class TestInvoiceShowsOcrReference:
 
   def test_does_not_count_a_blank_giro_as_printed(self) -> None:
     assert invoice_shows_ocr_reference({"bankgiro": "   ", "plusgiro": None}, "sv") is False
+
+
+class TestInvoicePaymentReference:
+  """crm#1886: the one choice between the OCR reference and the invoice number, read by the PDF, the mails, the QR, the
+  mailbox and the API field."""
+
+  GIRO: dict[str, Any] = {"bankgiro": "5050-1055", "plusgiro": None}
+
+  def test_is_the_digits_of_the_number_plus_a_luhn_check_digit_when_the_invoice_shows_an_ocr(self) -> None:
+    assert invoice_payment_reference(self.GIRO, "0073", "sv") == InvoicePaymentReference("ocr", "00737")
+    # Letters and separators are not part of an OCR reference.
+    assert invoice_payment_reference(self.GIRO, "F-2026-0042", "sv") == InvoicePaymentReference("ocr", "202600425")
+    assert invoice_payment_reference(self.GIRO, " 1042 ", "sv") == InvoicePaymentReference("ocr", "10421")
+
+  def test_carries_bankgirots_length_digit_before_the_check_digit_when_the_company_prints_one(self) -> None:
+    with_length = {**self.GIRO, "invoice_ocr_length_digit": True}
+    # 1042: six digits in all, so length digit 6, then the check digit over 10426.
+    assert invoice_payment_reference(with_length, "1042", "sv") == InvoicePaymentReference("ocr", "104265")
+    assert invoice_payment_reference(with_length, "F-2026-0042", "sv") == InvoicePaymentReference("ocr", "2026004206")
+    # Off, null and never written all print the plain form.
+    assert invoice_payment_reference({**self.GIRO, "invoice_ocr_length_digit": False}, "1042", "sv").reference == "10421"
+    assert invoice_payment_reference({**self.GIRO, "invoice_ocr_length_digit": None}, "1042", "sv").reference == "10421"
+
+  def test_leaves_the_invoice_number_alone_when_no_ocr_is_shown_whatever_the_ocr_form(self) -> None:
+    with_length = {**self.GIRO, "invoice_ocr_length_digit": True}
+    assert invoice_payment_reference(with_length, "1042", "en") == InvoicePaymentReference("invoice_number", "1042")
+    assert invoice_payment_reference({**with_length, "invoice_show_ocr": False}, "1042", "sv") == InvoicePaymentReference("invoice_number", "1042")
+
+  def test_is_the_invoice_number_as_it_is_when_no_ocr_is_shown(self) -> None:
+    assert invoice_payment_reference({}, "F-2026-0042", "sv") == InvoicePaymentReference("invoice_number", "F-2026-0042")
+    assert invoice_payment_reference(self.GIRO, "F-2026-0042", "en") == InvoicePaymentReference("invoice_number", "F-2026-0042")
+    assert invoice_payment_reference({**self.GIRO, "invoice_show_ocr": False}, "1042", "sv") == InvoicePaymentReference("invoice_number", "1042")
+    assert invoice_payment_reference({**self.GIRO, "invoice_show_bankgiro": False}, "1042", "sv") == InvoicePaymentReference("invoice_number", "1042")
+
+  def test_says_which_kind_the_invoice_will_carry_before_it_has_a_number_with_no_reference_yet(self) -> None:
+    assert invoice_payment_reference(self.GIRO, None, "sv") == InvoicePaymentReference("ocr", None)
+    assert invoice_payment_reference(self.GIRO, "   ", "sv") == InvoicePaymentReference("ocr", None)
+    assert invoice_payment_reference({}, None, "sv") == InvoicePaymentReference("invoice_number", None)
+
+
+class TestInvoiceOcrReference:
+  def test_is_the_number_and_its_check_digit_with_the_length_digit_between_them_when_switched_on(self) -> None:
+    assert invoice_ocr_reference({}, "1042") == "10421"
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": False}, "1042") == "10421"
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": True}, "1042") == "104265"
+    # The length digit is the whole reference's length modulo 10: ten digits give 0.
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": True}, "20260042") == "2026004206"
+
+  def test_keeps_the_plain_form_for_a_number_the_length_digit_form_cannot_carry(self) -> None:
+    # 24 digits: the plain reference is 25 digits, and a length digit would make 26.
+    number = "123456789012345678901234"
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": True}, number) == invoice_ocr_reference({}, number)
+    assert len(invoice_ocr_reference({"invoice_ocr_length_digit": True}, number)) == 25
 
 
 class TestInvoicePrintsGiro:

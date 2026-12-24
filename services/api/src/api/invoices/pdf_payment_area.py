@@ -1,6 +1,7 @@
 """src/lib/invoices/pdf/payment-area.ts (ported early by invoicing.api.01): what the invoice PDF's payment area (zone E)
 says, per document type and status. The area has one fixed height on every document that has one; only its words
-change, so a paid or cancelled re-render paginates exactly like the original.
+change, so a paid or cancelled re-render paginates exactly like the original. An Autogiro invoice is headed "Autogiro"
+over its payer number, says the amount is debited on the due date while it is unpaid, and never carries a QR code.
 """
 
 import re
@@ -11,7 +12,7 @@ from typing import Any
 from api.common.zod import js_trim
 from api.invoices.amount_due import partly_paid_remainder
 from api.invoices.payment_qr import InvoicePdfPaymentQr
-from api.invoices.payment_rows import build_invoice_payment_rows
+from api.invoices.payment_rows import INVOICE_AUTOGIRO_TEXT, build_invoice_payment_rows, invoice_autogiro_payer_number
 from api.invoices.pdf_parts import bare_label, format_pdf_currency, format_pdf_date
 from api.money import to_double
 
@@ -118,6 +119,8 @@ class PdfPaymentArea:
   amount_note: str | None = None
   detail: tuple[str, str] | None = None
   rows: list[PdfPaymentAreaRow] = field(default_factory=list)
+  # Headline and text above the rows: in place of them on a cancelled or credited invoice, and the Autogiro heading over
+  # the payer number row.
   status: tuple[str, str | None] | None = None
   slot: PdfPaymentAreaSlot | None = None
 
@@ -227,6 +230,7 @@ def build_pdf_payment_area(
     for row in build_invoice_payment_rows(company=company, invoice=invoice, lang=lang)  # type: ignore[arg-type]
   ]
   due_date = (a["dueDate"], format_pdf_date(invoice.get("due_date") or ""))
+  autogiro = INVOICE_AUTOGIRO_TEXT[lang] if invoice_autogiro_payer_number(invoice) else None
 
   if paid_state is not None and paid_state.kind == "paid":
     return PdfPaymentArea(
@@ -236,10 +240,13 @@ def build_pdf_payment_area(
       currency=currency,
       detail=due_date,
       rows=rows,
+      status=(autogiro["heading"], None) if autogiro else None,
       slot=PdfPaymentAreaSlot(kind="paid", title=a["paid"], date=paid_state.paid_date, amount=money(paid_state.paid_amount)),
     )
 
-  qr_slot = PdfPaymentAreaSlot(kind="qr", qr=payment_qr) if payment_qr else None
+  autogiro_status = (autogiro["heading"], autogiro["notice"]) if autogiro else None
+  # Never a code on an Autogiro invoice, whatever the caller passed.
+  qr_slot = PdfPaymentAreaSlot(kind="qr", qr=payment_qr) if payment_qr and not autogiro else None
 
   if paid_state is not None and paid_state.kind == "partially_paid":
     return PdfPaymentArea(
@@ -250,6 +257,7 @@ def build_pdf_payment_area(
       amount_note=a["paidSoFar"](money(paid_state.paid_amount)),
       detail=due_date,
       rows=rows,
+      status=autogiro_status,
       slot=qr_slot,
     )
 
@@ -260,5 +268,6 @@ def build_pdf_payment_area(
     currency=currency,
     detail=due_date,
     rows=rows,
+    status=autogiro_status,
     slot=qr_slot,
   )

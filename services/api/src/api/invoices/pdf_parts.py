@@ -133,6 +133,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "custNo": "Kundnr:",
     "orgNo": "Org.nr:",
     "vat": "VAT:",
+    "colArticleNumber": "Art.nr",
     "colDescription": "Beskrivning",
     "colQty": "Antal",
     "colUnitPrice": "à-pris",
@@ -209,6 +210,7 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "custNo": "Customer no.:",
     "orgNo": "Reg. no.:",
     "vat": "VAT:",
+    "colArticleNumber": "Item no.",
     "colDescription": "Description",
     "colQty": "Qty",
     "colUnitPrice": "Unit price",
@@ -329,6 +331,7 @@ def approx_width_pt(word: str) -> float:
 
 DESCRIPTION_COLUMN_PT = 160
 FULL_WIDTH_BOX_PT = 440
+ARTICLE_NUMBER_COLUMN_PT = 36
 
 _BREAK_AFTER_SEPARATOR = re.compile(r"(?<=[/\-.@_?&=:])")
 
@@ -357,6 +360,7 @@ def wrap_whole_words_within(budget_pt: float) -> Callable[[str], list[str]]:
 
 
 wrap_description_words = wrap_whole_words_within(DESCRIPTION_COLUMN_PT)
+wrap_article_number_words = wrap_whole_words_within(ARTICLE_NUMBER_COLUMN_PT)
 wrap_full_width_words = wrap_whole_words_within(FULL_WIDTH_BOX_PT)
 
 BUILT_IN_FONT_LINE_PITCH = 1.4
