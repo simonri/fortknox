@@ -623,7 +623,7 @@ files,src/extensions/general/invoice-inbox/__tests__/queued-item-takeover.test.t
 tests,src/extensions/general/invoice-inbox/__tests__/queued-item-takeover.test.ts,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
 files,src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
 tests,src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
-files,src/lib/receipt-hunt/company-portals.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/expenses/receipt_hunt/company_portals.py
+files,src/lib/receipt-hunt/company-portals.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/expenses/receipt_hunt/company_portals.py (also web: apps/web/src/lib/receipt-hunt/company-portals.ts)
 files,src/lib/receipt-hunt/company-portals-read.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/expenses/receipt_hunt/company_portals_read.py
 files,src/lib/operations/inbox-bank-match.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_bank_match.py (all four rules bound with peppol_reader; wrapped by agent/service.py; its test file stays agent.api.20)
 files,src/lib/operations/inbox-pairings.ts,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_pairings.py (its test file stays agent.api.20)
@@ -845,3 +845,7 @@ stubs,api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_rever
 stubs,web:apps/web/src/lib/expenses/expense-claim-vat.ts,done,replaced by the port (purchasing.api.07)
 chunks,purchasing.api.07,done,
 stubs,web:apps/web/src/components/inkorg/PayInBankDialog.tsx supplier-invoices payee route,done,served since purchasing.api.07: services/api/src/api/supplier_invoices/payee_endpoints.py
+files,src/lib/expenses/learned-account.ts,done,"apps/web/src/lib/expenses/learned-account.ts (verbatim; web only: its one importer is use-learned-expense-account.ts, purchasing.web.05)"
+files,src/lib/expenses/__tests__/learned-account.test.ts,done,apps/web/src/lib/expenses/learned-account.test.ts (vitest); cases 6/6
+tests,src/lib/expenses/__tests__/learned-account.test.ts,done,apps/web/src/lib/expenses/learned-account.test.ts (vitest); cases 6/6
+stubs,web:apps/web/src/lib/receipt-hunt/company-portals.ts,done,ported: apps/web/src/lib/receipt-hunt/company-portals.ts holds the browser half (normalizePortalUrl); the rest is api.expenses.receipt_hunt.company_portals (purchasing.api.08)

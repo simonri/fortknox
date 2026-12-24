@@ -3123,7 +3123,7 @@ src/lib/expenses/__tests__/expense-claim-vat.test.ts,test,purchasing,18,189,done
 src/lib/expenses/__tests__/expense-claims-service.engine-input.test.ts,test,purchasing,4,385,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service_engine_input.py; cases 4/4
 src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,49,1123,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 49/49
 src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,8,103,done,at f55bc8614: services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 8/8
-src/lib/expenses/__tests__/learned-account.test.ts,test,purchasing,6,45,todo,
+src/lib/expenses/__tests__/learned-account.test.ts,test,purchasing,6,45,done,apps/web/src/lib/expenses/learned-account.test.ts (vitest); cases 6/6
 src/lib/expenses/__tests__/list-expense-claims.test.ts,test,purchasing,2,52,done,at f55bc8614: services/api/src/api/tests/purchasing/test_list_expense_claims.py; cases 2/2 (one statement reads the register: every claim past 1000 and the order instead of the page count)
 src/lib/expenses/__tests__/payer.test.ts,test,purchasing,14,108,done,at f55bc8614: services/api/src/api/tests/purchasing/test_payer.py; cases 14/14
 src/lib/extensions/__tests__/completion-log.test.ts,test,integrations_core,5,40,done,services/api/src/api/tests/integrations_core/test_completion_log.py; cases 5/5
