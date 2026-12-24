@@ -615,7 +615,7 @@ src/app/api/salary/employees/[id]/opening-balances/__tests__/route.test.ts,test,
 src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,238,done,cases 13/13 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,20,295,done,cases 20/20 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
-src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,done,cases 15/15 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,done,cases 15/15 (test_worked_hours_routes.py)
 src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,18,416,done,"cases 18/18 (test_worked_hours_routes.py; a refused upsert rolls back, so the cases assert the rows that landed)"
 src/app/api/salary/employees/__tests__/route.test.ts,test,salary,20,409,done,cases 20/20 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
 src/app/api/salary/fora/__tests__/route.test.ts,test,salary,6,133,done,cases 6/6 (test_fora_route.py)

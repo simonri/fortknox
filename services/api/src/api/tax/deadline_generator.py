@@ -384,7 +384,7 @@ async def _resolve(session: AsyncSession, company_id: UUID | str, settings: Comp
   # Lag 2009:194 8 §, and grön teknik, which has the same 31 January rule; payment dates). The read is kind-agnostic
   # (deduction_total > 0), so grön teknik years count too. Resolved here, in the one place that inserts and deletes rows,
   # so every generation path agrees; the backfill detection leaves it absent and never expects rot_rut_begaran rows.
-  if resolved.get("rot_rut_enabled") and "rot_rut_payment_years" not in resolved:
+  if resolved["rot_rut_enabled"] and "rot_rut_payment_years" not in resolved:
     years = await session.execute(
       text(f"""
         SELECT DISTINCT date_part('year', paid_at AT TIME ZONE 'UTC')::int FROM invoices

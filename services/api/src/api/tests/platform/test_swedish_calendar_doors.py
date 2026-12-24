@@ -77,6 +77,9 @@ def new_year_night(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 class _Result:
+  def __iter__(self) -> Iterator[Any]:
+    return iter(())
+
   def mappings(self) -> list[Any]:
     return []
 
@@ -180,10 +183,10 @@ class TestThisYear:
 
   @pytest.mark.asyncio
   async def test_the_tax_deadline_window_opens_from_the_swedish_year(self) -> None:
-    from api.deadlines.service import generate_tax_deadlines_for_user
+    from api.deadlines.service import generate_tax_deadlines_for_user, to_deadline_settings
 
     session = RecordingSession()
-    await generate_tax_deadlines_for_user(session, COMPANY_ID, {**DEADLINE_SETTINGS, "fiscal_years": []})
+    await generate_tax_deadlines_for_user(session, COMPANY_ID, to_deadline_settings({**DEADLINE_SETTINGS, "fiscal_years": []}))
     # The window is last year, this year and next (deadlineWindowYears), and the completed-row floor is a year before
     # its first: 2026 to 2028 from the Swedish 2027 gives 2025-01-01, the UTC 2026 would give 2024-01-01.
     floors = [params for sql, params in session.calls if "deadlines" in sql and "due_date >=" in sql]
