@@ -56,9 +56,7 @@ class TestTheCompanysFeed:
     assert feed["httpsUrl"] == f"https://api.example.se/calendar/feed/{feed['feed_token']}"
     assert feed["webcalUrl"] == f"webcal://api.example.se/calendar/feed/{feed['feed_token']}"
 
-  async def test_production_does_not_create_a_feed_without_a_base_url(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_production_does_not_create_a_feed_without_a_base_url(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     production = settings.model_copy(update={"ENV": Environment.production, "API_BASE_URL": ""})
     monkeypatch.setattr(calendar_feed_endpoints, "settings", production)
     response = await client.post(URL)
