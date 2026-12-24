@@ -725,6 +725,12 @@ import type {
   GetLinkConnectionData,
   GetLinkConnectionErrors,
   GetLinkConnectionResponses,
+  GetLinkPage2Data,
+  GetLinkPage2Errors,
+  GetLinkPage2Responses,
+  GetLinkPageData,
+  GetLinkPageErrors,
+  GetLinkPageResponses,
   GetLinkVerificationData,
   GetLinkVerificationErrors,
   GetLinkVerificationResponses,
@@ -8450,6 +8456,22 @@ export const bankReturn = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Get the page of a signatory link
+ *
+ * `status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the
+ * company, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing
+ * is the token routes' 404.
+ */
+export const getLinkPage = <ThrowOnError extends boolean = false>(
+  options: Options<GetLinkPageData, ThrowOnError>,
+): RequestResult<GetLinkPageResponses, GetLinkPageErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetLinkPageResponses,
+    GetLinkPageErrors,
+    ThrowOnError
+  >({ url: "/koppla/{token}/page", ...options });
+
+/**
  * List the banks to connect from a signatory link
  */
 export const listLinkBanks = <ThrowOnError extends boolean = false>(
@@ -9970,6 +9992,22 @@ export const getBasket = <ThrowOnError extends boolean = false>(
     GetBasketErrors,
     ThrowOnError
   >({ url: "/betala/{token}", ...options });
+
+/**
+ * Get the page of a payment signing link
+ *
+ * `status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the
+ * basket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,
+ * whatever the door says. A link that opens nothing is the token routes' 404.
+ */
+export const getLinkPage2 = <ThrowOnError extends boolean = false>(
+  options: Options<GetLinkPage2Data, ThrowOnError>,
+): RequestResult<GetLinkPage2Responses, GetLinkPage2Errors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetLinkPage2Responses,
+    GetLinkPage2Errors,
+    ThrowOnError
+  >({ url: "/betala/{token}/page", ...options });
 
 /**
  * Start signing from a payment signing link

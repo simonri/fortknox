@@ -285,6 +285,8 @@ import {
   getKu10,
   getLinkBank,
   getLinkConnection,
+  getLinkPage,
+  getLinkPage2,
   getLinkVerification,
   getMcpConnector,
   getMe,
@@ -1140,6 +1142,10 @@ import type {
   GetLinkBankError,
   GetLinkConnectionData,
   GetLinkConnectionError,
+  GetLinkPage2Data,
+  GetLinkPage2Error,
+  GetLinkPageData,
+  GetLinkPageError,
   GetLinkVerificationData,
   GetLinkVerificationError,
   GetMcpConnectorData,
@@ -11974,6 +11980,35 @@ export const bankReturnOptions = (options?: Options<BankReturnData>) =>
     queryKey: bankReturnQueryKey(options),
   });
 
+export const getLinkPageQueryKey = (options: Options<GetLinkPageData>) =>
+  createQueryKey("getLinkPage", options);
+
+/**
+ * Get the page of a signatory link
+ *
+ * `status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the
+ * company, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing
+ * is the token routes' 404.
+ */
+export const getLinkPageOptions = (options: Options<GetLinkPageData>) =>
+  queryOptions<
+    unknown,
+    GetLinkPageError,
+    unknown,
+    ReturnType<typeof getLinkPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLinkPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLinkPageQueryKey(options),
+  });
+
 export const listLinkBanksQueryKey = (options: Options<ListLinkBanksData>) =>
   createQueryKey("listLinkBanks", options);
 
@@ -14244,6 +14279,35 @@ export const getBasketOptions = (options: Options<GetBasketData>) =>
       return data;
     },
     queryKey: getBasketQueryKey(options),
+  });
+
+export const getLinkPage2QueryKey = (options: Options<GetLinkPage2Data>) =>
+  createQueryKey("getLinkPage2", options);
+
+/**
+ * Get the page of a payment signing link
+ *
+ * `status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the
+ * basket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,
+ * whatever the door says. A link that opens nothing is the token routes' 404.
+ */
+export const getLinkPage2Options = (options: Options<GetLinkPage2Data>) =>
+  queryOptions<
+    unknown,
+    GetLinkPage2Error,
+    unknown,
+    ReturnType<typeof getLinkPage2QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLinkPage2({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLinkPage2QueryKey(options),
   });
 
 /**

@@ -15,7 +15,7 @@ from api.companies import capabilities
 from api.models.user import User
 from api.tests.banking.bank_feed_fakes import CONNECTION, SIGNER_HEADERS, AsyncSpy, anonymous_client, ctx_ids, install, ok, refused
 from api.tests.banking.conftest import insert_bank_connection
-from api.transactions import bank_feed_invite_route, bank_feed_request_return, bank_feed_service
+from api.transactions import bank_feed_door, bank_feed_invite_route, bank_feed_request_return, bank_feed_service
 from api.transactions.bank_feed_invites import generate_invite_token
 from api.transactions.payments import order_availability
 from fastapi import FastAPI
@@ -347,3 +347,58 @@ class TestActsAsTheSenderForTheCompanyTheLinkNames:
     res = await public.get(f"/koppla/{token}/verification?refresh=1")
     assert res.json()["data"]["state"] == "form_open"
     assert read.calls[-1][1] == {"refresh": True}
+
+
+class TestThePageOfTheLink:
+  """The server half of src/app/koppla/[token]/page.tsx, which no Accounted test covered."""
+
+  @pytest.fixture(autouse=True)
+  def door(self, monkeypatch: pytest.MonkeyPatch) -> AsyncSpy:
+    door = AsyncSpy({"ok": True, "connect": object()})
+    monkeypatch.setattr(bank_feed_door, "open_bank_feed_door", door)
+    return door
+
+  async def test_answers_404_for_an_unknown_an_expired_and_a_consumed_link(
+    self, public: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    now = datetime.now(UTC)
+    expired = await insert_link(session, company, user, created_at=now - timedelta(days=8), expires_at=now - timedelta(seconds=1))
+    consumed = await insert_link(session, company, user, consumed_at=now - timedelta(minutes=1))
+    for token in ("y" * 43, expired, consumed):
+      assert (await public.get(f"/koppla/{token}/page")).status_code == 404
+
+  async def test_says_when_the_company_is_not_switched_on(
+    self, public: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, door: AsyncSpy
+  ) -> None:
+    door.answer = {"ok": False, "reason": "not_in_pilot"}
+    res = await public.get(f"/koppla/{await insert_link(session, company, user)}/page")
+    assert res.status_code == 200
+    assert res.json() == {"data": {"status": "not_switched_on"}}
+    assert ctx_ids(door.last[0]) == (company, user.id)
+
+  @pytest.mark.parametrize(("entity_type", "sole_trader"), [("enskild_firma", True), ("aktiebolag", False)])
+  async def test_describes_a_link_for_a_new_connection(
+    self, public: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, entity_type: str, sole_trader: bool
+  ) -> None:
+    await session.execute(text("UPDATE companies SET name = 'Bolaget', entity_type = :e WHERE id = :c"), {"e": entity_type, "c": company})
+    token = await insert_link(session, company, user, bic="SWEDSESS", offer_payments=False)
+    assert (await public.get(f"/koppla/{token}/page")).json()["data"] == {
+      "status": "ok",
+      "company_name": "Bolaget",
+      "requester": "Bolaget",
+      "sole_trader": sole_trader,
+      "mode": "new",
+      "bic": "SWEDSESS",
+      "replace": None,
+      "offer_payments": False,
+    }
+
+  async def test_names_the_connection_the_link_replaces_and_falls_back_to_its_bank(
+    self, public: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    replaced = await insert_bank_connection(session, company, user.id, bank_name="SEB")
+    await session.execute(text("UPDATE bank_connections SET bic = 'ESSESESS' WHERE id = :id"), {"id": replaced})
+    token = await insert_link(session, company, user, replace_connection_id=replaced)
+    page = (await public.get(f"/koppla/{token}/page")).json()["data"]
+    assert (page["mode"], page["bic"]) == ("switch", "ESSESESS")
+    assert page["replace"] == {"connection_id": str(replaced), "bank_name": "SEB"}

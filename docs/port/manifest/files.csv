@@ -158,8 +158,8 @@ src/app/(dashboard)/orders/page.tsx,page,web,838,invoicing,invoicing.web.02,delt
 src/app/(dashboard)/page.tsx,page,web,260,workspace,workspace.web.01,todo,
 src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/parties/page.tsx,page,web,442,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes)
-src/app/(dashboard)/payments/loading.tsx,layout,web,5,banking,banking.web.08,todo,
-src/app/(dashboard)/payments/page.tsx,page,web,18,banking,banking.web.08,todo,
+src/app/(dashboard)/payments/loading.tsx,layout,web,5,banking,banking.web.08,done,banking.web.08 part 1: ListPageSkeleton as pendingComponent of apps/web/src/routes/_app/payments.tsx
+src/app/(dashboard)/payments/page.tsx,page,web,18,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx over the PaymentOrdersPage stub (banking.web.10)
 src/app/(dashboard)/pending/[id]/loading.tsx,layout,web,13,agent,agent.web.06,todo,
 src/app/(dashboard)/pending/[id]/page.tsx,page,web,6,agent,agent.web.06,todo,
 src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,todo,
@@ -2554,8 +2554,8 @@ src/app/api/worklist/counts/route.ts,route,api,21,agent,agent.api.02,todo,
 src/app/attest/[token]/page.tsx,page,web,49,purchasing,purchasing.web.05,todo,
 src/app/attest/layout.tsx,layout,web,12,purchasing,purchasing.web.05,todo,
 src/app/attest/lista/[token]/page.tsx,page,web,49,purchasing,purchasing.web.05,todo,
-src/app/betala/[token]/page.tsx,page,web,48,banking,banking.web.08,todo,
-src/app/betala/layout.tsx,layout,web,13,banking,banking.web.08,todo,
+src/app/betala/[token]/page.tsx,page,web,48,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx over the PaymentSigningLinkPage stub (banking.web.10); its server reads are GET /betala/{token}/page
+src/app/betala/layout.tsx,layout,web,13,banking,banking.web.08,replaced,"banking.web.08 part 1: the root IntlProvider ships the full catalog, so no layout hands it over"
 src/app/companies/layout.tsx,layout,web,11,tenancy,tenancy.web.08,replaced,"no layout route: the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so the AllMessagesProvider this layout added for /companies/* is already in place"
 src/app/companies/loading.tsx,layout,web,20,tenancy,tenancy.web.01,done,delta b0b481b9d..f55bc8614: +11/-5; apps/web/src/routes/companies/-loading.tsx CompaniesLoading at the pin
 src/app/companies/new/page.tsx,page,web,40,tenancy,tenancy.web.01,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub
@@ -2592,8 +2592,8 @@ src/app/globals.css,lib,api,1465,web_shell,web_shell.api.01,done,delta b0b481b9d
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,api,263,tenancy,tenancy.web.01,done,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the drift guard reads INVITE_TTL_HOURS of apps/web/src/lib/auth/invite-ttl.ts; the equality case is a strict xfail until auth.delta.02 brings get_invite_expiry to 24 hours); cases 14/14
 src/app/invite/[token]/loading.tsx,layout,web,15,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +8/-7; apps/web/src/routes/invite/$token.tsx pendingComponent InviteLoading (the standalone frame, components/standalone/StandalonePage.tsx ported ahead)"
 src/app/invite/[token]/page.tsx,page,web,394,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +220/-218; apps/web/src/routes/invite/$token.tsx at the pin (standalone frame, gone reasons via lib/auth/invite-gone.ts, already-joined answer, prepared profile line, cookie lifetime INVITE_TTL_SECONDS); session email from the auth provider, sign-out is the provider's logout returning to /login or /register as reloadTo did"
-src/app/koppla/[token]/page.tsx,page,web,67,banking,banking.web.08,todo,
-src/app/koppla/layout.tsx,layout,web,12,banking,banking.web.08,todo,
+src/app/koppla/[token]/page.tsx,page,web,67,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/routes/koppla/$token.tsx; its server reads are GET /koppla/{token}/page
+src/app/koppla/layout.tsx,layout,web,12,banking,banking.web.08,replaced,"banking.web.08 part 1: the root IntlProvider ships the full catalog, so no layout hands it over"
 src/app/layout.tsx,layout,web,261,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +30/-12; apps/web/src/routes/__root.tsx (Inter from Google Fonts replaces Geist; the root route provides the whole catalog, so root-client-namespaces' pick is not needed: DECISIONS; server-baseline and the RootErrorBoundary bundling hint are Next-only)"
 src/app/llms-full.txt/__tests__/route.test.ts,test,api,25,public_api,public_api.api.11,todo,
 src/app/llms-full.txt/route.ts,route,api,65,public_api,public_api.api.11,todo,
@@ -2718,15 +2718,15 @@ src/components/auth/SessionTimeoutController.tsx,component,web,258,auth,auth.web
 src/components/auth/SessionTimeoutModal.tsx,component,web,56,auth,auth.web.02,done,"delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/auth/SessionTimeoutModal.tsx (icon swap only: waits for web_shell.web.06's icon set, FOLLOWUPS)"
 src/components/auth/TotpCodeField.tsx,component,web,51,auth,auth.web.03,done,apps/web/src/components/auth/TotpCodeField.tsx (Fortknox's MFA pages hand the code to Auth0 Universal Login; kept for parity and later consumers)
 src/components/auth/TurnstileChallenge.tsx,component,web,184,auth,auth.web.02,done,"apps/web/src/components/auth/TurnstileChallenge.tsx (ported early by auth.web.01; next/script as one shared script element, no nonce in the SPA)"
-src/components/bank-feed/BankAccountLedgerRows.tsx,component,web,87,banking,banking.web.08,todo,
-src/components/bank-feed/BankConnectDialog.tsx,component,web,248,banking,banking.web.08,todo,
-src/components/bank-feed/BankConnectSteps.tsx,component,web,172,banking,banking.web.08,todo,
-src/components/bank-feed/BankLedgerChangeDialog.tsx,component,web,180,banking,banking.web.08,todo,
-src/components/bank-feed/BankList.tsx,component,web,163,banking,banking.web.08,todo,
-src/components/bank-feed/OpenPaymentsBankSection.tsx,component,web,45,banking,banking.web.08,todo,
-src/components/bank-feed/OpenPaymentsConnectionRows.tsx,component,web,151,banking,banking.web.08,todo,
-src/components/bank-feed/SignatoryConnectPage.tsx,component,web,265,banking,banking.web.08,todo,
-src/components/bank-feed/SignatoryLinkDialog.tsx,component,web,182,banking,banking.web.08,todo,
+src/components/bank-feed/BankAccountLedgerRows.tsx,component,web,87,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/BankAccountLedgerRows.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/BankConnectDialog.tsx,component,web,248,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/BankConnectDialog.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/BankConnectSteps.tsx,component,web,172,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/BankConnectSteps.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/BankLedgerChangeDialog.tsx,component,web,180,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/BankLedgerChangeDialog.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/BankList.tsx,component,web,163,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/BankList.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/OpenPaymentsBankSection.tsx,component,web,45,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/OpenPaymentsBankSection.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/OpenPaymentsConnectionRows.tsx,component,web,151,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/OpenPaymentsConnectionRows.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/SignatoryConnectPage.tsx,component,web,265,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/SignatoryConnectPage.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
+src/components/bank-feed/SignatoryLinkDialog.tsx,component,web,182,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/components/bank-feed/SignatoryLinkDialog.tsx; cases in apps/web/src/components/bank-feed/bank-feed-surfaces.test.tsx
 src/components/bank-feed/__tests__/account-selection.test.ts,test,web,248,banking,banking.web.08,todo,
 src/components/bank-feed/__tests__/bank-help.test.ts,test,web,101,banking,banking.web.08,todo,
 src/components/bank-feed/__tests__/bank-id-step.test.ts,test,web,165,banking,banking.web.09,todo,
@@ -2743,32 +2743,32 @@ src/components/bank-feed/__tests__/poll-loop.test.ts,test,web,152,banking,bankin
 src/components/bank-feed/__tests__/return-link.test.ts,test,web,90,banking,banking.web.09,todo,
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,web,144,banking,banking.web.09,todo,
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,web,25,banking,banking.web.09,todo,
-src/components/bank-feed/account-selection.ts,component,web,202,banking,banking.web.08,todo,
-src/components/bank-feed/bank-help.ts,component,web,154,banking,banking.web.08,todo,
-src/components/bank-feed/bank-search-results.ts,component,web,79,banking,banking.web.08,todo,
+src/components/bank-feed/account-selection.ts,component,web,202,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/account-selection.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/bank-help.ts,component,web,154,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/bank-help.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/bank-search-results.ts,component,web,79,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/bank-search-results.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bank-feed/closed-renewal.ts,component,web,31,banking,banking.web.08,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/closed-renewal.ts
-src/components/bank-feed/connect-flow-reducer.ts,component,web,604,banking,banking.web.08,todo,
-src/components/bank-feed/connection-kind.ts,component,web,51,banking,banking.web.08,todo,
-src/components/bank-feed/flow-steps.ts,component,web,78,banking,banking.web.08,todo,
-src/components/bank-feed/ledger-rows.ts,component,web,93,banking,banking.web.08,todo,
+src/components/bank-feed/connect-flow-reducer.ts,component,web,604,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/connect-flow-reducer.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/connection-kind.ts,component,web,51,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/connection-kind.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/flow-steps.ts,component,web,78,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/flow-steps.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/ledger-rows.ts,component,web,93,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/ledger-rows.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bank-feed/open-payments-client.ts,component,web,425,banking,banking.web.08,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.ts
-src/components/bank-feed/personal-number.ts,component,web,22,banking,banking.web.08,todo,
-src/components/bank-feed/poll-loop.ts,component,web,91,banking,banking.web.08,todo,
-src/components/bank-feed/return-link.ts,component,web,93,banking,banking.web.09,todo,
-src/components/bank-feed/signatory-client.ts,component,web,119,banking,banking.web.09,todo,
-src/components/bank-feed/steps/AccountsStep.tsx,component,web,115,banking,banking.web.09,todo,
-src/components/bank-feed/steps/AffiliatePicker.tsx,component,web,92,banking,banking.web.09,todo,
-src/components/bank-feed/steps/BankIdStep.tsx,component,web,310,banking,banking.web.09,todo,
-src/components/bank-feed/steps/BankPickStep.tsx,component,web,140,banking,banking.web.09,todo,
-src/components/bank-feed/steps/QuietSteps.tsx,component,web,161,banking,banking.web.09,todo,
-src/components/bank-feed/use-bank-connect-controller.ts,component,web,580,banking,banking.web.09,todo,
-src/components/bank-feed/use-bank-connect-flow.ts,component,web,52,banking,banking.web.09,todo,
+src/components/bank-feed/personal-number.ts,component,web,22,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/personal-number.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/poll-loop.ts,component,web,91,banking,banking.web.08,todo,copied to apps/web/src/components/bank-feed/poll-loop.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/return-link.ts,component,web,93,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/return-link.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/signatory-client.ts,component,web,119,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/signatory-client.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/steps/AccountsStep.tsx,component,web,115,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/steps/AccountsStep.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/steps/AffiliatePicker.tsx,component,web,92,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/steps/AffiliatePicker.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/steps/BankIdStep.tsx,component,web,310,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/steps/BankIdStep.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/steps/BankPickStep.tsx,component,web,140,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/steps/BankPickStep.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/steps/QuietSteps.tsx,component,web,161,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/steps/QuietSteps.tsx by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/use-bank-connect-controller.ts,component,web,580,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/use-bank-connect-controller.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
+src/components/bank-feed/use-bank-connect-flow.ts,component,web,52,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/use-bank-connect-flow.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bank-feed/use-bank-connect-resume.ts,component,web,63,banking,banking.web.09,todo,
-src/components/bank-feed/use-bank-feed-failure-text.ts,component,web,19,banking,banking.web.09,todo,
+src/components/bank-feed/use-bank-feed-failure-text.ts,component,web,19,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/use-bank-feed-failure-text.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bank-feed/use-bank-switch-campaign.ts,component,web,66,banking,banking.web.09,todo,
 src/components/bank-feed/use-open-payments-availability.ts,component,web,63,banking,banking.web.09,todo,
 src/components/bank-feed/use-open-payments-connections.ts,component,web,95,banking,banking.web.09,todo,
-src/components/bank-feed/verification-mail.ts,component,web,31,banking,banking.web.09,todo,
+src/components/bank-feed/verification-mail.ts,component,web,31,banking,banking.web.09,todo,copied to apps/web/src/components/bank-feed/verification-mail.ts by banking.web.08 part 1 for its components; the check against the pin and the tests are open
 src/components/bankid/BankIdChallengeQr.tsx,component,web,41,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdChallengeQr.tsx
 src/components/bankid/BankIdChallengeView.tsx,component,web,98,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdChallengeView.tsx
 src/components/bankid/BankIdMark.tsx,component,web,12,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdMark.tsx (next/image becomes a plain img)
@@ -3420,7 +3420,7 @@ src/components/payments/payment-account-choice.ts,component,web,34,banking,banki
 src/components/payments/payment-order-status.ts,component,web,155,banking,banking.web.11,todo,
 src/components/payments/payments-client.ts,component,web,816,banking,banking.web.11,todo,
 src/components/payments/signing-links-client.ts,component,web,180,banking,banking.web.11,todo,
-src/components/payments/signing-method.ts,component,web,31,banking,banking.web.11,todo,
+src/components/payments/signing-method.ts,component,web,31,banking,banking.web.11,todo,copied to apps/web/src/components/payments/signing-method.ts by banking.web.08 part 1; the check against the pin is open
 src/components/pending-operations/ApprovalHoverPreview.tsx,component,web,238,agent,agent.web.07,todo,
 src/components/pending-operations/LinkDocumentsPreview.tsx,component,web,126,agent,agent.web.07,todo,
 src/components/pending-operations/OperationPreview.tsx,component,web,1289,agent,agent.web.03,todo,
@@ -5620,7 +5620,7 @@ src/lib/bank-feed/invites.ts,lib,api,345,banking,banking.api.11,done,ported earl
 src/lib/bank-feed/lease.ts,lib,api,140,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_lease.py
 src/lib/bank-feed/page-arrival.ts,lib,api,58,banking,banking.api.11,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_page_arrival.py
 src/lib/bank-feed/party.ts,lib,api,155,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_party.py
-src/lib/bank-feed/psu-authoriser.ts,lib,api,56,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_psu_authoriser.py; the browser half comes with the Koppla banken dialogs (banking.web.08/.09)
+src/lib/bank-feed/psu-authoriser.ts,lib,api,56,banking,banking.api.11,done,services/api/src/api/transactions/bank_feed_psu_authoriser.py; also web: apps/web/src/lib/bank-feed/psu-authoriser.ts (banking.web.08 part 1)
 src/lib/bank-feed/request-return.ts,lib,api,14,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_request_return.py
 src/lib/bank-feed/return-url.ts,lib,api,53,banking,banking.api.11,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_return_url.py
 src/lib/bank-feed/service.ts,lib,api,1727,banking,banking.api.12,done,"services/api/src/api/transactions/bank_feed_service.py (calls), bank_feed_views.py (answers, selection matching), bank_feed_finalize.py (the finalize RPC)"
@@ -5638,7 +5638,7 @@ src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,api,54,banking,bank
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,api,135,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_bank_sync_persist_result.py
 src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,api,66,banking,banking.api.12,done,services/api/src/api/tests/banking/test_bank_sync_overlap_libs.py
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,api,72,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_sync_hold_message.py and vitest apps/web/src/lib/bank-sync/sync-hold-message.test.ts
-src/lib/bank-sync/aggregator.ts,lib,api,41,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_aggregator.py
+src/lib/bank-sync/aggregator.ts,lib,api,41,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_aggregator.py; also web: apps/web/src/lib/bank-sync/aggregator.ts
 src/lib/bank-sync/bank-search.ts,lib,api,106,banking,banking.api.05,done,ported early by banking.delta.07: apps/web/src/lib/bank-sync/bank-search.ts at the delta pin (browser-only)
 src/lib/bank-sync/books-start.ts,lib,api,130,banking,banking.api.12,done,ported early by banking.api.11: services/api/src/api/transactions/books_start.py
 src/lib/bank-sync/card-hold.ts,lib,api,23,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_card_hold.py

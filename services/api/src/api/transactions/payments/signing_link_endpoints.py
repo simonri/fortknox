@@ -2,6 +2,7 @@
 payments from a link, without a Fortknox login.
 
   GET  /betala/{token}                        the basket
+  GET  /betala/{token}/page                   what the page opens on (the server half of app/betala/[token]/page.tsx)
   POST /betala/{token}/signing                send the payments to the bank and start BankID
   POST /betala/{token}/signing/{id}/poll      where BankID stands; a finalised signing consumes the link
   POST /betala/{token}/signing/{id}/restart   BankID again on payments that wait unsigned at the bank
@@ -24,7 +25,7 @@ from api.companies import trusted_origin
 from api.invoices.service import OperationOutcome
 from api.transactions.bank_feed_invite_route import typed_personal_number
 from api.transactions.endpoints import router
-from api.transactions.payments import order_signing
+from api.transactions.payments import order_signing, order_switched_on
 from api.transactions.payments.order_signing_link_route import SigningLinkRouteContext, with_signing_link_token
 from api.transactions.payments.order_signing_links import (
   consume_payment_signing_link,
@@ -73,6 +74,18 @@ async def get_basket(ctx: SigningLinkRouteContext) -> Response:
   signing stands and the state (ready, in_signing, second_signature, done, changed). Answers for a short while after the
   signing consumed the link, so the last screen can reload."""
   return JSONResponse(jsonable_encoder({"data": await describe_payment_signing_link(ctx.session, ctx.link)}))
+
+
+@router.get("/betala/{token}/page", summary="Get the page of a payment signing link", response_model=None)
+@with_signing_link_token("payment_signing_link.page", stage="follow_up")
+async def get_link_page(ctx: SigningLinkRouteContext) -> Response:
+  """`status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the
+  basket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,
+  whatever the door says. A link that opens nothing is the token routes' 404."""
+  door = await order_switched_on.open_payments_door(ctx.op)
+  if not door["ok"] and not ctx.link["consumed_at"]:
+    return JSONResponse({"data": {"status": "not_switched_on"}})
+  return JSONResponse(jsonable_encoder({"data": {"status": "ok", "link": await describe_payment_signing_link(ctx.session, ctx.link)}}))
 
 
 @router.post("/betala/{token}/signing", summary="Start signing from a payment signing link", response_model=None)

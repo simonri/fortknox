@@ -1,6 +1,7 @@
 """The signatory link's routes (ports of src/app/api/koppla/[token]/**, banking.api.10): the firmatecknare connects the
 bank from a link, without a Fortknox login.
 
+  GET    /koppla/{token}/page                        what the page shows (the server half of app/koppla/[token]/page.tsx)
   GET    /koppla/{token}/banks                       the banks to connect
   GET    /koppla/{token}/banks/{bic}                 one bank
   POST   /koppla/{token}/connections                 start the consent
@@ -16,6 +17,7 @@ bank from a link, without a Fortknox login.
 The token is the authentication (bank_feed_invite_route); the bank calls are the session routes' own service functions.
 """
 
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.responses import Response
 
@@ -23,11 +25,12 @@ from api.common.invariants.uuid import is_uuid
 from api.common.validate import ValidationFailed, validate_body
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
+from api.companies.entity_type import is_entity_type, uses_personnummer_as_org_number
 from api.invoices.service import OperationOutcome
-from api.transactions import bank_feed_request_return, bank_feed_service
+from api.transactions import bank_feed_door, bank_feed_request_return, bank_feed_service
 from api.transactions.bank_feed_endpoints import KeepAlive, answer_outcome, is_bic
 from api.transactions.bank_feed_invite_route import InviteRouteContext, typed_personal_number, with_invite_token
-from api.transactions.bank_feed_invites import consume_invite
+from api.transactions.bank_feed_invites import consume_invite, describe_invite
 from api.transactions.bank_feed_return_url import BANK_CONNECT_SIGNATORY_TARGET
 from api.transactions.bank_feed_schemas import (
   PollConsentSchema,
@@ -48,6 +51,34 @@ def _answer(outcome: OperationOutcome, ctx: InviteRouteContext) -> Response:
 
 def _not_found(ctx: InviteRouteContext) -> Response:
   return _answer(OperationOutcome(ok=False, code="NOT_FOUND"), ctx)
+
+
+@router.get("/koppla/{token}/page", summary="Get the page of a signatory link", response_model=None)
+@with_invite_token("bank_feed.page", stage="open")
+async def get_link_page(ctx: InviteRouteContext) -> Response:
+  """`status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the
+  company, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing
+  is the token routes' 404."""
+  door = await bank_feed_door.open_bank_feed_door(ctx.op)
+  if not door["ok"]:
+    return JSONResponse({"data": {"status": "not_switched_on"}})
+  described = await describe_invite(ctx.session, ctx.invite)
+  entity_type = (await ctx.session.execute(text("SELECT entity_type FROM companies WHERE id = :c"), {"c": ctx.op.company_id})).scalar_one_or_none()
+  replaced = described.replaced
+  return JSONResponse(
+    {
+      "data": {
+        "status": "ok",
+        "company_name": described.company_name,
+        "requester": described.requester,
+        "sole_trader": is_entity_type(entity_type) and uses_personnummer_as_org_number(entity_type),
+        "mode": replaced["kind"] if replaced else "new",
+        "bic": ctx.invite["bic"] if ctx.invite["bic"] is not None else (replaced or {}).get("bic"),
+        "replace": {"connection_id": replaced["connection_id"], "bank_name": replaced["bank_name"]} if replaced else None,
+        "offer_payments": ctx.invite["offer_payments"],
+      }
+    }
+  )
 
 
 @router.get("/koppla/{token}/banks", summary="List the banks to connect from a signatory link", response_model=None)

@@ -1,6 +1,7 @@
 "use client";
 
 import { markPortStub } from "@/lib/port-stub";
+import type { OpenPaymentsBank } from "./open-payments-client";
 
 /**
  * Stub of Accounted's src/components/bank-feed/use-open-payments-availability.ts (banking.web.09), for the bank
@@ -11,8 +12,7 @@ import { markPortStub } from "@/lib/port-stub";
 
 export type OpenPaymentsStatus = "loading" | "available" | "unavailable";
 
-/** A bank Open Payments can reach (banking's open-payments-client.ts names its fields). */
-export type OpenPaymentsBank = Record<string, unknown>;
+export type { OpenPaymentsBank };
 
 export interface OpenPaymentsAvailabilityState {
   status: OpenPaymentsStatus;

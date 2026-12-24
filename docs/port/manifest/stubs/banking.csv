@@ -276,3 +276,6 @@ api.vat.service.vat_period_deadline,vat,banking.api.15,src/lib/vat/filing-record
 api.tax.service.get_agi_payment_due_date,tax,banking.api.15,src/lib/tax/deadline-config.ts:getAgiPaymentDueDate
 api.tax.service.read_agi_payment_period_conflict,tax,banking.api.15,src/lib/deadlines/agi-payable-declaration.ts:readAgiPaymentPeriodConflict
 api.tax.service.AGI_RECEIPT_STATUSES,tax,banking.api.15,"src/lib/deadlines/agi-filed.ts:AGI_RECEIPT_STATUSES (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)"
+web:apps/web/src/components/payments/PaymentOrdersPage.tsx,banking,banking.web.08,src/components/payments/PaymentOrdersPage.tsx:PaymentOrdersPage (throws; the /payments route; banking.web.10)
+web:apps/web/src/components/payments/PaymentSigningLinkPage.tsx,banking,banking.web.08,src/components/payments/PaymentSigningLinkPage.tsx:PaymentSigningLinkPage with SigningLinkPageData of signing-links-client.ts (throws; the /betala/$token route; banking.web.10)
+web:apps/web/src/lib/onboarding-books/ledger.ts,import_export,banking.web.08,"src/lib/onboarding-books/ledger.ts (web copy, whole, for the ledger account names and choices of the bank account rows and the account step)"

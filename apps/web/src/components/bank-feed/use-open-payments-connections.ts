@@ -1,6 +1,8 @@
 "use client";
 
 import { markPortStub } from "@/lib/port-stub";
+import type { BankConnectionStatus } from "@/types";
+import type { ConnectionKind } from "./connection-kind";
 
 /**
  * Stub of Accounted's src/components/bank-feed/use-open-payments-connections.ts (banking.web.09), for the bank
@@ -14,9 +16,9 @@ export interface BankConnectionRow {
   id: string;
   bank_name: string | null;
   provider: string | null;
-  status: string;
+  status: BankConnectionStatus;
   consent_expires: string | null;
-  kind: string;
+  kind: ConnectionKind;
 }
 
 export interface BankConnectionsState {

@@ -7779,6 +7779,34 @@ export type BankReturnResponses = {
   200: unknown;
 };
 
+export type GetLinkPageData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/koppla/{token}/page";
+};
+
+export type GetLinkPageErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetLinkPageError = GetLinkPageErrors[keyof GetLinkPageErrors];
+
+export type GetLinkPageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListLinkBanksData = {
   body?: never;
   path: {
@@ -9397,6 +9425,34 @@ export type GetBasketErrors = {
 export type GetBasketError = GetBasketErrors[keyof GetBasketErrors];
 
 export type GetBasketResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetLinkPage2Data = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/betala/{token}/page";
+};
+
+export type GetLinkPage2Errors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetLinkPage2Error = GetLinkPage2Errors[keyof GetLinkPage2Errors];
+
+export type GetLinkPage2Responses = {
   /**
    * Successful Response
    */

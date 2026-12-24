@@ -1,23 +1,17 @@
 "use client";
 
+// Port of Accounted's src/components/bank-feed/use-bank-connect-flow.ts (banking.web.09), copied ahead by banking.web.08 for the Koppla banken flow.
 import { useCallback, useState } from "react";
+import type {
+  BankConnectReturnSurface,
+  BankConnectReturnTarget,
+} from "@/lib/bank-feed/return-url";
+import type { OpenFlowOptions } from "./connect-flow-reducer";
+import type { FlowMode } from "./flow-steps";
 
-/**
- * Port of Accounted's src/components/bank-feed/use-bank-connect-flow.ts (banking.web.09), ported ahead by
- * tenancy.delta.05 for the bank settings section (BankingSettingsContent): the hook is plain state. The flow-mode and
- * return-target types it names live in banking's unported flow-steps.ts, connect-flow-reducer.ts and
- * lib/bank-feed/return-url.ts and are written here as their string shapes until banking ports them.
- * Row: docs/port/manifest/stubs/tenancy.csv.
- */
-
-type FlowMode = string;
-type BankConnectReturnSurface = string;
-type BankConnectReturnTarget = string;
-
-export interface BankConnectOptions {
+export interface BankConnectOptions extends OpenFlowOptions {
   /** Shown on the switch intro: "Gör det senast {date}" (ISO date). */
   deadline?: string | null;
-  [option: string]: unknown;
 }
 
 export interface BankConnectSession {
@@ -27,7 +21,9 @@ export interface BankConnectSession {
   options: BankConnectOptions;
   /**
    * The entry point this flow belongs to: where a bank's own page sends the
-   * browser back. Null when the surface has no page of its own.
+   * browser back. Null when the surface has no page of its own. The signatory
+   * page (app/koppla/[token]) is its own target, built from the link's token
+   * by the token routes.
    */
   returnTo: BankConnectReturnTarget | null;
 }

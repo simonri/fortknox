@@ -17,7 +17,7 @@ from api.tests.banking.bank_feed_fakes import SIGNER_HEADERS, AsyncSpy, anonymou
 from api.tests.banking.conftest import insert_cash_account
 from api.tests.banking.payment_order_seed import insert_order, insert_signing
 from api.transactions.bank_feed_invites import generate_invite_token
-from api.transactions.payments import order_signing, order_signing_link_route
+from api.transactions.payments import order_signing, order_signing_link_route, order_switched_on
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -322,3 +322,36 @@ class TestNordeaCorporateNetbankLogonId:
   async def test_answers_400_for_a_logon_id_that_is_not_text(self, world: World, signing: dict[str, AsyncSpy]) -> None:
     assert (await world.start(await world.link(), psu_authoriser_id=42)).status_code == 400
     assert signing["start_payment_signing"].calls == []
+
+
+class TestThePageOfTheLink:
+  """The server half of src/app/betala/[token]/page.tsx, which no Accounted test covered."""
+
+  @pytest.fixture(autouse=True)
+  def door(self, monkeypatch: pytest.MonkeyPatch) -> AsyncSpy:
+    door = AsyncSpy({"ok": True, "provider": object()})
+    monkeypatch.setattr(order_switched_on, "open_payments_door", door)
+    return door
+
+  async def test_answers_the_basket_the_read_route_answers(self, world: World) -> None:
+    token = await world.link()
+    page = (await world.client.get(f"/betala/{token}/page")).json()["data"]
+    assert page["status"] == "ok"
+    assert page["link"]["company_name"] == "Bolaget AB"
+    assert page["link"] == (await world.client.get(f"/betala/{token}")).json()["data"]
+
+  async def test_says_when_the_company_may_not_pay_through_the_bank(self, world: World, door: AsyncSpy) -> None:
+    door.answer = {"ok": False, "reason": "subscription"}
+    res = await world.client.get(f"/betala/{await world.link()}/page")
+    assert res.status_code == 200
+    assert res.json() == {"data": {"status": "not_switched_on"}}
+
+  async def test_a_link_its_signing_just_consumed_opens_whatever_the_door_says(self, world: World, door: AsyncSpy) -> None:
+    door.answer = {"ok": False, "reason": "subscription"}
+    token = await world.link(consumed_at=datetime.now(UTC) - timedelta(minutes=1))
+    assert (await world.client.get(f"/betala/{token}/page")).json()["data"]["status"] == "ok"
+
+  async def test_answers_404_for_an_unknown_and_a_long_consumed_link(self, world: World) -> None:
+    assert (await world.client.get(f"/betala/{'y' * 43}/page")).status_code == 404
+    token = await world.link(consumed_at=datetime.now(UTC) - timedelta(days=1))
+    assert (await world.client.get(f"/betala/{token}/page")).status_code == 404

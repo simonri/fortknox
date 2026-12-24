@@ -12182,6 +12182,47 @@
         }
       }
     },
+    "/koppla/{token}/page": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the page of a signatory link",
+        "description": "`status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the\ncompany, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing\nis the token routes' 404.",
+        "operationId": "get_link_page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/koppla/{token}/banks": {
       "get": {
         "tags": [
@@ -14782,6 +14823,47 @@
         "summary": "Get the basket of a payment signing link",
         "description": "Who asked and for which company, the note, each payment, the bank and account paying, the total, where the link's\nsigning stands and the state (ready, in_signing, second_signature, done, changed). Answers for a short while after the\nsigning consumed the link, so the last screen can reload.",
         "operationId": "get_basket",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/page": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the page of a payment signing link",
+        "description": "`status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the\nbasket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,\nwhatever the door says. A link that opens nothing is the token routes' 404.",
+        "operationId": "get_link_page",
         "parameters": [
           {
             "name": "token",
