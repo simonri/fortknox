@@ -849,3 +849,7 @@ files,src/lib/expenses/learned-account.ts,done,"apps/web/src/lib/expenses/learne
 files,src/lib/expenses/__tests__/learned-account.test.ts,done,apps/web/src/lib/expenses/learned-account.test.ts (vitest); cases 6/6
 tests,src/lib/expenses/__tests__/learned-account.test.ts,done,apps/web/src/lib/expenses/learned-account.test.ts (vitest); cases 6/6
 stubs,web:apps/web/src/lib/receipt-hunt/company-portals.ts,done,ported: apps/web/src/lib/receipt-hunt/company-portals.ts holds the browser half (normalizePortalUrl); the rest is api.expenses.receipt_hunt.company_portals (purchasing.api.08)
+files,src/lib/supplier-invoices/attest-notify.ts,done,services/api/src/api/supplier_invoices/attest_notify.py; subscribed in api.events.registry (attest-notify)
+files,src/lib/supplier-invoices/__tests__/attest-notify.test.ts,done,ported: services/api/src/api/tests/purchasing/test_attest_notify_lib.py; cases 6/7 (the case for a database without the queue's table has no counterpart: the table always exists)
+tests,src/lib/supplier-invoices/__tests__/attest-notify.test.ts,done,ported: services/api/src/api/tests/purchasing/test_attest_notify_lib.py; cases 6/7 (the case for a database without the queue's table has no counterpart: the table always exists)
+chunks,purchasing.api.08,done,all 24 file rows closed (most ported early by the purchasing deltas and purchasing.api.07); no new stubs

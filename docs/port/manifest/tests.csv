@@ -4568,7 +4568,7 @@ src/lib/supplier-invoices/__tests__/attest-decision-notify.test.ts,test,purchasi
 src/lib/supplier-invoices/__tests__/attest-hold.test.ts,test,purchasing,4,79,done,ported early by purchasing.delta.03: cases 4/4 services/api/src/api/tests/purchasing/test_attest_hold_lib.py
 src/lib/supplier-invoices/__tests__/attest-mail-plan.test.ts,test,purchasing,13,214,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_plan_lib.py; cases 13/13
 src/lib/supplier-invoices/__tests__/attest-mail-run.test.ts,test,purchasing,24,544,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_mail_run_lib.py; cases 22/24 (the two schema_missing cases have no counterpart: the tables always exist)
-src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,purchasing,7,150,todo,
+src/lib/supplier-invoices/__tests__/attest-notify.test.ts,test,purchasing,7,150,done,ported: services/api/src/api/tests/purchasing/test_attest_notify_lib.py; cases 6/7 (the case for a database without the queue's table has no counterpart: the table always exists)
 src/lib/supplier-invoices/__tests__/attest-policy.test.ts,test,purchasing,32,363,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_attest_policy_lib.py; cases 32/32
 src/lib/supplier-invoices/__tests__/attest-queues.test.ts,test,purchasing,18,364,todo,
 src/lib/supplier-invoices/__tests__/attest-service.test.ts,test,purchasing,33,570,done,ported early by purchasing.api.07: services/api/src/api/tests/purchasing/test_attest_service_lib.py; cases 33/33

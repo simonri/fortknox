@@ -15,6 +15,7 @@ from api.events.handlers.company_deleted_bank_feed import DELETED_COMPANY_BANK_F
 from api.events.handlers.document_read import register_document_read_handler
 from api.events.handlers.event_log import register_event_log_handler
 from api.events.outbox import install_event_outbox
+from api.supplier_invoices.attest_notify import ATTEST_NOTIFY_CONSUMER
 from api.webhooks.handler import register_webhook_handler
 
 _done = False
@@ -26,10 +27,10 @@ def register_all() -> None:
     return
   _done = True
   # Accounted's order in lib/composition/event-consumers.ts (EVENT_CONSUMERS): supplier-invoice retro match, unlearn on
-  # reversal, accrual origin reversal, event log, document read, the arrival consumers, the agent feedback relay, the
-  # deleted company's bank feeds, webhooks.
+  # reversal, accrual origin reversal, attest notify, event log, document read, the arrival consumers, the agent feedback
+  # relay, the deleted company's bank feeds, webhooks.
   register_supplier_invoice_handler(event_bus)
-  subscribe_event_consumers([UNLEARN_ON_REVERSAL_CONSUMER, ACCRUAL_ORIGIN_REVERSAL_CONSUMER], event_bus)
+  subscribe_event_consumers([UNLEARN_ON_REVERSAL_CONSUMER, ACCRUAL_ORIGIN_REVERSAL_CONSUMER, ATTEST_NOTIFY_CONSUMER], event_bus)
   register_event_log_handler(event_bus)
   register_document_read_handler(event_bus)
   subscribe_event_consumers(

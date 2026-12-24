@@ -20,7 +20,6 @@ FIXTURE: dict[str, list[str]] = json.loads((Path(__file__).parent / "subscriptio
 
 PENDING_CONSUMERS: dict[str, str] = {
   "tax-account-row-follows-correction": "skatteverket.api.07",
-  "attest-notify": "purchasing.api.08",
   "suggestion-detectors": "agent.api.27",
   "ext:stripe": "webshops.api.02",
   "ext:whatsapp-inbox": "channels.api.02",
