@@ -36,8 +36,7 @@ def _sum(values: Sequence[float]) -> float:
 
 
 def self_billed_sale_amounts(items: Sequence[Mapping[str, Any]], default_rate: Any, stated_vat: Sequence[Mapping[str, Any]] | None = None) -> SelfBilledAmounts:
-  # Rounded here too until invoicing.delta.07 brings compute_line_net to the whole-öre net of a line without a discount.
-  nets = [round_ore_double(compute_line_net(item["quantity"], item["unit_price"])) for item in items]
+  nets = [compute_line_net(item["quantity"], item["unit_price"]) for item in items]
   rates = [item["vat_rate"] if item.get("vat_rate") is not None else default_rate for item in items]
   allocated = allocate_document_vat(
     [{"lineTotal": net, "rate": to_double(rate) / 100} for net, rate in zip(nets, rates, strict=True)],

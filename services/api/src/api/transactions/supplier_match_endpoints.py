@@ -25,6 +25,7 @@ from api.bookkeeping import chart_vat_treatments, engine
 from api.bookkeeping import supplier_bank_match_entry as bank_match
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
 from api.bookkeeping.invoice_entries import bank_booking_context
+from api.bookkeeping.ledger_carried_sek import carried_sek_of
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
@@ -36,6 +37,7 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import ZodModel, zod_output
+from api.currency import riksbanken
 from api.dimensions.resolver import coerce_dimensions_bag
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceMatchConfirmed, event
@@ -62,6 +64,20 @@ def _valid_uuid(value: str | None) -> bool:
   except ValidationError:
     return False
   return True
+
+
+async def _supplier_bank_match_fx(
+  session: AsyncSession, company_id: Any, invoice: dict[str, Any], transaction: dict[str, Any], *, dry_run: bool = False
+) -> dict[str, Any]:
+  """supplierBankMatchFx (book-supplier-bank-match.ts): what the plan of a foreign invoice reads beside the row, the
+  payment-day rate on a cross-currency row and the SEK 2440 carries. A dry run leaves the rate cache alone."""
+  rate = None
+  if transaction["currency"] != invoice["currency"]:
+    rate = await riksbanken.fetch_exchange_rate(invoice["currency"], transaction["date"], None if dry_run else session)
+  return {
+    "paymentRate": rate["rate"] if rate and rate["rate"] > 0 else None,
+    "carriedSek": await carried_sek_of(session, company_id, "supplier", invoice),
+  }
 
 
 def _db_number(value: Any) -> Any:
@@ -137,7 +153,8 @@ async def match_supplier_invoice_preview(request: Request, ctx: RouteContext, tr
   payment_account = await resolve_settlement_account(ctx.session, ctx.company_id, transaction["cash_account_id"], log)
   si_already_booked = bool(invoice.get("registration_journal_entry_id"))
 
-  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method})
+  fx = await _supplier_bank_match_fx(ctx.session, ctx.company_id, invoice, transaction, dry_run=True)
+  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method, **fx})
   if not planned["ok"]:
     return error_response_from_code(planned["code"], log, request_id=ctx.request_id, details=planned["details"])
   plan = planned["plan"]
@@ -227,7 +244,8 @@ async def match_supplier_invoice(request: Request, ctx: RouteContext, transactio
   payment_account = await resolve_settlement_account(session, company_id, transaction["cash_account_id"], tx_log)
 
   # The one payment plan, refused here BEFORE any verifikat so a doomed match never burns a voucher number.
-  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method})
+  fx = await _supplier_bank_match_fx(session, company_id, invoice, transaction)
+  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method, **fx})
   if not planned["ok"]:
     return error_response_from_code(planned["code"], tx_log, request_id=request_id, details=planned["details"])
   plan = planned["plan"]

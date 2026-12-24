@@ -1,21 +1,20 @@
 """Re-record the invoicing.api.03 parity fixtures from Accounted (PLAN §6.2).
 
   docs/port/tools/parity/setup.sh                              # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_invoicing_api03.py  # writes the four fixtures below
+  python3 -I docs/port/tools/parity/record_invoicing_api03.py  # writes the fixtures below
 
 | Fixture (under invoicing/)                     | TS                                                                      | Python                                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | plan_supplier_bank_match.expected.json.gz      | src/lib/invoices/apply-supplier-payment.ts#planSupplierBankMatch        | api.invoices.apply_supplier_payment.plan_supplier_bank_match        |
 | batch_allocation_preview.expected.json.gz      | src/lib/invoices/batch-allocation-preview.ts#buildBatchAllocationPreview | api.invoices.batch_allocation_preview.build_batch_allocation_preview |
-| invoice_payment_backfill.expected.json.gz      | src/lib/invoices/backfill-invoice-payment-rows.ts#planInvoicePaymentBackfill | api.invoices.backfill_invoice_payment_rows.plan_invoice_payment_backfill |
-| settlement_sek_from_lines.expected.json.gz     | src/lib/invoices/backfill-invoice-payment-rows.ts#settlementSekFromLines | api.invoices.backfill_invoice_payment_rows.settlement_sek_from_lines |
 
 The bank matches are seeded around the bands the plan draws: exact, short and over payments by öre, by just under and
 exactly one krona and by fees up to and past RESIDUAL_MAX_AMOUNT, part-paid invoices with and without a stored
 remaining, SEK and foreign invoices with and without a booking rate, SEK and foreign bank rows with and without
-amount_sek, booked and never-booked invoices under both accounting methods. The batches mix allocation orders,
+amount_sek, booked and never-booked invoices under both accounting methods, with and without the payment-day rate and
+what 244x carries. The batches mix allocation orders,
 öre and krona residuals, cross-currency rows with usable and unusable rates, missing invoice rows, totals off by more
-than the RPC's tolerance and mixed or empty batches (recorded as the throw). The backfill plans cover every skip reason.
+than the RPC's tolerance and mixed or empty batches (recorded as the throw).
 """
 
 import json
@@ -111,73 +110,35 @@ def batch(rng: random.Random, k: int) -> list[object]:
   ]
 
 
-def backfill(rng: random.Random) -> list[object]:
-  paid = rng.choice([12500, 5000, 1000, 0, None, 9999.995, -10, 0.004])
-  currency = rng.choice(["SEK", "SEK", None, "EUR"])
-  rate = rng.choice([None, 11.5, 0]) if currency == "EUR" else None
-  invoice = {
-    "id": "inv-1",
-    "company_id": "co-1",
-    "user_id": "user-1",
-    "invoice_number": "001",
-    "status": rng.choice(["paid", "partially_paid", "sent", "paid"]),
-    "document_type": rng.choice(["invoice", None, "invoice", "proforma"]),
-    "currency": currency,
-    "exchange_rate": rate,
-    "paid_amount": paid,
-    "paid_at": "2026-08-28T12:00:00+00:00",
-  }
-  base_sek = (paid or 0) * (rate or 1)
-  vouchers = []
-  for j in range(rng.choice([0, 1, 1, 1, 2, 3])):
-    voucher: dict[str, object] = {
-      "id": f"je-{j}",
-      "source_id": rng.choice(["inv-1", "inv-1", "inv-1", "inv-2", None]),
-      "source_type": rng.choice(["invoice_paid", "invoice_cash_payment", "invoice_created"]),
-      "status": rng.choice(["posted", "posted", "reversed", "draft"]),
-      "entry_date": rng.choice(["2026-08-28", "2025-12-30", "2026-01-01"]),
-    }
-    choice = rng.random()
-    if choice < 0.8:
-      voucher["settlement_sek"] = round(base_sek + rng.choice([0, 0, 0.4, -0.5, 0.51, -0.51, 100, base_sek * 0.009, base_sek * 0.011]), 2)
-    elif choice < 0.9:
-      voucher["settlement_sek"] = None
-    vouchers.append(voucher)
-  count = rng.choice([0, 0, 0, 1, 2])
-  existing = {"count": count, "sum": 0 if count == 0 else rng.choice([paid or 0, (paid or 0) - 0.004, (paid or 0) - 100, (paid or 0) + 1])}
-  return [invoice, vouchers, existing]
-
-
-def lines(rng: random.Random) -> list[object]:
-  accounts = ["1510", "1930", "1931", "1686", "1513", "3001", "2611", "3740", "19", "1510 "]
-  out = []
-  for _ in range(rng.choice([0, 1, 2, 3, 4])):
-    amount = rng.choice([12500, 0.4, 1250, 17500, 0, 0.1, 0.2]) if rng.random() < 0.6 else rng.randint(1, 10_000_000) / 100
-    debit = rng.random() < 0.5
-    out.append(
-      {
-        "account_number": rng.choice(accounts),
-        "debit_amount": amount if debit else rng.choice([0, None]),
-        "credit_amount": rng.choice([0, None]) if debit else amount,
-      }
-    )
-  return [out]
+def with_ledger_facts(rng: random.Random, args: list[object]) -> list[object]:
+  """The payment-day rate and what 244x carries, on half of the cases: near the booking rate, near what a cross-currency
+  row states, and off. Drawn from a generator of its own, so the batches below keep their seeds."""
+  params = args[0]
+  assert isinstance(params, dict)
+  if rng.random() < 0.5:
+    return args
+  invoice, transaction = params["invoice"], params["transaction"]
+  remaining = invoice["remaining_amount"] if invoice["remaining_amount"] is not None else invoice["total"] - (invoice["paid_amount"] or 0)
+  sek = -transaction["amount"] if transaction["currency"] == "SEK" else abs(transaction["amount_sek"] or 0)
+  implied = sek / remaining if remaining > 0 and sek else 11
+  rate = rng.choice([None, 0, 10.9455, round(implied, 4), round(implied * 1.015, 4), round(implied * 0.93, 4), round(implied * 1.4, 4)])
+  carried = rng.choice([None, round(remaining * (invoice["exchange_rate"] or 11), 2), round(remaining * 11, 2) + 0.01, round(remaining * 10.5, 2), 0])
+  return [{**params, "paymentRate": rate, "carriedSek": carried}]
 
 
 def record(module: str, export: str, cases: list[list[object]], out_name: str) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / f"{out_name}.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(OUT / f"{out_name}.expected.json.gz")], check=True)
+    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(OUT / f"{out_name}.expected.json.gz"), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:
   rng = random.Random(SEED)
+  facts = random.Random(SEED + 1)
   OUT.mkdir(exist_ok=True)
-  record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [supplier_match(rng) for _ in range(4000)], "plan_supplier_bank_match")
+  record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [with_ledger_facts(facts, supplier_match(rng)) for _ in range(4000)], "plan_supplier_bank_match")
   record("src/lib/invoices/batch-allocation-preview.ts", "buildBatchAllocationPreview", [batch(rng, k) for k in range(2000)], "batch_allocation_preview")
-  record("src/lib/invoices/backfill-invoice-payment-rows.ts", "planInvoicePaymentBackfill", [backfill(rng) for _ in range(2000)], "invoice_payment_backfill")
-  record("src/lib/invoices/backfill-invoice-payment-rows.ts", "settlementSekFromLines", [lines(rng) for _ in range(1500)], "settlement_sek_from_lines")
 
 
 if __name__ == "__main__":

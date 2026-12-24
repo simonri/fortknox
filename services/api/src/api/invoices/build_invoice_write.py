@@ -25,13 +25,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.accruals_accounts import DEFAULT_DEFERRED_REVENUE_ACCOUNT
 from api.common.zod import js_trim
 from api.currency import riksbanken
+from api.currency.currency_utils import sek_of_foreign
 from api.customers.protect_personal_number import reveal_stored_customer_personal_number
 from api.invoices.delivery_address import normalize_delivery_address
-from api.invoices.line_amounts import compute_line_net
-from api.invoices.rot_rut_rules import compute_deduction, compute_invoice_deduction_total, validate_invoice
+from api.invoices.line_amounts import compute_line_net, compute_line_vat
+from api.invoices.rot_rut_rules import compute_invoice_deduction_total, compute_line_deductions, validate_invoice
 from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX
 from api.invoices.vat_rules import derive_invoice_vat_header, explain_vat_treatment, resolve_invoice_vat_rules
-from api.money import js_math_round, to_double
+from api.money import js_math_round, round_ore_double, to_double
 from api.salary import service as salary_service
 from api.vat import service as vat_service
 
@@ -132,11 +133,13 @@ async def build_invoice_write_data(
     if (method or "accrual") != "accrual":
       return _fail("INVOICE_CREATE_ACCRUAL_INVALID", {"reason": "accounting_method"})
 
-  # Free-text rows carry no amounts. Line totals are net of any per-line discount.
+  # Free-text rows carry no amounts. Line totals are net of any per-line discount, each already in öre; the header sums
+  # are rounded so float addition cannot leave a fraction of an öre.
   subtotal = 0.0
   for item in items:
     if item.get("line_type") != "text":
       subtotal = subtotal + compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent"))
+  subtotal = round_ore_double(subtotal)
 
   vat_amount = 0.0
   if document_type != "delivery_note":
@@ -150,8 +153,8 @@ async def build_invoice_write_data(
       if item.get("revenue_account") and is_balance_sheet_account(item["revenue_account"]) and rate > 0:
         return _fail("INVOICE_CREATE_POSTING_ACCOUNT_VAT_CONFLICT", {"account": item["revenue_account"], "vatRate": rate})
       line_total = compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent"))
-      vat_amount += _r2(line_total * rate / 100)
-  total = 0 if document_type == "delivery_note" else subtotal + vat_amount
+      vat_amount = round_ore_double(vat_amount + compute_line_vat(line_total, rate))
+  total = 0 if document_type == "delivery_note" else round_ore_double(subtotal + vat_amount)
 
   # Posting-account overrides must be real, active class 1-3 accounts of this company.
   override_accounts = list(dict.fromkeys(item["revenue_account"] for item in items if item.get("revenue_account")))
@@ -196,6 +199,7 @@ async def build_invoice_write_data(
 
   # ROT/RUT-avdrag, computed server-side; only real invoices carry a deduction model.
   deduction_total = 0.0
+  line_deductions: list[float] = []
   pn_encrypted: str | None = None
   pn_last4: str | None = None
   if document_type == "invoice":
@@ -243,7 +247,9 @@ async def build_invoice_write_data(
     if validation.errors:
       return _fail("INVOICE_CREATE_ROT_RUT_VALIDATION", {"errors": validation.errors, "warnings": validation.warnings})
 
-    deduction_total = compute_invoice_deduction_total(validate_input)
+    # SEK: whole kronor per claim, the amount Skatteverket pays; header and rows come from the same amounts.
+    deduction_total = compute_invoice_deduction_total(validate_input, input_["currency"])
+    line_deductions = compute_line_deductions(validate_input, input_["currency"])
     if keep_stored and existing_personnummer:
       pn_encrypted = existing_personnummer["encrypted"]
       pn_last4 = existing_personnummer.get("last4")
@@ -274,9 +280,9 @@ async def build_invoice_write_data(
     if rate_data:
       exchange_rate = to_double(rate_data["rate"])
       exchange_rate_date = rate_data["date"]
-      subtotal_sek = to_double(riksbanken.convert_to_sek(subtotal, exchange_rate))
-      vat_amount_sek = to_double(riksbanken.convert_to_sek(vat_amount, exchange_rate))
-      total_sek = to_double(riksbanken.convert_to_sek(total, exchange_rate))
+      subtotal_sek = to_double(sek_of_foreign(subtotal, exchange_rate))
+      vat_amount_sek = to_double(sek_of_foreign(vat_amount, exchange_rate))
+      total_sek = to_double(sek_of_foreign(total, exchange_rate))
   else:
     subtotal_sek = _r2(subtotal)
     vat_amount_sek = _r2(vat_amount)
@@ -301,7 +307,7 @@ async def build_invoice_write_data(
     "vat_amount_sek": None if is_delivery_note else vat_amount_sek,
     "total": total,
     "total_sek": None if is_delivery_note else total_sek,
-    "remaining_amount": total - deduction_total if document_type == "invoice" else 0,
+    "remaining_amount": round_ore_double(total - deduction_total) if document_type == "invoice" else 0,
     "vat_treatment": vat_header["vat_treatment"],
     "vat_rate": 0 if is_delivery_note else (None if is_mixed else (unique_rates[0] if unique_rates else vat_rules.rate)),
     "moms_ruta": vat_header["moms_ruta"],
@@ -362,22 +368,9 @@ async def build_invoice_write_data(
     rate = item_rate(item)
     discount = item.get("discount_percent") if item.get("discount_percent") is not None else 0
     line_total = compute_line_net(item.get("quantity"), item.get("unit_price"), discount)
-    item_vat = 0 if is_delivery_note else _r2(line_total * rate / 100)
+    item_vat = 0 if is_delivery_note else compute_line_vat(line_total, rate)
     deduction_type = item.get("deduction_type") if document_type == "invoice" else None
-    deduction_amount = (
-      compute_deduction(
-        {
-          "unit_price": item.get("unit_price"),
-          "quantity": item.get("quantity"),
-          "discount_percent": discount,
-          "deduction_type": deduction_type,
-          "work_type": item.get("work_type"),
-          "vat_rate": rate,
-        }
-      )
-      if deduction_type
-      else 0
-    )
+    deduction_amount = line_deductions[index] if deduction_type else 0
     is_invoice = document_type == "invoice"
 
     def claim(key: str, invoice_key: str, item: dict[str, Any] = item, deduction_type: Any = deduction_type, is_invoice: bool = is_invoice) -> Any:

@@ -31,7 +31,7 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
 import {
   getInvoiceMatchTargetState,
   getSupplierInvoiceMatchTargetState,
-} from "@/lib/invoices/matchable-statuses";
+} from "@/lib/bookkeeping/matchable-statuses";
 import { useAccounts } from "@/lib/reference-data/hooks";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import {

@@ -645,10 +645,11 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/apply-supplier-payment.ts planSupplierBankMatch: the whole payment plan of matching one bank row
   (`args.transaction` {amount (negative), currency, amount_sek?}) to one supplier invoice (`args.invoice` {total,
   paid_amount?, remaining_amount?, currency, exchange_rate?, registration_journal_entry_id?}) under
-  `args.accountingMethod`: the 6570 bank fee split, the overshoot guard, öresavrundning (3740), the SEK and
+  `args.accountingMethod`, `args.paymentRate` and `args.carriedSek` (both optional): the 6570 bank fee split, the
+  cross-currency band, the overshoot guard, öresavrundning (3740), the SEK and
   kursdifferens resolution and the kontantmetoden refusals. {ok: true, plan: {newPaidAmount, newRemaining, isFullyPaid,
   newStatus, oreSettled, settledAmount, bankFeeSek, booking}} (booking {kind: 'cash', settledBankSek?, bankFeeSek} |
-  {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek}) or {ok: false, code:
+  {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek, apInInvoiceCurrency?}) or {ok: false, code:
   'MATCH_SI_AMOUNT_EXCEEDS_REMAINING' | 'SI_FX_RATE_MISSING' | 'MATCH_SI_CASH_FX_UNSUPPORTED' |
   'SI_CASH_PARTIAL_UNSUPPORTED', details}. Ported by invoicing.api.03 (api.invoices.apply_supplier_payment)."""
   from api.invoices.apply_supplier_payment import plan_supplier_bank_match as impl

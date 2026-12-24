@@ -17,6 +17,7 @@ against the same Accounted commit reproduces the file byte for byte.
 """
 
 import json
+import os
 import random
 import subprocess
 import tempfile
@@ -204,7 +205,9 @@ def main() -> None:
     inputs = Path(tmp) / "build_invoice_write.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": case(rng, i)} for i in range(4000)]}))
     out = OUT / "build_invoice_write.expected.json.gz"
-    subprocess.run(["node", str(RUN), "parity:invoicing_build_invoice_write_oracle.ts", "build", str(inputs), "--out", str(out)], check=True)
+    # personnummer.ts seals with its dev key only against a local Supabase.
+    env = {**os.environ, "NEXT_PUBLIC_SUPABASE_URL": "http://localhost:54321"}
+    subprocess.run(["node", str(RUN), "parity:invoicing_build_invoice_write_oracle.ts", "build", str(inputs), "--out", str(out)], check=True, env=env)
 
 
 if __name__ == "__main__":

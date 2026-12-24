@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/payment-qr.test.ts (33 cases): ONE payment QR code per invoice
+"""Port of src/lib/invoices/__tests__/payment-qr.test.ts (40 cases): ONE payment QR code per invoice
 (api.invoices.payment_qr, ported early by invoicing.api.01), which code an invoice prints for each QR mode, the amount
 it encodes, and the stable reason code when it prints none. Pure: the purchasing luhn and VAT country helpers are the
 conftest's owner fakes while they are stubs.
@@ -108,8 +108,17 @@ class TestResolveInvoicePaymentQrAuto:
   def test_falls_back_to_the_bank_app_code_for_a_private_customer_when_swish_is_hidden(self) -> None:
     assert resolve(customer=PRIVATE, company_={"invoice_show_swish": False}).kind == "bank_app"
 
-  def test_falls_back_to_swish_for_a_business_without_a_giro(self) -> None:
+  def test_falls_back_to_swish_for_a_business_without_a_giro_or_a_bank_account(self) -> None:
     assert resolve(company_={"bankgiro": None}).kind == "swish"
+
+  def test_never_gives_a_company_with_only_a_bank_account_the_bank_app_code(self) -> None:
+    only_bank_account = {"bankgiro": None, "swish": None, "clearing_number": "6000", "account_number": "658159712"}
+    assert resolve(company_=only_bank_account) == none("auto", "bank_account_only")
+    assert resolve(company_=only_bank_account, customer=PRIVATE) == none("auto", "bank_account_only")
+    # Swish prints instead, for a business and a private person alike; then the payment link.
+    assert resolve(company_={**only_bank_account, "swish": "1234567890"}).kind == "swish"
+    assert resolve(company_={**only_bank_account, "swish": "1234567890"}, customer=PRIVATE).kind == "swish"
+    matches(resolve(company_=only_bank_account, invoice_={"payment_link_url": LINK}), kind="payment_link", payload=LINK)
 
   def test_treats_a_missing_customer_as_a_business(self) -> None:
     assert resolve(customer=None).kind == "bank_app"
@@ -118,7 +127,7 @@ class TestResolveInvoicePaymentQrAuto:
     assert resolve(invoice_={"currency": "EUR"}) == none("auto", "currency_not_sek")
     matches(resolve(invoice_={"currency": "EUR", "payment_link_url": LINK}), kind="payment_link", payload=LINK)
 
-  def test_prints_none_with_the_bank_app_reason_when_no_giro_no_swish_and_no_link_can_print(self) -> None:
+  def test_prints_none_with_the_bank_app_reason_when_no_giro_no_bank_account_no_swish_and_no_link_can_print(self) -> None:
     assert resolve(company_={"bankgiro": None, "swish": None}) == none("auto", "no_printed_giro")
 
   def test_reaches_the_link_last_bank_app_and_swish_win_when_they_are_usable(self) -> None:
@@ -182,6 +191,9 @@ class TestResolveInvoicePaymentQrAnExplicitModeNeverFallsBack:
     matches(bank_app({"bankgiro": None}), kind=None, reason="no_printed_giro")
     assert bank_app({"invoice_show_bankgiro": False}).reason == "no_printed_giro"
     assert bank_app({"bankgiro": "5050-1056"}).reason == "invalid_giro"
+    # A printed giro with a wrong check digit is not routed around to the bank account.
+    assert bank_app({"bankgiro": "5050-1056", "clearing_number": "6000", "account_number": "658159712"}).reason == "invalid_giro"
+    matches(bank_app({"bankgiro": None, "clearing_number": "6000", "account_number": "658159712"}), kind=None, reason="bank_account_only")
     assert bank_app({"org_number": None}).reason == "no_org_number"
     assert bank_app({}, invoice_number=None, status="draft").reason == "no_invoice_number"
     assert bank_app({}, currency="USD").reason == "currency_not_sek"
@@ -191,6 +203,15 @@ class TestResolveInvoicePaymentQrAnExplicitModeNeverFallsBack:
     qr = resolve(invoice_=with_mode("bank_app"), company_={"invoice_show_bankgiro": False, "plusgiro": "123456-6"})
     assert qr.kind == "bank_app"
     assert json.loads(qr.payload or "")["pt"] == "PG"
+
+  def test_bank_app_pays_to_the_giro_beside_a_bank_account_and_prints_none_for_the_account_alone(self) -> None:
+    def qr(**overrides: Any) -> ResolvedInvoicePaymentQr:
+      return resolve(invoice_=with_mode("bank_app"), company_={"clearing_number": "8169-5", "account_number": "9139876057", **overrides})
+
+    payload = json.loads(qr().payload or "")
+    assert (payload["pt"], payload["acc"]) == ("BG", "5050-1055")
+    assert qr(bankgiro=None) == none("bank_app", "bank_account_only")
+    assert qr(invoice_show_bankgiro=False) == none("bank_app", "bank_account_only")
 
   def test_payment_link_prints_the_link_or_none_without_one(self) -> None:
     matches(resolve(invoice_=with_mode("payment_link", payment_link_url=LINK)), kind="payment_link", payload=LINK, caption="Skanna för att betala online")
@@ -251,3 +272,24 @@ class TestDescribeInvoicePaymentQr:
   def test_names_the_kind_or_none_with_the_reason(self) -> None:
     assert describe_invoice_payment_qr(resolve()) == "bank_app"
     assert describe_invoice_payment_qr(resolve(invoice_=with_mode("none"))) == "none:mode_none"
+
+
+class TestAutogiroInvoicesPrintNoCode:
+  AUTOGIRO = {"autogiro_payer_number": "556677"}
+
+  @pytest.mark.parametrize("mode", ["auto", "bank_app", "swish", "payment_link"])
+  def test_none_with_the_autogiro_reason_whatever_the_mode(self, mode: str) -> None:
+    assert resolve(invoice_=with_mode(mode, **self.AUTOGIRO, payment_link_url=LINK)) == none(mode, "autogiro")
+
+  def test_a_private_customer_gets_no_swish_code_either(self) -> None:
+    matches(resolve(invoice_=self.AUTOGIRO, customer=PRIVATE), kind=None, reason="autogiro")
+
+  def test_keeps_the_more_basic_reasons_first_mode_none_then_not_a_payment_request(self) -> None:
+    assert resolve(invoice_=with_mode("none", **self.AUTOGIRO)).reason == "mode_none"
+    assert resolve(invoice_={**self.AUTOGIRO, "status": "paid", "paid_amount": 12500, "remaining_amount": 0}).reason == "not_payable"
+
+  def test_says_so_in_the_log_form(self) -> None:
+    assert describe_invoice_payment_qr(resolve(invoice_=self.AUTOGIRO)) == "none:autogiro"
+
+  def test_an_empty_payer_number_is_no_autogiro_invoice(self) -> None:
+    assert resolve(invoice_={"autogiro_payer_number": ""}).kind == "bank_app"

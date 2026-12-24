@@ -271,9 +271,15 @@ class TestGuardDuplicatePaymentVoucher:
           "transactionCurrency": "EUR",
           "transactionAmountSek": 11500,
           "transactionExchangeRate": 11.5,
+          "cashAccountId": None,
         },
       )
     ]
+
+  async def test_scopes_the_detector_to_the_rows_own_cash_account(self, session: AsyncSession, detect_candidate: Detector) -> None:
+    await guard.guard_duplicate_payment_voucher(session, "company-1", {**TX, "cash_account_id": "ca-stripe"}, {})
+    ((_, args),) = detect_candidate.calls
+    assert args["cashAccountId"] == "ca-stripe"
 
   async def test_fails_open_without_force_but_refuses_an_override_it_cannot_re_verify(self, session: AsyncSession, detect_candidate: Detector) -> None:
     detect_candidate.error = RuntimeError("scan failed")

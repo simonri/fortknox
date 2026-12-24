@@ -52,9 +52,8 @@ def _draft_invoice(input_: Mapping[str, Any]) -> dict[str, Any] | None:
     discount = item.get("discount_percent")
     vat_rate = item.get("vat_rate")
     rate = to_double(input_["defaultVatRate"] if vat_rate is None else vat_rate) if input_["vatRegistered"] else 0.0
-    # The write path's arithmetic (build-invoice-write): net of the line discount, VAT rounded per line. The net is
-    # rounded here until compute_line_net rounds an undiscounted line itself (invoicing.delta.07).
-    line_total = round_ore_double(compute_line_net(quantity, unit_price, discount))
+    # The write path's arithmetic (build-invoice-write): net of the line discount, VAT rounded per line.
+    line_total = compute_line_net(quantity, unit_price, discount)
     # Periodisering as the write path stores it: never on a text or ROT/RUT row, the account only with both dates, 2970
     # when none was picked.
     deferred = not is_text and not item.get("deduction_type") and item_has_accrual(item)

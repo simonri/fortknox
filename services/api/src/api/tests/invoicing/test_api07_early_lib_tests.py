@@ -1,5 +1,6 @@
 """Ports of seven src/lib/invoices/__tests__ files whose subjects invoicing.api.01 ported early: line-amounts.test.ts
-(8 cases), paid-at.test.ts (2), paid-events.test.ts (6), payment-accounts.test.ts (22, at head in src/lib/cash-accounts), payment-confirmation.test.ts
+(12 cases, at head src/lib/bookkeeping/__tests__/invoice-line-amounts.test.ts),
+paid-at.test.ts (2), paid-events.test.ts (6), payment-accounts.test.ts (22, at head in src/lib/cash-accounts), payment-confirmation.test.ts
 (5), payment-rows.test.ts (16) and pdf-filename.test.ts (10). payment-qr.test.ts and pdf-render-helpers.test.ts have
 files of their own (test_payment_qr.py, test_pdf_render_helpers.py).
 
@@ -14,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from api.events.bus import event_bus
-from api.invoices.line_amounts import compute_line_amounts, compute_line_net, has_line_discount
+from api.invoices.line_amounts import compute_line_amounts, compute_line_net, compute_line_vat, has_line_discount
 from api.invoices.paid_events import emit_invoice_paid_if_settled, emit_supplier_invoice_paid_if_settled, paid_at_from_date
 from api.invoices.payment_accounts import (
   InvoicePaymentAccountMissingError,
@@ -45,7 +46,7 @@ from api.tests.fixtures.accounted_rows import make_invoice, make_supplier_invoic
 from api.tests.invoicing.test_build_invoice_write import BASE_HEADER, build, make_customer, ok
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# ── line-amounts.test.ts ────────────────────────────────────────────────────────────────────────────────────────
+# ── invoice-line-amounts.test.ts ────────────────────────────────────────────────────────────────────────────────────────
 
 
 def amounts(quantity: Any, unit_price: Any, discount: Any = None) -> dict[str, float]:
@@ -54,9 +55,10 @@ def amounts(quantity: Any, unit_price: Any, discount: Any = None) -> dict[str, f
 
 
 class TestComputeLineAmounts:
-  def test_passes_qty_times_price_through_untouched_when_no_discount_applies(self) -> None:
-    # Legacy parity: existing invoices store the unrounded product.
-    assert amounts(3, 33.333) == {"gross": 3 * 33.333, "discount": 0, "net": 3 * 33.333}
+  def test_rounds_qty_times_price_to_ore_when_no_discount_applies(self) -> None:
+    # A three-decimal unit price used to store 99.999 as the line net.
+    assert amounts(3, 33.333) == {"gross": 100, "discount": 0, "net": 100}
+    assert amounts(7, 14.285) == {"gross": 100, "discount": 0, "net": 100}
     assert amounts(2, 100, None) == {"gross": 200, "discount": 0, "net": 200}
     assert amounts(2, 100, 0) == {"gross": 200, "discount": 0, "net": 200}
 
@@ -78,11 +80,37 @@ class TestComputeLineAmounts:
     assert has_line_discount(0.5) is True
 
 
+class TestComputeLineVat:
+  def test_rounds_an_exact_half_ore_up_crm_1343(self) -> None:
+    # 5713 st x 0,10 kr = 571,30 kr; 25 % of it is exactly 142,825 kr, 14282.499999999998 öre in doubles.
+    net = compute_line_net(5713, 0.1)
+    assert net == 571.3
+    assert compute_line_vat(net, 25) == 142.83
+    assert compute_line_vat(38.98, 25) == 9.75
+    assert compute_line_vat(66.82, 25) == 16.71
+
+  def test_computes_ordinary_lines_at_every_swedish_rate(self) -> None:
+    cases = [(10000, 25, 2500), (100, 12, 12), (99.99, 6, 6), (99.99, 25, 25), (1500, 0, 0), (0, 25, 0)]
+    assert [compute_line_vat(net, rate) for net, rate, _ in cases] == [vat for *_, vat in cases]
+
+  @pytest.mark.parametrize("rate", [6, 12, 25])
+  def test_equals_exact_integer_ore_arithmetic_half_up_for_every_net_up_to_2_000_kr(self, rate: int) -> None:
+    wrong = [ore for ore in range(1, 200_001) if compute_line_vat(ore / 100, rate) != (ore * rate + 50) // 100 / 100]
+    assert wrong == []
+
+
 class TestComputeDeductionWithALineDiscount:
   def test_deducts_on_the_net_line_total_what_the_customer_pays(self) -> None:
     # 10 tim * 1000 = 10 000, 10% rabatt -> 9 000 net, incl VAT 11 250, ROT 30% = 3 375 (vs 3 750 undiscounted).
     assert compute_deduction({"unit_price": 1000, "quantity": 10, "discount_percent": 10, "deduction_type": "rot", "vat_rate": 25}) == 3375
     assert compute_deduction({"unit_price": 1000, "quantity": 10, "deduction_type": "rot", "vat_rate": 25}) == 3750
+
+
+class TestComputeDeductionOnAHalfOreVatLine:
+  def test_bases_the_deduction_on_the_line_vat_the_invoice_stores(self) -> None:
+    # 2,30 kr at 25 % is exactly 0,575 kr VAT, stored as 0,58: the RUT base is 2,88 incl. VAT and half of it is 1,44.
+    assert compute_line_vat(2.3, 25) == 0.58
+    assert compute_deduction({"unit_price": 2.3, "quantity": 1, "deduction_type": "rut", "vat_rate": 25}) == 1.44
 
 
 @pytest.mark.asyncio

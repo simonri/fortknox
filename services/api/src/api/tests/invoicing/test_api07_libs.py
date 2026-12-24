@@ -1,5 +1,5 @@
 """Ports of four src/lib/invoices/__tests__ files of invoicing.api.07: late-payment-interest.test.ts (18 cases),
-matchable-statuses.test.ts (17), match-payment-plan.test.ts (9) and payment-history-gap.test.ts (10).
+matchable-statuses.test.ts (18, at head in src/lib/bookkeeping), match-payment-plan.test.ts (9) and payment-history-gap.test.ts (10).
 
 The TS mocked fetchExchangeRate (here riksbanken.fetch_exchange_rate, monkeypatched the same way) and the Supabase
 read of fetchInvoicePaymentVouchers (here real journal_entries rows; the failed lookup is a refused statement).
@@ -13,18 +13,17 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.currency import riksbanken
-from api.invoices.backfill_invoice_payment_rows import PAYMENT_VOUCHER_SOURCE_TYPES
 from api.invoices.late_payment_interest import calculate_late_payment_interest, get_annual_interest_rate, get_referensranta_at
 from api.invoices.match_payment_plan import plan_transaction_invoice_match
 from api.invoices.matchable_statuses import (
   MATCHABLE_INVOICE_STATUSES,
   MATCHABLE_SUPPLIER_INVOICE_STATUSES,
+  OWED_INVOICE_STATUSES,
   get_invoice_match_target_state,
   get_supplier_invoice_match_target_state,
-  is_matchable_invoice,
-  is_matchable_supplier_invoice,
 )
 from api.invoices.payment_history_gap import PaymentVoucherRef, classify_payment_history_gap, fetch_invoice_payment_vouchers
+from api.invoices.payment_row_invariant import PAYMENT_VOUCHER_SOURCE_TYPES
 from api.tests.fixtures.pg import Line, insert_posted_journal_entry, seed_company
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -126,6 +125,9 @@ class TestMatchableStatusLists:
   def test_mirrors_the_customer_invoice_route_guard(self) -> None:
     assert list(MATCHABLE_INVOICE_STATUSES) == ["sent", "overdue", "partially_paid"]
 
+  def test_is_what_is_owed_one_list_not_two_that_agree(self) -> None:
+    assert MATCHABLE_INVOICE_STATUSES is OWED_INVOICE_STATUSES
+
   def test_mirrors_the_supplier_invoice_route_guard(self) -> None:
     assert list(MATCHABLE_SUPPLIER_INVOICE_STATUSES) == ["registered", "approved", "overdue", "partially_paid"]
 
@@ -160,45 +162,45 @@ class TestInvoiceMatchTargetStates:
     assert get_supplier_invoice_match_target_state({"status": "approved", "remaining_amount": None}) == "settled"
 
 
-class TestIsMatchableInvoice:
+class TestGetInvoiceMatchTargetStateMatchable:
   def test_accepts_an_open_invoice_with_an_outstanding_balance(self) -> None:
-    assert is_matchable_invoice({"status": "sent", "remaining_amount": 1250}) is True
-    assert is_matchable_invoice({"status": "partially_paid", "remaining_amount": 20}) is True
-    assert is_matchable_invoice({"status": "overdue", "remaining_amount": 1}) is True
+    assert get_invoice_match_target_state({"status": "sent", "remaining_amount": 1250}) == "matchable"
+    assert get_invoice_match_target_state({"status": "partially_paid", "remaining_amount": 20}) == "matchable"
+    assert get_invoice_match_target_state({"status": "overdue", "remaining_amount": 1}) == "matchable"
 
   def test_rejects_a_fully_paid_invoice(self) -> None:
     # An invoice settled by another transaction keeps 'paid' / remaining 0.
-    assert is_matchable_invoice({"status": "paid", "remaining_amount": 0}) is False
+    assert get_invoice_match_target_state({"status": "paid", "remaining_amount": 0}) != "matchable"
 
   def test_rejects_an_open_status_whose_balance_is_already_zero(self) -> None:
-    assert is_matchable_invoice({"status": "sent", "remaining_amount": 0}) is False
+    assert get_invoice_match_target_state({"status": "sent", "remaining_amount": 0}) != "matchable"
 
   def test_rejects_non_payable_statuses(self) -> None:
-    assert is_matchable_invoice({"status": "draft", "remaining_amount": 500}) is False
-    assert is_matchable_invoice({"status": "cancelled", "remaining_amount": 500}) is False
+    assert get_invoice_match_target_state({"status": "draft", "remaining_amount": 500}) != "matchable"
+    assert get_invoice_match_target_state({"status": "cancelled", "remaining_amount": 500}) != "matchable"
 
   def test_rejects_a_missing_or_malformed_candidate_rather_than_assuming_matchable(self) -> None:
-    assert is_matchable_invoice(None) is False
-    assert is_matchable_invoice({}) is False
-    assert is_matchable_invoice({"status": "sent"}) is False
-    assert is_matchable_invoice({"status": "sent", "remaining_amount": None}) is False
+    assert get_invoice_match_target_state(None) != "matchable"
+    assert get_invoice_match_target_state({}) != "matchable"
+    assert get_invoice_match_target_state({"status": "sent"}) != "matchable"
+    assert get_invoice_match_target_state({"status": "sent", "remaining_amount": None}) != "matchable"
 
 
-class TestIsMatchableSupplierInvoice:
+class TestGetSupplierInvoiceMatchTargetStateMatchable:
   def test_accepts_the_open_supplier_states(self) -> None:
     for status, remaining in (("registered", 549), ("approved", 549), ("overdue", 549), ("partially_paid", 49)):
-      assert is_matchable_supplier_invoice({"status": status, "remaining_amount": remaining}) is True
+      assert get_supplier_invoice_match_target_state({"status": status, "remaining_amount": remaining}) == "matchable"
 
   def test_rejects_paid_and_credited_targets_matching_match_si_already_paid(self) -> None:
-    assert is_matchable_supplier_invoice({"status": "paid", "remaining_amount": 0}) is False
-    assert is_matchable_supplier_invoice({"status": "credited", "remaining_amount": 0}) is False
+    assert get_supplier_invoice_match_target_state({"status": "paid", "remaining_amount": 0}) != "matchable"
+    assert get_supplier_invoice_match_target_state({"status": "credited", "remaining_amount": 0}) != "matchable"
 
   def test_rejects_a_zero_balance_even_on_an_open_status(self) -> None:
-    assert is_matchable_supplier_invoice({"status": "registered", "remaining_amount": 0}) is False
+    assert get_supplier_invoice_match_target_state({"status": "registered", "remaining_amount": 0}) != "matchable"
 
   def test_rejects_a_missing_candidate(self) -> None:
-    assert is_matchable_supplier_invoice(None) is False
-    assert is_matchable_supplier_invoice({}) is False
+    assert get_supplier_invoice_match_target_state(None) != "matchable"
+    assert get_supplier_invoice_match_target_state({}) != "matchable"
 
 
 # ── match-payment-plan.test.ts ───────────────────────────────────────────────────────────────────────────────────

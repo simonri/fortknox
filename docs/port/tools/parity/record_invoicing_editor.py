@@ -229,7 +229,7 @@ def record(name: str, module: str, export: str, cases: list[list[object]]) -> No
     inputs = Path(tmp) / f"{name}.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
     out = OUT / f"{name}.expected.json.gz"
-    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True)
+    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:

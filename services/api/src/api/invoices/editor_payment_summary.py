@@ -142,7 +142,7 @@ _REASONS: dict[str, tuple[str, str | None] | None] = {
   "nothing_due": ("reason_nothing_due", None),
   "currency_not_sek": ("reason_currency", None),
   "no_org_number": ("reason_no_org_number", None),
-  "invalid_giro": ("reason_invalid_giro", "add_giro"),
+  "invalid_giro": ("reason_invalid_giro", "fix_account"),
   "no_invoice_number": ("reason_no_number", None),
   "incomplete_details": ("reason_incomplete", None),
   "no_swish": ("reason_no_swish", "open_panel"),
@@ -154,7 +154,7 @@ _REASONS: dict[str, tuple[str, str | None] | None] = {
 
 
 def payment_reason(summary: EditorPaymentSummary, ctx: Mapping[str, Any]) -> dict[str, Any] | None:
-  """paymentReason: the one reason line under the summary ({key, action: 'add_giro' | 'open_panel' | None}), or None
+  """paymentReason: the one reason line under the summary ({key, action: 'add_account' | 'fix_account' | 'open_panel' | None}), or None
   when nothing needs saying. `ctx`: {lang, showOcr}."""
   if summary.payee_missing:
     return {"key": "reason_details_hidden", "action": "open_panel"} if summary.stored_account_usable else None
@@ -170,8 +170,10 @@ def payment_reason(summary: EditorPaymentSummary, ctx: Mapping[str, Any]) -> dic
     and qr.reason != "nothing_due"
   ):
     return {"key": "reason_link_at_send", "action": None}
-  if qr.reason == "no_printed_giro":
-    return {"key": "reason_no_giro_ocr" if ctx.get("lang") == "sv" and ctx.get("showOcr") else "reason_no_giro", "action": "add_giro"}
+  # OCR and the bank-app code both need a giro; a bank account alone still prints.
+  if qr.reason in ("no_printed_giro", "bank_account_only"):
+    key = "reason_no_giro" if qr.reason == "no_printed_giro" else "reason_bank_account_only"
+    return {"key": f"{key}_ocr" if ctx.get("lang") == "sv" and ctx.get("showOcr") else key, "action": "add_account"}
   found = _REASONS.get(qr.reason or "")
   return None if found is None else {"key": found[0], "action": found[1]}
 

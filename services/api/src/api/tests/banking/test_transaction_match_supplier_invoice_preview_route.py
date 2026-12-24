@@ -18,13 +18,14 @@ from api.bookkeeping.supplier_invoice_entries import build_supplier_invoice_paym
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
-from api.tests.banking.match_fakes import insert_supplier_invoice, insert_supplier_items
+from api.tests.banking.match_fakes import insert_supplier_invoice, insert_supplier_items, payment_day_rate
 from api.tests.ledger.conftest import anonymous
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+__all__ = ["payment_day_rate"]
 
 BAG = {"6": "P1", "1": "KS1"}
 

@@ -209,9 +209,13 @@ async def attach_supplier_invoice_settlement_voucher(
   company_id: UUID | str,
   notes: str | None = None,
   dry_run: bool | None = False,
+  link_basis: str | None = None,
 ) -> dict[str, Any]:
   """The `attach_supplier_invoice_settlement_voucher(...)` RPC: attach the verifikat that paid an already settled
-  invoice as its missing supplier_invoice_payments row (purchasing.tests.01)."""
+  invoice as its missing supplier_invoice_payments row (purchasing.tests.01). `link_basis` (p_link_basis, f55bc8614) is a
+  stub until purchasing.delta.11 brings the RPC to head."""
+  if link_basis is not None:
+    raise PortStub("function:attach_supplier_invoice_settlement_voucher:p_link_basis")
   from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher as attach
 
   return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run)

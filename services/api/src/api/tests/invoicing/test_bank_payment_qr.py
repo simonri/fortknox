@@ -1,6 +1,6 @@
-"""Port of src/lib/invoices/__tests__/bank-payment-qr.test.ts (31 cases): the bank-app payment QR payload (UsingQR
+"""Port of src/lib/invoices/__tests__/bank-payment-qr.test.ts (42 cases): the bank-app payment QR payload (UsingQR
 revision 2, crm#249), the exact JSON a Swedish bank app scans to fill in a bankgiro or plusgiro payment, and the QR
-symbol the invoice PDF draws from it.
+symbol the invoice PDF draws from it. No code for a plain bank account (crm#1191).
 
 The TS compared the drawn grid with node-qrcode's own modules. Here the grid is compared with the ported encoder's
 modules (api.invoices.qr_code), and tests/parity/invoicing/test_parity_invoice_pdf.py::test_bank_payment_qr_symbol pins
@@ -13,7 +13,13 @@ import re
 from typing import Any
 
 import pytest
-from api.invoices.bank_payment_qr import BANK_PAYMENT_QR_QUIET_ZONE, bank_payment_qr_symbol, build_bank_payment_qr_payload
+from api.invoices.bank_payment_qr import (
+  BANK_PAYMENT_QR_QUIET_ZONE,
+  BankPaymentQrPayee,
+  bank_payment_qr_payee,
+  bank_payment_qr_symbol,
+  build_bank_payment_qr_payload,
+)
 from api.invoices.qr_code import create_byte_qr
 
 
@@ -144,9 +150,90 @@ class TestAccount:
     assert build(company_={"bankgiro": "5050-1055", "invoice_show_bankgiro": False}) is None
 
 
+class TestTheSpecsOwnExamples:
+  """Chapter 8.1, domestic Swedish payments."""
+
+  COMPANY = {"company_name": "Test company AB", "org_number": "5555555555"}
+
+  def test_example_1_pt_bg_byte_for_byte(self) -> None:
+    payload = build(
+      company_={**self.COMPANY, "bankgiro": "4338778", "invoice_show_ocr": False},
+      invoice_={"invoice_number": "52456", "invoice_date": None, "due_date": "2013-04-08"},
+      amount_due=5,
+    )
+    assert payload == '{"uqr":1,"tp":1,"nme":"Test company AB","cid":"555555-5555","iref":"52456","ddt":"20130408","due":5,"pt":"BG","acc":"433-8778"}'
+
+  def test_example_2_pt_bban_a_handelsbanken_account_gives_no_code(self) -> None:
+    payload = build(
+      company_={**self.COMPANY, "bankgiro": None, "clearing_number": "6000", "account_number": "658159712"},
+      invoice_={"invoice_number": "52456", "invoice_date": "2013-04-08", "due_date": "2013-05-08"},
+      amount_due=5,
+    )
+    assert payload is None
+
+
+def bank_only(**overrides: Any) -> dict[str, Any]:
+  """Only a bank account prints: no bankgiro, no plusgiro."""
+  return {"bankgiro": None, "plusgiro": None, "clearing_number": "6000", "account_number": "658159712", **overrides}
+
+
+def no_payee(reason: Any) -> BankPaymentQrPayee:
+  return BankPaymentQrPayee(ok=False, reason=reason)
+
+
+class TestAPlainBankAccountGetsNoCode:
+  def test_handelsbanken_no_code_whichever_language(self) -> None:
+    assert build(company_=bank_only()) is None
+    assert build(company_=bank_only(), lang="en") is None
+    assert bank_payment_qr_payee(bank_only()) == no_payee("bank_account_only")
+
+  def test_swedbank_with_a_5_digit_clearing_no_code_with_or_without_the_clearing_check_digit(self) -> None:
+    assert build(company_=bank_only(clearing_number="8169-5", account_number="913 987 605-7")) is None
+    assert build(company_=bank_only(clearing_number="8169", account_number="9139876057")) is None
+    assert bank_payment_qr_payee(bank_only(clearing_number="81695", account_number="9139876057")) == no_payee("bank_account_only")
+
+  def test_nordea_personkonto_no_code(self) -> None:
+    personkonto = bank_only(clearing_number="3300", account_number="811218-9876")
+    assert build(company_=personkonto) is None
+    assert bank_payment_qr_payee(personkonto) == no_payee("bank_account_only")
+
+  def test_no_code_when_the_giro_is_stored_but_hidden_and_only_the_account_prints(self) -> None:
+    assert build(company_=bank_only(bankgiro="5050-1055", invoice_show_bankgiro=False)) is None
+
+  def test_a_printed_giro_beside_the_account_still_gives_the_same_code_as_before(self) -> None:
+    assert build(company_=bank_only(bankgiro="5050-1055")) == build()
+    assert build(company_=bank_only(plusgiro="4567-4")) == (
+      '{"uqr":1,"tp":1,"nme":"Testbolaget AB","cid":"556677-8899","iref":"102343","idt":"20261001","ddt":"20261031","due":12500,"pt":"PG","acc":"4567-4"}'
+    )
+
+  def test_never_routes_around_a_printed_giro_with_a_wrong_check_digit(self) -> None:
+    assert build(company_=bank_only(bankgiro="5050-1056")) is None
+    assert bank_payment_qr_payee(bank_only(bankgiro="5050-1056")) == no_payee("invalid_giro")
+
+
+class TestBankPaymentQrPayee:
+  def test_says_why_there_is_no_account_to_pay_to(self) -> None:
+    assert bank_payment_qr_payee({"bankgiro": None}) == no_payee("no_printed_giro")
+    assert bank_payment_qr_payee({"bankgiro": "5050-1056"}) == no_payee("invalid_giro")
+    assert bank_payment_qr_payee({"plusgiro": "4567-5"}) == no_payee("invalid_giro")
+    assert bank_payment_qr_payee({"clearing_number": "6000", "account_number": "658159712"}) == no_payee("bank_account_only")
+    # Half an account does not print (payment_rows): nothing prints to pay to.
+    assert bank_payment_qr_payee({"clearing_number": "6000", "account_number": None}) == no_payee("no_printed_giro")
+    assert bank_payment_qr_payee({"clearing_number": " ", "account_number": "658159712"}) == no_payee("no_printed_giro")
+
+  def test_returns_the_giro_the_payload_writes(self) -> None:
+    both = {"bankgiro": "5050-1055", "clearing_number": "6000", "account_number": "658159712"}
+    assert bank_payment_qr_payee(both) == BankPaymentQrPayee(ok=True, pt="BG", acc="5050-1055")
+    assert bank_payment_qr_payee({"bankgiro": None, "plusgiro": "1760990"}) == BankPaymentQrPayee(ok=True, pt="PG", acc="176099-0")
+
+
 class TestReferenceAndIdentity:
   def test_uses_the_printed_ocr_reference_on_a_swedish_invoice(self) -> None:
     assert parsed(build(invoice_={"invoice_number": "F-2024001"}))["iref"] == "20240016"
+
+  def test_encodes_the_ocr_with_bankgirots_length_digit_when_the_invoice_prints_it(self) -> None:
+    # 10234: seven digits in all, so length digit 7, then the check digit.
+    assert parsed(build(company_={"invoice_ocr_length_digit": True}))["iref"] == "1023472"
 
   def test_uses_the_invoice_number_when_the_ocr_row_is_switched_off(self) -> None:
     assert parsed(build(company_={"invoice_show_ocr": False}))["iref"] == "10234"
@@ -159,9 +246,10 @@ class TestReferenceAndIdentity:
     assert payload["pt"] == "PG"
     assert payload["iref"] == "102343"
 
-  def test_formats_a_ten_digit_org_number_as_on_the_invoice_and_keeps_a_twelve_digit_one(self) -> None:
+  def test_writes_the_org_number_as_the_invoice_prints_it_whichever_form_it_is_stored_in(self) -> None:
     assert parsed(build())["cid"] == "556677-8899"
-    assert parsed(build(company_={"org_number": "198501011234"}))["cid"] == "198501011234"
+    assert parsed(build(company_={"org_number": "165566778899"}))["cid"] == "556677-8899"
+    assert parsed(build(company_={"org_number": "198003740118"}))["cid"] == "800374-0118"
 
   def test_returns_none_without_a_mandatory_name_org_number_or_invoice_number(self) -> None:
     assert build(company_={"company_name": "  "}) is None

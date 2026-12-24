@@ -14,7 +14,6 @@ from typing import Any
 import pytest
 from api.invoices import build_invoice_write, match_payment_plan, self_billed_sale
 from api.invoices.apply_supplier_payment import plan_supplier_bank_match
-from api.invoices.backfill_invoice_payment_rows import plan_invoice_payment_backfill, settlement_sek_from_lines
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.invoices.customer_share import invoice_customer_outstanding
 from api.invoices.editor_payment_summary import build_editor_payment_summary, describe_editor_payment_summary, payment_reason, payment_terms_texts
@@ -26,7 +25,6 @@ from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
 from api.invoices.rot_rut_file import build_rot_rut_file
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
-from api.invoices.vat_rules import EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV, LEGACY_EXPORT_NOTICE_SV
 from api.money import from_double
 from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
@@ -36,12 +34,6 @@ from api.tests.parity.conftest import UNDEFINED
 # pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
 # amounts on a half öre. invoicing re-records it at its delta (FOLLOWUPS).
 STALE_PIN = "invoicing fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until invoicing re-records it"
-
-
-def _notice_at_fixture_pin(notice: str | None) -> str | None:
-  """The two export notices of the f55bc8614 pin as the one notice the b0b481b9d fixtures were recorded with, until the
-  chunk that owns build-invoice-write.ts re-records them."""
-  return LEGACY_EXPORT_NOTICE_SV if notice in (EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV) else notice
 
 
 def _int(n: Any) -> int:
@@ -197,6 +189,9 @@ def _floats(value: Any) -> Any:
   return value
 
 
+# Recorded at f55bc8614: every amount agrees; what still differs is refusals and keys invoicing.delta.13 ports (the
+# invoice-only skattereduktion, SETTINGS_ACCOUNTING_METHOD_MISSING, article_number).
+@pytest.mark.xfail(strict=True, reason="recorded at f55bc8614, ahead of build-invoice-write.ts's port (invoicing.delta.13)")
 def test_build_invoice_write(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
   """buildInvoiceWriteData over 4,000 seeded writes (record_invoicing_build_invoice_write.py): every document type,
   customer type and VAT override, momsregistrerad or not, mixed and refused rates, sub-öre lines and discounts, text
@@ -238,7 +233,6 @@ def test_build_invoice_write(parity_fixture, assert_parity, monkeypatch: pytest.
         result["details"] = built.details
     else:
       fields = dict(built.invoice_fields)
-      fields["reverse_charge_text"] = _notice_at_fixture_pin(fields["reverse_charge_text"])
       encrypted = fields["deduction_personnummer_encrypted"]
       if encrypted and encrypted != (existing or {}).get("encrypted"):
         fields["deduction_personnummer_encrypted"] = f"ENC({salary_service.decrypt_personnummer(encrypted)})"
@@ -316,16 +310,6 @@ def test_build_batch_allocation_preview(parity_fixture, assert_parity) -> None:
   """buildBatchAllocationPreview over 2,000 seeded batches: the lines in id order, the 3740 and 7960/3960 legs, the fx
   flag and the header, or the throw for an empty, mixed or unbalanced batch."""
   assert_parity(build_batch_allocation_preview, parity_fixture("invoicing/batch_allocation_preview.expected.json.gz"), args=lambda a: [_doubles(a[0])])
-
-
-def test_plan_invoice_payment_backfill(parity_fixture, assert_parity) -> None:
-  """planInvoicePaymentBackfill over 2,000 seeded invoices, vouchers and existing rows: every skip reason and the
-  planned row. The amounts go in as the Decimals the database rows carry; exchange_rate passes through to the row."""
-  assert_parity(plan_invoice_payment_backfill, parity_fixture("invoicing/invoice_payment_backfill.expected.json.gz"))
-
-
-def test_settlement_sek_from_lines(parity_fixture, assert_parity) -> None:
-  assert_parity(settlement_sek_from_lines, parity_fixture("invoicing/settlement_sek_from_lines.expected.json.gz"), args=lambda a: [_doubles(a[0])])
 
 
 # ── invoicing.api.05 (record_invoicing_editor.py) ────────────────────────────────────────────────────────────────

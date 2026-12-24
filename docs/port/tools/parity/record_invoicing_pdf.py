@@ -340,7 +340,7 @@ def amount_cases(rng: random.Random) -> list[list[object]]:
 def record(module: str, export: str, cases_: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases_]}))
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True)
+  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:

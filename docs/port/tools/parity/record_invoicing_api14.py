@@ -25,8 +25,8 @@ land on half öre, band floors clamped at 0 and the 500 pad cap, and for the sco
 amounts summed over sub-öre multi-line vouchers, the invoice number in the text, customer names, the ±7-day date bump
 (and its 0.989 cap), equal confidences on one date (the stable sort), small limits, already-linked entries, locked and
 closed periods (and a failed period read), opening_balance / storno entries, foreign invoices read on
-amount_in_currency (both signs) and null invoice currencies. Recorded against the pinned copy (b0b481b9d); do not
-re-run setup.sh before the re-pin in FOLLOWUPS.
+amount_in_currency (both signs) and null invoice currencies. sales_order_normalize_lines is
+recorded at f55bc8614; the others at b0b481b9d until the chunks owning their subjects re-record them.
 """
 
 import json
@@ -64,7 +64,7 @@ def record(export: str, cases: list[list[object]], out_name: str) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / f"{out_name}.json"
     inputs.write_text(json.dumps({"cases": [{"args": encode(args)} for args in cases]}))
-    subprocess.run(["node", str(RUN), ORACLE, export, str(inputs), "--out", str(OUT / f"{out_name}.expected.json.gz")], check=True)
+    subprocess.run(["node", str(RUN), ORACLE, export, str(inputs), "--out", str(OUT / f"{out_name}.expected.json.gz"), "--conditions", "react-server"], check=True)
 
 
 # ── quantities ──────────────────────────────────────────────────────────────────────────────────────────────────

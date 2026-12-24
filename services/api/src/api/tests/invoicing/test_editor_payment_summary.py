@@ -88,13 +88,13 @@ class TestBuildEditorPaymentSummary:
       {"kind": "key", "key": "qr_swish"},
     ]
 
-  def test_says_meddelande_when_only_a_bank_account_prints(self) -> None:
-    summary = build_editor_payment_summary(input_(settings=settings(bankgiro=None, clearing_number="6123", account_number="456789012")))
+  def test_says_meddelande_and_no_code_when_only_a_bank_account_prints(self) -> None:
+    summary = build_editor_payment_summary(input_(settings=settings(bankgiro=None, clearing_number="6000", account_number="658159712")))
     assert summary.reference == "message"
-    assert (summary.qr.kind, summary.qr.reason) == (None, "no_printed_giro")
+    assert (summary.qr.kind, summary.qr.reason) == (None, "bank_account_only")
     assert describe_editor_payment_summary(summary) == [
       {"kind": "text", "text": "Exempelbanken"},
-      {"kind": "key", "key": "method_bank_account", "values": {"number": "6123-456789012"}},
+      {"kind": "key", "key": "method_bank_account", "values": {"number": "6000-658159712"}},
       {"kind": "key", "key": "reference_message"},
     ]
 
@@ -163,11 +163,21 @@ class TestPaymentReason:
   def test_is_silent_when_a_code_prints(self) -> None:
     assert reason() is None
 
-  def test_explains_a_missing_giro_with_ocr_only_on_a_swedish_invoice_that_shows_it(self) -> None:
-    no_giro = {"settings": settings(bankgiro=None, clearing_number="6123", account_number="456789012")}
-    assert reason(**no_giro) == {"key": "reason_no_giro_ocr", "action": "add_giro"}
-    assert reason({"lang": "en", "showOcr": True}, **no_giro) == {"key": "reason_no_giro", "action": "add_giro"}
-    assert reason({"lang": "sv", "showOcr": False}, **no_giro) == {"key": "reason_no_giro", "action": "add_giro"}
+  def test_explains_a_missing_giro_and_bank_account_with_ocr_only_on_a_swedish_invoice_that_shows_it(self) -> None:
+    # Only an IBAN prints: something to pay to, but nothing the bank-app code takes.
+    no_account = {"settings": settings(bankgiro=None, iban="SE4550000000058398257466", bic="ESSESESS")}
+    assert reason(**no_account) == {"key": "reason_no_giro_ocr", "action": "add_account"}
+    assert reason({"lang": "en", "showOcr": True}, **no_account) == {"key": "reason_no_giro", "action": "add_account"}
+    assert reason({"lang": "sv", "showOcr": False}, **no_account) == {"key": "reason_no_giro", "action": "add_account"}
+
+  def test_explains_that_a_bank_account_alone_gives_no_code_and_that_the_account_still_prints(self) -> None:
+    bank_only = {"settings": settings(bankgiro=None, clearing_number="6000", account_number="658159712")}
+    assert reason(**bank_only) == {"key": "reason_bank_account_only_ocr", "action": "add_account"}
+    assert reason({"lang": "en", "showOcr": True}, **bank_only) == {"key": "reason_bank_account_only", "action": "add_account"}
+    assert reason({"lang": "sv", "showOcr": False}, **bank_only) == {"key": "reason_bank_account_only", "action": "add_account"}
+
+  def test_explains_a_wrong_giro_check_digit(self) -> None:
+    assert reason(settings=settings(bankgiro="5050-1056")) == {"key": "reason_invalid_giro", "action": "fix_account"}
 
   def test_writes_an_iban_in_groups_of_four(self) -> None:
     summary = build_editor_payment_summary(input_(currency="EUR", settings=settings(invoice_payment_accounts={"EUR": EUR_ACCOUNT})))
@@ -185,7 +195,7 @@ class TestPaymentReason:
     assert reason(customer={"customer_type": "swedish_business", "country": "SE"}) is None
 
   def test_promises_the_link_code_at_send_when_stripe_creates_the_link(self) -> None:
-    assert reason(autoPaymentLink=True, settings=settings(bankgiro=None, clearing_number="6123", account_number="456789012")) == {
+    assert reason(autoPaymentLink=True, settings=settings(bankgiro=None, clearing_number="6000", account_number="658159712")) == {
       "key": "reason_link_at_send",
       "action": None,
     }

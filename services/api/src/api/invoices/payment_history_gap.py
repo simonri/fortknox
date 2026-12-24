@@ -24,7 +24,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_error_code, pg_error_message
-from api.invoices.backfill_invoice_payment_rows import PAYMENT_VOUCHER_SOURCE_TYPES
+from api.invoices.payment_row_invariant import PAYMENT_VOUCHER_SOURCE_TYPES
 
 log = structlog.get_logger("invoices/payment-history-gap")
 

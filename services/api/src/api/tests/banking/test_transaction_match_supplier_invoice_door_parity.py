@@ -21,12 +21,13 @@ from api.bookkeeping import engine
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_transaction, replica
-from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, insert_supplier_items, recorder
+from api.tests.banking.match_fakes import PaymentDayRate, Recorder, insert_supplier_invoice, insert_supplier_items, payment_day_rate, recorder
+from api.transactions import supplier_match_endpoints
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-__all__ = ["recorder"]
+__all__ = ["payment_day_rate", "recorder"]
 
 ITEMS = [
   {
@@ -47,6 +48,23 @@ class Fixture:
   transaction: dict[str, Any]
   invoice: dict[str, Any] = field(default_factory=dict)
   accounting_method: str = "accrual"
+  payment_rate: str | None = None  # Riksbanken's rate on the payment day
+  carried_sek: str | None = None  # what the ledger carries for the invoice
+
+
+@pytest.fixture(autouse=True)
+def ledger_facts(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, payment_day_rate: PaymentDayRate) -> None:
+  f = request.getfixturevalue("fixture") if "fixture" in request.fixturenames else None
+  if not isinstance(f, Fixture):
+    return
+  if f.payment_rate:
+    payment_day_rate.value = Decimal(f.payment_rate)
+  if f.carried_sek:
+
+    async def carried(*_: Any) -> Decimal:
+      return Decimal(str(f.carried_sek))
+
+    monkeypatch.setattr(supplier_match_endpoints, "carried_sek_of", carried)
 
 
 @dataclass
@@ -145,11 +163,30 @@ CASES = [
     Fixture({"amount": -500}), [["2440", 500, 0], ["1930", 0, 500]], ("partially_paid", 500, 500), 500, id="a partial payment a krona or more short"
   ),
   pytest.param(
-    Fixture({"amount": -1050}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}),
+    Fixture({"amount": -1050}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}, payment_rate="10.5"),
     [["2440", 1100, 0], ["1930", 0, 1050], ["3960", 0, 50]],
     ("paid", 100, 0),
     100,
     id="a SEK row paying a EUR invoice (kursvinst)",
+  ),
+  pytest.param(
+    Fixture({"amount": -525}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}, payment_rate="10.5"),
+    [["2440", 550, 0], ["1930", 0, 525], ["3960", 0, 25]],
+    ("partially_paid", 50, 50),
+    50,
+    id="a SEK row of half a EUR invoice: a part payment at the payment-day rate",
+  ),
+  pytest.param(
+    Fixture(
+      {"amount": -1965.43},
+      {"currency": "EUR", "exchange_rate": 11.123, "total": 176.7, "remaining_amount": 176.7},
+      payment_rate="11.123",
+      carried_sek="1965.44",
+    ),
+    [["2440", 1965.44, 0], ["1930", 0, 1965.43], ["3960", 0, 0.01]],
+    ("paid", 176.7, 0),
+    176.7,
+    id="a full settlement of a EUR invoice clears what 2440 carries",
   ),
   pytest.param(
     Fixture({"amount": -1010}, {"registration_journal_entry_id": None}, "cash"),

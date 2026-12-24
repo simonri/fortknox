@@ -28,7 +28,7 @@ from api.models.user import User
 from api.reports import service as reports_service
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_document, insert_transaction, refuse, replica
-from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, recorder
+from api.tests.banking.match_fakes import PaymentDayRate, Recorder, insert_supplier_invoice, payment_day_rate, recorder
 from api.tests.ledger import owner_fakes
 from api.tests.ledger.conftest import anonymous
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -37,7 +37,7 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-__all__ = ["recorder"]
+__all__ = ["payment_day_rate", "recorder"]
 
 DAY = date(2026, 5, 12)
 BAG = {"6": "P1", "1": "KS1"}
@@ -321,9 +321,13 @@ class TestFxResidual:
     assert args[4] == 1000
     assert args[6] == pytest.approx(-63, abs=0.005)
 
-  async def test_falls_back_to_bank_sek_when_the_invoice_has_no_exchange_rate_on_file(self, client: httpx.AsyncClient, si: SI) -> None:
+  async def test_falls_back_to_bank_sek_when_the_invoice_has_no_exchange_rate_on_file(
+    self, client: httpx.AsyncClient, si: SI, payment_day_rate: PaymentDayRate
+  ) -> None:
     t = await tx(si.session, si.company, si.user, -239)
     inv = await invoice(si.session, si.company, si.user, currency="USD", remaining=25)
+    # The payment day's rate says 239 kr is the 25 USD.
+    payment_day_rate.value = Decimal("9.56")
     await post(client, t, inv)
     args = si.payment_entries[0]
     assert args[4] == 239
@@ -483,12 +487,20 @@ class TestNonFxPaths:
     t, inv = await happy(si, amount=-1000, remaining=1000, status="overdue")
     assert (await post(client, t, inv)).status_code == 200
 
-  async def test_does_not_trigger_overshoot_guard_on_currency_mismatch_fx_path_clamps_to_remaining(
+  async def test_does_not_trigger_the_overshoot_guard_on_a_cross_currency_row_inside_the_limit(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder
   ) -> None:
-    t = await tx(si.session, si.company, si.user, -10000)
+    t = await tx(si.session, si.company, si.user, -2400)
     inv = await invoice(si.session, si.company, si.user, currency="EUR", remaining=200, exchange_rate=11.5)
     assert (await post(client, t, inv)).status_code == 200
+
+  async def test_refuses_a_sek_row_past_the_limit_of_a_foreign_remainder(self, client: httpx.AsyncClient, si: SI) -> None:
+    t = await tx(si.session, si.company, si.user, -10000)
+    inv = await invoice(si.session, si.company, si.user, currency="EUR", remaining=200, exchange_rate=11.5)
+    res = await post(client, t, inv)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_SI_AMOUNT_EXCEEDS_REMAINING"
+    assert si.payment_entries == []
 
 
 class TestCashMethodAndFx:

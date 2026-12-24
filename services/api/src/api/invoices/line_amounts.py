@@ -1,13 +1,15 @@
-"""src/lib/invoices/line-amounts.ts (ported early by invoicing.api.01): per-line amount math for invoice items with an
+"""src/lib/bookkeeping/invoice-line-amounts.ts (ported early by invoicing.api.01): per-line amount math for invoice items with an
 optional percentage discount, exact in öre so every surface (editor preview, build-invoice-write, PDF, Peppol BG-27)
 agrees:
 
   gross    = roundOre(quantity * unit_price)
   discount = roundOre(gross * discount_percent / 100)
   net      = roundOre(gross - discount)
+  vat      = netVat(net, vat_rate / 100)           (compute_line_vat)
 
-A line with no discount keeps the legacy unrounded `quantity * unit_price` as its net. The math runs on the doubles
-the TS used (round_ore_double), so a stored line_total is the same double.
+A line with no discount is rounded to öre the same way: the raw product of a three-decimal unit price stored a
+line_total and a header total a fraction of an öre off, which no payment could match. The math runs on the doubles the
+TS used (round_ore_double), so a stored line_total is the same double.
 """
 
 from dataclasses import dataclass
@@ -40,10 +42,9 @@ def has_line_discount(discount_percent: Any) -> bool:
 
 
 def compute_line_amounts(quantity: Any, unit_price: Any, discount_percent: Any = None) -> LineAmounts:
-  raw = _num(quantity) * _num(unit_price)
+  gross = round_ore_double(_num(quantity) * _num(unit_price))
   if not has_line_discount(discount_percent):
-    return LineAmounts(gross=raw, discount=0.0, net=raw)
-  gross = round_ore_double(raw)
+    return LineAmounts(gross=gross, discount=0.0, net=gross)
   discount = round_ore_double((gross * float(discount_percent)) / 100)
   return LineAmounts(gross=gross, discount=discount, net=round_ore_double(gross - discount))
 
@@ -55,6 +56,6 @@ def compute_line_net(quantity: Any, unit_price: Any, discount_percent: Any = Non
 
 def compute_line_vat(net: Any, vat_rate_percent: Any) -> float:
   """The VAT of one invoice line, what invoice_items.vat_amount stores: net_vat for a rate in percent, the unit invoice
-  rows carry. The one per-line VAT rule (computeLineVat of src/lib/bookkeeping/invoice-line-amounts.ts, crm#1343: 571,30
+  rows carry. The one per-line VAT rule (crm#1343: 571,30
   kr at 25 % is 142,83, never 142,82)."""
   return net_vat(to_double(net), to_double(vat_rate_percent) / 100)

@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.audit import processing_history
 from api.audit.processing_history import AppendEventInput
-from api.common.format import intl_decimal
+from api.common.format import format_amount
 from api.money import js_math_round, to_double
 
 type Outcome = dict[str, Any]
@@ -56,7 +56,7 @@ def already_explained_details(outcome: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _sek(amount: Any) -> str:
-  return f"{intl_decimal(amount, locale='sv-SE', minimum_fraction_digits=2, maximum_fraction_digits=2)} kr"
+  return f"{format_amount(amount)} kr"
 
 
 def describe_explaining_set(explaining_set: Mapping[str, Any]) -> str:
@@ -65,6 +65,14 @@ def describe_explaining_set(explaining_set: Mapping[str, Any]) -> str:
   dates = sorted({v["entry_date"] for v in explaining_set["vouchers"]})
   when = dates[0] if len(dates) == 1 else f"{dates[0]} till {dates[-1]}"
   return f"{labels} ({explaining_set['bank_account_number']}, {when}, {_sek(explaining_set['total'])})"
+
+
+DUPLICATE_CHECK_FAILED_NOTE = (
+  "Dubblettkontrollen kunde inte köras vid stagingen: kontrollera manuellt att raden inte redan är bokförd "
+  + "(verifikat utan bankkoppling på kontot) innan du godkänner. Kontrollen körs igen vid godkännandet."
+)
+"""Staged into preview.compliance_warning when a duplicate / already-explained check threw at stage time without force:
+the stage fails open (the commit re-runs the check as the hard gate), but the approver must see that it did not run."""
 
 
 async def guard_already_explained(
@@ -158,7 +166,8 @@ async def guard_duplicate_payment_voucher(
   session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], override: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> Outcome:
   """Detect the 1:1 duplicate candidate for an inbound bank row ({id, date, amount, currency, amount_sek?,
-  exchange_rate?}) and bind the caller's override to it. A detection failure fails open without force; with force it
+  exchange_rate?, cash_account_id?}) and bind the caller's override to it. The cash account scopes the scan to the account
+  the money landed on; without one the whole 19xx range is scanned. A detection failure fails open without force; with force it
   is a mismatch."""
   from api.invoices import service as invoices_service
 
@@ -174,6 +183,7 @@ async def guard_duplicate_payment_voucher(
         "transactionCurrency": transaction.get("currency"),
         "transactionAmountSek": transaction.get("amount_sek"),
         "transactionExchangeRate": transaction.get("exchange_rate"),
+        "cashAccountId": transaction.get("cash_account_id"),
       },
     )
   except Exception as err:

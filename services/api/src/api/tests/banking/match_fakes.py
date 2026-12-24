@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.ore_rounding import ore_settlement_residual
+from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoicePaid, SupplierInvoicePaid, event
 from api.invoices import clear_settled as clear_settled_module
@@ -538,3 +539,20 @@ async def insert_supplier_items(session: AsyncSession, supplier_invoice_id: UUID
     cols = ", ".join(values)
     params = ", ".join(f":{k}" for k in values)
     await session.execute(text(f"INSERT INTO supplier_invoice_items ({cols}) VALUES ({params})"), values)
+
+
+class PaymentDayRate:
+  """fetchExchangeRate's answer: the TS mocked the network read, and None falls back to the invoice's own rate."""
+
+  def __init__(self) -> None:
+    self.value: Decimal | None = None
+
+  async def __call__(self, *_: Any) -> Any:
+    return None if self.value is None else {"rate": self.value}
+
+
+@pytest.fixture(autouse=True)
+def payment_day_rate(monkeypatch: pytest.MonkeyPatch) -> PaymentDayRate:
+  rate = PaymentDayRate()
+  monkeypatch.setattr(riksbanken, "fetch_exchange_rate", rate)
+  return rate

@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/rot-rut-rules.test.ts (60): the ROT/RUT rates, the per-line deduction on labor
+"""Port of src/lib/bookkeeping/__tests__/rot-rut-rules.test.ts (72): the ROT/RUT rates, the per-line deduction on labor
 incl. moms, the SEK conversion, claim completeness and the yearly-ceiling warnings (api.invoices.rot_rut_rules)."""
 
 import re
@@ -19,6 +19,7 @@ from api.invoices.rot_rut_rules import (
   compute_deduction,
   compute_deduction_totals_by_kind,
   compute_invoice_deduction_total,
+  compute_line_deductions,
   deduction_cap_warnings,
   deduction_sek_converter,
   deduction_to_sek,
@@ -100,6 +101,41 @@ class TestComputeDeductionInclVat:
     assert compute_deduction({"unit_price": 500, "quantity": 20, "deduction_type": "rot", "vat_rate": 25}) == 3750
 
 
+def _half_up(ore_times_percent: int) -> int:
+  """Integer öre: a remainder of 50 hundredths of an öre is a tie that rounds up."""
+  return (ore_times_percent + 50) // 100
+
+
+class TestComputeDeductionExactHalfOreRoundsUp:
+  def test_rot_30_pct_1_000_28_kr_plus_moms_deducts_375_11(self) -> None:
+    # 1250.35 * 0.3 is 375.10499999999996 in doubles.
+    assert compute_deduction({"unit_price": 1000.28, "quantity": 1, "deduction_type": "rot", "vat_rate": 25}) == 375.11
+
+  def test_rut_50_pct_1_000_28_kr_plus_moms_deducts_625_18(self) -> None:
+    assert compute_deduction({"unit_price": 1000.28, "quantity": 1, "deduction_type": "rut", "vat_rate": 25}) == 625.18
+
+  def test_keeps_that_ore_on_a_foreign_currency_invoice(self) -> None:
+    rot = {"unit_price": 1000.28, "quantity": 1, "deduction_type": "rot", "vat_rate": 25}
+    assert compute_line_deductions([rot], "EUR") == [375.11]
+
+  def test_a_sek_claim_follows_the_ore_rounded_line(self) -> None:
+    # 1 025,59 + 256,40 moms = 1 281,99 kr; RUT 50 % is exactly 640,995.
+    rut = {"unit_price": 1025.59, "quantity": 1, "deduction_type": "rut", "vat_rate": 25}
+    assert compute_deduction(rut) == 641
+    assert compute_line_deductions([rut], "SEK") == [641]
+
+  def test_equals_the_exact_share_on_every_ore_amount_up_to_200_kr_with_and_without_moms(self) -> None:
+    mismatches = []
+    for net_ore in range(1, 20_001):
+      for vat_rate in (0, 25):
+        incl_vat_ore = net_ore + _half_up(net_ore * vat_rate)
+        for kind, percent in (("rot", 30), ("rut", 50)):
+          got = compute_deduction({"unit_price": net_ore / 100, "quantity": 1, "deduction_type": kind, "vat_rate": vat_rate})
+          if got != _half_up(incl_vat_ore * percent) / 100:
+            mismatches.append((kind, net_ore, vat_rate, got))
+    assert mismatches == []
+
+
 class TestComputeInvoiceDeductionTotal:
   def test_sums_on_the_incl_moms_base_when_rates_are_present(self) -> None:
     items = [
@@ -107,18 +143,65 @@ class TestComputeInvoiceDeductionTotal:
       {"unit_price": 1000, "quantity": 1, "deduction_type": "rut", "vat_rate": 25},  # 625
       {"unit_price": 2000, "quantity": 1, "vat_rate": 25},  # not flagged
     ]
-    assert compute_invoice_deduction_total(items) == 7375
+    assert compute_invoice_deduction_total(items, "SEK") == 7375
 
   def test_mixed_rot_line_plus_non_eligible_line_only_rot_generates_deduction(self) -> None:
     items = [{"unit_price": 10000, "quantity": 1, "deduction_type": "rot"}, {"unit_price": 2000, "quantity": 1}]
-    assert compute_invoice_deduction_total(items) == 3000
+    assert compute_invoice_deduction_total(items, "SEK") == 3000
 
   def test_mixed_rot_plus_rut_lines_sum_independently(self) -> None:
     items = [{"unit_price": 10000, "quantity": 1, "deduction_type": "rot"}, {"unit_price": 4000, "quantity": 1, "deduction_type": "rut"}]
-    assert compute_invoice_deduction_total(items) == 5000
+    assert compute_invoice_deduction_total(items, "SEK") == 5000
 
   def test_all_non_eligible_gives_0(self) -> None:
-    assert compute_invoice_deduction_total([{"unit_price": 1000, "quantity": 1}, {"unit_price": 2000, "quantity": 1}]) == 0
+    assert compute_invoice_deduction_total([{"unit_price": 1000, "quantity": 1}, {"unit_price": 2000, "quantity": 1}], "SEK") == 0
+
+
+# 670 kr + 25 % moms = 837,50; RUT 50 % = 418,75 per line.
+RUT_670 = {"unit_price": 670, "quantity": 1, "deduction_type": "rut", "vat_rate": 25}
+
+
+class TestComputeLineDeductions:
+  """Whole kronor per claim, as Skatteverket pays."""
+
+  def test_a_rut_invoice_of_837_50_claims_418_kr(self) -> None:
+    assert compute_deduction(RUT_670) == 418.75
+    assert compute_line_deductions([RUT_670], "SEK") == [418]
+    assert compute_invoice_deduction_total([RUT_670], "SEK") == 418
+
+  def test_takes_the_ore_off_the_largest_line_so_the_lines_add_up_to_the_claim(self) -> None:
+    items = [RUT_670, {"unit_price": 100, "quantity": 1, "deduction_type": "rut", "vat_rate": 25}]  # 418,75 and 62,50
+    assert compute_line_deductions(items, "SEK") == [418.5, 62.5]
+    assert compute_invoice_deduction_total(items, "SEK") == 481
+
+  def test_spreads_the_ore_over_several_lines_when_the_largest_is_too_small_to_take_them_all(self) -> None:
+    items = [
+      {"unit_price": 0.8, "quantity": 1, "deduction_type": "rut", "vat_rate": 25},  # 0,50
+      {"unit_price": 0.4, "quantity": 1, "deduction_type": "rut", "vat_rate": 25},  # 0,25
+    ]
+    # 0,75 kr claims 0 kr: every line ends at 0, none below.
+    assert compute_line_deductions(items, "SEK") == [0, 0]
+
+  def test_rounds_rot_and_rut_as_separate_claims_and_leaves_other_lines_at_0(self) -> None:
+    items = [
+      {"unit_price": 1001, "quantity": 1, "deduction_type": "rot", "vat_rate": 25},  # 375,38
+      RUT_670,
+      {"unit_price": 2000, "quantity": 1, "vat_rate": 25},
+    ]
+    assert compute_line_deductions(items, "SEK") == [375, 418, 0]
+
+  def test_keeps_a_whole_krona_deduction_as_it_is(self) -> None:
+    assert compute_line_deductions([{"unit_price": 10000, "quantity": 1, "deduction_type": "rot", "vat_rate": 25}], "SEK") == [3750]
+
+  def test_keeps_the_ore_on_a_foreign_currency_invoice(self) -> None:
+    assert compute_line_deductions([RUT_670], "EUR") == [418.75]
+
+  def test_gron_teknik_per_installation_type_capped_at_its_rate_of_the_whole_krona_cost(self) -> None:
+    # 810,72 + 25 % moms = 1 013,40 kr; 15 % = 152,01. 15 % of 1 013 kr = 151,95, so the claim requests 151.
+    solar = {"unit_price": 810.72, "quantity": 1, "vat_rate": 25, "deduction_type": "gron_teknik", "work_type": "INSTALLATION_SOLCELLER"}
+    charger = {"unit_price": 670, "quantity": 1, "vat_rate": 25, "deduction_type": "gron_teknik", "work_type": "INSTALLATION_LADDPUNKT"}
+    assert compute_deduction(solar) == 152.01
+    assert compute_line_deductions([solar, charger], "SEK") == [151, 418]
 
 
 class TestComputeDeductionTotalsByKind:

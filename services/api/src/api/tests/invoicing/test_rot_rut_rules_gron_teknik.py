@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts (32): skattereduktion för grön teknik next to
+"""Port of src/lib/bookkeeping/__tests__/rot-rut-rules-gron-teknik.test.ts (33): skattereduktion för grön teknik next to
 ROT/RUT in api.invoices.rot_rut_rules.
 
 Rules from Skatteverket, "Så fungerar skattereduktionen för grön teknik" (företag, checked 2026-09-30): 15 % for
@@ -34,6 +34,7 @@ from api.invoices.rot_rut_rules import (
   deduction_line_issues,
   deduction_percent,
   deduction_type_for_work_type,
+  gron_teknik_claim_ceiling,
   is_deduction_type,
   normalize_housework_type,
   parse_article_housework_type,
@@ -131,7 +132,8 @@ class TestComputeDeduction:
         {**line, "deduction_type": "rot", "work_type": "EL"},
         {"unit_price": 4000, "quantity": 1, "vat_rate": 25, "deduction_type": "rut", "work_type": "STAD"},
         {"unit_price": 2000, "quantity": 1, "vat_rate": 25},
-      ]
+      ],
+      "SEK",
     )
     assert total == 6250
 
@@ -146,10 +148,18 @@ class TestSkatteverketWorkedExample:
     total_incl_vat = 0.0
     for line in lines:
       total_incl_vat += line["unit_price"] * line["quantity"] * 1.25
-    reduction = compute_invoice_deduction_total(lines)
+    reduction = compute_invoice_deduction_total(lines, "SEK")
     assert total_incl_vat == 200000
     assert reduction == 29100
     assert total_incl_vat - reduction == 170900
+
+
+class TestGronTeknikCreditInWholeKronor:
+  def test_credits_no_more_than_the_rate_of_the_price_with_its_ore_dropped(self) -> None:
+    # SFS 2020:1066 5 §: 1 002.80 + 250.70 moms = 1 253.50 states kostnad 1 253, and 15 % of that is 187.95: 187.
+    assert compute_invoice_deduction_total([solar(unit_price=1002.8)], "SEK") == 187
+    assert gron_teknik_claim_ceiling(0.15, 1253.5) == 187
+    assert gron_teknik_claim_ceiling(0.5, 1251.99) == 625
 
 
 class TestComputeDeductionTotalsByKind:

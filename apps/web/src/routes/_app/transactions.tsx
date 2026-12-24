@@ -111,7 +111,7 @@ import {
 import { useRangeSelect } from "@/lib/hooks/use-range-select";
 import { useUiState } from "@/lib/hooks/use-ui-state";
 import { UUID_RE } from "@/lib/invariants/uuid";
-// MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES (lib/invoices/matchable-statuses) and
+// MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES (lib/bookkeeping/matchable-statuses) and
 // OPEN_ROT_RUT_PAYOUT_STATUSES (lib/invoices/rot-rut-payout-matching) filter the reads on the API now
 // (api.transactions.page_reads spells the same lists).
 import { matchTransactionsToRotRutPayoutSets } from "@/lib/invoices/rot-rut-payout-set-matching";

@@ -421,7 +421,7 @@ async def execute_recurring_schedule(
 
   # Whole-öre amounts, the rule build_invoice_write_data applies: each line net is rounded, and so are the header sums.
   def line_net(item: Mapping[str, Any]) -> float:
-    return round_ore_double(compute_line_net(item["quantity"], item["unit_price"]))
+    return compute_line_net(item["quantity"], item["unit_price"])
 
   subtotal = round_ore_double(sum(line_net(item) for item in items))
   vat_amount = 0.0
