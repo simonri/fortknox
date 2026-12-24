@@ -85,7 +85,7 @@ files,src/lib/salary/account-mapping.ts,done,"ported early by salary.api.01: ser
 files,src/lib/salary/one-off-tax.ts,done,ported early by salary.api.01: services/api/src/api/salary/one_off_tax.py
 files,src/lib/salary/calculated-line-items.ts,done,"ported early by salary.delta.05 at f55bc8614, checked against head by salary.delta.12: services/api/src/api/salary/calculated_line_items.py; also web: apps/web/src/lib/salary/calculated-line-items.ts"
 files,src/lib/salary/run-status-recall.ts,done,services/api/src/api/salary/run_status_recall.py; ported early by salary.api.01; at f55bc8614 (salary.delta.03; checked line by line by salary.delta.15 with the dry runs tested)
-files,src/lib/salary/shift-premium-engine.ts,done,services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso); ported early by salary.api.01; at f55bc8614 since salary.delta.08 (parity: compute_premium_lines)
+files,src/lib/salary/shift-premium-engine.ts,done,"services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso); ported early by salary.api.01; at f55bc8614 since salary.delta.08 (parity: compute_premium_lines); also web: apps/web/src/lib/salary/shift-premium-engine.ts (salary.api.12, the rule editor's example)"
 files,src/lib/salary/vacation-category.ts,done,"services/api/src/api/salary/vacation_category.py; also web: apps/web/src/lib/salary/vacation-category.ts (since salary.delta.03); whole at f55bc8614, ported early by salary.delta.11"
 stubs,api.salary.service.encrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.decrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
@@ -773,9 +773,9 @@ files,src/lib/salary/avgifter-basis.ts,done,services/api/src/api/salary/avgifter
 files,src/lib/salary/effective-figures-schema.ts,done,services/api/src/api/salary/effective_figures_schema.py
 files,src/lib/salary/employer-switches.ts,done,web only: apps/web/src/lib/salary/employer-switches.ts (its only caller is SalarySettingsContent)
 files,src/lib/salary/shift-premium-rules.ts,done,ported early by salary.api.11: services/api/src/api/salary/shift_premium_rules.py; its tests are open
-files,src/lib/salary/payment/instruction-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/instruction_bank.py; its tests are open
+files,src/lib/salary/payment/instruction-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/instruction_bank.py; checked against f55bc8614 by salary.api.12, test_instruction_bank.py
 files,src/lib/salary/payment/payment-account.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/payment_account.py; also web: apps/web/src/lib/salary/payment/payment-account.ts (the view type)
-files,src/lib/salary/payment/pay-via-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/pay_via_bank.py; its tests are open
+files,src/lib/salary/payment/pay-via-bank.ts,done,ported early by salary.api.11: services/api/src/api/salary/payment/pay_via_bank.py; checked against f55bc8614 by salary.api.12, test_pay_via_bank.py
 files,src/lib/salary/vacation-liability-reconcile.ts,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_reconcile.py; its tests are open
 files,src/lib/salary/vacation-liability-remeasure.ts,done,ported early by salary.api.11: services/api/src/api/salary/vacation_liability_remeasure.py (stored underlag by salary.delta.10); its tests are open
 db_objects,function:create_salary_payment_orders,done,services/api/src/api/salary/payment/salary_payment_orders.py by salary.api.11; tests/pg/payment-orders-salary.pg.test.ts is open
@@ -841,3 +841,18 @@ files,src/lib/salary/__tests__/effective-figures.test.ts,done,cases 14/14 (test_
 files,src/lib/salary/__tests__/employer-switches.test.ts,done,cases 9/9 (apps/web/src/lib/salary/employer-switches.test.ts)
 files,src/lib/salary/__tests__/line-item-roles.test.ts,done,cases 16/16; services/api/src/api/tests/salary/test_line_item_roles.py
 chunks,salary.api.11,done,all rows closed (parts 1-3)
+files,src/lib/salary/premium-rule-draft.ts,done,apps/web/src/lib/salary/premium-rule-draft.ts (web only: the rule dialog and panel of salary.web.05 read it)
+files,src/lib/salary/__tests__/payout-date.test.ts,done,services/api/src/api/tests/salary/test_payout_date.py; also web: apps/web/src/lib/salary/payout-date.test.ts
+tests,src/lib/salary/__tests__/payout-date.test.ts,done,cases 12/12 (services/api/src/api/tests/salary/test_payout_date.py; also web: apps/web/src/lib/salary/payout-date.test.ts)
+files,src/lib/salary/__tests__/premium-rule-draft.test.ts,done,apps/web/src/lib/salary/premium-rule-draft.test.ts
+tests,src/lib/salary/__tests__/premium-rule-draft.test.ts,done,cases 11/11 (apps/web/src/lib/salary/premium-rule-draft.test.ts)
+files,src/lib/salary/__tests__/preview-line-texts.test.ts,done,apps/web/src/lib/salary/preview-line-texts.test.ts
+tests,src/lib/salary/__tests__/preview-line-texts.test.ts,done,cases 3/3 (apps/web/src/lib/salary/preview-line-texts.test.ts)
+files,src/lib/salary/payment/__tests__/instruction-bank.test.ts,done,services/api/src/api/tests/salary/test_instruction_bank.py
+tests,src/lib/salary/payment/__tests__/instruction-bank.test.ts,done,cases 5/5 (services/api/src/api/tests/salary/test_instruction_bank.py)
+files,src/lib/salary/payment/__tests__/pay-via-bank.test.ts,done,"services/api/src/api/tests/salary/test_pay_via_bank.py (real rows, the orders written by create_salary_payment_orders)"
+tests,src/lib/salary/payment/__tests__/pay-via-bank.test.ts,done,"cases 18/18 (services/api/src/api/tests/salary/test_pay_via_bank.py (real rows, the orders written by create_salary_payment_orders))"
+files,src/lib/salary/payslips/__tests__/channel-options.test.ts,done,apps/web/src/lib/salary/payslips/channel-options.test.ts
+tests,src/lib/salary/payslips/__tests__/channel-options.test.ts,done,cases 6/6 (apps/web/src/lib/salary/payslips/channel-options.test.ts)
+files,src/lib/salary/payslips/__tests__/load-payslip.test.ts,done,services/api/src/api/tests/salary/test_load_payslip.py (real rows)
+tests,src/lib/salary/payslips/__tests__/load-payslip.test.ts,done,cases 6/6 (services/api/src/api/tests/salary/test_load_payslip.py (real rows))

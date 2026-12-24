@@ -1,6 +1,6 @@
 """Port of src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts (7 cases), whose service was mocked.
 TestPreparesThePayments runs the service and the port of create_salary_payment_orders on real rows (the service's own
-suite, lib/salary/payment/__tests__/pay-via-bank.test.ts, comes with salary.api.13)."""
+suite, lib/salary/payment/__tests__/pay-via-bank.test.ts, is test_pay_via_bank.py)."""
 
 from typing import Any
 from uuid import UUID, uuid4
