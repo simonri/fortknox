@@ -29,7 +29,8 @@ async function load(flags: string[]) {
   FLAGS.forEach((name, index) => {
     process.env[name] = flags[index];
   });
-  return (loaded ??= modules());
+  loaded ??= modules();
+  return loaded;
 }
 
 export async function capabilities(
@@ -119,9 +120,12 @@ export async function ixbrlStatements(
     },
   };
   const { rr, br, totals } = map(tagged);
-  return completenessModule.validateStatementIntegrity(report as never, {
-    rr,
-    br,
-    totals,
-  } as never);
+  return completenessModule.validateStatementIntegrity(
+    report as never,
+    {
+      rr,
+      br,
+      totals,
+    } as never,
+  );
 }
