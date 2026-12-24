@@ -226,6 +226,8 @@ async def request_peppol_access_for_company(
       status = existing.get("status") if existing else None
       if status == "enabled":
         return OperationOutcome(ok=False, code="PEPPOL_ACCESS_ALREADY_ENABLED")
+      if status == "disabled":
+        return OperationOutcome(ok=False, code="PEPPOL_ACCESS_DISABLED")
       return OperationOutcome(
         ok=True,
         dry_run=True,
@@ -239,7 +241,7 @@ async def request_peppol_access_for_company(
         },
       )
 
-    result = await peppol_access.request_peppol_access(ctx.session, ctx.company_id, ctx.user_id, note)
+    result = await peppol_access.request_peppol_access(ctx.session, ctx.company_id, ctx.user_id, note, wants_receiving=wants_receiving)
     if not result["ok"]:
       return OperationOutcome(ok=False, code=result["code"])
     if result["created"]:

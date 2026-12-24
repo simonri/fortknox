@@ -9,14 +9,20 @@ recorded what the access point said) and looks for four problems:
                         failing on a response shape, or a provider outage, looks like from here.
   delivery_retry_stuck  a retryable failure nobody retried for an hour, on an invoice that was issued anyway (sent or
                         overdue), created within 45 days
-  inbound_unrouted      a received document left 'unrouted' or 'failed' for over 30 minutes, created within 30 days
+  inbound_unrouted      a received document left 'unrouted' or 'failed' for over 30 minutes, created within 30 days; or
+                        one not filed for over 3 hours, created within 7 days: held back from the inbox ('routed': no
+                        member to own it, or its XML has not come) or never routed ('received': archived by a run that
+                        ended before routing it), unless terminal (the inbound cron pages those itself). And a document
+                        the read re-listing found from before its delivery window, archived and held for a person to
+                        decide on (PEPPOL_INBOUND_HELD_RECOVERED_PREFIX).
 
 Each problem is claimed in peppol_alerts with INSERT ... ON CONFLICT (kind, ref_id) DO NOTHING RETURNING; only what this
 run claimed is reported, so a problem is reported once however many runs see it, and two overlapping runs never both
-report it. The team gets one digest per run listing every new problem; the sender of a failed invoice gets a mail of
-their own. The digest goes first: if it fails, every claim of the run is released and no sender is mailed, so the next
-run retries the lot without mailing a customer twice. A sender mail that fails releases its own claim. Without an e-mail
-service nothing is claimed, so the backlog is reported once one is configured.
+report it. The team gets one digest per run listing every new problem, sent to FORTKNOX_PEPPOL_ALERT_RECIPIENTS when
+set, else to the support address; the sender of a failed invoice gets a mail of their own. The digest goes first: if it
+fails, every claim of the run is released and no sender is mailed, so the next run retries the lot without mailing a
+customer twice. A sender mail that fails releases its own claim. Without an e-mail service nothing is claimed, so the
+backlog is reported once one is configured.
 
 Every run has a fixed budget, because inbound documents are supplied from outside and a flood must not turn into an
 unbounded scan or mail: each rule reads at most SCAN_LIMIT_PER_KIND rows (newest first), problems an earlier run claimed
@@ -43,11 +49,13 @@ from api.common.port_stub import PortStub
 from api.common.support import get_support_recipient_email
 from api.common.zod import js_trim
 from api.companies import service as companies_service
+from api.invoices.peppol_inbound import PEPPOL_INBOUND_HELD_RECOVERED_PREFIX, PEPPOL_INBOUND_TERMINAL_PREFIX
 from api.mailer import brand_sender
 from api.mailer import service as mailer_service
 from api.mailer.service import EmailService, SendEmailOptions
 from api.mailer.user_text import escape_html, sanitize_subject_line
 from api.notifications import service as notifications
+from api.settings import settings
 
 type PeppolAlertKind = Literal["delivery_failed", "delivery_stuck", "delivery_retry_stuck", "inbound_unrouted"]
 PEPPOL_ALERT_KINDS: tuple[PeppolAlertKind, ...] = ("delivery_failed", "delivery_stuck", "delivery_retry_stuck", "inbound_unrouted")
@@ -60,6 +68,13 @@ FAILED_LOOKBACK_MS = 7 * _DAY_MS
 STUCK_AFTER_MS = _HOUR_MS
 DELIVERY_LOOKBACK_MS = 45 * _DAY_MS
 INBOUND_STUCK_AFTER_MS = 30 * _MINUTE_MS
+# A hold is a state at first (the XML is fetched again every half hour and goes terminal, and is paged, after three empty
+# answers), and a 'received' row is routed by the next reprocessing pass; past this it is a document nobody will see
+# without a person stepping in.
+INBOUND_HELD_AFTER_MS = 3 * _HOUR_MS
+# How far back the held rule looks: a week, not the 30 days of the rule for unrouted documents, so the first runs after
+# the rule went live do not mail a month of old holds.
+INBOUND_HELD_LOOKBACK_MS = 7 * _DAY_MS
 INBOUND_LOOKBACK_MS = 30 * _DAY_MS
 
 # Rows each rule reads per run, newest first.
@@ -133,6 +148,13 @@ _DELIVERY_SELECT = """
 """
 
 
+_INBOUND_SELECT = """
+  SELECT id, company_id, provider_document_id, document_type, status, recipient_scheme, recipient_identifier, sender_name,
+         last_error, created_at
+  FROM peppol_inbound_documents
+"""
+
+
 async def _rows(session: AsyncSession, sql: str, params: dict[str, Any], what: str) -> list[dict[str, Any]]:
   """One bounded read; a failed read raises, like the rest of the rules."""
   try:
@@ -180,15 +202,34 @@ async def _find_problems(session: AsyncSession, now: datetime) -> list[PeppolPro
   )
   inbound = await _rows(
     session,
-    """
-      SELECT id, company_id, provider_document_id, document_type, status, recipient_scheme, recipient_identifier, sender_name,
-             last_error, created_at
-      FROM peppol_inbound_documents
-      WHERE status IN ('unrouted', 'failed') AND created_at < :before AND created_at >= :since
-      ORDER BY created_at DESC LIMIT :limit
-    """,
+    _INBOUND_SELECT + "WHERE status IN ('unrouted', 'failed') AND created_at < :before AND created_at >= :since ORDER BY created_at DESC LIMIT :limit",
     {"before": at(INBOUND_STUCK_AFTER_MS), "since": at(INBOUND_LOOKBACK_MS), "limit": SCAN_LIMIT_PER_KIND},
     "inbound documents",
+  )
+  # Reported under the same kind: the claim table's CHECK names the kinds, and "an inbound document is stuck" is what the
+  # reader needs either way (the digest line carries the status and the hold reason). Terminal rows are left out: the
+  # inbound cron pages each one when it goes terminal, and 'xml unavailable' keeps a held row's status.
+  held = await _rows(
+    session,
+    _INBOUND_SELECT
+    + """WHERE status IN ('received', 'routed') AND created_at < :before AND created_at >= :since
+           AND (last_error IS NULL OR last_error NOT LIKE :terminal)
+         ORDER BY created_at DESC LIMIT :limit""",
+    {
+      "before": at(INBOUND_HELD_AFTER_MS),
+      "since": at(INBOUND_HELD_LOOKBACK_MS),
+      "terminal": f"{PEPPOL_INBOUND_TERMINAL_PREFIX}%",
+      "limit": SCAN_LIMIT_PER_KIND,
+    },
+    "held inbound documents",
+  )
+  # Found again by the read re-listing but received before its delivery window: archived and held, not delivered. Whether
+  # it goes to the customer's Inkorg now is a person's call, so it is listed.
+  held_recovered = await _rows(
+    session,
+    _INBOUND_SELECT + "WHERE last_error LIKE :prefix AND created_at >= :since ORDER BY created_at DESC LIMIT :limit",
+    {"prefix": f"{PEPPOL_INBOUND_HELD_RECOVERED_PREFIX}%", "since": at(INBOUND_LOOKBACK_MS), "limit": SCAN_LIMIT_PER_KIND},
+    "held recovered inbound documents",
   )
 
   def from_delivery(kind: PeppolAlertKind, row: dict[str, Any], since: str) -> PeppolProblem:
@@ -199,7 +240,10 @@ async def _find_problems(session: AsyncSession, now: datetime) -> list[PeppolPro
     *(from_delivery("delivery_failed", row, row["terminal_at"] or row["status_at"]) for row in failed),
     *(from_delivery("delivery_stuck", row, row["status_at"]) for row in stuck),
     *(from_delivery("delivery_retry_stuck", row, row["status_at"]) for row in retry_stuck),
-    *(PeppolProblem("inbound_unrouted", row["id"], row["company_id"], row["created_at"], _clip(row["last_error"]), inbound=row) for row in inbound),
+    *(
+      PeppolProblem("inbound_unrouted", row["id"], row["company_id"], row["created_at"], _clip(row["last_error"]), inbound=row)
+      for row in (*inbound, *held, *held_recovered)
+    ),
   ]
 
 
@@ -264,6 +308,14 @@ async def _release(session: AsyncSession, problems: list[PeppolProblem], log: Lo
         continue
       released += len(chunk)
   return released
+
+
+def get_peppol_alert_recipients() -> list[str]:
+  """Who gets the team digest: FORTKNOX_PEPPOL_ALERT_RECIPIENTS (comma separated) when set, else the support address.
+  Hosted support mail opens a desk ticket, and while the access point reports no delivery status every send ends up in
+  the digest as stuck, so hosted sends the digest to named people instead."""
+  configured = [address for address in (js_trim(part) for part in settings.PEPPOL_ALERT_RECIPIENTS.split(",")) if "@" in address]
+  return configured or [get_support_recipient_email()]
 
 
 # ── Mails ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -339,7 +391,7 @@ async def _send_digest(email: EmailService, problems: list[PeppolProblem], names
   body_text = "\n".join([intro, "", *(f"- {line}" for line in lines)])
   html = "\n".join([f"<p>{escape_html(intro)}</p>", "<ul>", *(f"<li>{escape_html(line)}</li>" for line in lines), "</ul>"])
   try:
-    result = await email.send_email(SendEmailOptions(to=get_support_recipient_email(), subject=subject, text=body_text, html=html))
+    result = await email.send_email(SendEmailOptions(to=get_peppol_alert_recipients(), subject=subject, text=body_text, html=html))
   except Exception as err:
     return False, _error_text(err)
   return (True, None) if result.success else (False, result.error or "send failed")

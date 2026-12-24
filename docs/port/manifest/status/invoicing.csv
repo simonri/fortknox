@@ -191,12 +191,12 @@ tests,src/lib/invoices/__tests__/apply-invoice-payment.test.ts,done,delta b0b481
 files,src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/invoicing/test_peppol_deliveries_route.py
 routes,src/app/api/invoices/[id]/peppol/deliveries/route.ts,done,delta b0b481b9d..f55bc8614: +0/-3; GET /invoices/{invoice_id}/peppol/deliveries
 tests,src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +2/-2; cases 4/4 (test_peppol_deliveries_route.py)
-files,src/lib/invoices/peppol-access.ts,delta,delta b0b481b9d..f55bc8614: +76/-11; services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01)
+files,src/lib/invoices/peppol-access.ts,done,services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01); at head by invoicing.delta.10
 files,src/lib/invoices/peppol-transport.ts,delta,delta b0b481b9d..f55bc8614: +60/-3; services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
-files,src/lib/invoices/__tests__/peppol-access.test.ts,delta,delta b0b481b9d..f55bc8614: +113/-10; services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/peppol-access.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py
 files,src/lib/invoices/__tests__/peppol-transport.test.ts,delta,delta b0b481b9d..f55bc8614: +10/-10; services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 files,src/lib/invoices/__tests__/peppol-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py and test_peppol_delivery_preview.py
-tests,src/lib/invoices/__tests__/peppol-access.test.ts,delta,delta b0b481b9d..f55bc8614: +113/-10; cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
+tests,src/lib/invoices/__tests__/peppol-access.test.ts,done,"cases 18/18 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows; the two failed-count cases are one test, a refused statement here always carries a message)"
 tests,src/lib/invoices/__tests__/peppol-transport.test.ts,delta,delta b0b481b9d..f55bc8614: +10/-10; cases 5/5 (test_peppol_libs.py)
 tests,src/lib/invoices/__tests__/peppol-delivery.test.ts,done,"cases 4/4 (test_peppol_libs.py, test_peppol_delivery_preview.py; 7 with the it.each rows)"
 stubs,api.invoices.service.resolve_peppol_transport,done,ported: services/api/src/api/invoices/peppol_transport.py resolve_peppol_transport (service re-export)
@@ -664,31 +664,31 @@ tests,src/lib/invoices/__tests__/pdf-template-ocr.test.ts,done,cases 3/3 (test_p
 files,src/lib/invoices/__tests__/pdf-template-paid.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_paid.py
 tests,src/lib/invoices/__tests__/pdf-template-paid.test.ts,done,cases 13/13 (test_pdf_template_paid.py)
 files,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,delta,delta b0b481b9d..f55bc8614: +101/-0; services/api/src/api/tests/invoicing/test_pdf_template_payment_qr.py
-tests,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,delta,"delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py)"
+tests,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,delta,delta b0b481b9d..f55bc8614: +101/-0; cases 9/9 (test_pdf_template_payment_qr.py)
 files,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
 tests,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,cases 9/9 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-zones.test.ts,delta,delta b0b481b9d..f55bc8614: +210/-14; services/api/src/api/tests/invoicing/test_pdf_template_zones.py
 tests,src/lib/invoices/__tests__/pdf-template-zones.test.ts,delta,delta b0b481b9d..f55bc8614: +210/-14; cases 15/15 (test_pdf_template_zones.py)
 chunks,invoicing.api.08,done,"all rows closed; Qvalia transport ported early (transports/qvalia.ts); template fixes from the layout tests: full-page draft watermark, <wbr> break opportunities"
-files,src/lib/invoices/peppol-delivery-sync.ts,delta,delta b0b481b9d..f55bc8614: +51/-17; services/api/src/api/invoices/peppol_delivery_sync.py
-files,src/lib/invoices/peppol-health.ts,delta,delta b0b481b9d..f55bc8614: +79/-6; services/api/src/api/invoices/peppol_health.py (resolveMemberEmail is channels' stub api.notifications.service.resolve_member_email)
+files,src/lib/invoices/peppol-delivery-sync.ts,done,services/api/src/api/invoices/peppol_delivery_sync.py; at head by invoicing.delta.10
+files,src/lib/invoices/peppol-health.ts,done,services/api/src/api/invoices/peppol_health.py (resolveMemberEmail is the channels stub api.notifications.service.resolve_member_email); at head by invoicing.delta.10
 files,src/lib/invoices/peppol-identifiers.ts,delta,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/invoices/peppol_identifiers.py (the connect-contract scheme rule inline, DECISIONS invoicing.api.09)"
-files,src/lib/invoices/peppol-inbound-ubl.ts,delta,delta b0b481b9d..f55bc8614: +3/-4; services/api/src/api/invoices/peppol_inbound_ubl.py
+files,src/lib/invoices/peppol-inbound-ubl.ts,done,services/api/src/api/invoices/peppol_inbound_ubl.py; at head by invoicing.delta.10
 files,src/lib/invoices/peppol-inbound.ts,delta,delta b0b481b9d..f55bc8614: +483/-42; services/api/src/api/invoices/peppol_inbound.py
-files,src/lib/invoices/peppol-inbox-delivery.ts,delta,delta b0b481b9d..f55bc8614: +71/-1; services/api/src/api/invoices/peppol_inbox_delivery.py
+files,src/lib/invoices/peppol-inbox-delivery.ts,done,services/api/src/api/invoices/peppol_inbox_delivery.py; at head by invoicing.delta.10
 files,src/lib/invoices/peppol-registration.ts,delta,delta b0b481b9d..f55bc8614: +272/-16; services/api/src/api/invoices/peppol_registration.py (FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS)
-files,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,delta,delta b0b481b9d..f55bc8614: +44/-1; services/api/src/api/tests/invoicing/test_peppol_delivery_sync.py
-files,src/lib/invoices/__tests__/peppol-health.test.ts,delta,delta b0b481b9d..f55bc8614: +113/-8; services/api/src/api/tests/invoicing/test_peppol_health.py
+files,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_delivery_sync.py
+files,src/lib/invoices/__tests__/peppol-health.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_health.py
 files,src/lib/invoices/__tests__/peppol-identifiers.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
-files,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-0; services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
+files,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
 files,src/lib/invoices/__tests__/peppol-inbound.test.ts,delta,delta b0b481b9d..f55bc8614: +486/-21; services/api/src/api/tests/invoicing/test_peppol_inbound.py
 files,src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbox_delivery.py
 files,src/lib/invoices/__tests__/peppol-registration.test.ts,delta,delta b0b481b9d..f55bc8614: +376/-0; services/api/src/api/tests/invoicing/test_peppol_registration.py
 files,src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia-inbound-invoice.json (content verbatim plus the formatter's final newline; ported early by invoicing.api.09)
-tests,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,delta,delta b0b481b9d..f55bc8614: +44/-1; cases 7/7 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
-tests,src/lib/invoices/__tests__/peppol-health.test.ts,delta,"delta b0b481b9d..f55bc8614: +113/-8; cases 15/15 (test_peppol_health.py; real deliveries, inbound rows and claims)"
+tests,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,done,cases 10/10 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
+tests,src/lib/invoices/__tests__/peppol-health.test.ts,done,"cases 21/21 (test_peppol_health.py; real deliveries, inbound rows and claims)"
 tests,src/lib/invoices/__tests__/peppol-identifiers.test.ts,done,cases 5/5 (test_peppol_inbound_ubl.py)
-tests,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-0; cases 7/7 (test_peppol_inbound_ubl.py)
+tests,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,done,cases 7/7 (test_peppol_inbound_ubl.py)
 tests,src/lib/invoices/__tests__/peppol-inbound.test.ts,delta,"delta b0b481b9d..f55bc8614: +486/-21; cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
 tests,src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
 tests,src/lib/invoices/__tests__/peppol-registration.test.ts,delta,delta b0b481b9d..f55bc8614: +376/-0; cases 29/29 (test_peppol_registration.py; it.each as parametrize)
@@ -1326,3 +1326,5 @@ tests,src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,done,cases 7/7 
 files,src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_incl_vat.py
 tests,src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,done,"cases 19/19 (test_pdf_template_incl_vat.py; a line table text is the cell box here, so the pinned left and right edges are react-pdf own figures and the tops WeasyPrint own)"
 chunks,invoicing.delta.09,done,"21/21 delta rows closed: 4 by part 1, 14 by part 2, 3 by part 3"
+files,src/lib/invoices/__tests__/peppol-arrival.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_arrival.py
+tests,src/lib/invoices/__tests__/peppol-arrival.test.ts,done,cases 3/3 (test_peppol_arrival.py; real arrivals and arrival_outputs rows)

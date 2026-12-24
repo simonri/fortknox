@@ -3493,18 +3493,18 @@ src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,done,
 src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,test,invoicing,3,60,todo,
 src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,25,520,delta,delta b0b481b9d..f55bc8614: +210/-14; cases 15/15 (test_pdf_template_zones.py)
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,replaced,helper (0 cases); see the files row
-src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,18,221,delta,delta b0b481b9d..f55bc8614: +113/-10; cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
-src/lib/invoices/__tests__/peppol-arrival.test.ts,test,invoicing,3,139,todo,
+src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,18,221,done,"cases 18/18 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows; the two failed-count cases are one test, a refused statement here always carries a message)"
+src/lib/invoices/__tests__/peppol-arrival.test.ts,test,invoicing,3,139,done,cases 3/3 (test_peppol_arrival.py; real arrivals and arrival_outputs rows)
 src/lib/invoices/__tests__/peppol-attention.test.ts,test,invoicing,8,56,todo,
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,51,1051,done,cases 51/51 (test_peppol_bis_billing.py; the crm#1343 case builds the line with the builder's own two helpers; byte-exact XML pinned by tests/parity/invoicing peppol_bis_billing)
 src/lib/invoices/__tests__/peppol-daily-report.test.ts,test,invoicing,9,242,todo,
-src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,10,209,delta,delta b0b481b9d..f55bc8614: +44/-1; cases 7/7 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
+src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,10,209,done,cases 10/10 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,4,101,done,"cases 4/4 (test_peppol_libs.py, test_peppol_delivery_preview.py; 7 with the it.each rows)"
 src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,done,cases 3/3 (test_peppol_document_libs.py)
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,invoicing,3,38,done,cases 3/3 (test_pg_invoice_numbering.py)
-src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,21,531,delta,"delta b0b481b9d..f55bc8614: +113/-8; cases 15/15 (test_peppol_health.py; real deliveries, inbound rows and claims)"
+src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,21,531,done,"cases 21/21 (test_peppol_health.py; real deliveries, inbound rows and claims)"
 src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,done,cases 5/5 (test_peppol_inbound_ubl.py)
-src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,192,delta,delta b0b481b9d..f55bc8614: +2/-0; cases 7/7 (test_peppol_inbound_ubl.py)
+src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,192,done,cases 7/7 (test_peppol_inbound_ubl.py)
 src/lib/invoices/__tests__/peppol-inbound.test.ts,test,invoicing,58,1332,delta,"delta b0b481b9d..f55bc8614: +486/-21; cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
 src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
 src/lib/invoices/__tests__/peppol-lines.test.ts,test,invoicing,3,26,done,cases 3/3 (test_peppol_bis_billing.py TestPeppolLines)

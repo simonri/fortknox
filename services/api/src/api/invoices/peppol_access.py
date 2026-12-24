@@ -1,19 +1,22 @@
 """src/lib/invoices/peppol-access.ts (ported early by invoicing.api.01): Peppol access per company.
 
-Locked by default, requested by the company, granted (with a sending cap, and separately receiving) by the
-operators. Every transmission through the Access Point is billed per document and every receiving identifier takes
+Locked by default, requested by the company, switched on (with a monthly sending cap, and receiving when the company
+chose it) by the plan rule (peppol-plan-rule.ts, invoicing.api.25) as soon as the company pays; operators can still
+grant, adjust or disable a row by hand. Every transmission through the Access Point is billed per document and every receiving identifier takes
 a contracted tenant slot, so the gate is a cost and contract control, and the product truth on the invoice page.
 
 Accounted read through the user's client or the service role; both become the request session here, with the
 company filter explicit.
 """
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.dates import stockholm_wall_time_to_utc, today_iso_stockholm
 from api.invoices.rows import select_one
 
 type PeppolAccessStatus = Literal["requested", "enabled", "disabled"]
@@ -30,13 +33,23 @@ async def get_peppol_access(session: AsyncSession, company_id: UUID | str) -> di
     raise RuntimeError(f"Failed to read Peppol access: {e}") from e
 
 
-async def count_peppol_sends(session: AsyncSession, company_id: UUID | str) -> int:
-  """Transmissions actually handed to the access point (a provider submission id exists)."""
+def peppol_send_period_start(now: datetime | None = None) -> datetime:
+  """The first instant of the current calendar month in Europe/Stockholm."""
+  return stockholm_wall_time_to_utc(f"{today_iso_stockholm(now)[:8]}01", "00:00")
+
+
+async def count_peppol_sends(session: AsyncSession, company_id: UUID | str, now: datetime | None = None) -> int:
+  """Transmissions actually handed to the access point (a provider submission id exists) this calendar month.
+  `submitted_at` is set when the access point accepts the document; a row without it falls back to when it was
+  created."""
   try:
     row = await select_one(
       session,
-      "SELECT count(*) AS n FROM peppol_deliveries WHERE company_id = CAST(:c AS uuid) AND provider_submission_id IS NOT NULL",
-      {"c": str(company_id)},
+      """
+        SELECT count(*) AS n FROM peppol_deliveries
+        WHERE company_id = CAST(:c AS uuid) AND provider_submission_id IS NOT NULL AND coalesce(submitted_at, created_at) >= :since
+      """,
+      {"c": str(company_id), "since": peppol_send_period_start(now)},
     )
   except Exception as e:
     raise RuntimeError(f"Failed to count Peppol sends: {e}") from e
@@ -44,6 +57,8 @@ async def count_peppol_sends(session: AsyncSession, company_id: UUID | str) -> i
 
 
 def summarize_peppol_access(row: dict[str, Any] | None, sent_count: int) -> dict[str, Any]:
+  """What the product shows and gates on. `max_sends` caps transmissions per calendar month in Europe/Stockholm;
+  `sent_count` counts this month's real transmissions, so the cap resets on the 1st."""
   enabled = row is not None and row.get("status") == "enabled"
   max_sends = (row.get("max_sends") if row else None) if enabled else None
   return {
@@ -56,6 +71,19 @@ def summarize_peppol_access(row: dict[str, Any] | None, sent_count: int) -> dict
     "requested_at": row.get("requested_at") if row else None,
     "enabled_at": row.get("enabled_at") if row else None,
   }
+
+
+def peppol_receiving_on(registration_status: str | None) -> bool:
+  """Receiving is on once the identifier is published at the access point, or while it is being published."""
+  return registration_status in ("registered", "pending")
+
+
+def peppol_connection_state(access: Mapping[str, Any] | None, registration_status: str | None) -> Literal["receiving", "sending", "off"]:
+  """The company's Peppol connection in one word, read by the Peppol page and the Kopplingar row alike: receiving
+  (identifier published), sending (access granted, nothing published) or off."""
+  if peppol_receiving_on(registration_status):
+    return "receiving"
+  return "sending" if access is not None and access.get("send_enabled") else "off"
 
 
 async def get_peppol_access_summary(session: AsyncSession, company_id: UUID | str) -> dict[str, Any]:
@@ -96,21 +124,30 @@ async def _upsert_access(session: AsyncSession, company_id: UUID | str, values: 
   return row
 
 
-async def request_peppol_access(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, note: str | None) -> dict[str, Any]:
-  """A company asks for access: {ok: True, row, created} or {ok: False, code: PEPPOL_ACCESS_ALREADY_ENABLED}.
-  Idempotent: a second request keeps the first timestamp; a disabled company may ask again."""
+async def request_peppol_access(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, note: str | None, *, wants_receiving: bool
+) -> dict[str, Any]:
+  """A company asks for access: {ok: True, row, created} or {ok: False, code} with code
+  PEPPOL_ACCESS_ALREADY_ENABLED | PEPPOL_ACCESS_DISABLED. Idempotent: a second request keeps the first timestamp and
+  choice (`created` False). `wants_receiving` is the company's own choice, kept on the row; it takes effect when access
+  is switched on.
+
+  A row the operators disabled stays disabled: a request would be switched on at once by the plan rule, so asking again
+  goes through support. A plan that ended is not `disabled`; it leaves the row `requested`."""
   existing = await get_peppol_access(session, company_id)
   if existing is not None and existing.get("status") == "enabled":
     return {"ok": False, "code": "PEPPOL_ACCESS_ALREADY_ENABLED"}
+  if existing is not None and existing.get("status") == "disabled":
+    return {"ok": False, "code": "PEPPOL_ACCESS_DISABLED"}
   if existing is not None and existing.get("status") == "requested":
     return {"ok": True, "row": existing, "created": False}
   row = await _upsert_access(
     session,
     company_id,
-    {"status": "requested", "requested_at": datetime.now(UTC), "requested_by": str(user_id), "request_note": note, "disabled_at": None},
+    {"status": "requested", "requested_at": datetime.now(UTC), "requested_by": str(user_id), "request_note": note, "receive_enabled": wants_receiving},
     "request",
   )
-  return {"ok": True, "row": row, "created": existing is None}
+  return {"ok": True, "row": row, "created": True}
 
 
 _UNSET: Any = object()

@@ -52,6 +52,11 @@ PEPPOL_INBOUND_XML_UNAVAILABLE = f"terminal: xml unavailable upstream after {PEP
 PEPPOL_INBOUND_RECIPIENT_MISSING = "terminal: recipient endpoint missing in document"
 PEPPOL_INBOUND_UNREADABLE = "terminal: document could not be read as UBL"
 PEPPOL_INBOUND_UNARCHIVABLE_PREFIX = "terminal: payload unarchivable: "
+# A document the read re-listing found that was received before its delivery window: archived, its XML fetched, but
+# neither routed nor delivered until a person decides. The terminal prefix keeps every pass off it, and the Peppol
+# health digest lists it. To file it, a person clears last_error and the next reprocessing pass routes and delivers it;
+# to drop it, sets status ignored. Written by the re-listing (invoicing.delta.16).
+PEPPOL_INBOUND_HELD_RECOVERED_PREFIX = "terminal: held for review, found again by the re-listing"
 # The row is routed but held back from the inbox until the exact XML is archived.
 PEPPOL_INBOUND_AWAITING_XML = "awaiting xml"
 # The row is routed but the company has no member to own the inbox item yet (configuration, not a fault).
