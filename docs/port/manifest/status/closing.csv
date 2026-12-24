@@ -75,7 +75,36 @@ files,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (te
 tests,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
 files,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,todo,cases 15/17 (tests/closing/test_component_depreciation.py) by closing.api.01; the 2 allocateOpeningToComponents cases come with k3-components.ts
 files,src/lib/bokslut/assets/depreciation-engine.ts,todo,partly ported by closing.api.01: closing/depreciation_engine.py holds the pure engine (computeAnnualDepreciation and its helpers); proposals and postings remain
-files,src/lib/bokslut/arsredovisning/equity-specification.ts,todo,partly ported by closing.api.01: annual_report/equity_specification.py holds equitySpecificationTable
 files,src/lib/bokslut/arsredovisning/types.ts,todo,partly ported by closing.api.01: annual_report/types.py holds the report shapes the PDFs read
 files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,todo,partly ported by closing.api.01: annual_report/workflow_schemas.py holds the auditor opinions and signer roles
 chunks,closing.api.01,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
+files,src/lib/bokslut/arsredovisning/build-data.ts,done,"services/api/src/api/annual_report/build_data.py with trial_balance, multi_year_overview, report_notes, k2_notes, k3_notes and repository; parity tests/parity/closing/build_report"
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,done,cases 3/3 (tests/annual_report/test_soliditet.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,done,cases 3/3 (tests/annual_report/test_soliditet.py)
+files,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,services/api/src/api/annual_report/k3_noter_builder.py; needed by build-data (part 1); its test file is part 3; parity tests/parity/closing/build_report
+files,src/lib/bokslut/ixbrl/k2-mapper.ts,done,services/api/src/api/annual_report/ixbrl/k2_mapper.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/ixbrl/document/statements.ts,todo,"partly ported by closing.api.02: annual_report/ixbrl/document/statements.py holds the layouts, post labels, statementConcepts and printedRows; left: renderStatementRows, statementHead"
+files,src/lib/bokslut/ixbrl/k3-adapters.ts,todo,partly ported by closing.api.02: annual_report/ixbrl/k3_adapters.py holds k3ConceptAmounts and its renames; left: the rest
+files,src/lib/bokslut/arsredovisning/statement-rows.ts,done,services/api/src/api/annual_report/statement_rows.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/k3-presentation.ts,done,services/api/src/api/annual_report/k3_presentation.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/equity-specification.ts,done,services/api/src/api/annual_report/equity_specification.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/disposition-text.ts,done,services/api/src/api/annual_report/disposition_text.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/register-disclosures.ts,done,services/api/src/api/annual_report/register_disclosures.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/note-overrides.ts,done,services/api/src/api/annual_report/note_overrides.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/ledger-fixed-asset-notes.ts,done,services/api/src/api/annual_report/ledger_fixed_asset_notes.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/k2-fixed-asset-note.ts,done,services/api/src/api/annual_report/k2_fixed_asset_note.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/in-year-opening.ts,done,services/api/src/api/annual_report/in_year_opening.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/balance-file-year.ts,done,services/api/src/api/annual_report/balance_file_year.py; ported early by closing.api.02 (its SIE reads are stubs of import_export)
+files,src/lib/bokslut/arsredovisning/narrative-service.ts,todo,"partly ported by closing.api.02: annual_report/narrative_service.py holds the two reads; left: the saves, getMedelantalOverride, getAgmDecision"
+files,src/lib/bokslut/arsredovisning/disclosures/facts.ts,done,services/api/src/api/annual_report/disclosures/facts.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/disclosures/index.ts,done,services/api/src/api/annual_report/disclosures/evaluation.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/disclosures/k3-mindre.ts,done,services/api/src/api/annual_report/disclosures/k3_mindre.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/disclosures/types.ts,done,services/api/src/api/annual_report/disclosures/types.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/tax-provision/latent-tax-calculator.ts,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,todo,"partly ported by closing.api.02: closing/deferred_tax.py holds the movement per side; left: the assessment load, save and posting"
+files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/closing/asset_write_downs.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/assets/asset-service.ts,todo,partly ported by closing.api.02: closing/service.py list_assets (tests/closing/test_pg_list_assets.py); left: every other function
+stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
+files,src/lib/bokslut/pagaende-arbeten/methods.ts,done,services/api/src/api/closing/contract_revenue_methods.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix

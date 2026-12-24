@@ -2252,7 +2252,7 @@ src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.
 src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,todo,
 src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,todo,
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,closing,9,318,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
-src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,todo,
+src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
 src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
 src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,todo,
@@ -2286,7 +2286,7 @@ src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,test,clo
 src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,test,closing,4,68,todo,
 src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,test,closing,15,256,todo,
 src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,test,closing,7,67,todo,
-src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,test,closing,3,67,todo,
+src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,test,closing,3,67,done,cases 3/3 (tests/annual_report/test_soliditet.py)
 src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,test,closing,19,354,todo,
 src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,test,closing,11,233,todo,
 src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,test,closing,3,108,todo,
