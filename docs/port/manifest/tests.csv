@@ -4408,10 +4408,10 @@ src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,salary,0,816,d
 src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,salary,0,58,done,cases 35/35 runnable scenarios (test_law_baseline.py)
 src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,salary,0,508,done,"cases 0/0 (data: 17 scenarios, compared field by field with the TS export)"
 src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,test,salary,0,308,done,"cases 16/16 runnable scenarios (test_vacation_liability.py; VL-17 is todo and skipped as in the TS; real rows, with the trial balance, ledger sync and owed-day count stubbed as in the TS)"
-src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,salary,8,104,todo,
-src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,salary,5,269,todo,
-src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,20,670,delta,"delta b0b481b9d..f55bc8614: +233/-3; cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS)"
-src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,salary,19,516,todo,
+src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,salary,8,104,done,"cases 12/12 (8 it blocks, one of them over 5 schedules; test_scheduled_day_hours.py)"
+src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,salary,5,269,done,"cases 5/5 (test_semesterberedning_engine_input.py, against the verbatim fixture; real rows, the engine call, trial balance, ledger sync and period lock replaced as in the TS)"
+src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,20,670,done,"cases 20/20 (test_semesterberedning.py; real roster, ledger, payslip and period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS); at f55bc8614 by salary.delta.11"
+src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,salary,19,516,done,cases 19/19 (test_shift_premium_engine_forms.py)
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,423,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py); at f55bc8614 by salary.delta.08"
 src/lib/salary/__tests__/shift-premium-rules.test.ts,test,salary,22,354,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,done,cases 10/10 (test_tax_column.py)
@@ -5777,7 +5777,7 @@ src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,reports,14,
 src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,deleted upstream at f55bc8614 with the module (removed by salary.delta.06)
 src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,dropped,deleted upstream at f55bc8614 without a successor: test_ku10_generator.py removed with the generator by salary.delta.07
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
-src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
+src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,dropped,deleted upstream with its subject: test_traktamente.py removed by salary.delta.11
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,dropped,deleted upstream at f55bc8614
 src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,vat,2,43,dropped,deleted upstream at f55bc8614

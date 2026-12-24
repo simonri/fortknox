@@ -10098,11 +10098,11 @@ src/lib/salary/__tests__/scenarios/law-baseline.scenarios.ts,test,api,816,salary
 src/lib/salary/__tests__/scenarios/law-baseline.test.ts,test,api,58,salary,salary.delta.11,done,services/api/src/api/tests/salary/scenarios/test_law_baseline.py
 src/lib/salary/__tests__/scenarios/vacation-liability.scenarios.ts,test,api,508,salary,salary.delta.11,done,services/api/src/api/tests/salary/scenarios/vacation_liability_scenarios.py
 src/lib/salary/__tests__/scenarios/vacation-liability.test.ts,test,api,308,salary,salary.delta.11,done,services/api/src/api/tests/salary/scenarios/test_vacation_liability.py
-src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,api,104,salary,salary.delta.11,todo,
-src/lib/salary/__tests__/semesterberedning.engine-input.json,test,api,152,salary,salary.delta.11,todo,
-src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,api,269,salary,salary.delta.11,todo,
-src/lib/salary/__tests__/semesterberedning.test.ts,test,api,670,salary,salary.api.08,delta,delta b0b481b9d..f55bc8614: +233/-3; services/api/src/api/tests/salary/test_semesterberedning.py
-src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,api,516,salary,salary.delta.11,todo,
+src/lib/salary/__tests__/scheduled-day-hours.test.ts,test,api,104,salary,salary.delta.11,done,services/api/src/api/tests/salary/test_scheduled_day_hours.py
+src/lib/salary/__tests__/semesterberedning.engine-input.json,test,api,152,salary,salary.delta.11,done,services/api/src/api/tests/salary/fixtures/semesterberedning.engine-input.json (verbatim)
+src/lib/salary/__tests__/semesterberedning.engine-input.test.ts,test,api,269,salary,salary.delta.11,done,services/api/src/api/tests/salary/test_semesterberedning_engine_input.py
+src/lib/salary/__tests__/semesterberedning.test.ts,test,api,670,salary,salary.api.08,done,services/api/src/api/tests/salary/test_semesterberedning.py; at f55bc8614 by salary.delta.11
+src/lib/salary/__tests__/shift-premium-engine-forms.test.ts,test,api,516,salary,salary.delta.11,done,services/api/src/api/tests/salary/test_shift_premium_engine_forms.py
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,api,423,salary,salary.api.08,done,services/api/src/api/tests/salary/test_shift_premium_engine.py; at f55bc8614 by salary.delta.08
 src/lib/salary/__tests__/shift-premium-rules.test.ts,test,api,354,salary,salary.api.12,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,api,57,salary,salary.api.08,done,services/api/src/api/tests/salary/test_tax_column.py
@@ -12930,11 +12930,11 @@ src/lib/reports/avgifter-basis.ts,lib,api,149,reports,reports.api.02,dropped,del
 src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,dropped,"deleted upstream at f55bc8614 with absence-calculator.ts, no successor; test_absence_calculator.py removed by salary.delta.04 (its work-schedule cases moved to test_work_schedule_threading.py)"
 src/lib/salary/__tests__/ku10-generator.test.ts,test,api,57,salary,salary.api.04,dropped,deleted upstream at f55bc8614 without a successor: test_ku10_generator.py removed with the generator by salary.delta.07
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salary.api.06,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
-src/lib/salary/__tests__/traktamente.test.ts,test,api,163,salary,salary.api.10,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_traktamente.py
+src/lib/salary/__tests__/traktamente.test.ts,test,api,163,salary,salary.api.10,dropped,deleted upstream with its subject: test_traktamente.py removed by salary.delta.11
 src/lib/salary/absence-calculator.ts,lib,api,249,salary,salary.api.02,dropped,"deleted upstream at f55bc8614, no successor (VAB and parental deductions moved to derive-absence-line-items.ts); absence_calculator.py and its parity fixtures removed by salary.delta.06"
 src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,dropped,deleted upstream at f55bc8614 without a successor: ku10_generator.py and its parity fixture removed early by salary.delta.07 (its last caller went with salary.delta.02)
 src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,dropped,deleted upstream with no successor: api/salary/recalculate_draft_run.py and its parity fixtures removed early by salary.delta.05
-src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/salary/traktamente.py (parity: traktamente, mileage_allowance)"
+src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,dropped,"deleted upstream without a successor: api/salary/traktamente.py and its parity fixtures (traktamente, mileage_allowance) had no consumer and are removed; removed early by salary.delta.11 with its test"
 src/lib/tax/__tests__/expense-warnings.test.ts,test,api,40,tax,tax.api.03,dropped,deleted upstream at f55bc8614
 src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,banking,banking.api.09,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,api,43,vat,vat.api.01,dropped,deleted upstream at f55bc8614
