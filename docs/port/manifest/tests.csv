@@ -4632,11 +4632,11 @@ src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,todo,
 src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,todo,
 src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,todo,
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,tax,3,25,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
-src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,tax,4,63,todo,
-src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,tax,1,11,todo,
-src/lib/tax/__tests__/deadline-config-ink3.test.ts,test,tax,5,98,todo,
-src/lib/tax/__tests__/deadline-config.test.ts,test,tax,65,720,todo,
-src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,tax,42,651,todo,
+src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,tax,4,63,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
+src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,tax,1,11,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
+src/lib/tax/__tests__/deadline-config-ink3.test.ts,test,tax,5,98,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
+src/lib/tax/__tests__/deadline-config.test.ts,test,tax,65,720,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
+src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,tax,42,651,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
 src/lib/tax/__tests__/deadline-generator.test.ts,test,tax,106,2123,todo,
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,tax,12,184,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
 src/lib/tax/__tests__/ku-signal.test.ts,test,tax,8,67,todo,

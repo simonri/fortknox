@@ -146,3 +146,14 @@ tests,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/a
 tests,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 tests,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
 stubs,api.tax.service.generate_ne_sru_submission,done,api.tax.ne_bilaga.sru_generator.generate_ne_sru_submission (the service stub is gone)
+files,src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
+tests,src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
+files,src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
+tests,src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
+files,src/lib/tax/__tests__/deadline-config-ink3.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
+tests,src/lib/tax/__tests__/deadline-config-ink3.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
+files,src/lib/tax/__tests__/deadline-config.test.ts,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
+tests,src/lib/tax/__tests__/deadline-config.test.ts,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
+files,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
+tests,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
+chunks,tax.api.02,done,

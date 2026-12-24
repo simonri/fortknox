@@ -10657,11 +10657,11 @@ src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,todo,
 src/lib/support/submit-feedback.ts,lib,api,218,workspace,workspace.api.01,todo,
 src/lib/support.ts,lib,api,13,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/common/support.py (FORTKNOX_SUPPORT_RECIPIENT_EMAIL, else companies.get_branding (tenancy stub)) (comment-only change at f55bc8614: the lazy resolution the Python already has)"
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,api,25,tax,tax.api.04,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
-src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,api,63,tax,tax.api.02,todo,
-src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,api,11,tax,tax.api.02,todo,
-src/lib/tax/__tests__/deadline-config-ink3.test.ts,test,api,98,tax,tax.api.02,todo,
-src/lib/tax/__tests__/deadline-config.test.ts,test,api,720,tax,tax.api.02,todo,
-src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,api,651,tax,tax.api.02,todo,
+src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,api,63,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
+src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,api,11,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
+src/lib/tax/__tests__/deadline-config-ink3.test.ts,test,api,98,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
+src/lib/tax/__tests__/deadline-config.test.ts,test,api,720,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
+src/lib/tax/__tests__/deadline-fiscal-years.test.ts,test,api,651,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
 src/lib/tax/__tests__/deadline-generator.test.ts,test,api,2123,tax,tax.api.03,todo,
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,api,184,tax,tax.api.04,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
 src/lib/tax/__tests__/ku-signal.test.ts,test,api,67,tax,tax.api.04,todo,
