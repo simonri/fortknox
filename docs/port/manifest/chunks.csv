@@ -469,7 +469,7 @@ reports.web.08,reports,web,4,11,2209,src/components/reports/LikviditetsprognosVi
 skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,
 tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,todo,
 tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,src/components/skattekonto/use-skattekonto-account.ts,todo,
-vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,todo,
+vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
 vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,todo,
 billing.api.02,billing,api,5,20,3009,src/app/api/billing/payment-packs/route.ts,src/lib/usage/summary.ts,todo,
 channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,todo,

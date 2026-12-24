@@ -129,3 +129,37 @@ stubs,web:apps/web/src/lib/vat/document-vat.ts,done,"ported: the web file is the
 stubs,api.vat.service.vat_period_deadline,done,"ported: services/api/src/api/vat/filing_record_store.py vat_period_deadline, which api.vat.service.vat_period_deadline calls"
 stubs,api.vat.eu_countries,done,services/api/src/api/vat/eu_countries.py (vat.api.01's text)
 stubs,api.vat.country_codes,done,services/api/src/api/vat/country_codes.py (vat.api.01's text)
+files,src/lib/vat/landing-step.ts,done,web only (every importer is a component): apps/web/src/lib/vat/landing-step.ts
+files,src/lib/vat/partly-settled-rest.ts,done,"web only (every importer is a component): apps/web/src/lib/vat/partly-settled-rest.ts, with its own test; its cases on built proposals are in reports' vat-settlement-match.test.ts"
+files,src/lib/vat/rc-basis-gap-classification.ts,done,web only (every importer is a component): apps/web/src/lib/vat/rc-basis-gap-classification.ts
+files,src/lib/vat/momsredovisning-marks.ts,done,services/api/src/api/vat/momsredovisning_marks.py; reads and writes in repository.py (VatMomsredovisningMarkRepository); VAT_MARK_NOT_READY not ported (DECISIONS)
+files,src/lib/vat/moved-correction-vat.ts,done,services/api/src/api/vat/moved_correction_vat.py
+files,src/lib/vat/oss-account-countries.ts,done,services/api/src/api/vat/oss_account_countries.py; reads and writes in repository.py (OssAccountRepository)
+files,src/lib/vat/oss-accounts.ts,done,services/api/src/api/vat/oss_accounts.py
+files,src/lib/vat/purchase-category-vat-nature.ts,done,services/api/src/api/vat/purchase_category_vat_nature.py
+files,src/lib/vat/rc-basis-supplier-default.ts,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list
+files,src/lib/vat/reverse-charge-box.ts,done,"services/api/src/api/vat/reverse_charge_box.py (ported whole by banking.delta.17, compared with the TS)"
+files,src/lib/vat/voucher-vat-impact.ts,done,ported early by vat.api.02 part 2 (moved-correction-vat.ts reads it): services/api/src/api/vat/voucher_vat_impact.py (whole file)
+files,src/lib/vat/__tests__/landing-step.test.ts,done,apps/web/src/lib/vat/landing-step.test.ts
+tests,src/lib/vat/__tests__/landing-step.test.ts,done,cases 5/5 (web landing-step.test.ts)
+files,src/lib/vat/__tests__/momsredovisning-marks.test.ts,done,services/api/src/api/tests/vat/test_momsredovisning_marks.py
+tests,src/lib/vat/__tests__/momsredovisning-marks.test.ts,done,"cases 20/21 (test_momsredovisning_marks.py, on real verifikat); dropped: the missing-table case (VAT_MARK_NOT_READY), migrations run before code here (DECISIONS)"
+files,src/lib/vat/__tests__/moved-correction-vat.test.ts,done,services/api/src/api/tests/vat/test_moved_correction_vat.py
+tests,src/lib/vat/__tests__/moved-correction-vat.test.ts,done,cases 6/6 (test_moved_correction_vat.py; storno target and VAT impact faked as the TS mocked them)
+files,src/lib/vat/__tests__/oss-account-countries.test.ts,done,services/api/src/api/tests/vat/test_oss_account_countries.py
+tests,src/lib/vat/__tests__/oss-account-countries.test.ts,done,"cases 7/7 (test_oss_account_countries.py, on real kontoplan rows)"
+files,src/lib/vat/__tests__/oss-accounts.test.ts,done,services/api/src/api/tests/vat/test_oss_accounts.py
+tests,src/lib/vat/__tests__/oss-accounts.test.ts,done,cases 9/9 (test_oss_accounts.py)
+files,src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,done,services/api/src/api/tests/vat/test_purchase_category_vat_nature.py
+tests,src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,done,cases 4/4 (test_purchase_category_vat_nature.py)
+files,src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,done,services/api/src/api/tests/vat/test_rc_basis_supplier_default.py and apps/web/src/lib/vat/rc-basis-gap-classification.test.ts
+tests,src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,done,"cases 18/18 (14 in test_rc_basis_supplier_default.py, the 4 rcGapClassification cases in web rc-basis-gap-classification.test.ts)"
+files,src/lib/vat/__tests__/reverse-charge-box.test.ts,done,services/api/src/api/tests/vat/test_reverse_charge_box.py
+tests,src/lib/vat/__tests__/reverse-charge-box.test.ts,done,"cases 25/25 (test_reverse_charge_box.py, from banking.delta.17)"
+files,src/lib/vat/__tests__/voucher-vat-impact.test.ts,done,services/api/src/api/tests/vat/test_voucher_vat_impact.py
+tests,src/lib/vat/__tests__/voucher-vat-impact.test.ts,done,"cases 29/29 (test_voucher_vat_impact.py, ported early by vat.api.02 part 2; tax's skattekonto accounts and reports' dynamic accounts faked as the TS mocked them)"
+stubs,api.vat.reverse_charge_box,done,ported: services/api/src/api/vat/reverse_charge_box.py
+stubs,api.vat.moved_correction_vat.correction_landing,done,ported: services/api/src/api/vat/moved_correction_vat.py
+stubs,api.vat.service.set_oss_account_countries,done,"ported: services/api/src/api/vat/oss_account_countries.py, which api.vat.service.set_oss_account_countries calls"
+stubs,api.vat.moms_box_mapping,done,ported: services/api/src/api/vat/moms_box_mapping.py (vat.api.01)
+chunks,vat.api.02,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early

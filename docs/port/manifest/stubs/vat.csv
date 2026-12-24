@@ -14,3 +14,6 @@ api.reports.vat_close_check.vat_filing_verdict,reports,vat.api.02,src/lib/report
 api.reports.vat_declaration_checks.self_assessed_vat_without_any_input_vat,reports,vat.api.02,src/lib/reports/vat-declaration-checks.ts:selfAssessedVatWithoutAnyInputVat (its body; check-reviews.ts)
 api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,vat.api.02,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts (filed-period-changes.ts)
 api.public_v1.service.check_period_lock,public_api,vat.api.02,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (kontantmetod-cutoff-preflight.ts)
+api.reports.vat_declaration.fetch_vat_account_totals,reports,vat.api.02,"src/lib/reports/vat-declaration.ts:fetchVatAccountTotals (behaving stub over vat's get_vat_declaration_totals: momsredovisning-marks.ts asks the shapes)"
+api.reports.vat_settlement.vat_period_holding,reports,vat.api.02,"src/lib/reports/vat-settlement.ts:vatPeriodHolding (behaving stub with the TS body: voucher-vat-impact.ts)"
+"web:apps/web/src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS",reports,vat.api.02,"src/lib/reports/vat-declaration.ts: the two account lists partly-settled-rest.ts reads (owner-module values, RULINGS 1)"

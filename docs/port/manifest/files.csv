@@ -10919,26 +10919,26 @@ src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,api,107,vat,vat.api.
 src/lib/vat/__tests__/filing-record.test.ts,test,api,240,vat,vat.api.01,done,services/api/src/api/tests/vat/test_filing_record.py
 src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,api,149,vat,vat.api.02,done,services/api/src/api/tests/vat/test_kontantmetod_cutoff_preflight.py
 src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,api,110,vat,vat.api.02,done,services/api/src/api/tests/vat/test_kontantmetod_cutoff_vat_facts.py
-src/lib/vat/__tests__/landing-step.test.ts,test,api,30,vat,vat.api.02,todo,
+src/lib/vat/__tests__/landing-step.test.ts,test,api,30,vat,vat.api.02,done,apps/web/src/lib/vat/landing-step.test.ts
 src/lib/vat/__tests__/moms-box-mapping.test.ts,test,api,207,vat,vat.api.01,done,services/api/src/api/tests/vat/test_moms_box_mapping.py
-src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,api,295,vat,vat.api.02,todo,
-src/lib/vat/__tests__/moved-correction-vat.test.ts,test,api,124,vat,vat.api.02,todo,
-src/lib/vat/__tests__/oss-account-countries.test.ts,test,api,184,vat,vat.api.02,todo,
-src/lib/vat/__tests__/oss-accounts.test.ts,test,api,95,vat,vat.api.02,todo,
+src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,api,295,vat,vat.api.02,done,services/api/src/api/tests/vat/test_momsredovisning_marks.py
+src/lib/vat/__tests__/moved-correction-vat.test.ts,test,api,124,vat,vat.api.02,done,services/api/src/api/tests/vat/test_moved_correction_vat.py
+src/lib/vat/__tests__/oss-account-countries.test.ts,test,api,184,vat,vat.api.02,done,services/api/src/api/tests/vat/test_oss_account_countries.py
+src/lib/vat/__tests__/oss-accounts.test.ts,test,api,95,vat,vat.api.02,done,services/api/src/api/tests/vat/test_oss_accounts.py
 src/lib/vat/__tests__/period-defaults.test.ts,test,api,121,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_defaults.py
 src/lib/vat/__tests__/period-selection-filed.test.ts,test,api,217,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_selection.py
 src/lib/vat/__tests__/period-selection.test.ts,test,api,65,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_selection.py
 src/lib/vat/__tests__/period-stepping.test.ts,test,api,40,vat,vat.api.01,done,services/api/src/api/tests/vat/test_period_defaults.py
-src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,api,35,vat,vat.api.02,todo,
-src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,api,185,vat,vat.api.02,todo,
-src/lib/vat/__tests__/reverse-charge-box.test.ts,test,api,244,vat,vat.api.02,todo,
+src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,api,35,vat,vat.api.02,done,services/api/src/api/tests/vat/test_purchase_category_vat_nature.py
+src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,api,185,vat,vat.api.02,done,services/api/src/api/tests/vat/test_rc_basis_supplier_default.py and apps/web/src/lib/vat/rc-basis-gap-classification.test.ts
+src/lib/vat/__tests__/reverse-charge-box.test.ts,test,api,244,vat,vat.api.02,done,services/api/src/api/tests/vat/test_reverse_charge_box.py
 src/lib/vat/__tests__/seller-country.test.ts,test,api,227,vat,vat.api.03,todo,
 src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,api,259,vat,vat.api.01,done,services/api/src/api/tests/vat/test_supplier_invoice_line_checks.py
 src/lib/vat/__tests__/vat-number.test.ts,test,api,87,vat,vat.api.01,done,services/api/src/api/tests/vat/test_vat_number.py
 src/lib/vat/__tests__/vies-client.test.ts,test,api,268,vat,vat.api.01,done,services/api/src/api/tests/vat/test_vies_client.py
 src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,api,301,vat,vat.api.03,todo,
 src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,api,106,vat,vat.api.03,todo,
-src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,api,387,vat,vat.api.03,todo,
+src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,api,387,vat,vat.api.03,done,services/api/src/api/tests/vat/test_voucher_vat_impact.py
 src/lib/vat/account-vat-box.ts,lib,api,117,vat,vat.api.01,done,services/api/src/api/vat/account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.ts
 src/lib/vat/account-vat-treatment.ts,lib,api,310,vat,vat.api.01,done,services/api/src/api/vat/account_vat_treatment.py; also web: apps/web/src/lib/vat/account-vat-treatment.ts (already the f55bc8614 text)
 src/lib/vat/check-review-service.ts,lib,api,203,vat,vat.api.02,done,services/api/src/api/vat/check_review_service.py
@@ -10956,19 +10956,19 @@ src/lib/vat/filing-record-store.ts,lib,api,753,vat,vat.api.01,done,services/api/
 src/lib/vat/filing-record.ts,lib,api,242,vat,vat.api.01,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
 src/lib/vat/kontantmetod-cutoff-preflight.ts,lib,api,176,vat,vat.api.02,done,services/api/src/api/vat/kontantmetod_cutoff_preflight.py
 src/lib/vat/kontantmetod-cutoff-vat-facts.ts,lib,api,120,vat,vat.api.02,done,services/api/src/api/vat/kontantmetod_cutoff_vat_facts.py
-src/lib/vat/landing-step.ts,lib,api,19,vat,vat.api.02,todo,
+src/lib/vat/landing-step.ts,lib,api,19,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/landing-step.ts
 src/lib/vat/moms-box-mapping.ts,lib,api,324,vat,vat.api.01,done,services/api/src/api/vat/moms_box_mapping.py; also web: apps/web/src/lib/vat/moms-box-mapping.ts (the f55bc8614 text)
-src/lib/vat/momsredovisning-marks.ts,lib,api,320,vat,vat.api.02,todo,
-src/lib/vat/moved-correction-vat.ts,lib,api,150,vat,vat.api.02,todo,
-src/lib/vat/oss-account-countries.ts,lib,api,213,vat,vat.api.02,todo,
-src/lib/vat/oss-accounts.ts,lib,api,120,vat,vat.api.02,todo,
-src/lib/vat/partly-settled-rest.ts,lib,api,40,vat,vat.api.02,todo,
+src/lib/vat/momsredovisning-marks.ts,lib,api,320,vat,vat.api.02,done,services/api/src/api/vat/momsredovisning_marks.py; reads and writes in repository.py (VatMomsredovisningMarkRepository); VAT_MARK_NOT_READY not ported (DECISIONS)
+src/lib/vat/moved-correction-vat.ts,lib,api,150,vat,vat.api.02,done,services/api/src/api/vat/moved_correction_vat.py
+src/lib/vat/oss-account-countries.ts,lib,api,213,vat,vat.api.02,done,services/api/src/api/vat/oss_account_countries.py; reads and writes in repository.py (OssAccountRepository)
+src/lib/vat/oss-accounts.ts,lib,api,120,vat,vat.api.02,done,services/api/src/api/vat/oss_accounts.py
+src/lib/vat/partly-settled-rest.ts,lib,api,40,vat,vat.api.02,done,"web only (every importer is a component): apps/web/src/lib/vat/partly-settled-rest.ts, with its own test; its cases on built proposals are in reports' vat-settlement-match.test.ts"
 src/lib/vat/period-defaults.ts,lib,api,133,vat,vat.api.01,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); its web readers copy the TS with reports' web chunks
 src/lib/vat/period-selection.ts,lib,api,75,vat,vat.api.01,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
-src/lib/vat/purchase-category-vat-nature.ts,lib,api,195,vat,vat.api.02,todo,
-src/lib/vat/rc-basis-gap-classification.ts,lib,api,40,vat,vat.api.02,todo,
-src/lib/vat/rc-basis-supplier-default.ts,lib,api,225,vat,vat.api.02,todo,
-src/lib/vat/reverse-charge-box.ts,lib,api,366,vat,vat.api.02,todo,
+src/lib/vat/purchase-category-vat-nature.ts,lib,api,195,vat,vat.api.02,done,services/api/src/api/vat/purchase_category_vat_nature.py
+src/lib/vat/rc-basis-gap-classification.ts,lib,api,40,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/rc-basis-gap-classification.ts
+src/lib/vat/rc-basis-supplier-default.ts,lib,api,225,vat,vat.api.02,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list
+src/lib/vat/reverse-charge-box.ts,lib,api,366,vat,vat.api.02,done,"services/api/src/api/vat/reverse_charge_box.py (ported whole by banking.delta.17, compared with the TS)"
 src/lib/vat/seller-country.ts,lib,api,322,vat,vat.api.03,todo,
 src/lib/vat/supplier-invoice-line-checks.ts,lib,api,178,vat,vat.api.01,done,"services/api/src/api/vat/supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.ts (isForeignSupplierType comes with port/purchasing's purchasing.delta.04, which holds the f55bc8614 text)"
 src/lib/vat/vat-number.ts,lib,api,60,vat,vat.api.01,done,services/api/src/api/vat/vat_number.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/vat-number.ts (whole file)
@@ -10976,7 +10976,7 @@ src/lib/vat/vat-rate-unit.ts,lib,api,21,vat,vat.api.01,done,services/api/src/api
 src/lib/vat/vies-client.ts,lib,api,194,vat,vat.api.01,done,services/api/src/api/vat/vies_client.py (re-exported by api.vat.service)
 src/lib/vat/voucher-filed-period-warning.ts,lib,api,161,vat,vat.api.03,todo,
 src/lib/vat/voucher-rc-basis-twice-warning.ts,lib,api,69,vat,vat.api.03,todo,
-src/lib/vat/voucher-vat-impact.ts,lib,api,398,vat,vat.api.03,todo,
+src/lib/vat/voucher-vat-impact.ts,lib,api,398,vat,vat.api.03,done,ported early by vat.api.02 part 2 (moved-correction-vat.ts reads it): services/api/src/api/vat/voucher_vat_impact.py (whole file)
 src/lib/vendor-logos/__tests__/collect.test.ts,test,api,177,parties,parties.api.04,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
 src/lib/vendor-logos/__tests__/domain.test.ts,test,api,71,parties,parties.api.04,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
 src/lib/vendor-logos/__tests__/excluded.test.ts,test,api,75,parties,parties.api.04,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py

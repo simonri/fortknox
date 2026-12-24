@@ -4781,26 +4781,26 @@ src/lib/vat/__tests__/filing-record-store.tool.test.ts,test,vat,2,107,done,"case
 src/lib/vat/__tests__/filing-record.test.ts,test,vat,18,240,done,cases 18/18 (test_filing_record.py; ported early by vat.api.01 part 1)
 src/lib/vat/__tests__/kontantmetod-cutoff-preflight.test.ts,test,vat,10,149,done,cases 10/10 (test_kontantmetod_cutoff_preflight.py; check_period_lock faked as the TS mocked it)
 src/lib/vat/__tests__/kontantmetod-cutoff-vat-facts.test.ts,test,vat,5,110,done,cases 5/5 (test_kontantmetod_cutoff_vat_facts.py)
-src/lib/vat/__tests__/landing-step.test.ts,test,vat,5,30,todo,
+src/lib/vat/__tests__/landing-step.test.ts,test,vat,5,30,done,cases 5/5 (web landing-step.test.ts)
 src/lib/vat/__tests__/moms-box-mapping.test.ts,test,vat,18,207,done,cases 18/18 (test_moms_box_mapping.py)
-src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,vat,21,295,todo,
-src/lib/vat/__tests__/moved-correction-vat.test.ts,test,vat,6,124,todo,
-src/lib/vat/__tests__/oss-account-countries.test.ts,test,vat,7,184,todo,
-src/lib/vat/__tests__/oss-accounts.test.ts,test,vat,9,95,todo,
+src/lib/vat/__tests__/momsredovisning-marks.test.ts,test,vat,21,295,done,"cases 20/21 (test_momsredovisning_marks.py, on real verifikat); dropped: the missing-table case (VAT_MARK_NOT_READY), migrations run before code here (DECISIONS)"
+src/lib/vat/__tests__/moved-correction-vat.test.ts,test,vat,6,124,done,cases 6/6 (test_moved_correction_vat.py; storno target and VAT impact faked as the TS mocked them)
+src/lib/vat/__tests__/oss-account-countries.test.ts,test,vat,7,184,done,"cases 7/7 (test_oss_account_countries.py, on real kontoplan rows)"
+src/lib/vat/__tests__/oss-accounts.test.ts,test,vat,9,95,done,cases 9/9 (test_oss_accounts.py)
 src/lib/vat/__tests__/period-defaults.test.ts,test,vat,13,121,done,cases 13/13 (test_period_defaults.py)
 src/lib/vat/__tests__/period-selection-filed.test.ts,test,vat,16,217,done,cases 16/16 (test_period_selection.py; the 5 fiscalPeriodForVatYear cases wait for reports.api.06 and reports.api.08 as needs_stub)
 src/lib/vat/__tests__/period-selection.test.ts,test,vat,6,65,done,cases 6/6 (test_period_selection.py)
 src/lib/vat/__tests__/period-stepping.test.ts,test,vat,5,40,done,cases 5/5 (test_period_defaults.py)
-src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,vat,4,35,todo,
-src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,vat,18,185,todo,
-src/lib/vat/__tests__/reverse-charge-box.test.ts,test,vat,25,244,todo,
+src/lib/vat/__tests__/purchase-category-vat-nature.test.ts,test,vat,4,35,done,cases 4/4 (test_purchase_category_vat_nature.py)
+src/lib/vat/__tests__/rc-basis-supplier-default.test.ts,test,vat,18,185,done,"cases 18/18 (14 in test_rc_basis_supplier_default.py, the 4 rcGapClassification cases in web rc-basis-gap-classification.test.ts)"
+src/lib/vat/__tests__/reverse-charge-box.test.ts,test,vat,25,244,done,"cases 25/25 (test_reverse_charge_box.py, from banking.delta.17)"
 src/lib/vat/__tests__/seller-country.test.ts,test,vat,30,227,todo,
 src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts,test,vat,38,259,done,cases 38/38 (test_supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.test.ts)
 src/lib/vat/__tests__/vat-number.test.ts,test,vat,15,87,done,cases 15/15 (test_vat_number.py; also web: apps/web/src/lib/vat/vat-number.test.ts)
 src/lib/vat/__tests__/vies-client.test.ts,test,vat,34,268,done,cases 34/34 (test_vies_client.py; +1 the 10 s timeout)
 src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,vat,16,301,todo,
 src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,vat,6,106,todo,
-src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,vat,25,387,todo,
+src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,vat,25,387,done,"cases 29/29 (test_voucher_vat_impact.py, ported early by vat.api.02 part 2; tax's skattekonto accounts and reports' dynamic accounts faked as the TS mocked them)"
 src/lib/vendor-logos/__tests__/collect.test.ts,test,parties,5,177,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
 src/lib/vendor-logos/__tests__/domain.test.ts,test,parties,8,71,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
 src/lib/vendor-logos/__tests__/excluded.test.ts,test,parties,3,75,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
