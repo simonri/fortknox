@@ -1,6 +1,7 @@
-"""The salary payment-file routes (ports of src/app/api/salary/runs/[id]/payment/{pain001,bg-lb,bank-list,bank-list/pdf}
-/route.ts): the downloads keep the dashboard's legacy `{ error }` envelope, the bank list answers structured errors.
-Loading, preconditions and the payment_file_* stamp live in api.salary.payment.build_payment_file."""
+"""The salary payment routes (ports of src/app/api/salary/runs/[id]/payment/{pain001,bg-lb,bank-list,bank-list/pdf,
+pay-via-bank}/route.ts and src/app/api/salary/payment-account/route.ts): the downloads keep the dashboard's legacy
+`{ error }` envelope, the others answer structured errors. Loading, preconditions and the payment_file_* stamp live in
+api.salary.payment.build_payment_file."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -9,11 +10,18 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.agent import service as operations
+from api.bookkeeping.fiscal_year_service import OperationContext
+from api.common.api_schemas._shared import IsoDate, Uuid
 from api.common.api_schemas.salary import NewSalaryPaymentFileVersionSchema
+from api.common.dates import today_iso_stockholm
+from api.common.errors import error_response_from_code
 from api.common.file_response import file_response
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
+from api.common.zod import OMIT, ZBool, ZodModel
+from api.salary.payment import pay_via_bank
 from api.salary.payment.bank_list import (
   SalaryBankListQuery,
   build_salary_bank_list,
@@ -24,6 +32,7 @@ from api.salary.payment.bank_list import (
 from api.salary.payment.build_payment_file import build_salary_payment_file, node_buffer
 from api.salary.payment.in_bank_payment import SALARY_IN_BANK_PAYMENT_FILE_SV
 from api.salary.payment.payable import CORRECTION_NOTHING_TO_PAY_SV
+from api.salary.payment.payment_account import load_payment_file_account_view
 from api.salary.router import router
 
 # The settings overview shows a bankgiro from the Bolagsverket snapshot, which is display data only; point at the
@@ -198,3 +207,57 @@ async def get_salary_bank_list_pdf(request: Request, ctx: RouteContext, run_id: 
   generated_at = now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
   pdf = await render_bank_list_pdf(result["list"], generated_at)
   return file_response(pdf, filename=salary_bank_list_file_name(result["list"]), content_type="application/pdf", disposition="inline")
+
+
+class PaymentAccountQuery(ZodModel):
+  run_id: Uuid = OMIT
+
+
+@router.get("/salary/payment-account", summary="The bank account the payment files pay from", response_model=None)
+@with_route_context("salary.payment_account")
+async def get_payment_account(request: Request, ctx: RouteContext) -> Response:
+  """The account as the dashboard shows it (crm#1483): its summary (name, ledger account, last four of the IBAN), whether a
+  pain.001 can be made from it, the bank whose upload instructions open first, and whether Swedbank's or Nordea's ids are
+  needed. With run_id, a booked run answers the account its salary verifikat credits; without, the primary bank account.
+  Reads only."""
+  try:
+    query = validate_query(request.query_params, PaymentAccountQuery)
+  except ValidationFailed as failed:
+    return failed.response
+  result = await load_payment_file_account_view(ctx.session, ctx.company_id, ctx.log, query.run_id)
+  if not result["ok"]:
+    return error_response_from_code(result["code"], ctx.log, request_id=ctx.request_id)
+  return js_json({"data": result["view"]})
+
+
+class PaySalaryViaBankSchema(ZodModel):
+  cash_account_id: Uuid
+  # Omitted, the banking day before payday.
+  execution_date: IsoDate | None = None
+  # The person confirms the net pay has not left another way (a paid or booked run, or one with a payment file).
+  confirmed_unpaid: ZBool = OMIT
+  # Every rule runs and the payments that would be created are answered; nothing is written. The dialog's preview.
+  dry_run: ZBool = OMIT
+
+
+@router.post("/salary/runs/{run_id}/payment/pay-via-bank", summary="Prepare the run's net pay as draft bank payments", status_code=201, response_model=None)
+@with_route_context("salary.run.payment.pay_via_bank", require_write=True)
+async def pay_salary_via_bank(request: Request, ctx: RouteContext, run_id: str) -> Response:
+  """One draft per employee with a payout, to the account on the employee card. Nothing reaches the bank: the drafts are
+  approved and signed with BankID like supplier payments. The rules live in api.salary.payment.pay_via_bank."""
+  try:
+    body = await validate_body(request, PaySalaryViaBankSchema)
+  except ValidationFailed as failed:
+    return failed.response
+  outcome = await pay_via_bank.prepare_salary_bank_payment(
+    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log),
+    salary_run_id=run_id,
+    cash_account_id=body.cash_account_id,
+    execution_date=body.execution_date,
+    today=today_iso_stockholm(),
+    confirmed_unpaid=body.confirmed_unpaid is True,
+    dry_run=body.dry_run is True,
+  )
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return js_json({"data": outcome.preview}) if outcome.dry_run else js_json({"data": outcome.data}, 201)

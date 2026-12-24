@@ -178,6 +178,13 @@ async def generate_vacation_liability(session: AsyncSession, company_id: UUID | 
   raise PortStub("src/lib/reports/vacation-liability.ts:generateVacationLiability")
 
 
+async def generate_booked_vacation_spec(session: AsyncSession, company_id: UUID | str, as_of: str) -> dict[str, Any]:
+  """src/lib/reports/vacation-liability.ts generateBookedVacationSpec: the booked specification of 2920/2940 per employee;
+  `rows` are api.salary.vacation_liability_plan.BookedVacationSpecRow (employee_id, employee_name, accrued_amount,
+  accrued_avgifter, liability_change_account). Stub (PLAN 4.10) for salary.api.11 (the semesterlöneskuld remeasurement)."""
+  raise PortStub("src/lib/reports/vacation-liability.ts:generateBookedVacationSpec")
+
+
 async def validate_balance_continuity(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
   previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
