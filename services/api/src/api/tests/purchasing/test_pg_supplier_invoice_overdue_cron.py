@@ -1,14 +1,14 @@
 """Port of tests/pg/supplier-invoice-overdue-cron.pg.test.ts: update_overdue_supplier_invoices() (now the
 supplier_invoices.update_overdue actor's api.supplier_invoices.jobs.update_overdue_supplier_invoices) with its fixes
 in 20260607120000 (paid and credit notes skipped), 20260727160000 (the symmetric un-flip) and 20260924204244
-(migration-reset archives skipped).
+(migration-reset archives skipped) and 20261101120100 (the Swedish day).
 
 The backfill block replayed migration 20260607120000 whole, which also put back an old function body. Its two data
 UPDATEs are run verbatim here; the function body is the port's and is never replaced, so nothing has to be restored.
 Dates are pinned far in the past or future, so the result does not depend on the day the suite runs.
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -172,6 +172,29 @@ class TestMigrationResetArchive:
 
     assert await status_of(session, live_id) == "overdue"
     assert await status_of(session, archived_id) == "approved"
+
+
+class TestTheFlipReadsTheSwedishDay:
+  async def test_leaves_the_due_date_itself_flips_the_day_after_it_and_unflips_a_due_date_moved_to_today(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    attested = datetime(2031, 1, 1, tzinfo=UTC)
+
+    async def row(status: str, due: date) -> UUID:
+      return await seed_invoice(session, status=status, due_date=due, total=100, remaining=100, approved_at=attested, company=(s.user_id, s.company_id))
+
+    due_today = await row("approved", date(2031, 6, 15))
+    due_yesterday = await row("approved", date(2031, 6, 14))
+    moved_to_today = await row("overdue", date(2031, 6, 15))
+
+    # withSwedishToday: the stand-in lives in the test's transaction and rolls back with it.
+    await session.execute(
+      text("CREATE OR REPLACE FUNCTION public.stockholm_today() RETURNS date LANGUAGE sql STABLE AS $function$ SELECT '2031-06-15'::date $function$")
+    )
+    await update_overdue_supplier_invoices(session)
+
+    assert await status_of(session, due_today) == "approved"
+    assert await status_of(session, due_yesterday) == "overdue"
+    assert await status_of(session, moved_to_today) == "approved"
 
 
 class TestOverdueBackfill:

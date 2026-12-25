@@ -18,17 +18,17 @@ from typing import Annotated, Any, TypedDict
 import structlog
 from pydantic import BeforeValidator
 
+from api.ai.config import DEFAULT_READING_CLAUDE_MODEL, resolve_tier_model
 from api.ai.provider import create_ai_client, to_provider_model_id
 from api.common.zod import ZodModel, ZString, max_len, min_len, safe_parse, zod_output
 from api.settings import settings
 
 log = structlog.get_logger("receipt-hunt-adjudicate")
 
-_DEFAULT_MODEL = "claude-sonnet-5"
-
 
 def _model() -> str:
-  return to_provider_model_id(settings.RECEIPT_HUNT_MODEL_ID or settings.AI_MODEL or _DEFAULT_MODEL)
+  """The reading tier, like mail_intelligence; RECEIPT_HUNT_MODEL_ID still pins it."""
+  return to_provider_model_id(settings.RECEIPT_HUNT_MODEL_ID or resolve_tier_model("extraction") or DEFAULT_READING_CLAUDE_MODEL)
 
 
 class UncertainPair(TypedDict):

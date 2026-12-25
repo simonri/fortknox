@@ -1,39 +1,18 @@
 """src/lib/inkorg/__tests__/portal-service.test.ts (documents.api.07): the supplier a portal is saved for.
 
 portalSupplierOf reads purchasing's key fold (receipt-hunt/company-portals.ts portalKeyFor) and parties' vendor marks,
-both stubs until their owners land. While they are, the cases run against fakes: the key fold as the TS writes it, and
-the one mark these cases name (Telia). Once an owner ports its half, the case runs the real code with no edit.
+stubs until parties lands. While they are, the cases run against a fake with the one mark they name (Telia); once
+parties ports them, the cases run the real code with no edit.
 """
 
 import re
-import unicodedata
 from typing import Any
 
 import pytest
 from api.documents import inkorg_missing, portal_service
-from api.documents.core_receipt_matcher import normalize_for_match
 from api.documents.portal_service import portal_supplier_of
 from api.expenses.receipt_hunt.company_portals import MAX_PORTAL_VENDOR_LENGTH
 from api.tests.documents.conftest import fake_while_stubbed
-
-_PAYMENT_WORDS = {
-  "swish", "betalning", "betalningar", "payment", "payments", "kort", "kortbetalning", "kortkop", "inbetalning", "utbetalning",
-  "insattning", "uttag", "transfer", "overforing", "bankgiro", "plusgiro", "giro", "bg", "pg", "faktura", "fakturor", "avgift",
-  "avgifter", "fee", "fees", "internet", "via", "mobil",
-}  # fmt: skip
-
-
-def _portal_key_for(descriptor: str | None) -> str | None:
-  """portalKeyFor as company-portals.ts writes it."""
-  text = (descriptor or "").strip()
-  if not text:
-    return None
-  key = normalize_for_match(text)
-  if len(key) < 3 or not any(unicodedata.category(ch).startswith("L") for ch in key):
-    return None
-  if all(word in _PAYMENT_WORDS for word in key.split(" ")):
-    return None
-  return key
 
 
 def _vendor_key_for(text: str | None) -> str | None:
@@ -46,7 +25,6 @@ def _vendor_look(key: str) -> dict[str, Any] | None:
 
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_while_stubbed(monkeypatch, portal_service, "portal_key_for", _portal_key_for)
   fake_while_stubbed(monkeypatch, portal_service, "vendor_look", _vendor_look)
   fake_while_stubbed(monkeypatch, inkorg_missing, "vendor_key_for", _vendor_key_for)
   fake_while_stubbed(monkeypatch, inkorg_missing, "vendor_look", _vendor_look)

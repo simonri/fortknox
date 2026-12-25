@@ -1,4 +1,4 @@
-"""The figures every supplier-invoice surface shows: port of src/lib/supplier-invoices/display-figures.ts
+"""The figures every supplier-invoice surface shows: port of src/lib/bookkeeping/supplier-invoice-display-figures.ts
 (purchasing.api.06)."""
 
 from collections.abc import Mapping

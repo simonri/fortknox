@@ -1,5 +1,5 @@
-"""Nyckeltal: the figures and the reads behind them (port of src/lib/reports/kpi.ts and of the get_paid_invoice_days and
-get_kpi_supplier_invoices RPCs, db_objects: python_service)."""
+"""Nyckeltal: the figures and the reads behind them (port of src/lib/reports/kpi.ts and of the get_paid_invoice_days
+RPC, db_objects: python_service)."""
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date
@@ -16,6 +16,7 @@ from api.common.db_error import db_error
 from api.currency.currency_utils import resolve_sek_amount
 from api.money import from_double, js_math_round, js_round2, to_double
 from api.reports.vat_accounts import VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS
+from api.supplier_invoices.kpi_reads import get_kpi_supplier_invoices
 
 _ZERO = Decimal(0)
 TOP_SUPPLIERS_LIMIT = 7
@@ -67,16 +68,8 @@ def calculate_vat_liability(rows: Iterable[Mapping[str, Any]], accounts: Collect
   return js_round2(sum(net, _ZERO))
 
 
-# The RPCs were SECURITY INVOKER: a signed-in non-member read nothing.
+# The RPC was SECURITY INVOKER: a signed-in non-member read nothing.
 _MEMBER = "(app.current_user_id() IS NULL OR public.caller_is_company_member(CAST(:c AS uuid)))"
-# In id order: aggregate_top_suppliers' first-seen order for ties depends on it.
-_SUPPLIER_INVOICES = text(f"""
-  SELECT si.supplier_id::text AS supplier_id, s.name AS supplier_name, si.total, si.total_sek, si.currency, si.exchange_rate
-  FROM public.supplier_invoices si
-  LEFT JOIN public.suppliers s ON s.id = si.supplier_id
-  WHERE si.company_id = CAST(:c AS uuid) AND {_MEMBER} AND si.invoice_date BETWEEN :from AND :to AND si.status <> 'credited'
-  ORDER BY si.id
-""")
 # Whole days from the invoice date to paid_at in milliseconds, as a JS Date holds it, floored and never negative.
 _PAID_INVOICE_DAYS = text(f"""
   SELECT count(*) AS invoice_count,
@@ -95,10 +88,9 @@ _PAID_INVOICE_DAYS = text(f"""
 async def fetch_top_supplier_invoices(session: AsyncSession, company_id: UUID | str, period_start: str, period_end: str) -> dict[str, Any]:
   """fetchTopSupplierInvoices: {data, error}: the period's supplier invoices behind "Största leverantörer", credited ones left out.
   A failed read is a value ({message}), not raised: the report renders the rest and logs it."""
-  params = {"c": str(company_id), "from": date.fromisoformat(period_start), "to": date.fromisoformat(period_end)}
   try:
     async with session.begin_nested():
-      rows = [dict(row) for row in (await session.execute(_SUPPLIER_INVOICES, params)).mappings()]
+      rows = await get_kpi_supplier_invoices(session, company_id, period_start, period_end)
   except DBAPIError as error:
     return {"data": None, "error": {"message": str(db_error(error, None)) or "Unknown error"}}
   for row in rows:

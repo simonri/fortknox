@@ -185,6 +185,43 @@ async def test_post_rejects_vat_at_or_above_the_amount_with_a_field_level_400(cl
   assert register_calls == []
 
 
+async def test_post_hands_reverse_charge_to_the_service_for_a_receipt_from_abroad_without_vat(
+  client: httpx.AsyncClient, company: UUID, user: User, register_calls: list[Any]
+) -> None:
+  res = await client.post("/expense-claims", json={**VALID_CLAIM, "vat_amount": 0, "currency": "USD", "reverse_charge": "non_eu_services"})
+  assert res.status_code == 201
+  (company_id, user_id, input_) = register_calls[0]
+  assert (company_id, user_id) == (company, user.id)
+  assert (input_["reverse_charge"], input_["vat_amount"], input_["currency"]) == ("non_eu_services", 0, "USD")
+
+
+@pytest.mark.parametrize(
+  ("extra", "field"),
+  [
+    ({"vat_amount": 100}, "vat_amount"),
+    (
+      {
+        "vat_amount": 0,
+        "lines": [
+          {"account_number": "5410", "debit_amount": 500, "credit_amount": 0},
+          {"account_number": "2893", "debit_amount": 0, "credit_amount": 500},
+        ],
+      },
+      "reverse_charge",
+    ),
+    ({"vat_amount": 0, "reverse_charge": "domestic_services"}, "reverse_charge"),
+  ],
+  ids=["with VAT on the receipt", "beside custom lines", "of a kind an utlägg does not book"],
+)
+async def test_post_rejects_reverse_charge_with_a_field_level_400(
+  client: httpx.AsyncClient, company: UUID, register_calls: list[Any], extra: dict[str, Any], field: str
+) -> None:
+  res = await client.post("/expense-claims", json={**VALID_CLAIM, "reverse_charge": "eu_services", **extra})
+  assert res.status_code == 400
+  assert field in [e["field"] for e in res.json()["errors"]]
+  assert register_calls == []
+
+
 async def test_post_rejects_a_claim_without_employee_or_claimant_name(client: httpx.AsyncClient, company: UUID) -> None:
   body = {k: v for k, v in VALID_CLAIM.items() if k != "claimant_name"}
   assert (await client.post("/expense-claims", json=body)).status_code == 400
@@ -238,6 +275,13 @@ async def test_delete_returns_401_when_unauthenticated(app: FastAPI, session: As
 
 async def test_delete_maps_not_found_to_404(client: httpx.AsyncClient, company: UUID) -> None:
   assert (await client.delete(f"/expense-claims/{uuid4()}")).status_code == 404
+
+
+async def test_delete_answers_the_404_for_an_id_that_is_not_a_uuid(client: httpx.AsyncClient, company: UUID) -> None:
+  # The route's uuidParams: answered before it reads.
+  res = await client.delete("/expense-claims/missing")
+  assert res.status_code == 404
+  assert res.json()["error"]["code"] == "EXPENSE_CLAIM_NOT_FOUND"
 
 
 async def test_delete_maps_already_paid_and_on_payslip_to_409(

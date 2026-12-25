@@ -46,12 +46,10 @@ from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
-# The ports' event parameters: the deltas of the four posting functions at this pin, and the posting mode.
+# The ports' event parameters: the deltas of the posting functions still open at this pin, and the posting mode.
 EVENT_PARAMS = ", ".join(
   (
     "function:link_invoice_to_voucher",
-    "function:link_supplier_invoice_to_voucher",
-    "function:create_expense_payout_batch",
     "api.bookkeeping.posting_mode.posting_events_mode",
   )
 )
@@ -340,10 +338,11 @@ SCENARIOS: list[Any] = [
     marks=pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT),
   ),
 ]
-# The calls with the event arguments: bulk_book_transactions and match_batch_allocate take them, the others wait for their deltas.
+# The calls with the event arguments: bulk_book_transactions, match_batch_allocate, link_supplier_invoice_to_voucher and
+# create_expense_payout_batch take them, the other functions wait for their deltas.
 EVENT_SCENARIOS: list[Any] = [
   scenario
-  if scenario.values[0] in (bulk_new, bulk_existing, match_batch)
+  if scenario.values[0] in (bulk_new, bulk_existing, match_batch, link_supplier_fx, payout)
   else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
   for scenario in SCENARIOS
 ]

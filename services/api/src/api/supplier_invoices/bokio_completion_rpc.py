@@ -283,7 +283,9 @@ async def _complete(
       SELECT COALESCE(s->>'id', '') = '' OR i.total IS DISTINCT FROM (s->>'total')::numeric
              OR i.currency IS DISTINCT FROM s->>'currency'
              OR i.invoice_date IS DISTINCT FROM (s->>'invoice_date')::date
-             OR i.supplier_invoice_number IS DISTINCT FROM s->>'invoice_number'
+             -- A reused source number the import stored as payment_reference is the same invoice.
+             OR (i.supplier_invoice_number IS DISTINCT FROM s->>'invoice_number'
+                 AND NOT (i.supplier_invoice_number IS NULL AND i.payment_reference IS NOT DISTINCT FROM s->>'invoice_number'))
              OR i.supplier_id IS DISTINCT FROM (s->>'supplier_id')::uuid
              OR COALESCE(i.is_credit_note, false) IS DISTINCT FROM COALESCE((s->>'is_credit_note')::boolean, false)
         FROM supplier_invoices i, (SELECT CAST(:s AS jsonb) AS s) x
@@ -450,7 +452,9 @@ async def _complete(
       reg=None if inv["registration_journal_entry_id"] is None else str(inv["registration_journal_entry_id"]),
     ):
       if inv["status"] == "paid":
-        attached = await attach_supplier_invoice_settlement_voucher(session, inv["id"], voucher_id, actor_user, company, "Bokio source invoice reference", dry)
+        attached = await attach_supplier_invoice_settlement_voucher(
+          session, inv["id"], voucher_id, actor_user, company, "Bokio source invoice reference", dry, link_basis="import_carried_over"
+        )
         attachment = _dump(attached)
         if attached.get("ok") is True:
           payment_date = attached.get("payment_date")

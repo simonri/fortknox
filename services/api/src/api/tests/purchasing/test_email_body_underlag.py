@@ -15,10 +15,12 @@ from api.supplier_invoices.email_body_underlag import (
   SIGNATURE_IMAGE_MAX_BYTES,
   SUBSTANTIVE_BODY_MIN_CHARS,
   build_email_body_underlag_model,
+  content_ids_referenced_by_html,
   email_body_to_text,
   email_body_underlag_filename,
   is_signature_image,
   is_substantive_body,
+  normalise_content_id,
   pdf_safe_text,
   render_email_body_underlag,
 )
@@ -59,6 +61,38 @@ class TestIsSignatureImage:
     assert is_signature_image(without_size) is False
     assert is_signature_image({**base, "content_type": "application/pdf", "size": 900}) is False
     assert is_signature_image({**base, "content_disposition": None, "content_id": None}) is False
+
+  def test_classifies_an_image_the_body_embeds_as_inline_whatever_its_disposition_says(self) -> None:
+    # Booking.com (MIME::Lite::HTML) marks the logos its HTML shows as attachments; the prod mail of 2026-10-28 had
+    # three such parts.
+    booking = {"content_type": "image/png", "content_disposition": "attachment", "content_id": "<dc40@MIME-Lite-HTML-1.25>", "size": 2_969}
+    assert is_signature_image(booking) is False
+    assert is_signature_image({**booking, "embedded": True}) is True
+    assert is_signature_image({**booking, "embedded": False}) is False
+    # Embedded is not a size exemption: a receipt screenshot pasted into the body stays a document.
+    assert is_signature_image({**booking, "size": SIGNATURE_IMAGE_MAX_BYTES + 1, "embedded": True}) is False
+    assert is_signature_image({**booking, "content_type": "application/pdf", "embedded": True}) is False
+
+
+class TestContentIdsReferencedByHtml:
+  def test_reads_the_cid_references_of_img_tags_and_css_in_the_form_normalise_content_id_gives(self) -> None:
+    ids = content_ids_referenced_by_html("""<img src="cid:DC40@MIME-Lite-HTML-1.25"><img src='cid:pixel%40x'><td style="background:url(cid:bg@x)">""")
+    assert ids == {"dc40@mime-lite-html-1.25", "pixel@x", "bg@x"}
+    assert normalise_content_id("<dc40@MIME-Lite-HTML-1.25>") in ids
+    assert normalise_content_id("pixel@x") in ids
+
+  def test_finds_nothing_in_html_without_cid_references(self) -> None:
+    assert content_ids_referenced_by_html('<img src="data:image/png;base64,iVBORw0KGgo=">') == set()
+    assert content_ids_referenced_by_html(None) == set()
+    # An empty reference never matches a part without a content id.
+    assert normalise_content_id(None) not in content_ids_referenced_by_html('<img src="cid:<>">')
+
+  def test_keeps_an_id_with_a_stray_percent_sign_as_it_is(self) -> None:
+    assert normalise_content_id("<50%off@x>") == "50%off@x"
+    # Python-only: nothing else of a malformed id is decoded either.
+    assert normalise_content_id("50%off%40x") == "50%off%40x"
+    # Python-only: bytes that are not UTF-8 throw in decodeURIComponent too, and nothing of the id is decoded then.
+    assert normalise_content_id("a%FFb%40x") == "a%ffb%40x"
 
 
 class TestEmailBodyToText:

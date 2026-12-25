@@ -4,8 +4,7 @@ public.bank_row_anchors holds (test_pg_bank_row_anchors.py pins the database's s
 dict, so a broken rule names every door it breaks.
 
 searchUnmatchedOutgoingTransactions is GET /transactions/unmatched-outgoing here. Doors other modules own wait as
-needs_stub: collections' bank check (invoicing.api.16), the receipt hunt's read of open_bank_rows (purchasing.delta.09; the
-shapes its old-pin read already answers run) and the two MCP tools (mcp.api.04)."""
+needs_stub: collections' bank check (invoicing.api.16) and the two MCP tools (mcp.api.04)."""
 
 from decimal import Decimal
 from typing import Any
@@ -33,18 +32,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 every_shape = pytest.mark.parametrize("shape", list(SHAPES))
-
-HUNT = pytest.mark.needs_stub("api.expenses.receipt_hunt.hunt.fetch_candidate_transactions on open_bank_rows (purchasing.delta.09)")
-# Where `journal_entry_id IS NULL`, the hunt's read at the old pin, is not the anchor's answer.
-HUNT_READS_THE_POINTER: set[Shape] = {
-  "stale_pointer",
-  "correction_reversed",
-  "correction_left_the_bank",
-  "link_posted",
-  "link_corrected",
-  "payment_posted",
-  "payment_corrected",
-}
 
 
 async def sign_in(session: AsyncSession, user: User, b: Books) -> None:
@@ -111,7 +98,7 @@ class TestEveryShape:
     }
     assert doors == dict.fromkeys(doors, SHAPES[shape].open)
 
-  @pytest.mark.parametrize("shape", [pytest.param(s, marks=HUNT) if s in HUNT_READS_THE_POINTER else s for s in SHAPES])
+  @pytest.mark.parametrize("shape", SHAPES)
   async def test_money_out_the_receipt_hunt_gives_the_same_answer(self, session: AsyncSession, shape: Shape) -> None:
     b = await books(session)
     tx = str(await row(session, b, shape, -AMOUNT))

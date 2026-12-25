@@ -1,7 +1,7 @@
 "use client";
 
-// Web copy of Accounted's src/components/inbox/use-underlag-bank-candidates.ts (purchasing, purchasing.web.05) at the
-// pin: requests go through apiFetch with the path without /api; the owner's port replaces it.
+// Port of Accounted's src/components/inbox/use-underlag-bank-candidates.ts (purchasing.web.05).
+// Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api).
 
 import { useEffect, useMemo, useState } from "react";
 import {

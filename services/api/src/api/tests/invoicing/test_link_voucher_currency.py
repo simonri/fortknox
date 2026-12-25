@@ -246,10 +246,6 @@ class TestLinkInvoiceToVoucher:
     assert Decimal(str(result["payment_amount"])) == 1000
 
 
-NEEDS_PURCHASING_RPC = pytest.mark.needs_stub("api.supplier_invoices.service.link_supplier_invoice_to_voucher")
-
-
-@NEEDS_PURCHASING_RPC
 class TestLinkSupplierInvoiceToVoucher:
   async def test_links_a_1000_eur_supplier_invoice_to_its_11_500_kr_2440_debit(self, session: AsyncSession) -> None:
     t = await seed_company(session)

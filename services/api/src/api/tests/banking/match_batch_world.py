@@ -70,7 +70,7 @@ class BatchWorld:
 def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> BatchWorld:
   w = BatchWorld(session, company, user)
 
-  async def plan_registrations(_ctx: Any, ids: list[str], settlement_date: Any) -> Any:
+  async def plan_registrations(_ctx: Any, ids: list[str], *, settlement_date: Any) -> Any:
     w.calls.append(("plan_registrations", ids))
     w.settlement_date = settlement_date
     return w.registration_plan

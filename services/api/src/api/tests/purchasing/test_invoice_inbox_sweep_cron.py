@@ -2,8 +2,9 @@
 `supplier_invoices.inbox_sweep` actor (jobs.run_inbox_sweep).
 
 The cron secret case has no Fortknox counterpart (PLAN 4.5: crons are actors, there is no request to authenticate);
-its counterpart asserts the actor is scheduled and takes no request, as the underlag-reconcile cron's did. The 503 of
-a disabled extension is ExtensionDisabled. The sweep itself is mocked, as the TS mocked runInboxSweep.
+its counterpart asserts the actor is scheduled and takes no request, as the underlag-reconcile cron's did. A disabled
+extension's 200 skip is with_cron_context's require_extension. The sweep itself is mocked, as the TS mocked
+runInboxSweep.
 
 The early ports under it (inbox_sweep.py, route_from_arkiv.py) have their own TS tests in purchasing.api.03; the
 cases after the three are a smoke run of the real sweep against rows, so the actor's body is exercised once.
@@ -41,7 +42,6 @@ def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     return {"flipped": 3}
 
   monkeypatch.setattr(inbox_sweep, "run_inbox_sweep", fake)
-  monkeypatch.setattr(jobs, "load_extensions", lambda: None)
   return calls
 
 
@@ -52,25 +52,35 @@ async def test_the_cron_is_an_actor_on_its_schedule_with_no_request_to_authentic
   assert jobs.supplier_invoices_inbox_sweep.__wrapped__.__code__.co_argcount == 0
 
 
-async def test_refuses_with_extension_disabled_when_the_extension_is_not_in_the_registry(
-  session: AsyncSession, sweep_calls: list[Any], monkeypatch: pytest.MonkeyPatch
-) -> None:
-  # Disabled must mean no sweeping AND a visible failure if the cron is scheduled anyway.
-  monkeypatch.setattr(extension_registry, "get", lambda _ext_id: None)
-  with pytest.raises(jobs.ExtensionDisabled) as raised:
-    await jobs.run_inbox_sweep(session, ctx())
-  assert raised.value.code == "EXTENSION_DISABLED"
+async def test_answers_skipped_when_the_extension_is_not_in_the_registry(sweep_calls: list[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+  # Disabled means no sweeping, and a skip (not a failure) for the schedule that fires it anyway.
+  asked: list[str] = []
+  monkeypatch.setattr(extension_registry, "get", asked.append)
+  result = await jobs._run("cron.invoice_inbox_sweep", jobs.run_inbox_sweep, require_extension="invoice-inbox")
+  assert result == {"skipped": True, "reason": "extension_disabled", "processed": 0}
+  assert asked == ["invoice-inbox"]
   assert sweep_calls == []
 
 
-async def test_runs_the_sweep_and_returns_its_summary_when_enabled(session: AsyncSession, sweep_calls: list[Any], monkeypatch: pytest.MonkeyPatch) -> None:
-  loaded: list[bool] = []
+async def test_the_actor_runs_behind_the_invoice_inbox_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+  runs: list[Any] = []
+
+  async def fake(name: str, run: Any, **options: Any) -> None:
+    runs.append((name, run, options))
+
+  monkeypatch.setattr(jobs, "_run", fake)
+  await jobs.supplier_invoices_inbox_sweep.__wrapped__()
+  assert runs == [("cron.invoice_inbox_sweep", jobs.run_inbox_sweep, {"require_extension": "invoice-inbox"})]
+
+
+async def test_runs_the_sweep_and_returns_its_summary_when_enabled(
+  session: AsyncSession, sweep_calls: list[Any], monkeypatch: pytest.MonkeyPatch, cron_session: None
+) -> None:
   asked: list[str] = []
-  monkeypatch.setattr(jobs, "load_extensions", lambda: loaded.append(True))
   monkeypatch.setattr(extension_registry, "get", lambda ext_id: asked.append(ext_id) or {"id": ext_id})
-  result = await jobs.run_inbox_sweep(session, ctx())
-  assert loaded == [True]
+  result = await jobs._run("cron.invoice_inbox_sweep", jobs.run_inbox_sweep, require_extension="invoice-inbox")
   assert asked == ["invoice-inbox"]
+  assert sweep_calls == [session]
   assert result == {"data": {"flipped": 3}}
 
 
@@ -116,9 +126,9 @@ async def test_the_sweep_routes_a_queue_row_whose_document_arkiv_typed_as_an_agr
   monkeypatch.setenv("ARKIV_COMPANY_IDS", "*")
   document = await insert_document(session, company, user.id)
   await session.execute(text("UPDATE document_attachments SET doc_type = 'agreement', admission_state = 'admitted' WHERE id = :id"), {"id": document})
-  item = await insert_inbox_item(session, company, user.id, document_id=document)
+  item = await insert_inbox_item(session, company, user.id, document_id=document, source="email")
   # The inbox reader saw a bill in this one: it stays.
-  billed = await insert_inbox_item(session, company, user.id, document_id=document, extracted_data='{"documentKind": "supplier_invoice"}')
+  billed = await insert_inbox_item(session, company, user.id, document_id=document, source="email", extracted_data='{"documentKind": "supplier_invoice"}')
   summary = await inbox_sweep.run_inbox_sweep(session)
   assert summary["requeued"] == 0
   assert summary["routed"] >= 1

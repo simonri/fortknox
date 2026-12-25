@@ -1,4 +1,4 @@
-"""Port of src/lib/supplier-invoices/__tests__/item-account.test.ts (15): moving a supplier-invoice line to another
+"""Port of src/lib/supplier-invoices/__tests__/item-account.test.ts (21): moving a supplier-invoice line to another
 account keeps its dimensions, and a foreign-currency line moves the kronor its registration booked.
 
 The registration verifikat aggregates the cost per (account, dimensions bag). The move used to add every replacement
@@ -29,7 +29,7 @@ from api.supplier_invoices.item_account import booked_item_dimensions, move_supp
 from api.tests.bookkeeping.invoice_fakes import make_captured
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.ledger.conftest import insert_period
-from api.tests.purchasing.si_fakes import insert_si, put, rows
+from api.tests.purchasing.si_fakes import insert_si, momskod, put, rows
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -346,6 +346,27 @@ class TestMoveOnAForeignCurrencyInvoice:
     assert [(added["account_number"], added["debit_amount"]) for added in input_["lines"]] == [("6110", alone_c), ("6550", alone_a)]
     assert js_math_round((alone_a + alone_c) * 100) / 100 == booked_on(lines, "6110")
 
+  async def test_the_dry_run_states_the_invoice_currency_its_amount_is_in(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, registration_lines: Any
+  ) -> None:
+    # The web's review headline (headlineAmount) reads `amount` with `currency`, so it never shows it as kronor.
+    item_a = eur_item("a", "6110", 100.5)
+    lines = await registration_lines([item_a])
+    entry, _ = await verifikat(session, company, user, period, lines)
+    invoice, item = await invoice_with_item(session, company, user, item_row(item_a), entry_id=entry, currency="EUR", exchange_rate=RATE)
+
+    outcome = await move_supplier_invoice_item_account(ctx(session, company, user), invoice, item, "6550", dry_run=True)
+
+    assert outcome.ok and outcome.dry_run and outcome.preview is not None
+    assert (float(outcome.preview["amount"]), outcome.preview["currency"]) == (100.5, "EUR")
+    assert float(outcome.preview["amount_sek"]) == booked_on(lines, "6110")
+
+  async def test_the_dry_run_of_an_invoice_with_no_verifikat_yet_states_its_currency_too(self, session: AsyncSession, company: UUID, user: User) -> None:
+    invoice, item = await invoice_with_item(session, company, user, item_row(eur_item("a", "6110", 100.5)), entry_id=None, currency="EUR", exchange_rate=RATE)
+    outcome = await move_supplier_invoice_item_account(ctx(session, company, user), invoice, item, "6550", dry_run=True)
+    assert outcome.ok and outcome.dry_run and outcome.preview is not None
+    assert (float(outcome.preview["amount"]), outcome.preview["currency"], outcome.preview["corrects_verifikat"]) == (100.5, "EUR", False)
+
   async def test_refuses_a_verifikat_booked_invoice_whose_rate_cannot_be_determined_writing_nothing(
     self, session: AsyncSession, company: UUID, user: User, period: UUID, strike: Strike
   ) -> None:
@@ -381,3 +402,51 @@ class TestMoveOnAForeignCurrencyInvoice:
       "strike_line_ids": [ids[0]],
       "lines": [{"account_number": "6550", "debit_amount": 499.99, "credit_amount": 0, "line_description": DESC, "dimensions": {}}],
     }
+
+
+RC_ITEM = {"account_number": "6540", "line_total": 1000, "description": "Tjänst", "dimensions": {}}
+
+
+class TestMoveOnAReverseChargeInvoice:
+  """A reverse-charge line moved to an account with a box of its own (import ruta 50, trepartshandel ruta 37, the 4598
+  offset) would keep the basis pair beside it: declared twice. Refused before the item or the verifikat is touched."""
+
+  @pytest.mark.parametrize(("account", "reason", "box"), [("4545", "other_box", "ruta50"), ("4512", "other_box", "ruta37"), ("4598", "basis_offset", None)])
+  async def test_refuses_and_writes_nothing(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID, strike: Strike, account: str, reason: str, box: str | None
+  ) -> None:
+    entry, _ = await verifikat(session, company, user, period, [line("l1", "6540", 1000)])
+    invoice, item = await invoice_with_item(session, company, user, RC_ITEM, entry_id=entry, reverse_charge=True)
+
+    outcome = await move_supplier_invoice_item_account(ctx(session, company, user), invoice, item, account)
+
+    assert (outcome.ok, outcome.code) == (False, "SI_REVERSE_CHARGE_ACCOUNT")
+    assert outcome.details == {
+      "field": "account_number",
+      "account_number": account,
+      "reason": reason,
+      **({"account_box": box} if box else {}),
+      "supplier_invoice_item_id": item,
+    }
+    assert await item_account(session, item) == "6540"
+    assert strike.calls == []
+
+  async def test_refuses_a_cost_account_whose_momskod_is_import_in_a_dry_run_too(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await momskod(session, company, user.id, "4010", "import_goods", 0.25)
+    invoice, item = await invoice_with_item(session, company, user, RC_ITEM, entry_id=None, reverse_charge=True)
+    outcome = await move_supplier_invoice_item_account(ctx(session, company, user), invoice, item, "4010", dry_run=True)
+    assert (outcome.ok, outcome.code) == (False, "SI_REVERSE_CHARGE_ACCOUNT")
+    assert (outcome.details["reason"], outcome.details["account_box"]) == ("other_box", "ruta50")
+
+  @pytest.mark.parametrize(
+    ("reverse_charge", "account"),
+    [
+      pytest.param(True, "6550", id="an ordinary cost account as before"),
+      pytest.param(False, "4545", id="without reverse charge 4545 is only an account"),
+    ],
+  )
+  async def test_moves_the_line(self, session: AsyncSession, company: UUID, user: User, strike: Strike, reverse_charge: bool, account: str) -> None:
+    invoice, item = await invoice_with_item(session, company, user, RC_ITEM, entry_id=None, reverse_charge=reverse_charge)
+    outcome = await move_supplier_invoice_item_account(ctx(session, company, user), invoice, item, account)
+    assert (outcome.ok, outcome.data) == (True, {"changed": True, "corrected": False})
+    assert await item_account(session, item) == account

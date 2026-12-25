@@ -431,8 +431,8 @@ class TestADeferringCompanyWhoseInvoiceIsNotBookedYet:
     posted = text("SELECT count(*) FROM journal_entries WHERE company_id = :c AND entry_date = :d")
     asked: list[Any] = []
 
-    async def plans(ctx: Any, invoice: Any, options: Any) -> dict[str, Any]:
-      asked.append((ctx.company_id, ctx.user_id, invoice["id"], options))
+    async def plans(ctx: Any, invoice: Any, *, settlement_date: Any) -> dict[str, Any]:
+      asked.append((ctx.company_id, ctx.user_id, invoice["id"], settlement_date))
       return plan
 
     async def books(_ctx: Any, handed: Any) -> dict[str, Any]:
@@ -444,9 +444,9 @@ class TestADeferringCompanyWhoseInvoiceIsNotBookedYet:
     monkeypatch.setattr(registration_first, "book_registration_before_settlement", books)
     settled = await ledger.settle(await ledger.order(), await ledger.debit())
     assert settled["ok"], (settled, ledger.log.lines)
-    [(company_id, user_id, invoice_id, options)] = asked
+    [(company_id, user_id, invoice_id, settlement_date)] = asked
     assert (str(company_id), str(user_id), invoice_id) == (str(ledger.company), str(ledger.user.id), str(ledger.invoice.invoice_id))
-    assert options == {"settlementDate": "2026-03-16"}
+    assert settlement_date == "2026-03-16"
     assert await ledger.session.scalar(posted, {"c": ledger.company, "d": DAY}) == 1
 
   async def test_a_refused_registration_leaves_the_order_for_a_person_with_the_bokfor_code_nothing_written(
@@ -454,7 +454,7 @@ class TestADeferringCompanyWhoseInvoiceIsNotBookedYet:
   ) -> None:
     details = {"invoice_date": "2026-02-28", "registration_first": True}
 
-    async def refuses(*_: Any) -> dict[str, Any]:
+    async def refuses(*_: Any, **_kw: Any) -> dict[str, Any]:
       return {"ok": False, "code": "PERIOD_LOCKED", "details": details}
 
     monkeypatch.setattr(registration_first, "plan_registration_before_settlement", refuses)

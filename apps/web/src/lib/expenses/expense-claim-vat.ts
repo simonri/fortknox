@@ -1,18 +1,40 @@
-import { markPortStub } from "@/lib/port-stub";
+/**
+ * The moms of a privately paid purchase (utlägg), decided by where the seller
+ * is and what was bought, never by the currency alone (crm#1028):
+ *
+ *   - a seller in Sweden: the receipt's moms is ingående moms on 2641;
+ *   - a seller abroad, no omvänd skattskyldighet: the whole amount is cost.
+ *     A receipt with foreign VAT, anything taxed where it is bought or
+ *     performed (the exceptions to huvudregeln in ML 6 kap.: hotell as a
+ *     fastighetstjänst, restaurang, persontransport such as a taxi or a
+ *     flight, tillträde till evenemang; goods sold over the counter abroad),
+ *     and a VAT-exempt service. A receipt without VAT is not enough to make
+ *     a purchase reverse charge;
+ *   - a service under huvudregeln (ML 6 kap. 33 §: SaaS, licences, ads,
+ *     consulting) from a seller abroad that charged no VAT: omvänd
+ *     skattskyldighet. The company reports the VAT and deducts it (2614 K /
+ *     2645 D) and the purchase lands in ruta 21 (EU) or ruta 22 (outside the
+ *     EU).
+ *
+ * The last case is booked by the expense-claims service from `reverse_charge`
+ * through generateReverseChargePurchaseLines, the producer every other
+ * reverse-charge purchase uses, so no client builds those lines and the fiktiv
+ * moms never posts without its basis pair. Framework-free: the inbox dialog
+ * previews with the same function the service books with.
+ */
+
+import {
+  generateReverseChargePurchaseLines,
+  type ReverseChargeKind,
+} from "@/lib/bookkeeping/vat-entries";
+import {
+  reverseChargeAccountConflict,
+  type VoucherVatCodeAccountRow,
+  vatCodeRuleForAccount,
+} from "@/lib/bookkeeping/voucher-line-vat-code";
 import { swedishVatNumberAbroad } from "@/lib/vat/seller-country";
 import { normalizeVatNumber } from "@/lib/vat/vat-number";
 import type { CreateJournalEntryLineInput } from "@/types";
-
-/**
- * Stub of Accounted's src/lib/expenses/expense-claim-vat.ts (purchasing.api.07), for RegisterExpenseDialog. The
- * answers, their routing and the receipt's own answer (EXPENSE_VAT_CASES, reverseChargeForVatCase,
- * expenseVatCasesForReceipt, vatCaseFromReceipt and its vatNumberCountry) are copied with their TS bodies, over the
- * web copies of lib/vat/vat-number and lib/vat/seller-country. expenseClaimReverseChargeLines reads the account's
- * momskod rule and vat-entries' reverse-charge producer (lib/bookkeeping/voucher-line-vat-code, vat-entries), which
- * are not ported, so it answers null (markPortStub): the dialog then shows its account refusal and keeps Bokför
- * blocked for a reverse-charge answer. purchasing replaces this file with the port.
- */
-const SOURCE = "src/lib/expenses/expense-claim-vat.ts";
 
 /**
  * The omvänd-skattskyldighet purchases an utlägg books without custom lines:
@@ -22,24 +44,55 @@ const SOURCE = "src/lib/expenses/expense-claim-vat.ts";
 export const EXPENSE_CLAIM_REVERSE_CHARGE_KINDS = [
   "eu_services",
   "non_eu_services",
-] as const;
+] as const satisfies readonly ReverseChargeKind[];
 
 export type ExpenseClaimReverseCharge =
   (typeof EXPENSE_CLAIM_REVERSE_CHARGE_KINDS)[number];
 
-/** The chart row the account's momskod rule reads (VoucherVatCodeAccountRow), typed by what a caller passes. */
-export type VoucherVatCodeAccountRow = object;
-
+/**
+ * The reverse-charge lines of an utlägg on its purchase amount (`base`: the
+ * receipt carries no VAT, so the amount is the beskattningsunderlag), or null
+ * when the cost account cannot carry them (reverseChargeAccountConflict, as
+ * bank categorization refuses it). The account decides as it does on a
+ * konteringsrad (vatCodeRuleForAccount, crm#1096), read from its chart row
+ * (`row`, null or undefined when the chart holds none):
+ *
+ *   - an account that reports ruta 20-24 itself (4531, or one whose kontoplan
+ *     momskod is reverse charge) keeps its box and rate and takes only the
+ *     fiktiv moms, and only for the purchase it reports: 4531 with
+ *     eu_services is null;
+ *   - a purchase account without a momskod reports something else itself
+ *     (trepartshandel ruta 37, the import basis ruta 50, a reverse-charge
+ *     momskod without a Swedish rate) or is the 4598 offset: null, since the
+ *     basis pair would declare the purchase a second time;
+ *   - any other account (an ordinary cost account, or one in class 7-8,
+ *     which reports no box) takes the fiktiv moms at 25 % and the basis pair
+ *     of `kind`.
+ */
 export function expenseClaimReverseChargeLines(
-  _base: number,
-  _kind: ExpenseClaimReverseCharge,
-  _expenseAccount: string,
-  _row: VoucherVatCodeAccountRow | null | undefined,
+  base: number,
+  kind: ExpenseClaimReverseCharge,
+  expenseAccount: string,
+  row: VoucherVatCodeAccountRow | null | undefined,
 ): CreateJournalEntryLineInput[] | null {
-  markPortStub(`${SOURCE}:expenseClaimReverseChargeLines`);
-  return null;
+  if (reverseChargeAccountConflict(expenseAccount, row, kind)) return null;
+  const rule = vatCodeRuleForAccount(expenseAccount, row);
+  if (rule.mode === "fixed") {
+    return generateReverseChargePurchaseLines({
+      base,
+      rate: rule.code.rate,
+      kind,
+      basisBase: 0,
+    });
+  }
+  return generateReverseChargePurchaseLines({ base, kind });
 }
 
+/**
+ * The answer to "Var finns säljaren?" in the inbox utlägg dialog, one per
+ * booking: Swedish moms on 2641, the whole amount as cost abroad, or
+ * omvänd skattskyldighet on a service from the EU or from outside it.
+ */
 export type ExpenseVatCase =
   | "domestic"
   | "abroad"

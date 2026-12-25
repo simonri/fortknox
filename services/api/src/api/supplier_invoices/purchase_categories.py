@@ -1,12 +1,47 @@
-"""What a purchase was for, as the Inkorg's one click asks it (lib/categories/purchase-categories.ts,
-purchasing.api.07).
+"""Purchase categories (port of src/lib/categories/purchase-categories.ts): WHAT was bought ("software subscription",
+"office furniture"), as opposed to the account, which says how it was booked. The two differ: a subscription can sit on
+5420 or 6540, and 5410 holds computers, furniture and tools alike.
 
-Typed stub: the codes lib/api/schemas.ts reads at the f55bc8614 pin, ported early by platform.delta.03
-(stubs/platform.csv), and the two readers of a code the posting port's categories need (bookkeeping.api.18,
-stubs/bookkeeping.csv).
+One list with the posting port's business-event categories (api.bookkeeping.posting_categories): the port's keys are the
+top level, and these codes are their children. A code is '<port key>.<item>' (expense.software.saas under
+expense.software), so its parent is always its first two segments (port_category_for). A business event stores the finest
+key it knows: the purchase code when the inbox has one, else the port key (the port accepts both,
+is_business_event_category), and a reader of either gets the port key back by dropping the item.
+
+Codes are stable, dotted, English identifiers that never change meaning and are never reused, since events are kept seven
+years. A code that has to go is deprecated, not deleted, and a change of meaning is a new code under a new
+PURCHASE_CATEGORY_VERSION. A parent is always an existing port key; this module never invents one. It is country-neutral:
+which accounts a category is typically booked on is jurisdiction knowledge and lives in the country pack (Sweden:
+api.accounts.bas_data.purchase_category_accounts), never here.
+
+Display names are i18n keys under the purchaseCategories namespace of apps/web/src/messages/{sv,en}.json: groups.<port
+key> and categories.<code> (nested on the dots); server code reads them from purchase_category_names.
 """
 
-from typing import Any, Literal, TypeGuard, get_args
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, TypeGuard, cast, get_args
+
+type PurchaseCategoryGroup = Literal[
+  "expense.software",
+  "expense.telecom",
+  "expense.office",
+  "expense.premises",
+  "expense.equipment",
+  "expense.consumables",
+  "expense.vehicle",
+  "expense.travel",
+  "expense.representation",
+  "expense.marketing",
+  "expense.professional_services",
+  "expense.goods",
+  "expense.personnel",
+  "expense.education",
+  "expense.insurance",
+  "expense.bank_fees",
+  "expense.card_fees",
+  "expense.fees",
+]
 
 type PurchaseCategoryCode = Literal[
   "expense.software.saas",
@@ -89,15 +124,72 @@ type PurchaseCategoryCode = Literal[
   "expense.fees.royalties",
   "expense.fees.patents_trademarks",
 ]
+
+PURCHASE_CATEGORY_VERSION = "pc-2026-10"
+"""Version of the code list. Bump when codes are added or deprecated."""
+
+PURCHASE_CATEGORY_I18N_NAMESPACE = "purchaseCategories"
+"""The i18n namespace holding group and category names."""
+
+PURCHASE_CATEGORY_GROUPS: tuple[PurchaseCategoryGroup, ...] = get_args(PurchaseCategoryGroup.__value__)
+"""The port keys the categories are children of, in display order: the inbox's groups."""
+
 PURCHASE_CATEGORY_CODES: tuple[PurchaseCategoryCode, ...] = get_args(PurchaseCategoryCode.__value__)
+"""Every code of the version, parent by parent in display order."""
 
 
-def port_category_for(code: PurchaseCategoryCode) -> str:
-  """portCategoryFor: the port key a code is a child of, its first two segments (expense.software.saas ->
-  expense.software)."""
-  return code[: code.rindex(".")]
+@dataclass(frozen=True, slots=True)
+class PurchaseCategory:
+  code: PurchaseCategoryCode
+  # The parent port key (port_category_for).
+  group: PurchaseCategoryGroup
+  # Key under the purchaseCategories namespace.
+  name_key: str
+
+
+def purchase_category_group_name_key(group: PurchaseCategoryGroup) -> str:
+  """The i18n key of a group's name under the purchaseCategories namespace."""
+  return f"groups.{group}"
+
+
+def purchase_category_name_key(code: PurchaseCategoryCode) -> str:
+  """The i18n key of a category's name under the purchaseCategories namespace."""
+  return f"categories.{code}"
+
+
+def port_category_for(code: PurchaseCategoryCode) -> PurchaseCategoryGroup:
+  """The port key a code is a child of, its first two segments (expense.software.saas -> expense.software): what a
+  business event carrying the code reads as its top-level category."""
+  return cast(PurchaseCategoryGroup, code[: code.rindex(".")])
+
+
+PURCHASE_CATEGORIES: tuple[PurchaseCategory, ...] = tuple(
+  PurchaseCategory(code, port_category_for(code), purchase_category_name_key(code)) for code in PURCHASE_CATEGORY_CODES
+)
+"""The categories in display order, with their group and name key."""
+
+_BY_CODE: dict[str, PurchaseCategory] = {category.code: category for category in PURCHASE_CATEGORIES}
 
 
 def is_purchase_category_code(value: Any) -> TypeGuard[PurchaseCategoryCode]:
-  """isPurchaseCategoryCode: a code of the current version."""
-  return isinstance(value, str) and value in PURCHASE_CATEGORY_CODES
+  """A code of the current version."""
+  return isinstance(value, str) and value in _BY_CODE
+
+
+def get_purchase_category(code: str) -> PurchaseCategory | None:
+  """The category of a code, or None for anything that is not one."""
+  return _BY_CODE.get(code)
+
+
+@dataclass(frozen=True, slots=True)
+class PurchaseCategoryAccountPack:
+  """A country pack's view of the taxonomy: which accounts a category is typically booked on, and the reverse. The
+  reverse is a candidate list, not an answer: an account shared by several categories (5410 holds computers, furniture
+  and tools) says only that it is one of them."""
+
+  # ISO 3166-1 alpha-2 of the jurisdiction whose chart the accounts belong to.
+  country: str
+  # Typical accounts for a category, the usual one first. Empty when the chart has none.
+  accounts_for: Callable[[PurchaseCategoryCode], Sequence[str]]
+  # Every category typically booked on this account, in display order.
+  categories_for: Callable[[str], Sequence[PurchaseCategoryCode]]

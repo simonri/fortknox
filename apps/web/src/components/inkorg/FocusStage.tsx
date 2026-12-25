@@ -1,9 +1,7 @@
 "use client";
 
 // Port of Accounted's src/components/inkorg/FocusStage.tsx (documents.web.01). Fortknox: next-intl is use-intl, and
-// every fetch('/api/...') is apiFetch with Accounted's path without /api. The item read
-// (/extensions/ext/invoice-inbox/items/{id}) is still the old pin's until purchasing.delta.07: it answers no
-// reading for ?include=reading, so the field fold says the reading failed (stubs/documents.csv).
+// every fetch('/api/...') is apiFetch with Accounted's path without /api.
 
 import { Button } from "@fortknox/ui/components/button";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";

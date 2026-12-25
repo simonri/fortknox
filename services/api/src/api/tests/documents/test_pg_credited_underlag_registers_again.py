@@ -10,10 +10,9 @@ the credited invoice is refused, since it would book the purchase twice.
 
 The bytes are in the test's own storage folder, where the TS read them from a stand-in for the bucket.
 
-The release itself is the pinned tree's and waits for its owners: purchasing's delta rows (create.ts, credit.ts and
-manage.ts are at the old pin) and agent.api.20 (src/lib/operations/inbox-convert.ts; api.documents.inbox_convert is its
-old-pin predecessor). Until then the two cases that run no stub are expected failures, and the staged one waits for
-mcp's tool registry and agent's commitPendingOperation (FOLLOWUPS).
+POST /supplier-invoices releases the document (purchasing.delta.11). The staged conversion waits for agent.api.20
+(src/lib/operations/inbox-convert.ts; api.documents.inbox_convert is its old-pin predecessor), mcp's tool registry and
+agent's commitPendingOperation (FOLLOWUPS).
 """
 
 import hashlib
@@ -36,14 +35,11 @@ from api.supplier_invoices.create import CreateSupplierInvoiceResult, create_sup
 from api.supplier_invoices.credit import credit_supplier_invoice
 from api.supplier_invoices.manage import uncredit_supplier_invoice
 from api.tests.fixtures.pg import scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.purchasing_fakes import install as install_owner_fakes
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-AWAITS_THE_RELEASE = behind_pin("files", "src/lib/supplier-invoices/create.ts", "a credited invoice releases its underlag")
 
 PDF = b"%PDF-1.4 the supplier invoice as it was received"
 NUMBER = "F-2041"
@@ -219,7 +215,7 @@ async def holds_its_own_copy(session: AsyncSession, registered: dict[str, Any], 
 
 
 async def test_before_the_credit_the_item_and_the_document_are_refused(session: AsyncSession) -> None:
-  """The scenario's setup on its own: it holds at both pins, so the xfail cases below fail on the release only."""
+  """The scenario's setup on its own: the cases below fail on the release only."""
   await registered_on_the_wrong_supplier_and_credited(session, await seed(session))
 
 
@@ -260,7 +256,6 @@ class TestACreditedInvoiceReleasesItsUnderlag:
     assert str(undo.details["supplier_invoice_id"]) == str(again)
     assert (await invoice_row(session, credited.wrong_invoice))["status"] == "credited"
 
-  @AWAITS_THE_RELEASE
   async def test_a_person_registers_the_document_again_the_same_copy_and_no_second_invoice_holds_the_original(self, session: AsyncSession) -> None:
     s = await seed(session)
     credited = await registered_on_the_wrong_supplier_and_credited(session, s)
@@ -277,7 +272,6 @@ class TestACreditedInvoiceReleasesItsUnderlag:
     assert third.ok is False
     assert third.details["reason"] == "document_already_used"
 
-  @AWAITS_THE_RELEASE
   async def test_a_kreditfaktura_whose_verifikat_was_reversed_by_hand_releases_nothing_the_registration_books_the_purchase_again(
     self, session: AsyncSession
   ) -> None:

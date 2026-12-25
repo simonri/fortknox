@@ -1,5 +1,5 @@
-// The normalizePortalUrl cases of Accounted's src/lib/receipt-hunt/__tests__/company-portals.test.ts, pinning the
-// owner value copied for the Inkorg's PortalLinkForm (RULINGS 1). purchasing ports the whole file with the module.
+// The normalizePortalUrl cases of Accounted's src/lib/receipt-hunt/__tests__/company-portals.test.ts, for the browser half
+// of the port; every case also runs in services/api/src/api/tests/purchasing/test_receipt_hunt_company_portals.py.
 
 import { describe, expect, it } from "vitest";
 import { normalizePortalUrl } from "./company-portals";

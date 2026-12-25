@@ -98,6 +98,19 @@ def generate_ocr_reference(invoice_number: str) -> str:
   return digits + str(int(luhn_check_digit(digits)))
 
 
+def generate_length_digit_ocr_reference(invoice_number: str) -> str | None:
+  """The OCR reference with Bankgirot's length digit: the invoice number's digits, the whole reference's length (number,
+  length digit and check digit) modulo 10, then the Luhn check digit over both, so invoice 316 is paid as 31658. None
+  when the number has no digits or more than 23, the most a reference part may have.
+
+  Source: Bankgirot, "Bankgiro Inbetalningar Användarmanual" (oktober 2023), 5.2.1 and 5.2.3."""
+  digits = _NON_DIGITS.sub("", invoice_number)
+  if len(digits) == 0 or len(digits) > 23:
+    return None
+  payload = digits + str((len(digits) + 2) % 10)
+  return payload + str(int(luhn_check_digit(payload)))
+
+
 def validate_ocr_reference(ocr: str) -> bool:
   """A Swedish OCR reference: 2-25 ASCII digits with a valid Luhn check digit."""
   if not _ALL_DIGITS.match(ocr):

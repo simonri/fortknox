@@ -2,7 +2,8 @@
 early by purchasing.api.01 for POST /supplier-invoices/{id}/book).
 
 Rules, in order: the invoice exists in the company, is not a credit note and is not booked yet; status registered,
-approved or overdue; faktureringsmetoden; the invoice date is not locked (PERIOD_LOCKED); an open fiscal year covers
+approved or overdue; no registration verifikat of it still stands (else it is linked back, not booked twice);
+faktureringsmetoden; the registration date is not locked (PERIOD_LOCKED); an open fiscal year covers
 it. A dry run previews the lines the generator would post and writes nothing.
 """
 
@@ -11,12 +12,15 @@ from typing import Any
 from api.accounts.ops import attempt, db_message
 from api.bookkeeping import accruals_from_invoices, cancel_orphaned_entry, supplier_invoice_underlag
 from api.bookkeeping import supplier_invoice_entries as entries
+from api.bookkeeping.booking_mode import supplier_invoice_registration_date
 from api.bookkeeping.entry_preview import to_entry_preview
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import is_bookkeeping_error
 from api.public_v1 import service as public_v1
 from api.supplier_invoices.rows import update_rows
+from api.supplier_invoices.standing_registration import find_standing_registration
 
 # Statuses where the registration entry can still be created afterwards (paid ones were booked by their payment).
 SUPPLIER_INVOICE_BOOKABLE_STATUSES = ("registered", "approved", "overdue")
@@ -59,6 +63,33 @@ async def book_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str,
   if invoice["status"] not in SUPPLIER_INVOICE_BOOKABLE_STATUSES:
     return OperationOutcome(ok=False, code="SI_BOOK_INVALID_STATUS", details={"currentStatus": invoice["status"]})
 
+  # A registration booked from this invoice can stand while the invoice names none: the invoice takes that verifikat back
+  # instead of being booked a second time. A failed read aborts.
+  try:
+    async with ctx.session.begin_nested():
+      standing = await find_standing_registration(ctx.session, company, supplier_invoice_id)
+  except Exception as err:
+    ctx.log.error("failed to look for a standing registration before booking", error=str(err), invoiceId=supplier_invoice_id)  # noqa: TRY400 -- the TS logged the error object
+    return OperationOutcome(ok=False, code="SI_BOOK_FAILED")
+  if standing is not None:
+    if not dry_run:
+      relinked = await update_rows(
+        ctx.session,
+        "supplier_invoices",
+        {"registration_journal_entry_id": standing},
+        "id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND registration_journal_entry_id IS NULL",
+        {"id": supplier_invoice_id, "c": company},
+      )
+      if relinked.error is not None:
+        ctx.log.error(
+          "failed to hand the invoice back to its standing registration",
+          error=db_message(relinked.error),
+          invoiceId=supplier_invoice_id,
+          journalEntryId=standing,
+        )
+        return OperationOutcome(ok=False, code="SI_BOOK_FAILED")
+    return OperationOutcome(ok=False, code="SI_BOOK_ALREADY_BOOKED")
+
   # Fail closed: booking with guessed settings could apply the wrong method's rules.
   settings_result = await attempt(ctx.session, "SELECT accounting_method FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company})
   if settings_result.error is not None or settings_result.first is None:
@@ -71,17 +102,22 @@ async def book_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str,
   if (settings_result.first.get("accounting_method") or "accrual") != "accrual":
     return OperationOutcome(ok=False, code="SI_BOOK_CASH_METHOD")
 
-  verdict = await public_v1.check_period_lock(ctx.session, ctx.company_id, invoice["invoice_date"])
+  items: list[dict[str, Any]] = invoice.get("items") or []
+  supplier = invoice.get("supplier") or {}
+  supplier_type = supplier.get("supplier_type") or "company"
+  # The date the registration builder dates the verifikat on: the invoice date, or for an EU goods acquisition at the
+  # latest the 15th of the month after its delivery (ML 7 kap. 26 §).
+  registration_date = supplier_invoice_registration_date(invoice, supplier_type)
+  verdict = await public_v1.check_period_lock(ctx.session, ctx.company_id, registration_date)
   if verdict.get("locked"):
     details: dict[str, Any] = {"reason": verdict.get("reason")}
     if verdict.get("fiscal_period_id"):
       details["fiscal_period_id"] = verdict["fiscal_period_id"]
     details["invoice_date"] = invoice["invoice_date"]
+    if registration_date != invoice["invoice_date"]:
+      details["entry_date"] = registration_date
     return OperationOutcome(ok=False, code="PERIOD_LOCKED", details=details)
 
-  items: list[dict[str, Any]] = invoice.get("items") or []
-  supplier = invoice.get("supplier") or {}
-  supplier_type = supplier.get("supplier_type") or "company"
   supplier_name = supplier.get("name")
   no_period = OperationOutcome(ok=False, code="SI_BOOK_NO_FISCAL_PERIOD", details={"invoiceDate": invoice["invoice_date"]})
 
@@ -105,6 +141,9 @@ async def book_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str,
         "supplier_invoice_id": invoice["id"],
         "arrival_number": invoice.get("arrival_number"),
         "supplier_invoice_number": invoice.get("supplier_invoice_number"),
+        "supplier_name": supplier_name,
+        "total": invoice["total"],
+        "currency": invoice["currency"],
         "status": invoice["status"],
         "journal_entry": to_entry_preview(entry_input),
         "creates_accrual_schedules": _has_accrual(items),
@@ -112,7 +151,9 @@ async def book_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str,
     )
 
   try:
-    journal_entry = await entries.create_supplier_invoice_registration_entry(ctx.session, company, ctx.user_id, invoice, items, supplier_type, supplier_name)
+    journal_entry = await entries.create_supplier_invoice_registration_entry(
+      ctx.session, company, ctx.user_id, invoice, items, supplier_type, supplier_name, lambda: {"link_basis": link_basis_columns("user_created")}
+    )
   except Exception as err:
     return generator_failure(err)
   # None ONLY when no fiscal period covers invoice_date; nothing was posted.
@@ -147,6 +188,8 @@ async def book_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str,
       schedule_result = await accruals_from_invoices.create_schedules_for_supplier_invoice(ctx.session, company, ctx.user_id, invoice, items, entry_id)
       if schedule_result.failed > 0:
         warnings.append(_ACCRUAL_PARTIAL)
+      if schedule_result.releases_failed > 0:
+        warnings.append(dict(accruals_from_invoices.ACCRUAL_RELEASE_FAILED_WARNING))
     except Exception as err:
       ctx.log.error("accrual schedule creation failed on deferred booking", error=str(err), invoiceId=supplier_invoice_id)  # noqa: TRY400 -- the TS logged the error object
       warnings.append(_ACCRUAL_FAILED)

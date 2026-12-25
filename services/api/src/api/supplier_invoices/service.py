@@ -1,12 +1,13 @@
 """Supplier invoice services other modules call."""
 
+from collections.abc import Iterable
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.supplier_invoices.payment_batch_rpc import create_supplier_payment_batch as create_supplier_payment_batch
 from api.supplier_invoices.rpc_common import RpcRaise, guard_jwt_member, session_user_id
 
@@ -41,15 +42,15 @@ async def backfill_supplier_payment_details(session: AsyncSession, company_id: U
 
 
 def is_valid_iban(raw: str | None) -> bool:
-  """src/lib/supplier-invoices/payment-details-backfill.ts isValidIban (api.supplier_invoices.payment_details_backfill)."""
-  from api.supplier_invoices.payment_details_backfill import is_valid_iban as impl
+  """src/lib/payments/payment-details.ts isValidIban (api.transactions.payments.payment_details)."""
+  from api.transactions.payments.payment_details import is_valid_iban as impl
 
   return impl(raw)
 
 
 def is_valid_bic(raw: str | None) -> bool:
-  """src/lib/supplier-invoices/payment-details-backfill.ts isValidBic (api.supplier_invoices.payment_details_backfill)."""
-  from api.supplier_invoices.payment_details_backfill import is_valid_bic as impl
+  """src/lib/payments/payment-details.ts isValidBic (api.transactions.payments.payment_details)."""
+  from api.transactions.payments.payment_details import is_valid_bic as impl
 
   return impl(raw)
 
@@ -62,15 +63,9 @@ async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, i
   return await resolve(session, company_id, item, supplier_id=supplier_id)
 
 
-async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
-  """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire the company's
-  active inbox address and create a new active `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for
-  anyone else, including a caller without a user); a signed-in caller that is not a member of the company is refused
-  first with sqlstate 42501 'caller is not a member of company ...'. Ported by purchasing.api.02: the three steps run
-  in one savepoint, so a failure on any of them leaves the company's active inbox in place."""
-  await guard_jwt_member(session, company_id)
+async def _is_owner_or_admin(session: AsyncSession, company_id: UUID) -> bool:
   user_id = session_user_id(session)
-  authorized = (
+  return (
     user_id is not None
     and (
       await session.execute(
@@ -80,7 +75,17 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
     ).scalar_one_or_none()
     is not None
   )
-  if not authorized:
+
+
+async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+  """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire every address of the
+  company that still receives (the active one and the previous ones a rename kept) and create a new active
+  `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for anyone else, including a caller without a user); a
+  signed-in caller that is not a member of the company is refused first with sqlstate 42501 'caller is not a member of
+  company ...'. The three steps run in one savepoint, so a failure on any of them leaves the company's addresses in
+  place."""
+  await guard_jwt_member(session, company_id)
+  if not await _is_owner_or_admin(session, company_id):
     raise RpcRaise("Not authorized to rotate inbox for this company", "42501")
 
   company_name = (await session.execute(text("SELECT name FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
@@ -89,7 +94,7 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
 
   async with session.begin_nested():
     await session.execute(
-      text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = CAST(:c AS uuid) AND status = 'active'"),
+      text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = CAST(:c AS uuid) AND status IN ('active', 'previous')"),
       {"c": str(company_id)},
     )
     # generate_inbox_local_part stays SQL (the helper of the kept auto_provision_company_inbox trigger).
@@ -116,25 +121,42 @@ async def rename_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   20261021001100): turn the company's active inbox address into 'previous' and create a new active one from the
   current company name, returned. Owner/admin only (42501, a non-member refused first by the tenant guard); 'Company
   not found' and 'No active inbox address to rename' are P0002; an address already carrying the name is PT409.
-  Stubbed for platform.tests.07; purchasing ports it with src/extensions/general/invoice-inbox/lib/inbox-provisioning.ts."""
-  raise PortStub("function:rename_company_inbox")
+  The steps run in one savepoint, with the active row locked, so two clicks cannot both turn it into 'previous'."""
+  await guard_jwt_member(session, company_id)
+  if not await _is_owner_or_admin(session, company_id):
+    raise RpcRaise("Not authorized to rename inbox for this company", "42501")
 
+  company_name = (await session.execute(text("SELECT name FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
+  if company_name is None:
+    raise RpcRaise("Company not found", "P0002")
 
-async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: UUID, raw_domain: str) -> dict[str, Any]:
-  """POST /extensions/invoice-inbox/inbox/domain with claimCustomDomain (src/extensions/general/invoice-inbox/index.ts
-  and lib/custom-domains.ts): claim `raw_domain` as the company's custom inbound domain. Owner/admin only: anyone else
-  gets {ok: False, status: 403, error: 'Behörighet saknas.'} and no company_inbound_domains row is written (the route's
-  isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
-  {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error. Ported by purchasing.api.02
-  over api.supplier_invoices.custom_domains."""
-  from api.supplier_invoices import custom_domains
-
-  if not await custom_domains.is_company_admin(session, user_id, company_id):
-    return {"ok": False, "status": 403, "error": "Behörighet saknas."}
-  result = await custom_domains.claim_custom_domain(session, company_id, raw_domain)
-  if result.ok:
-    return {"ok": True, "data": result.data}
-  return {"ok": False, "status": result.status, "error": result.error}
+  async with session.begin_nested():
+    current = (
+      await session.execute(
+        text("SELECT id, slug_seed FROM company_inboxes WHERE company_id = CAST(:c AS uuid) AND status = 'active' FOR UPDATE"), {"c": str(company_id)}
+      )
+    ).one_or_none()
+    if current is None:
+      raise RpcRaise("No active inbox address to rename", "P0002")
+    local_part, slug_seed = (
+      await session.execute(
+        text("SELECT part, regexp_replace(part, '-[^-]+$', '') FROM public.generate_inbox_local_part(CAST(:name AS text)) AS part"), {"name": company_name}
+      )
+    ).one()
+    if slug_seed == current.slug_seed:
+      raise RpcRaise("The inbox address already carries the company name", "PT409")
+    await session.execute(text("UPDATE company_inboxes SET status = 'previous' WHERE id = :id"), {"id": current.id})
+    row = (
+      (
+        await session.execute(
+          text("INSERT INTO company_inboxes (company_id, local_part, slug_seed, status) VALUES (CAST(:c AS uuid), :l, :s, 'active') RETURNING *"),
+          {"c": str(company_id), "l": local_part, "s": slug_seed},
+        )
+      )
+      .mappings()
+      .one()
+    )
+  return dict(row)
 
 
 async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> dict[str, Any]:
@@ -153,12 +175,14 @@ async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> 
   return {"orgNumber": row.get("org_number"), "name": row.get("name"), "companyId": company_id}
 
 
-async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any] | None = None) -> dict[str, Any]:
+async def extract_invoice_fields(
+  *, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any] | None = None, email_context: dict[str, Any] | None = None
+) -> dict[str, Any]:
   """extractInvoiceFields: the invoice/receipt reading of one file (`{data, rawText, model, skipped}`, an empty
   result on failure rather than a raise), api.supplier_invoices.extract_invoice_fields (purchasing.api.03)."""
   from api.supplier_invoices.extract_invoice_fields import extract_invoice_fields as extract
 
-  return await extract(buffer=buffer, mime_type=mime_type, file_name=file_name, own_company=own_company)
+  return await extract(buffer=buffer, mime_type=mime_type, file_name=file_name, own_company=own_company, email_context=email_context)
 
 
 def is_supplier_invoice_rounding_item(item: Any, amount: Any, currency: str | None) -> bool:
@@ -184,13 +208,16 @@ async def link_supplier_invoice_to_voucher(
   user_id: UUID | str | None,
   company_id: UUID | str,
   notes: str | None = None,
+  amount: Decimal | float | None = None,
+  event_ids: Iterable[UUID | str | None] | None = None,
+  event_mode: str | None = None,
+  link_basis: str | None = "user_confirmed",
 ) -> dict[str, Any]:
-  """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
-  p_notes)` RPC: settle the supplier invoice against a posted voucher's settlement side and write the
+  """The `link_supplier_invoice_to_voucher(...)` RPC: settle the supplier invoice against a posted voucher's settlement side and write the
   supplier_invoice_payments row (api.supplier_invoices.voucher_settlement_rpc, purchasing.tests.01)."""
   from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher as link
 
-  return await link(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes)
+  return await link(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, amount, event_ids, event_mode, link_basis)
 
 
 async def supplier_invoice_settlement_side(session: AsyncSession, supplier_invoice_id: UUID | str, company_id: UUID | str) -> dict[str, str] | None:
@@ -209,12 +236,24 @@ async def attach_supplier_invoice_settlement_voucher(
   company_id: UUID | str,
   notes: str | None = None,
   dry_run: bool | None = False,
+  link_basis: str | None = "user_confirmed",
 ) -> dict[str, Any]:
   """The `attach_supplier_invoice_settlement_voucher(...)` RPC: attach the verifikat that paid an already settled
   invoice as its missing supplier_invoice_payments row (purchasing.tests.01)."""
   from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher as attach
 
-  return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run)
+  return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run, link_basis)
+
+
+async def unlink_supplier_invoice_from_voucher(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str | None, supplier_invoice_id: UUID | str, payment_id: UUID | str
+) -> dict[str, Any]:
+  """The `unlink_supplier_invoice_from_voucher(...)` RPC: take back the payment row a link to an existing verifikat wrote.
+  `{ok: True, payment_id, journal_entry_id, unlinked_amount, invoice_status, paid_amount, remaining_amount,
+  cleared_transaction_tags, document_on_voucher}` or `{ok: False, code, details?}` (purchasing.tests.05)."""
+  from api.supplier_invoices.voucher_settlement_rpc import unlink_supplier_invoice_from_voucher as unlink
+
+  return await unlink(session, company_id, user_id, supplier_invoice_id, payment_id)
 
 
 async def complete_bokio_supplier_invoice(
@@ -245,9 +284,11 @@ async def repair_fortnox_supplier_invoice_numbers(
 ) -> dict[str, Any]:
   """The `repair_fortnox_supplier_invoice_numbers(p_company_id, p_rows, p_actor, p_dry_run, p_correlation_id)` RPC
   (db_objects: purchasing, python_service): puts the supplier's own number on invoices the Fortnox import stored under
-  their löpnummer, reporting {company_id, dry_run, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`.
-  Stub (PLAN 4.10), needed by parties.tests.02."""
-  raise PortStub("function:repair_fortnox_supplier_invoice_numbers")
+  their löpnummer, reporting {company_id, dry_run, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`
+  (api.supplier_invoices.fortnox_number_rpc)."""
+  from api.supplier_invoices.fortnox_number_rpc import repair_fortnox_supplier_invoice_numbers as repair
+
+  return await repair(session, company_id, rows, actor, dry_run, correlation_id)
 
 
 async def revert_fortnox_supplier_invoice_numbers(
@@ -255,14 +296,24 @@ async def revert_fortnox_supplier_invoice_numbers(
 ) -> dict[str, Any]:
   """The `revert_fortnox_supplier_invoice_numbers(p_company_id, p_correlation_id, p_actor, p_dry_run)` RPC (db_objects:
   purchasing, python_service): undoes one repair run in reverse write order, reporting {company_id, dry_run,
-  reverted_correlation_id, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`. Stub (PLAN 4.10), needed
-  by parties.tests.02."""
-  raise PortStub("function:revert_fortnox_supplier_invoice_numbers")
+  reverted_correlation_id, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`
+  (api.supplier_invoices.fortnox_number_rpc)."""
+  from api.supplier_invoices.fortnox_number_rpc import revert_fortnox_supplier_invoice_numbers as revert
+
+  return await revert(session, company_id, correlation_id, actor, dry_run)
+
+
+async def get_kpi_supplier_invoices(session: AsyncSession, company_id: UUID | str, from_date: str, to_date: str) -> list[dict[str, Any]]:
+  """The `get_kpi_supplier_invoices(p_company_id, p_from, p_to)` RPC (api.supplier_invoices.kpi_reads), for
+  reports' fetch_top_supplier_invoices."""
+  from api.supplier_invoices.kpi_reads import get_kpi_supplier_invoices as read
+
+  return await read(session, company_id, from_date, to_date)
 
 
 async def load_attest_queues(session: AsyncSession, company_ids: list[str], today: str) -> dict[str, dict[str, Any]]:
-  """src/lib/supplier-invoices/attest-queues.ts loadAttestQueues (purchasing.api.09), a stub (PLAN 4.10) for the byrå
-  client list (tenancy.delta.01): each attesting company's AttestQueues {waiting, ready}, each an AttestQueue {count,
-  next_due (ISO date or None), overdue}; a company without an attest step (no policy, policy off, kontantmetoden) is
-  left out. The byrå list passes no leaveOut."""
-  raise PortStub("src/lib/supplier-invoices/attest-queues.ts:loadAttestQueues")
+  """src/lib/supplier-invoices/attest-queues.ts loadAttestQueues, for the byrå client list (api.supplier_invoices.
+  attest_queues): each attesting company's queues {waiting, ready}; a company without an attest step is left out."""
+  from api.supplier_invoices.attest_queues import load_attest_queues as impl
+
+  return {company_id: {**queues} for company_id, queues in (await impl(session, company_ids, today)).items()}

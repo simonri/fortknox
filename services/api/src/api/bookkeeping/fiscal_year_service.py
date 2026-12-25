@@ -77,6 +77,8 @@ class OperationOutcome:
   details: Any = None
   error: BaseException | None = None
   message_sv: str | None = None
+  # What a failure left posted (partialPostedIds), by the name of the detail that carries it.
+  partial_posted_ids: dict[str, str] | None = None
 
 
 def _failure(code: str, details: Any = None, message_sv: str | None = None, error: BaseException | None = None) -> OperationOutcome:

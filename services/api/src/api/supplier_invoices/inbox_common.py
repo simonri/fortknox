@@ -31,6 +31,10 @@ extension_log = create_logger("invoice-inbox")
 error_log = structlog.get_logger("invoice-inbox")
 
 
+# The bank check of never-checked items the inbox list schedules after its answer (api.supplier_invoices.jobs).
+CHECK_NEVER_CHECKED_ACTOR = "supplier_invoices.inbox_check_never_checked"
+
+
 def respond(body: Any, status: int = 200, headers: dict[str, str] | None = None) -> JSONResponse:
   """NextResponse.json(body, { status, headers }) over PostgREST-shaped values (uuids, timestamps, numerics)."""
   return JSONResponse(pg_value(body), status_code=status, headers=headers)

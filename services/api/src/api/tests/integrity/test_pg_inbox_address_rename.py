@@ -1,11 +1,9 @@
 """Port of tests/pg/inbox-address-rename.pg.test.ts: a renamed company gets an inbox address with its current name
 without losing the mail its suppliers still send to the old one (Accounted migration 20261021001100).
 
-rename_company_inbox is a python_service RPC purchasing ports with inbox-provisioning.ts; until then its cases run
-against the stub in api.supplier_invoices.service (needs_stub). rotate_company_inbox is the purchasing port at the
-previous pin: retiring the 'previous' addresses with the active one is the open purchasing delta, so that case holds
-the code to the pin (behind_pin); its 'previous' row is inserted directly rather than by a rename, as the reset case
-does. reset_company_for_migration is import_export's stub; the reset case waits for it, and a further case runs its
+The rename and the rotation are the python_service RPCs of api.supplier_invoices.service; the rotation case's 'previous'
+row is inserted directly rather than by a rename, as the reset case does.
+reset_company_for_migration is import_export's stub; the reset case waits for it, and a further case runs its
 inbox half now: the kept company_inboxes_previous_follow_active trigger, fired by moving the active row. The kept
 status CHECK is checked as in the TS. 'is executable by authenticated and service_role only' is dropped under PLAN
 4.1 step 4 (EXECUTE grants; Fortknox has no database roles, and the trigger function is not callable as an RPC).
@@ -24,16 +22,13 @@ from api.migration_providers.service import reset_company_for_migration
 from api.supplier_invoices.inbox_provisioning import rotate_company_inbox
 from api.supplier_invoices.service import rename_company_inbox
 from api.tests.fixtures.pg import Seeded, as_user, insert_company, insert_company_member, insert_user, refused, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-RENAME = pytest.mark.needs_stub("api.supplier_invoices.service.rename_company_inbox")
 RESET = pytest.mark.needs_stub("api.migration_providers.service.reset_company_for_migration")
-ROTATION_AT_PIN = behind_pin("db_objects", "function:rotate_company_inbox", "rotate_company_inbox retires the previous addresses too")
 
 
 async def inbox_rows(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
@@ -69,7 +64,6 @@ async def sql_state(session: AsyncSession, call: Callable[[], Awaitable[Any]]) -
 
 
 class TestInboxAddressRename:
-  @RENAME
   async def test_turns_the_active_address_into_a_previous_one_and_mints_one_with_the_current_name(self, session: AsyncSession) -> None:
     world = await seeded(session)
     [original] = await inbox_rows(session, world.company_id)
@@ -87,7 +81,6 @@ class TestInboxAddressRename:
         {"local_part": row["local_part"], "status": "active", "deprecated_at": None},
       ]
 
-  @RENAME
   async def test_refuses_when_the_address_already_carries_the_company_name(self, session: AsyncSession) -> None:
     world = await seeded(session)
     before = await inbox_rows(session, world.company_id)
@@ -96,7 +89,6 @@ class TestInboxAddressRename:
       assert await sql_state(session, lambda: rename_company_inbox(session, world.company_id)) == "PT409"
       assert await inbox_rows(session, world.company_id) == before
 
-  @RENAME
   async def test_refuses_a_company_without_an_active_address(self, session: AsyncSession) -> None:
     world = await seeded(session)
     await rename_company(session, world.company_id, "Annat Namn AB")
@@ -105,7 +97,6 @@ class TestInboxAddressRename:
     async with as_user(session, world.user_id):
       assert await sql_state(session, lambda: rename_company_inbox(session, world.company_id)) == "P0002"
 
-  @RENAME
   async def test_refuses_members_below_admin_and_outsiders(self, session: AsyncSession) -> None:
     world = await seeded(session)
     await rename_company(session, world.company_id, "Annat Namn AB")
@@ -119,7 +110,6 @@ class TestInboxAddressRename:
         assert await sql_state(session, lambda: rename_company_inbox(session, world.company_id)) == "42501"
     assert await inbox_rows(session, world.company_id) == before
 
-  @ROTATION_AT_PIN
   async def test_rotation_retires_the_previous_addresses_together_with_the_active_one(self, session: AsyncSession) -> None:
     world = await seeded(session)
     await session.execute(

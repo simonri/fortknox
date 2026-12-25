@@ -1,7 +1,9 @@
 """Agent services. Stubs for the parts other modules need before agent is ported (PLAN 4.10)."""
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Any, Literal, NoReturn, TypedDict
 from uuid import UUID
 
@@ -10,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.result_account_ranges import is_bas_result_account
 from api.common.invariants.zod import AccountNumberSchema as AccountNumber
@@ -18,22 +21,9 @@ from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
 from api.money import round_ore_double, to_double
+from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
 
 log = structlog.get_logger("agent")
-
-# src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
-# missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
-# stub (RULINGS ruling 1): agent owns the worklist and replaces this line when it ports types.ts.
-NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
-  "manual",
-  "bank_transaction",
-  "supplier_invoice_registered",
-  "supplier_invoice_paid",
-  "supplier_invoice_cash_payment",
-  "import",
-  "webshop_order",
-  "inbox_item",
-)
 
 # src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
 # (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
@@ -84,6 +74,15 @@ async def ensure_tic_snapshot(
   only when user_id is owner/admin (the companies_update policy, user_is_company_admin), so a plain member still gets
   the fetched snapshot back but writes nothing."""
   raise PortStub("src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot")
+
+
+async def recover_stuck_committing_operations(
+  session: AsyncSession, *, log: Any = None, now: datetime | None = None, failure_level: Literal["warn", "error"] = "error"
+) -> dict[str, int]:
+  """src/lib/pending-operations/recover-stuck-committing.ts recoverStuckCommittingOperations: resolve the approvals left
+  in 'committing' for more than 15 minutes, across companies. Answers `scanned`, `committed`, `unknown` and `skipped`;
+  `failure_level` is the log level of a row skipped because its probe or write failed."""
+  raise PortStub("src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations")
 
 
 async def check_and_increment_agent_quota(session: AsyncSession, user_id: UUID | str, minute_max: int, day_max: int) -> dict[str, Any]:
@@ -215,8 +214,8 @@ def score_underlag_candidates(transaction: Mapping[str, Any], items: list[Any]) 
   """src/lib/agent-context/underlag-candidates.ts scoreUnderlagCandidates: score unmatched inbox items against one
   transaction through the shared receipt matcher and return the strongest few, best first (pure). Each candidate
   {inbox_item_id, document_id, merchant_name, receipt_date, total_amount, vat_amount, currency, confidence,
-  amountSource 'total' | 'prominent', matchReasons, channelContext}. Stub (PLAN 4.10), needed by purchasing.api.01
-  (lib/receipt-hunt/select.ts, behind the receipt-hunt routes)."""
+  amountSource 'total' | 'prominent', amountAgrees, matchReasons, channelContext}. Stub (PLAN 4.10), needed by
+  purchasing.api.01 (lib/receipt-hunt/select.ts, behind the receipt-hunt routes)."""
   raise PortStub("src/lib/agent-context/underlag-candidates.ts:scoreUnderlagCandidates")
 
 
@@ -389,17 +388,27 @@ async def staged_filed_vat_note(
 
 
 async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_id: str, transactions: list[dict[str, Any]]) -> None:
-  """src/lib/operations/inbox-bank-match.ts proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox
-  items they could pay, as proposals. Stub (PLAN 4.10), needed by events.api.03 (the inbox-bank-match consumer of
-  transaction.synced)."""
-  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows")
+  """proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox items they could pay, as proposals
+  (api.agent.inbox_bank_match)."""
+  from api.agent.inbox_bank_match import propose_bank_matches_for_arrived_rows as propose
+
+  await propose(session, company_id, transactions)
 
 
 async def propose_bank_match_for_inbox_item(session: AsyncSession, company_id: UUID | str, inbox_item_id: UUID | str, log: Any = None) -> None:
-  """src/lib/operations/inbox-bank-match.ts proposeBankMatchForInboxItem: match on arrival's look in the bank for
-  one inbox item, never throwing. Stub (PLAN 4.10), needed by platform.tests.12 (suggestion-log-removed-item, which
-  replaces it in the restore)."""
-  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem")
+  """proposeBankMatchForInboxItem: match on arrival's look in the bank for one inbox item, never raising
+  (api.agent.inbox_bank_match)."""
+  from api.agent.inbox_bank_match import propose_bank_match_for_inbox_item as propose
+
+  await propose(session, company_id, inbox_item_id, log)
+
+
+async def check_never_checked_inbox_items(session: AsyncSession, company_id: UUID | str, item_ids: Sequence[str], log: Any = None) -> list[str]:
+  """checkNeverCheckedInboxItems: the same look for items never checked under the rules in force, claimed first; answers
+  the ids it checked, never raising (api.agent.inbox_bank_match)."""
+  from api.agent.inbox_bank_match import check_never_checked_inbox_items as check
+
+  return await check(session, company_id, item_ids, log)
 
 
 async def list_removed_inbox_items(ctx: Any) -> dict[str, Any]:
@@ -497,11 +506,12 @@ async def find_underlag_candidates(session: AsyncSession, company_id: UUID | str
   raise PortStub("src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates")
 
 
-async def book_inbox_item_directly(ctx: Any, inbox_item_id: str, body: Mapping[str, Any]) -> dict[str, Any]:
+async def book_inbox_item_directly(ctx: Any, inbox_item_id: str, body: Mapping[str, Any], *, request_id: str | None) -> dict[str, Any]:
   """src/lib/operations/inbox-book-direct.ts bookInboxItemDirectly (ctx = OperationContext {session, company_id, user_id,
-  log} with request_id): the rules of POST /items/{id}/book-direct and of the Inkorg's one click, on a
-  BookInboxItemDirectlySchema body. Answers `{ok: true, journalEntry, transactionId}` or `{ok: false, response}` (the
-  refusal already rendered). Stub (PLAN 4.10), needed by documents.tests.02 (the booking doors' underlag)."""
+  log}; `request_id` is the TS's ctx.requestId, which its error envelopes carry): the rules of POST
+  /items/{id}/book-direct and of the Inkorg's one click, on a BookInboxItemDirectlySchema body. Answers `{ok: true,
+  journal_entry, transaction_id}` or `{ok: false, response}` (the refusal already rendered). Stub (PLAN 4.10), needed by
+  documents.tests.02 (the booking doors' underlag)."""
   raise PortStub("src/lib/operations/inbox-book-direct.ts:bookInboxItemDirectly")
 
 
@@ -674,9 +684,23 @@ def passed(id: str, detail: str | None = None) -> dict[str, Any]:  # noqa: A002 
 
 
 def warned(id: str, detail: str) -> dict[str, Any]:  # noqa: A002 - the TS parameter name
-  """src/lib/suggestion-log/checks.ts warned: a guard the door ran, which was bypassed. A value stub with its TS body
-  (RULINGS ruling 1), needed by banking.delta.17; agent.api.26 replaces it."""
+  """src/lib/suggestion-log/checks.ts warned: a guard the door ran, which let the booking through with a warning. A value
+  stub with its TS body (RULINGS ruling 1), needed by purchasing.delta.11 (create_supplier_invoice); agent.api.26
+  replaces it."""
   return {"id": id, "result": "warn", "detail": detail}
+
+
+def result_accounts(accounts: Sequence[str | None]) -> list[str]:
+  """src/lib/suggestion-log/inbox-classify.ts resultAccounts: the result accounts (3xxx-8xxx) a booking used, each once
+  and sorted. A value stub with its TS body (RULINGS ruling 1), needed by purchasing.delta.11; agent.api.26 replaces it."""
+  return sorted({a for a in accounts if a and re.fullmatch(r"[3-8][0-9]{3}", a)})
+
+
+async def reject_superseded_inbox_conversions(session: AsyncSession, company_id: Any, inbox_item_id: Any, supplier_invoice_id: str) -> int:
+  """src/lib/pending-operations/supersede.ts rejectSupersededInboxConversions: the staged conversions of an inbox item that
+  was registered another way stop looking approvable. Behaving PortStub (PLAN 4.10), needed by purchasing.delta.11: rejects
+  none, the TS's answer when they cannot be rejected (it never throws); agent.api.24 ports it."""
+  return 0
 
 
 def duplicate_check(verdict: Mapping[str, Any]) -> dict[str, Any]:
@@ -779,6 +803,18 @@ async def get_booking_why_data(session: AsyncSession, company_id: UUID, journal_
   Accounted's profilesClient (the service client past `profiles` RLS) has no counterpart: the port reads the names itself.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/suggestion-log/receipt-display-data.ts:getBookingWhyData")
+
+
+def cost_account_for(category: PurchaseCategoryCode, counterparty_account: str | None, supplier_default_account: str | None) -> str | None:
+  """src/lib/operations/inkorg-one-click.ts costAccountFor: the cost account of the category, the counterparty's booked
+  account when the category lists it, else the supplier's default account when it does, else the category's usual account;
+  None for a category with no account in the chart. Behaving stub, the TS body (PLAN 4.10), needed by purchasing.delta.06
+  (invoice_words_account); agent.api.21 ports the file."""
+  for account in (counterparty_account, supplier_default_account):
+    if account and category in SE_PURCHASE_CATEGORY_PACK.categories_for(account):
+      return account
+  accounts = SE_PURCHASE_CATEGORY_PACK.accounts_for(category)
+  return accounts[0] if accounts else None
 
 
 async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID | str, today: str) -> dict[str, Any] | None:

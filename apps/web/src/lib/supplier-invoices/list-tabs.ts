@@ -1,0 +1,127 @@
+// Web copy of Accounted's src/lib/supplier-invoices/list-tabs.ts at f55bc8614 (purchasing.delta.02). The page is its reader on the web; the row is purchasing.api.10.
+
+/**
+ * The supplier invoice list's status tabs that other surfaces link into, as
+ * rules over a list row, so a link and the count behind it can be held to
+ * the same definition: the byrå client list's Väntar på kund opens
+ * Registrerade, its Redo att betala and the Att göra row "Betala N
+ * leverantörsfakturor" open Att betala.
+ */
+
+import { canApproveSupplierInvoice } from "./lifecycle";
+import { isAttestedAwaitingPayment } from "./reported-status";
+import {
+  type OpenPaymentInstruction,
+  type OpenPaymentMarker,
+  openPaymentMarker,
+  SETTLED_SUPPLIER_INVOICE_STATUSES,
+} from "./stages";
+import { waitsToBePaid } from "./to-pay";
+
+/** The list's views, as ?tab= names them. */
+export const SUPPLIER_INVOICE_LIST_TABS = [
+  "outstanding",
+  "all",
+  "registered",
+  "approved",
+  "to_pay",
+  "in_payment",
+  "paid",
+] as const;
+export type SupplierInvoiceListTab =
+  (typeof SUPPLIER_INVOICE_LIST_TABS)[number];
+
+/**
+ * The view the list opens on: Att hantera, what is left to handle (crm#2249).
+ * Paid and credited invoices stay one choice away, under Alla.
+ */
+const DEFAULT_SUPPLIER_INVOICE_LIST_TAB: SupplierInvoiceListTab = "outstanding";
+
+/**
+ * The view a ?tab= value opens: the tab it names, else the default. The links
+ * into the list (Att göra, the byrå client list, the attest mails) name
+ * registered and to_pay; a missing or unknown value opens Att hantera.
+ */
+export function listTabFromParam(
+  param: string | null | undefined,
+): SupplierInvoiceListTab {
+  return (SUPPLIER_INVOICE_LIST_TABS as readonly string[]).includes(param ?? "")
+    ? (param as SupplierInvoiceListTab)
+    : DEFAULT_SUPPLIER_INVOICE_LIST_TAB;
+}
+
+export interface ListTabInvoice {
+  status: string;
+  approved_at?: string | null;
+  auto_debit?: boolean | null;
+  is_credit_note?: boolean | null;
+  open_payment?: OpenPaymentInstruction | null;
+  /** The "Inlagd i banken" tick and what decides whether it still holds (bankEnteredHolds). */
+  bank_entered_at?: string | null;
+  due_date?: string | null;
+  remaining_amount?: number | null;
+  /**
+   * The attest policy requires attest for it and it has not been given
+   * (paymentWaitsForAttest), as GET /api/supplier-invoices reads it; absent
+   * reads as not held.
+   */
+  waits_for_attest?: boolean | null;
+}
+
+/**
+ * The markers that keep an invoice out of Att betala: a bank payment order
+ * covers it (at the bank, or prepared and waiting for its signature on
+ * Betalningar, where Att göra's Signera row leads), or the tick holds. No new
+ * payment is made of such an invoice.
+ */
+const AT_THE_BANK: ReadonlySet<OpenPaymentMarker> = new Set([
+  "bank_payment",
+  "bank_payment_unsigned",
+  "bank_entered",
+]);
+
+/**
+ * Att hantera: every invoice that is not settled, whatever step it waits at
+ * (SETTLED_SUPPLIER_INVOICE_STATUSES: paid, credited and reversed are
+ * settled). An invoice to attest, to pay, part paid, in dispute or at the
+ * bank is still to handle, and so is a credit note that is not settled yet.
+ * The same invoices GET /api/supplier-invoices?status=unsettled answers, so
+ * the list paints this view from its first read.
+ */
+export function isOutstandingInList(invoice: ListTabInvoice): boolean {
+  return !SETTLED_SUPPLIER_INVOICE_STATUSES.has(invoice.status);
+}
+
+/**
+ * Registrerade: what can still be attested (canApproveSupplierInvoice: not
+ * attested, registered or overdue). An unattested invoice past its due date
+ * is stored as 'overdue' and still waits for its attest, so it belongs here.
+ */
+export function isAwaitingAttestInList(invoice: ListTabInvoice): boolean {
+  return canApproveSupplierInvoice(invoice);
+}
+
+/**
+ * Attesterade: attested and nothing paid yet (isAttestedAwaitingPayment). An
+ * attested invoice past its due date is stored as 'overdue' and is still
+ * attested, so it stays here; the tab used to read the stored status and lost
+ * it the day after the due date (for #207).
+ */
+export function isAttestedInList(invoice: ListTabInvoice): boolean {
+  return isAttestedAwaitingPayment(invoice);
+}
+
+/**
+ * Att betala is what waits for someone to pay it (lib/supplier-invoices/to-pay.ts
+ * waitsToBePaid), the same invoices the Att göra Betala row counts. At the bank
+ * is an open bank payment, signed or not (crm#1243), or the "Inlagd i banken"
+ * tick until the invoice falls due (crm#1824, bankEnteredHolds); an invoice in
+ * a payment file stays, a generated file may never have reached the bank.
+ */
+export function isToPayInList(invoice: ListTabInvoice): boolean {
+  const marker = openPaymentMarker(invoice);
+  return waitsToBePaid(invoice, {
+    atTheBank: marker !== null && AT_THE_BANK.has(marker),
+    waitsForAttest: invoice.waits_for_attest === true,
+  });
+}

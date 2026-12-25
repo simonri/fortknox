@@ -11,6 +11,7 @@ import pytest_asyncio
 from api.reports import data_status, income_statement, kpi, kpi_aggregates, kpi_report, ledgers, monthly_breakdown, trial_balance
 from api.tests.reports.conftest import Books, rebuild_summaries
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
@@ -235,7 +236,10 @@ class TestKpi:
     assert data["topSuppliersUnconvertedFxCount"] == 1
 
   async def test_a_failed_supplier_read_leaves_the_rest_of_the_report(self, client: httpx.AsyncClient, ledger: Books, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(kpi, "_SUPPLIER_INVOICES", text("SELECT no_such_column FROM supplier_invoices"))
+    async def failing_read(session: AsyncSession, *_: str) -> None:
+      await session.execute(text("SELECT no_such_column FROM supplier_invoices"))
+
+    monkeypatch.setattr(kpi, "get_kpi_supplier_invoices", failing_read)
     data = (await get_kpi(client, ledger))["data"]
     assert (data["netResult"], data["topSuppliers"]) == (7000, [])
 

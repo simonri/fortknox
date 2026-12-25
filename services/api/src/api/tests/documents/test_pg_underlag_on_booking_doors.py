@@ -6,10 +6,8 @@ propagate_underlag_for_booked_transaction.
 What the doors must not do, on the same fixtures: move a document that already sits on another verifikat, or anchor a
 superseded version.
 
-The two bank match routes take the step. The batch match and the expense payout take it themselves at the pin, so their cases
-are expected failures (behind_pin) until their delta chunks close; TestTheDoorsBookTheRow makes the same calls and asks
-only for the booking, so those cases fail on the underlag and nothing else. The other doors still marked hand the booking
-to functions that are not ported (needs_stub): the v1 match routes, bookInboxItemDirectly behind book-direct, and
+The two bank match routes, the batch match and the expense payout take the step. The other doors still marked hand the
+booking to functions that are not ported (needs_stub): the v1 match routes, bookInboxItemDirectly behind book-direct, and
 commitPendingOperation behind the approval of a staged match.
 
 The session doors run their real routes, signed in as the test user. The invoices come from the create and mark-sent
@@ -39,7 +37,6 @@ from api.supplier_invoices.create import create_supplier_invoice
 from api.tests.banking.conftest import install as install_banking_owner_fakes
 from api.tests.fixtures.pg import insert_cash_account, insert_company, insert_company_member, insert_fiscal_period, scalar, set_active_company
 from api.tests.invoicing.conftest import install as install_invoicing_owner_fakes
-from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.inbox_harness import body_of, make_ctx, make_request, route
 from api.tests.purchasing.purchasing_fakes import install as install_purchasing_owner_fakes
 from api.transactions.match_batch import match_transaction_batch
@@ -49,7 +46,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 THE_STEP = "the door propagates the row's underlag"
-EXPENSE_PAYOUT = behind_pin("files", "src/lib/expenses/expense-claim-actions.ts", THE_STEP)
 BOOK_DIRECT = pytest.mark.needs_stub("api.agent.service.book_inbox_item_directly")
 V1_CUSTOMER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-invoice")
 V1_SUPPLIER_DOOR = pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-supplier-invoice")
@@ -456,7 +452,6 @@ class TestASupplierBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
 
 
 class TestAnExpensePayoutMatchedToABankRowCarriesTheRowsUnderlagOntoItsVerifikat:
-  @EXPENSE_PAYOUT
   async def test_one_row_one_registered_claim(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await expect_underlag_landed(session, await expense_payout(client, session, await make_seed(session, user)))
 

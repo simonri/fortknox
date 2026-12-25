@@ -3,8 +3,11 @@ ported early by purchasing.api.01 for the sweep cron).
 
 The web upload inserts the inbox row as 'processing' and defers extraction to a worker that can die with its
 instance. A row stuck in 'processing' is durable state with no live owner: the sweep flips it to 'received' with the
-empty extraction skeleton so it becomes a normal manually-editable item. Deliberately no re-extraction: the UI retry
-button covers that, and a cron that silently re-spends model tokens on every crash would hide the crashes.
+empty extraction skeleton so it becomes a normal manually-editable item. A crashed worker is never read again here: the
+UI retry button covers that, and a cron that silently re-spends model tokens on every crash would hide the crashes.
+
+The one exception is narrower than a crash: a reading the AI provider itself could not take (stamped
+failed:provider_unavailable on the document) is read again by provider_retry.retry_provider_unavailable_readings.
 
 Overlap with a slow live worker is safe: every mutation is a guarded claim on status='processing' (and extracted_data
 still NULL), so the sweep and the worker never both win one row. Cross-company by design (the TS's service client).
@@ -17,8 +20,9 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.supplier_invoices import route_from_arkiv
+from api.supplier_invoices import provider_retry, route_from_arkiv
 from api.supplier_invoices.extract_invoice_fields import empty_result
+from api.supplier_invoices.provider_retry import ProviderRetrySummary
 from api.supplier_invoices.rows import to_json
 
 log = structlog.get_logger("invoice-inbox/sweep")
@@ -36,10 +40,12 @@ class InboxSweepSummary(TypedDict):
   """Queue rows whose document Arkiv classified as something not booked from here, sent to Arkiv (phase 7 catch-up)."""
   requeued: NotRequired[int]
   """Routed rows of companies that do not see the Dokument section, brought back to Underlag."""
+  reread: NotRequired[ProviderRetrySummary]
+  """Readings the AI provider could not take, read again (provider_retry)."""
 
 
 async def run_inbox_sweep(session: AsyncSession) -> InboxSweepSummary:
-  """One sweep pass. Never raises: each of the three steps runs in its own savepoint and logs its failure."""
+  """One sweep pass. Never raises: each step runs in its own savepoint and logs its failure."""
   summary = await _flip_stale_processing(session)
   requeued = 0
   try:
@@ -49,15 +55,18 @@ async def run_inbox_sweep(session: AsyncSession) -> InboxSweepSummary:
       log.info("brought routed rows back to underlag", requeued=requeued)
   except Exception as err:
     log.exception("routed row requeue failed", error=str(err))
+  routed = 0
   try:
     async with session.begin_nested():
       routed = await route_from_arkiv.route_stale_queue_items(session)
     if routed > 0:
       log.info("routed stale queue rows to arkiv", routed=routed)
-    return {**summary, "routed": routed, "requeued": requeued}
   except Exception as err:
+    routed = 0
     log.exception("stale queue routing failed", error=str(err))
-    return {**summary, "routed": 0, "requeued": requeued}
+  # Last: its readings can take minutes, the steps above take milliseconds.
+  reread = await provider_retry.retry_provider_unavailable_readings(session)
+  return {**summary, "routed": routed, "requeued": requeued, "reread": reread}
 
 
 async def _flip_stale_processing(session: AsyncSession) -> InboxSweepSummary:
@@ -96,5 +105,7 @@ async def _flip_stale_processing(session: AsyncSession) -> InboxSweepSummary:
     return {"flipped": 0}
   flipped = len(claimed)
   if flipped > 0:
-    log.info("flipped stale processing rows to received", flipped=flipped)
+    # Each of these is a reading that died with its worker: the person sees the item unread with no reason, and nothing
+    # reads it again.
+    log.error("inbox readings died before they finished, items left unread for manual entry", flipped=flipped, items=[str(r[0]) for r in claimed])
   return {"flipped": flipped}

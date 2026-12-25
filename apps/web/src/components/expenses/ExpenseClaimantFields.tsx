@@ -1,8 +1,7 @@
 "use client";
 
-// Port of Accounted's src/components/expenses/ExpenseClaimantFields.tsx (purchasing.web.02). Fortknox:
-// fetch('/api/salary/employees') goes through apiFetch; /salary/employees is salary's route, and until it lands the
-// read fails and the picker lists no employees, the original's failed-read path.
+// Port of Accounted's src/components/expenses/ExpenseClaimantFields.tsx (purchasing.web.02, purchasing.delta.03).
+// Fortknox: fetch('/api/expense-claims') goes through apiFetch.
 
 import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
@@ -13,11 +12,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
-import { type ExpensePayer, ownerFallbackName } from "@/lib/expenses/payer";
+import {
+  type ClaimantHistoryRow,
+  type ExpensePayer,
+  lastOwnerClaimantName,
+  ownerFallbackName,
+} from "@/lib/expenses/payer";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useEmployees } from "@/lib/reference-data/hooks";
 import { cn } from "@/lib/utils";
 
 interface EmployeeOption {
@@ -32,6 +37,11 @@ interface EmployeeOption {
  * company's employees. Shared by the Underlag dialog and the supplier-invoice
  * form so both post the same claimant to the same claims writer. Employees
  * are fetched on first need; the host only sees the chosen id and name.
+ *
+ * The owner's name opens with the one the company's last owner claim used
+ * (lastOwnerClaimantName), once per mount and only into an empty field, so
+ * nobody retypes it per receipt and a person typing first is never
+ * overwritten (PH 101).
  */
 export function ExpenseClaimantFields({
   payer,
@@ -63,27 +73,17 @@ export function ExpenseClaimantFields({
   const ownerPlaceholder = ownerFallbackName(
     useCompanyOptional()?.company?.entity_type,
   );
-  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
-  const [employeesLoaded, setEmployeesLoaded] = useState(false);
-
+  // The roster from the session cache, fetched once the payer is an employee.
+  const { employees: roster, isLoading: rosterLoading } = useEmployees();
+  const employees: EmployeeOption[] = payer === "employee" ? roster : [];
+  const employeesLoaded = payer === "employee" && !rosterLoading;
+  const remembered = useRememberedOwnerName(payer === "owner");
+  const prefilled = useRef(false);
   useEffect(() => {
-    if (payer !== "employee" || employeesLoaded) return;
-    let cancelled = false;
-    apiFetch("/salary/employees")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!cancelled) setEmployees((json?.data ?? []) as EmployeeOption[]);
-      })
-      .catch(() => {
-        if (!cancelled) setEmployees([]);
-      })
-      .finally(() => {
-        if (!cancelled) setEmployeesLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [payer, employeesLoaded]);
+    if (prefilled.current || remembered === undefined) return;
+    prefilled.current = true;
+    if (remembered && !(ownerName ?? "").trim()) onOwnerNameChange(remembered);
+  }, [remembered, ownerName, onOwnerNameChange]);
 
   if (payer === "owner") {
     return (
@@ -138,4 +138,33 @@ export function ExpenseClaimantFields({
       </Select>
     </div>
   );
+}
+
+/**
+ * The owner name the company's claims were last registered under, read
+ * once while the owner field shows: undefined while unknown, null when
+ * there is none (or the read failed: the field then simply starts empty).
+ */
+function useRememberedOwnerName(wanted: boolean): string | null | undefined {
+  const [name, setName] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!wanted || name !== undefined) return;
+    const controller = new AbortController();
+    apiFetch("/expense-claims", { signal: controller.signal })
+      .then(async (res) =>
+        res.ok ? ((await res.json()) as { data?: unknown }).data : null,
+      )
+      .then((rows) =>
+        setName(
+          Array.isArray(rows)
+            ? lastOwnerClaimantName(rows as ClaimantHistoryRow[])
+            : null,
+        ),
+      )
+      .catch(() => {
+        if (!controller.signal.aborted) setName(null);
+      });
+    return () => controller.abort();
+  }, [wanted, name]);
+  return name;
 }

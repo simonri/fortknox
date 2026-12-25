@@ -238,7 +238,6 @@ files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: s
 files,src/lib/reports/journal-register.ts,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
 files,src/lib/reports/filing-report-service.ts,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv in filing_report_service.py; the rest remains
 db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
-db_objects,function:get_kpi_supplier_invoices,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
 db_objects,function:get_paid_invoice_days,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
 stubs,api.reports.service.generate_income_statement,done,"ported by reports.api.01: services/api/src/api/reports/income_statement.py, re-exported from the service"
 stubs,api.reports.service.generate_supplier_reconciliation,done,"ported by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py, re-exported from the service"
