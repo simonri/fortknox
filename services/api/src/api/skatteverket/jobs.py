@@ -2,6 +2,7 @@
 
 - `skatteverket.ombud_sync` (50 * * * *): which companies have appointed the platform as ombud (ombud_sync.py).
 - `skatteverket.agi_kvittenser` (*/15 * * * *): the kvittens of every signed AGI (agi_kvittens_cron.py).
+- `skatteverket.vat_kvittenser` (30 */2 * * *): the kvittens of every signed VAT return (vat_kvittens_cron.py).
 
 No CRON_SECRET and no maxDuration: a run is an actor and its JSON summary the return value. A run is not retried, as Vercel's
 crons were not: the next scheduled one asks Skatteverket again."""
@@ -15,6 +16,7 @@ from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
 from api.skatteverket.agi_kvittens_cron import run_agi_kvittens_cron
 from api.skatteverket.ombud_sync import run_ombud_sync
+from api.skatteverket.vat_kvittens_cron import run_vat_kvittens_cron
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
 
@@ -47,3 +49,12 @@ async def run_agi_kvittenser() -> dict[str, Any]:
 @actor(actor_name="skatteverket.agi_kvittenser", priority=TaskPriority.LOW, max_retries=0, cron_trigger=crontab_trigger("*/15 * * * *"))
 async def agi_kvittenser() -> dict[str, Any]:
   return await run_agi_kvittenser()
+
+
+async def run_vat_kvittenser() -> dict[str, Any]:
+  return await _run("cron.skatteverket_vat_kvittenser", run_vat_kvittens_cron)
+
+
+@actor(actor_name="skatteverket.vat_kvittenser", priority=TaskPriority.LOW, max_retries=0, cron_trigger=crontab_trigger("30 */2 * * *"))
+async def vat_kvittenser() -> dict[str, Any]:
+  return await run_vat_kvittenser()

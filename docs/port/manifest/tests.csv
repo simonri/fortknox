@@ -354,7 +354,7 @@ src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,21,804,done,cases 20/21 (test_agi_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,skatteverket,21,463,done,cases 20/21 (test_ombud_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,skatteverket,14,449,todo,
-src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,24,728,todo,
+src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,24,728,done,cases 23/24 (test_vat_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,webshops,16,401,todo,
 src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,webshops,11,233,todo,
 src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,test,company_lookup,4,99,todo,

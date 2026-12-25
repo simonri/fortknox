@@ -228,13 +228,14 @@ class World:
     )
     return result.scalar_one_or_none()
 
-  async def put_extension_value(self, company_id: str, key: str, value: Any, *, user_id: UUID | None = None) -> None:
+  async def put_extension_value(self, company_id: str, key: str, value: Any, *, user_id: UUID | None = None, row_id: str | None = None) -> None:
     await self.session.execute(
       text("""
-        INSERT INTO extension_data (id, user_id, company_id, extension_id, key, value) VALUES (:id, :u, :c, 'skatteverket', :k, CAST(:v AS jsonb))
+        INSERT INTO extension_data (id, user_id, company_id, extension_id, key, value, updated_at)
+        VALUES (:id, :u, :c, 'skatteverket', :k, CAST(:v AS jsonb), now() - interval '1 day')
         ON CONFLICT (company_id, extension_id, key) DO UPDATE SET value = EXCLUDED.value
       """),
-      {"id": uuid4(), "u": user_id or self.user.id, "c": company_id, "k": key, "v": json.dumps(value)},
+      {"id": row_id or uuid4(), "u": user_id or self.user.id, "c": company_id, "k": key, "v": json.dumps(value)},
     )
 
 

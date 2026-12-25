@@ -977,8 +977,8 @@ src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test
 src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,route,api,324,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/ombud_sync.py (actor skatteverket.ombud_sync in jobs.py)
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,api,449,skatteverket,skatteverket.api.01,todo,
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,route,api,455,skatteverket,skatteverket.api.01,todo,
-src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,api,728,skatteverket,skatteverket.api.01,todo,
-src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,route,api,445,skatteverket,skatteverket.api.01,todo,
+src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,api,728,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_vat_kvittenser_cron.py
+src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,route,api,445,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/vat_kvittens_cron.py (actor skatteverket.vat_kvittenser in jobs.py)
 src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,api,401,webshops,webshops.api.01,todo,
 src/app/api/extensions/stripe/callback/route.ts,route,api,69,webshops,webshops.api.01,todo,
 src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,api,233,webshops,webshops.api.01,todo,
