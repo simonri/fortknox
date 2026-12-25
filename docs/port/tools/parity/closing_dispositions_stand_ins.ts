@@ -41,7 +41,8 @@ function filter() {
   };
   const chain: any = {
     eq: (column: string, value: any) => on(column, (v) => v === value),
-    in: (column: string, values: any[]) => on(column, (v) => values.includes(v)),
+    in: (column: string, values: any[]) =>
+      on(column, (v) => values.includes(v)),
     gte: (column: string, value: any) => on(column, (v) => v >= value),
     lte: (column: string, value: any) => on(column, (v) => v <= value),
     keeps: (row: any) => tests.every((test) => test(row)),
