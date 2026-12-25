@@ -90,6 +90,7 @@ class Payroll:
 
 @pytest_asyncio.fixture
 async def anna(books: Books) -> Payroll:
+  await books.settings(salary_vacation_year_basis="calendar")
   employee = await books.insert(
     "employees",
     first_name="Anna",
@@ -204,7 +205,7 @@ class TestTheSekWindow:
     await anna.books.insert(
       "vacation_liability_remeasurements",
       as_of_date="2025-12-31",
-      kind="manual",
+      kind="standalone",
       journal_entry_id=entry,
       report={"rows": [measured]},
       created_at="2026-01-15T00:00:00+00:00",

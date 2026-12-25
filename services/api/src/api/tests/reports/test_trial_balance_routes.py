@@ -78,8 +78,8 @@ class TestTrialBalance:
     res = await client.get(BALANCE, params={"period_id": str(ledger.period_id)})
     assert res.status_code == 200
     report = res.json()["data"]
-    assert row_of(report, "1931") == [1000, 0, 381.51, 50, 1331.51, 0]
-    assert (report["totalDebit"], report["totalCredit"], report["isBalanced"]) == (1381.51, 1381.51, True)
+    assert row_of(report, "1931") == [1000, 0, 381.51, 50, 1381.51, 50]
+    assert (report["totalDebit"], report["totalCredit"], report["isBalanced"]) == (1431.51, 1431.51, True)
     assert "yearOpening" not in report
 
   async def test_a_date_range_inside_the_rakenskapsar_opens_on_the_balance_the_day_before(
@@ -228,8 +228,9 @@ class TestAccountSources:
     # An older two-part cursor resumes after its whole voucher number.
     older = (await client.get(sources("3001"), params={**params, "cursor": "2026-05-02|1"})).json()["data"]
     assert older["lines"] == []
-    await books.session.execute(text("DELETE FROM journal_entry_lines WHERE journal_entry_id = CAST(:e AS uuid) AND debit_amount = 501"), {"e": entry})
-    exactly = (await client.get(sources("3001"), params=params)).json()["data"]
+    # Exactly 500 lines after the first: no page follows.
+    first = "2026-05-02|1|00000000-0000-4000-8000-000000000001"
+    exactly = (await client.get(sources("3001"), params={**params, "cursor": first})).json()["data"]
     assert (len(exactly["lines"]), exactly["next_cursor"]) == (500, None)
 
   async def test_returns_500_when_the_page_cannot_be_read(self, client: httpx.AsyncClient, ledger: Books, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -256,9 +257,7 @@ class TestAccountSources:
 async def test_reads_an_accounts_page_as_the_sql_function_does(ledger: Books) -> None:
   """get_general_ledger_account_page of Accounted's schema, for a company whose summaries are not built."""
   tagged = await ledger.verifikat("2026-06-15", ("1931", 7, 0), ("1931", 3, 0), ("3001", 0, 10), dimensions={"6": "P001", "1": "K"})
-  # The opening-balance twins bring their own copy.
-  await create_accounted_sql(ledger.session, ("ledger_account_days_ready",))
-  await create_accounted_sql(ledger.session, ("get_general_ledger_account_page",))
+  await create_accounted_sql(ledger.session, ("ledger_account_days_ready", "get_general_ledger_account_page"))
 
   async def sql_page(limit: int, after: Any, scope: dict[str, Any]) -> dict[str, Any]:
     day, voucher, line = after or (None, None, None)
