@@ -10,7 +10,7 @@ from uuid import uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.reports import dimension_pnl, general_ledger
+from api.reports import dimension_pnl, general_ledger, report_budget
 from api.reports.dimension_filter import dimension_filter_disclosure, dimension_filter_file_suffix, dimension_filter_partial_view
 from api.tests.reports.conftest import Books
 from openpyxl import load_workbook
@@ -337,3 +337,20 @@ async def test_a_filtered_report_says_so_in_its_name_and_in_itself() -> None:
 async def test_the_measures_of_a_report_without_a_budget_are_the_report() -> None:
   report = {"net_total": Decimal(1), "budget": {"applied": False}}
   assert dimension_pnl.dimension_pnl_measure(report, "deviation") is report
+
+
+@pytest.mark.parametrize(
+  ("from_date", "to_date", "window"),
+  [
+    ("2026-01-15", "2026-03-31", ("2026-01", "2026-03")),
+    ("2026-02-01", "2026-12-20", ("2026-02", "2026-12")),
+    ("2026-02-15", "2026-03-31", None),
+    ("2026-02-01", "2026-03-30", None),
+  ],
+)
+async def test_a_budget_compares_whole_months_and_the_periods_own_ends(from_date: str, to_date: str, window: tuple[str, str] | None) -> None:
+  assert report_budget.whole_month_window(from_date, to_date, period_start="2026-01-15", period_end="2026-12-20") == window
+
+
+async def test_a_blank_code_is_untagged() -> None:
+  assert [dimension_pnl.normalize_code(raw) for raw in (" KS1 ", "  ", None)] == ["KS1", None, None]

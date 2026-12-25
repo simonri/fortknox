@@ -2,7 +2,7 @@
 BAS literal onto an account role keep the exact literal they had, so every booking, proposal, match and report that
 reads them is unchanged.
 
-needs_stub: the constants of modules not ported at the pin wait for their owners, imported inside the case so the
+The constants of modules not ported at the pin waited for their owners, imported inside the case so the
 file collects meanwhile. KPI_DEFINITIONS is reports' lib/reports/kpi-definitions.ts; FX_GAIN_ACCOUNT and
 FX_LOSS_ACCOUNT are the head additions to bookkeeping's lib/bookkeeping/ore-rounding.ts (its delta row).
 """

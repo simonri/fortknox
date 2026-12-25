@@ -1,0 +1,7 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.closing.k2_sections.K2_BR_LAYOUT,closing,reports.api.01,"src/lib/bokslut/ixbrl/k2-mapper.ts:K2_BR_LAYOUT (value stub, RULINGS ruling 1; pinned by tests/reports/k2_br_sections.expected.json)"
+api.closing.k2_sections.k2_br_section_for_account,closing,reports.api.01,"src/lib/bokslut/ixbrl/k2-mapper.ts:k2BrSectionForAccount (value stub, RULINGS ruling 1; pinned by tests/reports/k2_br_sections.expected.json)"
+api.closing.k2_sections.k2_legal_form_for,closing,reports.api.01,"src/lib/bokslut/ixbrl/k2-mapper.ts:k2LegalFormFor (value stub, RULINGS ruling 1)"
+api.closing.service.build_bokslut_checklist,closing,reports.api.01,"src/lib/bokslut/checklist.ts:buildBokslutChecklist (now also takes the caller's `accounts`)"
+api.reports.behandlingshistorik.build_behandlingshistorik_export,reports,reports.api.01,src/lib/reports/behandlingshistorik.ts:buildBehandlingshistorikExport (reports.api.03)
+api.reports.behandlingshistorik.render_behandlingshistorik_pdf,reports,reports.api.01,src/lib/reports/behandlingshistorik-pdf-template.tsx:BehandlingshistorikPDF (reports.api.03)

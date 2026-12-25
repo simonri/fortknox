@@ -1,6 +1,6 @@
 table,key,status,notes
-files,src/app/api/reports/general-ledger/accounts/route.ts,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
-routes,src/app/api/reports/general-ledger/accounts/route.ts,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
+files,src/app/api/reports/general-ledger/accounts/route.ts,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+routes,src/app/api/reports/general-ledger/accounts/route.ts,done,GET /reports/general-ledger/accounts: services/api/src/api/reports/dimension_pnl_endpoints.py
 files,src/app/api/reports/audit-trail/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/app/api/reports/audit-trail/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/reports/audit-trail/route.ts,dropped,deleted upstream at f55bc8614
@@ -30,7 +30,7 @@ files,src/lib/reports/avgifter-basis.ts,dropped,deleted upstream at f55bc8614
 chunks,reports.web.05,dropped,every file deleted upstream at f55bc8614
 files,src/app/api/kpi/preferences/route.ts,done,services/api/src/api/kpi/endpoints.py
 routes,src/app/api/kpi/preferences/route.ts,done,"GET, PUT /kpi/preferences: services/api/src/api/kpi/endpoints.py"
-files,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py
+files,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
 files,src/lib/reports/kpi-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py
 files,src/app/api/reports/ar-ledger/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
 files,src/app/api/reports/ar-ledger/pdf/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
@@ -40,8 +40,8 @@ routes,src/app/api/reports/ar-ledger/route.ts,done,GET /reports/ar-ledger: servi
 routes,src/app/api/reports/ar-ledger/pdf/route.ts,done,GET /reports/ar-ledger/pdf: services/api/src/api/reports/ar_ledger_endpoints.py
 routes,src/app/api/reports/ar-ledger/xlsx/route.ts,done,GET /reports/ar-ledger/xlsx: services/api/src/api/reports/ar_ledger_endpoints.py
 routes,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,done,GET /reports/ar-ledger/customer/{customer_id}/invoices: services/api/src/api/reports/ar_ledger_endpoints.py
-files,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py
-files,src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py
+files,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
+files,src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
 files,src/lib/reports/ar-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger.py
 files,src/lib/reports/ar-ledger-invoices.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger_invoices.py
 files,src/lib/reports/ar-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_reconciliation.py
@@ -82,3 +82,70 @@ stubs,api.reports.invoice_register_coverage.has_pre_register_ar_in_period,done,p
 stubs,api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 db_objects,function:get_ar_ledger_invoices,done,services/api/src/api/invoices/reskontra_reads.py; tests/integrity/test_pg_reskontra_population_rpc.py
 db_objects,function:get_invoice_register_coverage,done,services/api/src/api/reports/invoice_register_coverage.py; tests/integrity/test_pg_reskontra_population_rpc.py
+files,src/app/api/reports/balance-sheet/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balance-sheet/route.ts,done,GET /reports/balance-sheet: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balance-sheet/pdf/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balance-sheet/pdf/route.ts,done,GET /reports/balance-sheet/pdf: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balance-sheet/xlsx/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balance-sheet/xlsx/route.ts,done,GET /reports/balance-sheet/xlsx: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balansrapport/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balansrapport/route.ts,done,GET /reports/balansrapport: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balansrapport/pdf/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balansrapport/pdf/route.ts,done,GET /reports/balansrapport/pdf: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balansrapport/xlsx/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balansrapport/xlsx/route.ts,done,GET /reports/balansrapport/xlsx: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/dimension-pnl/route.ts,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+routes,src/app/api/reports/dimension-pnl/route.ts,done,GET /reports/dimension-pnl: services/api/src/api/reports/dimension_pnl_endpoints.py
+files,src/app/api/reports/dimension-pnl/xlsx/route.ts,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+routes,src/app/api/reports/dimension-pnl/xlsx/route.ts,done,GET /reports/dimension-pnl/xlsx: services/api/src/api/reports/dimension_pnl_endpoints.py
+files,src/app/api/reports/bokslutsbilagor/route.ts,done,services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
+routes,src/app/api/reports/bokslutsbilagor/route.ts,done,GET /reports/bokslutsbilagor: services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
+files,src/app/api/reports/behandlingshistorik/route.ts,done,"services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
+routes,src/app/api/reports/behandlingshistorik/route.ts,done,"GET /reports/behandlingshistorik: services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
+files,src/app/api/reports/full-archive/route.ts,done,services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
+routes,src/app/api/reports/full-archive/route.ts,done,GET /reports/full-archive: services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
+tests,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
+tests,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
+tests,src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
+files,src/app/api/reports/balance-sheet/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
+tests,src/app/api/reports/balance-sheet/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
+files,src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
+tests,src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
+files,src/app/api/reports/dimension-pnl/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
+tests,src/app/api/reports/dimension-pnl/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
+files,src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
+tests,src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
+files,src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
+tests,src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
+files,src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
+tests,src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
+files,src/app/api/reports/full-archive/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
+tests,src/app/api/reports/full-archive/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
+files,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
+files,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
+tests,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
+tests,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
+files,src/lib/reports/balance-sheet.ts,done,ported early by reports.api.01: services/api/src/api/reports/balance_sheet.py
+files,src/lib/reports/balansrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
+files,src/lib/reports/data-status.ts,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
+files,src/lib/reports/dimension-filter.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_filter.py
+files,src/lib/reports/dimension-pnl.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
+files,src/lib/reports/dimension-pnl-measure.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
+files,src/lib/reports/imbalance-diagnosis.ts,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
+files,src/lib/reports/result-class-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py
+files,src/lib/reports/bokslutsbilagor.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
+files,src/lib/reports/bokslutsbilagor-types.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
+files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
+files,src/lib/budgets/months.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
+files,src/lib/budgets/report-budget.ts,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
+files,src/lib/budgets/sums.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
+files,src/lib/reports/financial-statement-pdf.ts,todo,partly ported early by reports.api.01: the balance sheet model in financial_statement_pdf.py; the income statement model remains
+files,src/lib/reports/financial-statement-pdf-template.tsx,todo,partly ported early by reports.api.01: the balance sheet in templates/reports/financial_statement.html; the income statement remains
+files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF in operational_report_pdf.py; ResultatrapportPDF and DimensionCrossPDF remain
+files,src/lib/reports/resultatrapport.ts,todo,partly ported early by reports.api.01: resultatrapportRows and signedAmount in result_rows.py; the rest remains
+files,src/lib/reports/general-ledger.ts,todo,"partly ported early by reports.api.01: generateGeneralLedgerOverview in general_ledger.py; generateGeneralLedger, the account page and the arranged page remain"
+files,src/lib/reports/behandlingshistorik.ts,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
+db_objects,function:get_ledger_line_counts,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
+db_objects,function:get_general_ledger_lines,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
+stubs,api.reports.budget_sums.get_budget_line_sums,done,ported by reports.api.01: services/api/src/api/reports/budget_sums.py
+stubs,api.reports.service.resolve_user_labels_from_profiles,done,"ported by reports.api.01: services/api/src/api/reports/behandlingshistorik.py, re-exported from the service"

@@ -2,7 +2,7 @@
 K2_BR_LAYOUT, k2BrSectionForAccount, k2LegalFormFor).
 
 Owner-value stub (RULINGS 1) for reports.api.01's balansrapport: the post ranges of K2_BR_MAPPINGS folded per section, pinned
-against the TS by tests/reports/test_balansrapport.py. closing.api.06 ports the mapper itself and derives these from it.
+against the TS by tests/reports/test_balance_routes.py. closing.api.06 ports the mapper itself and derives these from it.
 """
 
 from typing import Any, Literal

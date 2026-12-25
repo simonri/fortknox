@@ -528,7 +528,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/koppla/[token]/connections,POST,src/app/api/koppla/[token]/connections/route.ts,banking,,custom,,60,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_connection
 /api/koppla/[token]/verification,GET,src/app/api/koppla/[token]/verification/route.ts,banking,,custom,,20,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
 /api/koppla/[token]/verification/start,POST,src/app/api/koppla/[token]/verification/start/route.ts,banking,,custom,,17,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
-/api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,
+/api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,done,"GET, PUT /kpi/preferences: services/api/src/api/kpi/endpoints.py"
 /api/legal/accept,POST,src/app/api/legal/accept/route.ts,workspace,,route_context,,141,todo,
 /api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,done,POST /log (services/api/src/api/common/endpoints.py); comment-only change upstream
 /api/mcp-oauth/authorize,GET POST,src/app/api/mcp-oauth/authorize/route.ts,mcp,,custom,,1590,todo,
@@ -636,18 +636,18 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,todo,
 /api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,todo,
 /api/reminders/send,POST,src/app/api/reminders/send/route.ts,invoicing,,route_context,,75,todo,
-/api/reports/ar-ledger/customer/[customerId]/invoices,GET,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,reports,,route_context,,177,todo,
-/api/reports/ar-ledger/pdf,GET,src/app/api/reports/ar-ledger/pdf/route.ts,reports,,route_context,,100,todo,
-/api/reports/ar-ledger,GET,src/app/api/reports/ar-ledger/route.ts,reports,,route_context,,26,todo,
-/api/reports/ar-ledger/xlsx,GET,src/app/api/reports/ar-ledger/xlsx/route.ts,reports,,route_context,,153,todo,
-/api/reports/balance-sheet/pdf,GET,src/app/api/reports/balance-sheet/pdf/route.ts,reports,,route_context,,91,todo,
-/api/reports/balance-sheet,GET,src/app/api/reports/balance-sheet/route.ts,reports,,route_context,,64,todo,
-/api/reports/balance-sheet/xlsx,GET,src/app/api/reports/balance-sheet/xlsx/route.ts,reports,,route_context,,148,todo,
-/api/reports/balansrapport/pdf,GET,src/app/api/reports/balansrapport/pdf/route.ts,reports,,route_context,,74,todo,
-/api/reports/balansrapport,GET,src/app/api/reports/balansrapport/route.ts,reports,,route_context,,46,todo,
-/api/reports/balansrapport/xlsx,GET,src/app/api/reports/balansrapport/xlsx/route.ts,reports,,route_context,,188,todo,
-/api/reports/behandlingshistorik,GET,src/app/api/reports/behandlingshistorik/route.ts,reports,,route_context,,128,todo,
-/api/reports/bokslutsbilagor,GET,src/app/api/reports/bokslutsbilagor/route.ts,reports,,route_context,,62,todo,
+/api/reports/ar-ledger/customer/[customerId]/invoices,GET,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,reports,,route_context,,177,done,GET /reports/ar-ledger/customer/{customer_id}/invoices: services/api/src/api/reports/ar_ledger_endpoints.py
+/api/reports/ar-ledger/pdf,GET,src/app/api/reports/ar-ledger/pdf/route.ts,reports,,route_context,,100,done,GET /reports/ar-ledger/pdf: services/api/src/api/reports/ar_ledger_endpoints.py
+/api/reports/ar-ledger,GET,src/app/api/reports/ar-ledger/route.ts,reports,,route_context,,26,done,GET /reports/ar-ledger: services/api/src/api/reports/ar_ledger_endpoints.py
+/api/reports/ar-ledger/xlsx,GET,src/app/api/reports/ar-ledger/xlsx/route.ts,reports,,route_context,,153,done,GET /reports/ar-ledger/xlsx: services/api/src/api/reports/ar_ledger_endpoints.py
+/api/reports/balance-sheet/pdf,GET,src/app/api/reports/balance-sheet/pdf/route.ts,reports,,route_context,,91,done,GET /reports/balance-sheet/pdf: services/api/src/api/reports/balance_endpoints.py
+/api/reports/balance-sheet,GET,src/app/api/reports/balance-sheet/route.ts,reports,,route_context,,64,done,GET /reports/balance-sheet: services/api/src/api/reports/balance_endpoints.py
+/api/reports/balance-sheet/xlsx,GET,src/app/api/reports/balance-sheet/xlsx/route.ts,reports,,route_context,,148,done,GET /reports/balance-sheet/xlsx: services/api/src/api/reports/balance_endpoints.py
+/api/reports/balansrapport/pdf,GET,src/app/api/reports/balansrapport/pdf/route.ts,reports,,route_context,,74,done,GET /reports/balansrapport/pdf: services/api/src/api/reports/balance_endpoints.py
+/api/reports/balansrapport,GET,src/app/api/reports/balansrapport/route.ts,reports,,route_context,,46,done,GET /reports/balansrapport: services/api/src/api/reports/balance_endpoints.py
+/api/reports/balansrapport/xlsx,GET,src/app/api/reports/balansrapport/xlsx/route.ts,reports,,route_context,,188,done,GET /reports/balansrapport/xlsx: services/api/src/api/reports/balance_endpoints.py
+/api/reports/behandlingshistorik,GET,src/app/api/reports/behandlingshistorik/route.ts,reports,,route_context,,128,done,"GET /reports/behandlingshistorik: services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
+/api/reports/bokslutsbilagor,GET,src/app/api/reports/bokslutsbilagor/route.ts,reports,,route_context,,62,done,GET /reports/bokslutsbilagor: services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
 /api/reports/cash-forecast,GET,src/app/api/reports/cash-forecast/route.ts,reports,,route_context,,44,todo,
 /api/reports/cash-forecast/rows/[id]/cancel,POST,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,reports,,route_context,,25,todo,
 /api/reports/cash-forecast/rows,POST,src/app/api/reports/cash-forecast/rows/route.ts,reports,,route_context,,24,todo,
@@ -655,10 +655,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/dimension-cross/pdf,GET,src/app/api/reports/dimension-cross/pdf/route.ts,reports,,route_context,,46,todo,
 /api/reports/dimension-cross,GET,src/app/api/reports/dimension-cross/route.ts,reports,,route_context,,22,todo,
 /api/reports/dimension-cross/xlsx,GET,src/app/api/reports/dimension-cross/xlsx/route.ts,reports,,route_context,,59,todo,
-/api/reports/dimension-pnl,GET,src/app/api/reports/dimension-pnl/route.ts,reports,,route_context,,66,todo,
-/api/reports/dimension-pnl/xlsx,GET,src/app/api/reports/dimension-pnl/xlsx/route.ts,reports,,route_context,,157,todo,
-/api/reports/full-archive,GET,src/app/api/reports/full-archive/route.ts,reports,,route_context,,136,todo,
-/api/reports/general-ledger/accounts,GET,src/app/api/reports/general-ledger/accounts/route.ts,reports,,route_context,,64,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
+/api/reports/dimension-pnl,GET,src/app/api/reports/dimension-pnl/route.ts,reports,,route_context,,66,done,GET /reports/dimension-pnl: services/api/src/api/reports/dimension_pnl_endpoints.py
+/api/reports/dimension-pnl/xlsx,GET,src/app/api/reports/dimension-pnl/xlsx/route.ts,reports,,route_context,,157,done,GET /reports/dimension-pnl/xlsx: services/api/src/api/reports/dimension_pnl_endpoints.py
+/api/reports/full-archive,GET,src/app/api/reports/full-archive/route.ts,reports,,route_context,,136,done,GET /reports/full-archive: services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
+/api/reports/general-ledger/accounts,GET,src/app/api/reports/general-ledger/accounts/route.ts,reports,,route_context,,64,done,GET /reports/general-ledger/accounts: services/api/src/api/reports/dimension_pnl_endpoints.py
 /api/reports/general-ledger/lines,GET,src/app/api/reports/general-ledger/lines/route.ts,reports,,route_context,,129,todo,
 /api/reports/general-ledger/xlsx,GET,src/app/api/reports/general-ledger/xlsx/route.ts,reports,,route_context,,195,todo,
 /api/reports/income-statement/pdf,GET,src/app/api/reports/income-statement/pdf/route.ts,reports,,route_context,,96,todo,

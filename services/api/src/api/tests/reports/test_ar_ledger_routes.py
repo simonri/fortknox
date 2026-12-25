@@ -86,6 +86,23 @@ class TestArLedger:
       "pre_register_ar_in_period": False,
     }
 
+  async def test_each_bucket_ends_on_its_last_day_and_a_settled_invoice_is_left_out(self, client: httpx.AsyncClient, books: Books) -> None:
+    acme = await books.customer()
+    for number, due_date in enumerate(("2026-06-30", "2026-05-31", "2026-05-30", "2026-05-01", "2026-04-30", "2026-04-01", "2026-03-31")):
+      await books.invoice(acme, f"F{number}", 10**number, invoice_date="2026-01-01", due_date=due_date)
+    await books.invoice(acme, "F9", 0, invoice_date="2026-01-01", due_date="2026-04-01", status="paid", paid_at="2026-02-01")
+    [entry] = (await client.get(LEDGER, params={"as_of_date": "2026-06-30"})).json()["data"]["ledger"]["entries"]
+    assert [entry[b] for b in ("current", "days_1_30", "days_31_60", "days_61_90", "days_90_plus")] == [1, 10, 1100, 110_000, 1_000_000]
+    assert len(entry["invoices"]) == 7
+
+  async def test_an_invoice_credited_after_the_date_was_still_open_on_it(self, client: httpx.AsyncClient, books: Books) -> None:
+    acme = await books.customer()
+    original = await books.invoice(acme, "F001", 1000, invoice_date="2026-01-10", status="credited")
+    await books.invoice(acme, "K001", -1000, invoice_date="2026-05-02", credited_invoice_id=original)
+    for as_of, owed in (("2026-05-01", [1000]), ("2026-05-02", [])):
+      entries = (await client.get(LEDGER, params={"as_of_date": as_of})).json()["data"]["ledger"]["entries"]
+      assert [e["total_outstanding"] for e in entries] == owed
+
   async def test_answers_no_reconciliation_without_a_period(self, client: httpx.AsyncClient, books: Books) -> None:
     assert (await client.get(LEDGER)).json()["data"]["reconciliation"] is None
 

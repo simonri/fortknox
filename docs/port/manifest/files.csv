@@ -1236,8 +1236,8 @@ src/app/api/koppla/[token]/connections/route.ts,route,api,60,banking,banking.api
 src/app/api/koppla/[token]/verification/route.ts,route,api,20,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
 src/app/api/koppla/[token]/verification/start/route.ts,route,api,17,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
 src/app/api/koppla/__tests__/routes.test.ts,test,api,329,banking,banking.api.10,done,services/api/src/api/tests/banking/test_koppla_routes.py
-src/app/api/kpi/preferences/__tests__/route.test.ts,test,api,237,reports,reports.api.01,todo,
-src/app/api/kpi/preferences/route.ts,route,api,111,reports,reports.api.01,todo,
+src/app/api/kpi/preferences/__tests__/route.test.ts,test,api,237,reports,reports.api.01,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
+src/app/api/kpi/preferences/route.ts,route,api,111,reports,reports.api.01,done,services/api/src/api/kpi/endpoints.py
 src/app/api/legal/accept/__tests__/route.test.ts,test,api,88,workspace,workspace.api.02,todo,
 src/app/api/legal/accept/route.ts,route,api,141,workspace,workspace.api.02,todo,
 src/app/api/log/route.ts,route,api,54,platform,platform.api.01,done,services/api/src/api/common/endpoints.py (POST /log); the change is a comment dash only
@@ -1422,26 +1422,26 @@ src/app/api/reminders/preview/__tests__/route.test.ts,test,api,53,invoicing,invo
 src/app/api/reminders/preview/route.ts,route,api,36,invoicing,invoicing.api.15,todo,
 src/app/api/reminders/send/__tests__/route.test.ts,test,api,80,invoicing,invoicing.api.15,todo,
 src/app/api/reminders/send/route.ts,route,api,75,invoicing,invoicing.api.15,todo,
-src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,api,115,reports,reports.api.01,todo,
-src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,api,193,reports,reports.api.01,todo,
-src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,api,379,reports,reports.api.01,todo,
-src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,route,api,177,reports,reports.api.01,todo,
-src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,api,290,reports,reports.api.01,todo,
-src/app/api/reports/ar-ledger/pdf/route.ts,route,api,100,reports,reports.api.01,todo,
-src/app/api/reports/ar-ledger/route.ts,route,api,26,reports,reports.api.01,todo,
-src/app/api/reports/ar-ledger/xlsx/route.ts,route,api,153,reports,reports.api.01,todo,
-src/app/api/reports/balance-sheet/__tests__/route.test.ts,test,api,153,reports,reports.api.01,todo,
-src/app/api/reports/balance-sheet/pdf/route.ts,route,api,91,reports,reports.api.01,todo,
-src/app/api/reports/balance-sheet/route.ts,route,api,64,reports,reports.api.01,todo,
-src/app/api/reports/balance-sheet/xlsx/route.ts,route,api,148,reports,reports.api.01,todo,
-src/app/api/reports/balansrapport/pdf/route.ts,route,api,74,reports,reports.api.01,todo,
-src/app/api/reports/balansrapport/route.ts,route,api,46,reports,reports.api.01,todo,
-src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,test,api,205,reports,reports.api.01,todo,
-src/app/api/reports/balansrapport/xlsx/route.ts,route,api,188,reports,reports.api.01,todo,
-src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,test,api,221,reports,reports.api.01,todo,
-src/app/api/reports/behandlingshistorik/route.ts,route,api,128,reports,reports.api.01,todo,
-src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,api,104,reports,reports.api.01,todo,
-src/app/api/reports/bokslutsbilagor/route.ts,route,api,62,reports,reports.api.01,todo,
+src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,api,115,reports,reports.api.01,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
+src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,api,193,reports,reports.api.01,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
+src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,api,379,reports,reports.api.01,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
+src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,route,api,177,reports,reports.api.01,done,services/api/src/api/reports/ar_ledger_endpoints.py
+src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,api,290,reports,reports.api.01,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
+src/app/api/reports/ar-ledger/pdf/route.ts,route,api,100,reports,reports.api.01,done,services/api/src/api/reports/ar_ledger_endpoints.py
+src/app/api/reports/ar-ledger/route.ts,route,api,26,reports,reports.api.01,done,services/api/src/api/reports/ar_ledger_endpoints.py
+src/app/api/reports/ar-ledger/xlsx/route.ts,route,api,153,reports,reports.api.01,done,services/api/src/api/reports/ar_ledger_endpoints.py
+src/app/api/reports/balance-sheet/__tests__/route.test.ts,test,api,153,reports,reports.api.01,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
+src/app/api/reports/balance-sheet/pdf/route.ts,route,api,91,reports,reports.api.01,done,services/api/src/api/reports/balance_endpoints.py
+src/app/api/reports/balance-sheet/route.ts,route,api,64,reports,reports.api.01,done,services/api/src/api/reports/balance_endpoints.py
+src/app/api/reports/balance-sheet/xlsx/route.ts,route,api,148,reports,reports.api.01,done,services/api/src/api/reports/balance_endpoints.py
+src/app/api/reports/balansrapport/pdf/route.ts,route,api,74,reports,reports.api.01,done,services/api/src/api/reports/balance_endpoints.py
+src/app/api/reports/balansrapport/route.ts,route,api,46,reports,reports.api.01,done,services/api/src/api/reports/balance_endpoints.py
+src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,test,api,205,reports,reports.api.01,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
+src/app/api/reports/balansrapport/xlsx/route.ts,route,api,188,reports,reports.api.01,done,services/api/src/api/reports/balance_endpoints.py
+src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,test,api,221,reports,reports.api.01,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
+src/app/api/reports/behandlingshistorik/route.ts,route,api,128,reports,reports.api.01,done,"services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
+src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,api,104,reports,reports.api.01,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
+src/app/api/reports/bokslutsbilagor/route.ts,route,api,62,reports,reports.api.01,done,services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
 src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,api,233,reports,reports.api.10,todo,
 src/app/api/reports/cash-forecast/route.ts,route,api,44,reports,reports.api.10,todo,
 src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,route,api,25,reports,reports.api.10,todo,
@@ -1451,13 +1451,13 @@ src/app/api/reports/dimension-cross/lines/route.ts,route,api,43,reports,reports.
 src/app/api/reports/dimension-cross/pdf/route.ts,route,api,46,reports,reports.api.10,todo,
 src/app/api/reports/dimension-cross/route.ts,route,api,22,reports,reports.api.10,todo,
 src/app/api/reports/dimension-cross/xlsx/route.ts,route,api,59,reports,reports.api.10,todo,
-src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,api,227,reports,reports.api.01,todo,
-src/app/api/reports/dimension-pnl/route.ts,route,api,66,reports,reports.api.01,todo,
-src/app/api/reports/dimension-pnl/xlsx/route.ts,route,api,157,reports,reports.api.01,todo,
-src/app/api/reports/full-archive/__tests__/route.test.ts,test,api,344,reports,reports.api.01,todo,
-src/app/api/reports/full-archive/route.ts,route,api,136,reports,reports.api.01,todo,
-src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,api,90,reports,reports.api.01,todo,
-src/app/api/reports/general-ledger/accounts/route.ts,route,api,64,reports,reports.api.01,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
+src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,api,227,reports,reports.api.01,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
+src/app/api/reports/dimension-pnl/route.ts,route,api,66,reports,reports.api.01,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+src/app/api/reports/dimension-pnl/xlsx/route.ts,route,api,157,reports,reports.api.01,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+src/app/api/reports/full-archive/__tests__/route.test.ts,test,api,344,reports,reports.api.01,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
+src/app/api/reports/full-archive/route.ts,route,api,136,reports,reports.api.01,done,services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
+src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,api,90,reports,reports.api.01,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
+src/app/api/reports/general-ledger/accounts/route.ts,route,api,64,reports,reports.api.01,done,services/api/src/api/reports/dimension_pnl_endpoints.py
 src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,api,263,reports,reports.api.10,todo,
 src/app/api/reports/general-ledger/lines/route.ts,route,api,129,reports,reports.api.10,todo,
 src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,api,141,reports,reports.api.01,todo,
@@ -6574,13 +6574,13 @@ src/lib/budgets/__tests__/spread.test.ts,test,api,108,reports,reports.api.10,tod
 src/lib/budgets/budget-vs-actual.ts,lib,api,114,reports,reports.api.10,todo,
 src/lib/budgets/copy.ts,lib,api,55,reports,reports.api.10,todo,
 src/lib/budgets/grid.ts,lib,api,114,reports,reports.api.10,todo,
-src/lib/budgets/months.ts,lib,api,54,reports,reports.api.10,todo,
-src/lib/budgets/report-budget.ts,lib,api,142,reports,reports.api.10,todo,
+src/lib/budgets/months.ts,lib,api,54,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
+src/lib/budgets/report-budget.ts,lib,api,142,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
 src/lib/budgets/schemas.ts,lib,api,174,reports,reports.api.10,todo,
 src/lib/budgets/service.ts,lib,api,758,reports,reports.api.10,todo,
 src/lib/budgets/session.ts,lib,api,31,reports,reports.api.10,todo,
 src/lib/budgets/spread.ts,lib,api,76,reports,reports.api.10,todo,
-src/lib/budgets/sums.ts,lib,api,69,reports,reports.api.10,todo,
+src/lib/budgets/sums.ts,lib,api,69,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,api,185,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/byra/brand-access.ts,lib,api,41,tenancy,tenancy.api.02,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
 src/lib/byra/kpi-aggregate.ts,lib,api,226,tenancy,tenancy.api.02,done,"delta b0b481b9d..f55bc8614: +6/-4; services/api/src/api/teams/kpi.py resolve_period_preset reads an instant as its Stockholm day (hasEnded is the same comparison); parity re-recorded, the 37 year-1/999/10000 cases left out (DECISIONS 2026-12-07)"
@@ -7923,7 +7923,7 @@ src/lib/import/opening-balance/service.ts,lib,api,567,import_export,import_expor
 src/lib/import/opening-balance/sie-file.ts,lib,api,118,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance/split-per-project.ts,lib,api,1113,import_export,import_export.api.08,todo,
 src/lib/import/opening-balance/types.ts,lib,api,70,import_export,import_export.api.08,todo,
-src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,done,ported early by reports.api.01: services/api/src/api/sie/opening_balance_unlinked.py
 src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_export.api.08,todo,
 src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,todo,
 src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,todo,
@@ -9829,44 +9829,44 @@ src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,api,45,reports,reports
 src/lib/reports/__tests__/zip-writer.test.ts,test,api,143,reports,reports.api.15,todo,
 src/lib/reports/app-releases.ts,lib,api,90,reports,reports.api.02,todo,
 src/lib/reports/app-version.ts,lib,api,10,reports,reports.api.02,todo,
-src/lib/reports/ar-ledger-invoices.ts,lib,api,86,reports,reports.api.12,todo,
-src/lib/reports/ar-ledger.ts,lib,api,315,reports,reports.api.02,todo,
-src/lib/reports/ar-reconciliation.ts,lib,api,106,reports,reports.api.02,todo,
+src/lib/reports/ar-ledger-invoices.ts,lib,api,86,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger_invoices.py
+src/lib/reports/ar-ledger.ts,lib,api,315,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger.py
+src/lib/reports/ar-reconciliation.ts,lib,api,106,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/ar_reconciliation.py
 src/lib/reports/archive-csv.ts,lib,api,159,reports,reports.api.02,todo,
 src/lib/reports/archive-folder.ts,lib,api,246,reports,reports.api.12,todo,
 src/lib/reports/archive-readme.ts,lib,api,144,reports,reports.api.02,todo,
-src/lib/reports/balance-sheet.ts,lib,api,183,reports,reports.api.02,todo,
-src/lib/reports/balansrapport.ts,lib,api,290,reports,reports.api.02,todo,
+src/lib/reports/balance-sheet.ts,lib,api,183,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balance_sheet.py
+src/lib/reports/balansrapport.ts,lib,api,290,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
 src/lib/reports/behandlingshistorik-pdf-template.tsx,lib,api,274,reports,reports.api.03,todo,
 src/lib/reports/behandlingshistorik-types.ts,lib,api,115,reports,reports.api.03,todo,
-src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,todo,
-src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,todo,
-src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,todo,
-src/lib/reports/bokslutsbilagor.ts,lib,api,232,reports,reports.api.03,todo,
+src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
+src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
+src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
+src/lib/reports/bokslutsbilagor.ts,lib,api,232,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 src/lib/reports/cash-flow-evidence.ts,lib,api,72,reports,reports.api.12,todo,
 src/lib/reports/cash-flow-tax.ts,lib,api,160,reports,reports.api.03,todo,
 src/lib/reports/catalog.ts,lib,api,549,reports,reports.api.04,todo,
 src/lib/reports/class-8-groups.ts,lib,api,119,reports,reports.api.12,todo,
 src/lib/reports/closing-reconciliation.ts,lib,api,49,reports,reports.api.12,todo,
 src/lib/reports/continuity-check.ts,lib,api,145,reports,reports.api.04,todo,
-src/lib/reports/credit-note-settlement.ts,lib,api,127,reports,reports.api.12,todo,
-src/lib/reports/credited-pairs.ts,lib,api,101,reports,reports.api.12,todo,
-src/lib/reports/data-status.ts,lib,api,365,reports,reports.api.04,todo,
-src/lib/reports/date-range.ts,lib,api,55,reports,reports.api.04,todo,
+src/lib/reports/credit-note-settlement.ts,lib,api,127,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/credit_note_settlement.py
+src/lib/reports/credited-pairs.ts,lib,api,101,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/credited_pairs.py
+src/lib/reports/data-status.ts,lib,api,365,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
+src/lib/reports/date-range.ts,lib,api,55,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
 src/lib/reports/dimension-cross-request.ts,lib,api,61,reports,reports.api.12,todo,
 src/lib/reports/dimension-cross.ts,lib,api,332,reports,reports.api.12,todo,
-src/lib/reports/dimension-filter.ts,lib,api,118,reports,reports.api.04,todo,
+src/lib/reports/dimension-filter.ts,lib,api,118,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_filter.py
 src/lib/reports/dimension-labels.ts,lib,api,45,reports,reports.api.04,todo,
-src/lib/reports/dimension-pnl-measure.ts,lib,api,34,reports,reports.api.12,todo,
-src/lib/reports/dimension-pnl.ts,lib,api,323,reports,reports.api.04,todo,
+src/lib/reports/dimension-pnl-measure.ts,lib,api,34,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
+src/lib/reports/dimension-pnl.ts,lib,api,323,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/eu-trade.ts,lib,api,87,reports,reports.api.12,todo,
 src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,todo,
-src/lib/reports/financial-statement-pdf-template.tsx,lib,api,364,reports,reports.api.04,todo,
-src/lib/reports/financial-statement-pdf.ts,lib,api,155,reports,reports.api.04,todo,
+src/lib/reports/financial-statement-pdf-template.tsx,lib,api,364,reports,reports.api.04,todo,partly ported early by reports.api.01: the balance sheet in templates/reports/financial_statement.html; the income statement remains
+src/lib/reports/financial-statement-pdf.ts,lib,api,155,reports,reports.api.04,todo,partly ported early by reports.api.01: the balance sheet model in financial_statement_pdf.py; the income statement model remains
 src/lib/reports/full-archive-export.ts,lib,api,2150,reports,reports.api.05,todo,
 src/lib/reports/general-ledger-rows.ts,lib,api,156,reports,reports.api.12,todo,
-src/lib/reports/general-ledger.ts,lib,api,953,reports,reports.api.05,todo,
-src/lib/reports/imbalance-diagnosis.ts,lib,api,99,reports,reports.api.05,todo,
+src/lib/reports/general-ledger.ts,lib,api,953,reports,reports.api.05,todo,"partly ported early by reports.api.01: generateGeneralLedgerOverview in general_ledger.py; generateGeneralLedger, the account page and the arranged page remain"
+src/lib/reports/imbalance-diagnosis.ts,lib,api,99,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
 src/lib/reports/income-definitions.ts,lib,api,103,reports,reports.api.05,todo,
 src/lib/reports/income-statement.ts,lib,api,274,reports,reports.api.05,todo,
 src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,api,1142,tax,tax.api.01,todo,
@@ -9905,20 +9905,20 @@ src/lib/reports/ink3/layout.ts,lib,api,88,reports,reports.api.13,todo,
 src/lib/reports/ink3/pdf-template.tsx,lib,api,226,reports,reports.api.13,todo,
 src/lib/reports/ink3/presentation.ts,lib,api,68,reports,reports.api.13,todo,
 src/lib/reports/ink3/types.ts,lib,api,128,reports,reports.api.13,todo,
-src/lib/reports/invoice-register-coverage.ts,lib,api,157,reports,reports.api.13,todo,
+src/lib/reports/invoice-register-coverage.ts,lib,api,157,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 src/lib/reports/journal-register.ts,lib,api,295,reports,reports.api.05,todo,
 src/lib/reports/kassaflodesanalys-layout.ts,lib,api,187,reports,reports.api.13,todo,
 src/lib/reports/kassaflodesanalys-pdf-template.tsx,lib,api,375,reports,reports.api.05,todo,
 src/lib/reports/kassaflodesanalys-statement.ts,lib,api,575,reports,reports.api.14,todo,
 src/lib/reports/kassaflodesanalys.ts,lib,api,597,reports,reports.api.06,todo,
 src/lib/reports/kpi-aggregates.ts,lib,api,126,reports,reports.api.06,todo,
-src/lib/reports/kpi-definitions.ts,lib,api,120,reports,reports.api.06,todo,
+src/lib/reports/kpi-definitions.ts,lib,api,120,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py
 src/lib/reports/kpi-report.ts,lib,api,309,reports,reports.api.06,todo,
 src/lib/reports/kpi.ts,lib,api,307,reports,reports.api.06,todo,
-src/lib/reports/latest-vouchers-format.ts,lib,api,31,reports,reports.api.06,todo,
-src/lib/reports/latest-vouchers.ts,lib,api,52,reports,reports.api.06,todo,
-src/lib/reports/ledger-as-of-refusal.ts,lib,api,17,reports,reports.api.14,todo,
-src/lib/reports/ledger-as-of.ts,lib,api,44,reports,reports.api.14,todo,
+src/lib/reports/latest-vouchers-format.ts,lib,api,31,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
+src/lib/reports/latest-vouchers.ts,lib,api,52,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
+src/lib/reports/ledger-as-of-refusal.ts,lib,api,17,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
+src/lib/reports/ledger-as-of.ts,lib,api,44,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
 src/lib/reports/missing-underlag-errands.ts,lib,api,40,reports,reports.api.14,todo,
 src/lib/reports/monthly-breakdown.ts,lib,api,257,reports,reports.api.06,todo,
 src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,api,140,tax,tax.api.04,todo,
@@ -9929,8 +9929,8 @@ src/lib/reports/ne-bilaga/ne-engine.ts,lib,api,528,tax,tax.api.02,todo,
 src/lib/reports/ne-bilaga/official-ne-fields.json,lib,api,969,tax,tax.api.04,todo,
 src/lib/reports/ne-bilaga/sru-generator.ts,lib,api,185,tax,tax.api.02,todo,
 src/lib/reports/ne-bilaga/types.ts,lib,api,168,tax,tax.api.02,todo,
-src/lib/reports/opening-balances.ts,lib,api,184,reports,reports.api.06,todo,
-src/lib/reports/operational-report-pdf-template.tsx,lib,api,707,reports,reports.api.06,todo,
+src/lib/reports/opening-balances.ts,lib,api,184,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/opening_balances.py
+src/lib/reports/operational-report-pdf-template.tsx,lib,api,707,reports,reports.api.06,todo,partly ported early by reports.api.01: BalansrapportPDF in operational_report_pdf.py; ResultatrapportPDF and DimensionCrossPDF remain
 src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,todo,
 src/lib/reports/period-dates.ts,lib,api,100,reports,reports.api.06,todo,
 src/lib/reports/periodisk-sammanstallning-csv.ts,lib,api,159,reports,reports.api.06,todo,
@@ -9940,11 +9940,11 @@ src/lib/reports/reconciliation-signoffs.ts,lib,api,42,reports,reports.api.14,tod
 src/lib/reports/report-data.ts,lib,api,176,reports,reports.api.14,todo,
 src/lib/reports/report-drilldown.ts,lib,api,114,reports,reports.api.07,todo,
 src/lib/reports/report-range-preset.ts,lib,api,171,reports,reports.api.14,todo,
-src/lib/reports/reskontra-balance-date.ts,lib,api,24,reports,reports.api.14,todo,
-src/lib/reports/reskontra-payments.ts,lib,api,195,reports,reports.api.07,todo,
-src/lib/reports/reskontra-pdf-template.tsx,lib,api,446,reports,reports.api.07,todo,
-src/lib/reports/result-class-labels.ts,lib,api,13,reports,reports.api.14,todo,
-src/lib/reports/resultatrapport.ts,lib,api,416,reports,reports.api.07,todo,
+src/lib/reports/reskontra-balance-date.ts,lib,api,24,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_balance_date.py
+src/lib/reports/reskontra-payments.ts,lib,api,195,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_payments.py
+src/lib/reports/reskontra-pdf-template.tsx,lib,api,446,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_pdf.py + templates/reports/reskontra.html
+src/lib/reports/result-class-labels.ts,lib,api,13,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py
+src/lib/reports/resultatrapport.ts,lib,api,416,reports,reports.api.07,todo,partly ported early by reports.api.01: resultatrapportRows and signedAmount in result_rows.py; the rest remains
 src/lib/reports/salary-journal.ts,lib,api,218,reports,reports.api.07,todo,
 src/lib/reports/semesterskuld-pdf-template.tsx,lib,api,175,reports,reports.api.07,todo,
 src/lib/reports/sie-export.ts,lib,api,824,reports,reports.api.07,todo,
@@ -9963,7 +9963,7 @@ src/lib/reports/systemdokumentation-pdf-template.tsx,lib,api,352,reports,reports
 src/lib/reports/systemdokumentation-types.ts,lib,api,123,reports,reports.api.07,todo,
 src/lib/reports/systemdokumentation.ts,lib,api,661,reports,reports.api.08,todo,
 src/lib/reports/tax-adjustments.ts,lib,api,440,reports,reports.api.14,todo,
-src/lib/reports/trial-balance.ts,lib,api,450,reports,reports.api.08,todo,
+src/lib/reports/trial-balance.ts,lib,api,450,reports,reports.api.08,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
 src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,todo,
 src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,todo,
 src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,todo,
@@ -9979,7 +9979,7 @@ src/lib/reports/vat-settlement-account-drift.ts,lib,api,312,reports,reports.api.
 src/lib/reports/vat-settlement-booking.ts,lib,api,399,reports,reports.api.09,todo,
 src/lib/reports/vat-settlement-match.ts,lib,api,320,reports,reports.api.15,todo,
 src/lib/reports/vat-settlement.ts,lib,api,985,reports,reports.api.09,todo,
-src/lib/reports/xlsx-export.ts,lib,api,308,reports,reports.api.09,todo,
+src/lib/reports/xlsx-export.ts,lib,api,308,reports,reports.api.09,done,ported early by reports.api.01: services/api/src/api/reports/xlsx_export.py (openpyxl)
 src/lib/reports/zip-writer.ts,lib,api,255,reports,reports.api.15,todo,
 src/lib/rules/__tests__/model.test.ts,test,api,119,bookkeeping,bookkeeping.api.12,done,"delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 13/13 (the 5 ruleOneClick cases in apps/web/src/lib/rules/model.test.ts, its only consumer; bookkeeping.delta.29)"
 src/lib/rules/__tests__/service.test.ts,test,api,75,bookkeeping,bookkeeping.delta.29,done,"services/api/src/api/tests/bookkeeping/test_rules_service.py; cases 2/4 (the two pre-ladder/always_review 42703 fallback cases have nothing to cover: the baseline has the columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
@@ -11676,7 +11676,7 @@ tests/pg/bootstrap.sql,doc,knowledge,113,tooling,,replaced,
 tests/pg/bostadsrattsforening-foundation.pg.test.ts,pg_test,api,137,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_bostadsrattsforening_foundation.py; cases 6/6 (supported_entity_types() is api.companies.entity_type.ENTITY_TYPES and result_closing_account() result_closing_accounts()['closing']; the list/closing and create cases are behind_pin on tenancy.delta.07's entity-type.ts and forms/index.ts, the brf seed case on ledger.delta.02's function:seed_chart_of_accounts)"
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,api,336,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,api,237,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
-tests/pg/budget-line-sums.pg.test.ts,pg_test,api,159,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5, all needs_stub (api.reports.budget_sums.get_budget_line_sums, the python_service RPC, ported by reports.api.10 with src/lib/budgets; checked against a throwaway port of the SQL body); RLS for a session is company_scope; dropped under PLAN 4.1 step 4: 'is not callable by anon'"
+tests/pg/budget-line-sums.pg.test.ts,pg_test,api,159,platform,platform.tests.04,done,services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5 against the port in reports/budget_sums.py; the anon grant case dropped (PLAN 4.1 step 4)
 tests/pg/budgets.pg.test.ts,pg_test,api,614,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_budgets.py; cases 25/25: 17 run against the kept triggers and constraints (budgets/budget_lines guards, writer role, audit, guard_fiscal_period_redate_budgets, dimension retention; ensure_company_dimensions through api.dimensions.ensure); 8 needs_stub: upsert_budget_lines/_preview and get_account_month_actuals (api.reports.budgets, reports.api.10), get_account_budget_line_counts (api.accounts.budget_line_counts, ledger), each checked to reach its PortStub; RLS for a session is company_scope; dropped half: the preview's provolatile = 's' (PLAN 4.1 step 4)"
 tests/pg/building-tax-plan.pg.test.ts,pg_test,api,138,billing,billing.tests.02,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,api,367,banking,banking.tests.05,done,services/api/src/api/tests/banking/test_pg_bulk_book_cash_account_ledger.py

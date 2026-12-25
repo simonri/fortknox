@@ -9,7 +9,7 @@ The two storno doors run against real rows (the payment-sync fixtures), where th
 Each door waits for its subject at the f55bc8614 pin: isPastDue (iso.ts, platform.delta.04) and payment-sync.ts
 (bookkeeping.delta.21) run; the supplier-invoice manage port (purchasing's delta) is behind_pin where the previous pin
 answers otherwise (isOverduePayable already compares Swedish days); the overdue,
-kundförlust, calendar and reskontra subjects are unported (needs_stub). tests.csv counts 6 cases: the two it.each
+kundförlust, calendar and supplier-ledger subjects are unported (needs_stub). tests.csv counts 6 cases: the two it.each
 over the six doors are not counted there; every one of the 8 TS cases has its counterpart.
 """
 

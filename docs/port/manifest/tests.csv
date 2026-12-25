@@ -473,7 +473,7 @@ src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,38,87
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,5,104,delta,delta b0b481b9d..f55bc8614: +67/-126; cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,12,363,delta,delta b0b481b9d..f55bc8614: +32/-1; cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 src/app/api/koppla/__tests__/routes.test.ts,test,banking,18,329,done,services/api/src/api/tests/banking/test_koppla_routes.py; cases 18/18; maxDuration has no counterpart
-src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,todo,
+src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
 src/app/api/legal/accept/__tests__/route.test.ts,test,workspace,7,88,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,236,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,94,2109,todo,
@@ -551,19 +551,19 @@ src/app/api/reminders/ladder/__tests__/route.test.ts,test,invoicing,4,53,todo,
 src/app/api/reminders/overview/__tests__/route.test.ts,test,invoicing,4,54,todo,
 src/app/api/reminders/preview/__tests__/route.test.ts,test,invoicing,4,53,todo,
 src/app/api/reminders/send/__tests__/route.test.ts,test,invoicing,4,80,todo,
-src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,reports,4,115,todo,
-src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,reports,6,193,todo,
-src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,reports,13,379,todo,
-src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,reports,9,290,todo,
-src/app/api/reports/balance-sheet/__tests__/route.test.ts,test,reports,7,153,todo,
-src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,test,reports,6,205,todo,
-src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,test,reports,12,221,todo,
-src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,reports,5,104,todo,
+src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,reports,4,115,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
+src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,reports,6,193,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
+src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,reports,13,379,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
+src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,reports,9,290,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
+src/app/api/reports/balance-sheet/__tests__/route.test.ts,test,reports,7,153,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
+src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,test,reports,6,205,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
+src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,test,reports,12,221,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
+src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,reports,5,104,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
 src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,reports,12,233,todo,
 src/app/api/reports/dimension-cross/__tests__/route.test.ts,test,reports,15,243,todo,
-src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,reports,11,227,todo,
-src/app/api/reports/full-archive/__tests__/route.test.ts,test,reports,14,344,todo,
-src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,reports,5,90,todo,
+src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,reports,11,227,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
+src/app/api/reports/full-archive/__tests__/route.test.ts,test,reports,14,344,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
+src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,reports,5,90,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
 src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,reports,16,263,todo,
 src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,reports,4,141,todo,
 src/app/api/reports/income-statement/__tests__/route.test.ts,test,reports,8,166,todo,
@@ -5082,7 +5082,7 @@ tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,done,ser
 tests/pg/bostadsrattsforening-foundation.pg.test.ts,pg_test,platform,6,137,done,"services/api/src/api/tests/integrity/test_pg_bostadsrattsforening_foundation.py; cases 6/6 (3 behind_pin: tenancy.delta.07, ledger.delta.02)"
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,platform,12,336,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,platform,11,237,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
-tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,done,"services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5, all needs_stub (reports.api.10); anon grant case dropped (PLAN 4.1 step 4)"
+tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,done,services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5 against the port in reports/budget_sums.py; the anon grant case dropped (PLAN 4.1 step 4)
 tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,done,"services/api/src/api/tests/integrity/test_pg_budgets.py; cases 25/25, 8 needs_stub (reports.api.10, ledger)"
 tests/pg/building-tax-plan.pg.test.ts,pg_test,billing,5,138,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,done,services/api/src/api/tests/banking/test_pg_bulk_book_cash_account_ledger.py; cases 15/15

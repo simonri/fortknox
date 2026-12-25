@@ -110,6 +110,32 @@ class TestBalanceSheet:
     [call] = statuses.await_args_list
     assert call.kwargs == {"period_id": str(ledger.period_id), "to_date": "2026-06-30"}
 
+  async def test_the_data_status_says_what_the_figures_lack(self, client: httpx.AsyncClient, books: Books) -> None:
+    await books.settings(accounting_method="cash", bookkeeping_locked_through="2026-06-30")
+    await books.insert("transactions", date="2026-05-21", description="Kort", amount=-100, currency="SEK")
+    await books.insert(
+      "journal_entries",
+      fiscal_period_id=books.period_id,
+      entry_date="2026-05-01",
+      status="draft",
+      description="Utkast",
+      voucher_series="A",
+      voucher_number=0,
+      source_type="manual",
+    )
+    statuses = {}
+    for to_date in ("2026-06-30", "2026-07-31"):
+      statuses[to_date] = (await client.get(SHEET, params={"period_id": str(books.period_id), "to_date": to_date})).json()["data_status"]
+    locked, still_open = statuses.values()
+    assert (locked["period"]["status"], locked["period"]["lock_date"], locked["preliminary"]) == ("locked", "2026-06-30", True)
+    assert locked["caveats"] == [
+      "1 bank transaction(s) dated 2026-01-01 to 2026-06-30 have no verifikat yet, so they are not in these figures.",
+      "1 draft entry in the range are not posted and not included.",
+      "Cash method (kontantmetoden): invoices are booked when paid; unpaid customer and supplier invoices enter the books only"
+      + " through the year-end (bokslut) entries.",
+    ]
+    assert still_open["caveats"][0] == f"Period {still_open['period']['name']} is open: these figures can still change."
+
   async def test_returns_the_data_status_over_the_whole_rakenskapsar_without_a_range(self, client: httpx.AsyncClient, books: Books) -> None:
     res = await client.get(SHEET, params={"period_id": str(books.period_id)})
     assert res.status_code == 200
@@ -262,6 +288,12 @@ class TestBalansrapport:
     [equity] = report["groups"][1]["sections"]
     assert (equity["label"], [s["label"] for s in equity["sections"]]) == ("Eget kapital", ["Fritt eget kapital"])
     assert [s.get("note") is not None for s in report["groups"][0]["sections"]] == [False, True]
+
+  async def test_leaves_out_an_account_that_came_and_went_inside_the_range(self, client: httpx.AsyncClient, ledger: Books) -> None:
+    await ledger.accounts(k1630="Skattekonto")
+    await ledger.verifikat("2026-03-01", ("1630", 10, 0), ("1930", 0, 10))
+    await ledger.verifikat("2026-03-02", ("1930", 10, 0), ("1630", 0, 10))
+    assert "1630" not in (await client.get(RAPPORT, params={"period_id": str(ledger.period_id)})).text
 
   async def test_an_enskild_firma_has_one_equity_heading(self, client: httpx.AsyncClient, books: Books) -> None:
     await books.session.execute(text("UPDATE companies SET entity_type = 'enskild_firma' WHERE id = :c"), {"c": books.company_id})

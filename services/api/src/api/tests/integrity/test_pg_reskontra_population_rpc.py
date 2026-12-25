@@ -11,8 +11,7 @@ so the cases keep every expectation stated as a value and drop the comparisons w
 - dropped: 'builds the same ledger live and as of every date that moves a row' (it only compared the two
   implementations' reports; FOLLOWUPS asks reports for a recorded fixture of those ledgers), the port halves of the
   drill-down, supplier-ledger, coverage, paid-days and KPI cases.
-- needs_stub: every case but the supplier ledger's, on the reads' owners (invoicing, purchasing through reports' kpi.ts) and the report
-  ports (reports.api.02, .06, .07, .13).
+- needs_stub: the paid-days and KPI supplier cases, on reports' kpi.ts (reports.api.06).
 - 'answers nothing for another company under RLS' asks the read as a signed-in non-member (as_user), the guard the
   Python port keeps in place of RLS.
 
