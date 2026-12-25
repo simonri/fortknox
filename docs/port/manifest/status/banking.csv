@@ -1870,7 +1870,7 @@ tests,tests/pg/bank-row-claim-probes.pg.test.ts,done,services/api/src/api/tests/
 files,tests/pg/bank-row-one-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_one_booking.py
 tests,tests/pg/bank-row-one-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_one_booking.py; cases 12/12
 files,tests/pg/bank-row-open-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py
-tests,tests/pg/bank-row-open-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py; cases 5/5 (three doors needs_stub: collections' bank check invoicing.api.16; the receipt hunt on open_bank_rows purchasing.delta.09; two MCP tools mcp.api.04)
+tests,tests/pg/bank-row-open-read.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py; cases 5/5 (two doors needs_stub: the receipt hunt on open_bank_rows purchasing.delta.09; two MCP tools mcp.api.04)
 files,tests/pg/bank-row-single-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_single_booking.py
 tests,tests/pg/bank-row-single-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_row_single_booking.py; cases 8/8
 db_objects,policy:bank_payment_allowance_requests.bank_payment_allowance_requests_select,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic CompanyScoped test); real rows in services/api/src/api/tests/banking/test_pg_bank_payment_allowances.py

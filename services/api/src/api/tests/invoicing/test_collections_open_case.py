@@ -8,6 +8,7 @@ import pytest
 import pytest_asyncio
 from api.invoices import collections_open_case
 from api.invoices.collections_case_document import HandoverDocumentError, read_archived_document
+from api.invoices.collections_errors import CollectionsError
 from api.invoices.collections_open_case import open_collection_case, retry_submitted_case
 from api.invoices.collections_port import Answer, CollectionsCallContext, Input
 from api.invoices.collections_rows import read_rows
@@ -69,6 +70,21 @@ class TestAHandoverThatStopsHalfWay:
     assert first == second
     [case] = await cases(world)
     assert (case["submission_status"], case["submission_attempts"], case["submission_request"]) == ("registered", 2, None)
+
+  async def test_a_retry_without_an_adapter_raises_and_leaves_the_case_submitted(self, world: CaseWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The provider may already hold the claim: a missing connector key neither closes the case nor erases its retry payload."""
+    monkeypatch.setattr(collections_open_case, "resolve_handover_document", handover_document)
+    monkeypatch.setattr(collections_open_case, "read_archived_document", handover_document)
+    world.adapter.open_failures.append(retryable_error())
+    await hand_over(world)
+    [before] = await cases(world)
+
+    with pytest.raises(CollectionsError) as raised:
+      await retry_submitted_case(world.session, before["id"], now=world.now, adapter_for=lambda _route: None)
+    assert raised.value.code == "COLLECTIONS_UNAVAILABLE"
+    [case] = await cases(world)
+    assert (case["submission_status"], case["is_open"], case["submission_attempts"]) == ("submitted", True, 2)
+    assert case["submission_request"] == before["submission_request"] is not None
 
   async def test_a_missing_pdf_releases_the_reservation(self, world: CaseWorld, monkeypatch: pytest.MonkeyPatch) -> None:
     async def unavailable(*_: Any, **__: Any) -> None:

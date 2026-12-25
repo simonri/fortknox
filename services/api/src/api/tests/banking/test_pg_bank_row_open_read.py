@@ -4,8 +4,8 @@ public.bank_row_anchors holds (test_pg_bank_row_anchors.py pins the database's s
 dict, so a broken rule names every door it breaks.
 
 searchUnmatchedOutgoingTransactions is GET /transactions/unmatched-outgoing here. Doors other modules own wait as
-needs_stub: collections' bank check (invoicing.api.16), the receipt hunt's read of open_bank_rows (purchasing.delta.09; the
-shapes its old-pin read already answers run) and the two MCP tools (mcp.api.04)."""
+needs_stub: the receipt hunt's read of open_bank_rows (purchasing.delta.09; the shapes its old-pin read already answers run) and
+the two MCP tools (mcp.api.04)."""
 
 from decimal import Decimal
 from typing import Any

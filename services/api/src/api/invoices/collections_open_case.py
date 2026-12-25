@@ -278,8 +278,9 @@ async def submit_case(
   log = service_log(log, "collections/open-case")
   # The provider acts on the call: the submitted row must survive whatever fails after it.
   await land(session)
+  # Outside the try: an installation without the adapter says nothing about the claim, so the case stays submitted.
+  adapter = adapter_for_connection(adapter_for, connection)
   try:
-    adapter = adapter_for_connection(adapter_for, connection)
     receipt = await adapter.open_case(call_context(row["company_id"], connection), request)
   except CollectionsError as error:
     if submission_stays_open(error):

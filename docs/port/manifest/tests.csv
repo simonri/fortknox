@@ -5054,7 +5054,7 @@ tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,129,
 tests/pg/bank-row-anchors.pg.test.ts,pg_test,banking,10,205,done,services/api/src/api/tests/banking/test_pg_bank_row_anchors.py; cases 10/10
 tests/pg/bank-row-claim-probes.pg.test.ts,pg_test,banking,7,155,done,services/api/src/api/tests/banking/test_pg_bank_row_claim_probes.py; cases 7/7
 tests/pg/bank-row-one-booking.pg.test.ts,pg_test,banking,12,224,done,services/api/src/api/tests/banking/test_pg_bank_row_one_booking.py; cases 12/12
-tests/pg/bank-row-open-read.pg.test.ts,pg_test,banking,5,141,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py; cases 5/5 (three doors needs_stub: collections' bank check invoicing.api.16; the receipt hunt on open_bank_rows purchasing.delta.09; two MCP tools mcp.api.04)
+tests/pg/bank-row-open-read.pg.test.ts,pg_test,banking,5,141,done,services/api/src/api/tests/banking/test_pg_bank_row_open_read.py; cases 5/5 (two doors needs_stub: the receipt hunt on open_bank_rows purchasing.delta.09; two MCP tools mcp.api.04)
 tests/pg/bank-row-single-booking.pg.test.ts,pg_test,banking,8,236,done,services/api/src/api/tests/banking/test_pg_bank_row_single_booking.py; cases 8/8
 tests/pg/bank-rows-booked-twice.pg.test.ts,pg_test,banking,9,348,done,services/api/src/api/tests/banking/test_pg_bank_rows_booked_twice.py; cases 9/9
 tests/pg/bank-second-leg-link.pg.test.ts,pg_test,banking,8,350,done,"services/api/src/api/tests/banking/test_pg_bank_second_leg_link.py; cases 8/8 (the EXECUTE grants half dropped, PLAN 4.1 step 4)"
