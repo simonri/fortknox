@@ -409,6 +409,9 @@ import type {
   DeactivateAccountsData,
   DeactivateAccountsResponses,
   DecideData,
+  DecideInvoicePayeeData,
+  DecideInvoicePayeeErrors,
+  DecideInvoicePayeeResponses,
   DecideResponses,
   DecideUndoData,
   DecideUndoResponses,
@@ -423,6 +426,9 @@ import type {
   DeleteAssetData,
   DeleteAssetErrors,
   DeleteAssetResponses,
+  DeleteAttestSubstituteData,
+  DeleteAttestSubstituteErrors,
+  DeleteAttestSubstituteResponses,
   DeleteBenefitData,
   DeleteBenefitErrors,
   DeleteBenefitResponses,
@@ -656,10 +662,26 @@ import type {
   GetAssetData,
   GetAssetErrors,
   GetAssetResponses,
+  GetAttestBatchData,
+  GetAttestBatchDocumentData,
+  GetAttestBatchDocumentErrors,
+  GetAttestBatchDocumentResponses,
+  GetAttestBatchErrors,
+  GetAttestBatchResponses,
+  GetAttestLinkData,
+  GetAttestLinkDocumentData,
+  GetAttestLinkDocumentErrors,
+  GetAttestLinkDocumentResponses,
+  GetAttestLinkErrors,
+  GetAttestLinkResponses,
+  GetAttestPolicyData,
+  GetAttestPolicyResponses,
   GetAvailabilityData,
   GetAvailabilityResponses,
   GetBankData,
   GetBankErrors,
+  GetBankHeldPaymentsData,
+  GetBankHeldPaymentsResponses,
   GetBankResponses,
   GetBasketData,
   GetBasketErrors,
@@ -731,6 +753,9 @@ import type {
   GetInviteInfoResponses,
   GetInvoiceData,
   GetInvoiceErrors,
+  GetInvoicePayeeData,
+  GetInvoicePayeeErrors,
+  GetInvoicePayeeResponses,
   GetInvoicePdfData,
   GetInvoicePdfErrors,
   GetInvoicePdfResponses,
@@ -826,6 +851,9 @@ import type {
   GetSalaryPain001Data,
   GetSalaryPain001Errors,
   GetSalaryPain001Responses,
+  GetSelfBillingPdfData,
+  GetSelfBillingPdfErrors,
+  GetSelfBillingPdfResponses,
   GetSessionUserData,
   GetSessionUserResponses,
   GetSettingsData,
@@ -842,6 +870,9 @@ import type {
   GetStockCountResponses,
   GetSupplierData,
   GetSupplierErrors,
+  GetSupplierInvoiceAttestationsData,
+  GetSupplierInvoiceAttestationsErrors,
+  GetSupplierInvoiceAttestationsResponses,
   GetSupplierInvoiceData,
   GetSupplierInvoiceErrors,
   GetSupplierInvoiceResponses,
@@ -1031,6 +1062,8 @@ import type {
   ListNoticesResponses,
   ListOrdersData,
   ListOrdersResponses,
+  ListPayeeAlertsData,
+  ListPayeeAlertsResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
   ListPaymentBatchesData,
@@ -1222,6 +1255,14 @@ import type {
   PollSigningData,
   PollSigningErrors,
   PollSigningResponses,
+  PostAttestBatchDecisionsData,
+  PostAttestBatchDecisionsErrors,
+  PostAttestBatchDecisionsResponses,
+  PostAttestLinkDecisionData,
+  PostAttestLinkDecisionErrors,
+  PostAttestLinkDecisionResponses,
+  PostAttestSubstituteData,
+  PostAttestSubstituteResponses,
   PostDueData,
   PostDueResponses,
   PostHeartbeatData,
@@ -1278,6 +1319,10 @@ import type {
   PruneAccountsResponses,
   PutAnalyticsConsentData,
   PutAnalyticsConsentResponses,
+  PutAttestMailPreferenceData,
+  PutAttestMailPreferenceResponses,
+  PutAttestPolicyData,
+  PutAttestPolicyResponses,
   PutClientNumberData,
   PutClientNumberErrors,
   PutClientNumberResponses,
@@ -1331,6 +1376,9 @@ import type {
   RegisterPeppolResponses,
   RegistryLookupData,
   RegistryLookupResponses,
+  RejectSupplierInvoiceData,
+  RejectSupplierInvoiceErrors,
+  RejectSupplierInvoiceResponses,
   RemindBankSwitchData,
   RemindBankSwitchResponses,
   RemoveAttachmentData,
@@ -1656,6 +1704,9 @@ import type {
   UnignoreTransactionData,
   UnignoreTransactionErrors,
   UnignoreTransactionResponses,
+  UnlinkVoucherData,
+  UnlinkVoucherErrors,
+  UnlinkVoucherResponses,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
@@ -10970,11 +11021,188 @@ export const createSupplierInvoice = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The attest settings
+ */
+export const getAttestPolicy = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAttestPolicyData, ThrowOnError>,
+): RequestResult<GetAttestPolicyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAttestPolicyResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/attest-policy",
+    ...options,
+  });
+
+/**
+ * Save the attest policy
+ */
+export const putAttestPolicy = <ThrowOnError extends boolean = false>(
+  options?: Options<PutAttestPolicyData, ThrowOnError>,
+): RequestResult<PutAttestPolicyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutAttestPolicyResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/attest-policy",
+    ...options,
+  });
+
+/**
+ * Switch the attest mail on or off for yourself
+ *
+ * A personal preference: any member, their own row only.
+ */
+export const putAttestMailPreference = <ThrowOnError extends boolean = false>(
+  options?: Options<PutAttestMailPreferenceData, ThrowOnError>,
+): RequestResult<PutAttestMailPreferenceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutAttestMailPreferenceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/attest-policy/mail",
+    ...options,
+  });
+
+/**
+ * Name a substitute attester
+ *
+ * Owners and admins for anyone, anyone else for themselves. Answers the settings section as it reads after.
+ */
+export const postAttestSubstitute = <ThrowOnError extends boolean = false>(
+  options?: Options<PostAttestSubstituteData, ThrowOnError>,
+): RequestResult<PostAttestSubstituteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostAttestSubstituteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/attest-policy/substitutes",
+    ...options,
+  });
+
+/**
+ * Remove a substitute attester
+ *
+ * Owners and admins remove any, the attester who is away their own. Answers the settings section.
+ */
+export const deleteAttestSubstitute = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteAttestSubstituteData, ThrowOnError>,
+): RequestResult<
+  DeleteAttestSubstituteResponses,
+  DeleteAttestSubstituteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteAttestSubstituteResponses,
+    DeleteAttestSubstituteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/attest-policy/substitutes/{substitute_id}",
+    ...options,
+  });
+
+/**
+ * What the batched attest mail's link shows
+ */
+export const getAttestBatch = <ThrowOnError extends boolean = false>(
+  options: Options<GetAttestBatchData, ThrowOnError>,
+): RequestResult<GetAttestBatchResponses, GetAttestBatchErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetAttestBatchResponses,
+    GetAttestBatchErrors,
+    ThrowOnError
+  >({ url: "/attest/lista/{token}", ...options });
+
+/**
+ * Answer the batched attest mail
+ *
+ * Each decision runs the attest service as the attester the link names; one that is refused or fails leaves the others
+ * recorded, and the answer says how each went.
+ */
+export const postAttestBatchDecisions = <ThrowOnError extends boolean = false>(
+  options: Options<PostAttestBatchDecisionsData, ThrowOnError>,
+): RequestResult<
+  PostAttestBatchDecisionsResponses,
+  PostAttestBatchDecisionsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PostAttestBatchDecisionsResponses,
+    PostAttestBatchDecisionsErrors,
+    ThrowOnError
+  >({ url: "/attest/lista/{token}/decisions", ...options });
+
+/**
+ * What the attest mail's link shows
+ *
+ * The company, the invoice, who registered it, where the attest stands and whether this attester may approve or reject
+ * it now.
+ */
+export const getAttestLink = <ThrowOnError extends boolean = false>(
+  options: Options<GetAttestLinkData, ThrowOnError>,
+): RequestResult<GetAttestLinkResponses, GetAttestLinkErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetAttestLinkResponses,
+    GetAttestLinkErrors,
+    ThrowOnError
+  >({ url: "/attest/{token}", ...options });
+
+/**
+ * Approve or reject through the attest mail's link
+ *
+ * Runs the attest service as the attester the link names (source 'email_link') and consumes the link once the decision
+ * is recorded. A refusal (not allowed, already given, no longer waiting) leaves the link as it was.
+ */
+export const postAttestLinkDecision = <ThrowOnError extends boolean = false>(
+  options: Options<PostAttestLinkDecisionData, ThrowOnError>,
+): RequestResult<
+  PostAttestLinkDecisionResponses,
+  PostAttestLinkDecisionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PostAttestLinkDecisionResponses,
+    PostAttestLinkDecisionErrors,
+    ThrowOnError
+  >({ url: "/attest/{token}/decision", ...options });
+
+/**
+ * The document of the invoice the attest mail's link names
+ */
+export const getAttestLinkDocument = <ThrowOnError extends boolean = false>(
+  options: Options<GetAttestLinkDocumentData, ThrowOnError>,
+): RequestResult<
+  GetAttestLinkDocumentResponses,
+  GetAttestLinkDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetAttestLinkDocumentResponses,
+    GetAttestLinkDocumentErrors,
+    ThrowOnError
+  >({ url: "/attest/{token}/document", ...options });
+
+/**
  * Check whether a supplier invoice number exists
  *
- * Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
- * (company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',
- * 'reversed'). The create route's structured 409 stays the authoritative backstop.
+ * The supplier-invoice editor's advisory warnings, among the supplier's live invoices (not credited, not reversed):
+ *
+ * - number: the invoice that holds it, with the verifikat it is booked on. The create route's structured 409 stays the
+ * authoritative backstop.
+ * - reference: the payment reference on other invoices of the supplier, under another number. Never refused anywhere: the
+ * editor asks for an acknowledgement while it sits on one invoice only, or when one of them is the same document again
+ * (`twin`: the same invoice_date and amount to pay, in the same currency).
+ *
+ * Every invoice named says where its payment stands (`payment`). The rules live in duplicate_lookup.py.
  */
 export const supplierInvoiceExists = <ThrowOnError extends boolean = false>(
   options?: Options<SupplierInvoiceExistsData, ThrowOnError>,
@@ -11005,6 +11233,46 @@ export const supplierInvoiceLifecycle = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/supplier-invoices/lifecycle",
+    ...options,
+  });
+
+/**
+ * Supplier invoices whose bank details hold their payment
+ *
+ * The unpaid supplier invoices whose stated bank details hold their payment back (unconfirmed or rejected), for the
+ * "Nya bankuppgifter" marker on the invoice and payment lists.
+ */
+export const listPayeeAlerts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPayeeAlertsData, ThrowOnError>,
+): RequestResult<ListPayeeAlertsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPayeeAlertsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payee-alerts",
+    ...options,
+  });
+
+/**
+ * What the bank holds for supplier invoices
+ *
+ * `?ids=a,b&via=bank_row|other`: what the bank holds for these supplier invoices (Betala via banken), as a dialog says
+ * it before its confirm: one warning per payment order the bank holds, naming the order and the invoice, or one saying
+ * that the check could not run. A warning, never a refusal. At most ID_READ_CHUNK ids, which a gateway takes in a URL: a
+ * dialog with more asks in slices.
+ */
+export const getBankHeldPayments = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBankHeldPaymentsData, ThrowOnError>,
+): RequestResult<GetBankHeldPaymentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBankHeldPaymentsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/bank-held-payments",
     ...options,
   });
 
@@ -11181,9 +11449,7 @@ export const getSupplierInvoice = <ThrowOnError extends boolean = false>(
 /**
  * Update a supplier invoice
  *
- * Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;
- * the two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted
- * (#1230).
+ * Edit the header of an unsettled supplier invoice; the rules are update_header.py's.
  */
 export const updateSupplierInvoice = <ThrowOnError extends boolean = false>(
   options: Options<UpdateSupplierInvoiceData, ThrowOnError>,
@@ -11204,6 +11470,10 @@ export const updateSupplierInvoice = <ThrowOnError extends boolean = false>(
 
 /**
  * Approve a supplier invoice
+ *
+ * Attest the invoice in the user's name. A registered or an overdue invoice can be attested; approved_at, not the
+ * status, makes it idempotent. Under an attest policy the answer's `attest` says whether this attest completed it and
+ * who is still to attest. A viewer passes the route: the service lets them attest only what the policy asks of them.
  */
 export const approveSupplierInvoice = <ThrowOnError extends boolean = false>(
   options: Options<ApproveSupplierInvoiceData, ThrowOnError>,
@@ -11335,6 +11605,70 @@ export const moveSupplierInvoiceItemAccount = <
   });
 
 /**
+ * Where the attest of a supplier invoice stands
+ *
+ * Who attested, who is left, the latest rejection and its comment, every decision, and whether the signed-in user may
+ * attest or reject it now.
+ */
+export const getSupplierInvoiceAttestations = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetSupplierInvoiceAttestationsData, ThrowOnError>,
+): RequestResult<
+  GetSupplierInvoiceAttestationsResponses,
+  GetSupplierInvoiceAttestationsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSupplierInvoiceAttestationsResponses,
+    GetSupplierInvoiceAttestationsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/attestations",
+    ...options,
+  });
+
+/**
+ * Reject the attest of a supplier invoice
+ *
+ * "Neka", with an optional comment. The round starts over: approvals so far stop counting and the mail's links stop
+ * working. Whoever may approve may reject, a viewer the policy names included.
+ */
+export const rejectSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<RejectSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  RejectSupplierInvoiceResponses,
+  RejectSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RejectSupplierInvoiceResponses,
+    RejectSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/reject",
+    ...options,
+  });
+
+/**
+ * The document of an invoice the attest mail listed
+ */
+export const getAttestBatchDocument = <ThrowOnError extends boolean = false>(
+  options: Options<GetAttestBatchDocumentData, ThrowOnError>,
+): RequestResult<
+  GetAttestBatchDocumentResponses,
+  GetAttestBatchDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetAttestBatchDocumentResponses,
+    GetAttestBatchDocumentErrors,
+    ThrowOnError
+  >({ url: "/attest/lista/{token}/document/{invoice_id}", ...options });
+
+/**
  * Mark a supplier invoice as paid
  */
 export const markSupplierInvoicePaid = <ThrowOnError extends boolean = false>(
@@ -11356,6 +11690,10 @@ export const markSupplierInvoicePaid = <ThrowOnError extends boolean = false>(
 
 /**
  * Preview the supplier payment verifikat
+ *
+ * A deferring company's unbooked invoice (defer_invoice_booking) is booked first by the Bokför step:
+ * `registration_entry` is that verifikat, as its dry run builds it, and `lines` the payment that clears it.
+ * `clearing_sek` / `paid_sek` say what leaves 2440 and the payment account.
  */
 export const previewSupplierInvoicePayment = <
   ThrowOnError extends boolean = false,
@@ -11377,10 +11715,83 @@ export const previewSupplierInvoicePayment = <
   });
 
 /**
+ * The account a supplier invoice states
+ *
+ * The account the invoice states against the supplier card, and whether a person must decide on it.
+ */
+export const getInvoicePayee = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoicePayeeData, ThrowOnError>,
+): RequestResult<
+  GetInvoicePayeeResponses,
+  GetInvoicePayeeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetInvoicePayeeResponses,
+    GetInvoicePayeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/payee",
+    ...options,
+  });
+
+/**
+ * Decide on the account a supplier invoice states
+ *
+ * A person approves the account the invoice states (covering later invoices of the supplier with it, and by default
+ * putting it on the supplier card) or rejects it (payment stays held).
+ */
+export const decideInvoicePayee = <ThrowOnError extends boolean = false>(
+  options: Options<DecideInvoicePayeeData, ThrowOnError>,
+): RequestResult<
+  DecideInvoicePayeeResponses,
+  DecideInvoicePayeeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DecideInvoicePayeeResponses,
+    DecideInvoicePayeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/payee",
+    ...options,
+  });
+
+/**
+ * The document of a self-billing invoice
+ *
+ * The självfaktura the company issued in the supplier's name, rendered from the stored row. `?disposition=inline` opens
+ * it in the browser; anything else downloads it. 404 when the invoice is not this company's or is an ordinary supplier
+ * invoice (its document is the supplier's, in the archive).
+ */
+export const getSelfBillingPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetSelfBillingPdfData, ThrowOnError>,
+): RequestResult<
+  GetSelfBillingPdfResponses,
+  GetSelfBillingPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSelfBillingPdfResponses,
+    GetSelfBillingPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/self-billing-pdf",
+    ...options,
+  });
+
+/**
  * Voucher candidates for a supplier invoice
  *
  * The candidates the mark-paid dialog's "Befintlig verifikation" tab suggests, with the side that was searched so
  * the dialog words its intro and empty state from it.
+ *
+ * A person picks here, so vouchers that have more left than the invoice needs are offered too (a payment of several
+ * debts): such a candidate carries `link_amount`, the share the dialog proposes when it links it. `?voucher=A12` returns
+ * only the verifikat named by that number, at any date.
  */
 export const voucherCandidates = <ThrowOnError extends boolean = false>(
   options: Options<VoucherCandidatesData, ThrowOnError>,
@@ -11403,9 +11814,14 @@ export const voucherCandidates = <ThrowOnError extends boolean = false>(
  * Link a supplier invoice to a verifikat
  *
  * Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its
- * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a
+ * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no payment verifikat: a
  * supplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused
- * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).
+ * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT). A deferring company's unbooked invoice is booked
+ * first by the Bokför step.
+ *
+ * `amount` states the share of the voucher that is this invoice's when the voucher pays several debts; the rest stays
+ * available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused
+ * (LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING).
  */
 export const linkToVoucher = <ThrowOnError extends boolean = false>(
   options: Options<LinkToVoucherData, ThrowOnError>,
@@ -11417,6 +11833,30 @@ export const linkToVoucher = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/supplier-invoices/{invoice_id}/link-to-voucher",
+    ...options,
+  });
+
+/**
+ * Unlink a supplier invoice from a voucher
+ *
+ * The undo of link-to-voucher: removes the payment row a link to an existing verifikat wrote (`payment_id`) and gives
+ * the invoice its amount back, so an invoice linked to the wrong verifikat becomes unpaid again. No journal entry is
+ * created, changed or deleted.
+ *
+ * Only a plain link is taken back. A payment booked from a bank row, a payment verifikat (storno it instead), a
+ * kvittning, a foreign-currency invoice and the other refused cases answer with their UNLINK_SI_VOUCHER_* code and change
+ * nothing.
+ */
+export const unlinkVoucher = <ThrowOnError extends boolean = false>(
+  options: Options<UnlinkVoucherData, ThrowOnError>,
+): RequestResult<UnlinkVoucherResponses, UnlinkVoucherErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    UnlinkVoucherResponses,
+    UnlinkVoucherErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/unlink-voucher",
     ...options,
   });
 

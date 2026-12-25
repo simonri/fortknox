@@ -5,6 +5,9 @@ transaction-locally from the current `DBContext`, which the SQL functions `app.c
 read. The context comes from the session (`set_session_context`, what a request does once it knows its user)
 or, failing that, from `db_context` (workers and scripts).
 
+A context without a `user_id` that still acts for a person names them in `acting_user_id` (`app.acting_user_id`):
+the audit triggers record them (`public.service_request_actor()`), and no permission check sees them.
+
 Permission flags that the ported RPCs used to set (`gnubok.allow_delete` and the rest) are set with
 `sanctioned`, for one block of work inside the current transaction.
 """
@@ -33,6 +36,7 @@ class DBContext:
   company_id: UUID | None = None
   actor_type: ActorType | None = None
   actor_label: str | None = None
+  acting_user_id: UUID | None = None
 
   def settings(self) -> dict[str, str]:
     return {
@@ -40,6 +44,7 @@ class DBContext:
       "app.company_id": str(self.company_id) if self.company_id else "",
       "app.actor_type": self.actor_type or "",
       "app.actor_label": self.actor_label or "",
+      "app.acting_user_id": str(self.acting_user_id) if self.acting_user_id else "",
     }
 
 
@@ -70,7 +75,7 @@ async def set_session_context(session: AsyncSession, ctx: DBContext) -> None:
     await session.execute(_SET_CONFIG, _params(ctx.settings()))
 
 
-_SET_CONFIG = text("SELECT " + ", ".join(f"set_config('app.{name}', :{name}, true)" for name in ("user_id", "company_id", "actor_type", "actor_label")))
+_SET_CONFIG = text("SELECT " + ", ".join(f"set_config('{name}', :{name.removeprefix('app.')}, true)" for name in DBContext().settings()))
 
 
 def _params(settings: dict[str, str]) -> dict[str, str]:

@@ -1,5 +1,4 @@
-// Web copy of Accounted's src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts (purchasing.web.03), pinning the
-// browser copy.
+// Port of Accounted's src/lib/vat/__tests__/supplier-invoice-line-checks.test.ts (vat.api.01), at f55bc8614.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +6,7 @@ import {
   findIllegalVatRateRow,
   findReverseChargeAccountWarningRows,
   findUnflaggedForeignZeroVatRows,
+  isForeignSupplierType,
   isLegalVatRate,
   LEGAL_VAT_RATES,
   normalizeVatRateToDecimal,
@@ -154,6 +154,17 @@ describe("findReverseChargeAccountWarningRows", () => {
         { account_number: "7010" },
       ]),
     ).toEqual([0, 1]);
+  });
+});
+
+describe("isForeignSupplierType", () => {
+  it("is true for a business in the EU or outside it, and for nothing else", () => {
+    expect(isForeignSupplierType("eu_business")).toBe(true);
+    expect(isForeignSupplierType("non_eu_business")).toBe(true);
+    expect(isForeignSupplierType("swedish_business")).toBe(false);
+    expect(isForeignSupplierType("individual")).toBe(false);
+    expect(isForeignSupplierType(null)).toBe(false);
+    expect(isForeignSupplierType(undefined)).toBe(false);
   });
 });
 

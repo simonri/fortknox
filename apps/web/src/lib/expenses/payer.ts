@@ -1,5 +1,6 @@
 // Web copy of Accounted's src/lib/expenses/payer.ts (purchasing; the Python port is api.expenses.payer), copied whole
-// by purchasing.api.06 for the supplier-invoice form payload (isPersonPayer).
+// by purchasing.api.06 for the supplier-invoice form payload (isPersonPayer); at f55bc8614 since
+// purchasing.delta.01.
 
 /**
  * Who paid for an underlag: the one question that decides how it is booked.
@@ -16,6 +17,7 @@
  */
 
 import {
+  ENTITY_TYPES,
   isEntityType,
   legalFormGlossary,
   ownerSettlementAccount,
@@ -59,6 +61,50 @@ export function ownerFallbackName(
   return isEntityType(entityType)
     ? legalFormGlossary(entityType).owner
     : OWNER_FALLBACK_NAME;
+}
+
+/**
+ * The labels a claim gets when nobody typed a name: every form's glossary
+ * noun, the shared constant, and the English one the Utlägg page writes
+ * (expense_claims.owner_fallback_name in en.json). Lowercased.
+ */
+const FALLBACK_LABELS: ReadonlySet<string> = new Set(
+  [
+    ...ENTITY_TYPES.map((form) => legalFormGlossary(form).owner),
+    OWNER_FALLBACK_NAME,
+    "Owner",
+  ].map((label) => label.toLowerCase()),
+);
+
+/** The fields of an expense claim row that lastOwnerClaimantName reads. */
+export interface ClaimantHistoryRow {
+  employee_id?: string | null;
+  claimant_name?: string | null;
+  created_at?: string | null;
+}
+
+/**
+ * The name "Jag, privat" opens with: the one the company's most recently
+ * registered owner claim was typed under. Without it the field starts empty
+ * every time, people type their name on every receipt (PH 101), and a
+ * receipt left empty becomes "Ägare" beside the typed name, so one owner is
+ * two people to pay on Att göra (claims group by name: there is no
+ * employee row for the owner). Null when no owner claim has a typed name;
+ * the field then stays empty with the fallback label as its placeholder.
+ */
+export function lastOwnerClaimantName(
+  claims: readonly ClaimantHistoryRow[],
+): string | null {
+  let latest: { name: string; at: number } | null = null;
+  for (const claim of claims) {
+    if (claim.employee_id) continue;
+    const name = claim.claimant_name?.trim();
+    if (!name || FALLBACK_LABELS.has(name.toLowerCase())) continue;
+    const at = claim.created_at ? Date.parse(claim.created_at) : Number.NaN;
+    const when = Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at;
+    if (!latest || when > latest.at) latest = { name, at: when };
+  }
+  return latest?.name ?? null;
 }
 
 export type ExpenseLiabilityAccount = "2893" | "2820" | "2018" | "2890";

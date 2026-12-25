@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_error_code, pg_error_message
+from api.documents.arrivals import link_arrival_outputs, record_arrival
 from api.mail import service as mail
 from api.supplier_invoices.rows import insert_rows
 from api.suppliers.match import match_supplier_id, supplier_identity_from
@@ -77,6 +78,47 @@ def _channel_context(candidate: dict[str, Any], attachment_id: str) -> dict[str,
     "mail_received_at": candidate.get("receivedAt"),
     "fetched_at": _now_iso(),
   }
+
+
+async def _record_hunt_arrival(
+  session: AsyncSession, company_id: str, candidate: dict[str, Any], *, position: int, document_id: str, inbox_item_id: str
+) -> None:
+  """The arrival of a hunted mail: one per message, each filed attachment linked to it. The hunt reads the body to extract
+  fields and never keeps it, so the arrival holds the envelope (sender, subject) and no message text or original. Source
+  'mailbox' names the door, not the vendor: the provider and the mailbox address go in source_meta. Best effort."""
+  try:
+    async with session.begin_nested():
+      recorded = await record_arrival(
+        session,
+        {
+          "company_id": str(company_id),
+          "source": "mailbox",
+          "source_ref": candidate["messageId"],
+          "received_at": candidate.get("receivedAt") or dt.datetime.now(dt.UTC),
+          "sender": {"from": candidate.get("from")},
+          "subject": candidate.get("subject"),
+          "fetched_by": {"type": "system", "label": "receipt-hunt"},
+          "source_meta": {
+            "provider": candidate.get("provider"),
+            "mailbox": candidate.get("mailbox"),
+            "connection_id": candidate.get("connectionId"),
+            "attachment_ids": candidate.get("attachmentIds"),
+            "original_missing": "hunt_keeps_no_mail_body",
+          },
+        },
+      )
+      if recorded is None:
+        return
+      await link_arrival_outputs(
+        session,
+        recorded["arrival"],
+        [
+          {"kind": "document", "id": document_id, "role": "attachment", "position": position},
+          {"kind": "inbox_item", "id": inbox_item_id, "role": "attachment", "position": position},
+        ],
+      )
+  except Exception as error:
+    log.warning("could not record the hunted mail as an arrival", messageId=candidate["messageId"], error=str(error))
 
 
 async def _history(session: AsyncSession, company_id: str, document_id: str, event_type: str, payload: dict[str, Any]) -> None:
@@ -186,6 +228,8 @@ async def _file(
         {"channel": "mail_hunt", "document_id": document_id, "inbox_item_id": dup, "mail_message_id": candidate["messageId"], "reason": "duplicate_content"},
       )
       log.info("skipped duplicate attachment content", messageId=candidate["messageId"], documentId=document_id)
+      # Not filed twice, but it did arrive again: "Kom även via".
+      await _record_hunt_arrival(session, company_id, candidate, position=index, document_id=document_id, inbox_item_id=dup)
       return "skip"
 
   # upload_document announced the document, and the extraction it runs has read the amount, date and vendor: copied
@@ -236,4 +280,5 @@ async def _file(
       "size_bytes": len(data),
     },
   )
+  await _record_hunt_arrival(session, company_id, candidate, position=index, document_id=document_id, inbox_item_id=inbox_item_id)
   return {"documentId": document_id, "inboxItemId": inbox_item_id, "fileName": file_name, "mailbox": candidate.get("mailbox")}

@@ -1,0 +1,107 @@
+{#- Självfaktura och dess kreditfaktura (port of src/lib/supplier-invoices/self-billing/pdf-template.tsx): the document a
+buyer issues in its supplier's name (ML 2023:200 17 kap 15, 22 and 24 §§). Swedish only. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "40pt 40pt 64pt 40pt" %}
+{% set font_size = "9pt" %}
+{% block style %}
+html { color: #1a1a1a; }
+@page { @bottom-left { content: element(footer); width: 80%; vertical-align: top; } @bottom-right { content: "Sida " counter(page) " av " counter(pages); font-size: 7pt; color: #888; vertical-align: top; padding-top: 5pt; } }
+.footer { position: running(footer); font-size: 7pt; color: #888; padding-top: 5pt; border-top: 0.5pt solid #d6d6d2; }
+.header { display: flex; justify-content: space-between; margin-bottom: 16pt; }
+.title { font-size: 20pt; font-weight: 700; color: {{ branding.primaryColor }}; }
+.notation { font-size: 12pt; font-weight: 700; color: {{ branding.primaryColor }}; margin-top: 4pt; letter-spacing: 0.5pt; }
+.issuer { text-align: right; max-width: 240pt; }
+.logo { max-width: 180pt; max-height: 48pt; margin-bottom: 6pt; }
+.issuer-name { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
+.muted { color: {{ branding.accentColor }}; }
+.meta { display: flex; flex-wrap: wrap; margin-bottom: 14pt; border-top: 0.6pt solid #d6d6d2; border-bottom: 0.6pt solid #d6d6d2; padding: 6pt 0; }
+.meta-cell { width: 33%; box-sizing: border-box; padding: 3pt 8pt 3pt 0; }
+.label, th { font-size: 7.5pt; font-weight: 400; color: {{ branding.accentColor }}; text-transform: uppercase; }
+.meta-value { font-size: 9.5pt; }
+.parties { display: flex; margin-bottom: 16pt; }
+.party { flex: 1; padding-right: 16pt; }
+.party .label { margin-bottom: 3pt; }
+.party-name { font-size: 10pt; font-weight: 700; margin-bottom: 2pt; }
+th { padding: 4pt 6pt 4pt 0; border-bottom: 0.8pt solid #999; }
+td { padding: 4pt 6pt 4pt 0; border-bottom: 0.4pt solid #e2e2df; }
+tr { page-break-inside: avoid; }
+.right { text-align: right; }
+th:last-child, td:last-child { padding-right: 0; }
+.summary { width: 260pt; margin: 12pt 0 0 auto; page-break-inside: avoid; }
+.summary-row { display: flex; justify-content: space-between; padding: 2pt 0; }
+.total-row { display: flex; justify-content: space-between; padding: 4pt 0; margin-top: 3pt; border-top: 1pt solid #1a1a1a; font-size: 11pt; font-weight: 700; }
+.box { margin-top: 14pt; padding: 10pt; background: #f5f5f2; page-break-inside: avoid; }
+.box-heading { font-size: 8pt; font-weight: 700; margin-bottom: 3pt; }
+{% endblock %}
+{% block body %}
+<div class="footer">Självfaktura utfärdad av köparen {{ snapshot.buyer.name }} i säljarens namn enligt självfaktureringsavtal {{ snapshot.agreement_ref }}. Säljaren ansvarar för redovisningen av utgående moms.</div>
+<div class="header">
+  <div>
+    <div class="title">{{ "Kreditfaktura" if is_credit else "Faktura" }}</div>
+    <div class="notation">Självfakturering</div>
+  </div>
+  <div class="issuer">
+    {% if branding.logoUrl %}<img class="logo" src="{{ branding.logoUrl }}" alt="">{% endif %}
+    <div class="muted">Utfärdad av köparen</div>
+    <div class="issuer-name">{{ snapshot.buyer.name }}</div>
+    {% if snapshot.buyer.org_number %}<div>Org.nr {{ snapshot.buyer.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="meta">
+  {% for label, value in meta %}
+  <div class="meta-cell"><div class="label">{{ label }}</div><div class="meta-value">{{ value }}</div></div>
+  {% endfor %}
+</div>
+<div class="parties">
+  {% for block in parties %}
+  <div class="party">
+    <div class="label">{{ block.heading }}</div>
+    <div class="party-name">{{ block.party.name }}</div>
+    {% for line in block.address %}<div>{{ line }}</div>{% endfor %}
+    {% if block.party.org_number %}<div>Org.nr {{ block.party.org_number }}</div>{% endif %}
+    {% if block.party.vat_number %}<div>Momsreg.nr {{ block.party.vat_number }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<table>
+  <thead>
+    <tr>
+      <th>Beskrivning</th>
+      <th class="right" style="width: 52pt">Antal</th>
+      <th style="width: 36pt">Enhet</th>
+      <th class="right" style="width: 70pt">À-pris exkl. moms</th>
+      <th class="right" style="width: 40pt">Moms</th>
+      <th class="right" style="width: 76pt">Belopp exkl. moms</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.description }}</td>
+      <td class="right">{{ row.quantity }}</td>
+      <td>{{ row.unit }}</td>
+      <td class="right">{{ row.unit_price }}</td>
+      <td class="right">{{ row.rate }}</td>
+      <td class="right">{{ row.line_total }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="summary">
+  {% for label, value in summary %}
+  <div class="summary-row"><div>{{ label }}</div><div>{{ value }}</div></div>
+  {% endfor %}
+  <div class="total-row"><div>{{ "Er tillgodo" if is_credit else "Att betala" }}</div><div>{{ total }}</div></div>
+</div>
+{% if pay_to %}
+<div class="box">
+  <div class="box-heading">Köparen betalar till säljaren</div>
+  {% for line in pay_to %}<div>{{ line }}</div>{% endfor %}
+  <div>Referens: {{ number }}</div>
+</div>
+{% endif %}
+<div class="box">
+  <div class="box-heading">Självfakturering</div>
+  <div>{{ snapshot.acceptance_text }}</div>
+</div>
+{% endblock %}

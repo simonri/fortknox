@@ -133,7 +133,7 @@ async def match_supplier_invoice_preview(request: Request, ctx: RouteContext, tr
   si_already_booked = bool(invoice.get("registration_journal_entry_id"))
 
   registration_plan = await registration_first.plan_registration_before_settlement(
-    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=log), invoice, {"settlementDate": transaction["date"]}
+    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=log), invoice, settlement_date=transaction["date"]
   )
   if not registration_plan["ok"]:
     return session_failure_response(registration_plan, log, ctx.request_id)

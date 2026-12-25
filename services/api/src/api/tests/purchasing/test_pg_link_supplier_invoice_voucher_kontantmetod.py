@@ -24,7 +24,8 @@ import pytest
 import pytest_asyncio
 from api.common.db.postgres import create_async_engine
 from api.supplier_invoices.service import attach_supplier_invoice_settlement_voucher, link_supplier_invoice_to_voucher, supplier_invoice_settlement_side
-from api.tests.fixtures.pg import Line, Seeded, as_user, insert_user
+from api.tests.fixtures.kontantmetod_carry import carry_supplier_invoice, insert_supplier_invoice, next_seq, seed_cash_company
+from api.tests.fixtures.pg import Line, Seeded, as_user, insert_posted_journal_entry, insert_user
 from api.tests.fixtures.scratch import scratch_database
 from api.tests.purchasing.settlement_seed import (
   accrual_payment_lines,
@@ -175,7 +176,8 @@ class TestKontantmetodenThe19xxCredit:
   async def test_refuses_a_verifikat_that_does_not_credit_19xx_naming_the_bank_side(self, session: AsyncSession) -> None:
     company = await seed_company_with_method(session, "cash")
     invoice_id = await invoice(session, company)
-    no_bank = await voucher(session, company, [Line("4010", debit_amount=1250), Line("2893", credit_amount=1250)])
+    # A credit on the owner's private funds (2018, 2893) is a payment; a skuld to the supplier is not.
+    no_bank = await voucher(session, company, [Line("4010", debit_amount=1250), Line("2440", credit_amount=1250)])
     # Money coming INTO the bank is not a payment of a supplier invoice.
     refund = await voucher(session, company, [Line("1930", debit_amount=1250), Line("4010", credit_amount=1250)])
     storno = await voucher(session, company, cash_lines(1250), source_type="storno")
@@ -396,6 +398,7 @@ class TestThe244xDebitSideIsUnchanged:
         "journal_entry_id": str(voucher_id),
         "currency": "SEK",
         "settlement_side": "ap_debit",
+        "voucher_remaining": 0,
         "fx_settled_sek": None,
         "fx_residual_sek": None,
         "fx_journal_entry_id": None,
@@ -430,15 +433,41 @@ class TestThe244xDebitSideIsUnchanged:
     assert await link(session, company, invoice_id, cost_again) == {"ok": False, "code": "LINK_SI_VOUCHER_NO_AP_DEBIT"}
     matches(await link(session, company, invoice_id, payment), {"ok": True, "invoice_status": "paid", "settlement_side": "ap_debit"})
 
-  async def test_faktureringsmetoden_a_second_invoice_can_still_link_the_same_244x_verifikat(self, session: AsyncSession) -> None:
-    # Pinned, not endorsed: the capacity rule is 19xx-only, so no existing 244x answer moves.
+  async def test_faktureringsmetoden_a_244x_verifikat_one_invoice_has_used_in_full_cannot_pay_a_second_one(self, session: AsyncSession) -> None:
+    # The capacity rule holds on the 244x side too (20261011153000).
     company = await seed_company_with_method(session, "accrual")
     a = await invoice(session, company)
     b = await invoice(session, company)
     voucher_id = await voucher(session, company, accrual_payment_lines(1250))
 
     assert (await link(session, company, a, voucher_id))["ok"] is True
-    assert (await link(session, company, b, voucher_id))["ok"] is True
+    equals(
+      await link(session, company, b, voucher_id),
+      {"ok": False, "code": "LINK_SI_VOUCHER_FULLY_ALLOCATED", "details": {"ap_debit": 1250, "already_linked": 1250}},
+    )
+    assert (await invoice_state(session, b))["status"] == "registered"
+
+
+class TestASupplierInvoiceCarriedOverTheKontantmetodYearEnd:
+  async def test_reads_the_244x_debit_and_links_a_dr_2440_cr_1930_payout_in_the_new_year(self, session: AsyncSession) -> None:
+    """The per-invoice carry links the invoice through registration_journal_entry_id, which is what the side rule reads:
+    the payout clears the skuld the carry booked, with no moms (#3440)."""
+    carried = await seed_cash_company(session)
+    invoice_id = await insert_supplier_invoice(session, carried)
+    await carry_supplier_invoice(session, carried, invoice_id)
+
+    assert await supplier_invoice_settlement_side(session, invoice_id, carried.company_id) == AP_DEBIT
+
+    voucher_id = await insert_posted_journal_entry(
+      session,
+      Seeded(carried.user_id, carried.company_id, carried.next_period_id),
+      voucher_number=next_seq() % 1_000_000,
+      entry_date=date(2027, 2, 10),
+      description="Betalning leverantör",
+      lines=tuple(accrual_payment_lines(500)),
+    )
+    result = await link_supplier_invoice_to_voucher(session, invoice_id, voucher_id, carried.user_id, carried.company_id, None)
+    matches(result, {"ok": True, "settlement_side": "ap_debit"})
 
 
 # ── The race: two connections that really commit ──────────────────────────────────────────────────────────────

@@ -1,15 +1,20 @@
-"""Port of src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts (15): the model reads mails and reports fields;
+"""Port of src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts (20): the model reads mails and reports fields;
 nothing it should not report (an id never offered, a filename not there, a negative total, a date that is not a date)
 may reach the matcher. The AI service's structured call is faked, as the TS mocked getAiService.
 """
 
+import asyncio
 import json
+from collections.abc import Callable
 from typing import Any
 
 import pytest
+from api.ai.call_limit import AI_CALL_LIMIT_MS, AiCallTimeoutError
 from api.ai.types import GenerateStructuredRequest
 from api.expenses.receipt_hunt import mail_intelligence
-from api.expenses.receipt_hunt.mail_intelligence import extract_mail_documents
+from api.expenses.receipt_hunt.mail_intelligence import MAIL_EXTRACTION_MIN_LIMIT_MS, extract_mail_documents, mail_extraction_limit_ms
+from api.settings import settings
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -44,7 +49,7 @@ def ai(monkeypatch: pytest.MonkeyPatch) -> FakeAi:
 def candidate(**overrides: Any) -> dict[str, Any]:
   return {
     "messageId": "msg-1",
-    "mailbox": "invoice@arcim.io",
+    "mailbox": "invoice@example.se",
     "subject": "Fwd: Your receipt from Anthropic, PBC",
     "from": "jakob@example.com",
     "receivedAt": "2026-08-01T10:00:00.000Z",
@@ -131,7 +136,66 @@ class TestExtractMailDocuments:
 
   async def test_reports_nothing_when_the_call_fails(self, ai: FakeAi) -> None:
     ai.reply(RuntimeError("bedrock timeout"))
-    assert await extract_mail_documents([candidate()]) == []
+    with capture_logs() as logs:
+      assert await extract_mail_documents([candidate()]) == []
+    assert [entry["log_level"] for entry in logs] == ["warning"]
+
+  async def test_brings_a_limit_of_its_own_that_fits_its_8192_token_answer(self, ai: FakeAi) -> None:
+    # The service default would cut a healthy call.
+    ai.reply({"documents": [doc()]})
+    await extract_mail_documents([candidate()])
+    [request] = ai.calls
+    assert request.max_tokens == 8192
+    assert request.signal is not None
+    assert MAIL_EXTRACTION_MIN_LIMIT_MS > 150_000
+    assert mail_extraction_limit_ms() == MAIL_EXTRACTION_MIN_LIMIT_MS
+    assert mail_extraction_limit_ms() > AI_CALL_LIMIT_MS
+
+  async def test_takes_the_deployments_own_limit_when_it_is_longer(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "AI_CALL_TIMEOUT_SECONDS", "600")
+    assert mail_extraction_limit_ms() == 600_000
+    monkeypatch.setattr(settings, "AI_CALL_TIMEOUT_SECONDS", "60")
+    assert mail_extraction_limit_ms() == MAIL_EXTRACTION_MIN_LIMIT_MS
+
+  async def test_reports_a_batch_the_model_gave_no_answer_on_in_time_as_an_error(self, ai: FakeAi) -> None:
+    # The same mails would be sent, and cut, every press.
+    ai.reply(AiCallTimeoutError("call_limit", 180_000))
+    with capture_logs() as logs:
+      assert await extract_mail_documents([candidate()], "company-1") == []
+    [entry] = logs
+    assert entry["log_level"] == "error"
+    assert "ran out of time" in entry["event"]
+    assert (entry["mails"], entry["companyId"]) == (1, "company-1")
+
+  async def test_only_warns_when_the_presss_own_time_ran_out_first(self, ai: FakeAi) -> None:
+    # The next press starts with a whole budget.
+    ai.reply(AiCallTimeoutError("run_deadline", 40_000))
+    with capture_logs() as logs:
+      assert await extract_mail_documents([candidate()], "company-1") == []
+    [entry] = logs
+    assert entry["log_level"] == "warning"
+    assert "end of the press" in entry["event"]
+    assert entry["mails"] == 1
+
+  async def test_reports_its_own_limit_running_out_the_same_way(self, ai: FakeAi, monkeypatch: pytest.MonkeyPatch) -> None:
+    delays: list[float] = []
+
+    def fire_at_once(delay_ms: float, callback: Callable[[], None]) -> asyncio.TimerHandle:
+      delays.append(delay_ms)
+      return asyncio.get_running_loop().call_later(0, callback)
+
+    async def hang(request: GenerateStructuredRequest) -> Any:
+      answer: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+      assert request.signal is not None
+      request.signal.add_event_listener(lambda: answer.set_exception(Exception("Request was aborted.")))
+      return await answer
+
+    monkeypatch.setattr(mail_intelligence, "_call_later", fire_at_once)
+    monkeypatch.setattr(ai, "generate_structured", hang)
+    with capture_logs() as logs:
+      assert await extract_mail_documents([candidate()]) == []
+    assert delays == [MAIL_EXTRACTION_MIN_LIMIT_MS]
+    assert [entry["log_level"] for entry in logs] == ["error"]
 
   async def test_does_not_call_the_model_when_there_is_nothing_to_read(self, ai: FakeAi) -> None:
     assert await extract_mail_documents([]) == []

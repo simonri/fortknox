@@ -1,5 +1,4 @@
-"""Port of src/lib/clients/__tests__/fetch-client-overview.test.ts (9 cases; the attest queues' happy path is
-needs_stub on purchasing's loadAttestQueues).
+"""Port of src/lib/clients/__tests__/fetch-client-overview.test.ts (9 cases).
 
 The overview runs over database rows here, where the TS queued table answers. A refused read is a statement that
 raises (the TS's `{ error }` answer); the team_members role the database cannot hold ('accountant') comes from a fake
@@ -110,7 +109,6 @@ class TestTheInboxCount:
 
 
 class TestTheAttestQueues:
-  @pytest.mark.needs_stub("src/lib/supplier-invoices/attest-queues.ts:loadAttestQueues")
   async def test_carries_each_clients_queues_when_asked_null_for_a_client_without_an_attest_step(self, session: AsyncSession, user: User) -> None:
     companies = await two_companies(session, user)
     alpha = companies[0]["id"]

@@ -1,7 +1,7 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/supplier-invoices/payment-files/page.tsx (purchasing.web.02); its
-// loading.tsx is the route's pendingComponent (ListPageSkeleton). Fortknox: Accounted's /api fetches go through
+// Port of Accounted's src/app/(dashboard)/supplier-invoices/payment-files/page.tsx at f55bc8614 (purchasing.delta.02);
+// its loading.tsx is the route's pendingComponent (ListPageSkeleton). Fortknox: Accounted's /api fetches go through
 // apiFetch (the API path minus /api) and the betalfil download reads the API's absolute URL (apiUrl), next/link is
 // HrefLink, next-intl is use-intl.
 
@@ -9,6 +9,7 @@ import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
 import {
   Dialog,
+  DialogConsequence,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -21,7 +22,7 @@ import {
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
 import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import {
   SlideOver,
   SlideOverBody,
@@ -31,12 +32,17 @@ import {
 } from "@fortknox/ui/components/slide-over";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute } from "@tanstack/react-router";
-import { FileText } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DocumentTextIcon } from "@/components/icons";
+import { AttnLine } from "@/components/ui/attn-line";
+import {
+  EmptyState,
+  LoadError,
+  NotFoundState,
+} from "@/components/ui/empty-state";
 import { apiUrl } from "@/lib/api-base-url";
 import { failureDescription } from "@/lib/browser/action-failure";
 import { downloadFile } from "@/lib/browser/download-file";
@@ -46,7 +52,8 @@ import {
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { collectPages } from "@/lib/lists/collect-pages";
+import { cn, formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 import type { SupplierPaymentBatch, SupplierPaymentBatchItem } from "@/types";
 
 type BatchListRow = SupplierPaymentBatch & { settled_count: number };
@@ -56,21 +63,30 @@ type BatchItemWithInvoice = SupplierPaymentBatchItem & {
     id: string;
     status: string;
     remaining_amount: number;
-    supplier_invoice_number: string;
+    supplier_invoice_number: string | null;
     arrival_number: number;
   } | null;
 };
 
 type BatchDetail = SupplierPaymentBatch & { items: BatchItemWithInvoice[] };
 
+/** One invoice "Markera alla som betalda" could not book, with the server's reason. */
+type MarkPaidFailure = { id: string; label: string; reason: string };
+
 /** Mirrors the öre epsilon the server derives settled_count with. */
 const SETTLED_EPSILON = 0.005;
 
+// Files per page, and the most the list API returns per request
+// (SupplierPaymentBatchListQuerySchema).
+const LIST_PAGE_SIZE = 50;
+const BATCH_API_MAX_LIMIT = 100;
+
+/** The name to save under should the response name none; the server's (supplierPaymentBatchFilename) comes first. */
 function batchFilename(
-  batch: Pick<SupplierPaymentBatch, "id" | "created_at">,
+  batch: Pick<SupplierPaymentBatch, "id" | "created_at" | "format">,
 ): string {
   const datePart = batch.created_at.slice(0, 10).replace(/-/g, "");
-  return `betalfil_${datePart}_${batch.id.replace(/-/g, "").slice(0, 8)}.xml`;
+  return `betalfil_${datePart}_${batch.id.replace(/-/g, "").slice(0, 8)}.${batch.format === "bg_lb" ? "txt" : "xml"}`;
 }
 
 export const Route = createFileRoute("/_app/supplier-invoices/payment-files")({
@@ -80,31 +96,71 @@ export const Route = createFileRoute("/_app/supplier-invoices/payment-files")({
 
 function PaymentFilesPage() {
   const t = useTranslations("supplier_payment_files");
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
   const locale = useLocale() as ErrorLocale;
   const { toast } = useToast();
   const { canWrite } = useCanWrite();
 
   const [batches, setBatches] = useState<BatchListRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The last read failed. With no files on screen the list says so in place
+  // of them; files already on screen stay, with one line above them.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [detail, setDetail] = useState<BatchDetail | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  // The detail read failed: 'not_found' (the file is gone) or 'failed' (retry).
+  const [detailError, setDetailError] = useState<"not_found" | "failed" | null>(
+    null,
+  );
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
+  // The invoices the last "Markera alla som betalda" could not book, each
+  // with the server's reason, shown in the sheet of the file they belong to.
+  const [markAllFailures, setMarkAllFailures] = useState<{
+    batchId: string;
+    items: MarkPaidFailure[];
+  } | null>(null);
+
+  // Files loaded so far. "Ladda fler" grows it; a refetch after a cancel or
+  // a mark-paid reloads the whole grown window in chunks so the list never
+  // collapses back to the newest page.
+  const [windowSize, setWindowSize] = useState(LIST_PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const fetchBatches = useCallback(async () => {
-    setIsLoading(true);
+    // A grown window refreshes in place: the skeleton would hide the rows
+    // the user paged to.
+    if (windowSize === LIST_PAGE_SIZE) setIsLoading(true);
     try {
-      const res = await apiFetch(
-        "/supplier-invoices/payment-batches?status=all",
+      const { data, count } = await collectPages<BatchListRow>(
+        async (offset, limit) => {
+          const res = await apiFetch(
+            `/supplier-invoices/payment-batches?status=all&limit=${limit}&offset=${offset}`,
+          );
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const body = await res.json();
+          return {
+            data: (body.data as BatchListRow[]) ?? [],
+            count: body.count ?? null,
+          };
+        },
+        { want: windowSize, chunkSize: BATCH_API_MAX_LIMIT },
       );
-      const body = await res.json();
-      setBatches((body.data as BatchListRow[]) ?? []);
+      setBatches(data);
+      setHasMore(count !== null && count > data.length);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  }, []);
+  }, [windowSize]);
 
   useEffect(() => {
     fetchBatches();
@@ -113,17 +169,22 @@ function PaymentFilesPage() {
   const openDetail = useCallback(async (id: string) => {
     setDetailId(id);
     setDetail(null);
-    const res = await apiFetch(`/supplier-invoices/payment-batches/${id}`);
-    if (!res.ok) {
-      setDetailId(null);
-      return;
+    setDetailError(null);
+    try {
+      const res = await apiFetch(`/supplier-invoices/payment-batches/${id}`);
+      if (!res.ok) {
+        setDetailError(res.status === 404 ? "not_found" : "failed");
+        return;
+      }
+      const body = await res.json();
+      setDetail(body.data as BatchDetail);
+    } catch {
+      setDetailError("failed");
     }
-    const body = await res.json();
-    setDetail(body.data as BatchDetail);
   }, []);
 
   async function handleDownload(
-    batch: Pick<SupplierPaymentBatch, "id" | "created_at">,
+    batch: Pick<SupplierPaymentBatch, "id" | "created_at" | "format">,
   ) {
     if (downloadingId) return;
     setDownloadingId(batch.id);
@@ -131,6 +192,7 @@ function PaymentFilesPage() {
       const result = await downloadFile({
         url: apiUrl(`/supplier-invoices/payment-batches/${batch.id}/file`),
         filename: batchFilename(batch),
+        preferServerFilename: true,
         locale,
       });
       if (!result.ok) {
@@ -151,24 +213,33 @@ function PaymentFilesPage() {
   async function handleCancel() {
     if (!confirmCancelId || cancelling) return;
     setCancelling(true);
+    setCancelError(null);
     try {
       const res = await apiFetch(
         `/supplier-invoices/payment-batches/${confirmCancelId}/cancel`,
         { method: "POST" },
       );
-      const body = await res.json();
       if (!res.ok) {
-        toast({
-          title: t("cancel_failed_title"),
-          description: getErrorMessage(body, { locale }),
-          variant: "destructive",
-        });
-      } else {
-        toast({ title: t("cancelled_toast") });
+        // The refusal stays in the dialog, where the action is, with the
+        // server's sentence: the file is not cancelled.
+        const body = await res.json().catch(() => null);
+        setCancelError(
+          getErrorMessage(body, {
+            locale,
+            statusCode: res.status,
+            fallback: t("cancel_failed_title"),
+          }),
+        );
+        return;
       }
+      toast({ title: t("cancelled_toast") });
       setConfirmCancelId(null);
       setDetailId(null);
       fetchBatches();
+    } catch (err) {
+      setCancelError(
+        getErrorMessage(err, { locale, fallback: t("cancel_failed_title") }),
+      );
     } finally {
       setCancelling(false);
     }
@@ -181,10 +252,11 @@ function PaymentFilesPage() {
   async function handleMarkAllPaid() {
     if (!detail || markingAll) return;
     setMarkingAll(true);
+    setMarkAllFailures(null);
     let booked = 0;
     let skippedSettled = 0;
     let skippedDuplicate = 0;
-    let failed = 0;
+    const failures: MarkPaidFailure[] = [];
     try {
       for (const item of detail.items) {
         const invoice = item.invoice;
@@ -192,6 +264,7 @@ function PaymentFilesPage() {
           skippedSettled += 1;
           continue;
         }
+        const label = `${item.payee_name} · ${invoice.supplier_invoice_number ?? item.reference}`;
         try {
           const res = await apiFetch(
             `/supplier-invoices/${item.supplier_invoice_id}/mark-paid`,
@@ -208,27 +281,52 @@ function PaymentFilesPage() {
             booked += 1;
             continue;
           }
-          const body = await res.json();
+          const body = await res.json().catch(() => null);
           if (body?.error?.code === "SI_PAID_LIKELY_DUPLICATE")
             skippedDuplicate += 1;
-          else failed += 1;
-        } catch {
-          failed += 1;
+          else {
+            failures.push({
+              id: item.id,
+              label,
+              reason: getErrorMessage(body, {
+                locale,
+                statusCode: res.status,
+                context: "supplier_invoice",
+              }),
+            });
+          }
+        } catch (err) {
+          failures.push({
+            id: item.id,
+            label,
+            reason: getErrorMessage(err, {
+              locale,
+              context: "supplier_invoice",
+            }),
+          });
         }
       }
 
+      // Every outcome is told, not only the first: duplicates and failures
+      // can happen in the same run. Each failed invoice and its reason stays
+      // listed in the sheet.
+      const failed = failures.length;
+      const outcomes = [
+        skippedDuplicate > 0
+          ? t("mark_all_result_duplicates", { count: skippedDuplicate })
+          : null,
+        failed > 0 ? t("mark_all_result_failed", { count: failed }) : null,
+        skippedSettled > 0
+          ? t("mark_all_result_settled", { count: skippedSettled })
+          : null,
+      ].filter((line): line is string => line !== null);
       toast({
         title: t("mark_all_result_title", { booked }),
-        description:
-          skippedDuplicate > 0
-            ? t("mark_all_result_duplicates", { count: skippedDuplicate })
-            : failed > 0
-              ? t("mark_all_result_failed", { count: failed })
-              : skippedSettled > 0
-                ? t("mark_all_result_settled", { count: skippedSettled })
-                : undefined,
+        description: outcomes.length > 0 ? outcomes.join(" ") : undefined,
         variant: failed > 0 ? "destructive" : undefined,
       });
+      if (failed > 0)
+        setMarkAllFailures({ batchId: detail.id, items: failures });
       await fetchBatches();
       if (detailId) await openDetail(detailId);
     } finally {
@@ -243,28 +341,51 @@ function PaymentFilesPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={t("history_title")} />
+      <PageHeader
+        parent={{
+          label: tNav("supplier_invoices"),
+          href: "/supplier-invoices",
+        }}
+        title={t("history_title")}
+      />
+
+      {loadFailed && batches.length > 0 && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchBatches(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
 
       {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-4 w-20 flex-1" />
-              <Skeleton className="h-4 w-24" />
+        <LateReveal>
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-8" />
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-32" />
             </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailed && batches.length === 0 ? (
+        <LoadError onRetry={() => void fetchBatches()} />
       ) : batches.length === 0 ? (
         <EmptyState
-          icon={FileText}
+          icon={DocumentTextIcon}
           title={t("empty_title")}
           description={t("empty_description")}
           actionLabel={t("empty_action")}
           actionHref="/supplier-invoices"
         />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="-mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -284,7 +405,7 @@ function PaymentFilesPage() {
                   onClick={() => openDetail(batch.id)}
                 >
                   <td
-                    className={cn(TD_CLASS, "whitespace-nowrap tabular-nums")}
+                    className={cn(TD_CLASS, "whitespace-nowrap date-figures")}
                   >
                     {formatDate(batch.created_at)}
                   </td>
@@ -302,7 +423,7 @@ function PaymentFilesPage() {
                       "whitespace-nowrap text-right tabular-nums rr-mask",
                     )}
                   >
-                    {formatCurrency(batch.total_amount)}
+                    {formatRowAmount(batch.total_amount)}
                   </td>
                   <td className={cn(TD_CLASS, "whitespace-nowrap")}>
                     {batch.status === "cancelled" ? (
@@ -348,6 +469,22 @@ function PaymentFilesPage() {
               ))}
             </tbody>
           </table>
+          {/* The list is paged: keep the way to older files reachable
+              whenever the server holds more than the loaded window. */}
+          {hasMore && (
+            <div className="flex justify-center pt-3">
+              <Button
+                variant="outline"
+                loading={isLoadingMore}
+                onClick={() => {
+                  setIsLoadingMore(true);
+                  setWindowSize((size) => size + LIST_PAGE_SIZE);
+                }}
+              >
+                {tCommon("load_more")}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -358,11 +495,33 @@ function PaymentFilesPage() {
           if (!open) {
             setDetailId(null);
             setDetail(null);
+            setDetailError(null);
+            setMarkAllFailures(null);
           }
         }}
       >
         <SlideOverContent aria-describedby={undefined}>
-          {detail ? (
+          {detailError ? (
+            <>
+              <SlideOverHeader title={t("history_title")} />
+              <SlideOverBody>
+                {detailError === "not_found" ? (
+                  <NotFoundState
+                    title={t("detail_not_found")}
+                    backHref="/supplier-invoices"
+                    backLabel={t("empty_action")}
+                  />
+                ) : (
+                  <LoadError
+                    title={t("detail_load_failed")}
+                    onRetry={() => {
+                      if (detailId) void openDetail(detailId);
+                    }}
+                  />
+                )}
+              </SlideOverBody>
+            </>
+          ) : detail ? (
             <>
               <SlideOverHeader
                 kicker={formatDate(detail.created_at)}
@@ -382,7 +541,7 @@ function PaymentFilesPage() {
                     return (
                       <div
                         key={item.id}
-                        className="flex items-center gap-3 border-b border-border py-2.5 text-[13px]"
+                        className="flex items-center gap-3 border-b-hairline py-2.5 text-[13px]"
                       >
                         <div className="min-w-0 flex-1">
                           <Link
@@ -391,7 +550,7 @@ function PaymentFilesPage() {
                           >
                             {item.payee_name}
                           </Link>
-                          <span className="block text-[11px] text-muted-foreground tabular-nums">
+                          <span className="block text-xs text-muted-foreground tabular-nums">
                             {item.invoice?.supplier_invoice_number ??
                               item.reference}
                             {" · "}
@@ -399,7 +558,7 @@ function PaymentFilesPage() {
                           </span>
                         </div>
                         {settled ? (
-                          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+                          <span className="whitespace-nowrap text-xs text-muted-foreground">
                             {t("item_settled")}
                           </span>
                         ) : (
@@ -422,6 +581,27 @@ function PaymentFilesPage() {
                     {formatCurrency(detail.total_amount)}
                   </span>
                 </div>
+                {markAllFailures?.batchId === detail.id &&
+                  markAllFailures.items.length > 0 && (
+                    <AttnLine>
+                      <p>
+                        {t("mark_all_failures_line", {
+                          count: markAllFailures.items.length,
+                        })}
+                      </p>
+                      <ul className="mt-1 space-y-0.5" data-ph-mask="">
+                        {markAllFailures.items.map((failure) => (
+                          <li key={failure.id}>
+                            <span className="tabular-nums text-strong">
+                              {failure.label}
+                            </span>
+                            {": "}
+                            {failure.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </AttnLine>
+                  )}
                 {detail.status === "created" && detailUnsettled > 0 && (
                   <p className="text-xs text-muted-foreground">
                     {t("mark_all_hint")}
@@ -450,10 +630,12 @@ function PaymentFilesPage() {
               </SlideOverFooter>
             </>
           ) : (
-            <SlideOverBody className="space-y-3 pt-6">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-5 w-full" />
-              ))}
+            <SlideOverBody className="pt-6">
+              <LateReveal className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-5 w-full" />
+                ))}
+              </LateReveal>
             </SlideOverBody>
           )}
         </SlideOverContent>
@@ -463,18 +645,29 @@ function PaymentFilesPage() {
       <Dialog
         open={confirmCancelId != null}
         onOpenChange={(open) => {
-          if (!open && !cancelling) setConfirmCancelId(null);
+          if (!open && !cancelling) {
+            setConfirmCancelId(null);
+            setCancelError(null);
+          }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent size="confirm">
           <DialogHeader>
             <DialogTitle>{t("cancel_confirm_title")}</DialogTitle>
             <DialogDescription>{t("cancel_confirm_body")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
+            {cancelError && (
+              <DialogConsequence role="alert" className="text-destructive">
+                {cancelError}
+              </DialogConsequence>
+            )}
             <Button
               variant="ghost"
-              onClick={() => setConfirmCancelId(null)}
+              onClick={() => {
+                setConfirmCancelId(null);
+                setCancelError(null);
+              }}
               disabled={cancelling}
             >
               {t("cancel_confirm_abort")}

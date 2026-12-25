@@ -354,6 +354,7 @@ describe("ExpenseClaimPickerDialog", () => {
     amount_sek: 50,
     expense_date: "2026-03-01",
     description: `Kvitto ${id}`,
+    awaits_payout: true,
     ...over,
   });
   const open = () =>
@@ -377,21 +378,19 @@ describe("ExpenseClaimPickerDialog", () => {
     expect(await screen.findByText(/Kvitto a/)).toBeTruthy();
   });
 
-  it("leaves out a claim repaid with a salary, keeping one the API says nothing about", async () => {
+  it("leaves out a claim repaid with a salary, and one owed to the owner's own account", async () => {
     apiFetch.mockResolvedValue(
       json(200, {
         data: [
-          claim("a", { awaits_payout: true }),
+          claim("a"),
           claim("b", { awaits_payout: false }),
-          claim("c"),
-          claim("d", { awaits_payout: true, liability_account: "2018" }),
+          claim("c", { liability_account: "2018" }),
         ],
       }),
     );
     open();
     await screen.findByText(/Kvitto a/);
     expect(screen.queryByText(/Kvitto b/)).toBeNull();
-    expect(screen.getByText(/Kvitto c/)).toBeTruthy();
-    expect(screen.queryByText(/Kvitto d/)).toBeNull();
+    expect(screen.queryByText(/Kvitto c/)).toBeNull();
   });
 });

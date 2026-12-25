@@ -1,41 +1,44 @@
 """The supplier-invoice collection and item routes: ports of src/app/api/supplier-invoices/route.ts and [id]/route.ts
 (purchasing.api.01).
 
-  GET    /supplier-invoices[?status=&supplier_id=]   the company's invoices with their supplier (id, name)
+  GET    /supplier-invoices[?status=&supplier_id=]   the company's invoices with their supplier (id, name), the open
+                                                     payment instruction of each and whether its attest holds it
   POST   /supplier-invoices                          register one (lib/supplier-invoices/create.ts)
   GET    /supplier-invoices/{id}                     one invoice with supplier, items, payments and credited_original
-  PUT    /supplier-invoices/{id}                     edit an unsettled invoice's metadata
+  PUT    /supplier-invoices/{id}                     edit an unsettled invoice's metadata (update_header.py)
   DELETE /supplier-invoices/{id}                     delete an unbooked invoice (lib/supplier-invoices/manage.ts)
 
 The PostgREST embeds become correlated subqueries, each scoped to the invoice's company (the RLS the embed ran under).
 """
 
+import datetime as dt
 from typing import Any
 
 from fastapi import Request
+from sqlalchemy.exc import DBAPIError
 from starlette.responses import JSONResponse, Response
 
 from api.accounts.ops import attempt
 from api.agent import service as agent
-from api.bookkeeping.engine import get_swedish_local_date
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.rows import pg_row, pg_value
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema, UpdateSupplierInvoiceSchema
-from api.common.error_messages import get_error_message
 from api.common.errors import UNDEFINED, error_response, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
+from api.invoices.supplier_voucher_unlink import unlinkable_payment_ids
 from api.supplier_invoices import create as create_service
 from api.supplier_invoices import manage
-from api.supplier_invoices.lifecycle import (
-  find_changed_verifikat_fields,
-  find_locked_verifikat_fields,
-  is_unsettled_supplier_invoice_status,
-  resolve_unsettled_status,
-)
+from api.supplier_invoices.attest_hold import read_attest_hold
+from api.supplier_invoices.attest_policy_read import invoice_facts
+from api.supplier_invoices.lifecycle_stages import SETTLED_SUPPLIER_INVOICE_STATUSES, load_open_payment_instructions
+from api.supplier_invoices.list_tabs import is_to_pay_in_list
+from api.supplier_invoices.released_underlag import releases_its_underlag, releases_its_underlag_now
+from api.supplier_invoices.reported_status import reported_status_filter
 from api.supplier_invoices.router import router
-from api.supplier_invoices.rows import update_rows
+from api.supplier_invoices.update_header import update_supplier_invoice_header
+from api.transactions.payments.batch_eligibility import PAYABLE_SUPPLIER_INVOICE_STATUSES
 
 _SUPPLIER_SUMMARY = (
   "(SELECT json_build_object('id', s.id, 'name', s.name) FROM suppliers s WHERE s.id = si.supplier_id AND s.company_id = si.company_id) AS supplier"
@@ -57,19 +60,48 @@ async def list_supplier_invoices(request: Request, ctx: RouteContext) -> Respons
   if supplier_id:
     where.append("si.supplier_id = CAST(CAST(:s AS text) AS uuid)")
     params["s"] = supplier_id
-  if status and status != "all":
-    if status == "to_pay":
-      where.append("si.status IN ('approved', 'overdue')")
-    else:
-      where.append("si.status = :status")
-      params["status"] = status
+  if status == "to_pay":
+    # The statuses a payment may be made in; is_to_pay_in_list below decides.
+    where.append("si.status = ANY(:payable) AND NOT si.auto_debit")
+    params["payable"] = list(PAYABLE_SUPPLIER_INVOICE_STATUSES)
+  elif status == "unsettled":
+    # What the attest, to-pay and in-payment tabs and their counts are read from: the list paints from this read and the
+    # settled history follows behind.
+    where.append("NOT (si.status = ANY(:settled))")
+    params["settled"] = list(SETTLED_SUPPLIER_INVOICE_STATUSES)
+  elif status and status != "all":
+    # approved and overdue are read from the attest mark and the due date, every other status as stored.
+    condition, extra = reported_status_filter(status, alias="si")
+    where.append(condition)
+    params |= extra
   result = await attempt(
-    ctx.session, f"SELECT si.*, {_SUPPLIER_SUMMARY} FROM supplier_invoices si WHERE {' AND '.join(where)} ORDER BY si.due_date ASC", params
+    ctx.session, f"SELECT si.*, {_SUPPLIER_SUMMARY} FROM supplier_invoices si WHERE {' AND '.join(where)} ORDER BY si.due_date ASC, si.id ASC", params
   )
   if result.error is not None:
     ctx.log.error("supplier_invoice list failed", error=str(result.error.orig))
     return error_response(result.error, ctx.log, request_id=ctx.request_id)
-  return JSONResponse({"data": [pg_row(r) for r in result.rows]})
+
+  # Each unsettled invoice carries the payment instruction that already covers it (crm#1243) and whether the attest policy
+  # holds it back from payment.
+  waits_for_attest = await read_attest_hold(ctx.session, ctx.company_id)
+  unsettled = [str(r["id"]) for r in result.rows if r["status"] not in SETTLED_SUPPLIER_INVOICE_STATUSES]
+  try:
+    async with ctx.session.begin_nested():
+      open_payments = await load_open_payment_instructions(ctx.session, ctx.company_id, unsettled)
+  except DBAPIError as error:
+    ctx.log.error("supplier_invoice list failed", error=str(error.orig))  # noqa: TRY400 -- the TS logged the error object, no stack
+    return error_response(error, ctx.log, request_id=ctx.request_id)
+  data = [
+    {
+      **pg_row(r),
+      "open_payment": open_payments.get(str(r["id"])),
+      "waits_for_attest": r["status"] not in SETTLED_SUPPLIER_INVOICE_STATUSES and waits_for_attest(invoice_facts(r)),
+    }
+    for r in result.rows
+  ]
+  if status == "to_pay":
+    data = [r for r in data if is_to_pay_in_list(r)]
+  return JSONResponse({"data": data})
 
 
 @router.post("/supplier-invoices", summary="Register a supplier invoice", response_model=None)
@@ -132,88 +164,40 @@ async def get_supplier_invoice(request: Request, ctx: RouteContext, invoice_id: 
       {"id": str(invoice["credited_invoice_id"]), "c": ctx.company_id},
     )
     credited_original = pg_row(original.first) if original.first is not None else None
-  return JSONResponse({"data": {**invoice, "credited_original": credited_original}})
+
+  # The payment rows that are a plain link to an existing verifikat, the kind "Koppla bort" takes back. A hint for the
+  # page: the unlink decides.
+  unlinkable = set(await unlinkable_payment_ids(ctx.session, ctx.company_id, invoice, invoice["payments"]))
+  payments = [{**p, "can_unlink_voucher": True} if str(p["id"]) in unlinkable else p for p in invoice["payments"]]
+
+  # A credited invoice's underlag can be registered again: the page starts from the inbox item it came from, while that
+  # item still names this invoice. A hint: the conversion decides.
+  register_again_item_id: str | None = None
+  if releases_its_underlag(invoice) and await releases_its_underlag_now(ctx.session, ctx.company_id, invoice):
+    item = await attempt(
+      ctx.session,
+      "SELECT id FROM invoice_inbox_items WHERE company_id = :c AND created_supplier_invoice_id = CAST(:id AS uuid) LIMIT 1",
+      {"c": ctx.company_id, "id": invoice_id},
+    )
+    register_again_item_id = str(item.first["id"]) if item.first is not None else None
+  return JSONResponse(
+    {"data": {**invoice, "payments": payments, "credited_original": credited_original, "register_again_inbox_item_id": register_again_item_id}}
+  )
 
 
 @router.put("/supplier-invoices/{invoice_id}", summary="Update a supplier invoice", response_model=None)
 @with_route_context("supplier_invoice.update", require_write=True)
 async def update_supplier_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
-  """Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;
-  the two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted
-  (#1230)."""
-  found = await attempt(
-    ctx.session,
-    """SELECT status, due_date, remaining_amount, is_credit_note, approved_at, invoice_date, supplier_invoice_number, registration_journal_entry_id
-         FROM supplier_invoices WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c""",
-    {"id": invoice_id, "c": ctx.company_id},
-  )
-  if found.first is None:
-    return JSONResponse({"error": "Not found"}, status_code=404)
-  existing = pg_row(found.first)
-
-  if not is_unsettled_supplier_invoice_status(existing["status"]):
-    return error_response_from_code("SI_EDIT_INVALID_STATUS", ctx.log, request_id=ctx.request_id, details={"currentStatus": existing["status"]})
-
+  """Edit the header of an unsettled supplier invoice; the rules are update_header.py's."""
   try:
     body: dict[str, Any] = zod_output(await validate_body(request, UpdateSupplierInvoiceSchema))
   except ValidationFailed as failed:
     return failed.response
-
-  locked_fields = find_locked_verifikat_fields(body, existing)
-  if locked_fields:
-    return error_response_from_code(
-      "SI_EDIT_VERIFIKAT_LOCKED",
-      ctx.log,
-      request_id=ctx.request_id,
-      details={"fields": locked_fields, "journalEntryId": existing["registration_journal_entry_id"]},
-    )
-
-  # Unbooked, but the update moves a verifikat-critical field: the write stays conditional on the invoice being
-  # unbooked.
-  moves_verifikat_fields = len(find_changed_verifikat_fields(body, existing)) > 0
-
-  # Keep the overdue label in step with the due date this update lands on.
-  resting_status = resolve_unsettled_status(
-    {
-      "due_date": body.get("due_date") or existing["due_date"],
-      "remaining_amount": existing["remaining_amount"],
-      "is_credit_note": existing.get("is_credit_note"),
-      "approved_at": existing.get("approved_at"),
-    },
-    get_swedish_local_date(),
-  )
-  rewrites_status = resting_status != existing["status"]
-
-  values = {k: (str(v) if k.endswith("_date") and v is not None and v != "" else v) for k, v in body.items()}
-  if rewrites_status:
-    values["status"] = resting_status
-  where = "id = CAST(:id AS uuid) AND company_id = :c"
-  params: dict[str, Any] = {"id": invoice_id, "c": ctx.company_id}
-  if moves_verifikat_fields:
-    # A registration entry posted between the lock check and this write turns into zero matched rows.
-    where += " AND registration_journal_entry_id IS NULL"
-  if rewrites_status:
-    # Compare-and-swap on the three inputs the status was derived from.
-    where += " AND status = :prev_status AND due_date = CAST(CAST(:prev_due AS text) AS date)"
-    params["prev_status"] = existing["status"]
-    params["prev_due"] = existing["due_date"]
-    if existing.get("approved_at"):
-      where += " AND approved_at = CAST(CAST(:prev_approved AS text) AS timestamptz)"
-      params["prev_approved"] = existing["approved_at"]
-    else:
-      where += " AND approved_at IS NULL"
-
-  updated = await update_rows(ctx.session, "supplier_invoices", values, where, params)
-  if updated.error is not None:
-    return JSONResponse({"error": get_error_message(updated.error)}, status_code=500)
-  if updated.first is None:
-    return error_response_from_code(
-      "SI_EDIT_CONFLICT",
-      ctx.log,
-      request_id=ctx.request_id,
-      details={"expectedStatus": existing["status"], "expectedDueDate": existing["due_date"]},
-    )
-  return JSONResponse({"data": pg_row(updated.first)})
+  patch = {key: str(value) if isinstance(value, dt.date) else value for key, value in body.items()}
+  outcome = await update_supplier_invoice_header(operation_context(ctx), invoice_id, patch)
+  if not outcome.ok:
+    return agent.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return JSONResponse({"data": pg_value(outcome.data)})
 
 
 @router.delete("/supplier-invoices/{invoice_id}", summary="Delete an unbooked supplier invoice", response_model=None)
