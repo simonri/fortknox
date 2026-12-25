@@ -15,9 +15,11 @@ from typing import Any
 
 import api
 import pytest
+from api.companies.scoping import CrossTenantWriteError, company_scope
 from api.models.sql import read_statements
-from api.tests.fixtures.pg import as_user, seed_company
-from sqlalchemy import text
+from api.models.tax import SkattekontoRule
+from api.tests.fixtures.pg import Seeded, as_user, refused, seed_company
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -152,3 +154,41 @@ class TestSlutligSkatt:
   async def test_is_idempotent_a_replay_adds_no_second_rule(self, session: AsyncSession) -> None:
     await replay(session, "slutlig_skatt")
     assert await seeds(session, "count(*)", "pattern = 'slutlig skatt'") == [(1,)]
+
+
+class TestTenancy:
+  """The four policies: a company's own rules are its own, and the system seeds are nobody's to change."""
+
+  COMPANY_RULE = text("INSERT INTO skattekonto_rules (company_id, priority, pattern, counter_account) VALUES (:c, 1, 'egen regel', '6991')")
+
+  async def _two_companies_with_a_rule(self, session: AsyncSession) -> tuple[Seeded, Seeded]:
+    a, b = await seed_company(session), await seed_company(session)
+    for seeded in (a, b):
+      await session.execute(self.COMPANY_RULE, {"c": seeded.company_id})
+    return a, b
+
+  async def test_a_member_reads_their_companys_rules_not_another_companys(self, session: AsyncSession) -> None:
+    a, _ = await self._two_companies_with_a_rule(session)
+    async with company_scope(session, a.user_id, a.company_id):
+      assert (await session.execute(select(SkattekontoRule.company_id))).scalars().all() == [a.company_id]
+
+  async def test_a_member_writes_a_rule_for_their_own_company_only(self, session: AsyncSession) -> None:
+    a, b = await seed_company(session), await seed_company(session)
+    async with company_scope(session, a.user_id, a.company_id):
+      await session.execute(self.COMPANY_RULE, {"c": a.company_id})
+      async with refused(session, "row-level security"):
+        await session.execute(self.COMPANY_RULE, {"c": b.company_id})
+      with pytest.raises(CrossTenantWriteError):
+        async with session.begin_nested():
+          session.add(SkattekontoRule(company_id=None, priority=1, pattern="systemregel", counter_account="6991"))
+
+  async def test_an_update_or_delete_leaves_other_companies_rules_and_the_system_seeds(self, session: AsyncSession) -> None:
+    a, b = await self._two_companies_with_a_rule(session)
+    others = text("SELECT id, active FROM skattekonto_rules WHERE company_id IS DISTINCT FROM :a ORDER BY id")
+    before = (await session.execute(others, {"a": a.company_id})).all()
+    assert len(before) > 1
+    async with company_scope(session, a.user_id, a.company_id):
+      for statement in (update(SkattekontoRule).values(active=False), delete(SkattekontoRule)):
+        changed = await session.execute(statement.execution_options(synchronize_session=False))
+        assert changed.rowcount == 1  # type: ignore[attr-defined]
+    assert (await session.execute(others, {"a": a.company_id})).all() == before

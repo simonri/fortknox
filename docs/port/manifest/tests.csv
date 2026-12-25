@@ -1807,7 +1807,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,s
 src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,skatteverket,8,103,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
 src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,todo,
@@ -1832,7 +1832,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-sync-repeated-key.test
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-takeover.test.ts,test,skatteverket,10,349,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.ts,test,skatteverket,7,151,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,test,skatteverket,6,190,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,pg_test,tax,8,200,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,pg_test,tax,8,200,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
 src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,skatteverket,0,17,todo,
 src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,skatteverket,3,113,todo,
 src/extensions/general/skatteverket/__tests__/status-route.test.ts,test,skatteverket,10,180,todo,
