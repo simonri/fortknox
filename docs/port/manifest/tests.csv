@@ -241,7 +241,7 @@ src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,tenancy,9,14
 src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,done,"cases 6/6: the 401 in services/api/src/api/tests/invoicing/test_collections_routes.py TestTheDoor, the others over the real library in services/api/src/api/tests/invoicing/test_collections_availability.py TestTheRoute"
-src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,done,"cases 2/4: 401 and the bad query (TestTheDoor, TestCandidates); the gate and the list are asserted over patched stubs only. 2 owed by invoicing.api.16, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,done,"cases 4/4: 401 and the bad query in test_collections_routes.py, the gate and the list over the real library in test_collections_candidates.py TestTheRoute"
 src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
 src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 11/16 (TestTheDoor, TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments; the booking services were mocked in the TS too); the 5 over the real settlements-view.ts are owed by invoicing.api.19, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's start time and that it answers the summary, over a patched stub. 2 owed by invoicing.api.20, FOLLOWUPS.md ""route scenarios owed"""
@@ -427,7 +427,7 @@ src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,test,
 src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,test,invoicing,10,192,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 10/10
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,251,done,delta b0b481b9d..f55bc8614: +8/-2; cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
 src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,invoicing,6,129,done,cases 6/6 (test_cancel_route.py)
-src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,done,"cases 5/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee; the rest asserts the route's half over patched stubs. 11 owed: 5 by invoicing.api.16, 3 by .17, 3 by .18, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,done,"cases 10/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee; the 503, the paywall, the handover, the changed amount and the actions over the real library in test_collections_case_actions.py TestTheRoutes. 6 owed: 3 by invoicing.api.17, 3 by .18, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,done,"cases 3/5: 401, 400 and the viewer (TestTheDoor); TestForwards asserts the route's half over patched stubs. 2 owed by invoicing.api.18, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,done,"cases 5/5: 401, 400 and the viewer in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the 404 and the dismissal over the real library in services/api/src/api/tests/invoicing/test_collections_bank_sweep.py TestTheRoute, the dismissal waiting on needs_stub load_invoice_case (invoicing.api.18)"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,30,810,done,delta b0b481b9d..f55bc8614: +345/-10; cases 33/33 (test_convert_route.py)
@@ -2706,16 +2706,16 @@ src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,test,invoicing,
 src/lib/collections/__tests__/autopilot.test.ts,test,invoicing,28,462,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py; cases 28/28
 src/lib/collections/__tests__/availability.test.ts,test,invoicing,9,115,done,services/api/src/api/tests/invoicing/test_collections_availability.py; cases 9/9
 src/lib/collections/__tests__/bank-check.test.ts,test,invoicing,15,210,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py; cases 15/15
-src/lib/collections/__tests__/bank-sweep.test.ts,test,invoicing,12,248,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12; the resume case waits on needs_stub api.invoices.collections_case_actions.run_case_action (invoicing.api.16 part 2)
-src/lib/collections/__tests__/batch-commit.test.ts,test,invoicing,16,270,todo,
+src/lib/collections/__tests__/bank-sweep.test.ts,test,invoicing,12,248,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12
+src/lib/collections/__tests__/batch-commit.test.ts,test,invoicing,16,270,done,"services/api/src/api/tests/invoicing/test_collections_batch_commit.py; cases 16/16; the RFC 4122 example is uuid.uuid5, so the derived id is pinned to the TS value instead"
 src/lib/collections/__tests__/batch-dialog.test.ts,test,invoicing,17,254,done,apps/web/src/lib/collections/batch-dialog.test.ts; cases 17/17
-src/lib/collections/__tests__/batch-fixtures.ts,test,invoicing,0,68,todo,
-src/lib/collections/__tests__/batch-removals.test.ts,test,invoicing,3,47,todo,
+src/lib/collections/__tests__/batch-fixtures.ts,test,invoicing,0,68,done,services/api/src/api/tests/invoicing/collections_world.py; 0 cases
+src/lib/collections/__tests__/batch-removals.test.ts,test,invoicing,3,47,done,services/api/src/api/tests/invoicing/test_collections_batch.py TestLoadBatchRemovals; cases 3/3
 src/lib/collections/__tests__/batch-run-row.test.ts,test,invoicing,8,76,done,apps/web/src/lib/collections/batch-run-row.test.ts; cases 8/8
-src/lib/collections/__tests__/batch.test.ts,test,invoicing,7,85,todo,
+src/lib/collections/__tests__/batch.test.ts,test,invoicing,7,85,done,services/api/src/api/tests/invoicing/test_collections_batch.py; cases 7/7
 src/lib/collections/__tests__/bulk-handover.test.ts,test,invoicing,16,146,done,apps/web/src/lib/collections/bulk-handover.test.ts; cases 16/16
-src/lib/collections/__tests__/candidates.test.ts,test,invoicing,3,62,todo,
-src/lib/collections/__tests__/case-actions.test.ts,test,invoicing,15,358,todo,
+src/lib/collections/__tests__/candidates.test.ts,test,invoicing,3,62,done,services/api/src/api/tests/invoicing/test_collections_candidates.py; cases 3/3
+src/lib/collections/__tests__/case-actions.test.ts,test,invoicing,15,358,done,services/api/src/api/tests/invoicing/test_collections_case_actions.py; cases 15/15
 src/lib/collections/__tests__/case-card-compact.test.ts,test,invoicing,11,75,todo,
 src/lib/collections/__tests__/case-card.test.ts,test,invoicing,26,232,todo,
 src/lib/collections/__tests__/case-document.test.ts,test,invoicing,5,103,todo,
@@ -5124,7 +5124,7 @@ tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/a
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 1 needs_stub (agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
 tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,done,"services/api/src/api/tests/integrity/test_pg_collection_daily_batch.py; cases 13/13, 5 needs_stub (agent.api.15), the grants half of one case dropped"
-tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25, 9 needs_stub (invoicing.api.18, agent.api.13) plus the Att göra half of the members case, the grants half dropped"
+tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25, 7 needs_stub (invoicing.api.18, agent.api.13) plus the Att göra half of the members case, the grants half dropped"
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,platform,3,107,done,"services/api/src/api/tests/integrity/test_pg_collection_settlement_resolution.py; cases 2/3, 1 dropped (grants)"
 tests/pg/collection-settlements.pg.test.ts,pg_test,platform,16,481,done,"services/api/src/api/tests/integrity/test_pg_collection_settlements.py; cases 16/16, the grants half of one case dropped"
 tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7, 4 needs_stub (invoicing.api.19), 1 dropped (grants)"

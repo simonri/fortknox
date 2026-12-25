@@ -1551,7 +1551,7 @@ stubs,api.worker.cron_placeholders.invoices_collections_sync,done,"actor invoice
 files,src/app/api/collections/availability/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 tests,src/app/api/collections/availability/__tests__/route.test.ts,done,"cases 6/6: the 401 in services/api/src/api/tests/invoicing/test_collections_routes.py TestTheDoor, the others over the real library in services/api/src/api/tests/invoicing/test_collections_availability.py TestTheRoute"
 files,src/app/api/collections/candidates/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
-tests,src/app/api/collections/candidates/__tests__/route.test.ts,done,"cases 2/4: 401 and the bad query (TestTheDoor, TestCandidates); the gate and the list are asserted over patched stubs only. 2 owed by invoicing.api.16, FOLLOWUPS.md ""route scenarios owed"""
+tests,src/app/api/collections/candidates/__tests__/route.test.ts,done,"cases 4/4: 401 and the bad query in test_collections_routes.py, the gate and the list over the real library in test_collections_candidates.py TestTheRoute"
 files,src/app/api/collections/settlements/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 tests,src/app/api/collections/settlements/__tests__/route.test.ts,done,"cases 11/16 (TestTheDoor, TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments; the booking services were mocked in the TS too); the 5 over the real settlements-view.ts are owed by invoicing.api.19, FOLLOWUPS.md ""route scenarios owed"""
 files,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
@@ -1559,7 +1559,7 @@ tests,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,cases 2/3
 files,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 tests,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's start time and that it answers the summary, over a patched stub. 2 owed by invoicing.api.20, FOLLOWUPS.md ""route scenarios owed"""
 files,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
-tests,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,"cases 5/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee; the rest asserts the route's half over patched stubs. 11 owed: 5 by invoicing.api.16, 3 by .17, 3 by .18, FOLLOWUPS.md ""route scenarios owed"""
+tests,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,"cases 10/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee; the 503, the paywall, the handover, the changed amount and the actions over the real library in test_collections_case_actions.py TestTheRoutes. 6 owed: 3 by invoicing.api.17, 3 by .18, FOLLOWUPS.md ""route scenarios owed"""
 files,src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
 tests,src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,done,"cases 3/5: 401, 400 and the viewer (TestTheDoor); TestForwards asserts the route's half over patched stubs. 2 owed by invoicing.api.18, FOLLOWUPS.md ""route scenarios owed"""
 files,src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
@@ -1630,8 +1630,8 @@ tests,src/lib/collections/__tests__/settlement-samples.ts,done,"recorded from No
 chunks,invoicing.api.15,done,
 files,src/lib/collections/__tests__/availability.test.ts,done,services/api/src/api/tests/invoicing/test_collections_availability.py
 files,src/lib/collections/__tests__/autopilot.test.ts,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py
-files,src/lib/collections/__tests__/candidates.test.ts,todo,"with it, 2 cases of src/app/api/collections/candidates/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
-files,src/lib/collections/__tests__/case-actions.test.ts,todo,"with it, 5 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+files,src/lib/collections/__tests__/candidates.test.ts,done,services/api/src/api/tests/invoicing/test_collections_candidates.py; cases 3/3
+files,src/lib/collections/__tests__/case-actions.test.ts,done,services/api/src/api/tests/invoicing/test_collections_case_actions.py; cases 15/15
 files,src/lib/collections/__tests__/bank-sweep.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py
 files,src/lib/collections/__tests__/case-readout.test.ts,todo,"with it, 3 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 files,src/lib/collections/__tests__/invoice-collection.test.ts,todo,"with it, 3 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
@@ -1648,7 +1648,7 @@ tests,src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,done,serv
 tests,src/lib/collections/__tests__/availability.test.ts,done,services/api/src/api/tests/invoicing/test_collections_availability.py; cases 9/9
 files,src/lib/collections/__tests__/bank-check.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py
 tests,src/lib/collections/__tests__/bank-check.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py; cases 15/15
-tests,src/lib/collections/__tests__/bank-sweep.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12; the resume case waits on needs_stub api.invoices.collections_case_actions.run_case_action (invoicing.api.16 part 2)
+tests,src/lib/collections/__tests__/bank-sweep.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12
 files,src/lib/collections/case.ts,done,"services/api/src/api/invoices/collections_case.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/connection.ts,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/catalogue.ts,done,"services/api/src/api/invoices/collections_catalogue.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
@@ -1658,10 +1658,10 @@ files,src/lib/collections/personal-number.ts,done,"services/api/src/api/invoices
 files,src/lib/collections/collected-payment-record.ts,done,"services/api/src/api/invoices/collections_collected_payment_record.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/readiness.ts,done,"services/api/src/api/invoices/collections_readiness.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/service-deps.ts,done,"services/api/src/api/invoices/collections_service_deps.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
-files,src/lib/collections/candidates.ts,todo,ported in full with autopilot.ts (services/api/src/api/invoices/collections_candidates.py) by invoicing.api.16 part 1; part 2 ports its test and closes the row
-files,src/lib/collections/batch.ts,todo,in part (services/api/src/api/invoices/collections_batch.py: the operation type and the item types) by invoicing.api.16 part 1
-files,src/lib/collections/case-actions.ts,todo,in part (services/api/src/api/invoices/collections_case_actions.py: the ledger remaining and the escalation check) by invoicing.api.16 part 1
-files,src/lib/collections/errors.ts,todo,in part (services/api/src/api/invoices/collections_errors.py: the codes the ported library answers) by invoicing.api.16 part 1
+files,src/lib/collections/candidates.ts,done,services/api/src/api/invoices/collections_candidates.py
+files,src/lib/collections/batch.ts,done,"services/api/src/api/invoices/collections_batch.py; web copy apps/web/src/lib/collections/batch.ts (types, the confirmation word)"
+files,src/lib/collections/case-actions.ts,done,services/api/src/api/invoices/collections_case_actions.py
+files,src/lib/collections/errors.ts,done,"services/api/src/api/invoices/collections_errors.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 env,COLLECTIONS_ENABLED,done,"FORTKNOX_COLLECTIONS_ENABLED (api.settings, api.invoices.collections_flags)"
 env,COLLECTIONS_PILOT_COMPANIES,done,"FORTKNOX_COLLECTIONS_PILOT_COMPANIES (api.settings, api.invoices.collections_flags)"
 env,COLLECTIONS_LADDER_ENABLED,done,"FORTKNOX_COLLECTIONS_LADDER_ENABLED (api.settings, api.invoices.collections_flags)"
@@ -1679,3 +1679,33 @@ tests,src/lib/collections/__tests__/batch-dialog.test.ts,done,apps/web/src/lib/c
 tests,src/lib/collections/__tests__/batch-run-row.test.ts,done,apps/web/src/lib/collections/batch-run-row.test.ts; cases 8/8
 tests,src/lib/collections/__tests__/bulk-handover.test.ts,done,apps/web/src/lib/collections/bulk-handover.test.ts; cases 16/16
 stubs,web:apps/web/src/lib/collections/bulk-handover.ts,done,ported by invoicing.api.16
+files,src/lib/collections/batch-commit.ts,done,services/api/src/api/invoices/collections_batch_commit.py
+files,src/lib/collections/batch-removals.ts,done,services/api/src/api/invoices/collections_batch_removals.py
+files,src/lib/collections/open-case.ts,done,"services/api/src/api/invoices/collections_open_case.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/case-document.ts,done,"services/api/src/api/invoices/collections_case_document.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/case-routes.ts,done,"services/api/src/api/invoices/collections_case_routes.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/responses.ts,done,"services/api/src/api/invoices/collections_responses.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/settings-routes.ts,todo,in part by invoicing.api.16: collectionsRouteGate (services/api/src/api/invoices/collections.py) and routeActor (services/api/src/api/invoices/collections_case_routes.py)
+files,src/lib/collections/stages.ts,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
+files,src/lib/collections/forwarding.ts,todo,in part by invoicing.api.16 (services/api/src/api/invoices/collection_forwarding.py: seedForwardsAtRegistration)
+files,src/lib/collections/invoice-collection.ts,todo,in part by invoicing.api.16 (apps/web/src/lib/collections/invoice-collection.ts: the view types)
+files,src/lib/collections/__tests__/batch-commit.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_batch_commit.py; cases 16/16; the RFC 4122 example is uuid.uuid5, so the derived id is pinned to the TS value instead"
+tests,src/lib/collections/__tests__/batch-commit.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_batch_commit.py; cases 16/16; the RFC 4122 example is uuid.uuid5, so the derived id is pinned to the TS value instead"
+files,src/lib/collections/__tests__/batch-fixtures.ts,done,services/api/src/api/tests/invoicing/collections_world.py; 0 cases
+tests,src/lib/collections/__tests__/batch-fixtures.ts,done,services/api/src/api/tests/invoicing/collections_world.py; 0 cases
+files,src/lib/collections/__tests__/batch-removals.test.ts,done,services/api/src/api/tests/invoicing/test_collections_batch.py TestLoadBatchRemovals; cases 3/3
+tests,src/lib/collections/__tests__/batch-removals.test.ts,done,services/api/src/api/tests/invoicing/test_collections_batch.py TestLoadBatchRemovals; cases 3/3
+files,src/lib/collections/__tests__/batch.test.ts,done,services/api/src/api/tests/invoicing/test_collections_batch.py; cases 7/7
+tests,src/lib/collections/__tests__/batch.test.ts,done,services/api/src/api/tests/invoicing/test_collections_batch.py; cases 7/7
+tests,src/lib/collections/__tests__/candidates.test.ts,done,services/api/src/api/tests/invoicing/test_collections_candidates.py; cases 3/3
+tests,src/lib/collections/__tests__/case-actions.test.ts,done,services/api/src/api/tests/invoicing/test_collections_case_actions.py; cases 15/15
+files,src/lib/collections/__tests__/batch-dialog.test.ts,done,apps/web/src/lib/collections/batch-dialog.test.ts; cases 17/17
+files,src/lib/collections/__tests__/batch-run-row.test.ts,done,apps/web/src/lib/collections/batch-run-row.test.ts; cases 8/8
+files,src/lib/collections/__tests__/bulk-handover.test.ts,done,apps/web/src/lib/collections/bulk-handover.test.ts; cases 16/16
+stubs,api.invoices.collections_case_actions.hand_over_invoice,done,ported by invoicing.api.16
+stubs,api.invoices.collections_case_actions.run_case_action,done,ported by invoicing.api.16
+stubs,api.invoices.collections_case_routes.web_case_service_deps,done,ported by invoicing.api.16
+stubs,api.invoices.collections_case_routes.case_refusal_response,done,ported by invoicing.api.16
+stubs,api.invoices.collections.collections_route_gate,done,ported by invoicing.api.16
+chunks,invoicing.api.16,done,
+stubs,api.invoices.collection_forwarding.seed_collection_forwards,done,ported by invoicing.api.16

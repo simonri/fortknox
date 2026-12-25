@@ -1302,12 +1302,12 @@ api.invoices.collections_settlements_view.choose_settlement_line_accounts,invoic
 api.invoices.collected_payments.book_collected_payment,invoicing,invoicing.api.15,src/lib/collections/collected-payments.ts:bookCollectedPayment (invoicing.api.17),todo,
 api.invoices.collections_rebook.rebook_collected_payment,invoicing,invoicing.api.15,src/lib/collections/rebook.ts:rebookCollectedPayment (invoicing.api.19),todo,
 api.invoices.collections_candidates.list_collection_candidates,invoicing,invoicing.api.15,src/lib/collections/candidates.ts:listCollectionCandidates (invoicing.api.16),done,ported by invoicing.api.16
-api.invoices.collections_case_actions.hand_over_invoice,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:handOverInvoice (invoicing.api.16),todo,
-api.invoices.collections_case_actions.run_case_action,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:runCaseAction (invoicing.api.16),todo,
+api.invoices.collections_case_actions.hand_over_invoice,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:handOverInvoice (invoicing.api.16),done,ported by invoicing.api.16
+api.invoices.collections_case_actions.run_case_action,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:runCaseAction (invoicing.api.16),done,ported by invoicing.api.16
 api.invoices.collections_case.load_case_events,invoicing,invoicing.api.15,src/lib/collections/case.ts:loadCaseEvents (invoicing.api.17),todo,
 api.invoices.collections_case.case_view,invoicing,invoicing.api.15,src/lib/collections/case.ts:caseView (invoicing.api.17),todo,
-api.invoices.collections_case_routes.web_case_service_deps,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:webCaseServiceDeps (invoicing.api.17),todo,
-api.invoices.collections_case_routes.case_refusal_response,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:caseRefusalResponse (invoicing.api.17),todo,
+api.invoices.collections_case_routes.web_case_service_deps,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:webCaseServiceDeps (invoicing.api.17),done,ported by invoicing.api.16
+api.invoices.collections_case_routes.case_refusal_response,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:caseRefusalResponse (invoicing.api.17),done,ported by invoicing.api.16
 api.invoices.invoice_collection.load_invoice_case,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceCase (invoicing.api.18),todo,
 api.invoices.invoice_collection.load_invoice_readiness,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceReadiness (invoicing.api.18),todo,
 api.invoices.invoice_collection.load_case_escalation_check,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadCaseEscalationCheck (invoicing.api.18),todo,
@@ -1869,7 +1869,7 @@ api.bookkeeping.invoice_cash_partial_lines.build_invoice_cash_partial_lines,book
 api.agent.pending_operation_items.remove_collection_batch_items,agent,platform.tests.05,supabase/migrations/20261027130000_invoicer_company_role.sql:remove_collection_batch_items (python_service; called by src/app/api/pending-operations/[id]/items/route.ts),todo,
 api.invoices.collection_forwarding.claim_collection_forwards,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:claim_collection_forwards (python_service; called by src/lib/collections/forwarding.ts),todo,
 api.invoices.collection_forwarding.finish_collection_forward,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:finish_collection_forward (python_service; called by src/lib/collections/forwarding.ts),todo,
-api.invoices.collection_forwarding.seed_collection_forwards,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:seed_collection_forwards (python_service; called by src/lib/collections/forwarding.ts),todo,
+api.invoices.collection_forwarding.seed_collection_forwards,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:seed_collection_forwards (python_service; called by src/lib/collections/forwarding.ts),done,ported by invoicing.api.16
 api.invoices.collections_rebook.collections_rebook_release,invoicing,platform.tests.06,supabase/migrations/20261021120200_collections_rebook.sql:collections_rebook_release (python_service; called by src/lib/collections/rebook.ts),todo,
 api.bookkeeping.contract_revenue.commit_contract_revenue,bookkeeping,platform.tests.06,supabase/migrations/20261108174501_contract_revenue_bookings.sql:commit_contract_revenue (python_service; called by src/lib/bookkeeping/engine.ts commitContractRevenue),done,ported: services/api/src/api/bookkeeping/contract_revenue.py
 api.bookkeeping.contract_revenue.contract_revenue_register_balances,bookkeeping,platform.tests.06,supabase/migrations/20261108174501_contract_revenue_bookings.sql:contract_revenue_register_balances (python_service; called by src/lib/bokslut/pagaende-arbeten/posting.ts),done,ported: services/api/src/api/bookkeeping/contract_revenue.py

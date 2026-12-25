@@ -1,6 +1,7 @@
 """Ports of src/app/api/invoices/[id]/collection/{,forwards,possible-payments}/__tests__/route.test.ts. The TS ran them over an
-in-memory database with the real collections library; that library is invoicing.api.16-18, so here the routes run over its
-stubs, patched, on real invoices. The cases whose expected values the library decides are owed by its chunks: docs/port/FOLLOWUPS.md
+in-memory database with the real collections library; here the routes run over it patched, on real
+invoices. The cases whose expected values the library decides run over the real one (test_collections_case_actions.py TestTheRoutes),
+or are still owed by its chunks (invoicing.api.17 and .18): docs/port/FOLLOWUPS.md
 "route scenarios owed" names them."""
 
 from datetime import UTC, date, datetime, timedelta

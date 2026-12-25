@@ -21,9 +21,8 @@ from api.invoices.collections_bank_sweep import (
   sweep_upkeep,
 )
 from api.invoices.collections_case_actions import run_case_action
-from api.invoices.collections_service_deps import CollectionsActor, CollectionsServiceDeps
 from api.models.user import User
-from api.tests.invoicing.collections_world import ENV_ON, INVOICE_NUMBER, CaseWorld, create_case_world, retryable_error
+from api.tests.invoicing.collections_world import INVOICE_NUMBER, CaseWorld, create_case_world, retryable_error
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -184,20 +183,9 @@ class TestAnsweringAPossiblePayment:
     assert [e["label"] for e in await world.events("possible_payment")] == ["paused", "dismissed"]
     assert await dismiss(world.invoice) == {"ok": False, "code": "COLLECTION_POSSIBLE_PAYMENT_NOT_ACTIONABLE"}
 
-  @pytest.mark.needs_stub("api.invoices.collections_case_actions.run_case_action")
   async def test_ends_the_automatic_pause_when_a_person_resumes_the_case(self, world: CaseWorld, case_id: str, paid_row: str) -> None:
     assert "resume" in (await world.case(case_id))["actions"]
-    deps = CollectionsServiceDeps(
-      session=world.session,
-      company_id=str(world.company),
-      actor=CollectionsActor(user_id=str(world.user), name="Ada Admin"),
-      channel="web",
-      facts=world.facts(),
-      env=ENV_ON,
-      now=lambda: world.now,
-      adapter_for=lambda _route: world.adapter,
-    )
-    assert (await run_case_action(deps, {"invoiceId": world.invoice, "action": "resume"}))["ok"] is True
+    assert (await run_case_action(world.deps(), {"invoiceId": world.invoice, "action": "resume"}))["ok"] is True
     case = await world.case(case_id)
     assert (case["paused_by_sweep"], case["pause_reason"]) == (False, None)
 

@@ -2,30 +2,35 @@
 in the migrated database: a company with an active fake collections connection, one overdue delivered business invoice, a fresh bank
 and the fake provider on an injectable clock."""
 
-import copy
+import base64
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import pytest
 from api.agent import daily_batch_staging
 from api.agent import service as agent_service
-from api.invoices.collections_adapters.fake import FakeCollectionsAdapter, FakeCollectionsStore
+from api.invoices import collections_open_case
+from api.invoices.collections_adapters.fake import CaseHandle, FakeCollectionsAdapter, FakeCollectionsStore, encode_fake_case_ref
 from api.invoices.collections_autopilot import gather_daily_batch, stage_daily_batch
 from api.invoices.collections_bank_sweep import SweepDeps
 from api.invoices.collections_case import apply_case_snapshot, load_open_case_for_invoice
+from api.invoices.collections_case_document import HandoverDocument
 from api.invoices.collections_connection import load_live_connection
 from api.invoices.collections_errors import CollectionsError
 from api.invoices.collections_flags import CollectionsEnv, CollectionsGateFacts
+from api.invoices.collections_open_case import open_collection_case
 from api.invoices.collections_port import Answer, CollectionsCallContext, Input
 from api.invoices.collections_rows import Row, insert_row, read_row, read_rows
+from api.invoices.collections_service_deps import CollectionsActor, CollectionsServiceDeps
 from api.models.platform import CollectionCase
 from api.tests.fixtures.pg import insert_cash_account, insert_transaction
-from api.tests.invoicing.collections_fakes import CONNECT_FIXTURES
 from api.tests.invoicing.conftest import insert_customer, insert_document, insert_invoice
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
@@ -37,6 +42,7 @@ INVOICE_NUMBER = "20261042"
 CUSTOMER_NAME = "Kundbolaget Norr AB"
 
 ENV_ON: CollectionsEnv = {"enabled": True, "pilot": "*", "ladderEnabled": False, "deliveryEnabled": False, "fakeAdapterRequested": False}
+ENV_OFF: CollectionsEnv = {**ENV_ON, "enabled": False}
 LADDER_ENV: CollectionsEnv = {**ENV_ON, "ladderEnabled": True}
 
 
@@ -44,16 +50,39 @@ def retryable_error(code: str = "CONNECTOR_UNREACHABLE") -> CollectionsError:
   return CollectionsError("Connector openCase: could not reach the service", code=code, retryable=True)
 
 
+def refused_error(code: str = "CONNECTOR_COLLECTIONS_DEBTOR_INVALID") -> CollectionsError:
+  return CollectionsError("Connector openCase failed", code=code, retryable=False, status=422)
+
+
+_PDF = b"%PDF-1.4 handover test document"
+TEST_DOCUMENT = HandoverDocument(
+  document_id="99999999-9999-4999-8999-999999999999",
+  filename="Faktura 20261042.pdf",
+  sha256=hashlib.sha256(_PDF).hexdigest(),
+  base64=base64.b64encode(_PDF).decode(),
+)
+
+
+async def handover_document(*_: Any, **__: Any) -> HandoverDocument:
+  return TEST_DOCUMENT
+
+
 class RecordingAdapter(FakeCollectionsAdapter):
-  """The fake provider, with the calls it received and what its next case actions fail with."""
+  """The fake provider, with the calls it received and what its next handovers and case actions fail with."""
 
   def __init__(self, world: "CaseWorld") -> None:
     super().__init__(now=lambda: world.now, minute_ms=MINUTE_MS, store=FakeCollectionsStore())
     self.calls: list[tuple[str, Input]] = []
     self.failures: list[Exception] = []
+    self.open_failures: list[Exception] = []
+
+  def sent(self, operation: str) -> list[Input]:
+    return [request for name, request in self.calls if name == operation]
 
   async def open_case(self, ctx: CollectionsCallContext, request: Input) -> Answer:
     self.calls.append(("open_case", request))
+    if self.open_failures:
+      raise self.open_failures.pop(0)
     return await super().open_case(ctx, request)
 
   async def case_action(self, ctx: CollectionsCallContext, request: Input) -> Answer:
@@ -95,6 +124,11 @@ class CaseWorld:
     assert row is not None
     return row
 
+  async def invoice_status(self) -> str:
+    row = await read_row(self.session, "SELECT status FROM invoices WHERE id = CAST(:i AS uuid)", i=self.invoice)
+    assert row is not None
+    return str(row["status"])
+
   async def hits(self) -> list[Row]:
     return await read_rows(self.session, "SELECT * FROM collection_sweep_hits WHERE company_id = :c ORDER BY transaction_date, id", c=self.company)
 
@@ -120,33 +154,54 @@ class CaseWorld:
       await self.set("transactions", row_id, **values)
     return row_id
 
-  async def open_case(self) -> Row:
-    """What openCollectionCase leaves (open-case.ts is invoicing.api.18): the case row and the provider's first snapshot."""
-    connection = await self.connection()
-    case_id = str(uuid4())
-    request = copy.deepcopy(CONNECT_FIXTURES["openCase"]["request"])
-    request.update(idempotencyKey=case_id, startStep="reminder", priorPayments=[])
-    request["invoice"].update(ref=self.invoice, claimAmount=1250, claimRemaining=1250)
-    row = await insert_row(
+  def deps(self, **overrides: Any) -> CollectionsServiceDeps:
+    values: dict[str, Any] = {
+      "session": self.session,
+      "company_id": str(self.company),
+      "actor": CollectionsActor(user_id=str(self.user), name="Ada Admin"),
+      "channel": "web",
+      "facts": self.facts(ladder_mode="off"),
+      "env": ENV_ON,
+      "now": lambda: self.now,
+      "adapter_for": lambda _route: self.adapter,
+      **overrides,
+    }
+    return CollectionsServiceDeps(**values)
+
+  async def open_case(self, expected_remaining: Any = 1250) -> Row:
+    """The invoice handed over, with a made-up PDF."""
+    with patch.object(collections_open_case, "resolve_handover_document", handover_document):
+      opened = await open_collection_case(self.deps(), {"invoiceId": self.invoice, "expectedRemaining": expected_remaining})
+    assert opened["ok"], opened
+    return cast(Row, opened["case"])
+
+  async def delivered_claim(self) -> Row:
+    """A claim the provider only delivered and watches: it waits for an explicit start."""
+    handle = CaseHandle(
+      step="invoice", opened_at=int(self.now.timestamp() * 1000), claim_amount=Decimal(1250), claim_remaining=Decimal(1250), invoice_ref=self.invoice
+    )
+    return await insert_row(
       self.session,
       CollectionCase,
       {
-        "id": case_id,
         "company_id": str(self.company),
         "invoice_id": self.invoice,
-        "connection_id": connection["id"],
-        "origin": "handover",
-        "start_step": "reminder",
-        "submission_status": "preparing",
-        "stage": "reminder",
+        "connection_id": (await self.connection())["id"],
+        "origin": "distribution",
+        "start_step": "invoice",
+        "submission_status": "registered",
+        "submission_attempts": 1,
+        "provider_case_ref": encode_fake_case_ref(handle),
+        "stage": "invoice_sent",
+        "actions": ["start", "withdraw"],
         "claim_amount": Decimal(1250),
-        "bank_check": {"outcome": "pass", "dismissed": []},
+        "bank_check": {},
+        "outstanding_principal": Decimal(1250),
+        "outstanding_total": Decimal(1250),
         "opened_by": str(self.user),
         "opened_at": self.now.isoformat(),
       },
     )
-    receipt = await self.adapter.open_case(CollectionsCallContext(str(self.company), connection["connection_handle"]), request)
-    return (await apply_case_snapshot(self.session, row, receipt["case"], now=self.now, user_id=self.user)).row
 
   async def case_after(self, minutes: int) -> Row:
     """The case as a refresh reads it that many minutes (days of the provider's) after the handover."""

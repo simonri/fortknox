@@ -9,9 +9,8 @@ guard, and the sandbox teardown (cleanup_sandbox_user stays SQL). Accounted's se
 session's own with no user context; the members' read case runs under company_scope (the CompanyScoped hook, PLAN
 4.2).
 
-needs_stub: the drain and the seed are python_service RPCs not ported yet: claim_collection_forwards,
-finish_collection_forward and seed_collection_forwards (api.invoices.collection_forwarding, invoicing.api.18 with
-forwarding.ts), and the Att göra rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
+needs_stub: the drain is two python_service RPCs not ported yet: claim_collection_forwards and
+finish_collection_forward (api.invoices.collection_forwarding, invoicing.api.18 with forwarding.ts), and the Att göra rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
 The concurrent claim runs on a scratch database (api.tests.fixtures.scratch) where transactions really overlap.
 
 Each test runs in one transaction, where now() never moves; every forward row is stamped with clock_timestamp() as it
@@ -548,7 +547,6 @@ class TestClaimAndFinish:
 
 
 class TestSeedCollectionForwards:
-  @pytest.mark.needs_stub("api.invoices.collection_forwarding.seed_collection_forwards")
   async def test_records_the_handover_requests_payments_as_forwarded_a_removed_one_as_revert_pending_and_skips_refs_that_are_not_rows(
     self, session: AsyncSession
   ) -> None:
@@ -584,7 +582,6 @@ class TestSeedCollectionForwards:
     await run(session, "DELETE FROM invoice_payments WHERE id = :id", id=kept)
     assert next(r for r in await forwards(session, w.case_id) if r["invoice_payment_id"] == kept)["status"] == "revert_pending"
 
-  @pytest.mark.needs_stub("api.invoices.collection_forwarding.seed_collection_forwards")
   async def test_turns_a_pending_row_of_a_seeded_payment_into_forwarded_never_a_second_report(self, session: AsyncSession) -> None:
     w = await case_world(session, status="submitted")
     payment_id = await insert_payment(session, w, w.invoice_id, 100)

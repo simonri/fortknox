@@ -6681,15 +6681,15 @@ src/lib/collections/__tests__/autopilot.test.ts,test,api,462,invoicing,invoicing
 src/lib/collections/__tests__/availability.test.ts,test,api,115,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_availability.py
 src/lib/collections/__tests__/bank-check.test.ts,test,api,210,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py
 src/lib/collections/__tests__/bank-sweep.test.ts,test,api,248,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py
-src/lib/collections/__tests__/batch-commit.test.ts,test,api,270,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/batch-dialog.test.ts,test,api,254,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/batch-fixtures.ts,test,api,68,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/batch-removals.test.ts,test,api,47,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/batch-run-row.test.ts,test,api,76,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/batch.test.ts,test,api,85,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/bulk-handover.test.ts,test,api,146,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/candidates.test.ts,test,api,62,invoicing,invoicing.api.16,todo,"with it, 2 cases of src/app/api/collections/candidates/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
-src/lib/collections/__tests__/case-actions.test.ts,test,api,358,invoicing,invoicing.api.16,todo,"with it, 5 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+src/lib/collections/__tests__/batch-commit.test.ts,test,api,270,invoicing,invoicing.api.16,done,"services/api/src/api/tests/invoicing/test_collections_batch_commit.py; cases 16/16; the RFC 4122 example is uuid.uuid5, so the derived id is pinned to the TS value instead"
+src/lib/collections/__tests__/batch-dialog.test.ts,test,api,254,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/batch-dialog.test.ts; cases 17/17
+src/lib/collections/__tests__/batch-fixtures.ts,test,api,68,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/collections_world.py; 0 cases
+src/lib/collections/__tests__/batch-removals.test.ts,test,api,47,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_batch.py TestLoadBatchRemovals; cases 3/3
+src/lib/collections/__tests__/batch-run-row.test.ts,test,api,76,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/batch-run-row.test.ts; cases 8/8
+src/lib/collections/__tests__/batch.test.ts,test,api,85,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_batch.py; cases 7/7
+src/lib/collections/__tests__/bulk-handover.test.ts,test,api,146,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/bulk-handover.test.ts; cases 16/16
+src/lib/collections/__tests__/candidates.test.ts,test,api,62,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_candidates.py; cases 3/3
+src/lib/collections/__tests__/case-actions.test.ts,test,api,358,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_case_actions.py; cases 15/15
 src/lib/collections/__tests__/case-card-compact.test.ts,test,api,75,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/case-card.test.ts,test,api,232,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/case-document.test.ts,test,api,103,invoicing,invoicing.api.17,todo,
@@ -6744,17 +6744,17 @@ src/lib/collections/autopilot.ts,lib,api,604,invoicing,invoicing.api.16,done,ser
 src/lib/collections/availability.ts,lib,api,167,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_availability.py
 src/lib/collections/bank-check.ts,lib,api,348,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_bank_check.py
 src/lib/collections/bank-sweep.ts,lib,api,584,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_bank_sweep.py
-src/lib/collections/batch-commit.ts,lib,api,281,invoicing,invoicing.api.16,todo,
+src/lib/collections/batch-commit.ts,lib,api,281,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_batch_commit.py
 src/lib/collections/batch-dialog.ts,lib,api,273,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/batch-dialog.ts (only client components import it)
-src/lib/collections/batch-removals.ts,lib,api,31,invoicing,invoicing.api.16,todo,
-src/lib/collections/batch.ts,lib,api,186,invoicing,invoicing.api.16,todo,in part (services/api/src/api/invoices/collections_batch.py: the operation type and the item types) by invoicing.api.16 part 1
+src/lib/collections/batch-removals.ts,lib,api,31,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_batch_removals.py
+src/lib/collections/batch.ts,lib,api,186,invoicing,invoicing.api.16,done,"services/api/src/api/invoices/collections_batch.py; web copy apps/web/src/lib/collections/batch.ts (types, the confirmation word)"
 src/lib/collections/bulk-handover.ts,lib,api,154,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/bulk-handover.ts (only client components import it)
-src/lib/collections/candidates.ts,lib,api,189,invoicing,invoicing.api.16,todo,ported in full with autopilot.ts (services/api/src/api/invoices/collections_candidates.py) by invoicing.api.16 part 1; part 2 ports its test and closes the row
-src/lib/collections/case-actions.ts,lib,api,395,invoicing,invoicing.api.16,todo,in part (services/api/src/api/invoices/collections_case_actions.py: the ledger remaining and the escalation check) by invoicing.api.16 part 1
+src/lib/collections/candidates.ts,lib,api,189,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_candidates.py
+src/lib/collections/case-actions.ts,lib,api,395,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_case_actions.py
 src/lib/collections/case-card.ts,lib,api,337,invoicing,invoicing.api.17,todo,
-src/lib/collections/case-document.ts,lib,api,159,invoicing,invoicing.api.17,todo,
+src/lib/collections/case-document.ts,lib,api,159,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_case_document.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/case-reload.ts,lib,api,26,invoicing,invoicing.api.17,todo,
-src/lib/collections/case-routes.ts,lib,api,67,invoicing,invoicing.api.17,todo,
+src/lib/collections/case-routes.ts,lib,api,67,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_case_routes.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/case.ts,lib,api,697,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_case.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/catalogue.ts,lib,api,133,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_catalogue.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/collected-payment-record.ts,lib,api,92,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_collected_payment_record.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
@@ -6763,15 +6763,15 @@ src/lib/collections/connection-service.ts,lib,api,834,invoicing,invoicing.api.17
 src/lib/collections/connection.ts,lib,api,312,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/customer-exclusion.ts,lib,api,24,invoicing,invoicing.api.17,todo,
 src/lib/collections/eligibility.ts,lib,api,310,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_eligibility.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
-src/lib/collections/errors.ts,lib,api,341,invoicing,invoicing.api.18,todo,in part (services/api/src/api/invoices/collections_errors.py: the codes the ported library answers) by invoicing.api.16 part 1
+src/lib/collections/errors.ts,lib,api,341,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_errors.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/flags.ts,lib,api,299,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_flags.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/forward-hook.ts,lib,api,59,invoicing,invoicing.api.18,todo,
-src/lib/collections/forwarding.ts,lib,api,629,invoicing,invoicing.api.18,todo,
+src/lib/collections/forwarding.ts,lib,api,629,invoicing,invoicing.api.18,todo,in part by invoicing.api.16 (services/api/src/api/invoices/collection_forwarding.py: seedForwardsAtRegistration)
 src/lib/collections/handover-dialog.ts,lib,api,147,invoicing,invoicing.api.18,done,"apps/web/src/lib/collections/handover-dialog.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/ingest-matcher.ts,lib,api,22,invoicing,invoicing.api.18,done,"ported early by banking.delta.18: services/api/src/api/invoices/collections_ingest_matcher.py (over the no-op sweep hook, invoicing.api.20)"
-src/lib/collections/invoice-collection.ts,lib,api,284,invoicing,invoicing.api.18,todo,
+src/lib/collections/invoice-collection.ts,lib,api,284,invoicing,invoicing.api.18,todo,in part by invoicing.api.16 (apps/web/src/lib/collections/invoice-collection.ts: the view types)
 src/lib/collections/invoice-entry.ts,lib,api,67,invoicing,invoicing.api.18,todo,
-src/lib/collections/open-case.ts,lib,api,548,invoicing,invoicing.api.18,todo,
+src/lib/collections/open-case.ts,lib,api,548,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_open_case.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/overdue-banner.ts,lib,api,146,invoicing,invoicing.api.18,done,"apps/web/src/lib/collections/overdue-banner.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/payment-record.tsx,lib,web,215,invoicing,invoicing.web.11,todo,
 src/lib/collections/personal-number.ts,lib,api,94,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_personal_number.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
@@ -6782,15 +6782,15 @@ src/lib/collections/rebook.ts,lib,api,214,invoicing,invoicing.api.19,todo,
 src/lib/collections/reconcile.ts,lib,api,345,invoicing,invoicing.api.19,todo,
 src/lib/collections/registry.ts,lib,api,45,invoicing,invoicing.api.19,done,ported early by invoicing.api.15; services/api/src/api/invoices/collections_registry.py
 src/lib/collections/reminder-guard.ts,lib,api,54,invoicing,invoicing.api.19,todo,
-src/lib/collections/responses.ts,lib,api,45,invoicing,invoicing.api.19,todo,
+src/lib/collections/responses.ts,lib,api,45,invoicing,invoicing.api.19,done,"services/api/src/api/invoices/collections_responses.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/service-deps.ts,lib,api,108,invoicing,invoicing.api.19,done,"services/api/src/api/invoices/collections_service_deps.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
-src/lib/collections/settings-routes.ts,lib,api,63,invoicing,invoicing.api.19,todo,
+src/lib/collections/settings-routes.ts,lib,api,63,invoicing,invoicing.api.19,todo,in part by invoicing.api.16: collectionsRouteGate (services/api/src/api/invoices/collections.py) and routeActor (services/api/src/api/invoices/collections_case_routes.py)
 src/lib/collections/settlement-posting.ts,lib,api,487,invoicing,invoicing.api.19,todo,
 src/lib/collections/settlement-reversal.ts,lib,api,84,invoicing,invoicing.api.19,todo,
 src/lib/collections/settlements-ui.ts,lib,api,230,invoicing,invoicing.api.19,todo,
 src/lib/collections/settlements-view.ts,lib,api,497,invoicing,invoicing.api.19,todo,
 src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,todo,
-src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,todo,
+src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
 src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
 src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,todo,
 src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,todo,
@@ -11718,7 +11718,7 @@ tests/pg/collection-bank-sweep.pg.test.ts,pg_test,api,349,banking,banking.tests.
 tests/pg/collection-cases.pg.test.ts,pg_test,api,491,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11: 9 run against the kept guards and collection_open_invoice_ids (collection_case_invoice_guard, shape CHECKs, append-only trail, collection_obligation_counts, block_cancel_invoice_with_open_collection_case, cleanup_sandbox_user), reads under company_scope; 1 needs_stub: collection_attention_case_ids (api.agent.worklist_collections, agent.api.13); dropped under PLAN 4.1 step 4: the grants case and the members' 'write nothing' half"
 tests/pg/collection-connections.pg.test.ts,pg_test,api,353,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10, all run against the kept triggers and constraints (one live row, shape CHECKs, lifecycle guard over collection_obligation_counts, the event trail trigger and its immutability, audit_collection_connection, the collection_sync_state seed, cleanup_sandbox_user); reads under company_scope; dropped halves under PLAN 4.1 step 4: the members' 'write nothing' (grants) and the role_table_grants/has_function_privilege checks"
 tests/pg/collection-daily-batch.pg.test.ts,pg_test,api,265,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_collection_daily_batch.py; cases 13/13: 7 run against the kept schema (collections_excluded default, the pending and day unique indexes, guard_collections_batch_insert, enforce_pending_operations_input_frozen, the status walk, the removals' FK cascade), the members' read case under company_scope; 5 needs_stub: remove_collection_batch_items (api.agent.pending_operation_items, agent.api.15), each checked to reach its PortStub; dropped under PLAN 4.1 step 4: the members' direct INSERT/DELETE 'permission denied' half (grants)"
-tests/pg/collection-payment-forwards.pg.test.ts,pg_test,api,740,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25: 16 run against the kept schema (invoice_payments.source, the outbox the kept collection_forward_* triggers fill from every writer, match_batch_allocate and link_invoice_to_voucher through their Python ports, the collected-payment delete and source guards, the forward shape guard, cleanup_sandbox_user, the members' read case under company_scope); 9 needs_stub plus the members case's Att göra half as a needs_stub test of its own: claim_collection_forwards/finish_collection_forward (6, the concurrent claim on a scratch database) and seed_collection_forwards (2) on api.invoices.collection_forwarding (invoicing.api.18), collection_attention_case_ids (Att göra and the outsider half of the members case) on api.agent.worklist_collections (agent.api.13), each checked to reach its PortStub; dropped under PLAN 4.1 step 4: the members' 'write none' half and the has_table_privilege checks"
+tests/pg/collection-payment-forwards.pg.test.ts,pg_test,api,740,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25: 18 run against the kept schema (invoice_payments.source, the outbox the kept collection_forward_* triggers fill from every writer, match_batch_allocate and link_invoice_to_voucher through their Python ports, the collected-payment delete and source guards, the forward shape guard, cleanup_sandbox_user, the members' read case under company_scope); 7 needs_stub plus the members case's Att göra half as a needs_stub test of its own: claim_collection_forwards/finish_collection_forward (6, the concurrent claim on a scratch database) on api.invoices.collection_forwarding (invoicing.api.18), collection_attention_case_ids (Att göra and the outsider half of the members case) on api.agent.worklist_collections (agent.api.13), each checked to reach its PortStub; dropped under PLAN 4.1 step 4: the members' 'write none' half and the has_table_privilege checks"
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,api,107,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_collection_settlement_resolution.py; cases 2/3, both run against the kept shape CHECKs and audit_collection_settlement_decision; 'keeps the trigger function out of reach of signed-in roles' dropped under PLAN 4.1 step 4 (has_function_privilege)"
 tests/pg/collection-settlements.pg.test.ts,pg_test,api,481,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_collection_settlements.py; cases 16/16, all run against the kept schema (collected payments, settlements and lines: shape and identity guards, uniqueness, RESTRICT references, journal_entries_collection_settlement_live_unique and the source type, invoice_payments_collections_ref_unique, collection_obligation_counts and the disconnect guard, cleanup_sandbox_user, the recovered-loss booking shape); the members' read case under company_scope; dropped under PLAN 4.1 step 4: its 'write none' half and has_table_privilege checks"
 tests/pg/collections-rebook.pg.test.ts,pg_test,api,277,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7: 2 run against the kept block_delete_collected_payment (refused before and after a storno; the orphan-cancel branch, the cancel under sanctioned(gnubok.allow_posted_cancel)); 4 needs_stub: collections_rebook_release on api.invoices.collections_rebook (invoicing.api.19), each checked to reach its PortStub; 'is not callable by a signed-in member' dropped under PLAN 4.1 step 4 (EXECUTE grants)"

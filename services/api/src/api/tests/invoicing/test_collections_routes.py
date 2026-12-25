@@ -1,7 +1,7 @@
 """Ports of src/app/api/collections/{availability,candidates,settlements}/__tests__/route.test.ts and the two crons' route tests.
-The TS ran them over an in-memory database with the real collections library; that library is invoicing.api.16-20, so here
-the routes run over its stubs, patched. The cases whose expected values the library decides are owed by its chunks:
-docs/port/FOLLOWUPS.md "route scenarios owed" names them."""
+The TS ran them over an in-memory database with the real collections library; here the
+routes run over it patched. The cases whose expected values the library decides run over the real one in the library's own test
+files, or are still owed by its chunks (invoicing.api.17-20): docs/port/FOLLOWUPS.md "route scenarios owed" names them."""
 
 from typing import Any
 from uuid import UUID
