@@ -780,13 +780,17 @@ class TestRattelseLog:
     assert data[0]["actor_label"] == user.email
     assert data[1]["actor_label"] == user.email
 
-  @pytest.mark.needs_stub("api.reports.service.resolve_user_labels_from_profiles")
   async def test_names_who_struck_a_line_after_their_account_was_deleted_from_the_names_this_company_keeps(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     gone = uuid4()
+    await session.execute(text("INSERT INTO users (id, auth0_sub) VALUES (:u, 'auth0|erased')"), {"u": gone})
+    await session.execute(text("DELETE FROM profiles WHERE id = :u"), {"u": gone})
     await session.execute(
-      text("INSERT INTO rattelse_actor_names (company_id, user_id, email, full_name) VALUES (:c, :u, 'bo@example.se', 'Bo Berg')"),
+      text("""
+        INSERT INTO rattelse_actor_names (company_id, user_id, email, full_name, retention_expires_at)
+        VALUES (:c, :u, 'bo@example.se', 'Bo Berg', DATE '2033-12-31')
+      """),
       {"c": s.company_id, "u": gone},
     )
     entry_id = await entry(session, s, number=1)

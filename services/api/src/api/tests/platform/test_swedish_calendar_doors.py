@@ -16,11 +16,13 @@ import time
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from api.common import dates
 from api.common.api_schemas.salary import OpeningBalancesFieldsSchema
 from api.common.zod import safe_parse
+from api.reports import ar_ledger
 from api.tests.port_manifest import behind_pin
 
 NEW_YEAR_NIGHT = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
@@ -129,7 +131,6 @@ class TestThisYear:
     assert get_current_fiscal_year_start(AB, NEW_YEAR_NIGHT) == "2027-01-01"
     assert get_previous_fiscal_year_start(AB, NEW_YEAR_NIGHT) == "2026-01-01"
 
-  @pytest.mark.needs_stub("api.reports.service.parse_ledger_as_of_date")
   def test_the_ledger_as_of_year_tolerance(self) -> None:
     from api.reports.service import parse_ledger_as_of_date
 
@@ -318,20 +319,16 @@ class TestToday:
     assert expand_personnummer_to_12("270101-1234", NEW_YEAR_NIGHT) == "202701011234"
 
 
-def _as_of_args(session: RecordingSession, function: str) -> list[dict[str, Any]]:
-  return [params for sql, params in session.calls if function in sql]
-
-
-@pytest.mark.needs_stub("api.reports.ledgers.generate_ar_ledger")
+@pytest.mark.asyncio
 class TestTheReskontraAsOfYesterdayIsHistory:
-  async def test_generate_ar_ledger_reconstructs_31_december(self) -> None:
-    from api.reports.ledgers import generate_ar_ledger
+  async def test_generate_ar_ledger_reconstructs_31_december(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    read = AsyncMock(return_value=[])
+    monkeypatch.setattr(ar_ledger, "fetch_ar_ledger_invoices", read)
+    monkeypatch.setattr(ar_ledger, "fetch_invoice_register_coverage", AsyncMock(return_value={}))
+    await ar_ledger.generate_ar_ledger(RecordingSession(), COMPANY_ID, "2026-12-31")  # type: ignore[arg-type]
+    assert [call.kwargs["as_of_date"] for call in read.await_args_list] == ["2026-12-31"]
 
-    session = RecordingSession()
-    await generate_ar_ledger(session, COMPANY_ID, "2026-12-31")  # type: ignore[arg-type]
-    [args] = _as_of_args(session, "get_ar_ledger_invoices")
-    assert args.get("p_as_of_date") == "2026-12-31"
-
+  @pytest.mark.needs_stub("api.reports.ledgers.generate_supplier_ledger")
   async def test_generate_supplier_ledger_reconstructs_31_december(self) -> None:
     from api.reports.ledgers import generate_supplier_ledger
 

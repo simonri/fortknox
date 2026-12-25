@@ -17,7 +17,7 @@ The TS's PostgREST shim and its grammar assertion have no counterpart: the doors
 dumped through trim_scale (numeric '1000.0' and '1000' are the same amount). The refusing triggers stand from the start
 and are switched on by a session setting, where the TS created and dropped them: one transaction holds both the DDL and
 the postings. agent's commit scope (its TS body)
-and reports' trial balance (in brief) stand in for as long as the owners' are stubs.
+and Accounted's opening-balance SQL stand in for as long as the owners' are stubs.
 """
 
 import inspect
@@ -40,12 +40,12 @@ from api.agent import commit_scope
 from api.bookkeeping import engine
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
-from api.reports import service as reports
 from api.salary.book_run import book_paid_salary_run
 from api.salary.correct_run import CorrectSalaryRunResult, correct_salary_run
 from api.salary.semesterberedning import commit_vacation_year_close
 from api.settings import settings
 from api.tests.bookkeeping.test_pg_posting_parity_accruals import event_links, last_voucher_number, link_counts, rows
+from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.tests.fixtures.payroll import insert_employee, insert_row, insert_run_employee, insert_salary_run
 from api.tests.fixtures.pg import scalar, seed_company
 from sqlalchemy import text
@@ -512,26 +512,6 @@ async def run_in_operation_commit[T](operation_id: str, fn: Callable[[], Awaitab
     _committing.reset(token)
 
 
-async def generate_trial_balance(
-  session: AsyncSession, company_id: Any, fiscal_period_id: str, *, closing_entry: str = "exclude", to_date: str | None = None
-) -> dict[str, Any]:
-  """trial-balance.ts in brief, for a first fiscal year without a closing entry: what is posted on each account to `to_date`."""
-  found = await rows(
-    session,
-    """
-    SELECT l.account_number, sum(l.debit_amount) AS closing_debit, sum(l.credit_amount) AS closing_credit
-      FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
-     WHERE e.company_id = :c AND e.fiscal_period_id = CAST(:p AS uuid) AND e.status IN ('posted', 'reversed')
-       AND (CAST(:to_date AS date) IS NULL OR e.entry_date <= CAST(:to_date AS date))
-     GROUP BY l.account_number
-    """,
-    c=company_id,
-    p=str(fiscal_period_id),
-    to_date=None if to_date is None else date.fromisoformat(to_date),
-  )
-  return {"rows": [{**row, "closing_debit": float(row["closing_debit"]), "closing_credit": float(row["closing_credit"])} for row in found]}
-
-
 @pytest_asyncio.fixture
 async def db(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSession:
   """The test's session with the refusing triggers (`refusing` switches them on) and the owners still stubbed in place."""
@@ -566,8 +546,7 @@ async def db(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSes
   if _is_stub(commit_scope.run_in_operation_commit):
     monkeypatch.setattr(commit_scope, "run_in_operation_commit", run_in_operation_commit)
     monkeypatch.setattr(commit_scope, "committing_operation_id", _committing.get)
-  if _is_stub(reports.generate_trial_balance):
-    monkeypatch.setattr(reports, "generate_trial_balance", generate_trial_balance)
+  use_accounted_opening_sql(monkeypatch)
   return session
 
 

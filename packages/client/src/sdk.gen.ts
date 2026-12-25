@@ -67,6 +67,15 @@ import type {
   ArchiveCashAccountData,
   ArchiveCashAccountErrors,
   ArchiveCashAccountResponses,
+  ArLedgerCustomerInvoicesData,
+  ArLedgerCustomerInvoicesErrors,
+  ArLedgerCustomerInvoicesResponses,
+  ArLedgerData,
+  ArLedgerPdfData,
+  ArLedgerPdfResponses,
+  ArLedgerResponses,
+  ArLedgerXlsxData,
+  ArLedgerXlsxResponses,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetErrors,
   ArsredovisningComplianceGetResponses,
@@ -644,12 +653,28 @@ import type {
   GetAssetResponses,
   GetAvailabilityData,
   GetAvailabilityResponses,
+  GetBalanceSheetData,
+  GetBalanceSheetPdfData,
+  GetBalanceSheetPdfResponses,
+  GetBalanceSheetResponses,
+  GetBalanceSheetXlsxData,
+  GetBalanceSheetXlsxResponses,
+  GetBalansrapportData,
+  GetBalansrapportPdfData,
+  GetBalansrapportPdfResponses,
+  GetBalansrapportResponses,
+  GetBalansrapportXlsxData,
+  GetBalansrapportXlsxResponses,
   GetBankData,
   GetBankErrors,
   GetBankResponses,
   GetBasketData,
   GetBasketErrors,
   GetBasketResponses,
+  GetBehandlingshistorikData,
+  GetBehandlingshistorikResponses,
+  GetBokslutsbilagorData,
+  GetBokslutsbilagorResponses,
   GetBookingScreenData,
   GetBookingScreenResponses,
   GetByraBrandData,
@@ -679,6 +704,10 @@ import type {
   GetDeferredTaxData,
   GetDeferredTaxErrors,
   GetDeferredTaxResponses,
+  GetDimensionPnlData,
+  GetDimensionPnlResponses,
+  GetDimensionPnlXlsxData,
+  GetDimensionPnlXlsxResponses,
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
@@ -704,6 +733,10 @@ import type {
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutErrors,
   GetForenklatArsbokslutResponses,
+  GetFullArchiveData,
+  GetFullArchiveResponses,
+  GetGeneralLedgerAccountsData,
+  GetGeneralLedgerAccountsResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetInkorgPageData,
@@ -729,6 +762,8 @@ import type {
   GetJournalEntryResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
+  GetKpiPreferencesData,
+  GetKpiPreferencesResponses,
   GetLinkBankData,
   GetLinkBankErrors,
   GetLinkBankResponses,
@@ -1705,6 +1740,8 @@ import type {
   UpdateJournalEntryResponses,
   UpdateK3TransitionData,
   UpdateK3TransitionResponses,
+  UpdateKpiPreferencesData,
+  UpdateKpiPreferencesResponses,
   UpdateLineData,
   UpdateLineErrors,
   UpdateLineResponses,
@@ -15008,5 +15045,291 @@ export const validateVatNumber = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/vat/validate",
+    ...options,
+  });
+
+/**
+ * The kundreskontra with aging, and its reconciliation with 1510
+ */
+export const arLedger = <ThrowOnError extends boolean = false>(
+  options?: Options<ArLedgerData, ThrowOnError>,
+): RequestResult<ArLedgerResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ArLedgerResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ar-ledger",
+    ...options,
+  });
+
+/**
+ * The kundreskontra as PDF
+ */
+export const arLedgerPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<ArLedgerPdfData, ThrowOnError>,
+): RequestResult<ArLedgerPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ArLedgerPdfResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ar-ledger/pdf",
+    ...options,
+  });
+
+/**
+ * The kundreskontra as xlsx
+ */
+export const arLedgerXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<ArLedgerXlsxData, ThrowOnError>,
+): RequestResult<ArLedgerXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ArLedgerXlsxResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/reports/ar-ledger/xlsx",
+      ...options,
+    },
+  );
+
+/**
+ * The invoices behind a customer's outstanding balance
+ *
+ * The live kundreskontra population of the customer as ReportSourceLines. `journal_entry_id` is the registration
+ * verifikat (the invoice engine's own entry, else the one the invoice is linked to, crm#1094), empty without one. Every open
+ * invoice is listed, so `next_cursor` is always null.
+ */
+export const arLedgerCustomerInvoices = <ThrowOnError extends boolean = false>(
+  options: Options<ArLedgerCustomerInvoicesData, ThrowOnError>,
+): RequestResult<
+  ArLedgerCustomerInvoicesResponses,
+  ArLedgerCustomerInvoicesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ArLedgerCustomerInvoicesResponses,
+    ArLedgerCustomerInvoicesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ar-ledger/customer/{customer_id}/invoices",
+    ...options,
+  });
+
+/**
+ * The behandlingshistorik of a fiscal period, or of a range inside it
+ */
+export const getBehandlingshistorik = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBehandlingshistorikData, ThrowOnError>,
+): RequestResult<GetBehandlingshistorikResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBehandlingshistorikResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/behandlingshistorik",
+    ...options,
+  });
+
+/**
+ * The bokslutsbilagor of a räkenskapsår
+ */
+export const getBokslutsbilagor = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBokslutsbilagorData, ThrowOnError>,
+): RequestResult<GetBokslutsbilagorResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBokslutsbilagorResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/bokslutsbilagor",
+    ...options,
+  });
+
+/**
+ * The complete archive of a period or of the company as a zip, or its size
+ */
+export const getFullArchive = <ThrowOnError extends boolean = false>(
+  options?: Options<GetFullArchiveData, ThrowOnError>,
+): RequestResult<GetFullArchiveResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetFullArchiveResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/full-archive",
+    ...options,
+  });
+
+/**
+ * The balansräkning, with how far its figures can be trusted
+ */
+export const getBalanceSheet = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalanceSheetData, ThrowOnError>,
+): RequestResult<GetBalanceSheetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalanceSheetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balance-sheet",
+    ...options,
+  });
+
+/**
+ * The balansräkning as a draft PDF
+ */
+export const getBalanceSheetPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalanceSheetPdfData, ThrowOnError>,
+): RequestResult<GetBalanceSheetPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalanceSheetPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balance-sheet/pdf",
+    ...options,
+  });
+
+/**
+ * The balansräkning as xlsx
+ */
+export const getBalanceSheetXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalanceSheetXlsxData, ThrowOnError>,
+): RequestResult<GetBalanceSheetXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalanceSheetXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balance-sheet/xlsx",
+    ...options,
+  });
+
+/**
+ * The balansrapport: every balance account from IB to UB
+ */
+export const getBalansrapport = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalansrapportData, ThrowOnError>,
+): RequestResult<GetBalansrapportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalansrapportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balansrapport",
+    ...options,
+  });
+
+/**
+ * The balansrapport as PDF
+ */
+export const getBalansrapportPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalansrapportPdfData, ThrowOnError>,
+): RequestResult<GetBalansrapportPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalansrapportPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balansrapport/pdf",
+    ...options,
+  });
+
+/**
+ * The balansrapport as xlsx
+ */
+export const getBalansrapportXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalansrapportXlsxData, ThrowOnError>,
+): RequestResult<GetBalansrapportXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalansrapportXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balansrapport/xlsx",
+    ...options,
+  });
+
+/**
+ * The result per project or cost centre, its values as columns
+ */
+export const getDimensionPnl = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionPnlData, ThrowOnError>,
+): RequestResult<GetDimensionPnlResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionPnlResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-pnl",
+    ...options,
+  });
+
+/**
+ * The result per project or cost centre as xlsx
+ */
+export const getDimensionPnlXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionPnlXlsxData, ThrowOnError>,
+): RequestResult<GetDimensionPnlXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionPnlXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-pnl/xlsx",
+    ...options,
+  });
+
+/**
+ * The huvudbok's accounts, with every line when the ledger is small
+ */
+export const getGeneralLedgerAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetGeneralLedgerAccountsData, ThrowOnError>,
+): RequestResult<GetGeneralLedgerAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetGeneralLedgerAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/general-ledger/accounts",
+    ...options,
+  });
+
+/**
+ * The company's KPI layout
+ */
+export const getKpiPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKpiPreferencesData, ThrowOnError>,
+): RequestResult<GetKpiPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetKpiPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/kpi/preferences",
+    ...options,
+  });
+
+/**
+ * Save the settings sent, over the stored KPI layout
+ */
+export const updateKpiPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateKpiPreferencesData, ThrowOnError>,
+): RequestResult<UpdateKpiPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateKpiPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/kpi/preferences",
     ...options,
   });

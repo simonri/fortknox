@@ -8,7 +8,6 @@ tests run the real code once the owners land.
 
 import inspect
 from collections.abc import Callable
-from datetime import date
 from typing import Any
 
 import pytest
@@ -20,6 +19,7 @@ from api.money import js_math_round, round_ore_double
 from api.reports import service as reports
 from api.sie import service as sie
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
+from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.transactions import service as banking
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -171,10 +171,6 @@ def outstanding_as_of(invoice: dict[str, Any], total: float, live_outstanding: f
   return resolve_outstanding_as_of(invoice, total, live_outstanding, payments, as_of_date)["outstanding"]
 
 
-def today_iso_date() -> str:
-  return date.today().isoformat()
-
-
 def carries_object_balances(account_number: str) -> bool:
   return not account_number.startswith("26")
 
@@ -249,7 +245,6 @@ _FAKES: tuple[tuple[Any, str, Callable[..., Any]], ...] = (
   (reports, "fetch_credited_after", fetch_credited_after),
   (reports, "resolve_outstanding_as_of", resolve_outstanding_as_of),
   (reports, "outstanding_as_of", outstanding_as_of),
-  (reports, "today_iso_date", today_iso_date),
   (revaluation, "preview_currency_revaluation", preview_currency_revaluation),
   (revaluation, "execute_currency_revaluation", execute_currency_revaluation),
   (dimensions, "carries_object_balances", carries_object_balances),
@@ -265,6 +260,7 @@ _FAKES: tuple[tuple[Any, str, Callable[..., Any]], ...] = (
 def install_year_end_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   """The engine's owner fakes plus the year-end service's, each only while its owner's stub raises."""
   fake_engine_owner_stubs(monkeypatch)
+  use_accounted_opening_sql(monkeypatch)
   # The engine fake's customer outstanding is Decimal-based; the cut-off reads it as the TS's double.
   if _is_stub(invoicing.invoice_customer_outstanding) or invoicing.invoice_customer_outstanding.__module__.startswith("api.tests"):
     monkeypatch.setattr(invoicing, "invoice_customer_outstanding", invoice_customer_outstanding)

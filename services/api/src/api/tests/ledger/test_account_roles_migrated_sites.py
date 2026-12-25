@@ -15,8 +15,7 @@ from api.money import ORE_ROUNDING_ACCOUNT
 from api.reconciliation.cash_account_scope import DEFAULT_SETTLEMENT_ACCOUNT
 from api.reconciliation.manual_reconciliation import SPECIFICATION_PROVIDERS
 from api.reports import vat_settlement
-
-KPI = pytest.mark.needs_stub("src/lib/reports/kpi-definitions.ts:KPI_DEFINITIONS (reports)")
+from api.reports.kpi_definitions import KPI_DEFINITIONS
 
 
 class TestSitesMovedOntoAccountRolesKeepTheirAccount:
@@ -32,11 +31,8 @@ class TestSitesMovedOntoAccountRolesKeepTheirAccount:
     assert SPECIFICATION_PROVIDERS["2440"]["key"] == "ap"
     assert list(SPECIFICATION_PROVIDERS) == ["1510", "2440", "2920", "2940"]
 
-  @KPI
   def test_the_outstanding_receivables_kpi_still_reads_1510(self) -> None:
-    from api.reports.kpi_definitions import KPI_DEFINITIONS  # type: ignore[import-not-found]
-
-    assert next(d for d in KPI_DEFINITIONS if d["id"] == "outstandingReceivables")["defaultAccounts"] == ["1510"]
+    assert next(d for d in KPI_DEFINITIONS if d.id == "outstandingReceivables").default_accounts == ("1510",)
 
   def test_lib_money_s_oresavrundning_account_is_the_rounding_role(self) -> None:
     assert resolve_account_role(PINNED_JURISDICTION, "rounding") == ORE_ROUNDING_ACCOUNT

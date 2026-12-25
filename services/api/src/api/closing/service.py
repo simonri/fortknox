@@ -164,9 +164,10 @@ class BokslutChecklistError(Exception):
     self.code = code
 
 
-async def build_bokslut_checklist(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str, *, readiness: Any = ...) -> Any:
+async def build_bokslut_checklist(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str, *, readiness: Any = ..., accounts: Any = None) -> Any:
   """checklist.ts buildBokslutChecklist: the merged checklist, None for a period outside the company. `readiness=None`
-  skips the readiness read (the PATCH ownership check)."""
+  skips the readiness read (the PATCH ownership check). `accounts`: the reconciliation accounts when the caller has listed
+  them, for the items the checklist answers itself."""
   raise PortStub("src/lib/bokslut/checklist.ts:buildBokslutChecklist")
 
 

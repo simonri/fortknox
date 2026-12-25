@@ -30,6 +30,10 @@ import {
   approveSupplierInvoice,
   archiveBlock,
   archiveCashAccount,
+  arLedger,
+  arLedgerCustomerInvoices,
+  arLedgerPdf,
+  arLedgerXlsx,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
   arsredovisningData,
@@ -254,8 +258,16 @@ import {
   getArticle,
   getAsset,
   getAvailability,
+  getBalanceSheet,
+  getBalanceSheetPdf,
+  getBalanceSheetXlsx,
+  getBalansrapport,
+  getBalansrapportPdf,
+  getBalansrapportXlsx,
   getBank,
   getBasket,
+  getBehandlingshistorik,
+  getBokslutsbilagor,
   getBookingScreen,
   getByraBrand,
   getCollectionsSettings,
@@ -268,6 +280,8 @@ import {
   getDataSharing,
   getDecisionReceipts,
   getDeferredTax,
+  getDimensionPnl,
+  getDimensionPnlXlsx,
   getDocument,
   getDossier,
   getEfDeclarationInputs,
@@ -277,6 +291,8 @@ import {
   getFinanceLease,
   getForaReport,
   getForenklatArsbokslut,
+  getFullArchive,
+  getGeneralLedgerAccounts,
   getHeartbeat,
   getInkorgPage,
   getInviteInfo,
@@ -287,6 +303,7 @@ import {
   getInvoiceRotRut,
   getJournalEntry,
   getK3Transition,
+  getKpiPreferences,
   getLinkBank,
   getLinkConnection,
   getLinkVerification,
@@ -681,6 +698,7 @@ import {
   updateJournalEntry,
   updateJournalEntryNotes,
   updateK3Transition,
+  updateKpiPreferences,
   updateLine,
   updateMe,
   updateMemberRole,
@@ -748,6 +766,11 @@ import type {
   ArchiveBlockError,
   ArchiveCashAccountData,
   ArchiveCashAccountError,
+  ArLedgerCustomerInvoicesData,
+  ArLedgerCustomerInvoicesError,
+  ArLedgerData,
+  ArLedgerPdfData,
+  ArLedgerXlsxData,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetError,
   ArsredovisningCompliancePatchData,
@@ -1101,10 +1124,18 @@ import type {
   GetAssetData,
   GetAssetError,
   GetAvailabilityData,
+  GetBalanceSheetData,
+  GetBalanceSheetPdfData,
+  GetBalanceSheetXlsxData,
+  GetBalansrapportData,
+  GetBalansrapportPdfData,
+  GetBalansrapportXlsxData,
   GetBankData,
   GetBankError,
   GetBasketData,
   GetBasketError,
+  GetBehandlingshistorikData,
+  GetBokslutsbilagorData,
   GetBookingScreenData,
   GetByraBrandData,
   GetCollectionsSettingsData,
@@ -1122,6 +1153,8 @@ import type {
   GetDecisionReceiptsError,
   GetDeferredTaxData,
   GetDeferredTaxError,
+  GetDimensionPnlData,
+  GetDimensionPnlXlsxData,
   GetDocumentData,
   GetDocumentError,
   GetDossierData,
@@ -1138,6 +1171,8 @@ import type {
   GetForaReportData,
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutError,
+  GetFullArchiveData,
+  GetGeneralLedgerAccountsData,
   GetHeartbeatData,
   GetInkorgPageData,
   GetInviteInfoData,
@@ -1153,6 +1188,7 @@ import type {
   GetJournalEntryData,
   GetJournalEntryError,
   GetK3TransitionData,
+  GetKpiPreferencesData,
   GetLinkBankData,
   GetLinkBankError,
   GetLinkConnectionData,
@@ -1739,6 +1775,7 @@ import type {
   UpdateJournalEntryNotesData,
   UpdateJournalEntryNotesError,
   UpdateK3TransitionData,
+  UpdateKpiPreferencesData,
   UpdateLineData,
   UpdateLineError,
   UpdateMeData,
@@ -21664,6 +21701,501 @@ export const validateVatNumberMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await validateVatNumber({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const arLedgerQueryKey = (options?: Options<ArLedgerData>) =>
+  createQueryKey("arLedger", options);
+
+/**
+ * The kundreskontra with aging, and its reconciliation with 1510
+ */
+export const arLedgerOptions = (options?: Options<ArLedgerData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof arLedgerQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arLedger({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arLedgerQueryKey(options),
+  });
+
+export const arLedgerPdfQueryKey = (options?: Options<ArLedgerPdfData>) =>
+  createQueryKey("arLedgerPdf", options);
+
+/**
+ * The kundreskontra as PDF
+ */
+export const arLedgerPdfOptions = (options?: Options<ArLedgerPdfData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof arLedgerPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arLedgerPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arLedgerPdfQueryKey(options),
+  });
+
+export const arLedgerXlsxQueryKey = (options?: Options<ArLedgerXlsxData>) =>
+  createQueryKey("arLedgerXlsx", options);
+
+/**
+ * The kundreskontra as xlsx
+ */
+export const arLedgerXlsxOptions = (options?: Options<ArLedgerXlsxData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof arLedgerXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arLedgerXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arLedgerXlsxQueryKey(options),
+  });
+
+export const arLedgerCustomerInvoicesQueryKey = (
+  options: Options<ArLedgerCustomerInvoicesData>,
+) => createQueryKey("arLedgerCustomerInvoices", options);
+
+/**
+ * The invoices behind a customer's outstanding balance
+ *
+ * The live kundreskontra population of the customer as ReportSourceLines. `journal_entry_id` is the registration
+ * verifikat (the invoice engine's own entry, else the one the invoice is linked to, crm#1094), empty without one. Every open
+ * invoice is listed, so `next_cursor` is always null.
+ */
+export const arLedgerCustomerInvoicesOptions = (
+  options: Options<ArLedgerCustomerInvoicesData>,
+) =>
+  queryOptions<
+    unknown,
+    ArLedgerCustomerInvoicesError,
+    unknown,
+    ReturnType<typeof arLedgerCustomerInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arLedgerCustomerInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arLedgerCustomerInvoicesQueryKey(options),
+  });
+
+export const getBehandlingshistorikQueryKey = (
+  options?: Options<GetBehandlingshistorikData>,
+) => createQueryKey("getBehandlingshistorik", options);
+
+/**
+ * The behandlingshistorik of a fiscal period, or of a range inside it
+ */
+export const getBehandlingshistorikOptions = (
+  options?: Options<GetBehandlingshistorikData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBehandlingshistorikQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBehandlingshistorik({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBehandlingshistorikQueryKey(options),
+  });
+
+export const getBokslutsbilagorQueryKey = (
+  options?: Options<GetBokslutsbilagorData>,
+) => createQueryKey("getBokslutsbilagor", options);
+
+/**
+ * The bokslutsbilagor of a räkenskapsår
+ */
+export const getBokslutsbilagorOptions = (
+  options?: Options<GetBokslutsbilagorData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBokslutsbilagorQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBokslutsbilagor({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBokslutsbilagorQueryKey(options),
+  });
+
+export const getFullArchiveQueryKey = (options?: Options<GetFullArchiveData>) =>
+  createQueryKey("getFullArchive", options);
+
+/**
+ * The complete archive of a period or of the company as a zip, or its size
+ */
+export const getFullArchiveOptions = (options?: Options<GetFullArchiveData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getFullArchiveQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFullArchive({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFullArchiveQueryKey(options),
+  });
+
+export const getBalanceSheetQueryKey = (
+  options?: Options<GetBalanceSheetData>,
+) => createQueryKey("getBalanceSheet", options);
+
+/**
+ * The balansräkning, with how far its figures can be trusted
+ */
+export const getBalanceSheetOptions = (
+  options?: Options<GetBalanceSheetData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBalanceSheetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBalanceSheet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBalanceSheetQueryKey(options),
+  });
+
+export const getBalanceSheetPdfQueryKey = (
+  options?: Options<GetBalanceSheetPdfData>,
+) => createQueryKey("getBalanceSheetPdf", options);
+
+/**
+ * The balansräkning as a draft PDF
+ */
+export const getBalanceSheetPdfOptions = (
+  options?: Options<GetBalanceSheetPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBalanceSheetPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBalanceSheetPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBalanceSheetPdfQueryKey(options),
+  });
+
+export const getBalanceSheetXlsxQueryKey = (
+  options?: Options<GetBalanceSheetXlsxData>,
+) => createQueryKey("getBalanceSheetXlsx", options);
+
+/**
+ * The balansräkning as xlsx
+ */
+export const getBalanceSheetXlsxOptions = (
+  options?: Options<GetBalanceSheetXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBalanceSheetXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBalanceSheetXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBalanceSheetXlsxQueryKey(options),
+  });
+
+export const getBalansrapportQueryKey = (
+  options?: Options<GetBalansrapportData>,
+) => createQueryKey("getBalansrapport", options);
+
+/**
+ * The balansrapport: every balance account from IB to UB
+ */
+export const getBalansrapportOptions = (
+  options?: Options<GetBalansrapportData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBalansrapportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBalansrapport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBalansrapportQueryKey(options),
+  });
+
+export const getBalansrapportPdfQueryKey = (
+  options?: Options<GetBalansrapportPdfData>,
+) => createQueryKey("getBalansrapportPdf", options);
+
+/**
+ * The balansrapport as PDF
+ */
+export const getBalansrapportPdfOptions = (
+  options?: Options<GetBalansrapportPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBalansrapportPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBalansrapportPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBalansrapportPdfQueryKey(options),
+  });
+
+export const getBalansrapportXlsxQueryKey = (
+  options?: Options<GetBalansrapportXlsxData>,
+) => createQueryKey("getBalansrapportXlsx", options);
+
+/**
+ * The balansrapport as xlsx
+ */
+export const getBalansrapportXlsxOptions = (
+  options?: Options<GetBalansrapportXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBalansrapportXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBalansrapportXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBalansrapportXlsxQueryKey(options),
+  });
+
+export const getDimensionPnlQueryKey = (
+  options?: Options<GetDimensionPnlData>,
+) => createQueryKey("getDimensionPnl", options);
+
+/**
+ * The result per project or cost centre, its values as columns
+ */
+export const getDimensionPnlOptions = (
+  options?: Options<GetDimensionPnlData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDimensionPnlQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDimensionPnl({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDimensionPnlQueryKey(options),
+  });
+
+export const getDimensionPnlXlsxQueryKey = (
+  options?: Options<GetDimensionPnlXlsxData>,
+) => createQueryKey("getDimensionPnlXlsx", options);
+
+/**
+ * The result per project or cost centre as xlsx
+ */
+export const getDimensionPnlXlsxOptions = (
+  options?: Options<GetDimensionPnlXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDimensionPnlXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDimensionPnlXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDimensionPnlXlsxQueryKey(options),
+  });
+
+export const getGeneralLedgerAccountsQueryKey = (
+  options?: Options<GetGeneralLedgerAccountsData>,
+) => createQueryKey("getGeneralLedgerAccounts", options);
+
+/**
+ * The huvudbok's accounts, with every line when the ledger is small
+ */
+export const getGeneralLedgerAccountsOptions = (
+  options?: Options<GetGeneralLedgerAccountsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getGeneralLedgerAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getGeneralLedgerAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getGeneralLedgerAccountsQueryKey(options),
+  });
+
+export const getKpiPreferencesQueryKey = (
+  options?: Options<GetKpiPreferencesData>,
+) => createQueryKey("getKpiPreferences", options);
+
+/**
+ * The company's KPI layout
+ */
+export const getKpiPreferencesOptions = (
+  options?: Options<GetKpiPreferencesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getKpiPreferencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKpiPreferences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKpiPreferencesQueryKey(options),
+  });
+
+/**
+ * Save the settings sent, over the stored KPI layout
+ */
+export const updateKpiPreferencesMutation = (
+  options?: Partial<Options<UpdateKpiPreferencesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateKpiPreferencesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateKpiPreferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateKpiPreferences({
         ...options,
         ...fnOptions,
         throwOnError: true,

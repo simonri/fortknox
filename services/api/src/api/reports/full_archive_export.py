@@ -520,7 +520,7 @@ class ArchiveSizeEstimate:
   document_count: int
 
 
-async def estimate_archive_size(session: AsyncSession, company_id: UUID, scope: ArchiveScope, period_id: UUID | None = None) -> ArchiveSizeEstimate:
+async def estimate_archive_size(session: AsyncSession, company_id: UUID, scope: ArchiveScope, period_id: UUID | str | None = None) -> ArchiveSizeEstimate:
   """Pre-flight size of the archive zip (src/lib/reports/full-archive-export.ts:estimateArchiveSize): the documents'
   bytes plus the fixed overhead of the SIE file and reports. The MCP tool gnubok_audit_package (mcp_tools platform)
   answers its estimate_only path from this."""
@@ -528,7 +528,7 @@ async def estimate_archive_size(session: AsyncSession, company_id: UUID, scope: 
 
 
 async def generate_full_archive(
-  session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True
+  session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | str | None = None, include_documents: bool = True
 ) -> bytes:
   """The säkerhetsbackup / revisionspaket zip (src/lib/reports/full-archive-export.ts:generateFullArchive): SIE-4,
   reports, receipts, audit log and voucher gaps for one fiscal period (scope 'period') or everything (scope 'all'),
@@ -536,7 +536,7 @@ async def generate_full_archive(
   raise PortStub("src/lib/reports/full-archive-export.ts:generateFullArchive")
 
 
-def stream_full_archive(company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True) -> AsyncIterator[bytes]:
+def stream_full_archive(company_id: UUID, *, scope: ArchiveScope, period_id: UUID | str | None = None, include_documents: bool = True) -> AsyncIterator[bytes]:
   """The same zip streamed as it is written (src/lib/reports/full-archive-export.ts:streamFullArchive), for the
   downloads that can run for minutes (GET /account/deleted-companies/{id}/archive, auth.api.04). It reads through a
   session of its own (Accounted's service client): the stream outlives the request's session, which commits and

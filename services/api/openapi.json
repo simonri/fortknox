@@ -24817,6 +24817,458 @@
           }
         ]
       }
+    },
+    "/reports/ar-ledger": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kundreskontra with aging, and its reconciliation with 1510",
+        "operationId": "ar_ledger",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ar-ledger/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kundreskontra as PDF",
+        "operationId": "ar_ledger_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ar-ledger/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kundreskontra as xlsx",
+        "operationId": "ar_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ar-ledger/customer/{customer_id}/invoices": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The invoices behind a customer's outstanding balance",
+        "description": "The live kundreskontra population of the customer as ReportSourceLines. `journal_entry_id` is the registration\nverifikat (the invoice engine's own entry, else the one the invoice is linked to, crm#1094), empty without one. Every open\ninvoice is listed, so `next_cursor` is always null.",
+        "operationId": "ar_ledger_customer_invoices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/behandlingshistorik": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The behandlingshistorik of a fiscal period, or of a range inside it",
+        "operationId": "get_behandlingshistorik",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/bokslutsbilagor": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The bokslutsbilagor of a r\u00e4kenskaps\u00e5r",
+        "operationId": "get_bokslutsbilagor",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/full-archive": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The complete archive of a period or of the company as a zip, or its size",
+        "operationId": "get_full_archive",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balance-sheet": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansr\u00e4kning, with how far its figures can be trusted",
+        "operationId": "get_balance_sheet",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balance-sheet/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansr\u00e4kning as a draft PDF",
+        "operationId": "get_balance_sheet_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balance-sheet/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansr\u00e4kning as xlsx",
+        "operationId": "get_balance_sheet_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balansrapport": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansrapport: every balance account from IB to UB",
+        "operationId": "get_balansrapport",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balansrapport/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansrapport as PDF",
+        "operationId": "get_balansrapport_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balansrapport/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansrapport as xlsx",
+        "operationId": "get_balansrapport_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-pnl": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result per project or cost centre, its values as columns",
+        "operationId": "get_dimension_pnl",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-pnl/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result per project or cost centre as xlsx",
+        "operationId": "get_dimension_pnl_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/general-ledger/accounts": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The huvudbok's accounts, with every line when the ledger is small",
+        "operationId": "get_general_ledger_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/kpi/preferences": {
+      "get": {
+        "tags": [
+          "kpi"
+        ],
+        "summary": "The company's KPI layout",
+        "operationId": "get_kpi_preferences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "kpi"
+        ],
+        "summary": "Save the settings sent, over the stored KPI layout",
+        "operationId": "update_kpi_preferences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

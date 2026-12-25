@@ -1,7 +1,6 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -9,7 +8,33 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.reports.ar_reconciliation import generate_ar_reconciliation
+from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
+from api.reports.ledger_as_of import parse_ledger_as_of_date
+from api.reports.opening_balances import get_opening_balances
+from api.reports.reskontra_payments import PaymentsAsOf, fetch_credited_after, fetch_payments_as_of, outstanding_as_of, resolve_outstanding_as_of
+from api.reports.trial_balance import build_trial_balance_rows, generate_trial_balance
+from api.reports.xlsx_export import decimal_column, integer_column, report_to_workbook, text_column
 from api.settings import settings
+
+__all__ = [
+  "PaymentsAsOf",
+  "build_trial_balance_rows",
+  "decimal_column",
+  "fetch_credited_after",
+  "fetch_payments_as_of",
+  "generate_ar_reconciliation",
+  "generate_behandlingshistorik",
+  "generate_trial_balance",
+  "get_opening_balances",
+  "integer_column",
+  "outstanding_as_of",
+  "parse_ledger_as_of_date",
+  "report_to_workbook",
+  "resolve_outstanding_as_of",
+  "resolve_user_labels_from_profiles",
+  "text_column",
+]
 
 
 def current_app_version() -> str | None:
@@ -23,13 +48,6 @@ async def record_app_release(raw_version: str | None) -> str | None:
   """Record the running version in app_releases (BFNAR 2013:2 p. 9.16) if this process has not already. Never
   raises once ported; returns the 12-character version, None when unknown."""
   raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
-
-
-async def report_to_workbook(sheets: list[dict[str, Any]]) -> bytes:
-  """src/lib/reports/xlsx-export.ts reportToWorkbook: the xlsx bytes of a report's sheets ({name, columns, rows,
-  map_row}), loading the workbook library only when one is built. Stub (PLAN 4.10), needed by platform.delta.01
-  (heavy-libraries-on-demand.test.ts)."""
-  raise PortStub("src/lib/reports/xlsx-export.ts:reportToWorkbook")
 
 
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
@@ -72,11 +90,6 @@ def build_opening_balances(aggregates: Any, prior_rows: list[dict[str, Any]] | N
   raise PortStub("src/lib/reports/kpi-aggregates.ts:buildOpeningBalances")
 
 
-def build_trial_balance_rows(opening_balances: Any, tb: Any, account_names: dict[str, str]) -> list[Any]:
-  """Trial balance rows (TrialBalanceRow) from opening balances and period sums."""
-  raise PortStub("src/lib/reports/kpi-aggregates.ts:buildTrialBalanceRows")
-
-
 def calculate_cash_position(rows: list[Any], accounts: list[str] | None = None) -> float:
   """Closing balance of the 19xx (or the given) accounts."""
   raise PortStub("src/lib/reports/kpi.ts:calculateCashPosition")
@@ -107,61 +120,10 @@ def is_account_in_mapping(account_number: str, mapping: dict[str, Any]) -> bool:
   raise PortStub("src/lib/reports/ink2/account-mappings.ts:isAccountInMapping")
 
 
-# src/lib/reports/reskontra-payments.ts (reports.api.07): the as-of-date reskontra reconstruction the balansdagen
-# currency revaluation (ledger, api.currency.revaluation) measures its population with.
-
-
-@dataclass(frozen=True, slots=True)
-class PaymentsAsOf:
-  """PaymentsAsOf: `paid_through` sums each invoice's payment rows dated on or before the as-of date (invoice
-  currency, a roundOre running sum); `has_rows` marks invoices with ANY payment rows (any date); `credited_after` is the
-  optional set of invoices a kreditfaktura dated after the as-of date credited (fetchCreditedAfter)."""
-
-  paid_through: dict[str, Decimal]
-  has_rows: set[str]
-  credited_after: frozenset[str] | None = None
-
-
-async def fetch_payments_as_of(session: AsyncSession, table: str, invoice_id_column: str, company_id: UUID | str, as_of_date: str) -> PaymentsAsOf:
-  """fetchPaymentsAsOf: the company's rows of `invoice_payments` / `supplier_invoice_payments` (keyed by
-  `invoice_id` / `supplier_invoice_id`), aggregated per invoice (str id) as of `as_of_date` (inclusive)."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf")
-
-
-def outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> Decimal:
-  """outstandingAsOf: an invoice's outstanding (invoice currency) as of the date. `invoice` carries `id` (str) and
-  `paid_at`. Total minus the dated payment rows when it has any, else by paid_at, else a later kreditfaktura, else the
-  live outstanding."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:outstandingAsOf")
-
-
-def today_iso_date() -> str:
-  """todayIsoDate: the LOCAL calendar date (YYYY-MM-DD) that decides whether an as-of date needs historical
-  reconstruction at all."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")
-
-
 async def generate_income_statement(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """src/lib/reports/income-statement.ts generateIncomeStatement: the resultaträkning for the period, with
   `net_result` (year_end-sourced dispositions excluded)."""
   raise PortStub("src/lib/reports/income-statement.ts:generateIncomeStatement")
-
-
-async def generate_trial_balance(
-  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, closing_entry: str = "exclude", to_date: str | None = None
-) -> dict[str, Any]:
-  """src/lib/reports/trial-balance.ts generateTrialBalance: {rows, totalDebit, totalCredit, isBalanced}; each row has
-  account_number, account_name, account_class and the opening/period/closing debit and credit (numbers).
-  `closing_entry` is the ClosingEntryMode ('include' counts the period's year-end closing entry); `to_date` (the
-  options' toDate) ends the period movement at that date (reconciliation.api.01's manual accounts)."""
-  raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
-
-
-async def generate_ar_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
-  """src/lib/reports/ar-reconciliation.ts generateARReconciliation: the customer ledger against 1510; the result
-  carries `ar_ledger_total` (open invoices in SEK) and `unconverted_fx_count`. Stub (PLAN 4.10) for
-  reconciliation.api.01's manual accounts (the 1510 specification)."""
-  raise PortStub("src/lib/reports/ar-reconciliation.ts:generateARReconciliation")
 
 
 async def generate_supplier_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
@@ -189,33 +151,6 @@ async def validate_balance_continuity(session: AsyncSession, company_id: UUID | 
   """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
   previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
   raise PortStub("src/lib/reports/continuity-check.ts:validateBalanceContinuity")
-
-
-async def get_opening_balances(
-  session: AsyncSession, company_id: UUID | str, period: dict[str, Any] | None, *, dimensions: dict[str, str] | None = None
-) -> dict[str, Any]:
-  """src/lib/reports/opening-balances.ts getOpeningBalances: {balances: {account_number: {debit, credit}}, obEntryId}
-  from the period's opening_balance entry, or the prior posted history when none is set."""
-  raise PortStub("src/lib/reports/opening-balances.ts:getOpeningBalances")
-
-
-async def fetch_credited_after(session: AsyncSession, table: str, company_id: UUID | str, as_of_date: str) -> set[str]:
-  """src/lib/reports/reskontra-payments.ts fetchCreditedAfter: the invoices a kreditfaktura dated after `as_of_date`
-  credited."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchCreditedAfter")
-
-
-def resolve_outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> dict[str, Any]:
-  """src/lib/reports/reskontra-payments.ts resolveOutstandingAsOf: {outstanding, basis}, basis 'payment_rows' |
-  'paid_at' | 'credit_note' | 'assumed'."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf")
-
-
-async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str], company_id: UUID | str) -> dict[str, str]:
-  """src/lib/reports/behandlingshistorik.ts resolveUserLabelsFromProfiles: each user's label (email, else full name)
-  by user id, for the users that have one; an id without one is looked up in rattelse_actor_names next, the name
-  erasure kept for this company only (BFL 5 kap. 5 §, 7 kap. 2 §). Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
-  raise PortStub("src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles")
 
 
 # src/lib/reports/vat-declaration.ts:ACCOUNT_RUTA (owner value stub, RULINGS 1: copied verbatim for bookkeeping.api.06's
@@ -354,20 +289,6 @@ def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
   raise PortStub("src/lib/reports/vat-manual-filing.ts:buildFiledAmounts")
 
 
-# src/lib/reports/xlsx-export.ts ColumnSpec: {"header": str, "format": "text" | "currency" | "decimal" | "date" |
-# "integer" | "percent"}.
-def text_column(header: str) -> dict[str, Any]:
-  raise PortStub("src/lib/reports/xlsx-export.ts:textColumn")
-
-
-def decimal_column(header: str) -> dict[str, Any]:
-  raise PortStub("src/lib/reports/xlsx-export.ts:decimalColumn")
-
-
-def integer_column(header: str) -> dict[str, Any]:
-  raise PortStub("src/lib/reports/xlsx-export.ts:integerColumn")
-
-
 def to_salary_journal_row(sre: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
   """One salary_run_employees row (with its `employee` embed: first_name, last_name, personnummer_last4,
   employment_type) as a lönejournal row (the SalaryJournalRow keys). The per-run bokföringsunderlag reads the same
@@ -378,11 +299,6 @@ def to_salary_journal_row(sre: dict[str, Any], run: dict[str, Any]) -> dict[str,
 def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
   """The lönejournal's column totals, Math.round(x*100)/100 each."""
   raise PortStub("src/lib/reports/salary-journal.ts:salaryJournalTotals")
-
-
-def parse_ledger_as_of_date(value: Any, now: Any = None) -> dict[str, Any]:
-  """The as-of date of a reskontra request: a valid date within the Swedish year's tolerance, or the refusal."""
-  raise PortStub("src/lib/reports/ledger-as-of.ts:parseLedgerAsOfDate")
 
 
 def build_eskd_file(report: Any, options: Any) -> str:
@@ -423,13 +339,6 @@ async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dic
   realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
   consumer of transaction.synced)."""
   raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")
-
-
-async def generate_behandlingshistorik(session: AsyncSession, company_id: UUID | str, *, period_id: UUID | str) -> dict[str, Any] | None:
-  """src/lib/reports/behandlingshistorik.ts generateBehandlingshistorik: the behandlingshistorik report of a fiscal
-  period (`events`: code, category, event, object, actor). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
-  check)."""
-  raise PortStub("src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik")
 
 
 async def generate_ink2_declaration(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:

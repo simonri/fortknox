@@ -28,3 +28,57 @@ files,src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,dropped,de
 tests,src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,dropped,deleted upstream at f55bc8614
 files,src/lib/reports/avgifter-basis.ts,dropped,deleted upstream at f55bc8614
 chunks,reports.web.05,dropped,every file deleted upstream at f55bc8614
+files,src/app/api/kpi/preferences/route.ts,done,services/api/src/api/kpi/endpoints.py
+routes,src/app/api/kpi/preferences/route.ts,done,"GET, PUT /kpi/preferences: services/api/src/api/kpi/endpoints.py"
+files,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py
+files,src/lib/reports/kpi-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py
+files,src/app/api/reports/ar-ledger/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/pdf/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/xlsx/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/route.ts,done,GET /reports/ar-ledger: services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/pdf/route.ts,done,GET /reports/ar-ledger/pdf: services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/xlsx/route.ts,done,GET /reports/ar-ledger/xlsx: services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,done,GET /reports/ar-ledger/customer/{customer_id}/invoices: services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py
+files,src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py
+files,src/lib/reports/ar-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger.py
+files,src/lib/reports/ar-ledger-invoices.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger_invoices.py
+files,src/lib/reports/ar-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_reconciliation.py
+files,src/lib/reports/credit-note-settlement.ts,done,ported early by reports.api.01: services/api/src/api/reports/credit_note_settlement.py
+files,src/lib/reports/credited-pairs.ts,done,ported early by reports.api.01: services/api/src/api/reports/credited_pairs.py
+files,src/lib/reports/date-range.ts,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
+files,src/lib/reports/invoice-register-coverage.ts,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
+files,src/lib/reports/latest-vouchers.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
+files,src/lib/reports/latest-vouchers-format.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
+files,src/lib/reports/ledger-as-of.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
+files,src/lib/reports/ledger-as-of-refusal.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
+files,src/lib/reports/opening-balances.ts,done,ported early by reports.api.01: services/api/src/api/reports/opening_balances.py
+files,src/lib/reports/reskontra-balance-date.ts,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_balance_date.py
+files,src/lib/reports/reskontra-payments.ts,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_payments.py
+files,src/lib/reports/reskontra-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_pdf.py + templates/reports/reskontra.html
+files,src/lib/reports/trial-balance.ts,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
+files,src/lib/reports/xlsx-export.ts,done,ported early by reports.api.01: services/api/src/api/reports/xlsx_export.py (openpyxl)
+files,src/lib/import/opening-balance/unlinked.ts,done,ported early by reports.api.01: services/api/src/api/sie/opening_balance_unlinked.py
+stubs,api.reports.service.generate_ar_reconciliation,done,"ported by reports.api.01: services/api/src/api/reports/ar_reconciliation.py, re-exported from the service"
+stubs,api.reports.service.generate_trial_balance,done,"ported by reports.api.01: services/api/src/api/reports/trial_balance.py, re-exported from the service"
+stubs,api.reports.service.get_opening_balances,done,"ported by reports.api.01: services/api/src/api/reports/opening_balances.py, re-exported from the service"
+stubs,api.reports.service.build_trial_balance_rows,done,"ported by reports.api.01: services/api/src/api/reports/trial_balance.py, re-exported from the service"
+stubs,api.reports.service.fetch_payments_as_of,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.fetch_credited_after,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.resolve_outstanding_as_of,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.outstanding_as_of,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.PaymentsAsOf,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.text_column,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.decimal_column,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.integer_column,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.report_to_workbook,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.parse_ledger_as_of_date,done,"ported by reports.api.01: services/api/src/api/reports/ledger_as_of.py, re-exported from the service"
+stubs,api.reports.service.today_iso_date,done,removed by reports.api.01: todayIsoDate is gone upstream at the pin (todayIsoStockholm) and nothing called it
+stubs,api.reports.ledgers.generate_ar_ledger,done,ported by reports.api.01: services/api/src/api/reports/ar_ledger.py
+stubs,api.invoices.reskontra_reads.get_ar_ledger_invoices,done,ported by reports.api.01 (get_ar_ledger_invoices' only TS caller is lib/reports): services/api/src/api/invoices/reskontra_reads.py
+stubs,api.reports.invoice_register_coverage.fetch_invoice_register_coverage,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
+stubs,api.reports.invoice_register_coverage.has_pre_register_ar_in_period,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
+stubs,api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
+db_objects,function:get_ar_ledger_invoices,done,services/api/src/api/invoices/reskontra_reads.py; tests/integrity/test_pg_reskontra_population_rpc.py
+db_objects,function:get_invoice_register_coverage,done,services/api/src/api/reports/invoice_register_coverage.py; tests/integrity/test_pg_reskontra_population_rpc.py

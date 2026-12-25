@@ -1,0 +1,73 @@
+{#- Bokslutsbilagor (port of src/lib/reports/bokslutsbilagor-pdf-template.tsx). Swedish in both locales. -#}
+{% extends "reports/statement_base.html" %}
+{% set page_margin = "105pt 40pt 54pt 40pt" %}
+{% set font_size = "8.5pt" %}
+{% set amount_width = "auto" %}
+{% block report_style %}
+.title { font-size: 18pt; margin-bottom: 3pt; }
+.subtitle { font-size: 9.5pt; }
+.period { font-size: 8pt; }
+.meta { display: flex; margin-bottom: 8pt; }
+.meta div { width: 25%; padding-right: 10pt; font-size: 9pt; }
+.label { display: block; font-size: 7pt; color: #666; text-transform: uppercase; letter-spacing: 0.4pt; }
+.heading { font-size: 10.5pt; font-weight: 700; margin: 12pt 0 4pt; padding-bottom: 3pt; border-bottom: 0.5pt solid #888; page-break-after: avoid; }
+.note { font-size: 8pt; color: #666; margin-bottom: 4pt; }
+.muted { font-size: 7.5pt; color: #666; margin-bottom: 1.5pt; }
+.group { margin-top: 4pt; page-break-after: avoid; }
+.checks td { padding: 2.5pt 8pt 2.5pt 0; border-bottom: 0.5pt solid #ececec; }
+.state { width: 70pt; font-size: 7.5pt; }
+.who { width: 150pt; font-size: 7.5pt; color: #666; }
+.bilaga { margin-top: 8pt; padding-top: 6pt; border-top: 0.5pt solid #bbb; }
+.head { display: flex; justify-content: space-between; margin-bottom: 3pt; page-break-after: avoid; }
+.head b { font-size: 9.5pt; }
+.key { font-size: 7.5pt; color: #666; }
+.numbers { display: flex; margin-bottom: 3pt; page-break-inside: avoid; }
+.numbers div { width: 20%; padding-right: 8pt; }
+.line { font-size: 8pt; color: #333; margin-bottom: 1.5pt; }
+.files td { font-size: 7.8pt; padding: 1.5pt 6pt 1.5pt 0; }
+.files .file-meta { width: 200pt; font-size: 6.8pt; color: #666; }
+.removed { color: #666; }
+.empty { color: #666; font-style: italic; padding: 6pt 0; }
+{% endblock %}
+{% block body %}
+<div class="header">
+  <div>
+    <div class="title">Bokslutsbilagor</div>
+    <div class="subtitle">{{ period.name }} ({{ period.start }} till {{ period.end }}) · Balansdag {{ period.end }}</div>
+    <div class="period">Avstämning och dokumentation per balanspost · Tider i Europe/Stockholm</div>
+  </div>
+  <div class="company">
+    {% if company.name %}<div class="company-name">{{ company.name }}</div>{% endif %}
+    {% if company.org_number %}<div class="company-meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer">
+  <div class="footer-line"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %} · Bokslutsbilagor {{ period.name }}</span><span class="pages">Genererad {{ generated }} · Sida </span></div>
+</div>
+<div class="meta">
+  <div><span class="label">Genererad</span>{{ generated }}</div>
+  <div><span class="label">Programversion</span>{{ app_version }}</div>
+  <div><span class="label">Balanskonton</span>{{ summary.accounts }} · signerade per balansdagen {{ summary.signed_on_balansdag }} · annan dag {{ summary.signed_other_date }} · osignerade {{ summary.unsigned }}</div>
+  <div><span class="label">Bifogade filer</span>{{ summary.attachments }}</div>
+</div>
+<div class="heading">Bokslutschecklista</div>
+<div class="note">{{ checklist.done }} klara, {{ checklist.not_applicable }} ej tillämpliga, {{ checklist.open }} öppna av {{ checklist.total }}. Steg som systemet bedömer själv visas som de stod när pärmen genererades.</div>
+{% for label, items in groups.items() %}
+<div class="muted group">{{ label }}</div>
+<table class="checks">{% for item in items %}<tr><td class="state">{{ item.state }}</td><td>{{ item.label }}</td><td class="who">{{ item.who }}</td></tr>{% endfor %}</table>
+{% endfor %}
+<div class="heading">Bilagor per balanskonto</div>
+<div class="note">Bokfört enligt saldobalansen per balansdagen. Enligt underlag: reskontra eller beräkning där systemet har en, annars det saldo som angavs eller hämtades vid signeringen. Filer identifieras med SHA-256; borttagna filer finns kvar i arkivet.</div>
+{% for account in accounts %}
+<div class="bilaga">
+  <div class="head"><b>{{ account.account_number }} {{ account.name }}</b><span class="key">{{ account.account_key }}</span></div>
+  <div class="numbers">{% for label, amount in account.amounts %}<div><span class="label">{{ label }}</span>{{ amount }}</div>{% endfor %}</div>
+  <div class="muted">Underlag: {{ account.external_label_sv }}</div>
+  <div class="line">{{ account.signoff }}</div>
+  {% if not account.has_files %}<div class="muted">Inga bifogade filer.</div>{% endif %}
+  {% if account.files %}<table class="files">{% for file in account.files %}<tr{% if file.removed %} class="removed"{% endif %}><td>{{ file.name }}</td><td class="file-meta">{{ file.meta }}</td></tr>{% endfor %}</table>{% endif %}
+</div>
+{% else %}
+<div class="empty">Inga balanskonton med saldo eller rörelse i perioden.</div>
+{% endfor %}
+{% endblock %}
