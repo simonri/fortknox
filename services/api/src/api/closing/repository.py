@@ -1,20 +1,20 @@
 """Closing queries: the reads of the year-end accruals (lib/bokslut/accruals) and of the asset register (lib/bokslut/assets)."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Date, delete, insert, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
 from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
-from api.models.assets import Asset, AssetComponent, AssetValueAdjustment
+from api.models.assets import Asset, AssetComponent, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
 from api.models.bookkeeping import AccrualSchedule, FiscalPeriod
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
@@ -155,6 +155,8 @@ async def accrual_candidate_supplier_invoices(session: AsyncSession, company_id:
   return candidates
 
 
+_FRESH = {"populate_existing": True}
+
 _ADJUSTMENT_COLUMNS = (
   "id",
   "asset_id",
@@ -172,27 +174,133 @@ _ADJUSTMENT_COLUMNS = (
 )
 
 
-async def asset_rows(session: AsyncSession, company_id: UUID, *, active_only: bool = False) -> list[dict[str, Any]]:
+async def asset_rows(session: AsyncSession, company_id: UUID, *, active_only: bool = False, asset_id: UUID | None = None) -> list[dict[str, Any]]:
+  """The company's assets (or the one named) by acquisition date, each with its component register and its value
+  adjustments. Read afresh: the posting RPCs and the kept triggers write these rows past the session."""
   query = select(Asset).where(Asset.company_id == company_id).order_by(Asset.acquisition_date, Asset.id)
-  assets = (await session.scalars(query.where(Asset.disposed_at.is_(None)) if active_only else query)).all()
+  if active_only:
+    query = query.where(Asset.disposed_at.is_(None))
+  registered = select(AssetComponent).where(AssetComponent.company_id == company_id).order_by(AssetComponent.id)
+  if asset_id is not None:
+    query = query.where(Asset.id == asset_id)
+    registered = registered.where(AssetComponent.asset_id == asset_id)
+  assets = (await session.scalars(query, execution_options=_FRESH)).all()
   if not assets:
     return []
 
   components: dict[UUID, list[dict[str, Any]]] = {}
-  for component in await session.scalars(select(AssetComponent).where(AssetComponent.company_id == company_id).order_by(AssetComponent.id)):
+  for component in await session.scalars(registered, execution_options=_FRESH):
     components.setdefault(component.asset_id, []).append(column_values(component))
-  adjustments: dict[UUID, list[dict[str, Any]]] = {}
+  adjustments: dict[str, list[dict[str, Any]]] = {}
+  for adjustment in await asset_value_adjustments(session, company_id, asset_id=asset_id):
+    adjustments.setdefault(adjustment["asset_id"], []).append(adjustment)
+  return [{**column_values(asset), "components": components.get(asset.id, []), "value_adjustments": adjustments.get(str(asset.id), [])} for asset in assets]
+
+
+async def asset_value_adjustments(session: AsyncSession, company_id: UUID, *, asset_id: UUID | None = None) -> list[dict[str, Any]]:
+  """The posted value adjustments, each with its voucher's status (`journal_entry`) so a storno takes one out."""
   posted = (
     select(AssetValueAdjustment)
     .where(AssetValueAdjustment.company_id == company_id)
     .order_by(AssetValueAdjustment.id)
     .options(joinedload(AssetValueAdjustment.journal_entry))
   )
-  for adjustment in await session.scalars(posted):
-    adjustments.setdefault(adjustment.asset_id, []).append(
-      {**column_values(adjustment, _ADJUSTMENT_COLUMNS), "journal_entry": {"status": adjustment.journal_entry.status.value}}
-    )
-  return [{**column_values(asset), "components": components.get(asset.id, []), "value_adjustments": adjustments.get(asset.id, [])} for asset in assets]
+  if asset_id is not None:
+    posted = posted.where(AssetValueAdjustment.asset_id == asset_id)
+  return [
+    {**column_values(adjustment, _ADJUSTMENT_COLUMNS), "journal_entry": {"status": adjustment.journal_entry.status.value}}
+    for adjustment in await session.scalars(posted, execution_options=_FRESH)
+  ]
+
+
+def _typed(model: type[Asset] | type[AssetComponent], values: Mapping[str, Any]) -> dict[str, Any]:
+  """Column values with the register's text dates as dates."""
+  columns = model.__table__.columns
+  return {name: date.fromisoformat(value) if isinstance(value, str) and isinstance(columns[name].type, Date) else value for name, value in values.items()}
+
+
+async def insert_asset(session: AsyncSession, values: Mapping[str, Any]) -> UUID:
+  return (await session.execute(insert(Asset).values(_typed(Asset, values)).returning(Asset.id))).scalar_one()
+
+
+async def insert_asset_components(session: AsyncSession, rows: Sequence[Mapping[str, Any]]) -> None:
+  await session.execute(insert(AssetComponent), [_typed(AssetComponent, row) for row in rows])
+
+
+async def update_asset(session: AsyncSession, company_id: UUID, asset_id: UUID, values: Mapping[str, Any]) -> bool:
+  """Whether the company has the asset (an update of no columns touches no row, as PostgREST answers one)."""
+  if not values:
+    return False
+  written = await session.execute(
+    update(Asset)
+    .where(Asset.id == asset_id, Asset.company_id == company_id)
+    .values(_typed(Asset, values))
+    .returning(Asset.id)
+    .execution_options(synchronize_session=False)
+  )
+  return written.scalar_one_or_none() is not None
+
+
+async def update_asset_component(session: AsyncSession, company_id: UUID, asset_id: UUID, component_id: UUID, values: Mapping[str, Any]) -> None:
+  await session.execute(
+    update(AssetComponent)
+    .where(AssetComponent.id == component_id, AssetComponent.asset_id == asset_id, AssetComponent.company_id == company_id)
+    .values(_typed(AssetComponent, values))
+    .execution_options(synchronize_session=False)
+  )
+
+
+async def delete_asset_components(session: AsyncSession, company_id: UUID, asset_id: UUID, component_ids: Sequence[UUID]) -> None:
+  await session.execute(
+    delete(AssetComponent)
+    .where(AssetComponent.id.in_(component_ids), AssetComponent.asset_id == asset_id, AssetComponent.company_id == company_id)
+    .execution_options(synchronize_session=False)
+  )
+
+
+async def development_expenditure_model(session: AsyncSession, company_id: UUID) -> str | None:
+  """companies.development_expenditure_model (K3 18.7): 'expense', 'capitalise' or None while it is not chosen."""
+  return (await session.execute(select(Company.development_expenditure_model).where(Company.id == company_id))).scalar_one()
+
+
+async def fiscal_period_spans(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """{id, period_start, period_end} of every fiscal period, oldest first."""
+  rows = await session.execute(
+    select(FiscalPeriod.id, FiscalPeriod.period_start, FiscalPeriod.period_end)
+    .where(FiscalPeriod.company_id == company_id)
+    .order_by(FiscalPeriod.period_start, FiscalPeriod.id)
+  )
+  return [{"id": str(row.id), "period_start": row.period_start.isoformat(), "period_end": row.period_end.isoformat()} for row in rows]
+
+
+async def asset_depreciation_schedules(session: AsyncSession, company_id: UUID, asset_id: UUID) -> list[dict[str, Any]]:
+  """{id, fiscal_period_id, planned_depreciation, journal_entry_id} of the asset's schedule rows, posted or not."""
+  rows = await session.execute(
+    select(DepreciationSchedule.id, DepreciationSchedule.fiscal_period_id, DepreciationSchedule.planned_depreciation, DepreciationSchedule.journal_entry_id)
+    .where(DepreciationSchedule.company_id == company_id, DepreciationSchedule.asset_id == asset_id)
+    .order_by(DepreciationSchedule.fiscal_period_id)
+  )
+  return [
+    {
+      "id": str(row.id),
+      "fiscal_period_id": str(row.fiscal_period_id),
+      "planned_depreciation": row.planned_depreciation,
+      "journal_entry_id": str(row.journal_entry_id) if row.journal_entry_id else None,
+    }
+    for row in rows
+  ]
+
+
+async def depreciation_schedule_splits(session: AsyncSession, company_id: UUID, schedule_ids: Sequence[UUID]) -> Sequence[tuple[UUID, UUID, Decimal]]:
+  """(schedule id, component id, amount) of the given schedules' split rows."""
+  if not schedule_ids:
+    return []
+  rows = await session.execute(
+    select(DepreciationScheduleComponent.schedule_id, DepreciationScheduleComponent.component_id, DepreciationScheduleComponent.amount)
+    .where(DepreciationScheduleComponent.company_id == company_id, DepreciationScheduleComponent.schedule_id.in_(set(schedule_ids)))
+    .order_by(DepreciationScheduleComponent.schedule_id, DepreciationScheduleComponent.component_id)
+  )
+  return [(row.schedule_id, row.component_id, row.amount) for row in rows]
 
 
 async def open_asset_account_triples(session: AsyncSession, company_id: UUID, category: str) -> list[dict[str, str]]:

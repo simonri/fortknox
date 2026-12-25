@@ -7,7 +7,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.closing import repository
 from api.closing.accruals.accrual_detector import (
   build_accruals_proposal,
   propose_accrued_interest,
@@ -63,6 +62,7 @@ from api.closing.asset_register import (
   land_row_valid,
   plan_component_patch,
 )
+from api.closing.asset_service import create_asset, delete_never_posted_asset, dispose_asset, get_asset, has_posted_depreciation, list_assets, update_asset
 from api.common.port_stub import PortStub
 from api.common.zod import ZodModel, zod_output
 
@@ -86,6 +86,13 @@ if TYPE_CHECKING:
   from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 
 __all__ = [
+  "update_asset",
+  "list_assets",
+  "has_posted_depreciation",
+  "get_asset",
+  "dispose_asset",
+  "delete_never_posted_asset",
+  "create_asset",
   "ASSET_ACQUISITION_TYPES",
   "ASSET_CATEGORIES",
   "ASSET_DISPOSAL_TYPES",
@@ -584,49 +591,6 @@ async def year_end_chain_entry_ids(session: Any, company_id: Any, fiscal_period_
   result account outside 8990-8999, kept only when each such account it books is at zero for the year. The dimension
   report RPCs (api.dimensions.cross_report) leave this set out."""
   raise PortStub("function:year_end_chain_entry_ids")
-
-
-# ── Stubs for assets.api.01 (the asset register routes under /assets) ──────────────────────────────────────────
-# The register's Supabase-bound service (asset-service.ts); its contracts, rules and gates are asset_api.py,
-# asset_register.py, asset_k3_components.py, asset_opening_depreciation.py and asset_k2_account_guard.py.
-
-_ASSETS = "src/lib/bokslut/assets/"
-
-
-async def create_asset(session: Any, company_id: Any, user_id: Any, body: dict[str, Any]) -> dict[str, Any]:
-  """The inserted asset row (`body` is CreateAssetSchema's parse output)."""
-  raise PortStub(_ASSETS + "asset-service.ts:createAsset")
-
-
-async def list_assets(session: AsyncSession, company_id: UUID, *, active_only: bool = False) -> list[dict[str, Any]]:
-  """The company's assets by acquisition date, each with its component register (`components`) and its posted value
-  adjustments (`value_adjustments`, with the voucher's status so a storno takes one out): dates and ids as text, amounts
-  as Decimal."""
-  return await repository.asset_rows(session, company_id, active_only=active_only)
-
-
-async def get_asset(session: Any, company_id: Any, asset_id: str) -> dict[str, Any] | None:
-  raise PortStub(_ASSETS + "asset-service.ts:getAsset")
-
-
-async def has_posted_depreciation(session: Any, company_id: Any, asset_id: str) -> bool:
-  raise PortStub(_ASSETS + "asset-service.ts:hasPostedDepreciation")
-
-
-async def update_asset(session: Any, company_id: Any, asset_id: str, body: dict[str, Any], *, user_id: Any) -> dict[str, Any]:
-  """The updated row. Raises AssetNotFoundError, ASSET_CORRECTION_BLOCKED, AssetOpeningDepreciationInvalidError,
-  AssetComponentsInvalidError, AssetOwnDevelopmentAccountError."""
-  raise PortStub(_ASSETS + "asset-service.ts:updateAsset")
-
-
-async def delete_never_posted_asset(session: Any, company_id: Any, asset_id: str) -> dict[str, Any]:
-  """The deleted row. Raises AssetNotFoundError, AssetDeleteBlockedError."""
-  raise PortStub(_ASSETS + "asset-service.ts:deleteNeverPostedAsset")
-
-
-async def dispose_asset(session: Any, company_id: Any, user_id: Any, asset_id: str, body: dict[str, Any]) -> dict[str, Any]:
-  """{asset, disposal_entry, gain_or_loss} (DisposalResult)."""
-  raise PortStub(_ASSETS + "asset-service.ts:disposeAsset")
 
 
 # src/lib/bokslut/assets/development-model.ts (closing.api.11): the K3 punkt 18.7 model for internally generated

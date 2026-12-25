@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from api.closing.component_depreciation import PlanOpening, compute_component_depreciation, plan_opening
+from api.closing.component_depreciation import ComponentCharge, PlanOpening, compute_component_depreciation, plan_opening
 from api.closing.plan_calendar import add_months, months_between_dates
 from api.money import Number, from_double, js_math_round, round_ore, to_double
 
@@ -100,6 +100,22 @@ def opening_depreciation_of(asset: Mapping[str, Any]) -> PlanOpening | None:
   None when there is none. It is part of the accumulated depreciation on the books but was never posted by Accounted,
   so every place that sums posted schedules must add it."""
   return plan_opening(asset.get("opening_accumulated_depreciation"), asset.get("opening_depreciation_date"))
+
+
+def component_split_of(charges: Sequence[ComponentCharge]) -> list[dict[str, Any]] | None:
+  """The per-component split the posting RPCs record with a depreciation, with the opening snapshot each charge was
+  computed from (AssetComponentSplitLine); None for a legacy asset whose components have no register rows."""
+  if not charges or any(not charge.registered for charge in charges):
+    return None
+  return [
+    {
+      "component_id": charge.component_id,
+      "amount": charge.amount,
+      "expected_opening_amount": charge.opening_amount,
+      "expected_opening_date": charge.opening_date,
+    }
+    for charge in charges
+  ]
 
 
 @dataclass(frozen=True)

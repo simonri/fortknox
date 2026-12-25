@@ -15,7 +15,9 @@ from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.account_backfill import backfill_standard_bas_accounts
 from api.accounts.bas_reference import is_standard_bas_account
+from api.bookkeeping.service import AccountsNotInChartError
 from api.closing import repository
 
 
@@ -29,6 +31,10 @@ async def _chart_state(session: AsyncSession, company_id: UUID, numbers: Sequenc
 
 def _all_active(state: Mapping[str, bool], triple: Mapping[str, str]) -> bool:
   return all(state.get(number) is True for number in triple.values())
+
+
+def _unusable(state: Mapping[str, bool], numbers: Sequence[str]) -> list[str]:
+  return [number for number in dict.fromkeys(numbers) if not state.get(number, is_standard_bas_account(number))]
 
 
 async def chart_aware_default_accounts(session: AsyncSession, company_id: UUID, category: str, defaults: dict[str, str]) -> dict[str, str]:
@@ -49,5 +55,22 @@ async def chart_aware_default_accounts(session: AsyncSession, company_id: UUID, 
 async def unusable_asset_accounts(session: AsyncSession, company_id: UUID, numbers: Sequence[str]) -> list[str]:
   """Accounts that cannot be used as they stand: inactive in the chart, or missing and not a standard BAS account the
   backfill could add. Read only, for the staging and dry-run gates."""
-  state = await _chart_state(session, company_id, numbers)
-  return [number for number in dict.fromkeys(numbers) if not state.get(number, is_standard_bas_account(number))]
+  return _unusable(await _chart_state(session, company_id, numbers), numbers)
+
+
+async def ensure_asset_accounts_in_chart(session: AsyncSession, company_id: UUID, user_id: UUID, numbers: Sequence[str]) -> None:
+  """Make every account active in the chart before the register row is written: add missing standard BAS accounts, refuse
+  the rest with AccountsNotInChartError. An inactive account is never reactivated here: deactivating it was the user's
+  choice."""
+  unique = list(dict.fromkeys(numbers))
+  state = await _chart_state(session, company_id, unique)
+  refused = _unusable(state, unique)
+  if refused:
+    raise AccountsNotInChartError(refused)
+  missing = [number for number in unique if number not in state]
+  if not missing:
+    return
+  seeded = set(await backfill_standard_bas_accounts(session, company_id, user_id, missing))
+  not_seeded = [number for number in missing if number not in seeded]
+  if not_seeded:
+    raise AccountsNotInChartError(not_seeded)

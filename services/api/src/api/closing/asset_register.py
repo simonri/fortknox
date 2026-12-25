@@ -5,6 +5,7 @@ writes are api.closing.service's.
 An asset is its row as api.closing.repository reads it: ids and dates as text, amounts as Decimal.
 """
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -59,6 +60,34 @@ BAS_RANGES_BY_CATEGORY: dict[str, dict[str, tuple[str, str]]] = {
 
 class AssetNotFoundError(Exception):
   code = "ASSET_NOT_FOUND"
+
+
+class AssetOwnDevelopmentRefusedError(Exception):
+  """Why own development expenditure cannot be capitalised: k2 (BFNAR 2016:10 punkt 10.4 forbids it) or model (K3 18.7:
+  the company has not chosen the aktiveringsmodell)."""
+
+  code = "OWN_DEVELOPMENT_NOT_CAPITALISED"
+  name = "AssetOwnDevelopmentRefusedError"
+
+  def __init__(self, reason: Literal["k2", "model"]) -> None:
+    super().__init__(
+      "Eget utvecklingsarbete får inte tas upp som tillgång enligt K2 (BFNAR 2016:10 punkt 10.4)."
+      if reason == "k2"
+      else "Välj aktiveringsmodellen för internt upparbetade immateriella tillgångar (K3 punkt 18.7) under Inställningar, "
+      + "Bokföring, innan eget utvecklingsarbete tas upp som tillgång."
+    )
+    self.reason = reason
+
+
+class AssetLandInvalidError(Exception):
+  """A land asset (mark) given something only a depreciated asset has: a useful life, a salvage value, an opening, a
+  start date or components (400)."""
+
+  code = "INVALID_LAND_ASSET"
+  name = "AssetLandInvalidError"
+
+  def __init__(self) -> None:
+    super().__init__("INVALID_LAND_ASSET")
 
 
 class AssetOwnDevelopmentAccountError(Exception):
@@ -120,6 +149,11 @@ def default_accounts_for_category(category: str, framework: str | None, *, inter
   return dict(DEFAULT_ACCOUNTS_BY_CATEGORY[category])
 
 
+def is_own_development_account(account: str | None) -> bool:
+  """BAS kontogrupp 101: balanserade utgifter för the company's own development."""
+  return account is not None and re.fullmatch(r"101[0-9]", account) is not None
+
+
 def in_bas_range(account: str, range_: tuple[str, str]) -> bool:
   return range_[0] <= account <= range_[1]
 
@@ -171,9 +205,14 @@ def resolve_component_openings(components: list[dict[str, Any]], amount: Any, st
   return allocate_opening_to_components(components, asset_amount, stated_per, asset_acquisition_date)
 
 
+def opening_columns(amount: Any, stated_per: str | None) -> dict[str, Any]:
+  """The opening pair as it is stored: the amount to the öre, and no date without an amount."""
+  rounded = round_ore(amount_of(amount))
+  return {"opening_accumulated_depreciation": rounded, "opening_depreciation_date": stated_per if rounded > 0 else None}
+
+
 def component_columns(component: Mapping[str, Any], asset_acquisition_date: str, sort_order: int) -> dict[str, Any]:
   """The asset_components columns of a component input: amounts to the öre, and no opening date without an amount."""
-  opening = round_ore(amount_of(component.get("opening_accumulated_depreciation")))
   own_date = component.get("acquisition_date")
   return {
     "name": component["name"].strip(),
@@ -182,8 +221,7 @@ def component_columns(component: Mapping[str, Any], asset_acquisition_date: str,
     "salvage_value": round_ore(amount_of(component.get("salvage_value"))),
     "acquisition_date": own_date if own_date is not None else asset_acquisition_date,
     "depreciation_start_date": component.get("depreciation_start_date"),
-    "opening_accumulated_depreciation": opening,
-    "opening_depreciation_date": component.get("opening_depreciation_date") if opening > 0 else None,
+    **opening_columns(component.get("opening_accumulated_depreciation"), component.get("opening_depreciation_date")),
     "sort_order": sort_order,
   }
 
