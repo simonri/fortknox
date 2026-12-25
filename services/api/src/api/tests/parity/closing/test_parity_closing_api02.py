@@ -12,10 +12,11 @@ from uuid import UUID
 import pytest
 from api.annual_report import build_data
 from api.annual_report.asset_note_figures import PostedScheduleRow, TransitionSplitOpening
+from api.annual_report.company_facts_repository import CompanyFacts
 from api.annual_report.disclosures.evaluation import disclosure_issues, evaluate_disclosures
 from api.annual_report.disclosures.facts import DeferredTaxInBooks, DisclosureFacts
 from api.annual_report.disclosures.types import DisclosureContext
-from api.annual_report.repository import CompanyFacts, FiscalYear
+from api.annual_report.repository import FiscalYear
 from api.common.zod import js_trim
 from api.companies.accounting_framework import FiscalPeriodFramework
 from api.reports.cash_flow_tax import CashFlowTaxAllocationError
@@ -109,7 +110,7 @@ def _plant(monkeypatch: pytest.MonkeyPatch, books: Row) -> None:
 
   posted = [PostedScheduleRow(**row) for row in tables["depreciation_schedules"] if row["journal_entry_id"]]
   _answer(monkeypatch, repository + "fiscal_years", lambda *_: [FiscalYear(**{f.name: year[f.name] for f in fields(FiscalYear)}) for year in years])
-  _answer(monkeypatch, repository + "company_facts", lambda *_: facts)
+  _answer(monkeypatch, "api.annual_report.company_facts_repository.company_facts", lambda *_: facts)
   _answer(monkeypatch, repository + "employment_windows", lambda *_: tables["employees"])
   _answer(monkeypatch, repository + "fixed_asset_note_rows", lambda *_: {period: row["fixed_asset_note_rows"] for period, row in narratives.items()})
   _answer(monkeypatch, repository + "posted_schedules", lambda *_: posted)

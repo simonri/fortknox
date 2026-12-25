@@ -10,7 +10,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.annual_report import repository
+from api.annual_report import company_facts_repository, repository
 from api.annual_report.anlaggningstillgangar_note import AnlaggningAsset
 from api.annual_report.asset_note_figures import AssetDepreciationFigures, PeriodLike, compute_asset_note_figures, has_component_rows, note_asset
 from api.annual_report.in_year_opening import InYearOpeningOutcome, move_in_year_openings
@@ -31,7 +31,7 @@ _NOTHING = AssetDepreciationFigures(_ZERO, _ZERO, _ZERO)
 class NoteInputs:
   """What the notes of a year are built from."""
 
-  company: repository.CompanyFacts
+  company: company_facts_repository.CompanyFacts
   # The räkenskapsår the report is for, and every one the company has, oldest first.
   period: PeriodLike
   periods: Sequence[PeriodLike]
@@ -74,7 +74,7 @@ class ShareCapital:
   antal_aktier: int
 
 
-def share_capital_of(company: repository.CompanyFacts) -> ShareCapital | None:
+def share_capital_of(company: company_facts_repository.CompanyFacts) -> ShareCapital | None:
   """The company's share capital when both the amount and the number of shares are stored: a partial pair is missing (ÅRL 5
   kap. 34 § asks for the number of shares and the kvotvärde)."""
   if not company.aktiekapital or not company.antal_aktier:
