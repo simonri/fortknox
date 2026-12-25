@@ -129,9 +129,9 @@ def service(monkeypatch: pytest.MonkeyPatch) -> Connect:
 @pytest.mark.asyncio
 class TestGetCollectionsAvailability:
   @staticmethod
-  async def read(session: AsyncSession, *, env: Any, sandbox: bool) -> dict[str, Any]:
+  async def read(session: AsyncSession, *, env: Any, sandbox: bool, connection: CollectionsConnectionFacts | None = None) -> dict[str, Any]:
     async def load_facts(_session: AsyncSession, _company_id: Any) -> CollectionsGateFacts:
-      return facts()
+      return facts(connection=connection)
 
     async def is_sandbox(_session: AsyncSession, _company_id: Any) -> bool:
       return sandbox
@@ -146,6 +146,12 @@ class TestGetCollectionsAvailability:
     a = await self.read(session, env=ON, sandbox=True)
     assert subset(a, "sandbox", "start", "displayName") == {"sandbox": True, "start": "activate", "displayName": "Acme Inkasso"}
     assert service.urls == []
+
+  async def test_reads_the_catalogue_for_a_connection_without_open_work_while_every_start_gate_is_closed(self, session: AsyncSession, service: Connect) -> None:
+    service.answer = CATALOGUE_RESPONSE
+    a = await self.read(session, env=DARK, sandbox=False, connection=ACTIVE)
+    assert (a["start"], a["displayName"]) == ("hidden", "Acme Inkasso")
+    assert len(service.urls) == 1
 
 
 def test_the_catalogue_contract_reads_the_contracts_own_fixture() -> None:
