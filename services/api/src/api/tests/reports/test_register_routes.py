@@ -279,6 +279,10 @@ class TestSalaryJournalXlsx:
     assert journals.await_args is not None
     assert journals.await_args.args[1:] == (books.company_id, 2027, None, None)
 
+  async def test_month_zero_is_a_month_in_the_name(self, client: httpx.AsyncClient, books: Books, journals: AsyncMock) -> None:
+    res = await client.get(f"{SALARY}/xlsx", params={"year": "2026", "month_to": "0"})
+    assert 'filename="lonejournal-testbolaget-ab-20260031.xlsx"' in res.headers["content-disposition"]
+
   async def test_puts_the_category_after_anstallning_and_leaves_it_empty_for_owners(
     self, client: httpx.AsyncClient, add_salary: AddSalary, ledger_leases: list[str]
   ) -> None:

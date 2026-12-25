@@ -5,9 +5,9 @@
 - tests/pg/customer-loss-recovery-ore.pg.test.ts (1 case, 2 params): the öre was left for the payment, and a recovery of
   "Att betala" closes the written-off claim with its VAT reported again in full (ML 7 kap 43 §)
 
-The plans, the voucher lines and record_invoice_write_off are invoicing's (invoicing.api.20) and the VAT adjustment is
-reports' (reports.api.08), so both are needs_stub. The TS suites assembled a CustomerLossState by hand "as
-loadCustomerLossState reads it"; here load_customer_loss_state reads it from the same rows.
+The plans, the voucher lines and record_invoice_write_off are invoicing's (invoicing.api.20), so both are needs_stub.
+The TS suites assembled a CustomerLossState by hand "as loadCustomerLossState reads it"; here load_customer_loss_state
+reads it from the same rows.
 """
 
 from collections.abc import Mapping, Sequence

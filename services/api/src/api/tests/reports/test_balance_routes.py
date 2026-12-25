@@ -213,6 +213,11 @@ class TestPeriodDoors:
     assert (res.status_code, res.json()) == (400, {"error": "period_id is required"})
     rapports.assert_not_awaited()
 
+  async def test_an_unreadable_period_id_is_the_databases_refusal(self, client: httpx.AsyncClient, books: Books, rapports: AsyncMock, url: str) -> None:
+    res = await client.get(url, params={"period_id": "not-a-uuid"})
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
+    rapports.assert_not_awaited()
+
   async def test_404_for_a_period_that_is_not_the_active_companys_logged_at_warn(
     self, client: httpx.AsyncClient, books: Books, rapports: AsyncMock, url: str
   ) -> None:

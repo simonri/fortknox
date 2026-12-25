@@ -37,16 +37,16 @@ OUT = TESTS / "parity/reports"
 UNDEFINED = {"$undefined": True}
 rng = random.Random(20261225)
 
-RESULT_ACCOUNTS = (
-  "3001 3002 3003 3045 3308 3740 3960 3971 3973 4010 4535 5010 6110 6351 6996 7010 7533 7710 7720 7730 7810 7820 7832 7970 7960"
-  " 8010 8016 8022 8030 8070 8110 8210 8220 8230 8240 8255 8270 8310 8320 8330 8350 8370 8410 8412 8422 8430 8450 8480 8490 8710"
-  " 8811 8820 8830 8850 8910 8920 8940 8990 8999"
-).split()
-BALANCE_ACCOUNTS = (
-  "1010 1019 1080 1110 1119 1180 1210 1219 1220 1229 1280 1310 1318 1350 1370 1389 1410 1510 1630 1640 1660 1690 1710 1740 1760"
-  " 1810 1880 1910 1930 1940 1950 1960 1974 2010 2081 2087 2091 2093 2097 2098 2099 2110 2150 2210 2240 2330 2350 2390 2410 2440"
-  " 2480 2510 2512 2513 2514 2518 2519 2611 2641 2650 2710 2731 2840 2860 2893 2898 2960 2990 9010"
-).split()
+RESULT_ACCOUNTS = """
+  3001 3002 3003 3045 3308 3740 3960 3971 3973 4010 4535 5010 6110 6351 6996 7010 7533 7710 7720 7730 7810 7820 7832 7970 7960
+  8010 8016 8022 8030 8070 8110 8210 8220 8230 8240 8255 8270 8310 8320 8330 8350 8370 8410 8412 8422 8430 8450 8480 8490 8710
+  8811 8820 8830 8850 8910 8920 8940 8990 8999
+""".split()
+BALANCE_ACCOUNTS = """
+  1010 1019 1080 1110 1119 1180 1210 1219 1220 1229 1280 1310 1318 1350 1370 1389 1410 1510 1630 1640 1660 1690 1710 1740 1760
+  1810 1880 1910 1930 1940 1950 1960 1974 2010 2081 2087 2091 2093 2097 2098 2099 2110 2150 2210 2240 2330 2350 2390 2410 2440
+  2480 2510 2512 2513 2514 2518 2519 2611 2641 2650 2710 2731 2840 2860 2893 2898 2960 2990 9010
+""".split()
 
 
 def money(low: int = 1, high: int = 9_000_000) -> float:
@@ -73,9 +73,7 @@ def cash_flow_case(number: int) -> list[Any]:
   def lines(accounts: list[str]) -> list[dict[str, Any]]:
     cents = [rng.randint(-5_000_000, 5_000_000) for _ in accounts[1:]]
     cents.append(-sum(cents))
-    return [
-      {"account_number": a, "debit": max(c, 0) / 100, "credit": max(-c, 0) / 100} for a, c in zip(accounts, cents, strict=True) if c
-    ]
+    return [{"account_number": a, "debit": max(c, 0) / 100, "credit": max(-c, 0) / 100} for a, c in zip(accounts, cents, strict=True) if c]
 
   def entry(id_: str, day: str, source: str, rows: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
     return {
@@ -191,7 +189,9 @@ def vat_case() -> list[Any]:
     "reverse_charge_eu_services", "reverse_charge_non_eu_services", "export_goods", "export_services", "vmb", "rental_voluntary",
     "oss", "triangulation_eu_goods", "own_use", "import_goods", "unknown",
   ]  # fmt: skip
-  accounts = rng.sample("3000 3001 3002 3004 3045 3100 3108 3305 3308 3540 3590 3740 3950 3960 3990 2611 2618 2621 2639 2641 2646 2648 4010 4535 4545".split(), 9)
+  accounts = rng.sample(
+    "3000 3001 3002 3004 3045 3100 3108 3305 3308 3540 3590 3740 3950 3960 3990 2611 2618 2621 2639 2641 2646 2648 4010 4535 4545".split(), 9
+  )
   chart = [
     {
       "company_id": "c0000000-0000-4000-8000-000000000001", "account_number": account, "account_name": rng.choice(names),
@@ -218,12 +218,17 @@ def vat_case() -> list[Any]:
 def ps_csv_case() -> list[Any]:
   period_type = rng.choice(["monthly", "quarterly"])
   buckets = [0, 0, 1234, -50, 7_000_000]
+  names = ("services", "goods", "triangulation")
   rows = [
-    {"country": rng.choice(["DE", "EL"]), "vatNumber": rng.choice(["123456789", "12;3", "ÅÄ—1"]), **{b: rng.choice(buckets) for b in ("services", "goods", "triangulation")}}
+    {"country": rng.choice(["DE", "EL"]), "vatNumber": rng.choice(["123456789", "12;3", "ÅÄ\u20141"]), **{b: rng.choice(buckets) for b in names}}
     for _ in range(rng.randint(0, 4))
   ]  # fmt: skip
   warnings = [{"level": rng.choice(["warning", "warning", "error"]), "code": "X", "message": "x"} for _ in range(rng.choice([0, 0, 1, 2]))]
-  report = {"period": {"type": period_type, "year": rng.choice([2025, 2026, 2009]), "period": rng.choice([1, 2, 3, 4, 5, 12, 13, 0])}, "rows": rows, "warnings": warnings}
+  report = {
+    "period": {"type": period_type, "year": rng.choice([2025, 2026, 2009]), "period": rng.choice([1, 2, 3, 4, 5, 12, 13, 0])},
+    "rows": rows,
+    "warnings": warnings,
+  }
   filer = {
     "organizationNumber": rng.choice(["556677-8899", "5566778899", "", "abc"]) if rng.random() < 0.3 else "556677-8899",
     "contactName": rng.choice(["Åsa; Öberg", "Eva\r\nLi", " "]) if rng.random() < 0.5 else "Eva Li",
@@ -245,13 +250,32 @@ def cases() -> dict[str, tuple[str, list[list[Any]]]]:
   queries = ["", *(f"from_date={a}" for a in dates), *(f"to_date={a}" for a in dates), *(f"from_date={a}&to_date={b}" for a in dates for b in dates)]
   queries += ["from_date=2026-02-01&from_date=x", "to_date=x&to_date=2026-02-01", "from_date=2026-05-01%0A", "FROM_DATE=x"]
   now = {"$date": "2026-06-15T22:30:00.000Z"}  # Already the 16th in Stockholm.
-  as_of = [None, UNDEFINED, "", "2026-06-15", "2026-06-16", "2026-06-17", "2026-02-29", "2024-02-29", "2026-6-1", " 2026-06-01", "idag", 20260601, "1899-12-31", "0000-01-01"]
+  as_of = [
+    None,
+    UNDEFINED,
+    "",
+    "2026-06-15",
+    "2026-06-16",
+    "2026-06-17",
+    "2026-02-29",
+    "2024-02-29",
+    "2026-6-1",
+    " 2026-06-01",
+    "idag",
+    20260601,
+    "1899-12-31",
+    "0000-01-01",
+  ]
   years = [("1", "2024-05-01", "2025-08-31"), ("2", "2025-09-01", "2026-08-31"), ("3", "2026-09-01", "2026-12-31")]
-  periods = [{"company_id": "c0000000-0000-4000-8000-000000000001", "id": f"f0000000-0000-4000-8000-00000000000{n}", "period_start": a, "period_end": b} for n, a, b in years]
+  periods = [
+    {"company_id": "c0000000-0000-4000-8000-000000000001", "id": f"f0000000-0000-4000-8000-00000000000{n}", "period_start": a, "period_end": b}
+    for n, a, b in years
+  ]
   resolved: list[list[Any]] = [[[], "yearly", 2026, 1], [periods, "yearly", 2024, 1], [periods, "yearly", 2026, 1, "garbage"]]
   resolved += [[periods, "yearly", year, 1] for year in (2025, 2026)]
   resolved += [[periods, "yearly", 2026, 1, fp["id"]] for fp in periods]
   resolved += [[periods, "monthly", year, m] for year in (2024, 2026) for m in range(1, 13)] + [[periods, "quarterly", 2026, q] for q in range(1, 5)]
+  measures = ("actual", "budget", "deviation")
   names = ["Älg & Co AB", "", "  Bolaget/Söder:1 AB ", "ÉCOLE Ærø", "a" * 90, "日本", "---", "A_B.C"]
   return {
     "company_reports": ("companyReports", [[]]),
@@ -262,7 +286,7 @@ def cases() -> dict[str, tuple[str, list[list[Any]]]]:
     "class_8": ("class8", [[[str(a) for a in range(8000, 9000)]], [["8910", "8410", "8811", "8999", "8310"]], [[]]]),
     "kpi_figures": ("kpiFigures", [[trial_rows(rng.randint(0, 40)), rng.sample(["1930", "1940", "2611", "2641", "2650"], 2)] for _ in range(200)]),
     "suppliers_and_days": ("suppliersAndDays", [[suppliers_case(), {"invoiceCount": rng.randint(0, 12), "totalDays": rng.randint(0, 900)}] for _ in range(60)]),
-    "dimension_pnl_measure": ("pnlMeasure", [[pnl_report(rng.randint(1, 4), budget=n % 4 != 0), m] for n in range(20) for m in ("actual", "budget", "deviation")]),
+    "dimension_pnl_measure": ("pnlMeasure", [[pnl_report(rng.randint(1, 4), budget=n % 4 != 0), m] for n in range(20) for m in measures]),
     "salary_journal": ("salaryJournal", [[salary_case()] for _ in range(80)]),
     "workbook": ("workbook", [workbook_case() for _ in range(60)]),
     "filenames": ("filenames", [["resultatrapport", name, day] for name in names for day in ("2026-01-01_2026-12-31", "2026-06-30")]),

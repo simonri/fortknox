@@ -16,8 +16,6 @@ from api.tests.fixtures.accounted_rows import make_transaction
 
 Line = tuple[str, float, float]
 
-RUTOR = "api.reports.service.rutor_from_totals (src/lib/reports/vat-declaration.ts, reports)"
-
 
 @pytest.fixture(autouse=True)
 def _owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:

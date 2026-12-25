@@ -144,9 +144,7 @@ class TestCashFlow:
       self.answer(monkeypatch, period, entries)
       session: Any = SimpleNamespace(begin_nested=nullcontext)
       try:
-        report = asyncio.run(
-          kassaflodesanalys.generate_kassaflodesanalys_with_statement(session, COMPANY, period["id"], extra_likvida_medel_accounts=extra)
-        )
+        report = asyncio.run(kassaflodesanalys.generate_kassaflodesanalys_with_statement(session, COMPANY, period["id"], extra_likvida_medel_accounts=extra))
       except cash_flow_tax.CashFlowTaxAllocationError as error:
         return {"refused": error.code}
       return {"report": report}
@@ -174,7 +172,7 @@ class TestDates:
       periods, *asked = case.args
       session: Any = Rows(sorted(periods, key=lambda p: p["period_start"]))
       if isinstance(case.result, Throws):
-        with pytest.raises(Exception) as refused:  # noqa: PT011 - the message is compared
+        with pytest.raises(Exception) as refused:
           asyncio.run(vat_declaration.resolve_period_dates(session, COMPANY, *asked))
         assert error_message(refused.value) == case.result.message
       else:

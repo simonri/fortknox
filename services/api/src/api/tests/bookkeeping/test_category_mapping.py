@@ -661,7 +661,6 @@ class TestRefundToACustomer:
 # The momsdeklaration is a projection of account balances (ACCOUNT_RUTA in lib/reports/vat-declaration.ts: a
 # credit-side account counts credit minus debit), with no tag on the line. So the refund's debits must land on the very
 # accounts the sale credited, or the boxes would not come back down.
-RUTOR = "api.reports.service.rutor_from_totals (src/lib/reports/vat-declaration.ts, reports)"
 
 
 def _totals_of(rows: list[tuple[str, float, str]]) -> dict[str, dict[str, Decimal]]:

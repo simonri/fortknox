@@ -179,16 +179,16 @@ files,src/app/api/reports/ink2/route.ts,done,services/api/src/api/reports/filing
 routes,src/app/api/reports/ink2/route.ts,done,GET /reports/ink2: services/api/src/api/reports/filing_endpoints.py
 files,src/app/api/reports/ne-bilaga/route.ts,done,services/api/src/api/reports/filing_endpoints.py
 routes,src/app/api/reports/ne-bilaga/route.ts,done,GET /reports/ne-bilaga: services/api/src/api/reports/filing_endpoints.py
-files,src/app/api/reports/kassaflodesanalys/route.ts,done,services/api/src/api/reports/filing_endpoints.py
-routes,src/app/api/reports/kassaflodesanalys/route.ts,done,GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py
-files,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,services/api/src/api/reports/filing_endpoints.py
-routes,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/kassaflodesanalys/route.ts,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+routes,src/app/api/reports/kassaflodesanalys/route.ts,done,"GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+files,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+routes,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,"GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
 files,src/app/api/reports/periodisk-sammanstallning/route.ts,done,services/api/src/api/reports/filing_endpoints.py
 routes,src/app/api/reports/periodisk-sammanstallning/route.ts,done,GET /reports/periodisk-sammanstallning: services/api/src/api/reports/filing_endpoints.py
 files,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,done,services/api/src/api/reports/filing_endpoints.py
 routes,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,done,GET /reports/periodisk-sammanstallning/csv: services/api/src/api/reports/filing_endpoints.py
-files,src/app/api/reports/sie-export/route.ts,done,services/api/src/api/reports/filing_endpoints.py
-routes,src/app/api/reports/sie-export/route.ts,done,GET /reports/sie-export: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/sie-export/route.ts,done,"services/api/src/api/reports/filing_endpoints.py; behind import_export's period lease, a stub (api.sie.service.with_sie_period_read)"
+routes,src/app/api/reports/sie-export/route.ts,done,"GET /reports/sie-export: services/api/src/api/reports/filing_endpoints.py; behind import_export's period lease, a stub (api.sie.service.with_sie_period_read)"
 files,src/app/api/reports/supplier-ledger/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
 routes,src/app/api/reports/supplier-ledger/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger: services/api/src/api/reports/supplier_ledger_endpoints.py
 files,src/app/api/reports/supplier-ledger/pdf/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
@@ -236,7 +236,7 @@ files,src/lib/reports/supplier-ledger.ts,done,ported early by reports.api.01: se
 files,src/lib/reports/supplier-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
 files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_vs_actual.py
 files,src/lib/reports/journal-register.ts,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
-files,src/lib/reports/filing-report-service.ts,todo,partly ported early by reports.api.01: buildSruZip in filing_report_service.py; the rest remains (getPeriodiskSammanstallningCsv is a stub)
+files,src/lib/reports/filing-report-service.ts,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv in filing_report_service.py; the rest remains
 db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
 db_objects,function:get_kpi_supplier_invoices,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
 db_objects,function:get_paid_invoice_days,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
@@ -254,4 +254,37 @@ stubs,api.reports.kpi.fetch_top_supplier_invoices,done,ported by reports.api.01:
 stubs,api.reports.general_ledger.generate_general_ledger,done,ported by reports.api.01: services/api/src/api/reports/general_ledger.py
 stubs,api.reports.class_8_groups.Class8GroupKey,done,ported by reports.api.01: services/api/src/api/reports/class_8_groups.py
 stubs,api.reports.ledgers.generate_supplier_ledger,done,"ported by reports.api.01: services/api/src/api/reports/supplier_ledger.py, re-exported from ledgers"
-chunks,reports.api.01,done,"67 of 67 file rows closed (61 ported, 6 dropped upstream), over two parts; the libs behind the routes ported early, the generators of the declarations, the kassaflodesanalys, the periodisk sammanstallning and the SIE export are stubs of their own chunks"
+chunks,reports.api.01,done,"67 of 67 file rows closed (61 ported, 6 dropped upstream), over two parts and a fix round; the libs behind the routes ported early, the SIE export, the periodisk sammanställning, the kassaflödesanalys and the momsdeklaration off the ledger included; behandlingshistorik.ts, full-archive-export.ts and the SRU and NE declarations are stubs of their own chunks"
+files,src/lib/reports/sie-export.ts,done,ported early by reports.api.01: services/api/src/api/reports/sie_export.py
+files,src/lib/reports/periodisk-sammanstallning.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
+files,src/lib/reports/periodisk-sammanstallning-csv.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
+files,src/lib/reports/kassaflodesanalys.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py
+files,src/lib/reports/kassaflodesanalys-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_statement.py
+files,src/lib/reports/kassaflodesanalys-layout.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py
+files,src/lib/reports/kassaflodesanalys-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py and templates/reports/kassaflodesanalys.html
+files,src/lib/reports/cash-flow-tax.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_tax.py
+files,src/lib/reports/cash-flow-evidence.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
+files,src/lib/reports/vat-revenue-accounts.ts,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
+files,src/lib/reports/period-dates.ts,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
+files,src/lib/reports/vat-declaration.ts,todo,"partly ported early by reports.api.01: the declaration off the ledger, in services/api/src/api/reports/vat_declaration.py; vatClearingAccounts and rcInputTotalsFromDeclaration remain"
+files,src/lib/reports/vat-filing-gate.ts,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; the rest remains (withRcBasisGapFindings is a stub)
+stubs,api.reports.sie_export.generate_sie_export,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
+stubs,api.reports.sie_export.encode_sie_to_cp437,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
+stubs,api.reports.periodisk_sammanstallning.generate_periodisk_sammanstallning,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
+stubs,api.reports.periodisk_sammanstallning.reconcile_ps_against_vat_declaration,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
+stubs,api.reports.kassaflodesanalys_pdf.render_kassaflodesanalys_pdf,done,ported by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py
+stubs,api.reports.filing_report_service.get_periodisk_sammanstallning_csv,done,ported by reports.api.01: services/api/src/api/reports/filing_report_service.py
+stubs,api.reports.service.generate_kassaflodesanalys_with_statement,done,"ported by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py, re-exported from the service"
+stubs,api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,done,ported by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.vat_revenue_accounts.infer_domestic_sales_rate,done,ported by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.period_dates.fiscal_period_for_vat_year,done,ported by reports.api.01: services/api/src/api/reports/period_dates.py
+stubs,api.reports.period_dates.format_period_label,done,ported by reports.api.01: services/api/src/api/reports/period_dates.py
+stubs,api.reports.service.resolve_period_dates,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.rutor_from_totals,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.customer_loss_vat_adjustment,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.compute_vat_declaration,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.load_vat_declaration_ledger,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.ACCOUNT_RUTA,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.vat_declaration.calculate_vat_declaration,done,ported by reports.api.01: services/api/src/api/reports/vat_declaration.py
+stubs,api.reports.vat_declaration.fetch_vat_account_totals,done,ported by reports.api.01: services/api/src/api/reports/vat_declaration.py
+stubs,api.reports.vat_filing_gate.rc_basis_totals_by_rate,done,ported by reports.api.01: services/api/src/api/reports/vat_filing_gate.py

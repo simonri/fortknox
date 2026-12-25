@@ -100,6 +100,13 @@ class TestIncomeStatement:
     statements.assert_not_awaited()
     statuses.assert_not_awaited()
 
+  async def test_a_repeated_date_is_read_as_its_first_value(self, client: httpx.AsyncClient, ledger: Books, statements: AsyncMock) -> None:
+    params = [("period_id", str(ledger.period_id)), ("from_date", "2026-05-01"), ("from_date", "x"), ("to_date", "2026-05-31"), ("to_date", "2020-01-01")]
+    assert (await client.get(STATEMENT, params=params)).status_code == 200
+    assert statements.await_args is not None
+    window = {key: statements.await_args.kwargs[key] for key in ("from_date", "to_date")}
+    assert window == {"from_date": "2026-05-01", "to_date": "2026-05-31"}
+
   async def test_returns_the_report_with_the_data_status_over_the_same_range_built_once(
     self, client: httpx.AsyncClient, ledger: Books, statuses: AsyncMock
   ) -> None:
@@ -242,6 +249,11 @@ class TestPeriodDoors:
   async def test_400_without_a_period_id(self, client: httpx.AsyncClient, books: Books, rapports: AsyncMock, url: str) -> None:
     res = await client.get(url)
     assert (res.status_code, res.json()) == (400, {"error": "period_id is required"})
+    rapports.assert_not_awaited()
+
+  async def test_an_unreadable_period_id_is_the_databases_refusal(self, client: httpx.AsyncClient, books: Books, rapports: AsyncMock, url: str) -> None:
+    res = await client.get(url, params={"period_id": "not-a-uuid"})
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
     rapports.assert_not_awaited()
 
   async def test_404_for_a_period_that_is_not_the_active_companys_logged_at_warn(

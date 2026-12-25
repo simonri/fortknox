@@ -19,21 +19,20 @@ import {
   createFakeLedger,
   type FakeEntry,
 } from "@/lib/measures/__tests__/fake-ledger";
-import { fetchDynamicVatAccounts } from "@/lib/reports/vat-revenue-accounts";
 import { generateARLedger } from "@/lib/reports/ar-ledger";
 import { generateBalansrapport } from "@/lib/reports/balansrapport";
 import { class8GroupOf, splitClass8 } from "@/lib/reports/class-8-groups";
 import { parseReportDateRange } from "@/lib/reports/date-range";
+import { generateDimensionPnl } from "@/lib/reports/dimension-pnl";
 import {
   type DimensionPnlMeasure,
   dimensionPnlMeasure,
 } from "@/lib/reports/dimension-pnl-measure";
-import { generateDimensionPnl } from "@/lib/reports/dimension-pnl";
 import { buildIncomeStatementFromRows } from "@/lib/reports/income-statement";
 import { generateKassaflodesanalysWithStatement } from "@/lib/reports/kassaflodesanalys";
 import {
-  averagePaymentDays,
   aggregateTopSuppliers,
+  averagePaymentDays,
   calculateCashPosition,
   calculateExpenseRatio,
   calculateGrossMargin,
@@ -63,6 +62,7 @@ import {
   resolvePeriodDates,
   rutorFromTotals,
 } from "@/lib/reports/vat-declaration";
+import { fetchDynamicVatAccounts } from "@/lib/reports/vat-revenue-accounts";
 import {
   exportFilename,
   reportToWorkbook,
@@ -114,28 +114,26 @@ function ledger(
     ["posted", "reversed"].includes(entry.status ?? "posted");
   const isResult = (a: string) => /^[3-8]/.test(a);
   const closingIds = (periodId: string) => {
-      const period = data.fiscalPeriods.find(
-        (p) => p.id === periodId,
-      )!;
-      return data.entries
-        .filter(
-          (e) =>
-            e.fiscal_period_id === period.id &&
-            (e.status ?? "posted") === "posted" &&
-            !e.reverses_id &&
-            e.entry_date === period.period_end,
-        )
-        .filter(({ lines }) => {
-          const accounts = lines.map((l) => l.account_number as string);
-          const equity = (a: string) => ["2099", "2019", "2069"].includes(a);
-          return (
-            accounts.every((a) => isResult(a) || equity(a)) &&
-            accounts.some(isResult) &&
-            accounts.some(equity)
-          );
-        })
-        .map((e) => e.id);
-    };
+    const period = data.fiscalPeriods.find((p) => p.id === periodId)!;
+    return data.entries
+      .filter(
+        (e) =>
+          e.fiscal_period_id === period.id &&
+          (e.status ?? "posted") === "posted" &&
+          !e.reverses_id &&
+          e.entry_date === period.period_end,
+      )
+      .filter(({ lines }) => {
+        const accounts = lines.map((l) => l.account_number as string);
+        const equity = (a: string) => ["2099", "2019", "2069"].includes(a);
+        return (
+          accounts.every((a) => isResult(a) || equity(a)) &&
+          accounts.some(isResult) &&
+          accounts.some(equity)
+        );
+      })
+      .map((e) => e.id);
+  };
   const rpcs: Record<string, (args: Row) => unknown> = {
     acquire_sie_period_read: () => "token",
     finish_sie_period_read: () => null,
@@ -819,14 +817,19 @@ export async function companyReports() {
   );
   // Before the generators run: they hang their entries on the rows they read.
   const lines = unshared(lineRows);
-  const sie = (fiscal_period_id: string, exclude_year_end_closing = false) =>
-    generateSIEExport(supabase, CO, {
-      fiscal_period_id,
-      company_name: 'Bolaget "Å" AB',
-      org_number: "5566778899",
-      program_name: "Fortknox",
-      exclude_year_end_closing,
-    });
+  const sie = async (
+    fiscal_period_id: string,
+    exclude_year_end_closing = false,
+  ) =>
+    (
+      await generateSIEExport(supabase, CO, {
+        fiscal_period_id,
+        company_name: 'Bolaget "Å" AB',
+        org_number: "5566778899",
+        program_name: "Fortknox",
+        exclude_year_end_closing,
+      })
+    ).replace(/^#GEN \d+/m, "#GEN");
   const ps = async (type: "monthly" | "quarterly", period: number) =>
     reconcilePsAgainstVatDeclaration(
       supabase,
@@ -1002,17 +1005,30 @@ export const salaryJournal = (employees: { sre: Row; run: Row }[]) => {
 };
 
 /** The cells, formats and widths of a workbook as its reader sees them. */
-export async function workbook(name: string, columns: Row[], rows: unknown[][]) {
+export async function workbook(
+  name: string,
+  columns: Row[],
+  rows: unknown[][],
+) {
   const XLSX = createRequire(resolve(process.cwd(), "package.json"))("xlsx");
   const buffer = await reportToWorkbook([
-    { name, columns: columns as never, rows, mapRow: (r: unknown) => r as never },
+    {
+      name,
+      columns: columns as never,
+      rows,
+      mapRow: (r: unknown) => r as never,
+    },
   ]);
   const book = XLSX.read(buffer, { cellNF: true, cellStyles: true });
   const sheet = book.Sheets[book.SheetNames[0]];
   const cells: Record<string, unknown> = {};
   for (const [ref, cell] of Object.entries(sheet))
     if (!ref.startsWith("!") && (cell as Row).v !== undefined)
-      cells[ref] = { v: (cell as Row).v, t: (cell as Row).t, z: (cell as Row).z };
+      cells[ref] = {
+        v: (cell as Row).v,
+        t: (cell as Row).t,
+        z: (cell as Row).z,
+      };
   return {
     sheet: book.SheetNames[0],
     cells,
@@ -1077,8 +1093,9 @@ export function k2BrSections() {
   const runs = (form: "aktiebolag" | "ekonomisk_forening") => {
     const out: [string, string, string | null][] = [];
     for (let account = 1000; account < 3000; account++) {
-      const section = (k2BrSectionForAccount(String(account), form) ??
-        null) as string | null;
+      const section = (k2BrSectionForAccount(String(account), form) ?? null) as
+        | string
+        | null;
       const last = out.at(-1);
       if (last && last[2] === section) last[1] = String(account);
       else out.push([String(account), String(account), section]);

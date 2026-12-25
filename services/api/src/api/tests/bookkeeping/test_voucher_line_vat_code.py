@@ -32,7 +32,6 @@ from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stu
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.vat import service as vat
 
-RUTOR = "api.reports.service.rutor_from_totals"
 NON_EU_25: VoucherLineVatCode = {"kind": "non_eu_services", "rate": 0.25}
 FREE: VoucherLineVatCodeRule = {"mode": "free"}
 

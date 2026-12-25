@@ -17,10 +17,27 @@ from api.models.user import User
 from api.sie import service as sie_service
 from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.parity.conftest import load_parity
 from api.tests.tenancy.conftest import make_company
+from api.tests.vat.conftest import accounted_sql as accounted_sql
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+# One company over two räkenskapsår and what Accounted's generators answer on it (record_reports_api01.py).
+RECORDED = load_parity("reports/company_reports.expected.json.gz").cases[0].result
+DATA, REPORTS = RECORDED["data"], RECORDED["reports"]
+YEARS = {row["name"]: row["id"] for row in DATA["periods"]}
+
+# What the tables require beyond what a report reads.
+REQUIRED: dict[str, dict[str, Any]] = {
+  "chart_of_accounts": {"account_type": "asset", "normal_balance": "debit"},
+  "customers": {"customer_type": "eu_business"},
+  "invoices": {"vat_treatment": "reverse_charge", "vat_rate": 0},
+  "suppliers": {"supplier_type": "swedish_business"},
+  "invoice_write_offs": {"reason": "other", "evidence_document_id": "50000000-0000-4000-8000-000000000001"},
+  "supplier_invoices": {"vat_treatment": "standard_25", "subtotal": 0, "vat_amount": 0},
+}
 
 
 def pdf_text(res: httpx.Response) -> str:
@@ -174,6 +191,29 @@ async def books(session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPat
   made = Books(session, company_id, user.id, await insert_fiscal_period(session, user.id, company_id))
   await made.settings()
   return made
+
+
+@pytest_asyncio.fixture
+async def company(books: Books, accounted_sql: None) -> Books:
+  # The opening-balance twins bring their own copy.
+  await books.session.execute(text("DROP FUNCTION pg_temp.ledger_account_days_ready(uuid)"))
+  await books.session.execute(text("DELETE FROM fiscal_periods WHERE id = :id"), {"id": books.period_id})
+  for period in DATA["periods"]:
+    await books.insert("fiscal_periods", **period)
+  for entry in DATA["entries"]:
+    await books.insert("journal_entries", **entry)
+  for number, line in enumerate(DATA["lines"]):
+    await books.insert("journal_entry_lines", currency="SEK", sort_order=number, **line)
+  await books.session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": books.company_id})
+  # Seeded with every company.
+  for table in ("dimension_values", "dimensions", "chart_of_accounts"):
+    await books.session.execute(text(f"DELETE FROM {table} WHERE company_id = :c"), {"c": books.company_id})
+  for table, rows in DATA["tables"].items():
+    for row in rows:
+      extra = {"account_group": row["account_number"][:2]} if table == "chart_of_accounts" else {}
+      await books.insert(table, **{**REQUIRED.get(table, {}), **extra, **row})
+  await books.session.flush()
+  return books
 
 
 @pytest.fixture(autouse=True)

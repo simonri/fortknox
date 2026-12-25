@@ -1476,8 +1476,8 @@ src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,api,84,re
 src/app/api/reports/journal-register/page/route.ts,route,api,33,reports,reports.api.10,todo,
 src/app/api/reports/journal-register/xlsx/route.ts,route,api,105,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
 src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,test,api,243,reports,reports.api.01,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
-src/app/api/reports/kassaflodesanalys/pdf/route.ts,route,api,69,reports,reports.api.01,done,services/api/src/api/reports/filing_endpoints.py
-src/app/api/reports/kassaflodesanalys/route.ts,route,api,23,reports,reports.api.01,done,services/api/src/api/reports/filing_endpoints.py
+src/app/api/reports/kassaflodesanalys/pdf/route.ts,route,api,69,reports,reports.api.01,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+src/app/api/reports/kassaflodesanalys/route.ts,route,api,23,reports,reports.api.01,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
 src/app/api/reports/kpi/__tests__/route.test.ts,test,api,510,reports,reports.api.01,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
 src/app/api/reports/kpi/route.ts,route,api,39,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
 src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,test,api,225,reports,reports.api.10,todo,
@@ -1496,7 +1496,7 @@ src/app/api/reports/salary-journal/__tests__/route.test.ts,test,api,67,reports,r
 src/app/api/reports/salary-journal/route.ts,route,api,23,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
 src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,test,api,177,reports,reports.api.01,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
 src/app/api/reports/salary-journal/xlsx/route.ts,route,api,139,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
-src/app/api/reports/sie-export/route.ts,route,api,57,reports,reports.api.01,done,services/api/src/api/reports/filing_endpoints.py
+src/app/api/reports/sie-export/route.ts,route,api,57,reports,reports.api.01,done,"services/api/src/api/reports/filing_endpoints.py; behind import_export's period lease, a stub (api.sie.service.with_sie_period_read)"
 src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,test,api,139,reports,reports.api.01,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
 src/app/api/reports/statement-reconciliation/route.ts,route,api,35,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
 src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,test,api,135,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
@@ -9843,8 +9843,8 @@ src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,todo,
 src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
 src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 src/lib/reports/bokslutsbilagor.ts,lib,api,232,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
-src/lib/reports/cash-flow-evidence.ts,lib,api,72,reports,reports.api.12,todo,
-src/lib/reports/cash-flow-tax.ts,lib,api,160,reports,reports.api.03,todo,
+src/lib/reports/cash-flow-evidence.ts,lib,api,72,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
+src/lib/reports/cash-flow-tax.ts,lib,api,160,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_tax.py
 src/lib/reports/catalog.ts,lib,api,549,reports,reports.api.04,todo,
 src/lib/reports/class-8-groups.ts,lib,api,119,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/class_8_groups.py
 src/lib/reports/closing-reconciliation.ts,lib,api,49,reports,reports.api.12,todo,
@@ -9860,7 +9860,7 @@ src/lib/reports/dimension-labels.ts,lib,api,45,reports,reports.api.04,done,porte
 src/lib/reports/dimension-pnl-measure.ts,lib,api,34,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/dimension-pnl.ts,lib,api,323,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/eu-trade.ts,lib,api,87,reports,reports.api.12,todo,
-src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,todo,partly ported early by reports.api.01: buildSruZip in filing_report_service.py; the rest remains (getPeriodiskSammanstallningCsv is a stub)
+src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv in filing_report_service.py; the rest remains
 src/lib/reports/financial-statement-pdf-template.tsx,lib,api,364,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 src/lib/reports/financial-statement-pdf.ts,lib,api,155,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
 src/lib/reports/full-archive-export.ts,lib,api,2150,reports,reports.api.05,todo,
@@ -9907,10 +9907,10 @@ src/lib/reports/ink3/presentation.ts,lib,api,68,reports,reports.api.13,todo,
 src/lib/reports/ink3/types.ts,lib,api,128,reports,reports.api.13,todo,
 src/lib/reports/invoice-register-coverage.ts,lib,api,157,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 src/lib/reports/journal-register.ts,lib,api,295,reports,reports.api.05,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
-src/lib/reports/kassaflodesanalys-layout.ts,lib,api,187,reports,reports.api.13,todo,
-src/lib/reports/kassaflodesanalys-pdf-template.tsx,lib,api,375,reports,reports.api.05,todo,
-src/lib/reports/kassaflodesanalys-statement.ts,lib,api,575,reports,reports.api.14,todo,
-src/lib/reports/kassaflodesanalys.ts,lib,api,597,reports,reports.api.06,todo,
+src/lib/reports/kassaflodesanalys-layout.ts,lib,api,187,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py
+src/lib/reports/kassaflodesanalys-pdf-template.tsx,lib,api,375,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py and templates/reports/kassaflodesanalys.html
+src/lib/reports/kassaflodesanalys-statement.ts,lib,api,575,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_statement.py
+src/lib/reports/kassaflodesanalys.ts,lib,api,597,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py
 src/lib/reports/kpi-aggregates.ts,lib,api,126,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_aggregates.py
 src/lib/reports/kpi-definitions.ts,lib,api,120,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py
 src/lib/reports/kpi-report.ts,lib,api,309,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_report.py
@@ -9932,9 +9932,9 @@ src/lib/reports/ne-bilaga/types.ts,lib,api,168,tax,tax.api.02,todo,
 src/lib/reports/opening-balances.ts,lib,api,184,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/opening_balances.py
 src/lib/reports/operational-report-pdf-template.tsx,lib,api,707,reports,reports.api.06,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
 src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,todo,
-src/lib/reports/period-dates.ts,lib,api,100,reports,reports.api.06,todo,
-src/lib/reports/periodisk-sammanstallning-csv.ts,lib,api,159,reports,reports.api.06,todo,
-src/lib/reports/periodisk-sammanstallning.ts,lib,api,995,reports,reports.api.06,todo,
+src/lib/reports/period-dates.ts,lib,api,100,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
+src/lib/reports/periodisk-sammanstallning-csv.ts,lib,api,159,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
+src/lib/reports/periodisk-sammanstallning.ts,lib,api,995,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
 src/lib/reports/rc-basis-gaps.ts,lib,api,452,reports,reports.api.07,todo,
 src/lib/reports/reconciliation-signoffs.ts,lib,api,42,reports,reports.api.14,todo,
 src/lib/reports/report-data.ts,lib,api,176,reports,reports.api.14,todo,
@@ -9947,7 +9947,7 @@ src/lib/reports/result-class-labels.ts,lib,api,13,reports,reports.api.14,done,po
 src/lib/reports/resultatrapport.ts,lib,api,416,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
 src/lib/reports/salary-journal.ts,lib,api,218,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/salary_journal.py
 src/lib/reports/semesterskuld-pdf-template.tsx,lib,api,175,reports,reports.api.07,todo,
-src/lib/reports/sie-export.ts,lib,api,824,reports,reports.api.07,todo,
+src/lib/reports/sie-export.ts,lib,api,824,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/sie_export.py
 src/lib/reports/sign-reclassification.ts,lib,api,121,reports,reports.api.07,todo,
 src/lib/reports/source-lines.ts,lib,api,95,reports,reports.api.07,todo,
 src/lib/reports/sru/__tests__/envelope.test.ts,test,api,73,tax,tax.api.04,todo,
@@ -9968,13 +9968,13 @@ src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,todo,
 src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,todo,
 src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,todo,
 src/lib/reports/vat-declaration-pdf-template.tsx,lib,api,206,reports,reports.api.08,todo,
-src/lib/reports/vat-declaration.ts,lib,api,1187,reports,reports.api.08,todo,
+src/lib/reports/vat-declaration.ts,lib,api,1187,reports,reports.api.08,todo,"partly ported early by reports.api.01: the declaration off the ledger, in services/api/src/api/reports/vat_declaration.py; vatClearingAccounts and rcInputTotalsFromDeclaration remain"
 src/lib/reports/vat-eskd-file.ts,lib,api,143,reports,reports.api.08,todo,
-src/lib/reports/vat-filing-gate.ts,lib,api,391,reports,reports.api.08,todo,
+src/lib/reports/vat-filing-gate.ts,lib,api,391,reports,reports.api.08,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; the rest remains (withRcBasisGapFindings is a stub)
 src/lib/reports/vat-manual-filing.ts,lib,api,111,reports,reports.api.09,todo,
 src/lib/reports/vat-period-args.ts,lib,api,62,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
 src/lib/reports/vat-period-comparison.ts,lib,api,204,reports,reports.api.15,todo,
-src/lib/reports/vat-revenue-accounts.ts,lib,api,249,reports,reports.api.09,todo,
+src/lib/reports/vat-revenue-accounts.ts,lib,api,249,reports,reports.api.09,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
 src/lib/reports/vat-settlement-account-drift.ts,lib,api,312,reports,reports.api.15,todo,
 src/lib/reports/vat-settlement-booking.ts,lib,api,399,reports,reports.api.09,todo,
 src/lib/reports/vat-settlement-match.ts,lib,api,320,reports,reports.api.15,todo,
