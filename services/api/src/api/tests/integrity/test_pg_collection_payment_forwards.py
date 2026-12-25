@@ -10,7 +10,8 @@ session's own with no user context; the members' read case runs under company_sc
 4.2).
 
 needs_stub: the drain is two python_service RPCs not ported yet: claim_collection_forwards and
-finish_collection_forward (api.invoices.collection_forwarding, invoicing.api.18 with forwarding.ts), and the Att göra rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
+finish_collection_forward (api.invoices.collection_forwarding, invoicing.api.18 with forwarding.ts), and the Att göra
+rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
 The concurrent claim runs on a scratch database (api.tests.fixtures.scratch) where transactions really overlap.
 
 Each test runs in one transaction, where now() never moves; every forward row is stamped with clock_timestamp() as it
