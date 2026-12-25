@@ -1,0 +1,38 @@
+"""The Skatteverket crons (PLAN 4.5), Dramatiq actors replacing the routes under src/app/api/extensions/skatteverket/**/cron.
+
+- `skatteverket.ombud_sync` (50 * * * *): which companies have appointed the platform as ombud (ombud_sync.py).
+
+No CRON_SECRET and no maxDuration: a run is an actor and its JSON summary the return value. A run is not retried, as Vercel's
+crons were not: the next scheduled one asks Skatteverket again."""
+
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.cron_context import CronContext, with_cron_context
+from api.common.db import DBContext, db_context
+from api.skatteverket.ombud_sync import run_ombud_sync
+from api.worker import AsyncSessionMaker, TaskPriority, actor
+from api.worker.cron_placeholders import crontab_trigger
+
+
+async def _run(operation: str, run: Callable[[AsyncSession, CronContext], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
+  @with_cron_context(operation, require_extension="skatteverket")
+  async def wrapped(ctx: CronContext) -> dict[str, Any]:
+    with db_context(DBContext(actor_type="cron", actor_label=operation)):
+      async with AsyncSessionMaker() as session:
+        result = await run(session, ctx)
+        await session.commit()
+        return result
+
+  return await wrapped()
+
+
+async def run_ombud_sync_cron() -> dict[str, Any]:
+  return await _run("cron.skatteverket_ombud_sync", run_ombud_sync)
+
+
+@actor(actor_name="skatteverket.ombud_sync", priority=TaskPriority.LOW, max_retries=0, cron_trigger=crontab_trigger("50 * * * *"))
+async def ombud_sync() -> dict[str, Any]:
+  return await run_ombud_sync_cron()

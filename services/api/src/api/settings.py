@@ -326,6 +326,46 @@ class Settings(BaseSettings):
   OPENPAYMENTS_SWITCH_MAILS: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
+  # The rest of the Skatteverket module's environment (api.skatteverket), Accounted's unprefixed names, read at call
+  # time; empty means unset. The secrets of the two pairs above, the key the stored BankID tokens are encrypted with,
+  # and the base URLs (https; unset: Skatteverket's test service).
+  SKATTEVERKET_OAUTH2_CLIENT_SECRET: str = ""
+  SKATTEVERKET_APIGW_CLIENT_SECRET: str = ""
+  SKATTEVERKET_TOKEN_ENCRYPTION_KEY: str = ""
+  SKATTEVERKET_OAUTH_BASE_URL: str = ""
+  SKATTEVERKET_API_BASE_URL: str = ""
+  SKATTEVERKET_AGD_INLAMNING_API_BASE_URL: str = ""
+  SKATTEVERKET_AGD_PERIOD_API_BASE_URL: str = ""
+  SKATTEVERKET_SKATTEKONTO_API_BASE_URL: str = ""
+  SKATTEVERKET_OMBUD_API_BASE_URL: str = ""
+  # Kill switch: 'true', '1' or 'yes' refuses every call to Skatteverket with one Swedish message.
+  SKATTEVERKET_DISABLED: str = ""
+  # The system (organisation certificate) flow: 'off' (default), 'shadow' or 'on'; 'mtls' (default), 'private_key_jwt'
+  # or 'stub'. The certificate, its key and an optional CA are base64-encoded PEM.
+  SKATTEVERKET_SYSTEM_AUTH_MODE: str = ""
+  SKATTEVERKET_SYSTEM_AUTH_MECHANISM: str = ""
+  SKATTEVERKET_SYSTEM_OAUTH_TOKEN_URL: str = ""
+  SKATTEVERKET_SYSTEM_CLIENT_ID: str = ""
+  SKATTEVERKET_SYSTEM_CLIENT_SECRET: str = ""
+  # Unset: 'ska momsdeklaration obr'.
+  SKATTEVERKET_SYSTEM_SCOPES: str = ""
+  # The system application's own gateway keys; both or neither (then the shared pair is used).
+  SKATTEVERKET_SYSTEM_APIGW_CLIENT_ID: str = ""
+  SKATTEVERKET_SYSTEM_APIGW_CLIENT_SECRET: str = ""
+  SKATTEVERKET_SYSTEM_CERT_PEM_B64: str = ""
+  SKATTEVERKET_SYSTEM_KEY_PEM_B64: str = ""
+  SKATTEVERKET_SYSTEM_KEY_PASSPHRASE: str = ""
+  SKATTEVERKET_SYSTEM_CA_PEM_B64: str = ""
+  # The org number companies appoint as ombud, and overrides of the two register role codes asked for.
+  SKATTEVERKET_OMBUD_ORG_NUMBER: str = ""
+  SKATTEVERKET_OMBUD_ROLL_LASOMBUD: str = ""
+  SKATTEVERKET_OMBUD_ROLL_MOMS: str = ""
+  # The connector (Accounted Connect): the instance's key (GNUBOK_CONNECTOR_KEY), the service's https URL
+  # (GNUBOK_CONNECT_URL; unset: https://connect.accounted.se) and the company ids whose Skatteverket traffic goes
+  # through it although this instance has credentials of its own (comma-separated).
+  CONNECTOR_KEY: str = ""
+  CONNECT_URL: str = ""
+  CONNECT_SKV_CANARY_COMPANIES: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
   # The rest of the Qvalia Access Point adapter's environment (api.invoices.transports.qvalia.read_qvalia_config_from_env),

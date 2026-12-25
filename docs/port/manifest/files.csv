@@ -973,8 +973,8 @@ src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,api,185,
 src/app/api/extensions/shopify/orders/cron/route.ts,route,api,25,webshops,webshops.api.01,todo,
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,api,804,skatteverket,skatteverket.api.01,todo,
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,route,api,322,skatteverket,skatteverket.api.01,todo,
-src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,api,463,skatteverket,skatteverket.api.01,todo,
-src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,route,api,324,skatteverket,skatteverket.api.01,todo,
+src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,api,463,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_ombud_sync_cron.py
+src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,route,api,324,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/ombud_sync.py (actor skatteverket.ombud_sync in jobs.py)
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,api,449,skatteverket,skatteverket.api.01,todo,
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,route,api,455,skatteverket,skatteverket.api.01,todo,
 src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,api,728,skatteverket,skatteverket.api.01,todo,

@@ -25,7 +25,7 @@ path,schedule,module,source,status,notes
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,
 /api/idempotency/cleanup/cron,30 * * * *,platform,vercel,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"
 /api/pending-operations/expire/cron,30 2 * * *,agent,vercel,todo,
-/api/extensions/skatteverket/ombud/sync/cron,50 * * * *,skatteverket,vercel,todo,"placeholder actor skatteverket.ombud_sync, 50 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.skatteverket_ombud_sync) (schedule moved upstream from 30 3 * * * to 50 * * * *); the skatteverket owner replaces it; added by events.delta.03 at f55bc8614"
+/api/extensions/skatteverket/ombud/sync/cron,50 * * * *,skatteverket,vercel,replaced,"actor skatteverket.ombud_sync, 50 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/extensions/skatteverket/skattekonto/sync/cron,0 * * * *,skatteverket,vercel,todo,
 /api/extensions/skatteverket/agi/kvittenser/cron,*/15 * * * *,skatteverket,vercel,todo,
 /api/extensions/skatteverket/vat/kvittenser/cron,30 */2 * * *,skatteverket,vercel,todo,

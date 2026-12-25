@@ -2,11 +2,16 @@
 (PLAN 4.10). Each raises PortStub until the mcp executor ports it."""
 
 from typing import Any, Literal, TypedDict
+from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.logger import create_logger
 from api.common.port_stub import PortStub
+from api.companies.own_credentials import has_own_skatteverket_credentials
 from api.settings import settings
+
+_config_log = create_logger("connect/config")
 
 
 def bank_connector_mode(company_id: str | None = None) -> dict[str, str] | None:
@@ -14,6 +19,57 @@ def bank_connector_mode(company_id: str | None = None) -> dict[str, str] | None:
   proxy when this instance has no Enable Banking credentials of its own (or the company is a canary), else None."""
   raise PortStub("src/lib/connect/instance/upstreams.ts:bankConnectorMode")
 
+
+DEFAULT_CONNECT_BASE_URL = "https://connect.accounted.se"
+"""src/lib/connect/contract.ts DEFAULT_CONNECT_BASE_URL. Owner value (RULINGS 1)."""
+
+
+def get_connector_config() -> dict[str, str] | None:
+  """src/lib/connect/instance/config.ts getConnectorConfig: `{key, baseUrl}` of the connector service, or None without a
+  connector key. The key rides as a Bearer header, so a URL that is not https (http only for loopback) disables the
+  connector; userinfo, query and fragment never survive. Ported ahead by skatteverket.api.01."""
+  key = settings.CONNECTOR_KEY.strip()
+  if not key:
+    return None
+  raw = (settings.CONNECT_URL.strip() or DEFAULT_CONNECT_BASE_URL).rstrip("/")
+  try:
+    url = urlsplit(raw)
+    host, port = url.hostname, url.port
+  except ValueError:
+    host = port = None
+  if not host or not url.scheme:
+    _config_log.warn("GNUBOK_CONNECT_URL is not a valid URL; connector disabled", {"value": raw})
+    return None
+  if url.scheme != "https" and not (url.scheme == "http" and host in ("localhost", "127.0.0.1", "::1")):
+    _config_log.warn("GNUBOK_CONNECT_URL must be https (http only for loopback); connector disabled", {"protocol": f"{url.scheme}:", "host": host})
+    return None
+  shown = f"[{host}]" if ":" in host else host
+  suffix = "" if port is None or port == {"https": 443, "http": 80}[url.scheme] else f":{port}"
+  base_url = f"{url.scheme}://{shown}{suffix}{url.path.rstrip('/')}"
+  if base_url != raw:
+    _config_log.warn("GNUBOK_CONNECT_URL normalized to origin + path (userinfo/query/fragment stripped)", {"baseUrl": base_url})
+  return {"key": key, "baseUrl": base_url}
+
+
+def skatteverket_connector_mode(company_id: str | None = None) -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts skatteverketConnectorMode: `{baseUrl, key}` of the hosted Skatteverket proxy when
+  this installation has a connector key and no Skatteverket credentials of its own, or the company is a canary; else
+  None. Callers without a company (OAuth, environment reporting) get the plain rule. Ported ahead by
+  skatteverket.api.01: every Skatteverket call asks it."""
+  config = get_connector_config()
+  if config is None:
+    return None
+  canaries = {part.strip() for part in settings.CONNECT_SKV_CANARY_COMPANIES.split(",") if part.strip()}
+  if has_own_skatteverket_credentials() and not (company_id and company_id in canaries):
+    return None
+  return {"baseUrl": f"{config['baseUrl']}/api/connect/skv", "key": config["key"]}
+
+
+CONNECTOR_UPSTREAM_AUTH_HEADER = "X-Connector-Upstream-Authorization"
+"""src/lib/connect/instance/upstreams.ts: the header the user's Skatteverket bearer rides in. Owner value (RULINGS 1)."""
+
+CONNECTOR_UPSTREAM_CONTENT_TYPE_HEADER = "X-Connector-Upstream-Content-Type"
+"""src/lib/connect/instance/upstreams.ts. Owner value (RULINGS 1)."""
 
 CONNECTOR_COMPANY_HEADER = "X-Connector-Company"
 """src/lib/connect/instance/upstreams.ts CONNECTOR_COMPANY_HEADER: the header naming the company an Enable Banking

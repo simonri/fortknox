@@ -17,3 +17,8 @@ files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,ser
 routes,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,POST /skatteverket/tax-payments/{period}/mark-paid
 files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
 tests,src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
+files,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,done,services/api/src/api/skatteverket/ombud_sync.py (actor skatteverket.ombud_sync in jobs.py)
+routes,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,done,"actor skatteverket.ombud_sync (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_ombud_sync_cron.py
+tests,src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,done,cases 20/21 (test_ombud_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
+stubs,api.worker.cron_placeholders.skatteverket_ombud_sync,done,ported: services/api/src/api/skatteverket/jobs.py
