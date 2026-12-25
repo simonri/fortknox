@@ -430,7 +430,7 @@ def _present_year(
   # the warning below.
   if opening_of:
     gaps = {row.post.concept: row.books_opening - row.opening for row in rows}
-    if any(abs(gap) > len(posts) for gap in gaps.values()) and abs(sum(gaps.values())) <= len(posts):
+    if any(abs(gap) > len(posts) for gap in gaps.values()) and abs(sum(gaps.values(), _ZERO)) <= len(posts):
       kind = _internal_kind({concept: gap for concept, gap in gaps.items() if gap != 0})
       for row in rows:
         if gaps[row.post.concept] != 0:

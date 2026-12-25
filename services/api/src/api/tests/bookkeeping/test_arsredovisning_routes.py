@@ -13,7 +13,8 @@ builder) and import_export's SIE read lease. Where a TS case pins the route (aut
 not-found mapping, the response shape) it runs now against faked closing functions. Where it pins closing's own
 behavior (schema refusals, persistence, signing rules, the generated document, the lease order) it is written against
 the route as the TS case reads and marked needs_stub on the closing (or import_export) stub it waits for; wave 7 runs it
-against the real port.
+against the real port. The file service is ported (closing.api.02): its cases run, over fakes of the iXBRL input, rules
+and generator where the real ones are still stubs.
 """
 
 from dataclasses import dataclass, field
@@ -23,7 +24,9 @@ from uuid import UUID
 import httpx
 import pytest
 from api.closing import service as closing
+from api.models.closing import AnnualReportVersion
 from api.models.user import User
+from api.tests.annual_report.report_data import minimal_k3_data
 from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
@@ -119,6 +122,17 @@ class TestCompliance:
     res = await client.get(AR.format(PERIOD_1) + "/compliance")
     assert res.status_code == 200
     assert res.json()["data"]["validation"]["ok"] is True
+
+  async def test_the_draft_carries_the_capabilities_of_its_form_and_framework(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Not a TS case: the draft GET over the ported capabilities (closing.api.02).
+    fake(monkeypatch, "build_canonical_annual_report", returns=MODEL | {"eligibility": {"digital_filing_eligible": True}})
+    res = await client.get(AR.format(PERIOD_1))
+    assert res.status_code == 200
+    capabilities = res.json()["compliance"]["capabilities"]
+    assert capabilities["paper"]["enabled"] is True
+    assert capabilities["ixbrl_preview"]["enabled"] is True
 
   @pytest.mark.needs_stub(SCHEMA.format("update_arsredovisning_compliance"))
   async def test_keeps_the_period_exists_preflight_on_patch(self, client: httpx.AsyncClient, company: UUID) -> None:
@@ -572,15 +586,31 @@ class TestNarrative:
 
 # ── ixbrl and ixbrl/validate ─────────────────────────────────────────────────────────────────────────────────
 
-IXBRL_FILE = "api.closing.service.get_arsredovisning_ixbrl_file"
+# file-service is ported; the live inputs, the generator and the rules it calls are closing's later chunks.
+IXBRL_INPUT = "api.closing.service.build_ixbrl_input"
+
+
+def fake_ixbrl(monkeypatch: pytest.MonkeyPatch, *, generation_error: Exception | None = None, input_error: Exception | None = None) -> None:
+  """The file service's own dependencies: an iXBRL input, its rules without a finding, a small document, and the SIE read
+  lease (import_export's) as a pass-through."""
+
+  async def lease(session: Any, company_id: Any, purpose: str, fn: Any) -> Any:
+    return await fn()
+
+  monkeypatch.setattr("api.sie.service.with_sie_period_read", lease)
+  input_ = {"period": {"start": "2025-01-01", "end": "2025-12-31"}, "warnings": [], "entry_point_id": "k2-ab-risbs-2024-09-12"}
+  fake(monkeypatch, "build_ixbrl_input", returns=input_, raises=input_error)
+  fake(monkeypatch, "get_version_ixbrl_input", returns=input_)
+  fake(monkeypatch, "run_preflight_checks", returns={"issues": []}, sync=True)
+  fake(monkeypatch, "generate_ixbrl_document", returns={"xhtml": "<html/>", "warnings": []}, raises=generation_error, sync=True)
 
 
 class TestIxbrl:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", AR.format(PERIOD_1) + "/ixbrl")).status_code == 401
 
-  @pytest.mark.needs_stub(IXBRL_FILE)
-  async def test_returns_404_when_the_period_is_missing(self, client: httpx.AsyncClient, company: UUID) -> None:
+  async def test_returns_404_when_the_period_is_missing(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_ixbrl(monkeypatch, input_error=ValueError("Fiscal period not found"))
     assert (await client.get(AR.format("00000000-0000-4000-8000-000000000001") + "/ixbrl")).status_code == 404
 
   async def test_answers_404_for_an_id_that_is_not_a_uuid_before_it_reads_or_leases_the_ledger(
@@ -603,7 +633,7 @@ class TestIxbrl:
     assert calls.args == []
     assert leases == []
 
-  @pytest.mark.needs_stub(IXBRL_FILE)
+  @pytest.mark.needs_stub(IXBRL_INPUT)
   async def test_returns_the_generated_xhtml_inline_for_iframe_preview(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl")
@@ -640,12 +670,14 @@ class TestIxbrl:
     assert res.headers["x-ixbrl-warning-count"] == "0"
     assert calls.args[0][1] == {"fiscal_period_id": PERIOD_1, "version_id": None, "proposed_dividend": 50000}
 
-  @pytest.mark.needs_stub(IXBRL_FILE)
-  async def test_returns_500_envelope_when_generation_explodes(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  async def test_returns_500_envelope_when_generation_explodes(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    fake_ixbrl(monkeypatch, generation_error=RuntimeError("boom"))
     period = await period_of(session, user)
     assert (await client.get(AR.format(period) + "/ixbrl")).status_code == 500
 
-  @pytest.mark.needs_stub("api.closing.service.validate_arsredovisning_ixbrl")
+  @pytest.mark.needs_stub(IXBRL_INPUT)
   async def test_validate_returns_ok_with_no_errors_for_the_happy_path_fixture(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl/validate")
@@ -655,7 +687,7 @@ class TestIxbrl:
     assert res.json()["data"]["generated_bytes"] > 10_000
     assert res.json()["data"]["entry_point"] == "k2-ab-risbs-2024-09-12"
 
-  @pytest.mark.needs_stub("api.closing.service.validate_arsredovisning_ixbrl")
+  @pytest.mark.needs_stub(IXBRL_INPUT)
   async def test_validate_reports_rule_violations_as_issues_without_failing_the_request(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:
@@ -673,8 +705,10 @@ class TestIxbrl:
     assert res.status_code == 200
     assert res.json()["data"]["ok"] is False
 
-  @pytest.mark.needs_stub("api.closing.service.validate_arsredovisning_ixbrl")
-  async def test_validate_surfaces_generation_failures_as_acc_gen_issues(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  async def test_validate_surfaces_generation_failures_as_acc_gen_issues(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    fake_ixbrl(monkeypatch, generation_error=RuntimeError("boom"))
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl/validate")
     assert res.status_code == 200
@@ -704,13 +738,33 @@ class TestExportReadHolds:
     period = await period_of(session, user)
     assert (await client.get(AR.format(period) + "/" + path)).status_code == 200
 
-  @pytest.mark.needs_stub("api.closing.service.get_arsredovisning_pdf_file")
-  @pytest.mark.parametrize("path", ["pdf?version=version-1", "ixbrl?version=version-1&download=1"])
-  async def test_serves_a_frozen_version_without_the_lease(self, client: httpx.AsyncClient, session: AsyncSession, user: User, path: str) -> None:
-    period = await period_of(session, user)
-    res = await client.get(AR.format(period) + "/" + path)
+  @pytest.mark.parametrize("path", ["pdf?version={}", "ixbrl?version={}&download=1"])
+  async def test_serves_a_frozen_version_without_the_lease(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch, path: str
+  ) -> None:
+    fake_ixbrl(monkeypatch)
+
+    async def lease(*_args: Any) -> Any:
+      raise AssertionError("a frozen version takes no lease")
+
+    monkeypatch.setattr("api.sie.service.with_sie_period_read", lease)
+    company = await make_company(session, user)
+    period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="2025")
+    version = AnnualReportVersion(
+      company_id=company,
+      fiscal_period_id=period,
+      user_id=user.id,
+      version_number=1,
+      schema_version="1.0",
+      framework="k3",
+      report_data=minimal_k3_data(),
+      content_hash="a" * 64,
+    )
+    session.add(version)
+    await session.flush()
+    res = await client.get(AR.format(period) + "/" + path.format(version.id))
     assert res.status_code == 200
-    assert res.headers["x-annual-report-version"] == "version-1"
+    assert res.headers["x-annual-report-version"] == str(version.id)
 
   @pytest.mark.needs_stub(SCHEMA.format("create_arsredovisning_version"))
   @pytest.mark.parametrize("action", ["snapshot", "finalize"])

@@ -15,7 +15,7 @@ from api.closing.rows import column_values
 from api.common.zod import js_trim
 from api.models.assets import AssetTransitionSplit, DepreciationSchedule
 from api.models.bookkeeping import FiscalPeriod
-from api.models.closing import ArsredovisningNarrative
+from api.models.closing import AnnualReportProfile, AnnualReportVersion, ArsredovisningNarrative, ArsredovisningSignatureRequest
 from api.models.import_export import SieImport
 from api.models.salary import Employee
 from api.models.tenancy import Company, CompanySettings
@@ -122,6 +122,34 @@ async def narrative(session: AsyncSession, company_id: UUID, fiscal_period_id: U
   return await session.scalar(
     select(ArsredovisningNarrative).where(ArsredovisningNarrative.company_id == company_id, ArsredovisningNarrative.fiscal_period_id == fiscal_period_id)
   )
+
+
+async def profile(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> AnnualReportProfile | None:
+  return await session.scalar(
+    select(AnnualReportProfile).where(AnnualReportProfile.company_id == company_id, AnnualReportProfile.fiscal_period_id == fiscal_period_id)
+  )
+
+
+async def version(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> AnnualReportVersion | None:
+  return await session.scalar(
+    select(AnnualReportVersion).where(
+      AnnualReportVersion.id == version_id, AnnualReportVersion.company_id == company_id, AnnualReportVersion.fiscal_period_id == fiscal_period_id
+    )
+  )
+
+
+async def version_signatures(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> list[ArsredovisningSignatureRequest]:
+  """The signer slots bound to a version, oldest first."""
+  rows = await session.scalars(
+    select(ArsredovisningSignatureRequest)
+    .where(
+      ArsredovisningSignatureRequest.company_id == company_id,
+      ArsredovisningSignatureRequest.fiscal_period_id == fiscal_period_id,
+      ArsredovisningSignatureRequest.annual_report_version_id == version_id,
+    )
+    .order_by(ArsredovisningSignatureRequest.created_at)
+  )
+  return list(rows)
 
 
 async def fixed_asset_note_rows(session: AsyncSession, company_id: UUID) -> dict[str, Any]:

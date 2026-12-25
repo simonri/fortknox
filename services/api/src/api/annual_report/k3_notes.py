@@ -18,6 +18,7 @@ from api.annual_report.in_year_opening import in_year_opening_warnings
 from api.annual_report.ixbrl.document.statements import k2_asset_post_label, k3_asset_post_label
 from api.annual_report.ixbrl.k2_mapper import k2_legal_form_of
 from api.annual_report.k3_noter_builder import (
+  DeferredTaxInBooks,
   DeferredTaxSides,
   any_asset_has_components,
   build_k3_redovisningsprinciper,
@@ -49,6 +50,7 @@ _ZERO = Decimal(0)
 _HALF_ORE = Decimal("0.005")
 _DEFERRED_TAX_EXPENSE = (AccountRange("8940", "8949"),)
 _POST_RANGES = {split.concept: split.ranges for split in K3_SPLITS}
+DEFERRED_TAX_FAILED_WARNING = "Uppskjutna skatter-noten kunde inte beräknas automatiskt. Kontrollera kontona 2240, 1370 och 8940 och kör om bokslutet."
 _LEASED = re.compile("leas", re.IGNORECASE)
 
 
@@ -121,7 +123,7 @@ def _with_component_figures(asset: Mapping[str, Any], period_end: str) -> dict[s
 
   def figures(component: Mapping[str, Any]) -> dict[str, Any]:
     cost, salvage, life = (_number(component.get(key)) for key in ("cost", "salvage_value", "useful_life_months"))
-    elapsed = max(_ZERO, min(life, _months_between(asset["acquisition_date"], period_end)))
+    elapsed = max(_ZERO, min(life, Decimal(_months_between(asset["acquisition_date"], period_end))))
     return {
       "name": component.get("name"),
       "acquisition_cost": cost,
@@ -167,11 +169,19 @@ async def build_k3_notes(session: AsyncSession, company_id: UUID, inputs: NoteIn
   """The notes, and whether the ÅRL 5:8 roll-forward was printed from the register."""
   notes = Notes()
   assets = [_with_component_figures(asset, inputs.period.period_end) for asset in inputs.assets]
-  deferred_tax = _deferred_tax_in_books(inputs.tb_full_rows)
+  deferred_tax: _DeferredTaxInBooks | None = None
+  in_books: DeferredTaxInBooks
+  try:
+    deferred_tax = _deferred_tax_in_books(inputs.tb_full_rows)
+    in_books = "recognized" if deferred_tax else "none"
+  except Exception:
+    # A failed read may not print an affirmative denial.
+    in_books = "unknown"
+    notes.warnings.append(DEFERRED_TAX_FAILED_WARNING)
   notes.add_note(
     build_k3_redovisningsprinciper(
       has_components=any_asset_has_components(assets),
-      deferred_tax="recognized" if deferred_tax else "none",
+      deferred_tax=in_books,
       deferred_tax_sides=deferred_tax.sides if deferred_tax else None,
       has_capitalized_lease=_has_capitalized_lease_asset(inputs.tb_full_rows),
       holds_land=any(not asset["disposed_at"] and asset["category"] == "land" for asset in assets),

@@ -1,7 +1,8 @@
 """Closing services other modules import: the ported ones re-exported from their submodules, and stubs for the parts
 closing has not ported yet (PLAN 4.10)."""
 
-from typing import Annotated, Any, Literal
+from decimal import Decimal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +26,12 @@ from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.port_stub import PortStub
 from api.common.shared_types import AssetAcquisitionType
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, uuid, zod_refine
+
+if TYPE_CHECKING:
+  from api.annual_report.capabilities import AnnualReportCapabilities
+  from api.annual_report.compliance_types import AnnualReportEligibilityResult, AnnualReportFramework
+  from api.annual_report.file_service import ArsredovisningFileQuery
+  from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 
 __all__ = [
   "ASSET_ACQUISITION_TYPES",
@@ -111,14 +118,30 @@ def annual_report_content_hash(model: Any) -> str:
   raise PortStub(_AR + "version-service.ts:annualReportContentHash")
 
 
+async def build_ixbrl_input(session: AsyncSession, company_id: UUID, fiscal_period_id: str, *, proposed_dividend: Decimal | None = None) -> dict[str, Any]:
+  """ixbrl/build-input.ts buildIxbrlInput: the live draft's IxbrlArsredovisningInput, its keys in snake_case (period
+  {start, end}, entry_point_id, warnings, ...)."""
+  raise PortStub("src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput")
+
+
+async def get_version_ixbrl_input(session: AsyncSession, company_id: UUID, fiscal_period_id: str, version_id: str) -> dict[str, Any] | None:
+  """version-ixbrl.ts getVersionIxbrlInput: a version's frozen iXBRL input with what is recorded after the lock put on
+  top, None for a version that is missing or has none."""
+  raise PortStub(_AR + "version-ixbrl.ts:getVersionIxbrlInput")
+
+
 def generate_ixbrl_document(ixbrl: Any) -> Any:
-  """ixbrl/document/generate.ts generateIxbrlDocument: {xhtml, ...} of a model's iXBRL input, K2 or K3 by its entry point."""
+  """ixbrl/document/generate.ts generateIxbrlDocument: {xhtml, warnings, ...} of a model's iXBRL input, K2 or K3 by its entry point."""
   raise PortStub("src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument")
 
 
-def get_annual_report_capabilities(entity_type: Any, accounting_framework: Any, eligibility: Any) -> Any:
-  """capabilities.ts getAnnualReportCapabilities."""
-  raise PortStub(_AR + "capabilities.ts:getAnnualReportCapabilities")
+def get_annual_report_capabilities(
+  entity_type: str, framework: "AnnualReportFramework", eligibility: "AnnualReportEligibilityResult | None" = None
+) -> "AnnualReportCapabilities":
+  # Imported here: loading the package before api.common closes an import cycle in api.common.dates.
+  from api.annual_report import capabilities
+
+  return capabilities.get_annual_report_capabilities(entity_type, framework, eligibility)
 
 
 def compliance_response_data(model: Any) -> Any:
@@ -176,19 +199,23 @@ async def create_arsredovisning_version(ctx: Any, fiscal_period_id: str, body: A
   raise PortStub(_AR + "workflow-service.ts:createArsredovisningVersion")
 
 
-async def get_arsredovisning_ixbrl_file(ctx: Any, input_: dict[str, Any], *, lease_live_read: bool = True) -> Any:
-  """file-service.ts getArsredovisningIxbrlFile: outcome whose data is {bytes, contentType, filename, warningCount,
-  versionId?}. `input_`: fiscal_period_id, version_id?, proposed_dividend?."""
-  raise PortStub(_AR + "file-service.ts:getArsredovisningIxbrlFile")
+async def get_arsredovisning_ixbrl_file(ctx: "OperationContext", input_: "ArsredovisningFileQuery", *, lease_live_read: bool = True) -> "OperationOutcome":
+  # The file service imports the report builder, which imports this module.
+  from api.annual_report import file_service
+
+  return await file_service.get_arsredovisning_ixbrl_file(ctx, input_, lease_live_read=lease_live_read)
 
 
-async def validate_arsredovisning_ixbrl(ctx: Any, input_: dict[str, Any]) -> Any:
-  raise PortStub(_AR + "file-service.ts:validateArsredovisningIxbrl")
+async def validate_arsredovisning_ixbrl(ctx: "OperationContext", input_: "ArsredovisningFileQuery") -> "OperationOutcome":
+  from api.annual_report import file_service
+
+  return await file_service.validate_arsredovisning_ixbrl(ctx, input_)
 
 
-async def get_arsredovisning_pdf_file(ctx: Any, input_: dict[str, Any], *, lease_live_read: bool = True) -> Any:
-  """file-service.ts getArsredovisningPdfFile: outcome whose data is {bytes, contentType, filename, versionId?}."""
-  raise PortStub(_AR + "file-service.ts:getArsredovisningPdfFile")
+async def get_arsredovisning_pdf_file(ctx: "OperationContext", input_: "ArsredovisningFileQuery", *, lease_live_read: bool = True) -> "OperationOutcome":
+  from api.annual_report import file_service
+
+  return await file_service.get_arsredovisning_pdf_file(ctx, input_, lease_live_read=lease_live_read)
 
 
 async def get_narrative(session: Any, company_id: Any, fiscal_period_id: str) -> Any:

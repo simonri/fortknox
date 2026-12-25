@@ -17,7 +17,7 @@ from api.annual_report.anlaggningstillgangar_note import MARK_NOT_DEPRECIATED
 from api.annual_report.pdf_format import format_note_kronor
 from api.annual_report.types import NoteEntry
 from api.closing.deferred_tax import DeferredTaxMovement
-from api.money import js_math_round, round_ore
+from api.money import from_double, js_math_round, round_ore, to_double
 
 _ZERO = Decimal(0)
 
@@ -191,7 +191,8 @@ def _component_lines(name: str, components: Sequence[Mapping[str, Any]]) -> list
   lines = ["", name]
   total_cost = total_accumulated = _ZERO
   for component in components:
-    cost, accumulated = round_ore(component["acquisition_cost"]), round_ore(component["accumulated_depreciation"])
+    # Unrounded: only the printed krona is rounded, once.
+    cost, accumulated = (from_double(to_double(component[key])) for key in ("acquisition_cost", "accumulated_depreciation"))
     years = _years(component["useful_life_months"])
     # A mark component (no useful life) is not written off: no "0 år".
     life = f"avskrivningstid {years} år" if years > 0 else "skrivs inte av"

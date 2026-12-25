@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from api.annual_report import repository
+from api.annual_report import k3_notes, repository
 from api.annual_report.build_data import K3_CASH_FLOW_FAILED_WARNING, K3_CASH_FLOW_TAX_ALLOCATION_WARNING
 from api.annual_report.report_notes import resolve_medelantal_note
 from api.reports.cash_flow_tax import CashFlowTaxAllocationError
@@ -172,6 +172,18 @@ class TestK3:
     assert "Utgående saldo (2240): 0 kr" in note(data, "Uppskjutna skatter")["body"]
     assert "särredovisas inte" not in principles(data)
     assert "i balansräkningen" not in principles(data)
+
+  async def test_unreadable_deferred_tax_is_a_warning_and_no_claim(self, company: ReportCompany, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Not a TS case: buildK3Noter's branch for a failed deriveLatentTaxMovement."""
+
+    def fail(_rows: Any) -> Any:
+      raise ArithmeticError("boom")
+
+    monkeypatch.setattr(k3_notes, "_deferred_tax_in_books", fail)
+    data = await company.build()
+    assert k3_notes.DEFERRED_TAX_FAILED_WARNING in data["warnings"]
+    assert note(data, "Uppskjutna skatter") is None
+    assert "Uppskjuten skatt" not in principles(data)
 
   async def test_drops_the_blanket_operational_claim_for_a_finance_leased_asset_on_1227(self, company: ReportCompany) -> None:
     company.plant_rows(closing_row("1227", "Finansiellt leasade inventarier", 180_000, 0))
