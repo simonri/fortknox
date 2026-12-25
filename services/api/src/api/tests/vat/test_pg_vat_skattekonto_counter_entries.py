@@ -19,8 +19,9 @@ Cases, one company each so no fixture can mask another:
 The account lists are the real ones the app passes (VAT_ACCOUNTS and VAT_SETTLEMENT_NET_ACCOUNTS), not a slice: which
 ruta accounts are 26xx, and that 3980 is on the list at all, is exactly what (a) and (d) turn on.
 
-needs_stub: both RPCs are vat's (python_service, wave 4), so the eight ledger cases wait for them with their full
-scenario. The last case asserted EXECUTE grants, which have no counterpart (PLAN 4.1 step 4), and one overload of each
+While invoicing's vat_invoice_deferral_shares is a stub, Accounted's own SQL answers for it (accounted_sql).
+
+The last case asserted EXECUTE grants, which have no counterpart (PLAN 4.1 step 4), and one overload of each
 function: here, that no SQL function is left beside the Python service (PLAN 4.1 step 5).
 """
 
@@ -37,9 +38,7 @@ from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, sca
 from api.vat.service import get_vat_declaration_totals, get_vat_ruta_source_lines
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
-
-needs_vat = pytest.mark.needs_stub("api.vat.service.get_vat_declaration_totals and get_vat_ruta_source_lines")
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("accounted_sql")]
 
 # Exactly what the declaration passes for a company with no accounts of its own on ruta 05.
 ALL_ACCOUNTS = [*VAT_ACCOUNTS, *VAT_SETTLEMENT_NET_ACCOUNTS]
@@ -121,7 +120,6 @@ async def books(session: AsyncSession) -> Books:
 
 
 class TestVerifikatBookedStraightAgainstTheSkattekonto:
-  @needs_vat
   async def test_a_excludes_1630_d_2610_k_and_lists_it_as_settlement_shaped(self, books: Books) -> None:
     await books.post(SALE, "invoice_created")
     x_id = await books.post(X)
@@ -138,7 +136,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
 
     await books.expect_drill_down_agrees([x_id])
 
-  @needs_vat
   async def test_a_also_covers_vat_settled_or_refunded_without_2650_and_oresutjamning(self, books: Books) -> None:
     await books.post(SALE, "invoice_created")
     await books.post(PURCHASE, "supplier_invoice_registered")
@@ -153,7 +150,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
 
     await books.expect_drill_down_agrees([settled_id, refunded_id, rounded_id])
 
-  @needs_vat
   async def test_b_still_excludes_2610_d_1650_k_exactly_as_before(self, books: Books) -> None:
     await books.post(SALE, "invoice_created")
     y_id = await books.post(Y)
@@ -165,7 +161,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
 
     await books.expect_drill_down_agrees([y_id])
 
-  @needs_vat
   async def test_c_x_and_y_together_leave_ruta_10_at_the_real_sales_vat(self, books: Books) -> None:
     await books.post(SALE, "invoice_created")
     await books.post(PURCHASE, "supplier_invoice_registered")
@@ -184,7 +179,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
 
     await books.expect_drill_down_agrees([x_id, y_id])
 
-  @needs_vat
   async def test_d_still_counts_a_bidrag_received_on_the_skattekonto_1630_d_3980_k(self, books: Books) -> None:
     bidrag_id = await books.post([("1630", 25136, 0), ("3980", 0, 25136)])
 
@@ -196,7 +190,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
     assert [str(line["journal_entry_id"]) for line in await books.drill_down(["3980"])] == [str(bidrag_id)]
     await books.expect_drill_down_agrees([])
 
-  @needs_vat
   async def test_e_still_counts_a_business_verifikat_paid_from_the_skattekonto_5410_d_2641_d_1630_k(self, books: Books) -> None:
     business_id = await books.post([("5410", 400, 0), ("2641", 100, 0), ("1630", 0, 500)])
 
@@ -207,7 +200,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
     assert [str(line["journal_entry_id"]) for line in await books.drill_down(["2641"])] == [str(business_id)]
     await books.expect_drill_down_agrees([])
 
-  @needs_vat
   async def test_f_still_excludes_a_classic_settlement_and_one_carrying_a_small_cost_line(self, books: Books) -> None:
     await books.post(SALE, "invoice_created")
     await books.post(PURCHASE, "supplier_invoice_registered")
@@ -224,7 +216,6 @@ class TestVerifikatBookedStraightAgainstTheSkattekonto:
 
     await books.expect_drill_down_agrees([classic_id, with_cost_id])
 
-  @needs_vat
   async def test_keeps_the_exemptions_an_opening_balance_inside_the_period_counts_and_2650_paid_from_1630_is_not_shaped(self, books: Books) -> None:
     # An opening balance dated inside the period (a mid-year migration) carries the period's own days before it, so it
     # counts and is no momsredovisning, even parked against the skattekonto (crm#1333).
