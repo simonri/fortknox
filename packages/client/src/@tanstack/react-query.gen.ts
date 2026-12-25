@@ -267,6 +267,7 @@ import {
   getArticle,
   getAsset,
   getAutogiroOverview,
+  getAutomaticReminders,
   getAvailability,
   getAvailability2,
   getBank,
@@ -310,6 +311,7 @@ import {
   getInvoiceRotRut,
   getJournalEntry,
   getK3Transition,
+  getLatePaymentInterest,
   getLinkBank,
   getLinkConnection,
   getLinkVerification,
@@ -330,6 +332,9 @@ import {
   getRecurringSchedule,
   getRegister,
   getReminderAction,
+  getReminderLadder,
+  getReminderOverview,
+  getReminderPreview,
   getRule,
   getRun,
   getRunEmployee,
@@ -623,7 +628,9 @@ import {
   sendInvoiceDigitalMailbox,
   sendPaymentConfirmation,
   sendPeppol,
+  sendReminders,
   sendRunPayslips,
+  setAutomaticReminders,
   setByraTaskDone,
   setCollectionsExclusion,
   setExtensionData,
@@ -1169,6 +1176,7 @@ import type {
   GetAssetData,
   GetAssetError,
   GetAutogiroOverviewData,
+  GetAutomaticRemindersData,
   GetAvailability2Data,
   GetAvailabilityData,
   GetBankData,
@@ -1236,6 +1244,7 @@ import type {
   GetJournalEntryData,
   GetJournalEntryError,
   GetK3TransitionData,
+  GetLatePaymentInterestData,
   GetLinkBankData,
   GetLinkBankError,
   GetLinkConnectionData,
@@ -1268,6 +1277,9 @@ import type {
   GetRecurringScheduleError,
   GetRegisterData,
   GetReminderActionData,
+  GetReminderLadderData,
+  GetReminderOverviewData,
+  GetReminderPreviewData,
   GetRuleData,
   GetRuleError,
   GetRunData,
@@ -1694,8 +1706,10 @@ import type {
   SendPaymentConfirmationError,
   SendPeppolData,
   SendPeppolError,
+  SendRemindersData,
   SendRunPayslipsData,
   SendRunPayslipsError,
+  SetAutomaticRemindersData,
   SetByraTaskDoneData,
   SetByraTaskDoneError,
   SetCollectionsExclusionData,
@@ -19133,6 +19147,36 @@ export const uncreditCustomerInvoiceMutation = (
   return mutationOptions;
 };
 
+export const getLatePaymentInterestQueryKey = (
+  options?: Options<GetLatePaymentInterestData>,
+) => createQueryKey("getLatePaymentInterest", options);
+
+/**
+ * Read the late payment interest report
+ *
+ * The interest each customer invoice paid late has earned, and what each overdue unpaid invoice has accrued.
+ */
+export const getLatePaymentInterestOptions = (
+  options?: Options<GetLatePaymentInterestData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getLatePaymentInterestQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLatePaymentInterest({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLatePaymentInterestQueryKey(options),
+  });
+
 /**
  * Create late payment interest invoice drafts
  *
@@ -19873,6 +19917,189 @@ export const respondToReminderMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await respondToReminder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAutomaticRemindersQueryKey = (
+  options?: Options<GetAutomaticRemindersData>,
+) => createQueryKey("getAutomaticReminders", options);
+
+/**
+ * Read whether reminders send themselves
+ *
+ * Whether the active company's reminders send themselves, and whether it may be offered (three clean batches in a row).
+ */
+export const getAutomaticRemindersOptions = (
+  options?: Options<GetAutomaticRemindersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAutomaticRemindersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAutomaticReminders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAutomaticRemindersQueryKey(options),
+  });
+
+/**
+ * Turn automatic reminders on or off
+ *
+ * Let each day's reminders go out without approval when their bank check passed, or go back to approving every batch.
+ * Turning it on needs reminders on and the last three batches approved without changes; turning it off always works. Owner or
+ * administrator only, like approving a batch.
+ */
+export const setAutomaticRemindersMutation = (
+  options?: Partial<Options<SetAutomaticRemindersData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SetAutomaticRemindersData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetAutomaticRemindersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setAutomaticReminders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getReminderLadderQueryKey = (
+  options?: Options<GetReminderLadderData>,
+) => createQueryKey("getReminderLadder", options);
+
+/**
+ * Read an invoice's place on the reminder ladder
+ *
+ * Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule
+ * only where it holds.
+ */
+export const getReminderLadderOptions = (
+  options?: Options<GetReminderLadderData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderLadderQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderLadder({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderLadderQueryKey(options),
+  });
+
+export const getReminderOverviewQueryKey = (
+  options?: Options<GetReminderOverviewData>,
+) => createQueryKey("getReminderOverview", options);
+
+/**
+ * Read the reminders overview
+ *
+ * Whether reminders can be turned on and are, the ladder's days, how many invoices are overdue, and the ones issued before
+ * reminders were on that a person may remind once, now. With view=summary only the switches and the count, so a visit to the
+ * invoice list costs a handful of queries.
+ */
+export const getReminderOverviewOptions = (
+  options?: Options<GetReminderOverviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderOverviewQueryKey(options),
+  });
+
+export const getReminderPreviewQueryKey = (
+  options?: Options<GetReminderPreviewData>,
+) => createQueryKey("getReminderPreview", options);
+
+/**
+ * Preview a reminder mail
+ *
+ * The reminder mail rendered with the send's own template. Without an invoice it shows the company's most recent overdue
+ * (else issued) invoice.
+ */
+export const getReminderPreviewOptions = (
+  options?: Options<GetReminderPreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderPreviewQueryKey(options),
+  });
+
+/**
+ * Remind the picked invoices now
+ *
+ * Remind the picked invoices, each at the level the policy decides. Every send decides the invoice again from fresh facts
+ * and checks the bank: a possible payment stops it, and a bank not synced in 24 hours stops it unless the person attested.
+ * Answers each invoice's outcome; nothing is sent twice for one level. Needs only the product switch, not the company's
+ * reminders toggle: a pick is a person's own decision.
+ */
+export const sendRemindersMutation = (
+  options?: Partial<Options<SendRemindersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SendRemindersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SendRemindersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendReminders({
         ...options,
         ...fnOptions,
         throwOnError: true,

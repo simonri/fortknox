@@ -680,6 +680,8 @@ import type {
   GetAssetResponses,
   GetAutogiroOverviewData,
   GetAutogiroOverviewResponses,
+  GetAutomaticRemindersData,
+  GetAutomaticRemindersResponses,
   GetAvailability2Data,
   GetAvailability2Responses,
   GetAvailabilityData,
@@ -790,6 +792,8 @@ import type {
   GetJournalEntryResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
+  GetLatePaymentInterestData,
+  GetLatePaymentInterestResponses,
   GetLinkBankData,
   GetLinkBankErrors,
   GetLinkBankResponses,
@@ -840,6 +844,12 @@ import type {
   GetRegisterResponses,
   GetReminderActionData,
   GetReminderActionResponses,
+  GetReminderLadderData,
+  GetReminderLadderResponses,
+  GetReminderOverviewData,
+  GetReminderOverviewResponses,
+  GetReminderPreviewData,
+  GetReminderPreviewResponses,
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
@@ -1557,9 +1567,13 @@ import type {
   SendPeppolData,
   SendPeppolErrors,
   SendPeppolResponses,
+  SendRemindersData,
+  SendRemindersResponses,
   SendRunPayslipsData,
   SendRunPayslipsErrors,
   SendRunPayslipsResponses,
+  SetAutomaticRemindersData,
+  SetAutomaticRemindersResponses,
   SetByraTaskDoneData,
   SetByraTaskDoneErrors,
   SetByraTaskDoneResponses,
@@ -13365,6 +13379,24 @@ export const uncreditCustomerInvoice = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Read the late payment interest report
+ *
+ * The interest each customer invoice paid late has earned, and what each overdue unpaid invoice has accrued.
+ */
+export const getLatePaymentInterest = <ThrowOnError extends boolean = false>(
+  options?: Options<GetLatePaymentInterestData, ThrowOnError>,
+): RequestResult<GetLatePaymentInterestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetLatePaymentInterestResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/late-payment-interest",
+    ...options,
+  });
+
+/**
  * Create late payment interest invoice drafts
  *
  * One unnumbered draft per customer and currency, charging the dröjsmålsränta of the named invoices. Nothing is sent or
@@ -13877,6 +13909,123 @@ export const respondToReminder = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/invoices/reminders/action", ...options });
+
+/**
+ * Read whether reminders send themselves
+ *
+ * Whether the active company's reminders send themselves, and whether it may be offered (three clean batches in a row).
+ */
+export const getAutomaticReminders = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAutomaticRemindersData, ThrowOnError>,
+): RequestResult<GetAutomaticRemindersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAutomaticRemindersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/automatic",
+    ...options,
+  });
+
+/**
+ * Turn automatic reminders on or off
+ *
+ * Let each day's reminders go out without approval when their bank check passed, or go back to approving every batch.
+ * Turning it on needs reminders on and the last three batches approved without changes; turning it off always works. Owner or
+ * administrator only, like approving a batch.
+ */
+export const setAutomaticReminders = <ThrowOnError extends boolean = false>(
+  options?: Options<SetAutomaticRemindersData, ThrowOnError>,
+): RequestResult<SetAutomaticRemindersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SetAutomaticRemindersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/automatic",
+    ...options,
+  });
+
+/**
+ * Read an invoice's place on the reminder ladder
+ *
+ * Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule
+ * only where it holds.
+ */
+export const getReminderLadder = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderLadderData, ThrowOnError>,
+): RequestResult<GetReminderLadderResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderLadderResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/ladder",
+    ...options,
+  });
+
+/**
+ * Read the reminders overview
+ *
+ * Whether reminders can be turned on and are, the ladder's days, how many invoices are overdue, and the ones issued before
+ * reminders were on that a person may remind once, now. With view=summary only the switches and the count, so a visit to the
+ * invoice list costs a handful of queries.
+ */
+export const getReminderOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderOverviewData, ThrowOnError>,
+): RequestResult<GetReminderOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderOverviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/overview",
+    ...options,
+  });
+
+/**
+ * Preview a reminder mail
+ *
+ * The reminder mail rendered with the send's own template. Without an invoice it shows the company's most recent overdue
+ * (else issued) invoice.
+ */
+export const getReminderPreview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderPreviewData, ThrowOnError>,
+): RequestResult<GetReminderPreviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderPreviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/preview",
+    ...options,
+  });
+
+/**
+ * Remind the picked invoices now
+ *
+ * Remind the picked invoices, each at the level the policy decides. Every send decides the invoice again from fresh facts
+ * and checks the bank: a possible payment stops it, and a bank not synced in 24 hours stops it unless the person attested.
+ * Answers each invoice's outcome; nothing is sent twice for one level. Needs only the product switch, not the company's
+ * reminders toggle: a pick is a person's own decision.
+ */
+export const sendReminders = <ThrowOnError extends boolean = false>(
+  options?: Options<SendRemindersData, ThrowOnError>,
+): RequestResult<SendRemindersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SendRemindersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/send",
+    ...options,
+  });
 
 /**
  * Invoices for a ROT/RUT payout request

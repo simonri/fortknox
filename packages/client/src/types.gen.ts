@@ -13191,6 +13191,20 @@ export type UncreditCustomerInvoiceResponses = {
   200: unknown;
 };
 
+export type GetLatePaymentInterestData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/late-payment-interest";
+};
+
+export type GetLatePaymentInterestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type CreateLateInterestInvoiceDraftsData = {
   body?: never;
   path?: never;
@@ -13735,6 +13749,90 @@ export type RespondToReminderData = {
 };
 
 export type RespondToReminderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAutomaticRemindersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/automatic";
+};
+
+export type GetAutomaticRemindersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetAutomaticRemindersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/automatic";
+};
+
+export type SetAutomaticRemindersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetReminderLadderData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/ladder";
+};
+
+export type GetReminderLadderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetReminderOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/overview";
+};
+
+export type GetReminderOverviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetReminderPreviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/preview";
+};
+
+export type GetReminderPreviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SendRemindersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/send";
+};
+
+export type SendRemindersResponses = {
   /**
    * Successful Response
    */

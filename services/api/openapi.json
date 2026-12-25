@@ -20938,6 +20938,31 @@
         }
       }
     },
+    "/invoices/late-payment-interest": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read the late payment interest report",
+        "description": "The interest each customer invoice paid late has earned, and what each overdue unpaid invoice has accrued.",
+        "operationId": "get_late_payment_interest",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/late-payment-interest/invoices": {
       "post": {
         "tags": [
@@ -21823,6 +21848,154 @@
             }
           }
         }
+      }
+    },
+    "/reminders/automatic": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read whether reminders send themselves",
+        "description": "Whether the active company's reminders send themselves, and whether it may be offered (three clean batches in a row).",
+        "operationId": "get_automatic_reminders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Turn automatic reminders on or off",
+        "description": "Let each day's reminders go out without approval when their bank check passed, or go back to approving every batch.\nTurning it on needs reminders on and the last three batches approved without changes; turning it off always works. Owner or\nadministrator only, like approving a batch.",
+        "operationId": "set_automatic_reminders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reminders/ladder": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read an invoice's place on the reminder ladder",
+        "description": "Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule\nonly where it holds.",
+        "operationId": "get_reminder_ladder",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reminders/overview": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read the reminders overview",
+        "description": "Whether reminders can be turned on and are, the ladder's days, how many invoices are overdue, and the ones issued before\nreminders were on that a person may remind once, now. With view=summary only the switches and the count, so a visit to the\ninvoice list costs a handful of queries.",
+        "operationId": "get_reminder_overview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reminders/preview": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Preview a reminder mail",
+        "description": "The reminder mail rendered with the send's own template. Without an invoice it shows the company's most recent overdue\n(else issued) invoice.",
+        "operationId": "get_reminder_preview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reminders/send": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Remind the picked invoices now",
+        "description": "Remind the picked invoices, each at the level the policy decides. Every send decides the invoice again from fresh facts\nand checks the bank: a possible payment stops it, and a bank not synced in 24 hours stops it unless the person attested.\nAnswers each invoice's outcome; nothing is sent twice for one level. Needs only the product switch, not the company's\nreminders toggle: a pick is a person's own decision.",
+        "operationId": "send_reminders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/rot-rut/eligible": {
