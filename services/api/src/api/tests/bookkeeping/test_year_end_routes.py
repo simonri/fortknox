@@ -15,7 +15,7 @@ from uuid import UUID
 
 import httpx
 import pytest
-from api.bookkeeping import engine
+from api.bookkeeping import engine, year_end_service
 from api.closing import service as closing
 from api.common.refusal import coded_refusal
 from api.companies import context as company_context
@@ -424,3 +424,31 @@ class TestBokslutReadiness:
     assert res.json()["data"]["ready"] is True
     assert build.args[0][1:] == (company, user.id, "period-1")
     assert _errors(logs) == []
+
+
+# ── The real services behind the routes ──────────────────────────────────────────────────────────────────────
+
+
+async def test_the_route_returns_the_saved_view(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  period_id = await insert_fiscal_period(session, user.id, company)
+  election = {"method": "restvarde", "opening_tax_value": 100_000, "elected_deduction": 25_000}
+  url = f"/bookkeeping/fiscal-periods/{period_id}/depreciation"
+  saved = await client.put(url, json=election)
+  assert saved.status_code == 200, saved.text
+  assert saved.json()["data"]["snapshot"]["closingTaxValue"] == 75_000
+  assert (await client.get(url)).json()["data"]["tax"] == saved.json()["data"]
+  assert (await client.put(url, json={**election, "elected_deduction": 25_001})).status_code == 400
+
+
+async def test_the_route_ticks_an_item_and_returns_the_checklist(
+  client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  replace(monkeypatch, year_end_service, "validate_year_end_readiness", returns={"draftCount": 1, "unexplainedGaps": [], "trialBalanceBalanced": True})
+  period_id = await insert_fiscal_period(session, user.id, company)
+  url = f"/bookkeeping/fiscal-periods/{period_id}/bokslut-checklist"
+  ticked = await client.patch(url, json={"item_key": "accruals_posted", "state": "done"})
+  assert ticked.status_code == 200, ticked.text
+  items = {item["key"]: item for item in ticked.json()["data"]["items"]}
+  assert (items["accruals_posted"]["effective_state"], items["accruals_posted"]["done_by"]) == ("done", str(user.id))
+  assert (items["no_drafts"]["auto_state"], items["voucher_gaps_explained"]["auto_state"]) == ("open", "done")
+  assert (await client.get(url)).json() == ticked.json()

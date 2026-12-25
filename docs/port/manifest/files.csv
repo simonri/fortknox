@@ -5659,7 +5659,7 @@ src/lib/bokslut/__tests__/accrual-detector.test.ts,test,api,157,closing,closing.
 src/lib/bokslut/__tests__/asset-service.test.ts,test,api,723,closing,closing.api.04,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
 src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,api,62,closing,closing.api.11,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,api,118,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/checklist.test.ts,test,api,217,closing,closing.api.04,todo,
+src/lib/bokslut/__tests__/checklist.test.ts,test,api,217,closing,closing.api.04,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
 src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,api,154,closing,closing.api.04,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
 src/lib/bokslut/__tests__/development-fund.test.ts,test,api,286,closing,closing.api.11,todo,
 src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,api,111,closing,closing.api.05,todo,
@@ -5681,8 +5681,8 @@ src/lib/bokslut/__tests__/rounding.test.ts,test,api,65,closing,closing.api.08,to
 src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,api,272,closing,closing.api.08,todo,
 src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,api,154,closing,closing.api.08,todo,
 src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,api,385,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,api,267,closing,closing.api.04,todo,
-src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,api,172,closing,closing.api.04,todo,
+src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,api,267,closing,closing.api.04,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,api,172,closing,closing.api.04,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,api,79,closing,closing.api.16,todo,
 src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,api,496,closing,closing.api.01,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
 src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,api,706,closing,closing.api.01,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
@@ -5847,8 +5847,8 @@ src/lib/bokslut/assets/opening-depreciation.ts,lib,api,126,closing,closing.api.0
 src/lib/bokslut/assets/plan-calendar.ts,lib,api,60,closing,closing.api.11,done,services/api/src/api/closing/plan_calendar.py; ported early by closing.api.01; covered by parity tests/parity/closing/annual_depreciation and component_depreciation
 src/lib/bokslut/assets/register-carrying-amounts.ts,lib,api,65,closing,closing.api.11,todo,
 src/lib/bokslut/assets/register-ledger-tie-out.ts,lib,api,89,closing,closing.api.11,todo,
-src/lib/bokslut/assets/tax-depreciation-service.ts,lib,api,629,closing,closing.api.04,todo,
-src/lib/bokslut/assets/tax-depreciation.ts,lib,api,219,closing,closing.api.04,todo,
+src/lib/bokslut/assets/tax-depreciation-service.ts,lib,api,629,closing,closing.api.04,done,"services/api/src/api/closing/tax_depreciation_election.py; parity tests/parity/closing/tax_view, tax_preview and tax_election"
+src/lib/bokslut/assets/tax-depreciation.ts,lib,api,219,closing,closing.api.04,done,services/api/src/api/closing/tax_depreciation.py; parity tests/parity/closing/tax_depreciation and tax_period_months; also web: apps/web/src/lib/bokslut/assets/tax-depreciation.ts (types)
 src/lib/bokslut/assets/transition-split-service.ts,lib,api,282,closing,closing.api.11,todo,
 src/lib/bokslut/assets/transition-split.ts,lib,api,115,closing,closing.api.11,todo,
 src/lib/bokslut/assets/value-adjustment-service.ts,lib,api,496,closing,closing.api.11,todo,
@@ -5858,7 +5858,7 @@ src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,test,api,84,closing
 src/lib/bokslut/brf/__tests__/key-ratios.test.ts,test,api,151,closing,closing.api.11,todo,
 src/lib/bokslut/brf/chapter-38-disclosures.ts,lib,api,166,closing,closing.api.11,todo,
 src/lib/bokslut/brf/key-ratios.ts,lib,api,210,closing,closing.api.11,todo,
-src/lib/bokslut/checklist.ts,lib,api,323,closing,closing.api.04,todo,
+src/lib/bokslut/checklist.ts,lib,api,323,closing,closing.api.04,done,services/api/src/api/closing/checklist.py; parity tests/parity/closing/checklist and checklist_catalogue; also web: apps/web/src/lib/bokslut/checklist.ts (types)
 src/lib/bokslut/development-fund.ts,lib,api,305,closing,closing.api.11,todo,
 src/lib/bokslut/dispositions-business-event.ts,lib,api,42,closing,closing.api.11,todo,
 src/lib/bokslut/dispositions-proposal-builder.ts,lib,api,580,closing,closing.api.05,todo,
@@ -5881,7 +5881,7 @@ src/lib/bokslut/forenklat-arsbokslut/pdf.tsx,lib,api,166,closing,closing.api.12,
 src/lib/bokslut/forenklat-arsbokslut/schemas.ts,lib,api,22,closing,closing.api.12,todo,
 src/lib/bokslut/forenklat-arsbokslut/service.ts,lib,api,372,closing,closing.api.12,todo,
 src/lib/bokslut/forenklat-arsbokslut/types.ts,lib,api,78,closing,closing.api.12,todo,
-src/lib/bokslut/framework-for-year.ts,lib,api,27,closing,closing.api.12,todo,
+src/lib/bokslut/framework-for-year.ts,lib,api,27,closing,closing.api.12,done,"ported early by closing.api.04: api.companies.accounting_framework.resolve_accounting_framework and framework_on_date, which it re-exports; its test stays with closing.api.12"
 src/lib/bokslut/group-holding-account.ts,lib,api,12,closing,closing.api.12,todo,
 src/lib/bokslut/ixbrl/__tests__/__snapshots__/k2-br-characterization.json,test,api,2279,closing,closing.api.05,todo,
 src/lib/bokslut/ixbrl/__tests__/__snapshots__/k3-document.golden.xhtml,test,api,0,closing,closing.api.05,todo,

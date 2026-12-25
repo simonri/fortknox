@@ -274,3 +274,24 @@ tests,src/lib/bokslut/assets/__tests__/k3-components.test.ts,done,services/api/s
 stubs,api.closing.service.propose_annual_postings,done,ported by closing.api.04: services/api/src/api/closing/depreciation_postings.py
 stubs,api.closing.service.commit_annual_postings,done,ported by closing.api.04: services/api/src/api/closing/depreciation_postings.py
 stubs,web:apps/web/src/lib/bokslut/assets/opening-depreciation.ts,done,"closed by closing.api.04: the web copy is the file's web half, equal to the pinned source without the server-only error class"
+files,src/lib/bokslut/assets/tax-depreciation-service.ts,done,"services/api/src/api/closing/tax_depreciation_election.py; parity tests/parity/closing/tax_view, tax_preview and tax_election"
+files,src/lib/bokslut/assets/tax-depreciation.ts,done,services/api/src/api/closing/tax_depreciation.py; parity tests/parity/closing/tax_depreciation and tax_period_months; also web: apps/web/src/lib/bokslut/assets/tax-depreciation.ts (types)
+files,src/lib/bokslut/checklist.ts,done,services/api/src/api/closing/checklist.py; parity tests/parity/closing/checklist and checklist_catalogue; also web: apps/web/src/lib/bokslut/checklist.ts (types)
+files,src/lib/bokslut/framework-for-year.ts,done,"ported early by closing.api.04: api.companies.accounting_framework.resolve_accounting_framework and framework_on_date, which it re-exports; its test stays with closing.api.12"
+files,src/lib/bokslut/__tests__/checklist.test.ts,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
+files,src/lib/bokslut/__tests__/tax-depreciation.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+files,src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+tests,src/lib/bokslut/__tests__/checklist.test.ts,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
+tests,src/lib/bokslut/__tests__/tax-depreciation.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+tests,src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+stubs,api.closing.service.BokslutChecklistError,done,ported by closing.api.04: services/api/src/api/closing/checklist.py
+stubs,api.closing.service.build_bokslut_checklist,done,ported by closing.api.04: services/api/src/api/closing/checklist.py
+stubs,api.closing.service.set_checklist_item,done,ported by closing.api.04: services/api/src/api/closing/checklist.py
+stubs,api.closing.service.TaxDepreciationValidationError,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.TaxDepreciationPeriodLockedError,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.load_tax_depreciation_view,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.preview_tax_depreciation_election,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.save_tax_depreciation_election,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,web:apps/web/src/lib/bokslut/checklist.ts,done,closed by closing.api.04: the types the browser needs; the rest runs in the API
+stubs,web:apps/web/src/lib/bokslut/assets/tax-depreciation.ts,done,closed by closing.api.04: the types the browser needs; the rest runs in the API
+chunks,closing.api.04,done,all rows closed

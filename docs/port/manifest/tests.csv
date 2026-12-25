@@ -2217,7 +2217,7 @@ src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,done,case
 src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,32,723,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
 src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,11,118,todo,
-src/lib/bokslut/__tests__/checklist.test.ts,test,closing,11,217,todo,
+src/lib/bokslut/__tests__/checklist.test.ts,test,closing,11,217,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
 src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
 src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,todo,
 src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,closing,1,111,todo,
@@ -2239,8 +2239,8 @@ src/lib/bokslut/__tests__/rounding.test.ts,test,closing,6,65,todo,
 src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,closing,9,272,todo,
 src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,closing,9,154,todo,
 src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,todo,
-src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,todo,
-src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,todo,
+src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,todo,
 src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
 src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)

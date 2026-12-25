@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/assets/tax-depreciation.ts (closing.api.04): the method and rule
-// unions DepreciationPanel (bookkeeping.web.02) types its pickers with. Closing replaces it with its port.
-// Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The types of Accounted's src/lib/bokslut/assets/tax-depreciation.ts the browser needs: the method and rule
+// DepreciationPanel picks between. The calculation is the API's (api.closing.tax_depreciation).
 
 export type TaxDepreciationMethod = "rakenskapsenlig" | "restvarde";
 export type TaxDepreciationRule = "huvudregel_30" | "kompletteringsregel_20";

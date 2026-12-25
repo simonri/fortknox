@@ -179,10 +179,7 @@ BOKSLUT_CHECKLIST: tuple[ChecklistItemDef, ...] = (
     "group": "vardering",
     "label_sv": "Prövat om någon anläggningstillgång behöver skrivas ned (värdenedgång som kan antas bestå) och nedskrivningar bokförda",
     "label_en": "Checked whether any fixed asset needs a write-down (a decline in value expected to last) and write-downs posted",
-    "hint_sv": (
-      "ÅRL 4 kap. 5 §, K3 27.3: indikationer som skada, föråldring, fallande marknadsvärde eller lägre avkastning. Görs per tillgång under "
-      "Anläggningstillgångar."
-    ),
+    "hint_sv": "ÅRL 4 kap. 5 §, K3 27.3: indikationer som skada, föråldring, fallande marknadsvärde eller lägre avkastning. Görs per tillgång under Anläggningstillgångar.",  # noqa: E501
     "hint_en": "ÅRL 4 kap. 5 §, K3 27.3: indications such as damage, obsolescence, a falling market value or lower returns. Done per asset under Fixed assets.",
     "auto": False,
     "href": "/assets",
@@ -192,14 +189,8 @@ BOKSLUT_CHECKLIST: tuple[ChecklistItemDef, ...] = (
     "group": "vardering",
     "label_sv": "Övergången till K3 genomförd, om tidigare årsredovisningar upprättades enligt K2",
     "label_en": "Transition to K3 completed, if earlier annual reports were prepared under K2",
-    "hint_sv": (
-      "K3 kapitel 35: komponentuppdelning vid övergången (35.18), uppskjuten skatt i ingångsbalansen eller lättnadsregeln 35.27, justeringar mot "
-      "eget kapital i första K3-året (35.11)."
-    ),
-    "hint_en": (
-      "K3 chapter 35: component split at the transition (35.18), opening deferred tax or the 35.27 relief, adjustments against equity in the first "
-      "K3 year (35.11)."
-    ),
+    "hint_sv": "K3 kapitel 35: komponentuppdelning vid övergången (35.18), uppskjuten skatt i ingångsbalansen eller lättnadsregeln 35.27, justeringar mot eget kapital i första K3-året (35.11).",  # noqa: E501
+    "hint_en": "K3 chapter 35: component split at the transition (35.18), opening deferred tax or the 35.27 relief, adjustments against equity in the first K3 year (35.11).",  # noqa: E501
     "auto": False,
     "href": "/bookkeeping/year-end",
     "frameworks": ["k3"],
