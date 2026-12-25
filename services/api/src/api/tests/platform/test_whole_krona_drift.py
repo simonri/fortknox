@@ -1,10 +1,9 @@
 """Accounted's src/lib/__tests__/whole-krona-drift.test.ts (#2597): a whole-krona floor or truncation applied to a
 sum of doubles that landed just under an integer. Same scenarios and expected values. The subjects are
-tax's sru_amount and closing's egenavgifter, periodiseringsfond and bolagsskatt calculators (wave 4), whose cases wait on
-their stubs. The sums are computed in doubles, as the TS computed them. At f55bc8614 calculateBolagsskatt is pure and
-sync over `{result_before_tax, manual_adjustments}`, and egenavgifter takes R42 already summed (+ R40 - R41); closing's
-stub still carries the previous pin's async signature (FOLLOWUPS)."""
+tax's sru_amount and closing's egenavgifter, periodiseringsfond and bolagsskatt calculators.
+The sums are computed in doubles, as the TS computed them."""
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -31,7 +30,7 @@ def avsattning(**input_: Any) -> dict[str, Any] | None:
 def bolagsskatt(**input_: Any) -> dict[str, Any]:
   from api.closing.service import calculate_bolagsskatt
 
-  return calculate_bolagsskatt(input_)  # type: ignore[call-arg,return-value]
+  return calculate_bolagsskatt(input_)
 
 
 class TestWholeKronaDrift:
@@ -50,7 +49,6 @@ class TestWholeKronaDrift:
   def test_drops_genuine_ore_and_normalizes_zero(self, amount: float, expected: str) -> None:
     assert sru_amount(amount) == expected
 
-  @pytest.mark.needs_stub("api.closing.service.calculate_egenavgifter")
   @pytest.mark.parametrize(
     ("surplus", "prior_schablon", "prior_actual", "net", "expected"),
     [(10209.31, 1854.55, 43.86, 12020, 3005), (4721.11, 1915.69, 1804.80, 4832, 1208), (3507.45, 466.53, 421.98, 3552, 888)],
@@ -63,24 +61,20 @@ class TestWholeKronaDrift:
     assert result["computation"]["netSurplusForSchablon"] == net
     assert result["computation"]["schablonavdrag"] == expected
 
-  @pytest.mark.needs_stub("api.closing.service.calculate_egenavgifter")
   @pytest.mark.parametrize(("category", "expected"), [("pensioner", 1202), ("passive", 2404)])
   def test_keeps_the_category_schablonavdrag(self, category: str, expected: int) -> None:
     result = egenavgifter(surplus_before_egenavgifter=10209.31 + 1854.55 - 43.86, category=category)
     assert result["amount"] == expected
 
-  @pytest.mark.needs_stub("api.closing.service.calculate_egenavgifter")
   @pytest.mark.parametrize(("surplus", "expected"), [(12020.0, 3005), (12019.99, 3004), (0.0, 0), (-12020.0, 0)])
   def test_preserves_the_deduction_for_the_surplus(self, surplus: float, expected: int) -> None:
     assert egenavgifter(surplus_before_egenavgifter=surplus)["amount"] == expected
 
-  @pytest.mark.needs_stub("api.closing.service.propose_avsattning")
   def test_bases_the_periodiseringsfond_cap_on_the_krona_the_result_reaches(self) -> None:
     proposal = avsattning(skattemassigt_resultat_before_avsattning=88027.9999999999854, desired_amount=999_999, fiscal_year=2026)
     assert proposal is not None
     assert proposal["amount"] == 22007
 
-  @pytest.mark.needs_stub("api.closing.service.propose_avsattning")
   def test_counts_the_full_already_provisioned_amount_against_the_cap(self) -> None:
     proposal = avsattning(skattemassigt_resultat_before_avsattning=10_000, already_provisioned=1033.54 + 1203.03 + 259.43, fiscal_year=2026)
     assert proposal is not None
@@ -88,7 +82,6 @@ class TestWholeKronaDrift:
     assert proposal["computation"]["alreadyProvisioned"] == 2496
     assert proposal["computation"]["maxAmount"] == 2500
 
-  @pytest.mark.needs_stub("api.closing.service.calculate_bolagsskatt")
   def test_does_not_clamp_the_bolagsskatt_base_a_whole_ten_too_low(self) -> None:
     proposal = bolagsskatt(
       result_before_tax=715.21,
@@ -101,13 +94,12 @@ class TestWholeKronaDrift:
     assert (lines[0]["account_number"], lines[0]["debit_amount"], lines[0]["credit_amount"]) == ("8910", 11_559, 0)
     assert (lines[1]["account_number"], lines[1]["debit_amount"], lines[1]["credit_amount"]) == ("2512", 0, 11_559)
 
-  @pytest.mark.needs_stub("api.closing.service.calculate_bolagsskatt")
   @pytest.mark.parametrize(
     ("result", "base", "tax"),
     [(56_110.0, 56_110, 11_559), (56_109.99, 56_100, 11_557), (56_119.99, 56_110, 11_559), (0.0, 0, 0), (-56_110.0, 0, 0)],
   )
   def test_preserves_tax_on_a_non_drifting_result(self, result: float, base: int, tax: int) -> None:
     proposal = bolagsskatt(result_before_tax=result)
-    assert proposal["computation"]["taxableResult"] == result
+    assert proposal["computation"]["taxableResult"] == Decimal(str(result))
     assert proposal["computation"]["taxableResultClamped"] == base
     assert proposal["amount"] == tax

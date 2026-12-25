@@ -822,7 +822,7 @@ async def _dispositions_gate(ctx: RouteContext, op_log: Logger) -> Response | No
 async def dispositioner_preview(ctx: RouteContext, period_id: str) -> Response:
   op_log = ctx.log.bind(periodId=period_id)
   try:
-    return JSONResponse({"data": await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id)})
+    return JSONResponse({"data": to_js_value(await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id))})
   except Exception as err:
     if _not_found(err):
       return error_response_from_code("PERIOD_NOT_FOUND", op_log, request_id=ctx.request_id)
@@ -865,7 +865,7 @@ async def dispositioner_adjustments(request: Request, ctx: RouteContext, period_
     if _locked(period):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
     await closing.save_tax_adjustments(ctx.session, ctx.company_id, period_id, ctx.user.id, body)
-    return JSONResponse({"data": await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id)})
+    return JSONResponse({"data": to_js_value(await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id))})
   except Exception as err:
     if is_period_lock_refusal(err):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)

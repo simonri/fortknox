@@ -6,6 +6,7 @@ The schemas and the refusal are owner-value stubs (RULINGS ruling 1), pinned to 
 tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; every function raises PortStub.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NamedTuple
 from uuid import UUID
@@ -14,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 from api.common.zod import RefineCtx, ZBool, ZMoney, ZodModel, ZString, gte, js_trim, lte, max_len, min_len, trim, zod_refine
+from api.money import round_ore
+from api.tax.ink2.balances import amount_of
 
 type _BigAmount = Annotated[ZMoney, gte(-1_000_000_000_000), lte(1_000_000_000_000)]
 
@@ -71,3 +74,22 @@ async def save_deferred_tax_assessment(session: AsyncSession, company_id: UUID, 
 async def deferred_tax_movements(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> Any:
   """deferredTaxMovements: the year's movements on 2240/1370 and per kind of temporary difference."""
   raise PortStub("src/lib/bokslut/tax-provision/deferred-tax-service.ts:deferredTaxMovements")
+
+
+def closing_deficit_of(bolagsskatt: Mapping[str, Any] | None) -> Decimal:
+  """The year's closing underskott from the bolagsskatt computation: a negative taxable result after the deficit brought forward
+  (INK2S 4.14 a) rolls into the next year (IL 40 kap.). 0 when there is none."""
+  taxable = amount_of(((bolagsskatt or {}).get("computation") or {}).get("taxableResult"))
+  return round_ore(-taxable) if taxable < 0 else Decimal(0)
+
+
+async def build_deferred_tax_proposal(session: AsyncSession, company_id: UUID, fiscal_period_id: str, options: dict[str, Any]) -> dict[str, Any] | None:
+  """buildDeferredTaxProposal (options: closingDeficit): `{proposal, snapshot}` of a K3 year, None in a K2 year. The snapshot holds
+  rate, closingDeficit, assessment, items, opening, closing, change and needsInputs."""
+  raise PortStub("src/lib/bokslut/tax-provision/deferred-tax-service.ts:buildDeferredTaxProposal")
+
+
+async def post_deferred_tax(session: Any, company_id: Any, user_id: Any, period: dict[str, Any], options: dict[str, Any]) -> Any:
+  """Post the K3 kap. 29 uppskjuten skatt (options: closingDeficit) through commit_deferred_tax: the journal entry,
+  or None when there is nothing to book."""
+  raise PortStub("src/lib/bokslut/tax-provision/deferred-tax-service.ts:postDeferredTax")

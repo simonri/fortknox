@@ -63,8 +63,34 @@ from api.closing.asset_register import (
   plan_component_patch,
 )
 from api.closing.asset_service import create_asset, delete_never_posted_asset, dispose_asset, get_asset, has_posted_depreciation, list_assets, update_asset
+from api.closing.bolagsskatt import calculate_bolagsskatt, get_booked_bolagsskatt, read_year_result
 from api.closing.checklist import BokslutChecklistError, build_bokslut_checklist, set_checklist_item
+from api.closing.deferred_tax import closing_deficit_of, post_deferred_tax
 from api.closing.depreciation_postings import commit_annual_postings, propose_annual_postings
+from api.closing.development_fund import build_development_fund_proposal
+from api.closing.dispositions_proposal import (
+  ateforing_dispositions,
+  avsattning_disposition,
+  bolagsskatt_disposition,
+  bolagsskatt_on_ledger,
+  booked_tax_correction,
+  build_dispositions_proposal,
+  fond_uppraekning,
+  load_disposition_state,
+)
+from api.closing.enskild_firma.egenavgifter import calculate_egenavgifter
+from api.closing.overavskrivningar import calculate_overavskrivningar, propose_overavskrivningar
+from api.closing.periodiseringsfond import (
+  SchablonintaktRateNotConfiguredError,
+  get_periodiseringsfond_cohort_account,
+  get_schablonintakt_rate,
+  list_existing_periodiseringsfonder,
+  propose_ateforing,
+  propose_avsattning,
+  resolve_schablonintakt_rate,
+)
+from api.closing.sarskild_loneskatt import calculate_sarskild_loneskatt
+from api.closing.tax_adjustments import MEMBERSHIP_FEE_ACCOUNT, load_tax_adjustment_snapshot, save_tax_adjustments
 from api.closing.tax_depreciation_election import (
   TaxDepreciationPeriodLockedError,
   TaxDepreciationValidationError,
@@ -95,6 +121,34 @@ if TYPE_CHECKING:
   from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 
 __all__ = [
+  "MEMBERSHIP_FEE_ACCOUNT",
+  "SchablonintaktRateNotConfiguredError",
+  "ateforing_dispositions",
+  "avsattning_disposition",
+  "bolagsskatt_disposition",
+  "bolagsskatt_on_ledger",
+  "booked_tax_correction",
+  "build_development_fund_proposal",
+  "build_dispositions_proposal",
+  "calculate_bolagsskatt",
+  "calculate_egenavgifter",
+  "calculate_overavskrivningar",
+  "calculate_sarskild_loneskatt",
+  "closing_deficit_of",
+  "fond_uppraekning",
+  "get_booked_bolagsskatt",
+  "get_periodiseringsfond_cohort_account",
+  "get_schablonintakt_rate",
+  "list_existing_periodiseringsfonder",
+  "load_disposition_state",
+  "load_tax_adjustment_snapshot",
+  "post_deferred_tax",
+  "propose_ateforing",
+  "propose_avsattning",
+  "propose_overavskrivningar",
+  "read_year_result",
+  "resolve_schablonintakt_rate",
+  "save_tax_adjustments",
   "BokslutChecklistError",
   "TaxDepreciationPeriodLockedError",
   "TaxDepreciationValidationError",
@@ -174,24 +228,6 @@ def run_preflight_checks(input_: Any, today_iso: str | None = None) -> Any:
 def round_ore(x: Any) -> Any:
   """lib/bokslut/rounding.ts: the deprecated re-export of lib/money roundOre (with ORE_TOLERANCE)."""
   raise PortStub("src/lib/bokslut/rounding.ts:roundOre")
-
-
-def calculate_egenavgifter(input_: dict[str, Any]) -> dict[str, Any]:
-  """The enskild firma schablonavdrag for egenavgifter (NE R43): `{ne_ruta, amount, computation}`. `input_` keys are
-  the TS EgenavgifterInput's in snake_case (surplus_before_egenavgifter, prior_year_schablonavdrag, ...)."""
-  raise PortStub("src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:calculateEgenavgifter")
-
-
-def propose_avsattning(input_: dict[str, Any]) -> dict[str, Any] | None:
-  """The proposed periodiseringsfond avsättning (`{amount, computation, ...}`) or None. `input_` keys are the TS
-  PfondAvsattningInput's in snake_case (skattemassigt_resultat_before_avsattning, desired_amount, ...)."""
-  raise PortStub("src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAvsattning")
-
-
-async def calculate_bolagsskatt(session: Any, company_id: str, fiscal_period_id: str, input_: dict[str, Any] | None = None) -> dict[str, Any] | None:
-  """The proposed bolagsskatt disposition (`{amount, computation, lines}`) or None. `input_` keys are the TS
-  BolagsskattInput's in snake_case (result_before_tax_override, manual_adjustments, ...)."""
-  raise PortStub("src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:calculateBolagsskatt")
 
 
 # ── Stubs for bookkeeping.api.01 (the year-end routes under /bookkeeping/fiscal-periods/{id}) ─────────────────
@@ -398,169 +434,6 @@ async def list_annual_report_versions(session: AsyncSession, company_id: UUID, f
 
 async def build_bokslut_readiness_report(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str) -> Any:
   raise PortStub("src/lib/bokslut/readiness-aggregator.ts:buildBokslutReadinessReport")
-
-
-async def build_dispositions_proposal(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub("src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal")
-
-
-async def bolagsskatt_on_ledger(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  """Bolagsskatt on the ledger as it stands, no proposal pending (a number of kronor; 0 when nothing to book)."""
-  raise PortStub("src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger")
-
-
-_BUILDER = "src/lib/bokslut/dispositions-proposal-builder.ts:"
-
-
-async def load_disposition_state(session: Any, company_id: Any, period: dict[str, Any], form: Any = None) -> dict[str, Any]:
-  """DispositionState of the period `{id, period_start, period_end, opening_balance_entry_id}`: fiscalPeriodId,
-  fiscalYear, result {beforeDispositions, beforeTax}, taxAdjustments, bookedTax, existingFonder, buildingTaxAdjustment,
-  periodStart, taxYears."""
-  raise PortStub(_BUILDER + "loadDispositionState")
-
-
-def fond_uppraekning(state: dict[str, Any], pending_returns: dict[str, Any] | None = None) -> dict[str, Any]:
-  """INK2S 4.6d on the fonder as booked plus the pending återföringar: `{amount, reversed, rows, warnings}`."""
-  raise PortStub(_BUILDER + "fondUppraekning")
-
-
-def ateforing_dispositions(state: dict[str, Any], options: dict[str, Any] | None = None) -> dict[str, Any]:
-  """The återföringar and the schablonintäkt (options: returns, schablonintaktRate): proposeAteforing's result
-  (proposals, schablonintaktAmount, ...) plus `uppraekning`."""
-  raise PortStub(_BUILDER + "ateforingDispositions")
-
-
-def avsattning_disposition(state: dict[str, Any], options: dict[str, Any]) -> dict[str, Any] | None:
-  """The avsättning to periodiseringsfond (options: pendingResultEffect, schablonintaktAmount, uppraekningAmount,
-  desiredAmount), or None when this year's avsättning is already booked."""
-  raise PortStub(_BUILDER + "avsattningDisposition")
-
-
-def bolagsskatt_disposition(state: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
-  """Bolagsskatt on the result after every disposition (options: pendingResultEffect, schablonintaktAmount,
-  uppraekningAmount): a ProposedDisposition with its `computation`."""
-  raise PortStub(_BUILDER + "bolagsskattDisposition")
-
-
-_DEFERRED_TAX = "src/lib/bokslut/tax-provision/deferred-tax-service.ts:"
-
-
-def closing_deficit_of(bolagsskatt: dict[str, Any] | None) -> Any:
-  """The closing underskott of a bolagsskatt computation (its negative taxableResult), 0 when there is none."""
-  raise PortStub(_DEFERRED_TAX + "closingDeficitOf")
-
-
-async def post_deferred_tax(session: Any, company_id: Any, user_id: Any, period: dict[str, Any], options: dict[str, Any]) -> Any:
-  """Post the K3 kap. 29 uppskjuten skatt (options: closingDeficit) through commit_deferred_tax: the journal entry,
-  or None when there is nothing to book."""
-  raise PortStub(_DEFERRED_TAX + "postDeferredTax")
-
-
-async def build_development_fund_proposal(session: Any, company_id: Any, fiscal_period_id: str, form: Any) -> dict[str, Any] | None:
-  """Fond för utvecklingsutgifter (K3): `{proposal, ...}` or None."""
-  raise PortStub("src/lib/bokslut/development-fund.ts:buildDevelopmentFundProposal")
-
-
-# src/lib/reports/tax-adjustments.ts MEMBERSHIP_FEE_ACCOUNT, re-exported by tax-adjustment-service.ts (value stub, RULINGS 1).
-MEMBERSHIP_FEE_ACCOUNT = "3901"
-
-
-async def load_tax_adjustment_snapshot(session: Any, company_id: Any, fiscal_period_id: str, entity_type: Any = None) -> dict[str, Any]:
-  """{items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward} (amounts as Decimal), at f55bc8614 also
-  financialWriteDowns and dividends (the parts of the two totals filed on 4.3b and 4.5b) and, where the
-  underskottsregister is on, lossRegister {row: {broughtForward, amountBlockReduction, groupBlockReduction, ...} | None,
-  overridden}. Each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
-  raise PortStub("src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot")
-
-
-async def save_tax_adjustments(session: Any, company_id: Any, fiscal_period_id: str, user_id: Any, input_: dict[str, Any]) -> None:
-  """Raises with 'locked for tax adjustments' when the period no longer takes them."""
-  raise PortStub("src/lib/bokslut/tax-provision/tax-adjustment-service.ts:saveTaxAdjustments")
-
-
-async def get_booked_bolagsskatt(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub("src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:getBookedBolagsskatt")
-
-
-async def sum_posted_year_end_dispositions(session: Any, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
-  """{total, slpPortion, taxProvisionPortion}: the signed effect of the posted year_end dispositions."""
-  raise PortStub("src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:sumPostedYearEndDispositions")
-
-
-async def calculate_sarskild_loneskatt(session: Any, company_id: Any, fiscal_period_id: str, input_: dict[str, Any]) -> Any:
-  raise PortStub("src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts:calculateSarskildLoneskatt")
-
-
-_FOND = "src/lib/bokslut/reserves/periodiseringsfond-service.ts:"
-
-
-def get_periodiseringsfond_cohort_account(fiscal_year: int) -> str:
-  raise PortStub(_FOND + "getPeriodiseringsfondCohortAccount")
-
-
-async def list_existing_periodiseringsfonder(
-  session: Any, company_id: Any, period_end: str, period_start: str, opening_balance_entry_id: str | None
-) -> list[dict[str, Any]]:
-  """[{account_number, balance, opening_balance, ...}] per cohort."""
-  raise PortStub(_FOND + "listExistingPeriodiseringsfonder")
-
-
-def propose_ateforing(existing: list[dict[str, Any]], input_: dict[str, Any]) -> dict[str, Any]:
-  """{proposals: [ProposedDisposition]}; input: returns, schablonintakt_rate."""
-  raise PortStub(_FOND + "proposeAteforing")
-
-
-# Statslåneräntan of 30 November the year before the closing calendar year, floored at 0,5 % (IL 30 kap 6a §), keyed by that
-# closing year. The table starts at 2020: a 2019 closing can still be a brutet räkenskapsår under the old 72 % factor.
-_SCHABLONINTAKT_RATE_BY_CLOSING_YEAR = {
-  2020: Decimal("0.005"),
-  2021: Decimal("0.005"),
-  2022: Decimal("0.005"),
-  2023: Decimal("0.0194"),
-  2024: Decimal("0.0262"),
-  2025: Decimal("0.0196"),
-  2026: Decimal("0.0255"),
-}
-
-
-def get_schablonintakt_rate(fiscal_year: int) -> Decimal:
-  """periodiseringsfond-service.ts getSchablonintaktRate (closing.api.08), its real body ported ahead by tax.api.01. Fails
-  closed for unmapped years: a statutory rate must never be guessed."""
-  rate = _SCHABLONINTAKT_RATE_BY_CLOSING_YEAR.get(fiscal_year)
-  if rate is None:
-    raise SchablonintaktRateNotConfiguredError(fiscal_year)
-  return rate
-
-
-def resolve_schablonintakt_rate(fiscal_year: int, existing: list[dict[str, Any]], override: Any = None) -> Any:
-  """The schablonintäkt rate (IL 30 kap 6a §); raises a typed Swedish error for a missing SLR year."""
-  raise PortStub(_FOND + "resolveSchablonintaktRate")
-
-
-def propose_overavskrivningar(input_: dict[str, Any]) -> Any:
-  raise PortStub("src/lib/bokslut/reserves/overavskrivningar-service.ts:proposeOveravskrivningar")
-
-
-async def calculate_overavskrivningar(input_: dict[str, Any]) -> dict[str, Any]:
-  """{status, proposal, warning, currentReserve, ...}; input: session, company_id, fiscal_period."""
-  raise PortStub("src/lib/bokslut/reserves/overavskrivningar-calculator.ts:calculateOveravskrivningar")
-
-
-class SchablonintaktRateNotConfiguredError(Exception):
-  """periodiseringsfond-service.ts SchablonintaktRateNotConfiguredError: the closing year has no SLR in the table.
-  Carries the registry code, so the error envelope answers its Swedish message. The class body is the TS's (a value
-  the year-end routes surface, RULINGS 2026-11-15 ruling 1)."""
-
-  code = "SCHABLONINTAKT_RATE_NOT_CONFIGURED"
-  name = "SchablonintaktRateNotConfiguredError"
-
-  def __init__(self, fiscal_year: int) -> None:
-    super().__init__(
-      f"Schablonintäkt rate for fiscal year {fiscal_year} is not configured. "
-      + "Add the SLR (30 Nov of the preceding year, floor 0.5 %) to "
-      + "SCHABLONINTAKT_RATE_BY_CLOSING_YEAR in periodiseringsfond-service.ts."
-    )
-    self.fiscal_year = fiscal_year
 
 
 async def compute_object_closing_balances(session: Any, company_id: Any, fiscal_period_id: Any, dim_nos: list[str]) -> list[dict[str, Any]]:

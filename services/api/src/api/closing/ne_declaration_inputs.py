@@ -15,8 +15,18 @@ from uuid import UUID
 from pydantic import ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.closing.enskild_firma.declaration_preview import EfDeclarationNotApplicableError, compute_ef_declaration_preview
 from api.common.port_stub import PortStub
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, gt, gte, lte, max_len, refine
+
+__all__ = [
+  "EfDeclarationNotApplicableError",
+  "NeDeclarationInputsSchema",
+  "NePeriodiseringsfondSchema",
+  "compute_ef_declaration_preview",
+  "load_ne_declaration_inputs",
+  "save_ne_declaration_inputs",
+]
 
 
 class NePeriodiseringsfondSchema(ZodModel):
@@ -57,22 +67,6 @@ class NeDeclarationInputsSchema(ZodModel):
   ] = OMIT
   expansionsfondExistingBalance: Annotated[ZMoney, gte(0)] = OMIT
   expansionsfondDesiredChange: ZMoney = OMIT
-
-
-class EfDeclarationNotApplicableError(Exception):
-  """Egenavgifter, räntefördelning and the EF periodiseringsfond exist only for a form that files NE-bilagan."""
-
-  code = "EF_DECLARATION_WRONG_LEGAL_FORM"
-
-  def __init__(self, entity_type: str) -> None:
-    super().__init__(f"EF declaration preview is only for a form that files NE-bilagan (enskild firma); this company is {entity_type}")
-    self.entity_type = entity_type
-
-
-async def compute_ef_declaration_preview(session: AsyncSession, company_id: UUID, fiscal_period_id: str, inputs: dict[str, Any]) -> dict[str, Any]:
-  """ef-declaration-preview.ts computeEfDeclarationPreview: the NE-bilaga figures (EfDeclarationFigures and the surplus
-  they stand on) for the inputs given; EfDeclarationNotApplicableError for another legal form."""
-  raise PortStub("src/lib/bokslut/enskild-firma/ef-declaration-preview.ts:computeEfDeclarationPreview")
 
 
 async def load_ne_declaration_inputs(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> dict[str, Any]:

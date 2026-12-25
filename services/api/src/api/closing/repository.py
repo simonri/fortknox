@@ -22,7 +22,7 @@ from api.models.closing import BokslutChecklistItem
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
-from api.models.tenancy import Company
+from api.models.tenancy import Company, CompanySettings
 
 
 @dataclass(frozen=True)
@@ -70,6 +70,35 @@ async def fiscal_period_or_raise(session: AsyncSession, company_id: UUID, fiscal
     )
   ).one_or_none()
   return PeriodRow(str(row.id), row.name, row.period_start.isoformat(), row.period_end.isoformat()) if row else None
+
+
+async def disposition_period(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> dict[str, Any] | None:
+  """The fiscal period as the dispositions proposal answers it, None when it is not there or cannot be read."""
+  try:
+    period_id = UUID(str(fiscal_period_id))
+    async with session.begin_nested():
+      row = (await session.execute(select(FiscalPeriod).where(FiscalPeriod.id == period_id, FiscalPeriod.company_id == company_id))).scalar_one_or_none()
+  except (ValueError, SQLAlchemyError):
+    return None
+  if row is None:
+    return None
+  return {
+    "id": str(row.id),
+    "name": row.name,
+    "period_start": row.period_start.isoformat(),
+    "period_end": row.period_end.isoformat(),
+    "opening_balance_entry_id": str(row.opening_balance_entry_id) if row.opening_balance_entry_id else None,
+    "previous_period_id": str(row.previous_period_id) if row.previous_period_id else None,
+  }
+
+
+async def settings_entity_type(session: AsyncSession, company_id: UUID) -> str | None:
+  """company_settings.entity_type, None when it cannot be read."""
+  try:
+    async with session.begin_nested():
+      return (await session.execute(select(CompanySettings.entity_type).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
+  except SQLAlchemyError:
+    return None
 
 
 async def company_accounting_framework(session: AsyncSession, company_id: UUID) -> str | None:
