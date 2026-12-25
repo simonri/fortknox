@@ -1724,3 +1724,16 @@ tests,src/lib/collections/__tests__/catalogue.test.ts,done,services/api/src/api/
 files,src/lib/collections/__tests__/case-fixtures.ts,done,services/api/src/api/tests/invoicing/collections_world.py (invoicing.api.16); no cases
 tests,src/lib/collections/__tests__/case-fixtures.ts,done,services/api/src/api/tests/invoicing/collections_world.py (invoicing.api.16); no cases
 stubs,api.invoices.service.link_supplier_invoice_to_voucher amount,done,"api.invoices.supplier_voucher_matching (invoicing.delta.12), passed on by the service at the merge of purchasing"
+files,src/lib/collections/collected-payments.ts,done,"services/api/src/api/invoices/collected_payments.py; the recovery of a written-off invoice calls customer_loss.record_recovered_loss, a stub until invoicing.api.20"
+files,src/lib/collections/__tests__/collected-payments.test.ts,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
+tests,src/lib/collections/__tests__/collected-payments.test.ts,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
+files,src/lib/collections/connection-service.ts,done,"services/api/src/api/invoices/collections_connection_service.py, reached through collections.py"
+files,src/lib/collections/__tests__/connection-service.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
+tests,src/lib/collections/__tests__/connection-service.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
+files,src/lib/collections/payment-record.tsx,done,services/api/src/api/invoices/collections_payment_record.py and templates/payment_record.html (ported early by invoicing.api.17); PDF text parity tests/parity/invoicing/test_parity_collections_payment_record.py
+files,src/lib/collections/__tests__/payment-record.test.ts,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
+tests,src/lib/collections/__tests__/payment-record.test.ts,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
+files,src/lib/collections/underlag.ts,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
+files,src/lib/collections/__tests__/underlag.test.ts,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
+tests,src/lib/collections/__tests__/underlag.test.ts,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
+stubs,api.invoices.collected_payments.book_collected_payment,done,ported by invoicing.api.17

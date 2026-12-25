@@ -2724,8 +2724,8 @@ src/lib/collections/__tests__/case-readout.test.ts,test,invoicing,4,114,done,ser
 src/lib/collections/__tests__/case-reload.test.ts,test,invoicing,5,62,done,apps/web/src/lib/collections/case-reload.test.ts (reloadUntilReported 3) and services/api/src/api/tests/invoicing/test_collections_case.py (caseForwardState 2); cases 5/5
 src/lib/collections/__tests__/catalogue.test.ts,test,invoicing,8,102,done,services/api/src/api/tests/invoicing/test_collections_catalogue.py; cases 8/8
 src/lib/collections/__tests__/client-boundary.test.ts,test,invoicing,4,190,dropped,"it keeps next/server and the engine out of the browser bundle; the server is Python here, so web code cannot import it"
-src/lib/collections/__tests__/collected-payments.test.ts,test,invoicing,35,710,todo,
-src/lib/collections/__tests__/connection-service.test.ts,test,invoicing,32,638,todo,
+src/lib/collections/__tests__/collected-payments.test.ts,test,invoicing,35,710,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
+src/lib/collections/__tests__/connection-service.test.ts,test,invoicing,32,638,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
 src/lib/collections/__tests__/connector-adapter.test.ts,test,invoicing,7,126,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
 src/lib/collections/__tests__/customer-exclusion.test.ts,test,invoicing,3,56,todo,
 src/lib/collections/__tests__/eligibility.test.ts,test,invoicing,26,270,todo,
@@ -2740,7 +2740,7 @@ src/lib/collections/__tests__/invoice-entry.test.ts,test,invoicing,10,85,todo,
 src/lib/collections/__tests__/memory-supabase.ts,test,invoicing,0,411,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
 src/lib/collections/__tests__/open-case.test.ts,test,invoicing,23,423,todo,
 src/lib/collections/__tests__/overdue-banner.test.ts,test,invoicing,24,180,todo,
-src/lib/collections/__tests__/payment-record.test.ts,test,invoicing,8,110,todo,
+src/lib/collections/__tests__/payment-record.test.ts,test,invoicing,8,110,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
 src/lib/collections/__tests__/personal-number.test.ts,test,invoicing,11,80,todo,
 src/lib/collections/__tests__/posting-events.test.ts,test,invoicing,3,107,todo,
 src/lib/collections/__tests__/provider-mark.test.ts,test,invoicing,4,26,todo,
@@ -2759,7 +2759,7 @@ src/lib/collections/__tests__/settlements.test.ts,test,invoicing,41,972,todo,
 src/lib/collections/__tests__/stages.test.ts,test,invoicing,5,54,todo,
 src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,done,cases 3/3
 src/lib/collections/__tests__/sync.test.ts,test,invoicing,21,462,todo,
-src/lib/collections/__tests__/underlag.test.ts,test,invoicing,4,74,todo,
+src/lib/collections/__tests__/underlag.test.ts,test,invoicing,4,74,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 src/lib/collections/__tests__/voucher-text.test.ts,test,invoicing,3,26,todo,
 src/lib/commitments/__tests__/note-text.test.ts,test,corporate,10,102,todo,
 src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,todo,

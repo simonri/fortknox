@@ -1,0 +1,35 @@
+{#- Betalningsunderlag (port of src/lib/collections/payment-record.tsx PaymentRecordPDF): what the debtor paid the collections
+provider, the underlag of the C voucher. Swedish in both locales. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "40pt 40pt 60pt 40pt" %}
+{% block style %}
+html { color: #000; }
+@page { @bottom-left { content: element(footer); vertical-align: top; } }
+.footer { position: running(footer); font-size: 8pt; color: #888; padding-top: 10pt; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20pt; padding-bottom: 12pt; border-bottom: 1pt solid #d4d4d4; }
+.title { font-size: 18pt; font-weight: 700; color: #1a1a1a; margin-bottom: 4pt; }
+.meta { font-size: 9pt; color: #555; }
+.company-info { text-align: right; }
+.company-name { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
+.row { display: flex; padding: 5pt 0; border-bottom: 0.5pt solid #e5e5e5; page-break-inside: avoid; }
+.label { width: 50%; color: #555; }
+.value { width: 50%; }
+.note { margin-top: 18pt; font-size: 9pt; color: #555; line-height: 1.4; }
+{% endblock %}
+{% block body %}
+<div class="footer">Underlaget är upprättat ur {{ model.provider_name }}s betalningsuppgifter när betalningen bokfördes.</div>
+<div class="header">
+  <div>
+    <div class="title">Inbetalning via {{ model.provider_name }}</div>
+    <div class="meta">Betalningsunderlag för en inbetalning som inkassobolaget tagit emot</div>
+  </div>
+  <div class="company-info">
+    {% if model.company_name %}<div class="company-name">{{ model.company_name }}</div>{% endif %}
+    {% if model.org_number %}<div class="meta">Org.nr: {{ model.org_number }}</div>{% endif %}
+  </div>
+</div>
+{% for label, value in rows %}
+<div class="row"><div class="label">{{ label }}</div><div class="value">{{ value }}</div></div>
+{% endfor %}
+<div class="note">Kunden har betalat till {{ model.provider_name }}, som tar emot betalningen för företagets räkning. Kapitalet bokförs som betalning av fakturan den dag kunden betalade, mot konto {{ model.clearing_account }}. Utbetalningen till företaget redovisas i avräkningen från {{ model.provider_name }}, som bifogas samma verifikation när den bokförs.</div>
+{% endblock %}

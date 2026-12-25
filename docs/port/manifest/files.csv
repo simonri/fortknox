@@ -6698,8 +6698,8 @@ src/lib/collections/__tests__/case-readout.test.ts,test,api,114,invoicing,invoic
 src/lib/collections/__tests__/case-reload.test.ts,test,api,62,invoicing,invoicing.api.17,done,apps/web/src/lib/collections/case-reload.test.ts (reloadUntilReported 3) and services/api/src/api/tests/invoicing/test_collections_case.py (caseForwardState 2); cases 5/5
 src/lib/collections/__tests__/catalogue.test.ts,test,api,102,invoicing,invoicing.api.17,done,services/api/src/api/tests/invoicing/test_collections_catalogue.py; cases 8/8
 src/lib/collections/__tests__/client-boundary.test.ts,test,api,190,invoicing,invoicing.api.15,dropped,"it keeps next/server and the engine out of the browser bundle; the server is Python here, so web code cannot import it"
-src/lib/collections/__tests__/collected-payments.test.ts,test,api,710,invoicing,invoicing.api.17,todo,
-src/lib/collections/__tests__/connection-service.test.ts,test,api,638,invoicing,invoicing.api.17,todo,
+src/lib/collections/__tests__/collected-payments.test.ts,test,api,710,invoicing,invoicing.api.17,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
+src/lib/collections/__tests__/connection-service.test.ts,test,api,638,invoicing,invoicing.api.17,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
 src/lib/collections/__tests__/connector-adapter.test.ts,test,api,126,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
 src/lib/collections/__tests__/customer-exclusion.test.ts,test,api,56,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/eligibility.test.ts,test,api,270,invoicing,invoicing.api.18,todo,
@@ -6714,7 +6714,7 @@ src/lib/collections/__tests__/invoice-entry.test.ts,test,api,85,invoicing,invoic
 src/lib/collections/__tests__/memory-supabase.ts,test,api,411,invoicing,invoicing.api.15,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
 src/lib/collections/__tests__/open-case.test.ts,test,api,423,invoicing,invoicing.api.18,todo,
 src/lib/collections/__tests__/overdue-banner.test.ts,test,api,180,invoicing,invoicing.api.18,todo,
-src/lib/collections/__tests__/payment-record.test.ts,test,api,110,invoicing,invoicing.web.11,todo,
+src/lib/collections/__tests__/payment-record.test.ts,test,api,110,invoicing,invoicing.web.11,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
 src/lib/collections/__tests__/personal-number.test.ts,test,api,80,invoicing,invoicing.api.18,todo,
 src/lib/collections/__tests__/posting-events.test.ts,test,api,107,invoicing,invoicing.api.19,todo,
 src/lib/collections/__tests__/provider-mark.test.ts,test,api,26,invoicing,invoicing.api.18,todo,
@@ -6733,7 +6733,7 @@ src/lib/collections/__tests__/settlements.test.ts,test,api,972,invoicing,invoici
 src/lib/collections/__tests__/stages.test.ts,test,api,54,invoicing,invoicing.api.20,todo,
 src/lib/collections/__tests__/start-step.test.ts,test,api,23,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
 src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,todo,"with it, 2 cases of src/app/api/collections/sync/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
-src/lib/collections/__tests__/underlag.test.ts,test,api,74,invoicing,invoicing.api.20,todo,
+src/lib/collections/__tests__/underlag.test.ts,test,api,74,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 src/lib/collections/__tests__/voucher-text.test.ts,test,api,26,invoicing,invoicing.api.20,todo,
 src/lib/collections/activation-form.ts,lib,api,439,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
 src/lib/collections/adapters/connector.ts,lib,api,93,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_adapters/connector.py over api.mcp.service.call_connector_operation (mcp stub) and api/mcp/connect_collections_contract.py (owner values)
@@ -6758,8 +6758,8 @@ src/lib/collections/case-routes.ts,lib,api,67,invoicing,invoicing.api.17,done,"s
 src/lib/collections/case.ts,lib,api,697,invoicing,invoicing.api.17,done,services/api/src/api/invoices/collections_case.py; ported early by invoicing.api.16; also web: apps/web/src/lib/collections/case.ts (the view types)
 src/lib/collections/catalogue.ts,lib,api,133,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_catalogue.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/collected-payment-record.ts,lib,api,92,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_collected_payment_record.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
-src/lib/collections/collected-payments.ts,lib,api,659,invoicing,invoicing.api.17,todo,
-src/lib/collections/connection-service.ts,lib,api,834,invoicing,invoicing.api.17,todo,
+src/lib/collections/collected-payments.ts,lib,api,659,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collected_payments.py; the recovery of a written-off invoice calls customer_loss.record_recovered_loss, a stub until invoicing.api.20"
+src/lib/collections/connection-service.ts,lib,api,834,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection_service.py, reached through collections.py"
 src/lib/collections/connection.ts,lib,api,312,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/customer-exclusion.ts,lib,api,24,invoicing,invoicing.api.17,todo,
 src/lib/collections/eligibility.ts,lib,api,310,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_eligibility.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
@@ -6773,7 +6773,7 @@ src/lib/collections/invoice-collection.ts,lib,api,284,invoicing,invoicing.api.18
 src/lib/collections/invoice-entry.ts,lib,api,67,invoicing,invoicing.api.18,todo,
 src/lib/collections/open-case.ts,lib,api,548,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_open_case.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/overdue-banner.ts,lib,api,146,invoicing,invoicing.api.18,done,"apps/web/src/lib/collections/overdue-banner.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
-src/lib/collections/payment-record.tsx,lib,web,215,invoicing,invoicing.web.11,todo,
+src/lib/collections/payment-record.tsx,lib,web,215,invoicing,invoicing.web.11,done,services/api/src/api/invoices/collections_payment_record.py and templates/payment_record.html (ported early by invoicing.api.17); PDF text parity tests/parity/invoicing/test_parity_collections_payment_record.py
 src/lib/collections/personal-number.ts,lib,api,94,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_personal_number.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/port.ts,lib,api,96,invoicing,invoicing.api.18,done,ported early by invoicing.api.15; services/api/src/api/invoices/collections_port.py
 src/lib/collections/provider-mark.ts,lib,api,29,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_provider_mark.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
@@ -6794,7 +6794,7 @@ src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,todo,in par
 src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
 src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,todo,
 src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,todo,
-src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,todo,
+src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
 src/lib/collections/voucher-text.ts,lib,api,15,invoicing,invoicing.api.20,todo,
 src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,todo,
 src/lib/commitments/__tests__/register-view.test.ts,test,api,88,corporate,corporate.api.05,todo,
