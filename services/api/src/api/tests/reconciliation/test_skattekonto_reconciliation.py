@@ -3,9 +3,9 @@
 snapshot, the Skatteverket rows and every 1630 verifikat are in the database and the port's own reads run on them, so
 each fixture's ledger is written once and the balances follow from it (the TS's `wholeLedger`). Where a TS fixture
 queued balances its lines did not produce, the ledger here holds the verifikat that produce them (noted per case). The
-assertions on the mocks' calls become spies on the port's reads. skatteverket's loadImportedStornoPairs is a stub: its
-TS body (tests/reconciliation/fakes.py) runs, as the TS ran the real detector over the fixture's entries. The
-connection state is a stub too, replaced as the TS mocked it: connected unless a case says otherwise."""
+assertions on the mocks' calls become spies on the port's reads. The imported storno detection is skatteverket's own, as
+the TS ran the real detector over the fixture's entries. The
+connection state is replaced as the TS mocked it: connected unless a case says otherwise."""
 
 import json
 import re
@@ -19,7 +19,6 @@ from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.skattekonto_reconciliation import DatedAmount, LedgerCoverPoint, find_ledger_cover_point, get_skattekonto_reconciliation_status
 from api.skatteverket import service as skatteverket
 from api.tests.fixtures.pg import Seeded, post
-from api.tests.reconciliation import fakes
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.rows import L, entry, fiscal_year
 from sqlalchemy import text
@@ -57,7 +56,7 @@ class Scene:
     self.sums = Spy(skattekonto.sum_account_balance)
     self.floor = Spy(skattekonto.find_opening_balance_floor)
     self.linked_before = Spy(skattekonto._fetch_entry_ids_on_account)
-    self.storno_pairs = Spy(fakes.load_imported_storno_pairs)
+    self.storno_pairs = Spy(skatteverket.load_imported_storno_pairs)
     monkeypatch.setattr(skattekonto, "sum_account_balance", self.sums)
     monkeypatch.setattr(skattekonto, "find_opening_balance_floor", self.floor)
     monkeypatch.setattr(skattekonto, "_fetch_entry_ids_on_account", self.linked_before)

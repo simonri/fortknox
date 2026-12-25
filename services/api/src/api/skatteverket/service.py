@@ -3,8 +3,11 @@
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies.service import EntityType
+
+log = create_logger("skatteverket-connection-state")
 
 
 def format_redovisare(org_number: str, entity_type: EntityType) -> str:
@@ -162,20 +165,35 @@ async def set_skattekonto_row_ignored(session: Any, company_id: Any, transaction
 
 
 async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str, account: str) -> list[tuple[str, str]]:
-  """src/lib/skatteverket/skattekonto-cancelled-entries.ts loadImportedStornoPairs: the imported annulment pairs
-  (entry id pairs) among entries touching the skattekonto `account` in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
-  reconciliation.api.01's skattekonto reconciliation."""
-  raise PortStub("src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs")
+  """The imported annulment pairs (entry id pairs) among entries touching the skattekonto `account` in [from_, to]
+  (skattekonto_cancelled_entries.py). Raises on a read failure."""
+  from api.skatteverket import skattekonto_cancelled_entries
+
+  return await skattekonto_cancelled_entries.load_imported_storno_pairs(session, company_id, from_, to, account)
 
 
 type SkatteverketConnectionState = Literal["connected", "not_connected", "unknown"]
 
 
 async def read_skatteverket_connection(session: Any, company_id: Any) -> SkatteverketConnectionState:
-  """src/lib/skatteverket/connection-state.ts readSkatteverketConnection: whether the company has a Skatteverket
-  connection (a token row of any member, or the verified ombud grant); 'unknown' when the token read fails. Stub
-  (PLAN 4.10) for the skattekonto reconciliation, which reads a failure as 'unknown' and keeps the stored saldo."""
-  raise PortStub("src/lib/skatteverket/connection-state.ts:readSkatteverketConnection")
+  """src/lib/skatteverket/connection-state.ts readSkatteverketConnection: a token row of any member, whatever its status (one that needs a
+  new BankID login still shows its last saldo), or the verified ombud grant. The saldo snapshot outlives a disconnect, so the
+  reconciliation asks here before comparing the books with it. 'unknown' when the token read fails, never "not connected"."""
+  from sqlalchemy import text
+  from sqlalchemy.exc import DBAPIError
+
+  from api.bookkeeping.rows import pg_error_message
+  from api.skatteverket.resolve_auth import has_ombud_read_access
+
+  try:
+    async with session.begin_nested():
+      found = (await session.execute(text("SELECT 1 FROM skatteverket_tokens WHERE company_id = :c LIMIT 1"), {"c": company_id})).first()
+  except DBAPIError as e:
+    log.warn("skatteverket token read failed", {"companyId": str(company_id), "error": pg_error_message(e)})
+    return "unknown"
+  if found:
+    return "connected"
+  return "connected" if await has_ombud_read_access(session, str(company_id)) else "not_connected"
 
 
 def is_skattekonto_row_before_history(row: Mapping[str, Any], opening_date: str | None) -> bool:

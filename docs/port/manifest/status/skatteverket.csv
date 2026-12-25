@@ -34,3 +34,9 @@ tests,src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.te
 stubs,api.worker.cron_placeholders.skatteverket_vat_kvittenser,done,ported: services/api/src/api/skatteverket/jobs.py
 crons,/api/extensions/skatteverket/agi/kvittenser/cron,replaced,"actor skatteverket.agi_kvittenser, */15 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 crons,/api/extensions/skatteverket/vat/kvittenser/cron,replaced,"actor skatteverket.vat_kvittenser, 30 */2 * * * UTC (services/api/src/api/skatteverket/jobs.py)"
+files,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,done,services/api/src/api/skatteverket/skattekonto_sync_cron.py (actor skatteverket.skattekonto_sync in jobs.py)
+routes,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,done,"actor skatteverket.skattekonto_sync (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync_cron.py
+tests,src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,done,cases 13/14 (test_skattekonto_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
+stubs,api.worker.cron_placeholders.skatteverket_skattekonto_sync,done,ported: services/api/src/api/skatteverket/jobs.py
+crons,/api/extensions/skatteverket/skattekonto/sync/cron,replaced,"actor skatteverket.skattekonto_sync, 0 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"

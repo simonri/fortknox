@@ -387,7 +387,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/shopify/orders/cron,GET,src/app/api/extensions/shopify/orders/cron/route.ts,webshops,,custom,,25,todo,
 /api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,custom,,322,done,"actor skatteverket.agi_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/ombud/sync/cron,GET,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,skatteverket,,custom,,324,done,"actor skatteverket.ombud_sync (PLAN 4.5: crons are actors, no HTTP route)"
-/api/extensions/skatteverket/skattekonto/sync/cron,GET,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,skatteverket,,custom,,455,todo,
+/api/extensions/skatteverket/skattekonto/sync/cron,GET,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,skatteverket,,custom,,455,done,"actor skatteverket.skattekonto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/vat/kvittenser/cron,GET,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,skatteverket,,custom,,445,done,"actor skatteverket.vat_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/stripe/callback,GET,src/app/api/extensions/stripe/callback/route.ts,webshops,,custom,,69,todo,
 /api/extensions/stripe/transactions/cron,GET,src/app/api/extensions/stripe/transactions/cron/route.ts,webshops,,custom,,37,todo,
