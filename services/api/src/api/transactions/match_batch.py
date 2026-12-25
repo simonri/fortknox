@@ -66,7 +66,7 @@ from api.currency.currency_utils import is_kronor_currency
 from api.invoices import batch_cash_single_supplier, sale_first
 from api.invoices import service as invoices
 from api.invoices.already_explained_guard import describe_explaining_set
-from api.invoices.collection_forwarding import schedule_collection_forward_drain
+from api.invoices.collection_forward_hook import schedule_collection_forward_drain
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, to_double
 from api.supplier_invoices import registration_first
@@ -355,7 +355,7 @@ async def match_transaction_batch(
 
   # Payment rows the RPC wrote on an invoice under collection wait in the forwarding outbox (a database trigger); report
   # them once this request answers.
-  schedule_collection_forward_drain(session, company_id)
+  schedule_collection_forward_drain(company_id)
 
   # One set of events per allocation, shared with the MCP executor so the doors cannot drift. Best-effort.
   await emit_batch_allocation_events(

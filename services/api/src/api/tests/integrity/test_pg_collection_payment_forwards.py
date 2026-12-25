@@ -9,9 +9,8 @@ guard, and the sandbox teardown (cleanup_sandbox_user stays SQL). Accounted's se
 session's own with no user context; the members' read case runs under company_scope (the CompanyScoped hook, PLAN
 4.2).
 
-needs_stub: the drain is two python_service RPCs not ported yet: claim_collection_forwards and
-finish_collection_forward (api.invoices.collection_forwarding, invoicing.api.18 with forwarding.ts), and the Att göra
-rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
+The drain's claim and finish are the Python ports of their RPCs (api.invoices.collection_forwarding). needs_stub: the Att
+göra rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
 The concurrent claim runs on a scratch database (api.tests.fixtures.scratch) where transactions really overlap.
 
 Each test runs in one transaction, where now() never moves; every forward row is stamped with clock_timestamp() as it
@@ -431,11 +430,7 @@ async def scratch_engine(scratch_url: str) -> AsyncIterator[AsyncEngine]:
     await engine.dispose()
 
 
-STUB_CLAIM = "api.invoices.collection_forwarding.claim_collection_forwards"
-
-
 class TestClaimAndFinish:
-  @pytest.mark.needs_stub(STUB_CLAIM)
   async def test_hands_out_one_row_per_case_per_claim_a_revert_first_and_waits_for_a_leased_head(self, session: AsyncSession) -> None:
     w = await case_world(session)
     first = await insert_payment(session, w, w.invoice_id, 100)
@@ -460,7 +455,6 @@ class TestClaimAndFinish:
     rows = await forwards(session, w.case_id)
     assert next(r for r in rows if r["id"] == nxt[0]["id"])["invoice_payment_id"] == first
 
-  @pytest.mark.needs_stub(STUB_CLAIM)
   async def test_never_hands_one_row_to_two_concurrent_callers(self, scratch_engine: AsyncEngine) -> None:
     async with AsyncSession(scratch_engine, expire_on_commit=False) as setup:
       w = await case_world(setup)
@@ -496,7 +490,6 @@ class TestClaimAndFinish:
     ids = [r["id"] for r in [*x, *y]]
     assert len(set(ids)) == len(ids)
 
-  @pytest.mark.needs_stub(STUB_CLAIM)
   async def test_waits_for_a_resting_row_and_for_a_case_that_is_not_registered_yet(self, session: AsyncSession) -> None:
     w = await case_world(session, status="submitted")
     await insert_payment(session, w, w.invoice_id, 100)
@@ -510,7 +503,6 @@ class TestClaimAndFinish:
     assert await claim(session, w.company_id) == []
     subset((await forwards(session, w.case_id))[0], status="pending", last_error="CONNECTOR_TIMEOUT", lease_token=None)
 
-  @pytest.mark.needs_stub(STUB_CLAIM)
   async def test_finishes_only_with_the_lease_token_and_records_what_the_provider_holds(self, session: AsyncSession) -> None:
     w = await case_world(session)
     await insert_payment(session, w, w.invoice_id, 500)
@@ -523,7 +515,6 @@ class TestClaimAndFinish:
     subset(stored, status="forwarded", sent_amount="450.00", ignored_amount="50.00", lease_token=None)
     assert stored["forwarded_at"] is not None
 
-  @pytest.mark.needs_stub(STUB_CLAIM)
   async def test_a_payment_removed_while_its_report_was_in_flight_is_reverted_once_the_report_lands(self, session: AsyncSession) -> None:
     w = await case_world(session)
     payment_id = await insert_payment(session, w, w.invoice_id, 500)
@@ -539,7 +530,6 @@ class TestClaimAndFinish:
     # The report did not get through: nothing to drop, it stays skipped.
     assert await finish(session, in_flight, "failed", error="CONNECTOR_REJECTED") == "skipped"
 
-  @pytest.mark.needs_stub(STUB_CLAIM)
   async def test_refuses_a_claim_outside_its_bounds(self, session: AsyncSession) -> None:
     with pytest.raises(Exception, match="p_limit"):
       await claim_collection_forwards(session, 0, 60)

@@ -8,7 +8,8 @@ The delivery PII redaction job replaces Accounted's pg_cron job `SELECT public.r
 (daily 03:15 UTC; invoicing.api.06).
 
 The collections jobs replace GET /api/collections/ladder/cron and GET /api/collections/sync/cron, and
-reminders_batch replaces GET /api/reminders/batch/cron (invoicing.api.15).
+reminders_batch replaces GET /api/reminders/batch/cron (invoicing.api.15). The forward drain is the after() of
+src/lib/collections/forward-hook.ts (invoicing.api.18).
 """
 
 import time
@@ -19,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +28,10 @@ from api.bookkeeping.rows import pg_row
 from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
 from api.common.dates import add_days_iso
 from api.common.db import DBContext, set_session_context
+from api.invoices.collection_forward_hook import FORWARD_DRAIN_ACTOR
+from api.invoices.collection_forwarding import ForwardDrainDeps, drain_collection_forwards
 from api.invoices.collections_autopilot import LADDER_RUN_BUDGET_MS, run_ladder_cron
+from api.invoices.collections_rows import failure_text
 from api.invoices.collections_sync import run_collections_sync
 from api.invoices.delivery_evidence import redact_expired_invoice_delivery_pii
 from api.invoices.recurring_run_date import get_stockholm_date_hour
@@ -312,6 +317,29 @@ async def run_collections_sync_cron(ctx: CronContext) -> dict[str, Any]:
 @actor(actor_name="invoices.collections_sync", priority=TaskPriority.LOW, time_limit=COLLECTIONS_TIME_LIMIT_MS, cron_trigger=crontab_trigger("*/10 * * * *"))
 async def invoices_collections_sync() -> None:
   await run_collections_sync_cron()
+
+
+# ── the drain a payment request schedules (collection_forward_hook) ──────────────────────────────────────────────
+
+FORWARD_DRAIN_BUDGET_MS = 60_000
+
+_forward_hook_log = structlog.get_logger("collections/forward-hook")
+
+
+async def drain_company_forwards(company_id: str) -> None:
+  """Report the company's waiting forwards. Never raises: the sync cron retries what it leaves."""
+  try:
+    async with _company_session(company_id) as session:
+      await drain_collection_forwards(ForwardDrainDeps(session=session, budget_ms=FORWARD_DRAIN_BUDGET_MS), company_id=company_id)
+  except Exception as error:
+    _forward_hook_log.warning(
+      "collection forward drain after the request failed; the sync cron retries", companyId=company_id, error=failure_text(error)
+    )
+
+
+@actor(actor_name=FORWARD_DRAIN_ACTOR, priority=TaskPriority.HIGH, time_limit=COLLECTIONS_TIME_LIMIT_MS, max_retries=0)
+async def invoices_collection_forward_drain(company_id: str) -> None:
+  await drain_company_forwards(company_id)
 
 
 # ── reminders/batch/cron ─────────────────────────────────────────────────────────────────────────────────────────
