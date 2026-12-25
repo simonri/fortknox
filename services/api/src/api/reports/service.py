@@ -7,6 +7,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.reports.app_releases import record_app_release
+from api.reports.app_version import current_app_version
 from api.reports.ar_reconciliation import generate_ar_reconciliation
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
 from api.reports.income_statement import generate_income_statement
@@ -14,6 +16,7 @@ from api.reports.kassaflodesanalys import generate_kassaflodesanalys_with_statem
 from api.reports.kpi import calculate_cash_position, calculate_vat_liability
 from api.reports.kpi_aggregates import build_opening_balances, build_trial_balance_rows, fetch_kpi_aggregates
 from api.reports.ledger_as_of import parse_ledger_as_of_date
+from api.reports.nav_flags import get_dashboard_nav_flags
 from api.reports.opening_balances import get_opening_balances
 from api.reports.reskontra_payments import PaymentsAsOf, fetch_credited_after, fetch_payments_as_of, outstanding_as_of, resolve_outstanding_as_of
 from api.reports.salary_journal import salary_journal_totals, to_salary_journal_row
@@ -31,7 +34,6 @@ from api.reports.vat_declaration import (
 from api.reports.vat_eskd_file import build_eskd_file
 from api.reports.vat_manual_filing import build_filed_amounts
 from api.reports.xlsx_export import decimal_column, integer_column, report_to_workbook, text_column
-from api.settings import settings
 
 __all__ = [
   "ACCOUNT_RUTA",
@@ -47,6 +49,7 @@ __all__ = [
   "calculate_cash_position",
   "calculate_vat_liability",
   "compute_vat_declaration",
+  "current_app_version",
   "customer_loss_vat_adjustment",
   "decimal_column",
   "fetch_credited_after",
@@ -58,11 +61,13 @@ __all__ = [
   "generate_kassaflodesanalys_with_statement",
   "generate_supplier_reconciliation",
   "generate_trial_balance",
+  "get_dashboard_nav_flags",
   "get_opening_balances",
   "integer_column",
   "load_vat_declaration_ledger",
   "outstanding_as_of",
   "parse_ledger_as_of_date",
+  "record_app_release",
   "report_to_workbook",
   "resolve_outstanding_as_of",
   "resolve_period_dates",
@@ -72,19 +77,6 @@ __all__ = [
   "text_column",
   "to_salary_journal_row",
 ]
-
-
-def current_app_version() -> str | None:
-  """src/lib/reports/app-version.ts currentAppVersion (behaving stub until reports.api.02): the running software version,
-  stamped on räkenskapsinformation that BFNAR 2013:2 p. 9.16 wants dated. The commit SHA's first 12 characters, None
-  off a deploy. The deployed commit is FORTKNOX_RELEASE where Accounted read VERCEL_GIT_COMMIT_SHA."""
-  return settings.RELEASE[:12] if settings.RELEASE else None
-
-
-async def record_app_release(raw_version: str | None) -> str | None:
-  """Record the running version in app_releases (BFNAR 2013:2 p. 9.16) if this process has not already. Never
-  raises once ported; returns the 12-character version, None when unknown."""
-  raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
 
 
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
@@ -109,14 +101,6 @@ async def inspect_historical_cash_twin_repair(session: AsyncSession, company_id:
   'insufficient-evidence') with its issues, limitations and redacted retired-row facts. An unknown company or event
   is P0002."""
   raise PortStub("function:inspect_historical_cash_twin_repair")
-
-
-async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> dict[str, bool]:
-  """src/lib/dashboard/nav-flags.ts getDashboardNavFlags: the nav-visibility booleans the dashboard layout hands the
-  sidebar, `{"hasWebshop", "hasMileageTrips", "hasExpenseClaims"}`: the get_dashboard_nav_flags RPC (ported as
-  api.common.dashboard_nav_flags) plus the expense_claims probe; an RPC error outside the fallback codes answers false
-  for both RPC flags."""
-  raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")
 
 
 async def load_booked_tax_adjustments(

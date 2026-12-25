@@ -17,7 +17,6 @@ from api.common.api_schemas.periods import BehandlingshistorikQuerySchema
 from api.common.dates import today_iso_stockholm
 from api.common.file_response import StreamedBodyHooks, file_response, streamed_body
 from api.common.http import private_no_store
-from api.common.port_stub import PortStub
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, uuid
@@ -162,10 +161,7 @@ async def get_full_archive(request: Request, ctx: RouteContext) -> Response:
 
 async def record_running_release() -> None:
   """Date the running build in app_releases (p. 9.16: program versions); a no-op once recorded."""
-  try:
-    await reports.record_app_release(reports.current_app_version())
-  except PortStub:
-    pass
+  await reports.record_app_release(reports.current_app_version())
 
 
 def _pdf_filename(report: str, company_name: str, day: str) -> str:

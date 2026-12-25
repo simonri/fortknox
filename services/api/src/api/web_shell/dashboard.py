@@ -495,11 +495,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   is_sandbox = (settings or {}).get("is_sandbox") is True
   agent_profile = await _agent_profile(session, company_id, is_sandbox=is_sandbox)
   entitlements = (await get_company_entitlements(session, company_id)).to_wire()
-  nav_flags = await _until_ported(
-    {"hasWebshop": False, "hasMileageTrips": False, "hasExpenseClaims": False, "hasPosSales": False},
-    lambda: reports_service.get_dashboard_nav_flags(session, company_id),
-    "getDashboardNavFlags",
-  )
+  nav_flags = await reports_service.get_dashboard_nav_flags(session, company_id)
   seed_fiscal_periods = await _optional_select(
     session, select(FiscalPeriod.__table__).where(FiscalPeriod.__table__.c.company_id == company_id).order_by(FiscalPeriod.__table__.c.period_start.desc())
   )
@@ -527,7 +523,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
     "hasWebshop": nav_flags["hasWebshop"],
     "hasMileage": has_mileage,
     "hasExpenseClaims": nav_flags["hasExpenseClaims"],
-    "hasPosSales": nav_flags.get("hasPosSales", False),
+    "hasPosSales": nav_flags["hasPosSales"],
     **nav_rollouts(cid, bolaget_registers=company_row.get("bolaget_registers_enabled") is True),
   }
 

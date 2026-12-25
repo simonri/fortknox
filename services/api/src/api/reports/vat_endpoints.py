@@ -1,40 +1,57 @@
-"""The momsdeklaration (ports of src/app/api/reports/vat-declaration/{.,eskd,pdf,filings,rc-basis-gaps}/route.ts), registered on the
-reports router:
+"""The momsdeklaration (ports of src/app/api/reports/vat-declaration/{.,eskd,pdf,xlsx,filings,settlement-proposal,rc-basis-gaps,
+ruta/[ruta]/sources}/route.ts), registered on the reports router:
 
 GET                /reports/vat-declaration                  ?periodType, ?year, ?period (?fiscal_period_id when yearly)
-GET                /reports/vat-declaration/eskd, /pdf       the same period, as the file to upload and as a reading copy
+GET                /reports/vat-declaration/eskd, /pdf, /xlsx   the same period, as the file to upload and as reading copies
 GET, POST, DELETE  /reports/vat-declaration/filings          the record of which periods are filed
 GET                /reports/vat-declaration/rc-basis-gaps    the verifikat whose reverse-charge basis is missing
+GET                /reports/vat-declaration/settlement-proposal      the period's momsredovisning, to review and book
+GET                /reports/vat-declaration/ruta/{ruta}/sources      the lines behind a ruta, 500 a page; the period, or ?fiscal_period_id
 """
 
-from datetime import UTC, datetime
+import re
+from collections.abc import Mapping
+from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
+from uuid import UUID
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.accounts.account_classifier import js_parse_int
 from api.agent.service import session_failure_response
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.api_schemas.periods import MarkVatFilingSchema, VatFilingPeriodSchema
+from api.common.db_error import db_error
 from api.common.error_messages import UNDEFINED, get_error_message
 from api.common.file_response import file_response
+from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.js_json import to_js_value
 from api.common.route_context import RouteContext, with_route_context
+from api.common.shared_types import VAT_RUTA_LABELS
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.reports import filing_report_service, rc_basis_gaps, vat_declaration
+from api.money import js_round2
+from api.reports import filing_report_service, rc_basis_gaps, vat_declaration, vat_settlement
 from api.reports.balance_endpoints import SETTINGS_MISSING
-from api.reports.endpoints import data_response, plain_error, refused, router, search_param
+from api.reports.endpoints import data_response, plain_error, refused, router, search_param, user_error
 from api.reports.period_dates import format_period_label
 from api.reports.repository import ReportRepository
+from api.reports.vat_accounts import VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
 from api.reports.vat_declaration_pdf import render_vat_declaration_pdf
 from api.reports.vat_manual_filing import build_manual_filing_rows
+from api.reports.vat_revenue_accounts import fetch_dynamic_vat_accounts
+from api.reports.xlsx_export import XLSX_CONTENT_TYPE, currency_column, report_to_workbook, text_column, xlsx_filename
 from api.vat import filed_period_changes, filing_record_store, kontantmetod_cutoff_vat_facts, rc_basis_supplier_default
+from api.vat.declaration_totals_rpc import get_vat_ruta_source_lines
 
 __all__ = ["router"]
 
 _LAST_PERIOD = {"monthly": 12, "quarterly": 4, "yearly": 1}
+_PAGE_LIMIT = 500
+# Stricter than is_uuid, as the TS: the version and variant nibbles too.
+_CURSOR_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", re.IGNORECASE)
 
 
 class VatPeriodAsked(NamedTuple):
@@ -134,6 +151,142 @@ async def get_vat_declaration_pdf(request: Request, ctx: RouteContext) -> Respon
     generated_at=datetime.now(UTC).isoformat(),
   )
   return file_response(pdf, filename=f"momsdeklaration-{period['start']}--{period['end']}.pdf", content_type="application/pdf")
+
+
+@router.get("/reports/vat-declaration/xlsx", summary="The momsdeklaration's rutor as xlsx", response_model=None)
+@with_route_context("report.vat_declaration.xlsx", require_complete_ledger=True)
+async def get_vat_declaration_xlsx(request: Request, ctx: RouteContext) -> Response:
+  asked = _file_period(request)
+  if isinstance(asked, JSONResponse):
+    return asked
+  company_name = await ReportRepository(ctx.session).company_name(ctx.company_id)
+  try:
+    declaration = await _declaration(ctx, asked)
+    workbook = await report_to_workbook(
+      [
+        {
+          "name": f"Moms {format_period_label(asked.type, asked.year, asked.number)}",  # type: ignore[arg-type]
+          "columns": [text_column("Ruta"), text_column("Beskrivning"), currency_column("Belopp")],
+          "rows": list(declaration["rutor"].items()),
+          "map_row": lambda row: [f"Ruta {row[0].removeprefix('ruta')}", VAT_RUTA_LABELS[row[0]], row[1]],
+        }
+      ]
+    )
+    filename = xlsx_filename("momsdeklaration", company_name, declaration["period"]["end"])
+    return file_response(workbook, filename=filename, content_type=XLSX_CONTENT_TYPE)
+  except Exception as error:
+    return user_error(error)
+
+
+@router.get("/reports/vat-declaration/settlement-proposal", summary="The momsredovisning that settles a VAT period", response_model=None)
+@with_route_context("report.vat_settlement_proposal")
+async def get_vat_settlement_proposal(request: Request, ctx: RouteContext) -> Response:
+  """The editable lines that clear the period's 26xx accounts to 2650/1650. Booking is POST /bookkeeping/journal-entries with
+  source_type 'vat_settlement', once the user has reviewed them."""
+  period_type, year_text, number_text = (search_param(request, name) for name in ("periodType", "year", "period"))
+  if not period_type or not year_text or not number_text:
+    return refused(ctx, "VAT_REPORT_MISSING_PARAMS")
+  last = _LAST_PERIOD.get(period_type)
+  if last is None:
+    return refused(ctx, "VAT_REPORT_INVALID_PERIOD_TYPE", details={"received": period_type})
+  year, number = js_parse_int(year_text), js_parse_int(number_text)
+  if year is None or not 2000 <= year <= 2100:
+    return refused(ctx, "VAT_REPORT_INVALID_YEAR", details={"received": year_text})
+  if number is None or not 1 <= number <= last:
+    return refused(ctx, "VAT_REPORT_INVALID_PERIOD", details={"periodType": period_type, "received": number_text})
+  asked = VatPeriodAsked(period_type, year, number, search_param(request, "fiscal_period_id"))
+  try:
+    return data_response(
+      await vat_settlement.build_vat_settlement_proposal(
+        ctx.session,
+        ctx.company_id,
+        asked.type,  # type: ignore[arg-type]
+        year,
+        number,
+        fiscal_period_id=asked.fiscal_period_id,
+      )
+    )
+  except Exception as error:
+    return _failed(ctx, "vat settlement proposal failed", error, asked)
+
+
+@router.get("/reports/vat-declaration/ruta/{ruta}/sources", summary="The verifikat behind a ruta", response_model=None)
+@with_route_context("report.vat_declaration.ruta_sources")
+async def get_vat_ruta_sources(request: Request, ctx: RouteContext, ruta: str) -> Response:
+  """The lines the figure sums, in ledger order: the same accounts, the same period and the same entries left out. `next_cursor` is
+  "<entry date>|<voucher number>|<entry id>|<line id>" of the last line when more follow."""
+  key = ruta if ruta.startswith("ruta") else f"ruta{ruta}"
+  accounts = await _accounts_of_ruta(ctx, key)
+  if not accounts:
+    return plain_error(f"Ruta {ruta} har inga underliggande konton", 404)
+  period = await _drill_down_period(request, ctx)
+  if isinstance(period, JSONResponse):
+    return period
+  cursor = search_param(request, "cursor")
+  after = _source_position(cursor) if cursor else ()
+  if after is None:
+    return plain_error("Invalid cursor", 400)
+  try:
+    # One line more than the page, to know whether another follows.
+    rows = await get_vat_ruta_source_lines(
+      ctx.session, ctx.company_id, *period, accounts, VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS, *after, limit=_PAGE_LIMIT + 1
+    )
+  except DBAPIError as error:
+    raise db_error(error, "Failed to fetch VAT source lines") from error
+  page = rows[:_PAGE_LIMIT]
+  last = page[-1] if len(rows) > _PAGE_LIMIT else None
+  next_cursor = f"{last['entry_date']}|{last['voucher_number']}|{last['journal_entry_id']}|{last['line_id']}" if last else None
+  return data_response({"ruta": key, "lines": [_source_line(row) for row in page], "next_cursor": next_cursor})
+
+
+async def _accounts_of_ruta(ctx: RouteContext, key: str) -> list[str]:
+  """The company's effective mapping inverted: an account with a treatment of its own leaves its BAS ruta for the treatment's."""
+  own = await fetch_dynamic_vat_accounts(ctx.session, ctx.company_id)
+  accounts = [account for account, mapping in vat_declaration.ACCOUNT_RUTA.items() if mapping["box"] == key and account not in own["explicitAccounts"]]
+  return accounts + [account for account, mapping in own["mappingByAccount"].items() if mapping["box"] == key]
+
+
+async def _drill_down_period(request: Request, ctx: RouteContext) -> tuple[date, date] | JSONResponse:
+  """The declaration's own period resolution, so the lines never span another period than the figure; a räkenskapsår given alone is
+  read by its bounds."""
+  period_type, year_text, number_text = (search_param(request, name) for name in ("periodType", "year", "period"))
+  fiscal_period_id = search_param(request, "fiscal_period_id")
+  if period_type and year_text and number_text:
+    if period_type not in _LAST_PERIOD:
+      return plain_error("Invalid periodType", 400)
+    year, number = js_parse_int(year_text), js_parse_int(number_text)
+    if year is None or number is None:
+      return plain_error("Invalid period", 400)
+    dates = await vat_declaration.resolve_period_dates(ctx.session, ctx.company_id, period_type, year, number, fiscal_period_id)
+    return date.fromisoformat(dates["start"]), date.fromisoformat(dates["end"])
+  if fiscal_period_id:
+    period = await ReportRepository(ctx.session).fiscal_period(ctx.company_id, fiscal_period_id)
+    if period is None:
+      return plain_error("Period saknas", 404)
+    return date.fromisoformat(str(period["period_start"])), date.fromisoformat(str(period["period_end"]))
+  return plain_error("periodType/year/period or fiscal_period_id is required", 400)
+
+
+def _source_position(cursor: str) -> tuple[date, int] | tuple[date, int, UUID, UUID] | None:
+  """A two-part cursor, handed out before the ids were added, resumes after its whole date and voucher number."""
+  day, *rest = cursor.split("|")
+  voucher = js_parse_int(rest[0]) if rest else None
+  if len(rest) not in (1, 3) or voucher is None or not is_iso_date_shaped(day) or not all(_CURSOR_ID.fullmatch(part) for part in rest[1:]):
+    return None
+  after = date.fromisoformat(day), voucher
+  return (*after, UUID(rest[1]), UUID(rest[2])) if len(rest) == 3 else after
+
+
+def _source_line(row: Mapping[str, Any]) -> dict[str, Any]:
+  return {
+    "journal_entry_id": row["journal_entry_id"],
+    "voucher_number": row["voucher_number"],
+    "voucher_series": row["voucher_series"] or "A",
+    "date": row["entry_date"],
+    "description": row["description"] or "",
+    "debit": js_round2(row["debit_amount"] or 0),
+    "credit": js_round2(row["credit_amount"] or 0),
+  }
 
 
 @router.get("/reports/vat-declaration/filings", summary="Which VAT periods are filed, and what changed in them since", response_model=None)

@@ -6,7 +6,6 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
-import structlog
 from fastapi import APIRouter, BackgroundTasks, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -14,8 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_stringify, json_parse
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
-from api.logging import Logger
 from api.postgres import DBSession
 from api.reports.service import current_app_version, record_app_release
 from api.settings import settings
@@ -25,7 +22,6 @@ router = APIRouter(tags=["platform"])
 # lib/logger.ts createLogger: the record (clientMessage and extra included) is PII-redacted by the logger itself.
 health_log = create_logger("health")
 client_log = create_logger("onboarding-client")
-version_log: Logger = structlog.get_logger("version")
 
 
 def app_version() -> str | None:
@@ -104,13 +100,6 @@ async def health(session: DBSession) -> JSONResponse:
 # ── GET /version ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def _record_release(version: str) -> None:
-  try:
-    await record_app_release(version)
-  except PortStub:
-    version_log.debug("app release not recorded: reports is not ported yet", version=version)
-
-
 @router.get("/version", summary="Build version probe")
 async def version(background: BackgroundTasks) -> JSONResponse:
   """The commit the API was built from, so a deploy can be verified from outside ("is the fix live?"); empty off a
@@ -121,7 +110,7 @@ async def version(background: BackgroundTasks) -> JSONResponse:
   response, and the recorder is a guarded no-op afterwards."""
   build_id = settings.RELEASE
   if build_id:
-    background.add_task(_record_release, build_id)
+    background.add_task(record_app_release, build_id)
   return JSONResponse({"id": build_id}, headers={"Cache-Control": "no-store"})
 
 
