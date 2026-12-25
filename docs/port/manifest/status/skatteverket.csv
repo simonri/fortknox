@@ -22,3 +22,8 @@ routes,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,done,"actor 
 files,src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_ombud_sync_cron.py
 tests,src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,done,cases 20/21 (test_ombud_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 stubs,api.worker.cron_placeholders.skatteverket_ombud_sync,done,ported: services/api/src/api/skatteverket/jobs.py
+files,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,done,services/api/src/api/skatteverket/agi_kvittens_cron.py (actor skatteverket.agi_kvittenser in jobs.py)
+routes,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,done,"actor skatteverket.agi_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_cron.py
+tests,src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,done,cases 20/21 (test_agi_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
+stubs,api.worker.cron_placeholders.skatteverket_agi_kvittenser,done,ported: services/api/src/api/skatteverket/jobs.py

@@ -40,6 +40,15 @@ async def written[T](session: AsyncSession, write: Callable[[], Awaitable[T]]) -
   return result
 
 
+async def usable_again(session: AsyncSession) -> None:
+  """After a failure one company's work raised: end a transaction the database has aborted, so the next company's can run."""
+  try:
+    async with session.begin_nested():
+      await session.execute(text("SELECT 1"))
+  except DBAPIError:
+    await session.rollback()
+
+
 @dataclass(frozen=True, slots=True)
 class SkatteverketTokens:
   access_token: str

@@ -14,11 +14,15 @@ import httpx
 import pytest
 from api.common import fetch as fetch_module
 from api.integrations.registry import extension_registry
+from api.mailer import service as mailer_service
+from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.models.user import User
+from api.notifications import service as notifications
 from api.settings import settings
 from api.skatteverket import api_client, jobs, token_store
 from api.skatteverket.system_auth import token_provider
 from api.skatteverket.token_store import SkatteverketTokens
+from api.tests.salary.conftest import insert_row
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -91,6 +95,23 @@ class RunLog:
     return [(event, fields) for lvl, event, fields in self.lines if lvl == level]
 
 
+class Mailbox:
+  """The mailer: records every mail and answers `error`, or raises it."""
+
+  def __init__(self) -> None:
+    self.sent: list[SendEmailOptions] = []
+    self.error: str | Exception | None = None
+
+  def is_configured(self) -> bool:
+    return True
+
+  async def send_email(self, options: SendEmailOptions) -> SendEmailResult:
+    if isinstance(self.error, Exception):
+      raise self.error
+    self.sent.append(options)
+    return SendEmailResult(success=self.error is None, error=self.error)
+
+
 class World:
   def __init__(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     self.session = session
@@ -107,6 +128,14 @@ class World:
       return None
 
     monkeypatch.setattr(api_client, "_enforce_rate_limit", no_wait)
+    self.mail = Mailbox()
+    monkeypatch.setattr(mailer_service, "get_email_service", lambda: self.mail)
+
+    # channels owns resolve_member_email (a PortStub until it lands).
+    async def member_email(_session: Any, _company_id: Any, user_id: Any) -> str:
+      return f"{user_id}@example.com"
+
+    monkeypatch.setattr(notifications, "resolve_member_email", member_email)
     self.configure(
       SKATTEVERKET_ENABLED="true",
       SKATTEVERKET_TOKEN_ENCRYPTION_KEY="test-key",
@@ -127,6 +156,9 @@ class World:
   @asynccontextmanager
   async def open_session(self) -> AsyncIterator[AsyncSession]:
     yield self.session
+
+  async def insert(self, table: str, **values: Any) -> str:
+    return str(await insert_row(self.session, table, values))
 
   async def company(self, org_number: str, *, name: str = "Acme AB", entity_type: str = "aktiebolag", user_id: UUID | None = None) -> str:
     """A company whose settings answer for the org number (10 digits)."""
@@ -208,3 +240,16 @@ class World:
 
 def ago(**delta: float) -> str:
   return (datetime.now(UTC) - timedelta(**delta)).isoformat()
+
+
+class Clock:
+  """A cron's own clock, moved by the test. Starts a quarter past a UTC hour that opens no six-hour window."""
+
+  def __init__(self, at: str = "2026-06-01T10:15:00+00:00") -> None:
+    self.set(at)
+
+  def set(self, at: str) -> None:
+    self.ms = datetime.fromisoformat(at).timestamp() * 1000
+
+  def __call__(self) -> float:
+    return self.ms

@@ -996,7 +996,7 @@ api.worker.cron_placeholders.backup_auto_sync,import_export,events.api.01,src/ap
 api.worker.cron_placeholders.operations_expire_pending,agent,events.api.01,src/app/api/pending-operations/expire/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.skatteverket_ombud_sync,skatteverket,events.api.01,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts:GET,done,ported: services/api/src/api/skatteverket/jobs.py
 api.worker.cron_placeholders.skatteverket_skattekonto_sync,skatteverket,events.api.01,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.skatteverket_agi_kvittenser,skatteverket,events.api.01,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.skatteverket_agi_kvittenser,skatteverket,events.api.01,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts:GET,done,ported: services/api/src/api/skatteverket/jobs.py
 api.worker.cron_placeholders.skatteverket_vat_kvittenser,skatteverket,events.api.01,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.whatsapp_inbox_sweep,channels,events.api.01,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.whatsapp_inbox_retention,channels,events.api.01,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts:GET,todo,

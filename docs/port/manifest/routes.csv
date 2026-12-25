@@ -385,7 +385,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,32,done,"actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 /api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,37,done,"actor supplier_invoices.underlag_reconcile; skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 /api/extensions/shopify/orders/cron,GET,src/app/api/extensions/shopify/orders/cron/route.ts,webshops,,custom,,25,todo,
-/api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,custom,,322,todo,
+/api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,custom,,322,done,"actor skatteverket.agi_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/ombud/sync/cron,GET,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,skatteverket,,custom,,324,done,"actor skatteverket.ombud_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/skattekonto/sync/cron,GET,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,skatteverket,,custom,,455,todo,
 /api/extensions/skatteverket/vat/kvittenser/cron,GET,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,skatteverket,,custom,,445,todo,

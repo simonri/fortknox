@@ -66,7 +66,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/cloud-backup/auto-sync/cron", "0 * * * *", "import_export", "backup.auto_sync"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
   _route("/api/extensions/skatteverket/skattekonto/sync/cron", "0 * * * *", "skatteverket", "skatteverket.skattekonto_sync"),
-  _route("/api/extensions/skatteverket/agi/kvittenser/cron", "*/15 * * * *", "skatteverket", "skatteverket.agi_kvittenser"),
   _route("/api/extensions/skatteverket/vat/kvittenser/cron", "30 */2 * * *", "skatteverket", "skatteverket.vat_kvittenser"),
   _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
   _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),

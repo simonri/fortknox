@@ -971,8 +971,8 @@ src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.tes
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,route,api,37,purchasing,purchasing.api.01,done,"actor supplier_invoices.underlag_reconcile (services/api/src/api/supplier_invoices/jobs.py run_underlag_reconcile); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,api,185,webshops,webshops.api.01,todo,
 src/app/api/extensions/shopify/orders/cron/route.ts,route,api,25,webshops,webshops.api.01,todo,
-src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,api,804,skatteverket,skatteverket.api.01,todo,
-src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,route,api,322,skatteverket,skatteverket.api.01,todo,
+src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,api,804,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_cron.py
+src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,route,api,322,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/agi_kvittens_cron.py (actor skatteverket.agi_kvittenser in jobs.py)
 src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,api,463,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_ombud_sync_cron.py
 src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,route,api,324,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/ombud_sync.py (actor skatteverket.ombud_sync in jobs.py)
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,api,449,skatteverket,skatteverket.api.01,todo,
