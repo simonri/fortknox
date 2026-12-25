@@ -167,7 +167,7 @@ salary.web.02,salary,web,3,7,3960,src/components/salary/AGIPanel.tsx,src/compone
 salary.web.03,salary,web,3,11,4291,src/components/salary/OpeningBalancesPanel.tsx,src/components/salary/run/RunJournalPreview.tsx,done,"all 11 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 salary.web.04,salary,web,3,3,266,src/components/salary/run/RunKpiCards.tsx,src/components/salary/run/types.ts,done,"all 3 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 closing.api.01,closing,api,4,9,3221,src/lib/bokslut/accruals/accrual-detector.ts,src/lib/bokslut/arsredovisning/asset-note-figures.ts,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
-closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,todo,
+closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,"all file rows closed; the live iXBRL cases are needs_stub until closing.api.03, .05, .08 and .12"
 closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,todo,
 closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,todo,
 closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,todo,

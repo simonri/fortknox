@@ -48,10 +48,3 @@ Bokslut and year-end closing (result appropriation, periodiseringsfond, bolagssk
 - tenancy_scope_test: 28
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == closing`.
-
-## Interrupted work: the fix round of closing.api.02
-
-The agent on this was stopped on 2026-12-25 with uncommitted work, unverified; a file may hold a mutation that was never
-restored. It is saved as whole files against commit 19a12a057: `tar -tzf ~/.cache/fortknox/interrupted-2026-12-25/wf_0fbdf657-777-10.tgz`
-lists it. If you do this step, extract it in a directory of its own, compare each file with your worktree and the TS,
-take what is right and finish it instead of starting over. Then delete this section.

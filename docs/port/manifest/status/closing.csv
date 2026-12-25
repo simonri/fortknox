@@ -83,7 +83,7 @@ files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"c
 tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
 files,src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,done,cases 3/3 (tests/annual_report/test_soliditet.py)
 tests,src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,done,cases 3/3 (tests/annual_report/test_soliditet.py)
-files,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,services/api/src/api/annual_report/k3_noter_builder.py; needed by build-data (part 1); its test file is part 3; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,services/api/src/api/annual_report/k3_noter_builder.py; needed by build-data (part 1); parity tests/parity/closing/build_report
 files,src/lib/bokslut/ixbrl/k2-mapper.ts,done,services/api/src/api/annual_report/ixbrl/k2_mapper.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/ixbrl/document/statements.ts,todo,"partly ported by closing.api.02: annual_report/ixbrl/document/statements.py holds the layouts, post labels, statementConcepts and printedRows; left: renderStatementRows, statementHead"
 files,src/lib/bokslut/ixbrl/k3-adapters.ts,todo,partly ported by closing.api.02: annual_report/ixbrl/k3_adapters.py holds k3ConceptAmounts and its renames; left: the rest
@@ -125,3 +125,15 @@ files,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 4
 tests,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
 files,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
 tests,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/file-service.ts,done,services/api/src/api/annual_report/file_service.py (tests/annual_report/test_pg_file_service.py)
+files,src/lib/bokslut/arsredovisning/profile-service.ts,todo,partly ported by closing.api.02: annual_report/profile_service.py holds getAnnualReportProfile; left: the save
+files,src/lib/bokslut/arsredovisning/version-service.ts,todo,"partly ported by closing.api.02: annual_report/version_service.py holds getAnnualReportVersion; left: the list, the content hash, the creation"
+files,src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
+tests,src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
+stubs,api.closing.service.get_annual_report_capabilities,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/capabilities.py
+stubs,api.closing.service.get_arsredovisning_ixbrl_file,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+stubs,api.closing.service.validate_arsredovisning_ixbrl,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+stubs,api.closing.service.get_arsredovisning_pdf_file,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+chunks,closing.api.02,done,"all file rows closed; the live iXBRL cases are needs_stub until closing.api.03, .05, .08 and .12"

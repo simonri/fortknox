@@ -12,3 +12,5 @@ api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/impor
 api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile
 api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances
 api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported)
+api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)"
+api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)"

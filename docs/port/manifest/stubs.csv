@@ -403,7 +403,7 @@ api.transactions.service.count_unbooked_bank_transactions,banking,bookkeeping.ap
 api.sie.service.acknowledge_sie_opening_balance_review,import_export,bookkeeping.api.01,"function:acknowledge_sie_opening_balance_review (RPC, db_objects import_export/python_service)",todo,
 api.reports.service.generate_income_statement,reports,bookkeeping.api.01,src/lib/reports/income-statement.ts:generateIncomeStatement,todo,
 api.closing.service.build_canonical_annual_report,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/model.ts:buildCanonicalAnnualReport,todo,
-api.closing.service.get_annual_report_capabilities,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/capabilities.ts:getAnnualReportCapabilities,todo,
+api.closing.service.get_annual_report_capabilities,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/capabilities.ts:getAnnualReportCapabilities,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/capabilities.py
 api.closing.service.compliance_response_data,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:complianceResponseData,todo,
 api.closing.service.compliance_update_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:ComplianceUpdateSchema,todo,
 api.closing.service.narrative_update_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:NarrativeUpdateSchema,todo,
@@ -416,9 +416,9 @@ api.closing.service.record_arsredovisning_signature,closing,bookkeeping.api.01,s
 api.closing.service.remove_arsredovisning_signatory,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:removeArsredovisningSignatory,todo,
 api.closing.service.add_arsredovisning_signatory,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:addArsredovisningSignatory,todo,
 api.closing.service.create_arsredovisning_version,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:createArsredovisningVersion,todo,
-api.closing.service.get_arsredovisning_ixbrl_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningIxbrlFile,todo,
-api.closing.service.validate_arsredovisning_ixbrl,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:validateArsredovisningIxbrl,todo,
-api.closing.service.get_arsredovisning_pdf_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningPdfFile,todo,
+api.closing.service.get_arsredovisning_ixbrl_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningIxbrlFile,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+api.closing.service.validate_arsredovisning_ixbrl,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:validateArsredovisningIxbrl,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+api.closing.service.get_arsredovisning_pdf_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningPdfFile,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
 api.closing.service.get_narrative,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/narrative-service.ts:getNarrative,todo,
 api.closing.service.list_signature_requests,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/signature-service.ts:listSignatureRequests,todo,
 api.closing.service.list_annual_report_versions,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/version-service.ts:listAnnualReportVersions,todo,
@@ -805,6 +805,8 @@ api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/impor
 api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile,todo,
 api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances,todo,
 api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported),todo,
+api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)",todo,
+api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
