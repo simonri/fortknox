@@ -1671,3 +1671,11 @@ stubs,api.invoices.collections_autopilot.run_ladder_cron,done,ported by invoicin
 stubs,api.invoices.collections_bank_sweep.dismiss_possible_payment,done,ported by invoicing.api.16
 stubs,api.invoices.collections_candidates.list_collection_candidates,done,ported by invoicing.api.16
 stubs,api.invoices.collections_bank_check.load_unexplained_inbound_rows,done,ported by invoicing.api.16
+files,src/lib/collections/batch-dialog.ts,done,apps/web/src/lib/collections/batch-dialog.ts (only client components import it)
+files,src/lib/collections/bulk-handover.ts,done,apps/web/src/lib/collections/bulk-handover.ts (only client components import it)
+files,src/lib/collections/handover-dialog.ts,done,"apps/web/src/lib/collections/handover-dialog.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/overdue-banner.ts,done,"apps/web/src/lib/collections/overdue-banner.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
+tests,src/lib/collections/__tests__/batch-dialog.test.ts,done,apps/web/src/lib/collections/batch-dialog.test.ts; cases 17/17
+tests,src/lib/collections/__tests__/batch-run-row.test.ts,done,apps/web/src/lib/collections/batch-run-row.test.ts; cases 8/8
+tests,src/lib/collections/__tests__/bulk-handover.test.ts,done,apps/web/src/lib/collections/bulk-handover.test.ts; cases 16/16
+stubs,web:apps/web/src/lib/collections/bulk-handover.ts,done,ported by invoicing.api.16

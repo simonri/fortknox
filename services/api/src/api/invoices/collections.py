@@ -7,14 +7,20 @@ reached through accessor functions.
 
 from typing import Any
 
+from starlette.responses import Response
+
 from api.common.port_stub import PortStub
+from api.common.route_context import RouteContext
 from api.invoices import collections_activation_form as activation_form
 from api.invoices.collections_availability import get_collections_availability as get_collections_availability
+from api.invoices.collections_availability import load_collections_gate_facts
 from api.invoices.collections_catalogue import get_collections_provider as get_collections_provider
 from api.invoices.collections_connection import connection_view as connection_view
 from api.invoices.collections_connection import load_live_connection as load_live_connection
+from api.invoices.collections_flags import CollectionsEnv, CollectionsPath, collections_gate
 from api.invoices.collections_flags import read_collections_env as read_collections_env
 from api.invoices.collections_registry import choose_collections_route as choose_collections_route
+from api.invoices.collections_responses import collections_gate_response
 
 _SERVICE = "src/lib/collections/connection-service.ts"
 _ROUTES = "src/lib/collections/settings-routes.ts"
@@ -89,9 +95,10 @@ def route_service_deps(ctx: Any, env: Any = None) -> Any:
   raise PortStub(f"{_ROUTES}:routeServiceDeps")
 
 
-async def collections_route_gate(ctx: Any, path: str, env: Any) -> Any:
+async def collections_route_gate(ctx: RouteContext, path: CollectionsPath, env: CollectionsEnv) -> Response | None:
   """settings-routes.ts collectionsRouteGate: the start gate's refusal for a path, or None when it may run."""
-  raise PortStub(f"{_ROUTES}:collectionsRouteGate")
+  decision = collections_gate(path, await load_collections_gate_facts(ctx.session, ctx.company_id), env)
+  return None if decision["allowed"] else collections_gate_response(decision["code"], decision["status"], ctx.log, ctx.request_id)
 
 
 def connection_response(row: Any, extra: dict[str, Any] | None = None) -> Any:

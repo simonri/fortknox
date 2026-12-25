@@ -1,4 +1,4 @@
-import type { PageBatchItem } from "@/lib/collections/overdue-banner";
+import type { BatchItem } from "@/lib/collections/batch";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
@@ -9,7 +9,7 @@ export function usePendingCollectionsRun(
   _companyId: string | null | undefined,
   _enabled: boolean,
 ): {
-  run: { id: string; items: PageBatchItem[] } | null;
+  run: { id: string; items: BatchItem[] } | null;
   reload: () => Promise<void>;
 } {
   markPortStub(

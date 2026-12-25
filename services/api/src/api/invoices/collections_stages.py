@@ -1,11 +1,34 @@
-"""The withdrawal fee rule of a collection case (port of src/lib/collections/stages.ts, invoicing.api.20, in part: ported early
-by invoicing.api.15 for the case route).
+"""The rules of a collection case's actions (port of src/lib/collections/stages.ts, invoicing.api.20, in part: ported early by
+invoicing.api.15 and .16 for the case route and the actions; how a stage reads is the web's, apps/web/src/lib/collections/stages.ts).
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from api.common.observability.redact import iso_string
+
+MIN_ACTION_MESSAGE = 10
+"""The shortest written reason an action that needs one accepts."""
+
+MAX_PAUSE_DAYS = 14
+"""The latest a pause may run to: the provider postpones a planned step by at most 14 days (its answer of 2026-10-16); a longer
+hold is a pause without a date."""
+
+MESSAGE_REQUIRED_ACTIONS = frozenset({"dispute", "confirm_not_paid"})
+
+BANK_CHECKED_ACTIONS = frozenset({"start", "approve_step", "confirm_not_paid"})
+"""Actions after which the provider may keep pursuing the customer: the bank is checked first."""
+
+LEDGER_ONLY_CASE_ACTIONS = frozenset({"already_paid"})
+"""Actions the ledger never sends. When the customer has paid, the payment is booked on the invoice and reported to the provider,
+which closes the case; when not, confirm_not_paid contests the customer's word. Telling the provider "paid" without a payment
+would leave the books and the provider's case apart."""
+
+
+def pause_until_window(today: str) -> tuple[str, str]:
+  """The dates a pause may run to, inclusive: from tomorrow to MAX_PAUSE_DAYS ahead of `today` (the Stockholm date)."""
+  day = date.fromisoformat(today)
+  return (day + timedelta(days=1)).isoformat(), (day + timedelta(days=MAX_PAUSE_DAYS)).isoformat()
 
 
 def withdraw_fee_info(opened_at: str, free_days: int | None, now: datetime) -> dict[str, Any]:

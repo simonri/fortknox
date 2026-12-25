@@ -6745,10 +6745,10 @@ src/lib/collections/availability.ts,lib,api,167,invoicing,invoicing.api.16,done,
 src/lib/collections/bank-check.ts,lib,api,348,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_bank_check.py
 src/lib/collections/bank-sweep.ts,lib,api,584,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_bank_sweep.py
 src/lib/collections/batch-commit.ts,lib,api,281,invoicing,invoicing.api.16,todo,
-src/lib/collections/batch-dialog.ts,lib,api,273,invoicing,invoicing.api.16,todo,
+src/lib/collections/batch-dialog.ts,lib,api,273,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/batch-dialog.ts (only client components import it)
 src/lib/collections/batch-removals.ts,lib,api,31,invoicing,invoicing.api.16,todo,
 src/lib/collections/batch.ts,lib,api,186,invoicing,invoicing.api.16,todo,in part (services/api/src/api/invoices/collections_batch.py: the operation type and the item types) by invoicing.api.16 part 1
-src/lib/collections/bulk-handover.ts,lib,api,154,invoicing,invoicing.api.16,todo,
+src/lib/collections/bulk-handover.ts,lib,api,154,invoicing,invoicing.api.16,done,apps/web/src/lib/collections/bulk-handover.ts (only client components import it)
 src/lib/collections/candidates.ts,lib,api,189,invoicing,invoicing.api.16,todo,ported in full with autopilot.ts (services/api/src/api/invoices/collections_candidates.py) by invoicing.api.16 part 1; part 2 ports its test and closes the row
 src/lib/collections/case-actions.ts,lib,api,395,invoicing,invoicing.api.16,todo,in part (services/api/src/api/invoices/collections_case_actions.py: the ledger remaining and the escalation check) by invoicing.api.16 part 1
 src/lib/collections/case-card.ts,lib,api,337,invoicing,invoicing.api.17,todo,
@@ -6767,12 +6767,12 @@ src/lib/collections/errors.ts,lib,api,341,invoicing,invoicing.api.18,todo,in par
 src/lib/collections/flags.ts,lib,api,299,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_flags.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/forward-hook.ts,lib,api,59,invoicing,invoicing.api.18,todo,
 src/lib/collections/forwarding.ts,lib,api,629,invoicing,invoicing.api.18,todo,
-src/lib/collections/handover-dialog.ts,lib,api,147,invoicing,invoicing.api.18,todo,
+src/lib/collections/handover-dialog.ts,lib,api,147,invoicing,invoicing.api.18,done,"apps/web/src/lib/collections/handover-dialog.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/ingest-matcher.ts,lib,api,22,invoicing,invoicing.api.18,done,"ported early by banking.delta.18: services/api/src/api/invoices/collections_ingest_matcher.py (over the no-op sweep hook, invoicing.api.20)"
 src/lib/collections/invoice-collection.ts,lib,api,284,invoicing,invoicing.api.18,todo,
 src/lib/collections/invoice-entry.ts,lib,api,67,invoicing,invoicing.api.18,todo,
 src/lib/collections/open-case.ts,lib,api,548,invoicing,invoicing.api.18,todo,
-src/lib/collections/overdue-banner.ts,lib,api,146,invoicing,invoicing.api.18,todo,
+src/lib/collections/overdue-banner.ts,lib,api,146,invoicing,invoicing.api.18,done,"apps/web/src/lib/collections/overdue-banner.ts; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/payment-record.tsx,lib,web,215,invoicing,invoicing.web.11,todo,
 src/lib/collections/personal-number.ts,lib,api,94,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_personal_number.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/port.ts,lib,api,96,invoicing,invoicing.api.18,done,ported early by invoicing.api.15; services/api/src/api/invoices/collections_port.py

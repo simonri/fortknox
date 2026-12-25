@@ -2708,12 +2708,12 @@ src/lib/collections/__tests__/availability.test.ts,test,invoicing,9,115,done,ser
 src/lib/collections/__tests__/bank-check.test.ts,test,invoicing,15,210,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py; cases 15/15
 src/lib/collections/__tests__/bank-sweep.test.ts,test,invoicing,12,248,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12; the resume case waits on needs_stub api.invoices.collections_case_actions.run_case_action (invoicing.api.16 part 2)
 src/lib/collections/__tests__/batch-commit.test.ts,test,invoicing,16,270,todo,
-src/lib/collections/__tests__/batch-dialog.test.ts,test,invoicing,17,254,todo,
+src/lib/collections/__tests__/batch-dialog.test.ts,test,invoicing,17,254,done,apps/web/src/lib/collections/batch-dialog.test.ts; cases 17/17
 src/lib/collections/__tests__/batch-fixtures.ts,test,invoicing,0,68,todo,
 src/lib/collections/__tests__/batch-removals.test.ts,test,invoicing,3,47,todo,
-src/lib/collections/__tests__/batch-run-row.test.ts,test,invoicing,8,76,todo,
+src/lib/collections/__tests__/batch-run-row.test.ts,test,invoicing,8,76,done,apps/web/src/lib/collections/batch-run-row.test.ts; cases 8/8
 src/lib/collections/__tests__/batch.test.ts,test,invoicing,7,85,todo,
-src/lib/collections/__tests__/bulk-handover.test.ts,test,invoicing,16,146,todo,
+src/lib/collections/__tests__/bulk-handover.test.ts,test,invoicing,16,146,done,apps/web/src/lib/collections/bulk-handover.test.ts; cases 16/16
 src/lib/collections/__tests__/candidates.test.ts,test,invoicing,3,62,todo,
 src/lib/collections/__tests__/case-actions.test.ts,test,invoicing,15,358,todo,
 src/lib/collections/__tests__/case-card-compact.test.ts,test,invoicing,11,75,todo,

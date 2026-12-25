@@ -11,13 +11,13 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.invoices.collections_adapters import collections_adapter_for
-from api.invoices.collections_errors import COLLECTIONS_UNAVAILABLE, CollectionsError
+from api.invoices.collections_errors import COLLECTIONS_ERROR_MESSAGES, COLLECTIONS_UNAVAILABLE, CollectionsError
 from api.invoices.collections_flags import CollectionsEnv, CollectionsGateFacts, CollectionsPath, collections_gate
 from api.invoices.collections_port import CollectionsAdapter, CollectionsCallContext, CollectionsRoute
 from api.invoices.collections_rows import Row, read_row
+from api.logging import Logger
 
 type AdapterFor = Callable[[CollectionsRoute], CollectionsAdapter | None]
-from api.logging import Logger
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +81,12 @@ async def load_connection_by_id(session: AsyncSession, company_id: Any, connecti
   )
 
 
+async def land(session: AsyncSession) -> None:
+  """Commit what a case service has written so far, as each of Accounted's writes was a request of its own. The provider acts on a
+  claim the moment it is called, so what the ledger knows about it must outlive a failure later in the same request."""
+  await session.commit()
+
+
 def adapter_for_connection(adapter_for: AdapterFor | None, connection: Mapping[str, Any]) -> CollectionsAdapter:
   """The adapter for a connection's route; COLLECTIONS_UNAVAILABLE when this installation has none for it."""
   adapter = (adapter_for or collections_adapter_for)(connection["route"])
@@ -91,3 +97,8 @@ def adapter_for_connection(adapter_for: AdapterFor | None, connection: Mapping[s
 
 def call_context(company_id: Any, connection: Mapping[str, Any]) -> CollectionsCallContext:
   return CollectionsCallContext(company_id=str(company_id), connection_handle=connection["connection_handle"])
+
+
+def has_collections_wording(code: str) -> bool:
+  """Whether a door can fill in the provider's name for a code."""
+  return code in COLLECTIONS_ERROR_MESSAGES

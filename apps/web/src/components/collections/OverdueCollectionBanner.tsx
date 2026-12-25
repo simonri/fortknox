@@ -1,6 +1,6 @@
 import type { InvoiceCollectionAvailability } from "@/components/collections/case-client";
+import type { BatchItem } from "@/lib/collections/batch";
 import type { EntryCase, EntryInvoice } from "@/lib/collections/invoice-entry";
-import type { PageBatchItem } from "@/lib/collections/overdue-banner";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
@@ -15,7 +15,7 @@ interface OverdueCollectionBannerProps {
   canManage: boolean;
   today: string;
   refreshKey?: number;
-  batchItem?: Pick<PageBatchItem, "kind" | "start_step"> | null;
+  batchItem?: Pick<BatchItem, "kind" | "start_step"> | null;
   onSend: () => void;
 }
 
