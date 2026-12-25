@@ -46,5 +46,8 @@ async def accept_event_writes(session: AsyncSession) -> None:
 
 
 async def events_of(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
-  rows = await session.execute(text("SELECT to_jsonb(e) AS event FROM business_events e WHERE company_id = :c ORDER BY ctid"), {"c": company_id})
+  """In insertion order: cmin is the inserting command's number; ctid is not, Postgres reuses rolled-back rows' space."""
+  rows = await session.execute(
+    text("SELECT to_jsonb(e) AS event FROM business_events e WHERE company_id = :c ORDER BY created_at, cmin::text::bigint"), {"c": company_id}
+  )
   return [row.event for row in rows]
