@@ -3,9 +3,8 @@
 
 The generic storno path stays refused at the payment row (the kept block_delete_collected_payment), with or without
 a storno, and a failed settlement's row goes once its voucher is cancelled as an orphan: both run against the kept
-trigger. collections_rebook_release, the one way a collected payment leaves the books, is a python_service RPC not
-ported yet, so its four cases are needs_stub on api.invoices.collections_rebook.collections_rebook_release
-(invoicing.api.19, rebook.ts).
+trigger. collections_rebook_release, the one way a collected payment leaves the books, is a Python service
+(api.invoices.collections_rebook).
 
 Dropped under PLAN 4.1 step 4 (no roles or grants in Fortknox): 'is not callable by a signed-in member' (EXECUTE was
 revoked from authenticated; in Fortknox the service has no route of its own).
@@ -232,7 +231,6 @@ class TestGenericStornoStaysRefused:
 
 
 class TestCollectionsRebookRelease:
-  @pytest.mark.needs_stub("api.invoices.collections_rebook.collections_rebook_release")
   async def test_deletes_the_payment_row_of_a_reversed_c_voucher_and_puts_the_payment_back_to_pending(self, session: AsyncSession) -> None:
     w = await world(session)
     p = await booked_payment(session, w)
@@ -254,7 +252,6 @@ class TestCollectionsRebookRelease:
     with pytest.raises(Exception, match="COLLECTIONS_REBOOK_NOT_BOOKED"):
       await release(session, w.company_id, p.collected_id)
 
-  @pytest.mark.needs_stub("api.invoices.collections_rebook.collections_rebook_release")
   async def test_closes_the_window_again_inside_the_same_transaction(self, session: AsyncSession) -> None:
     w = await world(session)
     p = await booked_payment(session, w)
@@ -269,7 +266,6 @@ class TestCollectionsRebookRelease:
     row = await collected(session, p.collected_id)
     assert (row["status"], row["journal_entry_id"]) == ("booked", p.entry_id)
 
-  @pytest.mark.needs_stub("api.invoices.collections_rebook.collections_rebook_release")
   async def test_refuses_a_voucher_that_no_posted_storno_reversed(self, session: AsyncSession) -> None:
     w = await world(session)
     posted = await booked_payment(session, w)
@@ -282,7 +278,6 @@ class TestCollectionsRebookRelease:
     assert await payment_exists(session, posted.payment_id)
     assert await payment_exists(session, draft.payment_id)
 
-  @pytest.mark.needs_stub("api.invoices.collections_rebook.collections_rebook_release")
   async def test_refuses_another_company_a_payment_not_booked_a_payment_a_payout_settled_and_a_payment_row_that_is_not_the_vouchers(
     self, session: AsyncSession
   ) -> None:

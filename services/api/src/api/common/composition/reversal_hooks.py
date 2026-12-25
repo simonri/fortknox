@@ -47,7 +47,7 @@ async def _migrated_deduction_after(ctx: ReversalHookContext) -> None:
 
 
 async def _collections_payout_after(ctx: ReversalHookContext) -> None:
-  await collections_settlement_reversal.release_settlement_after_reversal(ctx.company_id, ctx.entry["id"])
+  await collections_settlement_reversal.release_settlement_after_reversal(ctx.session, ctx.company_id, ctx.entry["id"])
 
 
 async def _customer_loss_before(ctx: ReversalHookContext) -> None:

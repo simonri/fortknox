@@ -20,11 +20,11 @@ from api.invoices.collections_rows import read_row
 from api.invoices.collections_service_deps import CollectionsActor, CollectionsRefusal, CollectionsServiceDeps, has_collections_wording
 
 
-async def _route_actor(ctx: RouteContext) -> CollectionsActor:
-  """settings-routes.ts routeActor, by the profile's name (Accounted read the auth user's metadata)."""
+async def route_actor_name(ctx: RouteContext) -> str:
+  """settings-routes.ts routeActor's name: the profile's (Accounted read the auth user's metadata), else the e-mail."""
   profile = await read_row(ctx.session, "SELECT full_name FROM profiles WHERE id = CAST(:u AS uuid)", u=str(ctx.user.id))
   name = js_trim((profile["full_name"] if profile else None) or "")
-  return CollectionsActor(user_id=str(ctx.user.id), name=name or ctx.user.email or str(ctx.user.id))
+  return name or ctx.user.email or str(ctx.user.id)
 
 
 async def web_case_service_deps(ctx: RouteContext, env: CollectionsEnv) -> CollectionsServiceDeps:
@@ -32,7 +32,7 @@ async def web_case_service_deps(ctx: RouteContext, env: CollectionsEnv) -> Colle
   return CollectionsServiceDeps(
     session=ctx.session,
     company_id=str(ctx.company_id),
-    actor=await _route_actor(ctx),
+    actor=CollectionsActor(user_id=str(ctx.user.id), name=await route_actor_name(ctx)),
     channel="web",
     facts=await load_collections_gate_facts(ctx.session, ctx.company_id),
     env=env,

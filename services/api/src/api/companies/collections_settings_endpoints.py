@@ -9,10 +9,9 @@
   POST       /settings/collections/cancel        "Avbryt aktiveringen"
   POST       /settings/collections/disconnect    "Avsluta kopplingen"
 
-The collections services are invoicing's (src/lib/collections) and stubs until it lands (api.invoices.collections,
-stubs/tenancy.csv). Starting work (consent, onboarding, signature, terms, turning delivery on, the daily batch) passes
-the start gates; stopping work (cancel, disconnect, refresh, the other rules) never does, so a kill switch or a lapsed
-plan cannot keep an activation alive.
+The collections services are invoicing's (api.invoices.collections). Starting work (consent, onboarding, signature, terms, turning
+delivery on, the daily batch) passes the start gates; stopping work (cancel, disconnect, refresh, the other rules) never does, so a
+kill switch or a lapsed plan cannot keep an activation alive.
 """
 
 from collections.abc import Mapping
@@ -108,7 +107,7 @@ async def update_collections_settings(request: Request, ctx: RouteContext) -> Re
     if refused is not None:
       return refused
   try:
-    return collections.connection_response(await collections.update_connection_settings(collections.route_service_deps(ctx, env), body))
+    return collections.connection_response(await collections.update_connection_settings(await collections.route_service_deps(ctx, env), body))
   except Exception as error:
     return await collections.connection_error_response(error, ctx)
 
@@ -124,7 +123,7 @@ async def _start_work(request: Request, ctx: RouteContext, schema: Any, operatio
   if refused is not None:
     return refused
   try:
-    return await act(collections.route_service_deps(ctx, env), body)
+    return await act(await collections.route_service_deps(ctx, env), body)
   except Exception as error:
     return await collections.connection_error_response(error, ctx)
 
@@ -188,7 +187,7 @@ async def collections_refresh(ctx: RouteContext) -> Response:
   """ "Uppdatera status". Reads the connection at the provider and stores what it says. Starts nothing, so no start
   gate: a company whose start gates have closed still sees where its connection stands."""
   try:
-    return collections.connection_response(await collections.refresh_connection(collections.route_service_deps(ctx)))
+    return collections.connection_response(await collections.refresh_connection(await collections.route_service_deps(ctx)))
   except Exception as error:
     return await collections.connection_error_response(error, ctx)
 
@@ -198,7 +197,7 @@ async def collections_refresh(ctx: RouteContext) -> Response:
 async def collections_cancel(ctx: RouteContext) -> Response:
   """ "Avbryt aktiveringen", any time before the connection is active. Stopping work is never gated."""
   try:
-    return collections.connection_response(await collections.end_connection(collections.route_service_deps(ctx), "cancel"))
+    return collections.connection_response(await collections.end_connection(await collections.route_service_deps(ctx), "cancel"))
   except Exception as error:
     return await collections.connection_error_response(error, ctx)
 
@@ -210,6 +209,6 @@ async def collections_disconnect(ctx: RouteContext) -> Response:
   settlements (409 COLLECTIONS_DISCONNECT_BLOCKED; the database refuses it too). The agreement with the provider is
   ended outside the app, per its terms."""
   try:
-    return collections.connection_response(await collections.end_connection(collections.route_service_deps(ctx), "disconnect"))
+    return collections.connection_response(await collections.end_connection(await collections.route_service_deps(ctx), "disconnect"))
   except Exception as error:
     return await collections.connection_error_response(error, ctx)

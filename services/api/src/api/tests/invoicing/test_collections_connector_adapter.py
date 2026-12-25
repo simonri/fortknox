@@ -16,7 +16,12 @@ from api.invoices.collections_adapters.connector import (
 from api.invoices.collections_adapters.fake import FakeCollectionsAdapter
 from api.invoices.collections_errors import CollectionsError
 from api.invoices.collections_port import CollectionsCallContext
-from api.invoices.collections_registry import choose_collections_route, register_collections_adapter, reset_collections_adapters_for_tests
+from api.invoices.collections_registry import (
+  choose_collections_route,
+  register_collections_adapter,
+  reset_collections_adapters_for_tests,
+  resolve_collections_adapter,
+)
 from api.mcp import service as connect
 from api.mcp.connect_collections_contract import COLLECTIONS_OPERATIONS, CollectionsOperation, safe_parse_collections
 from api.tests.banking.connect_fakes import Fetch
@@ -152,6 +157,13 @@ class TestAdaptersThisInstallationRuns:
     reset_collections_adapters_for_tests()
     yield
     reset_collections_adapters_for_tests()
+
+  def test_resolves_by_the_connection_row_route_and_nothing_is_registered_by_default(self) -> None:
+    assert resolve_collections_adapter("fake") is None
+    fake = FakeCollectionsAdapter()
+    register_collections_adapter(fake)
+    assert resolve_collections_adapter("fake") is fake
+    assert resolve_collections_adapter("connect") is None
 
   def test_the_fake_always_and_connect_only_with_a_connector_key(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(connect, "collections_connector_mode", lambda: None)
