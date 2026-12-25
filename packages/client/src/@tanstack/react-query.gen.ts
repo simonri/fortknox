@@ -451,6 +451,7 @@ import {
   markPreviousSystem,
   markRunPaid,
   markSupplierInvoicePaid,
+  markTaxPaymentPaid,
   matchBatchRoute,
   matchExpensePayout,
   matchInvoice,
@@ -1407,6 +1408,8 @@ import type {
   MarkRunPaidError,
   MarkSupplierInvoicePaidData,
   MarkSupplierInvoicePaidError,
+  MarkTaxPaymentPaidData,
+  MarkTaxPaymentPaidError,
   MatchBatchRouteData,
   MatchBatchRouteError,
   MatchExpensePayoutData,
@@ -22263,6 +22266,37 @@ export const updateIdentificationMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateIdentification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark an AGI period's tax payment as paid
+ *
+ * The user's own confirmation that the period's payment (skatt + avgifter) is made. The skattekonto sync sets the same
+ * flag when the period's AGI debit row is booked with the exact declared amount and the account is not in deficit
+ * (api.skatteverket.agi_tax_settlement).
+ */
+export const markTaxPaymentPaidMutation = (
+  options?: Partial<Options<MarkTaxPaymentPaidData>>,
+): UseMutationOptions<
+  unknown,
+  MarkTaxPaymentPaidError,
+  Options<MarkTaxPaymentPaidData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkTaxPaymentPaidError,
+    Options<MarkTaxPaymentPaidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markTaxPaymentPaid({
         ...options,
         ...fnOptions,
         throwOnError: true,

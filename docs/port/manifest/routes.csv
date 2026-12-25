@@ -816,7 +816,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/signing-requests/[id],GET,src/app/api/signing-requests/[id]/route.ts,corporate,,route_context,,35,todo,
 /api/signing-requests/[id]/signers/[signerId]/remind,POST,src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,corporate,,route_context,,25,todo,
 /api/signing-requests,GET POST,src/app/api/signing-requests/route.ts,corporate,,route_context,,105,todo,
-/api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,,54,todo,
+/api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,,54,done,POST /skatteverket/tax-payments/{period}/mark-paid
 /api/skatteverket/tax-payments/[period]/payment-file,GET,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,skatteverket,,route_context,,310,todo,
 /api/skatteverket/tax-payments/[period],GET,src/app/api/skatteverket/tax-payments/[period]/route.ts,skatteverket,,route_context,,157,todo,
 /api/skills/[id],DELETE PATCH,src/app/api/skills/[id]/route.ts,agent,,route_context,,73,todo,

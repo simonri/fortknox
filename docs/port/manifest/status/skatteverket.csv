@@ -13,3 +13,7 @@ tests,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,delete
 files,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
 routes,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
 files,src/lib/skatteverket/skattekonto-account.ts,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts)"
+files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,services/api/src/api/skatteverket/endpoints.py
+routes,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,POST /skatteverket/tax-payments/{period}/mark-paid
+files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
+tests,src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,done,cases 5/5 (test_tax_payment_mark_paid_route.py)

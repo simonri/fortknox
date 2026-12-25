@@ -1125,6 +1125,9 @@ import type {
   MarkSupplierInvoicePaidData,
   MarkSupplierInvoicePaidErrors,
   MarkSupplierInvoicePaidResponses,
+  MarkTaxPaymentPaidData,
+  MarkTaxPaymentPaidErrors,
+  MarkTaxPaymentPaidResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -15429,6 +15432,30 @@ export const updateIdentification = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/assets/{asset_id}/identification",
+    ...options,
+  });
+
+/**
+ * Mark an AGI period's tax payment as paid
+ *
+ * The user's own confirmation that the period's payment (skatt + avgifter) is made. The skattekonto sync sets the same
+ * flag when the period's AGI debit row is booked with the exact declared amount and the account is not in deficit
+ * (api.skatteverket.agi_tax_settlement).
+ */
+export const markTaxPaymentPaid = <ThrowOnError extends boolean = false>(
+  options: Options<MarkTaxPaymentPaidData, ThrowOnError>,
+): RequestResult<
+  MarkTaxPaymentPaidResponses,
+  MarkTaxPaymentPaidErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MarkTaxPaymentPaidResponses,
+    MarkTaxPaymentPaidErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skatteverket/tax-payments/{period}/mark-paid",
     ...options,
   });
 

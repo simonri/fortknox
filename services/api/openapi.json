@@ -25513,6 +25513,52 @@
         }
       }
     },
+    "/skatteverket/tax-payments/{period}/mark-paid": {
+      "post": {
+        "tags": [
+          "skatteverket"
+        ],
+        "summary": "Mark an AGI period's tax payment as paid",
+        "description": "The user's own confirmation that the period's payment (skatt + avgifter) is made. The skattekonto sync sets the same\nflag when the period's AGI debit row is booked with the exact declared amount and the account is not in deficit\n(api.skatteverket.agi_tax_settlement).",
+        "operationId": "mark_tax_payment_paid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/vat/validate": {
       "post": {
         "tags": [

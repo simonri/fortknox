@@ -16068,6 +16068,35 @@ export type UpdateIdentificationResponses = {
   200: unknown;
 };
 
+export type MarkTaxPaymentPaidData = {
+  body?: never;
+  path: {
+    /**
+     * Period
+     */
+    period: string;
+  };
+  query?: never;
+  url: "/skatteverket/tax-payments/{period}/mark-paid";
+};
+
+export type MarkTaxPaymentPaidErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MarkTaxPaymentPaidError =
+  MarkTaxPaymentPaidErrors[keyof MarkTaxPaymentPaidErrors];
+
+export type MarkTaxPaymentPaidResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ValidateVatNumberData = {
   body?: never;
   path?: never;

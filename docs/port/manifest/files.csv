@@ -1759,8 +1759,8 @@ src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,route,api,2
 src/app/api/signing-requests/__tests__/routes.test.ts,test,api,273,corporate,corporate.api.01,todo,
 src/app/api/signing-requests/route.ts,route,api,105,corporate,corporate.api.01,todo,
 src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,api,564,skatteverket,skatteverket.api.01,todo,
-src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,api,99,skatteverket,skatteverket.api.01,todo,
-src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,route,api,54,skatteverket,skatteverket.api.01,todo,
+src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,api,99,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
+src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,route,api,54,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/endpoints.py
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,api,80,skatteverket,skatteverket.api.01,todo,
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,api,740,skatteverket,skatteverket.api.01,todo,
 src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,route,api,310,skatteverket,skatteverket.api.01,todo,

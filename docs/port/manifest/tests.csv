@@ -695,7 +695,7 @@ src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,todo,
 src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,todo,
 src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,todo,
 src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,todo,
-src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,todo,
+src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,todo,
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,todo,
 src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
