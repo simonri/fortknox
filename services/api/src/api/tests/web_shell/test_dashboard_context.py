@@ -394,12 +394,18 @@ class TestDashboardContext:
     assert body["companyContext"]["company"]["entity_type"] == "aktiebolag"
     assert body["navGate"]["quotesEnabled"] is True
 
-  @pytest.mark.needs_stub("api.reports.service.get_dashboard_nav_flags")
   async def test_nav_flags_come_from_reports(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await make_company(session, user)
-    await session.execute(text("INSERT INTO webshop_orders (company_id, user_id) VALUES (:c, :u)"), {"c": company_id, "u": user.id})
+    await session.execute(
+      text("""
+        INSERT INTO webshop_orders
+          (company_id, user_id, platform, store_scope, external_id, platform_order_id, order_number, status, order_date, currency, total)
+        VALUES (:c, :u, 'shopify', 'butik', 'o1', 'o1', '1001', 'paid', DATE '2026-05-01', 'SEK', 100)
+      """),
+      {"c": company_id, "u": user.id},
+    )
     gate = (await client.get(URL)).json()["navGate"]
-    assert gate["hasWebshop"] is True
+    assert [gate[flag] for flag in ("hasWebshop", "hasMileage", "hasExpenseClaims", "hasPosSales")] == [True, False, False, False]
 
   async def test_failed_seed_read_is_not_seeded(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     await make_company(session, user)

@@ -149,19 +149,23 @@ class Books:
         normal_balance="debit",
       )
 
-  async def momskod(self, account: str, treatment: str, rate: Any = None) -> None:
-    """A chart row with a momskod and Standard moms of its own."""
+  async def insert_chart(self, account: str, name: str, *, rate: str | None = None, treatment: str | None = None) -> None:
+    """A chart row by name, with the Standard moms and momskod it was given."""
     await self.insert(
       "chart_of_accounts",
       account_number=account,
-      account_name=account,
+      account_name=name,
       account_class=int(account[0]),
       account_group=account[:2],
       account_type="expense",
       normal_balance="debit",
       default_vat_treatment=treatment,
-      default_vat_rate=None if rate is None else Decimal(str(rate)),
+      default_vat_rate=None if rate is None else Decimal(rate),
     )
+
+  async def momskod(self, account: str, treatment: str, rate: Any = None) -> None:
+    """A chart row with a momskod and Standard moms of its own."""
+    await self.insert_chart(account, account, rate=None if rate is None else str(rate), treatment=treatment)
 
   async def settings(self, **columns: Any) -> None:
     await self.session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": self.company_id})

@@ -48,7 +48,8 @@ def figures(result: dict[str, Any]) -> tuple[Any, ...]:
 
 class TestArReconciliation:
   async def test_only_reads_fakturor_of_the_live_register(self, books: Books) -> None:
-    result = await reconcile(books, [invoice(1000), invoice(900, document_type="proforma"), invoice(800, document_type="quote")], 1000)
+    quote = invoice(800, document_type="quote", quote_status="sent", valid_until="2026-06-01")
+    result = await reconcile(books, [invoice(1000), invoice(900, document_type="proforma"), quote], 1000)
     assert figures(result) == (1000, 1000, 0, True)
     assert result["as_of_date"] is None
 
