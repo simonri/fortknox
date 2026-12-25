@@ -291,6 +291,49 @@ async def asset_depreciation_schedules(session: AsyncSession, company_id: UUID, 
   ]
 
 
+async def period_depreciation_schedules(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> dict[str, dict[str, Any]]:
+  """asset id: {id, journal_entry_id} of the period's schedule rows, posted or not."""
+  rows = await session.execute(
+    select(DepreciationSchedule.id, DepreciationSchedule.asset_id, DepreciationSchedule.journal_entry_id).where(
+      DepreciationSchedule.company_id == company_id, DepreciationSchedule.fiscal_period_id == fiscal_period_id
+    )
+  )
+  return {str(row.asset_id): {"id": str(row.id), "journal_entry_id": str(row.journal_entry_id) if row.journal_entry_id else None} for row in rows}
+
+
+async def posted_depreciation_schedules(session: AsyncSession, company_id: UUID, *, except_period_id: UUID) -> list[dict[str, Any]]:
+  """{id, asset_id, fiscal_period_id, planned_depreciation, period_start, period_end} of every posted schedule row outside
+  the given period."""
+  rows = await session.execute(
+    select(
+      DepreciationSchedule.id,
+      DepreciationSchedule.asset_id,
+      DepreciationSchedule.fiscal_period_id,
+      DepreciationSchedule.planned_depreciation,
+      FiscalPeriod.period_start,
+      FiscalPeriod.period_end,
+    )
+    .join(FiscalPeriod, FiscalPeriod.id == DepreciationSchedule.fiscal_period_id)
+    .where(
+      DepreciationSchedule.company_id == company_id,
+      DepreciationSchedule.fiscal_period_id != except_period_id,
+      DepreciationSchedule.journal_entry_id.is_not(None),
+    )
+    .order_by(DepreciationSchedule.id)
+  )
+  return [
+    {
+      "id": str(row.id),
+      "asset_id": str(row.asset_id),
+      "fiscal_period_id": str(row.fiscal_period_id),
+      "planned_depreciation": row.planned_depreciation,
+      "period_start": row.period_start.isoformat(),
+      "period_end": row.period_end.isoformat(),
+    }
+    for row in rows
+  ]
+
+
 async def depreciation_schedule_splits(session: AsyncSession, company_id: UUID, schedule_ids: Sequence[UUID]) -> Sequence[tuple[UUID, UUID, Decimal]]:
   """(schedule id, component id, amount) of the given schedules' split rows."""
   if not schedule_ids:

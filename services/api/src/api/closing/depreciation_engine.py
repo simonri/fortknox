@@ -1,5 +1,5 @@
 """Planenlig avskrivning of an asset for a fiscal period (src/lib/bokslut/assets/depreciation-engine.ts): the pure
-engine. closing.api.04 ports the proposal and the posting of the year.
+engine. The proposal and the posting of the year are depreciation_postings.
 
 Ordinary depreciation is always linear at asset level and pro-rates by the active-life overlap, scaled by the fiscal
 year's length. The pooled 30, 20 and 25 percent tax rules never create ordinary per-asset postings.

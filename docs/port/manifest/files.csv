@@ -5660,7 +5660,7 @@ src/lib/bokslut/__tests__/asset-service.test.ts,test,api,723,closing,closing.api
 src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,api,62,closing,closing.api.11,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,api,118,closing,closing.api.08,todo,
 src/lib/bokslut/__tests__/checklist.test.ts,test,api,217,closing,closing.api.04,todo,
-src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,api,154,closing,closing.api.04,todo,
+src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,api,154,closing,closing.api.04,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
 src/lib/bokslut/__tests__/development-fund.test.ts,test,api,286,closing,closing.api.11,todo,
 src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,api,111,closing,closing.api.05,todo,
 src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,api,560,closing,closing.api.05,todo,
@@ -5810,17 +5810,17 @@ src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,api,213,clo
 src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,api,113,closing,closing.api.04,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
 src/lib/bokslut/assets/__tests__/component-service.test.ts,test,api,219,closing,closing.api.11,todo,
 src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.json,test,api,182,closing,closing.api.03,done,services/api/src/api/tests/closing/fixtures/depreciation_engine.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
-src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,api,270,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,api,363,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,api,69,closing,closing.api.04,todo,cases 1/2 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py; no row cap to pass on Postgres); left: proposeAnnualPostings
-src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,api,236,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,api,462,closing,closing.api.04,todo,
+src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,api,270,closing,closing.api.04,done,services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestEngineInput); cases 4/4
+src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,api,363,closing,closing.api.04,done,services/api/src/api/tests/closing/test_depreciation_engine.py; cases 17/17 (the it.each over its 7 rows)
+src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,api,69,closing,closing.api.04,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
+src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,api,236,closing,closing.api.04,done,"services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestCommitAnnualPostings, against the real engine and register); cases 7/7"
+src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,api,462,closing,closing.api.04,done,"services/api/src/api/tests/closing/test_depreciation_engine.py and test_pg_depreciation_postings.py (the proposals); cases 26/27, the unparseable acquisition date does not apply (assets.acquisition_date is a DATE)"
 src/lib/bokslut/assets/__tests__/identification.test.ts,test,api,101,closing,closing.api.11,todo,
 src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,api,116,closing,closing.api.04,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
-src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,api,187,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,api,30,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,api,424,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,api,495,closing,closing.api.04,todo,"cases 13/29 by closing.api.04 part 1 (createAsset, updateAsset and buildAssetDisposalPlan: tests/closing/test_pg_asset_service.py, test_asset_disposal_plan.py); left: openingDepreciationOf, computeAnnualDepreciation, computeAssetNoteFigures and validateOpeningDepreciation"
+src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,api,187,closing,closing.api.04,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 13/13
+src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,api,30,closing,closing.api.04,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 1/1
+src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,api,424,closing,closing.api.04,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
+src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,api,495,closing,closing.api.04,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
 src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,api,88,closing,closing.api.11,todo,
 src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,api,110,closing,closing.api.11,todo,
 src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,api,508,closing,closing.api.11,todo,
@@ -5836,7 +5836,7 @@ src/lib/bokslut/assets/component-depreciation.ts,lib,api,338,closing,closing.api
 src/lib/bokslut/assets/component-history.ts,lib,api,65,closing,closing.api.11,done,services/api/src/api/closing/asset_component_history.py; ported early by closing.api.04 for the disposal
 src/lib/bokslut/assets/component-reversal.ts,lib,api,163,closing,closing.api.11,todo,
 src/lib/bokslut/assets/component-service.ts,lib,api,502,closing,closing.api.11,todo,
-src/lib/bokslut/assets/depreciation-engine.ts,lib,api,971,closing,closing.api.04,todo,partly ported by closing.api.01 and closing.api.04 part 1: closing/depreciation_engine.py holds the pure engine (computeAnnualDepreciation and its helpers) and componentSplitOf; proposals and postings remain
+src/lib/bokslut/assets/depreciation-engine.ts,lib,api,971,closing,closing.api.04,done,"services/api/src/api/closing/depreciation_engine.py (the pure engine) and depreciation_postings.py (proposeAnnualPostings, commitAnnualPostings, assetDepreciationBusinessEvent); parity tests/parity/closing/annual_depreciation, component_depreciation and depreciation_proposal"
 src/lib/bokslut/assets/development-model.ts,lib,api,114,closing,closing.api.11,todo,
 src/lib/bokslut/assets/identification.ts,lib,api,144,closing,closing.api.11,todo,
 src/lib/bokslut/assets/impairment-accounts.ts,lib,api,77,closing,closing.api.11,todo,

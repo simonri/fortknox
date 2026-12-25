@@ -464,7 +464,7 @@ async def depreciation_preview(request: Request, ctx: RouteContext, period_id: s
       )
     else:
       tax = await closing.load_tax_depreciation_view(ctx.session, ctx.company_id, period_id)
-    return JSONResponse({"data": {**ordinary, "tax": tax}})
+    return JSONResponse({"data": to_js_value({**ordinary, "tax": tax})})
   except closing.TaxDepreciationValidationError:
     return _tax_election_invalid(ctx)
   except Exception as err:
@@ -523,7 +523,7 @@ async def depreciation_commit(request: Request, ctx: RouteContext, period_id: st
     if _locked(period):
       return error_response_from_code("PERIOD_LOCKED", ctx.log, request_id=ctx.request_id)
     result = await closing.commit_annual_postings(ctx.session, ctx.company_id, ctx.user.id, period_id, asset_ids=body.get("asset_ids"))
-    return JSONResponse({"data": result})
+    return JSONResponse({"data": to_js_value(result)})
   except Exception as err:
     return error_response(err, ctx.log, request_id=ctx.request_id)
 

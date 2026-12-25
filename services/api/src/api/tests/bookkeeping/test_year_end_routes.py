@@ -20,9 +20,14 @@ from api.closing import service as closing
 from api.common.refusal import coded_refusal
 from api.companies import context as company_context
 from api.models.user import User
+from api.tests.assets.pg_assets import insert_asset
 from api.tests.bookkeeping.conftest import anonymous, insert_period
+from api.tests.bookkeeping.engine_api05 import insert_accounts
+from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
+from api.tests.fixtures.pg import Seeded, insert_fiscal_period
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
@@ -291,6 +296,23 @@ class TestDepreciation:
     assert (await client.post(f"/bookkeeping/fiscal-periods/{period}/depreciation", json={})).status_code == 200
     assert depreciation["commit"].args[0][1:] == (depreciation["commit"].args[0][1], user.id, str(period))
     assert depreciation["commit"].kwargs[0] == {"asset_ids": None}
+
+  async def test_answers_with_the_proposal_and_with_what_was_posted(
+    self, client: httpx.AsyncClient, company: UUID, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    fake_engine_owner_stubs(monkeypatch)
+    user_id = (await session.execute(text("SELECT created_by FROM companies WHERE id = :c"), {"c": company})).scalar_one()
+    period = await insert_fiscal_period(session, user_id, company)
+    await insert_accounts(session, company, user_id, "7832", "1229")
+    asset = await insert_asset(session, Seeded(user_id, company, period))
+    replace(monkeypatch, closing, "load_tax_depreciation_view", returns=TAX)
+    shown = await client.get(f"/bookkeeping/fiscal-periods/{period}/depreciation")
+    assert shown.status_code == 200, shown.text
+    assert (shown.json()["data"]["totalAmount"], shown.json()["data"]["items"][0]["asset"]["acquisition_cost"]) == (20_000, 100_000)
+    res = await client.post(f"/bookkeeping/fiscal-periods/{period}/depreciation", json={"asset_ids": [str(asset)]})
+    assert res.status_code == 200, res.text
+    (line,) = res.json()["data"]["posted"]
+    assert (line["assetId"], line["entry"]["status"], res.json()["data"]["skipped"]) == (str(asset), "posted", [])
 
 
 # ── /bokslut-checklist ───────────────────────────────────────────────────────────────────────────────────────

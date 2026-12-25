@@ -2218,7 +2218,7 @@ src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,32,723,done,service
 src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,11,118,todo,
 src/lib/bokslut/__tests__/checklist.test.ts,test,closing,11,217,todo,
-src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,todo,
+src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
 src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,todo,
 src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,closing,1,111,todo,
 src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,closing,23,560,todo,
@@ -2307,17 +2307,17 @@ src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,closing,3,115,todo
 src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,closing,17,213,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
 src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,closing,2,113,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
 src/lib/bokslut/assets/__tests__/component-service.test.ts,test,closing,7,219,todo,
-src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,closing,4,270,todo,
-src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,17,363,todo,
-src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,closing,2,69,todo,cases 1/2 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py; no row cap to pass on Postgres); left: proposeAnnualPostings
-src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,236,todo,
-src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,closing,27,462,todo,
+src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,closing,4,270,done,services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestEngineInput); cases 4/4
+src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,17,363,done,services/api/src/api/tests/closing/test_depreciation_engine.py; cases 17/17 (the it.each over its 7 rows)
+src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,closing,2,69,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
+src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,236,done,"services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestCommitAnnualPostings, against the real engine and register); cases 7/7"
+src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,closing,27,462,done,"services/api/src/api/tests/closing/test_depreciation_engine.py and test_pg_depreciation_postings.py (the proposals); cases 26/27, the unparseable acquisition date does not apply (assets.acquisition_date is a DATE)"
 src/lib/bokslut/assets/__tests__/identification.test.ts,test,closing,9,101,todo,
 src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,closing,8,116,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
-src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,closing,13,187,todo,
-src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,closing,1,30,todo,
-src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,closing,27,424,todo,
-src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,closing,29,495,todo,"cases 13/29 by closing.api.04 part 1 (createAsset, updateAsset and buildAssetDisposalPlan: tests/closing/test_pg_asset_service.py, test_asset_disposal_plan.py); left: openingDepreciationOf, computeAnnualDepreciation, computeAssetNoteFigures and validateOpeningDepreciation"
+src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,closing,13,187,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 13/13
+src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,closing,1,30,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 1/1
+src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,closing,27,424,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
+src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,closing,29,495,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
 src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,closing,6,88,todo,
 src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,closing,5,110,todo,
 src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,closing,21,508,todo,

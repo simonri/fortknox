@@ -63,6 +63,7 @@ from api.closing.asset_register import (
   plan_component_patch,
 )
 from api.closing.asset_service import create_asset, delete_never_posted_asset, dispose_asset, get_asset, has_posted_depreciation, list_assets, update_asset
+from api.closing.depreciation_postings import commit_annual_postings, propose_annual_postings
 from api.common.port_stub import PortStub
 from api.common.zod import ZodModel, zod_output
 
@@ -87,12 +88,14 @@ if TYPE_CHECKING:
 
 __all__ = [
   "update_asset",
+  "propose_annual_postings",
   "list_assets",
   "has_posted_depreciation",
   "get_asset",
   "dispose_asset",
   "delete_never_posted_asset",
   "create_asset",
+  "commit_annual_postings",
   "ASSET_ACQUISITION_TYPES",
   "ASSET_CATEGORIES",
   "ASSET_DISPOSAL_TYPES",
@@ -408,14 +411,6 @@ class TaxDepreciationValidationError(Exception):
 
 class TaxDepreciationPeriodLockedError(Exception):
   """tax-depreciation-service.ts TaxDepreciationPeriodLockedError (an empty Error subclass; the TS body)."""
-
-
-async def propose_annual_postings(session: Any, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
-  raise PortStub("src/lib/bokslut/assets/depreciation-engine.ts:proposeAnnualPostings")
-
-
-async def commit_annual_postings(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str, *, asset_ids: list[str] | None = None) -> Any:
-  raise PortStub("src/lib/bokslut/assets/depreciation-engine.ts:commitAnnualPostings")
 
 
 async def load_tax_depreciation_view(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
