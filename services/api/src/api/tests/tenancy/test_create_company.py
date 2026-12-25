@@ -76,7 +76,7 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
 
   # Async stubs raise only when awaited, so they are replaced outright (ledger's seed is a needs_stub-sized port).
   monkeypatch.setattr(accounts_service, "seed_chart_of_accounts", seed_chart)
-  fake_while_stubbed(monkeypatch, deadlines_service, "to_deadline_settings", lambda s: s, {})
+  fake_while_stubbed(monkeypatch, deadlines_service, "to_deadline_settings", lambda s: s, {"entity_type": "aktiebolag"})
   monkeypatch.setattr(deadlines_service, "regenerate_tax_deadlines_for_user", regenerate)
   # fake_while_stubbed passes its probe positionally; the gate takes keywords.
   try:

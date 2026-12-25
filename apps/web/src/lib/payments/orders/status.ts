@@ -35,6 +35,26 @@ export function paymentOrderWaitsFor(order: {
 }
 
 /**
+ * Signing statuses a finalised BankID leaves on its batch
+ * (payment_order_batches.status): the person signed, and nothing in that
+ * signing waits for them any more.
+ */
+export const SIGNING_FINISHED_BATCH_STATUSES: ReadonlySet<string> = new Set([
+  "signed",
+  "awaiting_second_signer",
+]);
+
+/**
+ * How long the status sync keeps asking about a BankID the bank still reports
+ * open, or cannot read: far past any BankID's own life. Past it the orders go
+ * back to 'submitted', as every unfinished signing did before crm#1470, and
+ * nothing is cancelled, since the bank never said the BankID failed. A
+ * skattekonto payment unsigned this long no longer counts as on its way
+ * (skattekonto-underway.ts). Here, not in sync.ts, so the browser can read it.
+ */
+export const UNANSWERED_SIGNING_MINUTES = 60;
+
+/**
  * A signed payment the bank will pay on a later day (accepted, its execution
  * date more than SCHEDULED_PAYMENT_AHEAD_DAYS away) is asked about this
  * often, not on every status run: nothing happens to it at the bank before

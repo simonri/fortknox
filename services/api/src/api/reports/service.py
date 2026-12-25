@@ -39,11 +39,6 @@ async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str)
   raise PortStub("supabase/migrations:get_ledger_key_evidence (RPC called by src/lib/parties/suggest.ts:suggestPartiesForCompany)")
 
 
-def sru_amount(amount: Any) -> str:
-  """An SRU amount field: whole kronor, öre truncated (truncateToWholeKronor), as a string."""
-  raise PortStub("src/lib/reports/sru/format.ts:sruAmount")
-
-
 async def report_historical_cash_twin_repairs(session: AsyncSession, company_id: UUID | None, started_event_id: UUID | None) -> list[dict[str, Any]]:
   """The `report_historical_cash_twin_repairs(p_company_id, p_started_event_id)` RPC (db_objects: reports,
   python_service; called by src/lib/cash-accounts/heal-twins.ts), read-only: one inspect_historical_cash_twin_repair
@@ -93,18 +88,6 @@ async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> di
   api.common.dashboard_nav_flags) plus the expense_claims probe; an RPC error outside the fallback codes answers false
   for both RPC flags."""
   raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")
-
-
-def ink2r_account_mappings() -> list[dict[str, Any]]:
-  """src/lib/reports/ink2/account-mappings.ts INK2R_ACCOUNT_MAPPINGS: the INK2R posts with their `sruCode` and
-  `accountRanges` ([{start, end, exclude?}])."""
-  raise PortStub("src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS")
-
-
-def is_account_in_mapping(account_number: str, mapping: dict[str, Any]) -> bool:
-  """src/lib/reports/ink2/account-mappings.ts isAccountInMapping: the number falls in one of the mapping's ranges
-  (string comparison) and is not one of that range's exclusions."""
-  raise PortStub("src/lib/reports/ink2/account-mappings.ts:isAccountInMapping")
 
 
 # src/lib/reports/reskontra-payments.ts (reports.api.07): the as-of-date reskontra reconstruction the balansdagen
@@ -161,6 +144,16 @@ async def generate_balance_sheet(session: AsyncSession, company_id: UUID | str, 
   """src/lib/reports/balance-sheet.ts generateBalanceSheet: {asset_sections, equity_liability_sections, ...} with the TS's keys. Stub
   (PLAN 4.10) for closing.api.03's snapshot of the balance sheet over three years of books."""
   raise PortStub("src/lib/reports/balance-sheet.ts:generateBalanceSheet")
+
+
+async def load_booked_tax_adjustments(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, form: str, trial_balance_rows: Sequence[Mapping[str, Any]] | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/tax-adjustments.ts loadBookedTaxAdjustments: the adjustments a form without an underskottsregister files,
+  detected from the exclude-final trial balance (its own when no rows are passed) and the year's saved choices.
+  {items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward, financialWriteDowns, dividends}, amounts as Decimal;
+  each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
+  raise PortStub("src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments")
 
 
 async def generate_ar_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
@@ -436,12 +429,6 @@ async def generate_behandlingshistorik(session: AsyncSession, company_id: UUID |
   period (`events`: code, category, event, object, actor). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
   check)."""
   raise PortStub("src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik")
-
-
-async def generate_ink2_declaration(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
-  """src/lib/reports/ink2/ink2-engine.ts generateINK2Declaration: the declaration, its `ink2s` keyed by SRU code. Stub
-  (PLAN 4.10), needed by bookkeeping.delta.24 (the loss-carryforward proposal reads it)."""
-  raise PortStub("src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration")
 
 
 async def generate_kassaflodesanalys_with_statement(

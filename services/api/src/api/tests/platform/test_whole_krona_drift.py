@@ -1,7 +1,7 @@
 """Accounted's src/lib/__tests__/whole-krona-drift.test.ts (#2597): a whole-krona floor or truncation applied to a
-sum of doubles that landed just under an integer. Same scenarios and expected values. The subjects are reports'
-sruAmount and closing's egenavgifter, periodiseringsfond and bolagsskatt calculators (wave 4), so every case waits
-on its stub. The sums are computed in doubles, as the TS computed them. At f55bc8614 calculateBolagsskatt is pure and
+sum of doubles that landed just under an integer. Same scenarios and expected values. The subjects are
+tax's sru_amount and closing's egenavgifter, periodiseringsfond and bolagsskatt calculators (wave 4), whose cases wait on
+their stubs. The sums are computed in doubles, as the TS computed them. At f55bc8614 calculateBolagsskatt is pure and
 sync over `{result_before_tax, manual_adjustments}`, and egenavgifter takes R42 already summed (+ R40 - R41); closing's
 stub still carries the previous pin's async signature (FOLLOWUPS)."""
 
@@ -11,7 +11,7 @@ import pytest
 
 
 def sru_amount(amount: float) -> str:
-  from api.reports.service import sru_amount as subject
+  from api.tax.sru.format import sru_amount as subject
 
   return subject(amount)
 
@@ -35,7 +35,6 @@ def bolagsskatt(**input_: Any) -> dict[str, Any]:
 
 
 class TestWholeKronaDrift:
-  @pytest.mark.needs_stub("api.reports.service.sru_amount")
   @pytest.mark.parametrize(
     ("total", "expected"),
     [(1.57 + 0.43, "2"), (1033.54 + 1203.03 + 259.43, "2496"), (1668.37 + 210.04 + 132.59, "2011"), (1686 + 1275.82 + 688.18, "3650")],
@@ -44,7 +43,6 @@ class TestWholeKronaDrift:
     assert sru_amount(total) == expected
     assert sru_amount(-total) == f"-{expected}"
 
-  @pytest.mark.needs_stub("api.reports.service.sru_amount")
   @pytest.mark.parametrize(
     ("amount", "expected"),
     [(0.0, "0"), (-0.0, "0"), (2496.0, "2496"), (-2496.0, "-2496"), (2495.99, "2495"), (-2495.99, "-2495"), (0.99, "0"), (-0.99, "0")],

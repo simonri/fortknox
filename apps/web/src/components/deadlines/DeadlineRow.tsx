@@ -1,0 +1,251 @@
+// Port of Accounted's src/components/deadlines/DeadlineRow.tsx.
+// Fortknox: the source document opens through openApiFile, because the inline proxy takes the bearer token a link cannot send.
+
+import {
+  HOVER_REVEAL_CLASS,
+  QUIET_LINK_CLASS,
+} from "@fortknox/ui/components/dry-table";
+import { useTranslations } from "use-intl";
+import {
+  BuildingLibraryIcon,
+  CalendarDaysIcon,
+  CheckIcon,
+  DocumentTextIcon,
+  PencilIcon,
+  TruckIcon,
+} from "@/components/icons";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import { openApiFile } from "@/lib/bookkeeping/api-file";
+import { isDeadlineOverdue, parseDate, startOfDay } from "@/lib/calendar/utils";
+import { cn } from "@/lib/utils";
+import type { Deadline } from "@/types";
+
+interface DeadlineRowProps {
+  deadline: Deadline;
+  /** Row click: open the edit dialog. */
+  onEdit?: (deadline: Deadline) => void;
+  /** "Markera klar" (or un-done): the list confirms before toggling. */
+  onRequestToggle: (deadline: Deadline) => void;
+}
+
+function daysFromToday(dateStr: string): number {
+  const today = startOfDay(new Date());
+  const target = parseDate(dateStr);
+  return Math.round(
+    (target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+  );
+}
+
+const TYPE_ICONS: Record<Deadline["deadline_type"], typeof CalendarDaysIcon> = {
+  tax: BuildingLibraryIcon,
+  invoicing: DocumentTextIcon,
+  delivery: TruckIcon,
+  report: DocumentTextIcon,
+  other: CalendarDaysIcon,
+};
+
+// Statutory company-law deadlines carry Bolagsverket's mark. Tax-shaped ones
+// keep the neutral tax icon: Skatteverket's API terms forbid using its logo
+// in information or marketing, so the app never shows it.
+const BOLAGSVERKET_TYPES = new Set([
+  "arsredovisning",
+  "arsstamma",
+  "arsredovisning_ekonomisk_forening",
+  "foreningsstamma",
+]);
+
+export function deadlineAuthorityLogo(
+  deadline: Deadline,
+): { src: string; alt: string } | null {
+  if (
+    deadline.tax_deadline_type &&
+    BOLAGSVERKET_TYPES.has(deadline.tax_deadline_type)
+  ) {
+    return { src: "/logos/bolagsverket.jpg", alt: "Bolagsverket" };
+  }
+  // Manual deadlines (including user-created tax-category ones) keep the
+  // neutral type icons: the authority crest is reserved for statutory dates
+  // the system generated from the tax settings.
+  return null;
+}
+
+/** The shared 28px round mark: authority logo on white, or a muted type icon. */
+export function DeadlineMark({
+  deadline,
+  completed = false,
+}: {
+  deadline: Deadline;
+  completed?: boolean;
+}) {
+  const logo = deadlineAuthorityLogo(deadline);
+  if (completed) {
+    return (
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
+        <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (logo) {
+    // Deliberately white in both themes: the authority marks are badges, not
+    // chrome, and their brand colors need a white ground.
+    return (
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-white">
+        <img src={logo.src} alt={logo.alt} className="h-4 w-4 object-contain" />
+      </span>
+    );
+  }
+  const Icon = TYPE_ICONS[deadline.deadline_type] ?? CalendarDaysIcon;
+  return (
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+    </span>
+  );
+}
+
+const SWEDISH_MONTHS_SHORT = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "maj",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "okt",
+  "nov",
+  "dec",
+];
+
+export function deadlineDateLabel(dateStr: string): string {
+  const date = parseDate(dateStr);
+  return `${date.getDate()} ${SWEDISH_MONTHS_SHORT[date.getMonth()]}`;
+}
+
+/**
+ * One deadline as a concept thread row (scene 17): icon circle, "12 aug ·
+ * Title" line with the relative date, time and customer as a muted suffix on
+ * the same line (convention 4), quiet hover actions. Rows are borderless; the
+ * section headers carry the structure.
+ */
+export function DeadlineRow({
+  deadline,
+  onEdit,
+  onRequestToggle,
+}: DeadlineRowProps) {
+  const t = useTranslations("deadlines");
+  const { canWrite, lockedTitle } = useViewerLock();
+  const overdue = isDeadlineOverdue(deadline);
+  const completed = deadline.is_completed;
+  const diff = daysFromToday(deadline.due_date);
+
+  const relative = completed
+    ? null
+    : diff === 0
+      ? t("rel_today")
+      : diff === 1
+        ? t("rel_tomorrow")
+        : diff < 0
+          ? t("rel_days_ago", { count: Math.abs(diff) })
+          : diff <= 14
+            ? t("rel_in_days", { count: diff })
+            : null;
+
+  const subParts = [
+    relative,
+    deadline.due_time ? `kl ${deadline.due_time.slice(0, 5)}` : null,
+    deadline.customer?.name ?? null,
+  ].filter(Boolean) as string[];
+
+  return (
+    <div
+      onClick={() => onEdit?.(deadline)}
+      className={cn(
+        "group flex items-start gap-3 rounded-sm py-3 -mx-2 px-2 transition-colors duration-150",
+        onEdit && "cursor-pointer hover:bg-secondary/35",
+        completed && "opacity-60",
+      )}
+    >
+      <DeadlineMark deadline={deadline} completed={completed} />
+
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            "text-sm leading-6",
+            completed && "line-through text-muted-foreground",
+          )}
+        >
+          <span className="tabular-nums text-muted-foreground">
+            {deadlineDateLabel(deadline.due_date)}
+          </span>
+          <span className="text-muted-foreground"> · </span>
+          <span>{deadline.title}</span>
+          {subParts.length > 0 && (
+            <span
+              className={cn(
+                "text-xs",
+                overdue && !completed
+                  ? "text-destructive"
+                  : "text-muted-foreground",
+              )}
+            >
+              <span className="text-muted-foreground"> · </span>
+              {subParts.join(" · ")}
+            </span>
+          )}
+        </p>
+        {deadline.source_document_id && deadline.source_document?.file_name && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void openApiFile(
+                `/documents/${deadline.source_document_id}/inline`,
+                { newTab: true },
+              );
+            }}
+            className={cn(QUIET_LINK_CLASS, "text-left text-xs")}
+          >
+            {t("source_document", { name: deadline.source_document.file_name })}
+          </button>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-3 pt-1">
+        {completed ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRequestToggle(deadline);
+            }}
+            disabled={!canWrite}
+            title={lockedTitle}
+            className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
+          >
+            {t("mark_not_done")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRequestToggle(deadline);
+            }}
+            disabled={!canWrite}
+            title={lockedTitle}
+            className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
+          >
+            {t("group_mark_done")}
+          </button>
+        )}
+        {onEdit && (
+          <PencilIcon
+            className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
