@@ -3742,10 +3742,10 @@ src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web
 src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,todo,
 src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,todo,
 src/components/skattekonto/SkattekontoBookDialog.tsx,component,web,862,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
-src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,component,web,275,tax,tax.web.03,todo,
+src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,component,web,275,tax,tax.web.03,done,apps/web/src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
 src/components/skattekonto/SkattekontoMatchDialog.tsx,component,web,372,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
-src/components/skattekonto/use-ledger-proposal-count.ts,component,web,43,tax,tax.web.03,todo,
-src/components/skattekonto/use-skattekonto-account.ts,component,web,55,tax,tax.web.03,todo,
+src/components/skattekonto/use-ledger-proposal-count.ts,component,web,43,tax,tax.web.03,done,apps/web/src/components/skattekonto/use-ledger-proposal-count.ts; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
+src/components/skattekonto/use-skattekonto-account.ts,component,web,55,tax,tax.web.03,done,apps/web/src/components/skattekonto/use-skattekonto-account.ts; ported early by banking.delta.05; test skattekonto-link-proposals.test.tsx
 src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,web,82,skatteverket,skatteverket.web.01,todo,
 src/components/skatteverket/ombud-appoint.ts,component,web,244,skatteverket,skatteverket.web.01,todo,
 src/components/skills/AgentCard.tsx,component,web,47,agent,agent.web.04,todo,
