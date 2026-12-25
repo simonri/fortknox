@@ -140,6 +140,21 @@ function ledger(
     acquire_sie_period_read: () => "token",
     finish_sie_period_read: () => null,
     result_closing_entry_ids: (args) => closingIds(args.p_fiscal_period_id),
+    latest_posted_vouchers: (args) => {
+      const last = new Map<string, number>();
+      for (const e of data.entries) {
+        if (!counted(e) || e.fiscal_period_id !== args.p_fiscal_period_id)
+          continue;
+        if (args.p_from_date && e.entry_date < args.p_from_date) continue;
+        if (e.entry_date > args.p_to_date) continue;
+        const series = e.voucher_series ?? "A";
+        last.set(series, Math.max(last.get(series) ?? 0, e.voucher_number));
+      }
+      return [...last].map(([voucher_series, last_number]) => ({
+        voucher_series,
+        last_number,
+      }));
+    },
     get_dimension_pnl_buckets: (args) => {
       const buckets = new Map<string, Row>();
       const period = data.fiscalPeriods.find(
@@ -262,7 +277,7 @@ const entry = (
 
 const AR_ON_IB = 12500;
 const books = (): Entry[] => {
-  voucher = 0;
+  voucher = 100; // Three digits each: the fake orders them as text.
   return [
     entry(1, "2025-01-01", "Ingående balans", "opening_balance", [
       ["1930", 150000, 0],
@@ -667,8 +682,10 @@ const WRITE_OFFS: Row[] = [
     invoice_id: id("a", 1),
     kind: "confirmed",
     entry_date: "2026-08-10",
+    journal_entry_id: id("e", 150),
     amount: 10000,
     net_amount: 8000,
+    vat_amount: 2000,
     vat_by_rate: [
       { rate: 25, base: 6000, vat: 1500, account: "2611" },
       { rate: 25, base: 2000, vat: 500, account: "2612" },
@@ -680,8 +697,10 @@ const WRITE_OFFS: Row[] = [
     invoice_id: id("a", 1),
     kind: "recovered",
     entry_date: "2026-09-10",
+    journal_entry_id: id("e", 151),
     amount: 1250,
     net_amount: 1000,
+    vat_amount: 250,
     vat_by_rate: [{ rate: 25, base: 1000, vat: 250, account: "2611" }],
     reverses_id: null,
   },

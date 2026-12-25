@@ -21,6 +21,7 @@ from api.reports import (
 )
 from api.tests.parity.conftest import load_parity, parity_diff
 from api.tests.reports.conftest import Books
+from api.tests.vat.conftest import accounted_sql  # noqa: F401 - a fixture
 from sqlalchemy import text
 
 RECORDED = load_parity("reports/company_reports.expected.json.gz").cases[0].result
@@ -33,12 +34,15 @@ REQUIRED: dict[str, dict[str, Any]] = {
   "customers": {"customer_type": "eu_business"},
   "invoices": {"vat_treatment": "reverse_charge", "vat_rate": 0},
   "suppliers": {"supplier_type": "swedish_business"},
+  "invoice_write_offs": {"reason": "other", "evidence_document_id": "50000000-0000-4000-8000-000000000001"},
   "supplier_invoices": {"vat_treatment": "standard_25", "subtotal": 0, "vat_amount": 0},
 }
 
 
 @pytest_asyncio.fixture
-async def company(books: Books) -> Books:
+async def company(books: Books, accounted_sql: None) -> Books:
+  # The opening-balance twins bring their own copy.
+  await books.session.execute(text("DROP FUNCTION pg_temp.ledger_account_days_ready(uuid)"))
   await books.session.execute(text("DELETE FROM fiscal_periods WHERE id = :id"), {"id": books.period_id})
   for period in DATA["periods"]:
     await books.insert("fiscal_periods", **period)
