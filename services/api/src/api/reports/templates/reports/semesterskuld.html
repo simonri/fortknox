@@ -1,0 +1,66 @@
+{#- The semesterskuld per employee (port of src/lib/reports/semesterskuld-pdf-template.tsx). -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "100pt 40pt 54pt 40pt" %}
+{% block style %}
+html { color: #1a1a1a; font-size: 8.5pt; }
+@page { size: A4 landscape; @top-left { content: element(header); width: 100%; vertical-align: top; padding-top: 36pt; } @bottom-left { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 22pt; } }
+.footer { position: running(footer); display: flex; justify-content: space-between; padding-top: 5pt; border-top: 0.5pt solid #d4d4d4; font-size: 7.5pt; color: #888; }
+.pages::after { content: "Sida " counter(page) " av " counter(pages); }
+.header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 10pt; border-bottom: 1pt solid #d4d4d4; }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 3pt; }
+.subtitle { font-size: 9.5pt; color: #333; margin-bottom: 2pt; }
+.legal { font-size: 8pt; color: #666; }
+.company { text-align: right; }
+.company-name { font-size: 10pt; font-weight: 700; margin-bottom: 2pt; }
+.company-meta { color: #666; }
+th { font-size: 7pt; font-weight: 400; color: #444; text-transform: uppercase; letter-spacing: 0.3pt; padding: 3pt 0; border-bottom: 0.5pt solid #1a1a1a; }
+td { padding: 2.5pt 0; border-bottom: 0.5pt solid #ececec; }
+tr { page-break-inside: avoid; }
+.day { width: 52pt; text-align: right; }
+.amount { width: 80pt; text-align: right; }
+tr.total td { font-weight: 700; border-top: 0.8pt solid #1a1a1a; border-bottom: 0; }
+tr.difference td { font-weight: 700; }
+.reconciliation { page-break-inside: avoid; }
+h2 { font-size: 10.5pt; font-weight: 700; margin: 14pt 0 4pt; }
+.note { font-size: 8pt; color: #666; margin-top: 6pt; }
+.empty { color: #666; font-style: italic; padding: 6pt 0; }
+{% endblock %}
+{% block body %}
+<div class="header">
+  <div>
+    <div class="title">Semesterskuld</div>
+    <div class="subtitle">Per {{ as_of }} · Dagar för semesteråret som börjar {{ year_start }}</div>
+    <div class="legal">Semesterlöneskuld per anställd enligt BFNAR 2016:10 · Konto 2920 och 2940</div>
+  </div>
+  <div class="company">
+    {% if company.name %}<div class="company-name">{{ company.name }}</div>{% endif %}
+    {% if company.org_number %}<div class="company-meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %} · Semesterskuld per {{ as_of }}</span><span class="pages"></span></div>
+<table>
+  <thead><tr><th>Anställd</th>
+    {% for label in ["Dagar", "Uttagna", "Kvar", "Sparade", "Skuld, dagar"] %}<th class="day">{{ label }}</th>{% endfor %}
+    {% for label in ["Dagvärde", "Semesterlön 2920", "Avgifter 2940", "Summa"] %}<th class="amount">{{ label }}</th>{% endfor %}
+  </tr></thead>
+  {% for row in rows %}
+  <tr><td>{{ row.name }}</td>{% for value in row.days %}<td class="day">{{ value }}</td>{% endfor %}{% for value in row.amounts %}<td class="amount">{{ value }}</td>{% endfor %}</tr>
+  {% else %}
+  <tr><td colspan="10" class="empty">Inga anställda med semesterskuld.</td></tr>
+  {% endfor %}
+  <tr class="total"><td colspan="7">Summa</td>{% for value in totals %}<td class="amount">{{ value }}</td>{% endfor %}</tr>
+</table>
+{% if reconciliation %}
+<div class="reconciliation">
+  <h2>Avstämning mot bokföringen</h2>
+  <table>
+    <thead><tr><th></th><th class="amount">2920</th><th class="amount">2940</th></tr></thead>
+    {% for label, on_2920, on_2940 in reconciliation %}
+    <tr{% if loop.last %} class="difference"{% endif %}><td>{{ label }}</td><td class="amount">{{ on_2920 }}</td><td class="amount">{{ on_2940 }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% if advance_debt %}<div class="note">Förskottsskuld (fordran på anställda, ingår inte i 2920 och 2940): {{ advance_debt }}</div>{% endif %}
+<div class="note">Beräknad skuld: obetald semesterlön för intjänade dagar som inte är uttagna, per anställd, dagarna gånger dagvärdet, plus obetald semesterlön på rörliga lönedelar enligt sammalöneregeln. Avgifterna följer varje anställds åldersgrupp.</div>
+{% endblock %}

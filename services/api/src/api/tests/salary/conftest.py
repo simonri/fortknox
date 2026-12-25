@@ -60,8 +60,6 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(order_switched_on, "open_payments_door", salary_fakes.open_payments_door)
   # banking: src/lib/sandbox/guard.ts isSandboxCompany.
   fake_if_stubbed(monkeypatch, onboarding_service, "is_sandbox_company", is_sandbox_company)
-  # reports: generateBookedVacationSpec, no employee's share known: the whole 2920/2940 balance is the unexplained rest.
-  fake_if_stubbed(monkeypatch, reports_service, "generate_booked_vacation_spec", salary_fakes.generate_booked_vacation_spec)
 
 
 async def _open_period(session: AsyncSession, company_id: Any, day: str) -> dict[str, Any]:

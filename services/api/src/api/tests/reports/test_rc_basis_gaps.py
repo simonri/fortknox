@@ -168,9 +168,7 @@ class TestRcBasisCountedTwice:
     [
       pytest.param(OWN_RUTA, (("6541", 1000, 0), ("1930", 0, 1000), *pair("4535", 1000), *FIKTIV), ["6541"], ["4535"], id="own-ruta-account"),
       pytest.param((), (("4531", 1000, 0), ("2440", 0, 1000), *pair("4531", 1000), *FIKTIV), [], ["4531"], id="cost-on-a-bas-basis-account"),
-      pytest.param(
-        (("6541", EU_SERVICES, 0.12),), (("6541", 1000, 0), ("1930", 0, 1000), *pair("4535", 1000), *FIKTIV), ["6541"], ["4535"], id="another-sats"
-      ),
+      pytest.param((("6541", EU_SERVICES, 0.12),), (("6541", 1000, 0), ("1930", 0, 1000), *pair("4535", 1000), *FIKTIV), ["6541"], ["4535"], id="another-sats"),
     ],
   )
   async def test_flags_a_pair_beside(self, books: Books, configured: Any, lines: tuple[Line, ...], own_ruta: list[str], basis: list[str]) -> None:
@@ -186,9 +184,7 @@ class TestRcBasisCountedTwice:
     [
       pytest.param((), (("6540", 1000, 0), ("1930", 0, 1000), *pair("4535", 1000), *FIKTIV), id="an-ordinary-cost-account"),
       # Understated fiktiv moms and a 4598 credit balanced against the cost account itself.
-      pytest.param(
-        OWN_RUTA, (("6541", 1300, 0), ("1930", 0, 1000), ("4598", 0, 300), ("2645", 100, 0), ("2614", 0, 100)), id="no-basis-account-debited"
-      ),
+      pytest.param(OWN_RUTA, (("6541", 1300, 0), ("1930", 0, 1000), ("4598", 0, 300), ("2645", 100, 0), ("2614", 0, 100)), id="no-basis-account-debited"),
       pytest.param(OWN_RUTA, (("6541", 1000, 0), ("1930", 0, 1000), *FIKTIV), id="no-pair"),
       pytest.param(OWN_RUTA, (("6541", 600, 0), ("6540", 400, 0), ("1930", 0, 1000), *pair("4535", 400), *FIKTIV), id="two-purchases"),
       pytest.param(OWN_RUTA, (("6541", 1000, 0), ("1930", 0, 1000), *pair("4535", 1000)), id="no-fiktiv-moms"),

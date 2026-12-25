@@ -35,7 +35,7 @@ from api.bookkeeping.posting_types import BusinessEventDraft
 from api.dimensions.resolver import coerce_dimensions_bag, dimensions_bag_key
 from api.money import round_ore_double, to_double
 from api.parties.collation import SvKey, en_key
-from api.reports import service as reports
+from api.reports import vacation_liability
 from api.salary.account_mapping import SALARY_ACCOUNTS
 from api.salary.rows import attempt, db_message, update_returning, upsert_returning
 from api.salary.semesterberedning import booked_vacation_balances
@@ -85,7 +85,7 @@ async def plan_vacation_liability_remeasure(session: AsyncSession, company_id: A
   booked = await _booked_balances_without_run(session, company_id, as_of, in_flight_run_id)
   if not booked["ok"]:
     return booked
-  spec = await reports.generate_booked_vacation_spec(session, company_id, as_of)
+  spec = await vacation_liability.generate_booked_vacation_spec(session, company_id, as_of)
   valuation = await compute_vacation_liability(session, company_id, as_of, in_flight_run_id=in_flight_run_id)
   plan = build_remeasure_plan(
     valuation,

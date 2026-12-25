@@ -76,7 +76,7 @@ async def get_vat_eskd_file(ctx: OperationContext, params: Mapping[str, Any]) ->
     try:
       known = await repository.readable_fiscal_period(ctx.company_id, fiscal_period_id)
     except Exception as error:
-      ctx.log.error("report period lookup failed", error=str(error), periodId=fiscal_period_id)
+      ctx.log.error("report period lookup failed", error=str(error), periodId=fiscal_period_id)  # noqa: TRY400 - log.error, as the TS logged it
       return OperationOutcome(ok=False, code="REPORT_GENERATION_FAILED")
     if known is None:
       return OperationOutcome(ok=False, code="FISCAL_PERIOD_NOT_FOUND", details={"period_id": fiscal_period_id})
@@ -96,7 +96,7 @@ async def get_vat_eskd_file(ctx: OperationContext, params: Mapping[str, Any]) ->
         message_en=str(error),
         remediation=getattr(error, "remediation", None),
       )
-    ctx.log.error("eSKD file generation failed", error=str(error), **params)
+    ctx.log.error("eSKD file generation failed", error=str(error), **params)  # noqa: TRY400 - log.error, as the TS logged it
     reason = get_error_message(error)
     return OperationOutcome(ok=False, code="VAT_REPORT_GENERATION_FAILED", details={} if reason is UNDEFINED else {"reason": reason})
   data = {

@@ -1,6 +1,5 @@
 """src/lib/reconciliation/__tests__/manual-reconciliation.test.ts. The fiscal period and the chart rows are real; reports'
-four readers (trial balance, AR ledger, supplier ledger, vacation liability) are replaced with the results the TS mocked, as the TS did
-(they are reports' PortStubs until reports lands)."""
+four readers (trial balance, AR ledger, supplier ledger, vacation liability) are replaced with the results the TS mocked, as the TS did."""
 
 import re
 from typing import Any
@@ -14,7 +13,7 @@ from api.reconciliation.manual_reconciliation import (
   load_balance_sheet_snapshot,
   load_specification_amounts,
 )
-from api.reports import ledgers
+from api.reports import ledgers, vacation_liability
 from api.reports import service as reports
 from api.tests.fixtures.pg import Seeded
 from api.tests.reconciliation.conftest import Recorder
@@ -82,7 +81,7 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Reports:
   monkeypatch.setattr(reports, "generate_trial_balance", r.trial_balance)
   monkeypatch.setattr(ledgers, "generate_ar_ledger", r.ar)
   monkeypatch.setattr(ledgers, "generate_supplier_ledger", r.ap)
-  monkeypatch.setattr(reports, "generate_vacation_liability", r.vacation)
+  monkeypatch.setattr(vacation_liability, "generate_vacation_liability", r.vacation)
   return r
 
 

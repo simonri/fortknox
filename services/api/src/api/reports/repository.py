@@ -22,6 +22,9 @@ class ReportRepository:
     row = await self.company_settings(company_id)
     return (row or {}).get("company_name") or ""
 
+  async def company(self, company_id: UUID | str) -> dict[str, Any] | None:
+    return await select_one(self.session, "SELECT name, org_number FROM companies WHERE id = CAST(:c AS uuid)", {"c": str(company_id)})
+
   async def fiscal_period(self, company_id: UUID | str, period_id: str) -> dict[str, Any] | None:
     """The period, or None when the company has none by that id (an id that is no uuid included)."""
     if not is_uuid(period_id):
@@ -43,6 +46,20 @@ class ReportRepository:
       self.session,
       "SELECT id, name FROM customers WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
       {"id": customer_id, "c": str(company_id)},
+    )
+
+  async def supplier(self, company_id: UUID | str, supplier_id: str) -> dict[str, Any] | None:
+    return await select_one(
+      self.session,
+      "SELECT id, name FROM suppliers WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+      {"id": supplier_id, "c": str(company_id)},
+    )
+
+  async def account(self, company_id: UUID | str, account_number: str) -> dict[str, Any] | None:
+    return await select_one(
+      self.session,
+      "SELECT account_number, account_name FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid) AND account_number = :a",
+      {"c": str(company_id), "a": account_number},
     )
 
   async def member_role(self, company_id: UUID | str, user_id: UUID | str) -> str | None:

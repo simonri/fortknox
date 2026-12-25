@@ -1,9 +1,10 @@
-"""Ports of src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts and the leverantörsreskontra's rows of
+"""Ports of src/app/api/reports/supplier-ledger/{pdf,supplier/[supplierId]/invoices}/__tests__/route.test.ts and the leverantörsreskontra's rows of
 src/app/api/reports/__tests__/ledger-as-of-doors.test.ts, over real supplier invoices."""
 
 from io import BytesIO
 from typing import Any
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -181,3 +182,109 @@ class TestSupplierLedgerFiles:
   async def test_answers_500_when_the_ledger_fails(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch, door: str) -> None:
     monkeypatch.setattr(ledgers, "generate_supplier_ledger", AsyncMock(side_effect=RuntimeError("boom")))
     assert (await client.get(f"{LEDGER}/{door}", params={"as_of_date": "2026-06-30"})).status_code == 500
+
+
+def drill(supplier_id: str) -> str:
+  return f"{LEDGER}/supplier/{supplier_id}/invoices"
+
+
+class TestSupplierInvoices:
+  async def test_returns_401_when_not_authenticated(self, anonymous: httpx.AsyncClient) -> None:
+    assert (await anonymous.get(drill(str(uuid4())))).status_code == 401
+
+  async def test_returns_404_when_the_supplier_is_unknown(self, client: httpx.AsyncClient, books: Books) -> None:
+    for unknown in (str(uuid4()), "sup-1"):
+      res = await client.get(drill(unknown))
+      assert (res.status_code, res.json()) == (404, {"error": "Leverantör saknas"})
+
+  async def test_returns_supplier_invoices_with_their_verifikat(self, client: httpx.AsyncClient, books: Books) -> None:
+    made = Suppliers(books)
+    supplier = await made.supplier("Office Supply AB")
+    entry = await books.verifikat(
+      "2026-05-10", ("6110", 2500, 0), ("2440", 0, 2500), description="Leverantörsfaktura INV-7", voucher_series="B", voucher_number=33
+    )
+    booked = await made.invoice(supplier, 2500, "2026-06-10", invoice_date="2026-05-10", supplier_invoice_number="INV-7", registration_journal_entry_id=entry)
+    unbooked = await made.invoice(supplier, 100, invoice_date="2026-05-11", supplier_invoice_number="INV-8", paid_amount=20, remaining_amount=80)
+    await made.invoice(await made.supplier("Annan AB"), 9)
+    res = await client.get(drill(supplier))
+    assert res.status_code == 200
+    common = {"debit": 0, "currency": "SEK"}
+    assert res.json()["data"] == {
+      "supplier_id": supplier,
+      "supplier_name": "Office Supply AB",
+      "lines": [
+        {
+          **common,
+          "journal_entry_id": entry,
+          "voucher_number": 33,
+          "voucher_series": "B",
+          "date": "2026-05-10",
+          "description": "Leverantörsfaktura INV-7",
+          "credit": 2500,
+          "supplier_invoice_id": booked,
+          "supplier_invoice_number": "INV-7",
+          "remaining": 2500,
+          "remaining_sek": 2500,
+          "paid_amount": 0,
+          "due_date": "2026-06-10",
+        },
+        {
+          **common,
+          "journal_entry_id": "",
+          "voucher_number": 0,
+          "voucher_series": "A",
+          "date": "2026-05-11",
+          "description": "Leverantörsfaktura INV-8",
+          "credit": 80,
+          "supplier_invoice_id": unbooked,
+          "supplier_invoice_number": "INV-8",
+          "remaining": 80,
+          "remaining_sek": 80,
+          "paid_amount": 20,
+          "due_date": "2026-06-01",
+        },
+      ],
+      "unconverted_fx_count": 0,
+      "next_cursor": None,
+    }
+
+  async def test_never_reports_a_foreign_amount_as_sek_when_the_exchange_rate_is_missing(self, client: httpx.AsyncClient, books: Books) -> None:
+    made = Suppliers(books)
+    supplier = await made.supplier("Euro Supply GmbH")
+    await made.invoice(supplier, 1000, currency="EUR")
+    data = (await client.get(drill(supplier))).json()["data"]
+    [line] = data["lines"]
+    assert (line["credit"], line["remaining"], line["currency"], line["remaining_sek"]) == (0, 1000, "EUR", None)
+    assert data["unconverted_fx_count"] == 1
+
+  async def test_lets_the_consumer_tell_an_unconverted_row_from_a_converted_one(self, client: httpx.AsyncClient, books: Books) -> None:
+    """The TS's third row, an approved invoice with nothing remaining, is refused by the population here as there: only the RPC's
+    JS stand-in listed it."""
+    made = Suppliers(books)
+    supplier = await made.supplier("Euro Supply GmbH")
+    await made.invoice(supplier, 1000, currency="EUR", invoice_date="2026-05-10")
+    await made.invoice(supplier, 100, currency="EUR", exchange_rate="11.5", invoice_date="2026-05-11")
+    data = (await client.get(drill(supplier))).json()["data"]
+    assert [(line["remaining_sek"], line["credit"]) for line in data["lines"]] == [(None, 0), (1150, 1150)]
+    assert data["unconverted_fx_count"] == 1
+
+  async def test_lists_every_open_invoice_in_invoice_date_order_and_counts_fx_rows_over_the_full_set(self, client: httpx.AsyncClient, books: Books) -> None:
+    made = Suppliers(books)
+    supplier = await made.supplier("Volym AB")
+    first = await made.invoice(supplier, 100, invoice_date="2026-05-10")
+    await books.session.execute(
+      text("""
+        INSERT INTO supplier_invoices (company_id, user_id, supplier_id, supplier_invoice_number, arrival_number, invoice_date, due_date, status,
+          currency, subtotal, vat_amount, total, paid_amount, remaining_amount)
+        SELECT company_id, user_id, supplier_id, 'V' || i, 1000 + i, invoice_date, due_date, status, currency, 100, 0, 100, 0, 100
+        FROM supplier_invoices, generate_series(1, 1000) i WHERE id = CAST(:id AS uuid)
+      """),
+      {"id": first},
+    )
+    earliest = await made.invoice(supplier, 100, currency="EUR", invoice_date="2026-05-01")
+    data = (await client.get(drill(supplier))).json()["data"]
+    assert len(data["lines"]) == 1002
+    assert data["lines"][0]["supplier_invoice_id"] == earliest
+    ids = [line["supplier_invoice_id"] for line in data["lines"][1:]]
+    assert ids == sorted(ids)
+    assert (data["unconverted_fx_count"], data["next_cursor"]) == (1, None)

@@ -1,5 +1,5 @@
-"""The huvudbok (port of src/lib/reports/general-ledger.ts): the full ledger, and the overview the view opens with. One account's
-pages and the arranged page come with reports.api.02 and reports.api.05."""
+"""The huvudbok (port of src/lib/reports/general-ledger.ts): the full ledger, the overview the view opens with and one account's lines
+a page at a time. The arranged page comes with reports.api.05."""
 
 import json
 from collections import defaultdict
@@ -284,3 +284,88 @@ async def _ledger_lines(
     return list((await session.execute(_LINES, params)).mappings())
   except DBAPIError as error:
     raise db_error(error, "get_general_ledger_lines failed") from error
+
+
+_PAST_EVERY_LINE = "ffffffff-ffff-ffff-ffff-ffffffffffff"
+
+type LedgerPosition = tuple[str, int, str | None]
+"""(entry_date, voucher_number, line id) of the last line read; without the line id, the whole of that voucher number."""
+
+
+def _account_lines(condition: str) -> str:
+  return f"""
+  FROM public.journal_entries e
+  JOIN public.journal_entry_lines l ON l.journal_entry_id = e.id
+  WHERE e.company_id = CAST(:company_id AS uuid)
+    AND {_MEMBER}
+    AND e.fiscal_period_id = CAST(:fiscal_period_id AS uuid)
+    AND e.status IN ('posted', 'reversed')
+    AND (CAST(:exclude_entry_id AS uuid) IS NULL OR e.id <> CAST(:exclude_entry_id AS uuid))
+    AND l.account_number = :account_number
+    AND (CAST(:dimensions AS jsonb) IS NULL OR l.dimensions @> CAST(:dimensions AS jsonb))
+    AND {condition}
+"""
+
+
+_AFTER = "(CAST(:after_date AS date), CAST(:after_voucher AS integer), CAST(:after_line_id AS uuid))"
+_BEFORE_PAGE = text(f"""
+  SELECT coalesce(sum(l.debit_amount), 0) AS debit, coalesce(sum(l.credit_amount), 0) AS credit
+  {
+  _account_lines(f"""CASE WHEN CAST(:after_date AS date) IS NOT NULL THEN (e.entry_date, e.voucher_number, l.id) <= {_AFTER}
+                           ELSE e.entry_date < CAST(:from_date AS date) END""")
+}
+""")
+_PAGE = text(f"""
+  SELECT l.id AS line_id, l.account_number, l.debit_amount, l.credit_amount, l.dimensions, e.id AS journal_entry_id, e.entry_date,
+         e.voucher_series, e.voucher_number, e.description, e.source_type
+  {_account_lines(f"{_IN_WINDOW.format(t='e')} AND (CAST(:after_date AS date) IS NULL OR (e.entry_date, e.voucher_number, l.id) > {_AFTER})")}
+  ORDER BY e.entry_date, e.voucher_number, l.id
+  LIMIT :limit
+""")
+
+
+def _page_line(line: Mapping[str, Any]) -> dict[str, Any]:
+  ids = {key: str(line[key]) for key in ("line_id", "journal_entry_id")}
+  return {**line, **ids, "entry_date": line["entry_date"].isoformat()}
+
+
+async def get_general_ledger_account_page(
+  session: AsyncSession,
+  company_id: UUID | str,
+  fiscal_period_id: UUID | str,
+  account_number: str,
+  *,
+  limit: int,
+  from_date: str | None = None,
+  to_date: str | None = None,
+  exclude_entry_id: UUID | str | None = None,
+  dimensions: Mapping[str, str] | None = None,
+  after: LedgerPosition | None = None,
+) -> dict[str, Any]:
+  """The get_general_ledger_account_page RPC: {before_debit, before_credit, lines}, one account's lines in report order (entry
+  date, voucher number, line) after the position `after`, at most `limit` (1 to 5000), and what the account moved in the period
+  before the page, before `from_date` included. The RPC walks a built company's summaries to the same answer."""
+  after_date, after_voucher, after_line = after or (None, None, None)
+  params = {
+    "company_id": str(company_id),
+    "fiscal_period_id": str(fiscal_period_id),
+    "account_number": account_number,
+    "from_date": date.fromisoformat(from_date) if from_date else None,
+    "to_date": date.fromisoformat(to_date) if to_date else None,
+    "exclude_entry_id": str(exclude_entry_id) if exclude_entry_id else None,
+    "dimensions": json.dumps(dimensions) if dimensions else None,
+    "after_date": date.fromisoformat(after_date) if after_date else None,
+    "after_voucher": after_voucher,
+    "after_line_id": (after_line or _PAST_EVERY_LINE) if after_date else None,
+    "limit": min(max(limit, 1), 5000),
+  }
+  try:
+    before = (await session.execute(_BEFORE_PAGE, params)).mappings().one()
+    lines = (await session.execute(_PAGE, params)).mappings()
+    return {
+      "before_debit": before["debit"],
+      "before_credit": before["credit"],
+      "lines": [_page_line(line) for line in lines],
+    }
+  except DBAPIError as error:
+    raise db_error(error, "get_general_ledger_account_page failed") from error

@@ -45,9 +45,13 @@ from api.reports import archive_endpoints as report_archive_endpoints  # noqa: F
 from api.reports import balance_endpoints as report_balance_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import dimension_pnl_endpoints as report_dimension_pnl_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import filing_endpoints as report_filing_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import rc_basis_fix_endpoints as report_rc_basis_fix_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import register_endpoints as report_register_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import result_endpoints as report_result_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import supplier_ledger_endpoints as report_supplier_ledger_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import systemdokumentation_endpoints as report_systemdokumentation_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import trial_balance_endpoints as report_trial_balance_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import vacation_liability_endpoints as report_vacation_liability_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import vat_endpoints as report_vat_endpoints  # noqa: F401 - registers on the reports router
 from api.reports.endpoints import router as reports_router
 from api.salary.endpoints import router as salary_router

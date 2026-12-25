@@ -1,0 +1,122 @@
+{#- The systemdokumentation (port of src/lib/reports/systemdokumentation-pdf-template.tsx). -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "100pt 40pt 54pt 40pt" %}
+{% block style %}
+html { color: #1a1a1a; font-size: 8.5pt; }
+@page { @top-left { content: element(header); width: 100%; vertical-align: top; padding-top: 36pt; } @bottom-left { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 22pt; } }
+.footer { position: running(footer); display: flex; justify-content: space-between; padding-top: 5pt; border-top: 0.5pt solid #d4d4d4; font-size: 7.5pt; color: #888; }
+.pages::after { content: "Sida " counter(page) " av " counter(pages); }
+.header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 10pt; border-bottom: 1pt solid #d4d4d4; }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 3pt; }
+.subtitle { font-size: 9.5pt; color: #333; margin-bottom: 2pt; }
+.legal { font-size: 8pt; color: #666; }
+.company { text-align: right; }
+.company-name { font-size: 10pt; font-weight: 700; margin-bottom: 2pt; }
+.company-meta { color: #666; }
+.meta { display: flex; flex-wrap: wrap; margin-bottom: 8pt; }
+.meta div { width: 25%; box-sizing: border-box; padding-right: 10pt; margin-bottom: 4pt; font-size: 9pt; }
+.meta span { display: block; font-size: 7pt; color: #666; text-transform: uppercase; letter-spacing: 0.4pt; }
+h2 { font-size: 10.5pt; font-weight: 700; margin: 12pt 0 4pt; padding-bottom: 3pt; border-bottom: 0.5pt solid #888; page-break-after: avoid; }
+h3 { font-size: 8.5pt; font-weight: 700; margin: 4pt 0 1pt; page-break-after: avoid; }
+p { margin: 0 0 4pt; line-height: 1.35; }
+.note { font-size: 8pt; color: #666; }
+h2 + .note { page-break-after: avoid; }
+table { table-layout: fixed; }
+th { font-size: 7pt; font-weight: 400; color: #666; text-transform: uppercase; letter-spacing: 0.3pt; padding: 2.5pt 6pt 2.5pt 0; border-bottom: 0.5pt solid #888; }
+td { font-size: 8pt; padding: 2.5pt 6pt 2.5pt 0; border-bottom: 0.5pt solid #ececec; overflow-wrap: anywhere; }
+tr { page-break-inside: avoid; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding-left: 10pt; text-indent: -10pt; margin-bottom: 2pt; line-height: 1.35; page-break-inside: avoid; }
+li::before { content: "-"; display: inline-block; width: 10pt; text-indent: 0; }
+.muted { color: #666; }
+{% endblock %}
+{% macro section(title, note) %}<h2>{{ title }}</h2>{% if note %}<p class="note">{{ note }}</p>{% endif %}{% endmacro %}
+{% macro head(columns) %}<colgroup>{% for _, width in columns %}<col style="width: {{ width }}pt">{% endfor %}</colgroup><thead><tr>{% for label, _ in columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>{% endmacro %}
+{% macro bullets(lines) %}<ul>{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>{% endmacro %}
+{% block body %}
+{% set system, period, kontoplan, serier, las, arkiv = report.system, report.period, report.kontoplan, report.verifikationsserier, report.rattelse_och_las, report.arkivering %}
+<div class="header">
+  <div>
+    <div class="title">Systemdokumentation</div>
+    <div class="subtitle">{{ period.name }} ({{ period.start }} till {{ period.end }})</div>
+    <div class="legal">BFL 5 kap. 11 § och BFNAR 2013:2 kap. 9 · Genererad ur företagets inställningar i {{ system.name }}</div>
+  </div>
+  <div class="company">
+    {% if company.name %}<div class="company-name">{{ company.name }}</div>{% endif %}
+    {% if company.org_number %}<div class="company-meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %} · Systemdokumentation {{ period.name }}</span><span class="pages">Genererad {{ generated }} · </span></div>
+<div class="meta">{% for label, value in meta %}<div><span>{{ label }}</span>{{ value }}</div>{% endfor %}</div>
+
+{{ section("1. Bokföringssystemet", "BFNAR 2013:2 punkt 9.2 och 9.5: systemets uppbyggnad och organisation.") }}
+<p>Bokföringen förs i {{ system.name }} ({{ system.url }}), ett webbaserat bokföringsprogram med dubbel bokföring enligt bokföringslagen. {% if system.hosted %}Programmet drivs som molntjänst av leverantören.{% else %}Programmet drivs i egen regi; var databasen finns och vem som ansvarar för drift och säkerhetskopiering anges i företagets egen dokumentation.{% endif %} Bokföringslagens krav på balans, varaktighet, löpande verifikationsnummer och periodlåsning upprätthålls av databasen själv, inte enbart av programkoden. Programversionen anges ovan; varje ny version registreras med datum i behandlingshistoriken. Kontoplan, inställningar, behörigheter och integrationer beskrivs som de är vid framtagningen; hur de såg ut tidigare under räkenskapsåret, och varje ändring med datum och utförare, framgår av behandlingshistoriken för året.</p>
+<p>Kedjan från affärshändelse till bokslut: en affärshändelse ger en verifikation med underlag; verifikationen bokförs som journalpost i registreringsordning (grundbokföring) och konteras på kontoplanens konton i systematisk ordning (huvudbokföring); ur huvudboken tas saldobalans, resultat- och balansräkning, momsdeklaration och bokslut. Varje led kan följas åt båda hållen: en rapportpost leder till sina konteringsrader, verifikationen och underlaget, och ett underlag leder till sin verifikation.</p>
+
+{{ section("2. Kontoplan", "BFNAR 2013:2 punkt 9.2 a och 9.3. " ~ kontoplan.standard ~ ", " ~ kontoplan.accounts | length ~ " aktiva konton. Hela kontoplanen med SRU-koder följer i bilaga A.") }}
+<table>{{ head([("Klass", 60), ("Innehåll", 300), ("Antal konton", 80)]) }}
+  {% for row in classes %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+</table>
+<p style="margin-top: 4pt">{{ kontoplan.sie_import_regler }}</p>
+
+{{ section("3. Samlingsplan: delsystem", "BFNAR 2013:2 punkt 9.2 c, 9.4 och 9.11: vilka delsystem som matar bokföringen och hur de konterar.") }}
+<table>{{ head([("Delsystem", 130), ("Beskrivning", 230), ("Kontering", 150)]) }}
+  {% for d in report.delsystem if d.active %}<tr><td>{{ d.label }}</td><td>{{ d.description }}</td><td>{{ d.kontering }}</td></tr>{% endfor %}
+</table>
+{% set unused = report.delsystem | rejectattr("active") | map(attribute="label") | list %}
+{% if unused %}<p class="note" style="margin-top: 4pt">Finns i programmet men används inte av företaget: {{ unused | join(", ") }}.</p>{% endif %}
+
+{{ section("4. Verifikationsserier", "BFNAR 2013:2 punkt 9.6: serier, vad de omfattar och nummer tilldelade under räkenskapsåret.") }}
+<table>{{ head([("Serie", 50), ("Namn", 160), ("Verifikattyper", 300)]) }}
+  {% for letter, label, types in series %}<tr><td>{{ letter }}</td><td>{{ label }}</td><td>{{ types | join(", ") }}</td></tr>{% endfor %}
+</table>
+{% if serier.cash_account_overrides %}
+<h3>Egen serie per bankkonto</h3>
+<ul>{% for o in serier.cash_account_overrides %}<li>{{ o.account_name }} ({{ o.ledger_account }}): serie {{ o.series }} {{ o.series_label }}</li>{% endfor %}</ul>
+{% endif %}
+<h3>Nummer tilldelade under räkenskapsåret</h3>
+{% if serier.sequences %}<ul>{% for q in serier.sequences %}<li>Serie {{ q.series }} {{ q.series_label }}: {{ q.series }}1 till {{ q.series }}{{ q.last_number }}</li>{% endfor %}</ul>
+{% else %}<p class="note">Inga verifikationsnummer har tilldelats ännu.</p>{% endif %}
+<h3>Så avgörs serien</h3>
+<ul>{% for step in serier.ordning %}<li>{{ loop.index }}. {{ step }}</li>{% endfor %}</ul>
+<h3>Undantag</h3>
+{{ bullets(serier.undantag) }}
+
+{{ section("5. Behandlingsregler", "BFNAR 2013:2 punkt 9.9 och 9.16: regler programmet tillämpar på egen hand. Ändringar registreras med datum i behandlingshistoriken.") }}
+{% for rule in report.behandlingsregler %}<h3>{{ rule.rubrik }}</h3><p>{{ rule.text }}</p>{% endfor %}
+
+{{ section("6. Rättelser och låsning", "BFL 5 kap. 5 §. Låsdatum: " ~ (las.lock_date or "inget") ~ (", flyttas automatiskt " ~ las.auto_lock_period_days ~ " dagar efter varje kalendermånads slut" if las.auto_lock_period_days is not none else "") ~ ".") }}
+{{ bullets(las.rules) }}
+
+{{ section("7. Behörigheter och åtkomst", "Läget vid framtagningen; tilldelningar och återkallelser under året finns i behandlingshistoriken. All data är knuten till företaget och varje databasfråga avgränsas till det. " ~ ("Inloggning kräver en andra faktor (engångskod eller BankID)." if report.behorigheter.mfa_required else "Ingen andra faktor krävs vid inloggning i denna installation.")) }}
+<table>{{ head([("Användare", 260), ("Roll", 120), ("Sedan", 100)]) }}
+  {% for row in members %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+</table>
+<h3>API-nycklar och AI-assistenter</h3>
+{% if api_keys %}
+<p class="note">Aktiva nycklar knutna till detta företag och hållna av dess medlemmar. Åtgärder via nyckel loggas i behandlingshistoriken med nyckeln som utförare.</p>
+<table>{{ head([("Namn", 140), ("Innehavare", 130), ("Behörigheter", 170), ("Tak utan granskning", 70)]) }}
+  {% for k in api_keys %}<tr><td>{{ k.name }} <span class="muted">{{ k.key_prefix }}</span></td><td>{{ k.owner_label }}</td><td>{{ k.scopes | join(", ") or "Endast läsning" }}</td><td>{{ k.limit }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="note">Inga aktiva API-nycklar.</p>{% endif %}
+
+{{ section("8. Integrationer", "Anslutna vid framtagningen. System som lämnar eller tar emot uppgifter. Underbiträden och behandlingsplatser framgår av integritetspolicyn.") }}
+<table>{{ head([("Integration", 190), ("Beskrivning", 320)]) }}
+  {% for i in report.integrationer if i.active %}<tr><td>{{ i.label }}</td><td>{{ i.description }}</td></tr>{% endfor %}
+</table>
+
+{{ section("9. Arkivering och behandlingshistorik", "BFNAR 2013:2 punkt 8.2, 8.3, 9.12, 9.15 och 9.16.") }}
+{{ bullets([
+  "Bevarandetid: " ~ arkiv.lagringsregel ~ " (7 kap. 2 § BFL).",
+  "Lagring: " ~ arkiv.lagringsplats ~ ", " ~ arkiv.format ~ ". Integritetskontroll: " ~ arkiv.integritetskontroll ~ ".",
+  "Egen kopia: Importera/Exportera > Exportera > Komplett arkiv ger SIE-filer, rapporter, underlag, register, behandlingshistorik och denna dokumentation som ZIP; förvaras åtskild från originalet.",
+  "Utskrift: rapporter tas ut som PDF eller Excel, verifikationer visas på skärm och underlag laddas ner som originalfiler.",
+  arkiv.behandlingshistorik,
+  "Företagets arkivplan (var räkenskapsinformationen förvaras, egna rutiner, ansvariga) upprättas av företaget; mall finns under Hjälp.",
+]) }}
+
+{{ section("Bilaga A. Kontoplan", kontoplan.standard ~ ". Aktiva konton med SRU-kod.") }}
+<table>{{ head([("Konto", 60), ("Namn", 330), ("SRU", 60)]) }}
+  {% for a in kontoplan.accounts %}<tr><td>{{ a.account_number }}</td><td>{{ a.account_name }}</td><td>{{ a.sru_code or "" }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

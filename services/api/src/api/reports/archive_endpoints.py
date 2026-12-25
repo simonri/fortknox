@@ -59,7 +59,7 @@ async def get_behandlingshistorik(request: Request, ctx: RouteContext) -> Respon
     except DateRangeError as error:
       return plain_error(str(error), 400)
   try:
-    await _record_release()
+    await record_running_release()
     report = await behandlingshistorik.generate_behandlingshistorik(
       ctx.session,
       ctx.company_id,
@@ -160,7 +160,7 @@ async def get_full_archive(request: Request, ctx: RouteContext) -> Response:
   return file_response(streamed_body(archive, hooks), filename=filename, content_type="application/zip", cache_control=NO_STORE)
 
 
-async def _record_release() -> None:
+async def record_running_release() -> None:
   """Date the running build in app_releases (p. 9.16: program versions); a no-op once recorded."""
   try:
     await reports.record_app_release(reports.current_app_version())

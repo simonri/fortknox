@@ -4,6 +4,7 @@ pg_temp functions, created on first use in the test's session."""
 
 import json
 import re
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -28,14 +29,19 @@ _FUNCTIONS = (
 
 
 async def _create(session: AsyncSession) -> None:
-  if (await session.execute(text("SELECT to_regproc('pg_temp.year_end_chain_entry_ids') IS NOT NULL"))).scalar_one():
+  await create_accounted_sql(session, _FUNCTIONS)
+
+
+async def create_accounted_sql(session: AsyncSession, names: Sequence[str]) -> None:
+  """These functions of Accounted's schema as pg_temp functions calling each other, unless the last one is there already."""
+  if (await session.execute(text("SELECT to_regproc(:name) IS NOT NULL"), {"name": f"pg_temp.{names[-1]}"})).scalar_one():
     return
   schema = _SCHEMA.read_text()
   connection = await session.connection()
-  for name in _FUNCTIONS:
+  for name in names:
     found = re.search(rf"CREATE FUNCTION public\.{name}\(.*?\$\$;", schema, re.S)
     assert found is not None, name
-    statement = re.sub(rf"\bpublic\.({'|'.join(_FUNCTIONS)})\(", r"pg_temp.\1(", found[0])
+    statement = re.sub(rf"\bpublic\.({'|'.join(names)})\(", r"pg_temp.\1(", found[0])
     await connection.exec_driver_sql(statement)
 
 

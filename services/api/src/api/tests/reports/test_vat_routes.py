@@ -62,9 +62,7 @@ class TestVatDeclaration:
     for year in ("1999", "2101", "x"):
       assert code(await client.get(VAT, params={**Q3, "year": year})) == (400, "VAT_REPORT_INVALID_YEAR")
 
-  async def test_returns_400_for_out_of_range_periods_per_period_type(
-    self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_returns_400_for_out_of_range_periods_per_period_type(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     calculate = replace(monkeypatch, vat_declaration, "calculate_vat_declaration", {})
     for period_type, period, allowed in (("monthly", "13", "1-12"), ("quarterly", "5", "1-4"), ("yearly", "2", "1"), ("monthly", "0", "1-12")):
       res = await client.get(VAT, params={"periodType": period_type, "year": "2026", "period": period})
@@ -114,9 +112,7 @@ class TestVatDeclaration:
     assert data["rcInputAccountTotals"]["2645"] == {"debit": 0, "credit": 0}
 
   @pytest.mark.needs_stub("api.reports.vat_declaration_checks.run_vat_declaration_checks")
-  async def test_the_response_alone_gives_the_client_its_checks(
-    self, client: httpx.AsyncClient, q3: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_the_response_alone_gives_the_client_its_checks(self, client: httpx.AsyncClient, q3: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     """The checks of the three TS cases above."""
     from api.reports.vat_declaration_checks import run_vat_declaration_checks
 
@@ -161,9 +157,7 @@ class TestEskd:
     await books.session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": books.company_id})
     assert code(await client.get(self.URL, params=Q3)) == (404, "VAT_ESKD_SETTINGS_MISSING")
 
-  async def test_returns_400_when_the_org_number_is_missing_or_invalid(
-    self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_returns_400_when_the_org_number_is_missing_or_invalid(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     calculate = replace(monkeypatch, vat_declaration, "calculate_vat_declaration", {})
     await books.session.execute(text("UPDATE companies SET org_number = NULL WHERE id = :c"), {"c": books.company_id})
     for org_number in (None, "12345"):
@@ -253,9 +247,7 @@ class TestMarkFiling:
   async def test_maps_a_store_refusal_to_its_structured_error(self, client: httpx.AsyncClient, books: Books) -> None:
     assert code(await client.post(FILINGS, json={**FILED, "filed_on": "2099-01-01"})) == (400, "VAT_FILING_DATE_IN_FUTURE")
 
-  async def test_answers_409_when_the_store_loses_a_concurrent_update(
-    self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_answers_409_when_the_store_loses_a_concurrent_update(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, filing_record_store, "mark_vat_period_filed", {"ok": False, "code": "CONFLICT"})
     assert code(await client.post(FILINGS, json=FILED)) == (409, "CONFLICT")
 
@@ -293,9 +285,7 @@ class TestUnmarkFiling:
   async def test_returns_404_when_the_period_has_no_filing_record(self, client: httpx.AsyncClient, books: Books) -> None:
     assert code(await client.delete(FILINGS, params=Q2)) == (404, "VAT_FILING_NOT_FOUND")
 
-  async def test_returns_409_for_a_skatteverket_confirmed_period(
-    self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_returns_409_for_a_skatteverket_confirmed_period(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, filing_record_store, "unmark_vat_period_filed", {"ok": False, "code": "VAT_FILING_CONFIRMED_BY_SKATTEVERKET"})
     assert code(await client.delete(FILINGS, params=Q2)) == (409, "VAT_FILING_CONFIRMED_BY_SKATTEVERKET")
 
@@ -343,9 +333,7 @@ class TestRcBasisGaps:
     # No country signal: the picker starts empty, never on EU.
     assert gap["supplierDefault"] is None
 
-  async def test_forwards_fiscal_period_id_for_yearly_declarations(
-    self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_forwards_fiscal_period_id_for_yearly_declarations(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     find = replace(monkeypatch, rc_basis_gaps, "find_rc_basis_gaps", [])
     res = await client.get(GAPS, params={"periodType": "yearly", "year": "2026", "period": "1", "fiscal_period_id": "fp-1"})
     assert (res.status_code, res.json()) == (200, {"data": {"gaps": []}})
@@ -372,8 +360,6 @@ class TestRcBasisGaps:
     res = await client.get(GAPS, params=self.PERIOD)
     assert res.json() == {"data": {"gaps": [{"entryId": "entry-1", "rcOutputAccount": "2614", "supplierDefault": None}]}}
 
-  async def test_maps_a_lib_failure_to_the_generation_failed_envelope(
-    self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_maps_a_lib_failure_to_the_generation_failed_envelope(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, rc_basis_gaps, "find_rc_basis_gaps", RuntimeError("boom"))
     assert code(await client.get(GAPS, params=self.PERIOD)) == (500, "VAT_REPORT_GENERATION_FAILED")

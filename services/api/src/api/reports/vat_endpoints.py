@@ -186,9 +186,7 @@ async def get_rc_basis_gaps(request: Request, ctx: RouteContext) -> Response:
     return refused(ctx, "VAT_REPORT_INVALID_PERIOD", details={"year": year_text, "period": number_text})
   asked = VatPeriodAsked(period_type, year, number, search_param(request, "fiscal_period_id"))
   try:
-    found = await rc_basis_gaps.find_rc_basis_gaps(
-      ctx.session, ctx.company_id, asked.type, year, number, fiscal_period_id=asked.fiscal_period_id
-    )
+    found = await rc_basis_gaps.find_rc_basis_gaps(ctx.session, ctx.company_id, asked.type, year, number, fiscal_period_id=asked.fiscal_period_id)
     return data_response({"gaps": [{**gap, "supplierDefault": default} for gap, default in zip(found, await _pickers(ctx, found), strict=True)]})
   except Exception as error:
     return _failed(ctx, "rc-basis-gaps detection failed", error, asked)
