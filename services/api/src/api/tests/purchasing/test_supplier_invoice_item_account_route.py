@@ -43,7 +43,7 @@ async def test_replaces_an_exact_line_one_for_one() -> None:
 
 async def test_splits_an_aggregate_line_so_the_old_account_keeps_the_rest() -> None:
   plan = plan_account_move(
-    [{"id": "l1", "account_number": "6580", "debit_amount": 30548, "credit_amount": 0, "line_description": "RosholmDell"}],
+    [{"id": "l1", "account_number": "6580", "debit_amount": 30548, "credit_amount": 0, "line_description": "Nordljus"}],
     "6580",
     "6550",
     43640,
@@ -52,7 +52,7 @@ async def test_splits_an_aggregate_line_so_the_old_account_keeps_the_rest() -> N
   assert plan == {
     "strike": ["l1"],
     "add": [
-      {"account_number": "6580", "debit_amount": 0, "credit_amount": 13092, "line_description": "RosholmDell"},
+      {"account_number": "6580", "debit_amount": 0, "credit_amount": 13092, "line_description": "Nordljus"},
       {"account_number": "6550", "debit_amount": 43640, "credit_amount": 0, "line_description": "Juridiskt biträde"},
     ],
   }

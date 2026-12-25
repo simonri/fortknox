@@ -8,7 +8,6 @@ number is made up.
 import copy
 from typing import Any
 
-import pytest
 from api.documents.bank_match.facts import bank_match_facts
 from api.documents.inbox_item_actions import merge_inbox_item_fields
 from api.documents.person_corrections import keep_person_corrections
@@ -136,8 +135,6 @@ class TestAPersonWhoTypesTheAmountDueOnADocumentWithAPrepaidDeduction:
 
 
 class TestTheExtractionSchemas:
-  # ExtractionSchema's prepaidAmount arrives with the head extract-invoice-fields.ts, which purchasing.delta.08 ports.
-  @pytest.mark.needs_stub("api.supplier_invoices.extract_invoice_fields.parse_extraction_schema (purchasing.delta.08)")
   def test_carry_prepaid_amount_for_the_model_and_an_agent_and_still_take_a_reading_without_it(self) -> None:
     assert parse_extraction_schema(applied_balance_receipt())["totals"]["prepaidAmount"] == 7.75
     assert parse_agent_extraction_schema(applied_balance_receipt())["totals"]["prepaidAmount"] == 7.75

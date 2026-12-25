@@ -14,24 +14,30 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.agent.inbox_bank_match import INBOX_BANK_MATCH_RULES
+from api.common.js_json import js_stringify, to_js_value
 from api.currency import riksbanken
 from api.documents import inkorg_pairs_read, repository
-from api.documents.bank_match.decide import BankMatchRules
 from api.documents.bank_match.refresh import (
   ITEMS_REFRESHED_PER_ARRIVAL,
   OPEN_ITEMS_SCANNED,
   RIVALS_READ,
   BankMatchRefreshDeps,
+  BankMatchRefreshRules,
   may_be_paid_by,
   refresh_inbox_bank_matches_for_transactions,
   refresh_inbox_item_bank_match,
 )
 from api.documents.inbox_bank_match import bank_match_check_key, bank_match_source_key
 from api.documents.reading import load as reading_load
+from api.documents.reading.resolve import AGENT_READING_CONFIDENCE
+from api.invoices.peppol_reading import peppol_reader
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
 from api.tests.banking.conftest import replica
 from api.tests.documents.conftest import insert_doc, row, rows, seed
+from api.tests.documents.reading_fixtures import fake_seller_country, peppol_invoice_json
 from api.tests.documents.test_inbox_bank_match import bank_row as proposal_bank_row
+from api.tests.documents.test_reading_load import insert_peppol
 from api.tests.fixtures.pg import Seeded, insert_cash_account
 from api.transactions.giro_counterparty import counterparty_giro_digits, giro_key
 from sqlalchemy import text
@@ -39,7 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-RULES = BankMatchRules(match_supplier_invoice=find_supplier_invoice_match, counterparty_giro_digits=counterparty_giro_digits, giro_key=giro_key)
+RULES = BankMatchRefreshRules(match_supplier_invoice=find_supplier_invoice_match, counterparty_giro_digits=counterparty_giro_digits, giro_key=giro_key)
 
 READ = {
   "supplier": {"name": "Kontorsbolaget AB"},
@@ -80,7 +86,7 @@ class Reader:
     self.fail_once = False
     self.calls: list[str] = []
 
-  async def __call__(self, _session: AsyncSession, _company_id: Any, target: dict[str, Any]) -> dict[str, Any]:
+  async def __call__(self, _session: AsyncSession, _company_id: Any, target: dict[str, Any], _peppol_reader: Any = None) -> dict[str, Any]:
     item_id = str(target["item"]["id"])
     self.calls.append(item_id)
     if self.fail_once:
@@ -725,6 +731,78 @@ class TestALatePaymentAndTheOtherOpenItems:
     # One read of the open queue, none of the others' proposals.
     assert sum(1 for sql in log if OPEN_QUEUE in sql and f"LIMIT {OPEN_ITEMS_SCANNED}" in sql) == 1
     assert not any(OTHERS_ASKED in sql for sql in log)
+
+
+def peppol_reading(*, due_date: str, total: int = 1250, reference: str | None = None) -> dict[str, Any]:
+  """An agent's reading of peppol_invoice_json() in place of the delivery's (gnubok_set_inbox_extracted_data marks it
+  with AGENT_READING_CONFIDENCE; without the marker the difference would be a person's correction, which outranks the
+  UBL): the UBL still says 1250 kr, OCR 1234567897, due 2026-10-31."""
+  extraction = json.loads(js_stringify(to_js_value(peppol_reader.to_extraction(peppol_reader.parse(peppol_invoice_json())))))
+  return {
+    **extraction,
+    "confidence": AGENT_READING_CONFIDENCE,
+    "invoice": {**extraction["invoice"], "dueDate": due_date, "paymentReference": reference},
+    "totals": {**extraction["totals"], "total": total},
+  }
+
+
+class TestAPeppolItemIsReadFromItsUbl:
+  """Not in the TS file, which mocks the reading: the bound rules carry the Peppol reader, so the archived UBL outranks
+  an agent's reading stored on the item, for the item checked and for the rivals it is weighed against. The real reading runs."""
+
+  @pytest.fixture(autouse=True)
+  def seller_country(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_seller_country(monkeypatch)
+
+  async def peppol_item(self, session: AsyncSession, seeded: Seeded, extracted: dict[str, Any]) -> str:
+    context = {"channel": "peppol", "peppol_provider": "qvalia", "peppol_document_id": "pd-1"}
+    item_id = await item(session, seeded, source="peppol", extracted_data=extracted, created_at=datetime(2026, 10, 2, 8, tzinfo=UTC))
+    await session.execute(
+      text("UPDATE invoice_inbox_items SET channel_context = CAST(:x AS jsonb) WHERE id = :i"), {"x": json.dumps(context), "i": UUID(item_id)}
+    )
+    await insert_peppol(session, seeded, provider_document_id="pd-1", inbox_item_id=UUID(item_id), ubl=peppol_invoice_json())
+    return item_id
+
+  async def test_the_match_uses_the_ubls_amount_and_ocr_not_an_agents_reading(self, session: AsyncSession, seeded: Seeded) -> None:
+    item_id = await self.peppol_item(session, seeded, peppol_reading(total=999, reference="4711000123", due_date="2026-09-30"))
+    paid = await bank_row(session, seeded, amount=-1250, date=date(2026, 10, 30), reference="1234567897")
+    stored = await bank_row(session, seeded, amount=-999, date=date(2026, 9, 30), reference="4711000123")
+    today = BankMatchRefreshDeps(today="2026-11-02")
+    # Without the reader the agent's reading names the other row.
+    assert await refresh_inbox_item_bank_match(session, seeded.company_id, item_id, RULES, today) == {
+      "status": "updated",
+      "decision": decision(stored, "rule_ocr_reference", "exakt"),
+    }
+    assert await refresh_inbox_item_bank_match(session, seeded.company_id, item_id, INBOX_BANK_MATCH_RULES, today) == {
+      "status": "updated",
+      "decision": decision(paid, "rule_ocr_reference", "exakt"),
+    }
+
+  async def test_a_peppol_rival_holds_the_row_by_its_ubls_due_date(self, session: AsyncSession, seeded: Seeded) -> None:
+    late = await item(session, seeded, extracted_data=peppol_reading(due_date="2026-09-30"))
+    # Its stored reading says August, later still; its UBL says 2026-10-31, and the row is then paid on time.
+    await self.peppol_item(session, seeded, peppol_reading(due_date="2026-08-31"))
+    seller = "Exempel Leverantör AB"
+    tx = await bank_row(session, seeded, date=date(2026, 10, 28), reference=None, description=seller, original_description=seller, merchant_name=seller)
+    today = BankMatchRefreshDeps(today="2026-10-29")
+    assert await refresh_inbox_item_bank_match(session, seeded.company_id, late, RULES, today) == {
+      "status": "updated",
+      "decision": decision(tx, "rule_amount_date", "trolig"),
+    }
+    assert await refresh_inbox_item_bank_match(session, seeded.company_id, late, INBOX_BANK_MATCH_RULES, today) == {"status": "updated", "decision": None}
+
+
+class TestInboxBankMatchRules:
+  async def test_binds_the_bank_feeds_own_matchers_not_copies(self) -> None:
+    assert (
+      BankMatchRefreshRules(
+        match_supplier_invoice=find_supplier_invoice_match,
+        counterparty_giro_digits=counterparty_giro_digits,
+        giro_key=giro_key,
+        peppol_reader=peppol_reader,
+      )
+      == INBOX_BANK_MATCH_RULES
+    )
 
 
 class TestMayBePaidBy:

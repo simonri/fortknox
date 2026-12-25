@@ -58,7 +58,7 @@ url,file,module,lines,status,notes
 /dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,15,done,apps/web/src/routes/_app/dimensions/index.tsx; delta b0b481b9d..f55bc8614: the page renders DimensionsManager alone (the manager owns the page chrome; its row is DimensionsManager.tsx in this chunk)
 /dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,19,done,apps/web/src/routes/_app/dimensions/tagging.tsx; delta b0b481b9d..f55bc8614: PageHeader parent Verifikationer (/bookkeeping)
 /e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,113,todo,
-/expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,2090,delta,delta b0b481b9d..f55bc8614: +333/-215; apps/web/src/routes/_app/expenses/index.tsx
+/expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,2090,done,apps/web/src/routes/_app/expenses/index.tsx at f55bc8614 (purchasing.delta.01); fetch('/api/...') via apiFetch; vitest -purchasing-web01-pages.test.tsx; also ported: the web copies lib/expenses/payer.ts and expense-payout-candidates.ts
 /extensions/[sector]/[extension],src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,integrations_core,118,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/$sector/$extension.tsx
 /extensions/[sector],src/app/(dashboard)/extensions/[sector]/page.tsx,integrations_core,6,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/$sector/index.tsx (redirect to /extensions)
 /extensions,src/app/(dashboard)/extensions/page.tsx,integrations_core,28,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/index.tsx
@@ -77,7 +77,7 @@ url,file,module,lines,status,notes
 /invoices/settlements,src/app/(dashboard)/invoices/settlements/page.tsx,invoicing,381,todo,
 /kassa,src/app/(dashboard)/kassa/page.tsx,webshops,398,todo,
 /kpi,src/app/(dashboard)/kpi/page.tsx,reports,314,todo,
-/mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,1159,delta,delta b0b481b9d..f55bc8614: +412/-70; apps/web/src/routes/_app/mileage.tsx
+/mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,1159,done,apps/web/src/routes/_app/mileage.tsx at f55bc8614 (purchasing.delta.01); the CSV export link fetches through openApiFile (bearer-token API on another origin); web copy lib/mileage/counter-accounts.ts; vitest -purchasing-web01-pages.test.tsx
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,85,todo,
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,838,done,delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx
 /,src/app/(dashboard)/page.tsx,workspace,260,todo,
@@ -137,10 +137,10 @@ url,file,module,lines,status,notes
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,
 /skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,todo,
 /skills,src/app/(dashboard)/skills/page.tsx,agent,21,todo,
-/supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1454,delta,delta b0b481b9d..f55bc8614: +842/-983; apps/web/src/routes/_app/supplier-invoices/$id.tsx
+/supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1454,done,apps/web/src/routes/_app/supplier-invoices/$id.tsx at f55bc8614 (purchasing.delta.01); vitest -purchasing-web02-pages.test.tsx
 /supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
-/supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,1185,delta,delta b0b481b9d..f55bc8614: +595/-356; apps/web/src/routes/_app/supplier-invoices/index.tsx
-/supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,589,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
+/supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,1185,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx (at f55bc8614, purchasing.delta.02)"
+/supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,589,done,"apps/web/src/routes/_app/supplier-invoices/payment-files.tsx (at f55bc8614, purchasing.delta.02)"
 /suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,525,done,apps/web/src/routes/_app/suppliers/$id.tsx
 /suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,296,done,apps/web/src/routes/_app/suppliers/index.tsx
 /transactions,src/app/(dashboard)/transactions/page.tsx,banking,5556,done,"at f55bc8614: apps/web/src/routes/_app/transactions.tsx; renders, lists an ignored row, and retries a failed load (apps/web/src/routes/_app/-transactions-route.test.tsx)"
@@ -155,8 +155,8 @@ url,file,module,lines,status,notes
 /subprocessors,src/app/(public)/subprocessors/page.tsx,workspace,63,todo,
 /terms/2026-10-22,src/app/(public)/terms/2026-10-22/page.tsx,workspace,347,todo,
 /terms,src/app/(public)/terms/page.tsx,workspace,598,todo,
-/attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,todo,
-/attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,todo,
+/attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/$token.tsx
+/attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/lista/$token.tsx
 /betala/[token],src/app/betala/[token]/page.tsx,banking,48,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx
 /companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
@@ -183,8 +183,8 @@ url,file,module,lines,status,notes
 /signera/[token],src/app/signera/[token]/page.tsx,corporate,47,todo,
 /starta-bolag,src/app/starta-bolag/page.tsx,corporate,38,todo,
 /verifiera,src/app/verifiera/page.tsx,corporate,14,todo,
-/expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/routes/_app/expenses/new.tsx
-/purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/routes/_app/purchases.tsx
+/expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,dropped,"deleted upstream with no successor (next.config has no redirect for it, nothing links to it): apps/web/src/routes/_app/expenses/new.tsx removed (purchasing.delta.01)"
+/purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,done,deleted upstream; successor is next.config's redirect /purchases -> /supplier-invoices (query forwarded): apps/web/src/routes/_app/purchases.tsx re-homed to it (purchasing.delta.01)
 /settings,src/app/(dashboard)/settings/page.tsx,tenancy,5,done,deleted upstream; successor is next.config's redirect /settings -> /settings/company (query forwarded): apps/web/src/routes/_app/settings/index.tsx re-homed to it and forwards the search string (tenancy.delta.01)
 /settings/payments,src/app/(dashboard)/settings/payments/page.tsx,webshops,7,dropped,deleted upstream at f55bc8614
 /sandbox/journey,src/app/sandbox/journey/page.tsx,onboarding,205,dropped,deleted upstream at f55bc8614

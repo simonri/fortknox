@@ -14,6 +14,7 @@ from api.common.api_schemas import purchasing as purchasing_schemas
 from api.common.format import intl_decimal
 from api.currency.currency_utils import resolve_sek_amount
 from api.documents import core_receipt_matcher as matcher
+from api.documents.underlag_bank_candidates import bank_amount_goes_the_way, direction_when_named, underlag_payment_direction
 from api.expenses.receipt_hunt.select import _js_date_ms
 from api.money import round_ore_double, to_double
 from api.public_v1 import service as public_v1
@@ -194,6 +195,9 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[d
     sig = _extraction_signals(item.get("extracted_data"))
     if not sig["date"] and sig["total"] is None and not sig["prominentAmounts"]:
       continue
+    # Never a purchase for money that came in, nor a refund or a credit note for money that went out (crm#1779).
+    if not bank_amount_goes_the_way(tx_amount, direction_when_named(underlag_payment_direction(item.get("extracted_data")), sig["supplier"])):
+      continue
     amount_variance = matcher.amount_variance_for_match(sig["total"], sig["currency"], item.get("sek_total"), tx_amount, tx_currency, tx_sek)
     date_variance = abs((_js_date_ms(sig["date"]) - tx_date_ms) / (1000 * 60 * 60 * 24)) if sig["date"] else math.inf
     fallback = (
@@ -224,6 +228,8 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[d
       ]
     if confidence < _CANDIDATE_MIN_CONFIDENCE:
       continue
+    compared = (fallback.amount, None) if fallback is not None else (sig["total"], item.get("sek_total"))
+    agrees = matcher.amount_agrees_for_match(compared[0], sig["currency"], compared[1], tx_amount, tx_currency, tx_sek) is True
     scored.append(
       {
         "inbox_item_id": item["id"],
@@ -235,12 +241,15 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[d
         "currency": sig["currency"],
         "confidence": confidence,
         "amountSource": "prominent" if fallback is not None else "total",
+        "amountAgrees": agrees,
         "matchReasons": reasons,
         "channelContext": item.get("channel_context"),
       }
     )
-  scored.sort(key=lambda c: -c["confidence"])
-  return scored[:_CANDIDATE_LIMIT]
+  # A document whose amount is the row's own sum wins over one that is only near it (crm#1962).
+  ranked = [c for c in scored if c["amountAgrees"]] or scored
+  ranked.sort(key=lambda c: -c["confidence"])
+  return ranked[:_CANDIDATE_LIMIT]
 
 
 # src/lib/pending-operations/risk-tiers.ts getRiskLevel, for the one operation purchasing stages (unknown is 'high').

@@ -216,12 +216,10 @@ class Settings(BaseSettings):
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
   # The invoice inbox's Resend inbound adapter (api.supplier_invoices.resend_inbound): the API key that reads received
-  # mail and manages custom inbound domains, and the Svix secret the /inbound webhook is signed with (Accounted's
-  # RESEND_API_KEY and RESEND_INBOUND_WEBHOOK_SECRET). Custom inbound domains stay off unless exactly "true"
-  # (INBOX_CUSTOM_DOMAINS_ENABLED, a product decision of 2026-07-02).
+  # mail, and the Svix secret the /inbound webhook is signed with (Accounted's RESEND_API_KEY and
+  # RESEND_INBOUND_WEBHOOK_SECRET).
   RESEND_API_KEY: str = ""
   RESEND_INBOUND_WEBHOOK_SECRET: str = ""
-  INBOX_CUSTOM_DOMAINS_ENABLED: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a
@@ -366,8 +364,8 @@ class Settings(BaseSettings):
 
   # The receipt hunt (api.expenses.receipt_hunt), read at call time as Accounted read process.env: the companies the
   # nightly actor hunts (RECEIPT_HUNT_COMPANY_IDS, comma-separated; unset hunts nobody), the adjudicator's model
-  # (RECEIPT_HUNT_MODEL_ID; unset falls back to AI_MODEL, then claude-sonnet-5, where Accounted fell back to
-  # BEDROCK_MODEL_ID) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
+  # (RECEIPT_HUNT_MODEL_ID; unset uses the extraction tier's model, AI_EXTRACTION_MODEL, then AI_MODEL, then the
+  # default reading model) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
   # RECEIPT_HUNT_MAX_MAILS, default 40; a value that is not a positive number keeps the default).
   RECEIPT_HUNT_COMPANY_IDS: str = ""
   RECEIPT_HUNT_MODEL_ID: str = ""

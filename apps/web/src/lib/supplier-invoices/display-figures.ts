@@ -1,4 +1,4 @@
-// Copy of Accounted's src/lib/supplier-invoices/display-figures.ts (purchasing, purchasing.api.06), copied whole by
+// Copy of Accounted's src/lib/bookkeeping/supplier-invoice-display-figures.ts (purchasing, purchasing.api.06), copied whole by
 // parties.web.03 for SupplierInvoiceReviewContent.
 
 import { type DisplayTotal, getDisplayTotal } from "@/lib/invoices/rounding";

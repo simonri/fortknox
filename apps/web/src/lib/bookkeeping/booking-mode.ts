@@ -1,10 +1,14 @@
+import { supplierInvoiceReverseChargeKind } from "./vat-entries";
+
 /**
  * Copy of Accounted's src/lib/bookkeeping/booking-mode.ts (bookkeeping; the server port is
  * services/api/src/api/bookkeeping/booking_mode.py), in part: booksInvoicesOnIssue, InvoiceBookingMoment and
  * invoiceBookingMoment, copied by parties.web.03 for SupplierInvoiceReviewContent; CustomerCreditNoteOriginal and
  * creditNoteNeedsJournalEntry, copied by invoicing.web.01 for the invoice detail page; creditBooksOriginalFirst, copied
- * by invoicing.delta.05 for the credit page; issueBooksDocument, copied by invoicing.delta.06 for SendInvoiceDialog. The cash-partial guard is
- * server-side only.
+ * by invoicing.delta.05 for the credit page; issueBooksDocument, copied by invoicing.delta.06 for SendInvoiceDialog;
+ * supplierInvoiceRegistrationDate, SupplierCreditNoteOriginal and supplierCreditBooksOriginalFirst, copied by
+ * purchasing.delta.01 for the supplier invoice page; supplierInvoiceBookingMoment, copied by purchasing.delta.04 for the
+ * supplier-invoice editor. The cash-partial guard is server-side only.
  *
  * #967 "Registrera men bokför inte": whether issuing an invoice (registering
  * a supplier invoice, sending a customer invoice) books it inline.
@@ -72,6 +76,41 @@ export function invoiceBookingMoment(
 ): InvoiceBookingMoment {
   if (booksInvoicesOnIssue(settings)) return "issue";
   return settings?.accounting_method === "cash" ? "payment" : "manual";
+}
+
+/**
+ * When THIS supplier invoice's registration verifikat is posted, from the
+ * company's moment (invoiceBookingMoment): the same, except that a
+ * unionsinternt förvärv av varor is booked at registration under
+ * kontantmetoden too.
+ *
+ * ML 2023:200 7 kap. 26 and 40 §§ put the output and the input moms of an
+ * EU goods acquisition in the period in which the invoice is issued, at the
+ * latest the period holding the 15th of the month after the acquisition,
+ * whatever method the buyer uses: 7 kap. 16 § lets the buyer report reverse
+ * charge at payment only under 16 kap. 6 and 8-16 §§ (services from abroad,
+ * domestic reverse charge), not 16 kap. 17 § (the EU goods acquisition). The
+ * invoice is booked whole, dated on the invoice date and linked through
+ * registration_journal_entry_id, the faktureringsmetod shape the kontantmetod
+ * year-end carry already uses: every payment, credit and cut-off door routes
+ * on that link, so the payment clears 2440 and nothing is booked twice. BFL
+ * 5 kap. 2 § only allows a kontantmetod company to wait for the payment; it
+ * never requires it. EU services keep the company's moment.
+ */
+export function supplierInvoiceBookingMoment(
+  companyMoment: InvoiceBookingMoment,
+  invoice: {
+    reverse_charge?: boolean | null;
+    reverse_charge_kind?: string | null;
+  },
+  supplierType: string | null | undefined,
+): InvoiceBookingMoment {
+  if (
+    companyMoment === "payment" &&
+    isEuGoodsAcquisition(invoice, supplierType)
+  )
+    return "issue";
+  return companyMoment;
 }
 
 /** The booked-ness signals on a customer invoice being credited. */
@@ -162,4 +201,131 @@ export function creditBooksOriginalFirst(
   if (!original) return false;
   if (invoiceBookingMoment(settings) !== "manual") return false;
   return !customerOriginalReachedLedger(original);
+}
+
+/**
+ * The date THIS supplier invoice's registration verifikat is dated: the
+ * invoice date, except that an EU goods acquisition is dated no later than
+ * the 15th of the month after its delivery.
+ *
+ * ML 2023:200 7 kap. 26 § reports the output moms of a unionsinternt förvärv
+ * av varor for the period in which the invoice is issued, but at the latest
+ * for the period holding the 15th day of the month after the month the
+ * beskattningsgrundande händelse occurred, which 7 kap. 12 § puts at the
+ * acquisition (the delivery); 7 kap. 40 § deducts the input moms in the
+ * same period. The registration books both, so an invoice issued after that
+ * 15th is dated on it, and an earlier invoice keeps its own date. Without a
+ * delivery_date (an optional field) the invoice date is all there is to go
+ * by. One rule for every door, under both methods: the registration builder
+ * dates the verifikat by it and the doors check the period lock on it.
+ */
+export function supplierInvoiceRegistrationDate(
+  invoice: {
+    invoice_date: string;
+    delivery_date?: string | null;
+    reverse_charge?: boolean | null;
+    reverse_charge_kind?: string | null;
+  },
+  supplierType: string | null | undefined,
+): string {
+  if (!invoice.delivery_date || !isEuGoodsAcquisition(invoice, supplierType))
+    return invoice.invoice_date;
+  const latest = fifteenthOfFollowingMonth(invoice.delivery_date);
+  return latest !== null && latest < invoice.invoice_date
+    ? latest
+    : invoice.invoice_date;
+}
+
+/** YYYY-MM-15 of the month after a YYYY-MM-DD date, or null for any other shape. */
+function fifteenthOfFollowingMonth(date: string): string | null {
+  const match = /^(\d{4})-(\d{2})-\d{2}/.exec(date);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) return null;
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  return `${nextYear}-${String(nextMonth).padStart(2, "0")}-15`;
+}
+
+/**
+ * A unionsinternt förvärv av varor (ruta 20): the kind the invoice's reverse
+ * charge books, by the rule every builder of its lines reads.
+ */
+function isEuGoodsAcquisition(
+  invoice: {
+    reverse_charge?: boolean | null;
+    reverse_charge_kind?: string | null;
+  },
+  supplierType: string | null | undefined,
+): boolean {
+  return (
+    invoice.reverse_charge === true &&
+    supplierType === "eu_business" &&
+    supplierInvoiceReverseChargeKind(
+      supplierType,
+      invoice.reverse_charge_kind,
+    ) === "eu_goods"
+  );
+}
+
+/** The booked-ness signals on a supplier invoice being credited. */
+export interface SupplierCreditNoteOriginal {
+  /** Set when the invoice was booked at registration (faktureringsmetoden). */
+  registration_journal_entry_id?: string | null;
+  /** Set when the invoice was booked at payment (kontantmetoden). */
+  payment_journal_entry_id?: string | null;
+  status?: string | null;
+  paid_at?: string | null;
+  paid_amount?: number | null;
+}
+
+/**
+ * Whether the supplier invoice's cost is in the ledger: its registration
+ * verifikat is linked, or a payment reached it. Under kontantmetoden that
+ * payment booked the whole invoice; a deferring company's payment books the
+ * registration first (lib/supplier-invoices/registration-first.ts), so a
+ * paid invoice without the link predates that rule and needs a rättelse, not
+ * a second registration here.
+ */
+function supplierOriginalReachedLedger(
+  original: SupplierCreditNoteOriginal | null | undefined,
+): boolean {
+  if (!original) return false;
+  return (
+    !!original.registration_journal_entry_id ||
+    !!original.payment_journal_entry_id ||
+    original.status === "paid" ||
+    !!original.paid_at ||
+    Math.round(Math.abs(original.paid_amount ?? 0) * 100) !== 0
+  );
+}
+
+/**
+ * Whether crediting this supplier invoice must first book its registration
+ * verifikat (accounted#58, the supplier twin of accounted#45).
+ *
+ * Under faktureringsmetoden with defer_invoice_booking (#967) an invoice is
+ * registered without a verifikat and booked later by the explicit Bokför
+ * step. The invoice and its kreditfaktura are both affärshändelser that must
+ * be bokförda (BFL 5 kap 1-2 §§), and the credit reverses the original's
+ * kontering, reducing ingående moms in the credit's period (ML 17 kap
+ * 22-23 §§). A reversal of a cost the books never recorded would understate
+ * the cost and ruta 48, and the original could never be booked afterwards
+ * (it is credited). So the credit books the registration first through the
+ * Bokför step, then posts its own reversal.
+ *
+ * Deferring companies only, as on the customer side
+ * (creditBooksOriginalFirst): a company that books at registration can hold
+ * unlinked originals whose cost is in the ledger through migrated or
+ * SIE-imported verifikat, and booking those again would double the cost.
+ * Kontantmetoden books the invoice at payment, never here.
+ */
+export function supplierCreditBooksOriginalFirst(
+  settings: Parameters<typeof booksInvoicesOnIssue>[0],
+  original: SupplierCreditNoteOriginal | null | undefined,
+): boolean {
+  if (!original) return false;
+  if (invoiceBookingMoment(settings) !== "manual") return false;
+  return !supplierOriginalReachedLedger(original);
 }

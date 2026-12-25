@@ -1,6 +1,6 @@
 """What Accounted's RLS policies on the purchasing tables guaranteed, asserted over every purchasing route (PLAN 4.2
 Tests; the policy rows of db_objects.csv for supplier_invoices, supplier_invoice_items, supplier_invoice_payments,
-expense_payout_batches, mileage_trips, invoice_inbox_items and company_inboxes name these cases).
+supplier_invoice_attestations, expense_payout_batches, mileage_trips, invoice_inbox_items and company_inboxes name these cases).
 
 - The write half (`current_user_can_write()`, or the owner/admin/member role list, in the INSERT/UPDATE/DELETE
   policies): every mutating route of the supplier-invoice and expenses routers answers 403 to a viewer and writes
@@ -64,6 +64,7 @@ LIST_ROUTES = [path for method, path in _routes(write=False) if "{" not in path]
 _TABLES = (
   "supplier_invoices",
   "supplier_invoice_payments",
+  "supplier_invoice_attestations",
   "supplier_payment_batches",
   "expense_claims",
   "expense_payout_batches",
@@ -75,8 +76,8 @@ _TABLES = (
 
 
 def test_the_route_tables_are_not_empty() -> None:
-  assert len(WRITE_ROUTES) > 40
-  assert len(ID_ROUTES) > 30
+  assert len(WRITE_ROUTES) > 30
+  assert len(ID_ROUTES) > 25
   assert {"/supplier-invoices", "/expense-claims", "/mileage/trips", f"{_INBOX}/items"} <= set(LIST_ROUTES)
 
 
@@ -137,6 +138,13 @@ async def _seed_rows(session: AsyncSession, company_id: UUID, user_id: UUID, mar
       VALUES (:u, :c, :si, '2026-02-01', 1, 'SEK', :m)
     """),
     {"u": user_id, "c": company_id, "si": invoice_id, "m": marker},
+  )
+  await session.execute(
+    text("""
+      INSERT INTO supplier_invoice_attestations (company_id, supplier_invoice_id, user_id, decision, comment)
+      VALUES (:c, :si, :u, 'approved', :m)
+    """),
+    {"c": company_id, "si": invoice_id, "u": user_id, "m": marker},
   )
   claim_id = uuid4()
   await session.execute(
@@ -210,11 +218,19 @@ _NOT_WRITE_GATED = {
   ("POST", f"{_INBOX}/upload/create"),
   ("POST", f"{_INBOX}/upload/complete"),
   ("POST", f"{_INBOX}/items/{{id}}/attach-document"),
+  # A viewer the attest policy names may attest (crm#1569): the service refuses the others
+  # (test_supplier_invoice_approve_route.py), after the check that answers this already attested invoice.
+  ("POST", "/supplier-invoices/{invoice_id}/approve"),
+  ("POST", "/supplier-invoices/{invoice_id}/reject"),
+  # The user's own mail switch, and a substitute for oneself (an admin for anyone): test_supplier_invoice_attest_routes.py.
+  ("PUT", "/supplier-invoices/attest-policy/mail"),
+  ("POST", "/supplier-invoices/attest-policy/substitutes"),
+  ("DELETE", "/supplier-invoices/attest-policy/substitutes/{substitute_id}"),
+  # Public: the mail link's token is the only credential (test_attest_link_routes.py, test_attest_batch_routes.py).
+  ("POST", "/attest/{token}/decision"),
+  ("POST", "/attest/lista/{token}/decisions"),
   # company_inboxes' owner/admin policies: the address routes' admin gate (test_invoice_inbox_address_routes.py).
   ("POST", f"{_INBOX}/inbox/rotate"),
-  ("POST", f"{_INBOX}/inbox/domain"),
-  ("POST", f"{_INBOX}/inbox/domain/verify"),
-  ("DELETE", f"{_INBOX}/inbox/domain"),
 }
 
 

@@ -1,4 +1,4 @@
-// Copy of Accounted's src/lib/supplier-invoices/rounding-item.ts (purchasing, purchasing.api.06), copied whole by
+// Copy of Accounted's src/lib/bookkeeping/supplier-invoice-rounding-item.ts (purchasing, purchasing.api.06), copied whole by
 // parties.web.03 for SupplierInvoiceReviewContent.
 
 import { ORE_ROUNDING_ACCOUNT, roundOre } from "@/lib/money";

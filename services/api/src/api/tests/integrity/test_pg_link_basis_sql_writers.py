@@ -56,7 +56,6 @@ D = Decimal
 IDS = ARRAY(PG_UUID(as_uuid=True))
 
 match_batch_pin = behind_pin("db_objects", "function:match_batch_allocate", "match_batch_allocate records the link basis")
-payout_pin = behind_pin("db_objects", "function:create_expense_payout_batch", "create_expense_payout_batch records the link basis")
 document_version_pin = behind_pin("db_objects", "function:create_document_version", "create_document_version carries the link basis")
 
 
@@ -638,7 +637,6 @@ async def payout(session: AsyncSession, owner: Seeded, claim_id: UUID, tx_id: UU
 
 
 class TestCreateExpensePayoutBatch:
-  @payout_pin
   async def test_a_person_matching_the_payout_to_its_bank_row_user_confirmed_on_the_pointer(self, session: AsyncSession) -> None:
     owner = await payout_tenant(session)
     claim_id = await expense_claim(session, owner, 500)
@@ -654,7 +652,6 @@ class TestCreateExpensePayoutBatch:
       await balanced(session, r["journal_entry_id"]), {"status": "posted", "voucher_number": 1, "committed_actor_type": None, "debit": 500, "credit": 500}
     )
 
-  @payout_pin
   async def test_an_mcp_connector_client_asserted_cron_system_derived_no_bank_row_nothing_linked(self, session: AsyncSession) -> None:
     owner = await payout_tenant(session)
     claims = [await expense_claim(session, owner, 100), await expense_claim(session, owner, 200), await expense_claim(session, owner, 300)]

@@ -862,8 +862,8 @@ def registration_first(monkeypatch: pytest.MonkeyPatch, si: SI, plan: dict[str, 
   module = importlib.import_module("api.supplier_invoices.registration_first")
   r = Registration(plan, **({"booking": booking} if booking else {}))
 
-  async def plan_registration(_ctx: Any, invoice: dict[str, Any], opts: Any) -> Any:
-    r.plan_calls.append((invoice, opts))
+  async def plan_registration(_ctx: Any, invoice: dict[str, Any], *, settlement_date: Any) -> Any:
+    r.plan_calls.append((invoice, settlement_date))
     return {"supplierInvoiceId": str(invoice["id"]), **r.plan} if r.plan["ok"] else r.plan
 
   async def book_registration(_ctx: Any, _plan: Any) -> Any:
@@ -896,7 +896,7 @@ class TestADeferredInvoicePaidBeforeBokfor:
     assert res.status_code == 200, res.text
     assert res.json()["registration_journal_entry_id"] == "je-registration"
     [(planned, opts)] = r.plan_calls
-    assert (str(planned["id"]), opts) == (str(inv), {"settlementDate": "2026-05-12"})
+    assert (str(planned["id"]), opts) == (str(inv), "2026-05-12")
     assert si.order == ["registration", "create"]
     assert num(si.line("2440")["debit_amount"]) == 2390  # type: ignore[index]
 

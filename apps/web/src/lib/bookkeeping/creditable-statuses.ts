@@ -1,4 +1,7 @@
-// Web copy of Accounted's src/lib/bookkeeping/creditable-statuses.ts, for the invoice detail page (invoicing.delta.01).
+// Web copy of Accounted's src/lib/bookkeeping/creditable-statuses.ts (bookkeeping.api.14; the server port is
+// services/api/src/api/bookkeeping/creditable_statuses.py), for the invoice detail page (invoicing.delta.01) and the
+// supplier invoice page (purchasing.delta.01).
+
 /**
  * Invoice statuses Kreditera is offered in.
  *

@@ -3931,23 +3931,6 @@ export interface CompanyInbox {
   deprecated_at: string | null;
 }
 
-// Fortknox web copy: the custom inbound domain types the pin removed, kept for InboxCustomDomainDialog until
-// integrations_core.delta.03 deletes it.
-export type CompanyInboundDomainStatus = "pending" | "verified" | "failed";
-export type InboundDomainDnsRecord = SendingDomainDnsRecord;
-export interface CompanyInboundDomain {
-  id: string;
-  company_id: string;
-  domain: string;
-  status: CompanyInboundDomainStatus;
-  resend_domain_id: string | null;
-  dns_records: InboundDomainDnsRecord[] | null;
-  verified_at: string | null;
-  last_checked_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export type CompanySendingDomainStatus = "pending" | "verified" | "failed";
 
 // A DNS record the user must publish to verify their custom sending domain

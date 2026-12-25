@@ -14,12 +14,13 @@ from typing import Any
 
 from api.accounts import account_backfill
 from api.accounts.ops import attempt, db_message
-from api.bookkeeping import journal_entry_corrections
+from api.bookkeeping import chart_vat_treatments, journal_entry_corrections
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.supplier_invoice_entries import SupplierInvoiceFxRateMissingError, to_sek_or_throw
 from api.dimensions.resolver import coerce_dimensions_bag, dimensions_bag_key, merge_dimension_bags, normalize_line_dimensions
 from api.money import round_ore, to_double
+from api.supplier_invoices.create import reverse_charge_account_refusal
 from api.supplier_invoices.lifecycle import is_unsettled_supplier_invoice_status
 
 type LineDimensions = dict[str, str]
@@ -142,7 +143,7 @@ async def move_supplier_invoice_item_account(
   company = str(ctx.company_id)
   found = await attempt(
     ctx.session,
-    """SELECT id, status, registration_journal_entry_id, default_dimensions, currency, exchange_rate
+    """SELECT id, status, registration_journal_entry_id, default_dimensions, currency, exchange_rate, reverse_charge
          FROM supplier_invoices WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)""",
     {"id": supplier_invoice_id, "c": company},
   )
@@ -179,6 +180,18 @@ async def move_supplier_invoice_item_account(
       )
     return OperationOutcome(ok=True, data={"changed": False})
 
+  # A reverse-charge line cannot move onto an account with a box of its own: the basis pair beside it would declare the
+  # purchase twice. Refused as at registration.
+  reverse_charge = inv.get("reverse_charge") is True
+  account_refusal = reverse_charge_account_refusal(
+    reverse_charge,
+    [{"account_number": account_number}],
+    await chart_vat_treatments.fetch_chart_vat_treatments(ctx.session, ctx.company_id) if reverse_charge else None,
+  )
+  if account_refusal is not None:
+    details = {**account_refusal.details, "field": "account_number", "supplier_invoice_item_id": item_id}
+    return OperationOutcome(ok=False, code=account_refusal.code, details=details)
+
   entry_id = str(inv["registration_journal_entry_id"]) if inv.get("registration_journal_entry_id") else None
   item_dimensions = booked_item_dimensions(inv.get("default_dimensions"), row.get("dimensions"))
 
@@ -197,6 +210,8 @@ async def move_supplier_invoice_item_account(
       "old_account": row["account_number"],
       "new_account": account_number,
       "amount": round_ore(row["line_total"]),
+      # The amount is in the invoice's own currency.
+      "currency": inv.get("currency") or "SEK",
       "changed": True,
     }
     if not entry_id:

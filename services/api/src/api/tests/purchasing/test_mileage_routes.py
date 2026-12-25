@@ -2,7 +2,8 @@
 
 - src/app/api/mileage/trips/__tests__/route.test.ts (7): GET and POST /mileage/trips
 - src/app/api/mileage/trips/[id]/__tests__/route.test.ts (10): PATCH and DELETE /mileage/trips/{id}
-- src/app/api/mileage/book/__tests__/route.test.ts (8): POST /mileage/book
+- src/app/api/mileage/book/__tests__/route.test.ts (11): POST /mileage/book
+- src/app/api/mileage/salary-push/__tests__/route.test.ts (8): POST /mileage/salary-push
 - src/app/api/mileage/distance/__tests__/route.test.ts (4): GET /mileage/distance
 
 The TS mocked the mileage service (listTrips, createTrip, bookMileagePeriod) and the Supabase chain; here the service
@@ -17,7 +18,8 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.expenses import mileage_distance
+from api.expenses import mileage_distance, mileage_service
+from api.expenses.mileage_service import PushToSalaryRunResult
 from api.models.user import User
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.ledger.conftest import anonymous, insert_period
@@ -228,8 +230,6 @@ async def test_book_returns_409_when_a_concurrent_booking_claimed_the_trips_firs
   await bookable(session, company, user)
   first = await insert_trip(session, company, user)
   await insert_trip(session, company, user, trip_date=date(2026, 5, 11))
-  from api.expenses import mileage_service
-
   real_list = mileage_service.list_trips
 
   async def list_then_lose_one(*args: Any, **kwargs: Any) -> Any:
@@ -270,6 +270,50 @@ async def test_book_returns_400_when_the_entry_date_is_in_a_locked_period(client
   res = await client.post("/mileage/book", json=VALID_BOOK)
   assert res.status_code == 400
   assert res.json() == {"error": "Bokföringsdatumet ligger i en stängd eller låst period"}
+
+
+async def test_book_returns_400_for_a_counter_account_outside_the_request_enum(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  await bookable(session, company, user)
+  trip = await insert_trip(session, company, user)
+  assert (await client.post("/mileage/book", json={**VALID_BOOK, "counter_account": "2440"})).status_code == 400
+  assert (await fetch_row(session, "mileage_trips", trip))["status"] == "draft"  # type: ignore[index]
+
+
+async def test_book_returns_400_with_the_allowed_accounts_when_the_legal_form_refuses_the_choice(
+  client: httpx.AsyncClient, session: AsyncSession, user: User
+) -> None:
+  firm = await make_company(session, user, entity_type="enskild_firma")
+  await bookable(session, firm, user)
+  trip = await insert_trip(session, firm, user)
+  res = await client.post("/mileage/book", json=VALID_BOOK)
+  assert res.status_code == 400
+  assert res.json() == {"error": "Motkontot passar inte resorna. Välj 2018 eller 1930.", "allowed": ["2018", "1930"]}
+  # Refused before the trips are claimed.
+  assert (await fetch_row(session, "mileage_trips", trip))["status"] == "draft"  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
+  ("entity_type", "account", "line_text"),
+  [("enskild_firma", "2018", "Milersättning, egen insättning"), ("aktiebolag", "2820", "Milersättning att utbetala")],
+)
+async def test_book_leaves_the_counter_account_to_the_legal_form_when_omitted(
+  client: httpx.AsyncClient, session: AsyncSession, user: User, entity_type: str, account: str, line_text: str
+) -> None:
+  firm = await make_company(session, user, entity_type=entity_type)
+  await bookable(session, firm, user)
+  await insert_accounts(session, firm, user.id, "2018")
+  await insert_trip(session, firm, user)
+  res = await client.post("/mileage/book", json={k: v for k, v in VALID_BOOK.items() if k != "counter_account"})
+  assert res.status_code == 200
+  credit = (
+    await session.execute(
+      text("SELECT account_number, credit_amount, line_description FROM journal_entry_lines WHERE journal_entry_id = :je AND credit_amount > 0"),
+      {"je": res.json()["data"]["journal_entry_id"]},
+    )
+  ).one()
+  assert (credit[0], float(credit[1]), credit[2]) == (account, 80.0, line_text)
 
 
 async def test_book_returns_the_verifikat_summary_on_success(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
@@ -342,7 +386,7 @@ async def test_distance_returns_data_null_when_no_suggestion_could_be_resolved(c
   assert res.json()["data"] is None
 
 
-# ── GET /mileage/export and POST /mileage/salary-push (no TS route test; Fortknox cases) ──────────────────────────
+# ── GET /mileage/export (no TS route test; Fortknox cases) ─────────────────────────────────────────────────────────
 
 
 async def test_export_refuses_a_malformed_date(client: httpx.AsyncClient, company: UUID) -> None:
@@ -360,12 +404,87 @@ async def test_export_serves_the_korjournal_oldest_first_with_driver_and_bom(
   res = await client.get("/mileage/export", params={"from": "2026-05-01", "to": "2026-05-31"})
   assert res.status_code == 200
   assert res.headers["content-type"] == "text/csv; charset=utf-8"
-  assert res.headers["content-disposition"] == 'attachment; filename="korjournal_2026-05-01_2026-05-31.csv"'
+  assert (
+    res.headers["content-disposition"] == "attachment; filename=\"korjournal_2026-05-01_2026-05-31.csv\"; filename*=UTF-8''korjournal_2026-05-01_2026-05-31.csv"
+  )
   body = res.content.decode("utf-8")
   assert body.startswith("﻿Datum;Förare;Fordon;")
   lines = body.split("\r\n")
   assert lines[1] == "2026-05-10;;Egen bil;;;;32;Kontoret;Kunden;Kundbesök;;Nej;Utkast;"
   assert lines[2] == "2026-05-12;Anna Andersson;Egen bil;;;;45,5;Kontoret;Kunden;'=SUM(A1);;Nej;Utkast;"
+
+
+async def test_export_names_the_verifikat_with_the_shared_voucher_format(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  await bookable(session, company, user)
+  await insert_trip(session, company, user)
+  booked = (await client.post("/mileage/book", json=VALID_BOOK)).json()["data"]
+  res = await client.get("/mileage/export")
+  assert res.headers["content-disposition"] == "attachment; filename=\"korjournal.csv\"; filename*=UTF-8''korjournal.csv"
+  assert res.content.decode("utf-8").split("\r\n")[1].endswith(f";Bokförd;A{booked['voucher_number']}")
+
+
+# ── POST /mileage/salary-push ──────────────────────────────────────────────────────────────────────────────────────
+
+RUN_ID = "11111111-1111-4111-8111-111111111111"
+EMPLOYEE_ID = "22222222-2222-4222-8222-222222222222"
+VALID_PUSH = {"run_id": RUN_ID, "employee_id": EMPLOYEE_ID, "from": "2026-05-01", "to": "2026-05-31"}
+
+
+class _Push:
+  def __init__(self) -> None:
+    self.result = PushToSalaryRunResult(ok=True, trip_count=4, total_amount=500)
+    self.calls: list[Any] = []
+
+
+@pytest.fixture
+def push(monkeypatch: pytest.MonkeyPatch) -> _Push:
+  """pushMileageToSalaryRun mocked, as the TS mocked it: the service's own answers are test_mileage_service.py's."""
+  fake = _Push()
+
+  async def run(_session: Any, company_id: Any, **params: Any) -> PushToSalaryRunResult:
+    fake.calls.append((company_id, params))
+    return fake.result
+
+  monkeypatch.setattr(mileage_service, "push_mileage_to_salary_run", run)
+  return fake
+
+
+async def test_salary_push_returns_401_when_unauthenticated(app: FastAPI, push: _Push) -> None:
+  assert (await anonymous(app, "POST", "/mileage/salary-push", json=VALID_PUSH)).status_code == 401
+  assert push.calls == []
+
+
+@pytest.mark.parametrize(
+  "body",
+  [{k: v for k, v in VALID_PUSH.items() if k != "run_id"}, {**VALID_PUSH, "from": "2025-12-20", "to": "2026-01-10"}],
+  ids=["without a payroll run", "for a period spanning calendar years"],
+)
+async def test_salary_push_returns_400(client: httpx.AsyncClient, company: UUID, push: _Push, body: dict[str, str]) -> None:
+  assert (await client.post("/mileage/salary-push", json=body)).status_code == 400
+  assert push.calls == []
+
+
+@pytest.mark.parametrize(
+  ("code", "status", "message"),
+  [
+    ("RUN_NOT_FOUND", 404, "Lönekörningen hittades inte"),
+    ("EMPLOYEE_NOT_IN_RUN", 404, "Den anställda ingår inte i lönekörningen"),
+    ("RUN_NOT_EDITABLE", 409, "Lönekörningen kan inte längre ändras"),
+    ("NO_TRIPS", 400, "Inga obokförda resor i den valda perioden"),
+  ],
+)
+async def test_salary_push_maps_the_service_refusals(client: httpx.AsyncClient, company: UUID, push: _Push, code: str, status: int, message: str) -> None:
+  push.result = PushToSalaryRunResult(ok=False, code=code)
+  res = await client.post("/mileage/salary-push", json=VALID_PUSH)
+  assert res.status_code == status
+  assert res.json() == {"error": message}
+
+
+async def test_salary_push_adds_the_trips_and_returns_the_summary_unassigned_included_by_default(client: httpx.AsyncClient, company: UUID, push: _Push) -> None:
+  res = await client.post("/mileage/salary-push", json=VALID_PUSH)
+  assert res.status_code == 200
+  assert res.json()["data"] == {"trip_count": 4, "total_amount": 500, "summaries": []}
+  assert push.calls == [(company, {"run_id": RUN_ID, "employee_id": EMPLOYEE_ID, "from_": "2026-05-01", "to": "2026-05-31", "include_unassigned": True})]
 
 
 async def test_salary_push_answers_404_for_an_unknown_run(client: httpx.AsyncClient, company: UUID) -> None:

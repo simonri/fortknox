@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 import pytest
+from api.ai.config import DEFAULT_READING_CLAUDE_MODEL
 from api.expenses.receipt_hunt import adjudicate as adjudicate_module
 from api.expenses.receipt_hunt.adjudicate import UncertainPair, adjudicate
 
@@ -95,6 +96,8 @@ async def test_asks_about_the_whole_batch_in_one_call(ai: FakeAi) -> None:
   ai.reply = tool_reply({"verdicts": []})
   await adjudicate([pair("a::1"), pair("b::2"), pair("c::3")])
   assert len(ai.bodies) == 1
+  # The reading tier, not the assistant's default model.
+  assert ai.bodies[0]["model"].endswith(DEFAULT_READING_CLAUDE_MODEL)
 
 
 async def test_shows_the_model_both_sides_of_the_amount_including_the_converted_one(ai: FakeAi) -> None:

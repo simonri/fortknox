@@ -10541,6 +10541,235 @@ export type CreateSupplierInvoiceResponses = {
   200: unknown;
 };
 
+export type GetAttestPolicyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/attest-policy";
+};
+
+export type GetAttestPolicyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PutAttestPolicyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/attest-policy";
+};
+
+export type PutAttestPolicyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PutAttestMailPreferenceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/attest-policy/mail";
+};
+
+export type PutAttestMailPreferenceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PostAttestSubstituteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/attest-policy/substitutes";
+};
+
+export type PostAttestSubstituteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteAttestSubstituteData = {
+  body?: never;
+  path: {
+    /**
+     * Substitute Id
+     */
+    substitute_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/attest-policy/substitutes/{substitute_id}";
+};
+
+export type DeleteAttestSubstituteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteAttestSubstituteError =
+  DeleteAttestSubstituteErrors[keyof DeleteAttestSubstituteErrors];
+
+export type DeleteAttestSubstituteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAttestBatchData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/attest/lista/{token}";
+};
+
+export type GetAttestBatchErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAttestBatchError =
+  GetAttestBatchErrors[keyof GetAttestBatchErrors];
+
+export type GetAttestBatchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PostAttestBatchDecisionsData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/attest/lista/{token}/decisions";
+};
+
+export type PostAttestBatchDecisionsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PostAttestBatchDecisionsError =
+  PostAttestBatchDecisionsErrors[keyof PostAttestBatchDecisionsErrors];
+
+export type PostAttestBatchDecisionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAttestLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/attest/{token}";
+};
+
+export type GetAttestLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAttestLinkError = GetAttestLinkErrors[keyof GetAttestLinkErrors];
+
+export type GetAttestLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PostAttestLinkDecisionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/attest/{token}/decision";
+};
+
+export type PostAttestLinkDecisionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PostAttestLinkDecisionError =
+  PostAttestLinkDecisionErrors[keyof PostAttestLinkDecisionErrors];
+
+export type PostAttestLinkDecisionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAttestLinkDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/attest/{token}/document";
+};
+
+export type GetAttestLinkDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAttestLinkDocumentError =
+  GetAttestLinkDocumentErrors[keyof GetAttestLinkDocumentErrors];
+
+export type GetAttestLinkDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SupplierInvoiceExistsData = {
   body?: never;
   path?: never;
@@ -10563,6 +10792,34 @@ export type SupplierInvoiceLifecycleData = {
 };
 
 export type SupplierInvoiceLifecycleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPayeeAlertsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/payee-alerts";
+};
+
+export type ListPayeeAlertsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetBankHeldPaymentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/bank-held-payments";
+};
+
+export type GetBankHeldPaymentsResponses = {
   /**
    * Successful Response
    */
@@ -10963,6 +11220,97 @@ export type MoveSupplierInvoiceItemAccountResponses = {
   200: unknown;
 };
 
+export type GetSupplierInvoiceAttestationsData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/attestations";
+};
+
+export type GetSupplierInvoiceAttestationsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSupplierInvoiceAttestationsError =
+  GetSupplierInvoiceAttestationsErrors[keyof GetSupplierInvoiceAttestationsErrors];
+
+export type GetSupplierInvoiceAttestationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RejectSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/reject";
+};
+
+export type RejectSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RejectSupplierInvoiceError =
+  RejectSupplierInvoiceErrors[keyof RejectSupplierInvoiceErrors];
+
+export type RejectSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAttestBatchDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/attest/lista/{token}/document/{invoice_id}";
+};
+
+export type GetAttestBatchDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAttestBatchDocumentError =
+  GetAttestBatchDocumentErrors[keyof GetAttestBatchDocumentErrors];
+
+export type GetAttestBatchDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkSupplierInvoicePaidData = {
   body?: never;
   path: {
@@ -11021,6 +11369,93 @@ export type PreviewSupplierInvoicePaymentResponses = {
   200: unknown;
 };
 
+export type GetInvoicePayeeData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/payee";
+};
+
+export type GetInvoicePayeeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetInvoicePayeeError =
+  GetInvoicePayeeErrors[keyof GetInvoicePayeeErrors];
+
+export type GetInvoicePayeeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DecideInvoicePayeeData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/payee";
+};
+
+export type DecideInvoicePayeeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DecideInvoicePayeeError =
+  DecideInvoicePayeeErrors[keyof DecideInvoicePayeeErrors];
+
+export type DecideInvoicePayeeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSelfBillingPdfData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/self-billing-pdf";
+};
+
+export type GetSelfBillingPdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSelfBillingPdfError =
+  GetSelfBillingPdfErrors[keyof GetSelfBillingPdfErrors];
+
+export type GetSelfBillingPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type VoucherCandidatesData = {
   body?: never;
   path: {
@@ -11072,6 +11507,34 @@ export type LinkToVoucherErrors = {
 export type LinkToVoucherError = LinkToVoucherErrors[keyof LinkToVoucherErrors];
 
 export type LinkToVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnlinkVoucherData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/unlink-voucher";
+};
+
+export type UnlinkVoucherErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UnlinkVoucherError = UnlinkVoucherErrors[keyof UnlinkVoucherErrors];
+
+export type UnlinkVoucherResponses = {
   /**
    * Successful Response
    */

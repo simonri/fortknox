@@ -15,10 +15,13 @@ from api.money import to_double
 SUPPLIER_CREDIT_NOTE_STATUS = "credited"
 
 
-def supplier_credit_note_number(original_number: str, supplier_number: str | None) -> str:
-  """The number a credit note row carries: the supplier's own, else KREDIT-<original>."""
+def supplier_credit_note_number(original_number: str | None, supplier_number: str | None) -> str | None:
+  """The number a credit note row carries: the supplier's own, else KREDIT-<original>. An original without a number gives
+  a credit note without one (None, never "KREDIT-"): credited_invoice_id already ties the two together."""
   own = supplier_number.strip() if supplier_number else ""
-  return own or f"KREDIT-{original_number}"
+  if own:
+    return own
+  return f"KREDIT-{original_number}" if original_number and original_number.strip() else None
 
 
 def build_supplier_credit_note_row(
@@ -30,14 +33,21 @@ def build_supplier_credit_note_row(
   date: str,
   supplier_credit_note_number_: str | None = None,
   document_id: str | None = None,
+  self_billing: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-  """The supplier_invoices row for a credit note that reverses `original`."""
+  """The supplier_invoices row for a credit note that reverses `original`. `self_billing` ({agreementRef, snapshot}):
+  crediting a self-billing invoice (crm#1367) makes the credit note ours too, numbered from the same series on insert."""
   return {
     "user_id": str(user_id),
     "company_id": str(company_id),
     "supplier_id": original["supplier_id"],
     "arrival_number": arrival_number,
-    "supplier_invoice_number": supplier_credit_note_number(original["supplier_invoice_number"], supplier_credit_note_number_),
+    "supplier_invoice_number": None if self_billing else supplier_credit_note_number(original["supplier_invoice_number"], supplier_credit_note_number_),
+    **(
+      {"is_self_billed": True, "self_billing_agreement_ref": self_billing["agreementRef"], "self_billing_snapshot": self_billing["snapshot"]}
+      if self_billing
+      else {}
+    ),
     "invoice_date": date,
     "due_date": date,
     "status": SUPPLIER_CREDIT_NOTE_STATUS,
@@ -45,6 +55,7 @@ def build_supplier_credit_note_row(
     "exchange_rate": original.get("exchange_rate"),
     "vat_treatment": original.get("vat_treatment"),
     "reverse_charge": original.get("reverse_charge"),
+    "reverse_charge_kind": original.get("reverse_charge_kind"),
     "subtotal": original.get("subtotal"),
     "subtotal_sek": original.get("subtotal_sek"),
     "vat_amount": original.get("vat_amount"),

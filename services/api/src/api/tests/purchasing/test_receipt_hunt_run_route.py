@@ -1,4 +1,4 @@
-"""Ports of src/app/api/receipt-hunt/run/__tests__/route.test.ts (12) and route-auth.test.ts (6): POST /receipt-hunt/run.
+"""Ports of src/app/api/receipt-hunt/run/__tests__/route.test.ts (13) and route-auth.test.ts (6): POST /receipt-hunt/run.
 
 Both TS files mocked huntCompany and requireCapability, as `Hunt` does here (hunt.hunt_company and the route's
 require_capability). route.test.ts stubbed withRouteContext and gave a test its own Redis double; here every request
@@ -9,11 +9,13 @@ shape. route-auth.test.ts pinned the session, MFA and company checks in front of
 """
 
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
+from api.ai.call_limit import current_ai_deadline
 from api.auth import rate_limit_http
 from api.auth.identity import Factor, InMemoryIdentityProvider, set_identity_provider
 from api.auth.session_gate import api_session_gate
@@ -125,6 +127,22 @@ async def test_bounds_the_pass_so_one_press_cannot_run_past_the_function_timeout
   await client.post(URL)
   assert options(hunt_fake)["mailSearchLimit"] > 0
   assert options(hunt_fake)["maxReceipts"] > 0
+
+
+async def test_ends_every_model_call_of_the_press_before_the_pass_is_over(
+  client: httpx.AsyncClient, company: UUID, hunt_fake: Hunt, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  monkeypatch.setattr(receipt_hunt_endpoints, "time", SimpleNamespace(time=lambda: 1_000.0))
+  model_stops: list[float | None] = []
+
+  async def hunt_company(*_args: Any) -> Any:
+    model_stops.append(current_ai_deadline())
+    return {"companyId": "co-1", "candidates": 0, "poolSize": 0, "proposed": 0}
+
+  monkeypatch.setattr(hunt, "hunt_company", hunt_company)
+  assert (await client.post(URL)).status_code == 200
+  # 240 s into a 300 s pass.
+  assert model_stops == [1_240_000]
 
 
 async def test_reports_what_is_left_so_pressing_again_is_an_informed_choice(client: httpx.AsyncClient, company: UUID, hunt_fake: Hunt) -> None:

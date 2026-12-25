@@ -13,7 +13,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.actor_context import get_actor
 from api.common.db import current_db_context
+from api.common.link_basis import door_link_basis, resolve_link_basis
 
 
 class _RaisedInSql(Exception):
@@ -43,6 +45,16 @@ def session_user_id(session: AsyncSession) -> UUID | None:
   """`auth.uid()`: the signed-in user of the request the session serves (None on a service path: a cron, a worker)."""
   ctx = current_db_context(session)
   return ctx.user_id if ctx is not None else None
+
+
+async def session_link_basis(session: AsyncSession, door: str | None) -> str | None:
+  """resolve_link_basis(<door>, p_actor_type): the commit actor, else the session's actor setting. A system session with
+  no user only marks the service door, which carried no actor setting in Accounted (as match_batch_allocate reads it)."""
+  actor = get_actor()
+  ctx = current_db_context(session)
+  if actor is None and ctx is not None and ctx.user_id is None and ctx.actor_type == "system":
+    return door_link_basis(door, None)
+  return await resolve_link_basis(session, door, actor.type if actor is not None else None)
 
 
 async def caller_is_company_member(session: AsyncSession, company_id: Any) -> bool:

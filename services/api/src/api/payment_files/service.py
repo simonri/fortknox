@@ -1,6 +1,11 @@
 """Payment file services: the Luhn checks other modules call (api.payment_files.luhn, ported by purchasing.api.03)."""
 
+from api.payment_files.account_number import has_swedish_account_checksum_rule as has_swedish_account_checksum_rule
 from api.payment_files.account_number import validate_swedish_account_checksum as validate_swedish_account_checksum
+from api.payment_files.domestic_account import is_payable_account_for as is_payable_account_for
+from api.payment_files.domestic_account import is_valid_clearing as is_valid_clearing
+from api.payment_files.domestic_account import normalize_bank_number as normalize_bank_number
+from api.payment_files.domestic_account import resolve_domestic_bank_account as resolve_domestic_bank_account
 from api.payment_files.luhn import format_bankgiro_number as format_bankgiro_number
 from api.payment_files.luhn import format_plusgiro_number as format_plusgiro_number
 from api.payment_files.luhn import generate_length_digit_ocr_reference as generate_length_digit_ocr_reference

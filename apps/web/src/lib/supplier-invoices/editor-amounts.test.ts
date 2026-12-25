@@ -1,4 +1,5 @@
-// Port of Accounted's src/lib/supplier-invoices/__tests__/editor-amounts.test.ts (purchasing.api.06): same cases and expected values.
+// Port of Accounted's src/lib/supplier-invoices/__tests__/editor-amounts.test.ts (purchasing), at f55bc8614.
+
 import { describe, expect, it } from "vitest";
 import { supplierInvoiceEditorAmounts } from "./editor-amounts";
 

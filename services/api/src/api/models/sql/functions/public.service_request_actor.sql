@@ -6,6 +6,14 @@ DECLARE
   v_headers text;
   v_actor   jsonb;
 BEGIN
+  -- The API acts for a person in a transaction it runs without a session user
+  -- (DBContext.acting_user_id); the credential is app.actor_type(), which the
+  -- callers read first.
+  user_id := nullif(current_setting('app.acting_user_id', true), '')::uuid;
+  IF user_id IS NOT NULL THEN
+    RETURN;
+  END IF;
+
   -- Only the service role may name someone else.
   IF current_setting('role', true) IS DISTINCT FROM 'service_role' THEN
     RETURN;

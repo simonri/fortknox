@@ -449,8 +449,8 @@ def plan_answers(monkeypatch: pytest.MonkeyPatch, plan: dict[str, Any]) -> list[
   """planRegistrationBeforeSettlement (lib/supplier-invoices/registration-first.ts, purchasing.api.10) answering `plan`."""
   calls: list[tuple[Any, Any]] = []
 
-  async def plan_registration(_ctx: Any, invoice: dict[str, Any], opts: Any) -> Any:
-    calls.append((str(invoice["id"]), opts))
+  async def plan_registration(_ctx: Any, invoice: dict[str, Any], *, settlement_date: Any) -> Any:
+    calls.append((str(invoice["id"]), settlement_date))
     return plan
 
   module = importlib.import_module("api.supplier_invoices.registration_first")
@@ -488,7 +488,7 @@ class TestADeferredInvoicePaidBeforeBokfor:
     assert body["books_registration_first"] is True
     assert body["registration_entry"] == REGISTRATION_ENTRY
     assert line(body, "2440")["debit_amount"] == 750
-    assert calls == [(str(invoice), {"settlementDate": "2026-02-01"})]
+    assert calls == [(str(invoice), "2026-02-01")]
 
   async def test_clears_what_the_registration_will_leave_on_2440_off_its_dry_run_as_the_post_does(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch

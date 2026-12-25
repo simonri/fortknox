@@ -1,6 +1,15 @@
 """Port of src/lib/expenses/__tests__/payer.test.ts (purchasing.api.04) over api.expenses.payer."""
 
-from api.expenses.payer import OWNER_FALLBACK_NAME, PAYER_ORDER, is_person_payer, owner_fallback_name, resolve_expense_liability_account
+from typing import Any
+
+from api.expenses.payer import (
+  OWNER_FALLBACK_NAME,
+  PAYER_ORDER,
+  is_person_payer,
+  last_owner_claimant_name,
+  owner_fallback_name,
+  resolve_expense_liability_account,
+)
 
 
 class TestOwnerFallbackName:
@@ -47,3 +56,43 @@ class TestIsPersonPayer:
 
   def test_the_owner_fallback_label_is_the_one_hem_groups_on(self) -> None:
     assert OWNER_FALLBACK_NAME == "Ägare"
+
+
+def _owner(claimant_name: str | None, created_at: str | None) -> dict[str, Any]:
+  return {"employee_id": None, "claimant_name": claimant_name, "created_at": created_at}
+
+
+class TestLastOwnerClaimantName:
+  """PH 101: "Jag, privat" remembers the name."""
+
+  def test_is_the_name_the_most_recently_registered_owner_claim_was_typed_under_trimmed(self) -> None:
+    claims = [
+      _owner("Anna", "2026-10-01T10:00:00+00:00"),
+      _owner("  Kim  ", "2026-10-21T21:56:14.096565+00:00"),
+      _owner("Anna", "2026-10-20T08:00:00+00:00"),
+    ]
+    assert last_owner_claimant_name(claims) == "Kim"
+
+  def test_skips_an_employees_claim_the_name_belongs_to_the_employee_row(self) -> None:
+    claims = [
+      _owner("Kim", "2026-10-01T10:00:00+00:00"),
+      {"employee_id": "emp-1", "claimant_name": "Sam Anställd", "created_at": "2026-10-22T10:00:00+00:00"},
+    ]
+    assert last_owner_claimant_name(claims) == "Kim"
+
+  def test_skips_a_claim_left_on_the_fallback_label_so_the_typed_name_wins_over_agare(self) -> None:
+    claims = [
+      _owner("Kim", "2026-10-21T21:47:06+00:00"),
+      _owner("Ägare", "2026-10-21T21:53:53+00:00"),
+      _owner("medlem", "2026-10-21T21:54:00+00:00"),
+      _owner("Owner", "2026-10-21T21:55:00+00:00"),
+    ]
+    assert last_owner_claimant_name(claims) == "Kim"
+
+  def test_is_none_without_a_typed_owner_name_so_the_field_stays_empty_with_the_fallback_as_placeholder(self) -> None:
+    assert last_owner_claimant_name([]) is None
+    assert last_owner_claimant_name([_owner("Ägare", "2026-10-21T21:53:53+00:00"), _owner("   ", None), _owner(None, None)]) is None
+
+  def test_still_answers_when_a_row_has_no_readable_date(self) -> None:
+    assert last_owner_claimant_name([_owner("Kim", None)]) == "Kim"
+    assert last_owner_claimant_name([_owner("Kim", "not a date"), _owner("Anna", "2026-10-01T10:00:00+00:00")]) == "Anna"

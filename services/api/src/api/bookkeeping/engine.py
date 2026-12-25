@@ -794,6 +794,12 @@ def _unported_door_params(door: str, input_: Mapping[str, Any], *keys: str) -> N
       raise PortStub(f"src/lib/bookkeeping/engine.ts:{door}({key})")
 
 
+def _event_link_args(input_: Mapping[str, Any]) -> dict[str, Any]:
+  """callWithBusinessEvents: p_event_ids and p_event_mode, for a function that links the posting port's events."""
+  events = input_.get("business_events")
+  return {} if events is None else {"event_ids": events["ids"], "event_mode": events["mode"]}
+
+
 async def commit_bulk_booking(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
   """commitBulkBooking: bulk_book_transactions, a new samlingsverifikat or a link to an existing one."""
   from api.transactions.bulk_book import bulk_book_transactions_rpc
@@ -836,9 +842,16 @@ async def commit_expense_payout_batch(session: AsyncSession, company_id: UUID | 
   """commitExpensePayoutBatch: create_expense_payout_batch, the payout verifikat of several expense claims."""
   from api.expenses.payout_batch_rpc import create_expense_payout_batch
 
-  _unported_door_params("commitExpensePayoutBatch", input_, "business_events")
   return await create_expense_payout_batch(
-    session, company_id, input_["claim_ids"], input_["payout_date"], input_["cash_account"], input_.get("notes"), user_id, input_.get("transaction_id")
+    session,
+    company_id,
+    input_["claim_ids"],
+    input_["payout_date"],
+    input_["cash_account"],
+    input_.get("notes"),
+    user_id,
+    input_.get("transaction_id"),
+    **_event_link_args(input_),
   )
 
 
@@ -864,8 +877,11 @@ async def commit_supplier_invoice_voucher_link(session: AsyncSession, company_id
   """commitSupplierInvoiceVoucherLink: link_supplier_invoice_to_voucher, kursdifferens verifikat included."""
   from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher
 
-  _unported_door_params("commitSupplierInvoiceVoucherLink", input_, "amount", "link_basis", "business_events")
-  return await link_supplier_invoice_to_voucher(session, input_["supplier_invoice_id"], input_["journal_entry_id"], user_id, company_id, input_.get("notes"))
+  # A share and a basis only when the producer states one: left out, the function records a person's.
+  stated = {key: input_[key] for key in ("amount", "link_basis") if input_.get(key) is not None}
+  return await link_supplier_invoice_to_voucher(
+    session, input_["supplier_invoice_id"], input_["journal_entry_id"], user_id, company_id, input_.get("notes"), **stated, **_event_link_args(input_)
+  )
 
 
 async def commit_counterparty_setoff(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:

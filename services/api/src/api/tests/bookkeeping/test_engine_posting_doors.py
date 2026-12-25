@@ -14,8 +14,8 @@ share, the named basis and the event ids, what the posted rows record.
 Fortknox's ports of the five functions already commit through engine.commit_entry, which announces the verifikat; the
 cases therefore assert exactly one journal_entry.committed per posted verifikat, so a door must not announce it a
 second time. The doors are engine.ts at f55bc8614 (bookkeeping.delta.20). The share,
-the basis and the event ids also need the functions' own deltas (link_invoice_to_voucher has its; banking.delta.19,
-reconciliation.delta.06 and purchasing.delta.11 bring the others), so those cases are needs_stub on them.
+the basis and the event ids came with the functions' own deltas (banking.delta.19, reconciliation.delta.06,
+invoicing.delta.18, purchasing.delta.11).
 
 Not ported (19), as in test_accrual_installment_commit.py: "a transport error is returned unchanged" (5) and "a failed
 reload after the commit still answers the operation" (5) have no counterpart, the function and the reload run on the
@@ -52,12 +52,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-BULK_BOOK = "function:bulk_book_transactions (banking.delta.19)"
-MATCH_BATCH = "function:match_batch_allocate (reconciliation.delta.06)"
-PAYOUT = "function:create_expense_payout_batch (purchasing.delta.11)"
-PORTED = ""
-LINK_SUPPLIER = "function:link_supplier_invoice_to_voucher (purchasing.delta.11)"
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,18 +107,12 @@ async def link_supplier_fx(session: AsyncSession, c: Company) -> Booking:
 
 
 DOORS: list[Any] = [
-  pytest.param(match_batch, MATCH_BATCH, id="commitMatchBatchAllocation"),
-  pytest.param(payout, PAYOUT, id="commitExpensePayoutBatch"),
-  pytest.param(link_invoice_fx, PORTED, id="commitInvoiceVoucherLink"),
-  pytest.param(link_supplier_fx, LINK_SUPPLIER, id="commitSupplierInvoiceVoucherLink"),
+  pytest.param(match_batch, id="commitMatchBatchAllocation"),
+  pytest.param(payout, id="commitExpensePayoutBatch"),
+  pytest.param(link_invoice_fx, id="commitInvoiceVoucherLink"),
+  pytest.param(link_supplier_fx, id="commitSupplierInvoiceVoucherLink"),
 ]
-EVENT_DOORS: list[Any] = [pytest.param(bulk_new, BULK_BOOK, id="commitBulkBooking"), *DOORS]
-
-
-def on_the_function_delta(params: list[Any]) -> list[Any]:
-  """The doors' cases that need the function's own delta: needs_stub on it where that is not ported yet."""
-  ported = (BULK_BOOK, MATCH_BATCH)
-  return [pytest.param(*p.values, id=p.id, marks=() if not p.values[1] or p.values[1] in ported else pytest.mark.needs_stub(p.values[1])) for p in params]
+EVENT_DOORS: list[Any] = [pytest.param(bulk_new, id="commitBulkBooking"), *DOORS]
 
 
 async def refusal(session: AsyncSession, c: Company, prepare: Prepare) -> tuple[Booking, str]:
@@ -213,7 +201,6 @@ class TestCommitBulkBooking:
 
 
 class TestSupplierLinkStatedShare:
-  @pytest.mark.needs_stub(LINK_SUPPLIER)
   async def test_sends_the_amount_when_a_share_is_stated(self, session: AsyncSession) -> None:
     c = await signed_in(session)
     invoice = await supplier_invoice(session, c, "SEK", None, 5000)
@@ -244,7 +231,6 @@ class TestSupplierLinkStatedShare:
 
 
 class TestSupplierLinkNamedBasis:
-  @pytest.mark.needs_stub(LINK_SUPPLIER)
   async def test_sends_the_link_basis_when_a_door_names_one(self, session: AsyncSession) -> None:
     c = await signed_in(session)
     invoice = await supplier_invoice(session, c, "SEK", None, 900)
@@ -263,9 +249,9 @@ class TestSupplierLinkNamedBasis:
 
 
 class TestDoors:
-  @pytest.mark.parametrize(("prepare", "_rpc"), DOORS)
+  @pytest.mark.parametrize("prepare", DOORS)
   async def test_announces_the_verifikat_the_function_posted_with_journal_entry_committed(
-    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare, _rpc: str
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare
   ) -> None:
     c = await signed_in(session)
     booking = await prepare(session, c)
@@ -278,9 +264,9 @@ class TestDoors:
     assert (payload.entry["id"], payload.entry["status"]) == (answer[booking.posted_key], "posted")
     assert (payload.user_id, payload.company_id) == (str(c.user_id), str(c.company_id))
 
-  @pytest.mark.parametrize(("prepare", "_rpc"), DOORS)
+  @pytest.mark.parametrize("prepare", DOORS)
   async def test_a_structured_refusal_posts_nothing_returned_unchanged_nothing_announced(
-    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare, _rpc: str
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare
   ) -> None:
     c = await signed_in(session)
     booking, code = await refusal(session, c, prepare)
@@ -319,8 +305,8 @@ class TestLinkDoorsWithoutAKursdifferens:
 
 
 class TestDoorsTheActor:
-  @pytest.mark.parametrize(("prepare", "_rpc"), DOORS)
-  async def test_hands_the_actor_of_the_current_scope_to_the_function(self, session: AsyncSession, prepare: Prepare, _rpc: str) -> None:
+  @pytest.mark.parametrize("prepare", DOORS)
+  async def test_hands_the_actor_of_the_current_scope_to_the_function(self, session: AsyncSession, prepare: Prepare) -> None:
     c = await signed_in(session)
     booking = await prepare(session, c)
 
@@ -330,10 +316,8 @@ class TestDoorsTheActor:
 
 
 class TestDoorsThePostingPortsEventIds:
-  @pytest.mark.parametrize(("prepare", "_rpc"), on_the_function_delta(EVENT_DOORS))
-  async def test_hands_the_ids_and_the_mode_to_the_function_in_one_call(
-    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare, _rpc: str
-  ) -> None:
+  @pytest.mark.parametrize("prepare", EVENT_DOORS)
+  async def test_hands_the_ids_and_the_mode_to_the_function_in_one_call(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare) -> None:
     c = await signed_in(session)
     booking = await prepare(session, c)
     event_id = await insert_event(session, c.company_id)

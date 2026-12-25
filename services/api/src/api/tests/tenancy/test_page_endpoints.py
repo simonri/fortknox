@@ -414,7 +414,7 @@ class TestByraOverview:
       "lastBookedDate": "2026-07-15",
     }
 
-  async def test_carries_the_byras_customer_number_and_leaves_the_campaign_and_attest_out_while_their_owners_are_stubs(
+  async def test_carries_the_byras_customer_number_and_leaves_the_campaign_out_while_its_owner_is_a_stub(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:
     team_id = await new_team(session, user, kind="byra", role="admin", name="Siffra")
@@ -424,9 +424,9 @@ class TestByraOverview:
 
     data = (await client.get("/byra/overview", params={"attest": "1"})).json()["data"]
     assert {c["name"]: c["clientNumber"] for c in data["clients"]} == {"Alpha AB": "K-1042", "Beta AB": None}
-    # switchCampaign and loadAttestQueues are banking's and purchasing's stubs: campaign off, attest read failed.
+    # switchCampaign is banking's stub: campaign off. Neither client has an attest step.
     assert data["bankSwitchCampaign"] is None
-    assert all("bankSwitch" not in c and "attest" not in c for c in data["clients"])
+    assert all("bankSwitch" not in c and c["attest"] is None for c in data["clients"])
 
   async def test_answers_the_bank_switch_state_and_the_attest_queues_when_asked(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch

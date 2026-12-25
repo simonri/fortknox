@@ -281,7 +281,7 @@ async def match_transaction_batch(
     return (await _transaction_columns(session, company_id, transaction_id, "date")).get("date")
 
   supplier_invoice_ids = [a["supplier_invoice_id"] for a in allocations if a.get("kind") == "supplier_invoice" and a.get("supplier_invoice_id")]
-  registrations = await registration_first.plan_registrations_before_batch_settlement(ctx, supplier_invoice_ids, settlement_date)
+  registrations = await registration_first.plan_registrations_before_batch_settlement(ctx, supplier_invoice_ids, settlement_date=settlement_date)
   if not registrations["ok"]:
     return _first_refusal(registrations)
   sale_ctx = sale_first.SaleFirstContext(session, company_id, user_id, log)

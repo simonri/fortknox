@@ -46,15 +46,6 @@ from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
-# The ports' event parameters: the deltas of the posting functions still behind at this pin, and the posting mode.
-EVENT_PARAMS = ", ".join(
-  (
-    "function:bulk_book_transactions",
-    "function:link_supplier_invoice_to_voucher",
-    "function:create_expense_payout_batch",
-    "api.bookkeeping.posting_mode.posting_events_mode",
-  )
-)
 OPENING_BALANCE_REPLACEMENT = "api.sie.service.commit_opening_balance_replacement"
 
 
@@ -340,14 +331,6 @@ SCENARIOS: list[Any] = [
     marks=pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT),
   ),
 ]
-# The calls with the event arguments: the functions at this pin take them, the others wait for their deltas.
-TAKES_EVENTS = (bulk_new, bulk_existing, match_batch, link_invoice_fx, link_invoice_sek)
-EVENT_SCENARIOS: list[Any] = [
-  scenario
-  if scenario.values[0] in TAKES_EVENTS
-  else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
-  for scenario in SCENARIOS
-]
 
 
 async def entry_ids(session: AsyncSession, company_id: UUID) -> set[str]:
@@ -462,7 +445,7 @@ class TestScenario:
     assert await links(session, c.company_id) == []
 
 
-@pytest.mark.parametrize("prepare", EVENT_SCENARIOS)
+@pytest.mark.parametrize("prepare", SCENARIOS)
 class TestScenarioWithEvents:
   async def test_with_ids_under_shadow_each_draft_it_writes_is_linked_to_its_events_nothing_else(self, session: AsyncSession, prepare: Any) -> None:
     c = await seed(session)

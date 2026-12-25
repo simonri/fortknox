@@ -1,4 +1,5 @@
-// Web copy of Accounted's src/lib/invariants/reference-number.ts (platform), verbatim, for MatchAllocationDialog (banking.delta.05).
+// Web copy of Accounted's src/lib/invariants/reference-number.ts at f55bc8614 (purchasing.delta.02).
+
 /**
  * Normalize a Swedish payment reference (OCR / fakturanummer) for equality
  * comparison. Banks emit references with varying separators ("2026-0042",

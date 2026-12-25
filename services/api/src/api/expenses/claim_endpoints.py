@@ -87,7 +87,7 @@ async def create_payout(request: Request, ctx: RouteContext) -> Response:
 
 
 @router.delete("/expense-claims/{claim_id}", summary="Delete an expense claim", response_model=None)
-@with_route_context("expense_claims.delete", require_write=True)
+@with_route_context("expense_claims.delete", require_write=True, uuid_params={"claim_id": "EXPENSE_CLAIM_NOT_FOUND"})
 async def delete_expense_claim(request: Request, ctx: RouteContext, claim_id: str) -> Response:
   """Remove an unpaid utlägg. Its verifikat is reversed with a storno entry, never deleted (BFL 5 kap 5 §)."""
   outcome = await claim_actions.remove_expense_claim(_ctx(ctx), claim_id)
