@@ -1,4 +1,4 @@
-"""Closing queries: the reads of the year-end accruals (lib/bokslut/accruals)."""
+"""Closing queries: the reads of the year-end accruals (lib/bokslut/accruals) and of the asset register (lib/bokslut/assets)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -17,6 +17,7 @@ from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.models.assets import Asset, AssetComponent, AssetValueAdjustment
 from api.models.bookkeeping import AccrualSchedule, FiscalPeriod
 from api.models.invoicing import Invoice
+from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
 from api.models.tenancy import Company
 
@@ -68,6 +69,15 @@ async def company_accounting_framework(session: AsyncSession, company_id: UUID) 
   try:
     async with session.begin_nested():
       return (await session.execute(select(Company.accounting_framework).where(Company.id == company_id))).scalar_one_or_none()
+  except SQLAlchemyError:
+    return None
+
+
+async def company_entity_type(session: AsyncSession, company_id: UUID) -> str | None:
+  """companies.entity_type, None when it cannot be read."""
+  try:
+    async with session.begin_nested():
+      return (await session.execute(select(Company.entity_type).where(Company.id == company_id))).scalar_one_or_none()
   except SQLAlchemyError:
     return None
 
@@ -183,3 +193,22 @@ async def asset_rows(session: AsyncSession, company_id: UUID, *, active_only: bo
       {**column_values(adjustment, _ADJUSTMENT_COLUMNS), "journal_entry": {"status": adjustment.journal_entry.status.value}}
     )
   return [{**column_values(asset), "components": components.get(asset.id, []), "value_adjustments": adjustments.get(asset.id, [])} for asset in assets]
+
+
+async def open_asset_account_triples(session: AsyncSession, company_id: UUID, category: str) -> list[dict[str, str]]:
+  """{asset, accumulated, expense} of the category's latest registered assets still on the books, newest first."""
+  rows = await session.execute(
+    select(Asset.bas_asset_account, Asset.bas_accumulated_account, Asset.bas_expense_account)
+    .where(Asset.company_id == company_id, Asset.category == category, Asset.disposed_at.is_(None))
+    .order_by(Asset.created_at.desc())
+    .limit(20)
+  )
+  return [{"asset": row.bas_asset_account, "accumulated": row.bas_accumulated_account, "expense": row.bas_expense_account} for row in rows]
+
+
+async def chart_account_states(session: AsyncSession, company_id: UUID, numbers: Sequence[str]) -> dict[str, bool]:
+  """account number: is it active, for the given numbers the company's chart has."""
+  rows = await session.execute(
+    select(Account.account_number, Account.is_active).where(Account.company_id == company_id, Account.account_number.in_(set(numbers)))
+  )
+  return {row.account_number: row.is_active is not False for row in rows}
